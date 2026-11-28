@@ -43,5 +43,5 @@ DoneOpenDeckAdded=Fadester for OBS 已添加到 OpenDeck。启动 OpenDeck 即�
 DoneExtKept=%1 中已有更新的 VJster 扩展程序，已予保留。请在 Chrome 中加载该文件夹（chrome://extensions，开发者模式，“加载未打包的扩展程序”）。
 DoneExtLoad=VJster 扩展程序：在 Chrome 中打开 chrome://extensions，开启开发者模式，点击“加载未打包的扩展程序”，然后选择 %1。
 IconGuide=Fadester Companion 快速指南
-ClosingCompanion=Fadester Companion 已打开。现在将关闭它：控制会停止，应用会退出。
+ClosingCompanion=Fadester Companion 已打开。安装程序现在将关闭它：控制会停止，应用会退出。
 CompanionStillRunning=无法关闭 Fadester Companion，因此未删除任何内容。请在时钟旁的通知区域中右键单击 Fadester Companion 图标，选择“退出 Fadester Companion”，然后重新卸载。

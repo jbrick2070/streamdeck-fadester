@@ -43,5 +43,5 @@ DoneOpenDeckAdded=Fadester for OBS, OpenDeck'e eklendi. Kullanmak için OpenDeck
 DoneExtKept=Şu klasörde zaten daha yeni bir VJster uzantısı var ve korundu: %1. Bu klasörü Chrome'a yükleyin (chrome://extensions, Geliştirici modu, “Paketlenmemiş öğe yükle”).
 DoneExtLoad=VJster uzantısı: Chrome'da chrome://extensions sayfasını açın, Geliştirici modunu açın, “Paketlenmemiş öğe yükle”ye tıklayın ve şu klasörü seçin: %1
 IconGuide=Fadester Companion hızlı kılavuzu
-ClosingCompanion=Fadester Companion açık. Şimdi kapatılıyor: kontroller durur ve uygulama kapanır.
+ClosingCompanion=Fadester Companion açık. Kurulum şimdi onu kapatıyor: kontroller durur ve uygulama kapanır.
 CompanionStillRunning=Fadester Companion kapatılamadı, bu yüzden hiçbir şey kaldırılmadı. Saatin yanındaki bildirim alanında Fadester Companion simgesine sağ tıklayın, “Fadester Companion'dan Çık” seçeneğini seçin ve kaldırmayı yeniden deneyin.

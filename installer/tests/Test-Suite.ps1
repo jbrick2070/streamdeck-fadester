@@ -151,20 +151,25 @@ function Test-CompanionStuckUninstall {
   $standInSource = Join-Path $work 'stand-in.cs'
   $standIn = Join-Path $work 'stand-in.exe'
   Set-Content -LiteralPath $standInSource -Value 'static class P { static void Main() { System.Threading.Thread.Sleep(600000); } }' -Encoding ascii
-  & (Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe') /nologo /target:exe "/out:$standIn" $standInSource | Out-Null
+  $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+  if (-not (Test-Path -LiteralPath $csc)) { Check $false "the .NET Framework compiler is on this runner ($csc), to build the stand-in"; return }
+  & $csc /nologo /target:exe "/out:$standIn" $standInSource | Out-Null
   if ($LASTEXITCODE -or -not (Test-Path -LiteralPath $standIn)) { Check $false 'the stand-in program is built'; return }
+  # Kept before anything changes; if this copy fails, nothing has been changed yet.
   Copy-Item -LiteralPath $slider -Destination $kept -Force
-  Copy-Item -LiteralPath $standIn -Destination $slider -Force
   $flag = Join-Path $work 'companion-stuck.run'
-  Set-Content -LiteralPath $flag -Value 'run'
-  $again = Start-Job -ArgumentList $slider, $flag -ScriptBlock {
-    param($exe, $flag)
-    while (Test-Path -LiteralPath $flag) {
-      $p = [Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = $exe; UseShellExecute = $false; CreateNoWindow = $true })
-      while (-not $p.WaitForExit(200)) { if (-not (Test-Path -LiteralPath $flag)) { $p.Kill(); break } }
-    }
-  }
+  $again = $null
   try {
+    # From here on the finally puts the installed file back and stops the restart job, whatever fails.
+    Copy-Item -LiteralPath $standIn -Destination $slider -Force
+    Set-Content -LiteralPath $flag -Value 'run'
+    $again = Start-Job -ArgumentList $slider, $flag -ScriptBlock {
+      param($exe, $flag)
+      while (Test-Path -LiteralPath $flag) {
+        $p = [Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = $exe; UseShellExecute = $false; CreateNoWindow = $true })
+        while (-not $p.WaitForExit(200)) { if (-not (Test-Path -LiteralPath $flag)) { $p.Kill(); break } }
+      }
+    }
     $deadline = (Get-Date).AddSeconds(15)
     while ((Get-Date) -lt $deadline -and (Companion-Processes).Count -eq 0) { Start-Sleep -Milliseconds 200 }
     Check ((Companion-Processes).Count -ge 1) 'the stand-in runs from the Companion''s folder'
@@ -182,7 +187,7 @@ function Test-CompanionStuckUninstall {
     }
   } finally {
     Remove-Item -LiteralPath $flag -Force -ErrorAction SilentlyContinue
-    $null = Wait-Job $again -Timeout 10; Remove-Job $again -Force -ErrorAction SilentlyContinue
+    if ($again) { $null = Wait-Job $again -Timeout 10; Remove-Job $again -Force -ErrorAction SilentlyContinue }
     Companion-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Milliseconds 500
     # The installed file comes back, or the test says loudly that it did not (the tests after this one use the install).

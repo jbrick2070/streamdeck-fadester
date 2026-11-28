@@ -22,14 +22,16 @@ internal static class Program
     /**
      * The stop's time budget, one set of numbers for the bridge and the panel (PanelWindow.QuitWaitMs):
      * - the dispatch loop may be inside one OBS call when the stop comes: up to 5 s (ObsConnection's request timeout);
-     * - then LeaveAsync, at most LeaveCapMs = 8 s: the T-bar cancel and the settle 3 s each, the mixer link and the
-     *   fades 1 s each, so both T-bar steps get their try even with OBS stalled;
-     * - so the T-bar is safe at most 13 s after the stop, assuming the loop is inside at most one OBS call when the
+     * - then LeaveAsync, at most LeaveCapMs = 13 s: the T-bar cancel 8 s (CancelCapMs: its whole sequence of reads,
+     *   slider moves, release, park and confirm, about ten OBS calls, finishes within it with OBS slow, at 0.6 s a call;
+     *   its own calls are never refused within the cap), the settle 3 s, the mixer link and the fades 1 s each;
+     * - so the T-bar is safe at most 18 s after the stop, assuming the loop is inside at most one OBS call when the
      *   stop comes (it awaits one call at a time) and that call ends by ObsConnection's 5 s timeout; the panel waits
-     *   15 s before it ends the bridge;
-     * - StopBoundMs, 20 s: after that the bridge ends itself (a bridge started from a script, or one the panel failed to end).
+     *   20 s before it ends the bridge (PanelWindow.QuitWaitMs), then 3 s more at most;
+     * - StopBoundMs, 30 s: after that the bridge ends itself (a bridge started from a script, or one the panel failed to end).
      */
-    internal const int TbarCapMs = 3000, LinkCapMs = 1000, LeaveCapMs = 2 * TbarCapMs + 2 * LinkCapMs, StopBoundMs = 20_000;
+    internal const int CancelCapMs = 8000, SettleCapMs = 3000, LinkCapMs = 1000,
+        LeaveCapMs = CancelCapMs + SettleCapMs + 2 * LinkCapMs, StopBoundMs = 30_000;
     /// <summary>
     /// OBS closed or not answering is asked again every 1.2 s, so the controls are back the moment it is. A sign-in OBS
     /// itself refused (wrong or missing password, authentication off) stays refused until a person changes something:
@@ -46,7 +48,7 @@ internal static class Program
      * while OBS can take them, and only then do the mixer link close and the fades stop. Up to the 2026-11-27 hand test
      * the mixer link and the fades came first, so a stop cut short (Quit ends the bridge after its wait) could leave a
      * sweep open with OBS's Transition button locked. Each step on its own: one that fails skips none of the others.
-     * Each step has its own cap (TbarCapMs, LinkCapMs; the self-test passes shorter ones): with OBS stalled, a step
+     * Each step has its own cap (CancelCapMs, SettleCapMs, LinkCapMs; the self-test passes shorter ones): with OBS stalled, a step
      * that has not finished is left behind and the next one still gets its try, so the whole is bounded by LeaveCapMs.
      * A step left behind is cancelled: from then on the desk's calls it makes are refused (GatedRpc, StepToken), so a
      * late T-bar cancel cannot land after the settle. Once LeaveAsync returns, the connection's gate closes too and
@@ -54,12 +56,12 @@ internal static class Program
      * after the next connection's desk has resumed.
      */
     internal static async Task LeaveAsync(Action stopTaking, Func<bool> obsGone, Func<Task> cancelTbar, Func<Task> settle,
-        Func<Task> closeLink, Func<Task> stopAudio, Action<string> log, int tbarCapMs = TbarCapMs, int linkCapMs = LinkCapMs)
+        Func<Task> closeLink, Func<Task> stopAudio, Action<string> log, int cancelCapMs = CancelCapMs, int settleCapMs = SettleCapMs, int linkCapMs = LinkCapMs)
     {
         try { stopTaking(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
-        if (!obsGone()) { try { await Within(cancelTbar, tbarCapMs); } catch (Exception e) { log("Could not cancel T-bar: " + e.Message); } }
+        if (!obsGone()) { try { await Within(cancelTbar, cancelCapMs); } catch (Exception e) { log("Could not cancel T-bar: " + e.Message); } }
         // A transition still owed (a Fade the T-bar lent, a cut's) goes back while OBS can still take it.
-        if (!obsGone()) { try { await Within(settle, tbarCapMs); } catch (Exception e) { log("Could not put the transition back: " + e.Message); } }
+        if (!obsGone()) { try { await Within(settle, settleCapMs); } catch (Exception e) { log("Could not put the transition back: " + e.Message); } }
         try { await Within(closeLink, linkCapMs); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
         try { await Within(stopAudio, linkCapMs); } catch (Exception e) { log("Stopping fades: " + e.Message); }
     }
@@ -94,6 +96,12 @@ internal static class Program
         StepToken.Value.ThrowIfCancellationRequested();
     }
 
+    /** Closes a connection's gate when its scope ends, however it ends (declared after the gate, so it runs before the gate's own Dispose). */
+    sealed class GateCloser(CancellationTokenSource gate) : IDisposable
+    {
+        public void Dispose() { try { gate.Cancel(); } catch (ObjectDisposedException) { } }
+    }
+
     /** The desk's OBS calls, refused after the connection is left (see LeaveAsync). */
     internal static Func<string, JsonObject?, Task<JsonObject>> GatedRpc(Func<string, JsonObject?, Task<JsonObject>> inner, CancellationToken connection) =>
         (name, data) => { ThrowIfLeft(connection); return inner(name, data); };
@@ -123,19 +131,21 @@ internal static class Program
         await LeaveAsync(() => { }, () => true, () => Step("cancel"), () => Step("settle"), () => Step("close"), () => Step("audio"), said.Add);
         Check(string.Join(",", order) == "close,audio", "with OBS gone, no T-bar call is made");
         // OBS stalls (each call would wait its full 5 s): the cancel and the settle each get their try within their own
-        // cap, and the whole stays bounded. Here with caps of 300 ms and 100 ms; the real ones are TbarCapMs and LinkCapMs.
+        // cap, and the whole stays bounded. Here with caps of 300 ms and 100 ms; the real ones are CancelCapMs, SettleCapMs and LinkCapMs.
         order.Clear(); said.Clear();
         var stalled = new TaskCompletionSource();
         Task Stall(string name) { order.Add(name); return stalled.Task; }
         var took = System.Diagnostics.Stopwatch.StartNew();
-        await LeaveAsync(() => { }, () => false, () => Stall("cancel"), () => Stall("settle"), () => Stall("close"), () => Stall("audio"), said.Add, 300, 100);
+        await LeaveAsync(() => { }, () => false, () => Stall("cancel"), () => Stall("settle"), () => Stall("close"), () => Stall("audio"), said.Add, 300, 300, 100);
         Check(string.Join(",", order) == "cancel,settle,close,audio", "with OBS stalled every step still gets its try: " + string.Join(",", order));
         Check(took.ElapsedMilliseconds < 2 * 300 + 2 * 100 + 600, "with OBS stalled the leave is bounded by its caps (" + took.ElapsedMilliseconds + " ms)");
         Check(said.Count == 4 && said[0] == "Could not cancel T-bar: OBS did not answer within 0.3 s." && said[1].StartsWith("Could not put the transition back: OBS did not answer", StringComparison.Ordinal),
             "each step that OBS left unanswered is said: " + string.Join(" | ", said));
         stalled.SetResult();
         await CheckLeftCalls();
-        Check(LeaveCapMs == 8000 && TbarCapMs == 3000 && StopBoundMs > LeaveCapMs + 5000, "the budget: T-bar 3 s + 3 s, link 1 s + 1 s, after at most one 5 s OBS call, below the bridge's own bound");
+        Check(LeaveCapMs == 13_000 && CancelCapMs == 8000 && SettleCapMs == 3000 && StopBoundMs > LeaveCapMs + 5000 + 3000,
+            "the budget: cancel 8 s, settle 3 s, link 1 s + 1 s, after at most one 5 s OBS call, below the bridge's own bound");
+        await CheckSlowStop();
     }
 
     /**
@@ -167,7 +177,7 @@ internal static class Program
             await oldRpc("SetCurrentSceneTransition", null);
         }
         var said = new List<string>();
-        await LeaveAsync(() => { }, () => false, Cancel, Settle, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 200, 100);
+        await LeaveAsync(() => { }, () => false, Cancel, Settle, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 200, 1000, 100);
         oldConnection.Cancel(); // as Listen does once LeaveAsync returns
         // A fade of the old desk that wakes up after the leave, as the mixer link's worker or a ramp would.
         try { await oldRpc("SetInputVolume", null); } catch (OperationCanceledException) { fadeRefused = true; }
@@ -178,6 +188,36 @@ internal static class Program
         Check(lateRefused && !order.Contains("slider 0.2->0") && !order.Contains("SetTBarPosition"), "a cancel left behind does not reach OBS after the settle: " + string.Join(",", order));
         Check(fadeRefused && !order.Contains("SetInputVolume"), "nothing of the old desk reaches OBS after the leave");
         Check(string.Join(",", order) == "slider 0.4->0.2,SetCurrentSceneTransition,GetSceneTransitionList", "what reached OBS, in order: " + string.Join(",", order));
+    }
+
+    /**
+     * A stop with OBS slow (0.6 s a call): the T-bar cancel, about ten calls (ownership reads, slider moves, the
+     * release, the park and its confirmation), finishes within the real CancelCapMs, none of its calls is refused, and
+     * the release reaches OBS, so OBS's Transition button is not left locked. Then the settle runs.
+     */
+    private static async Task CheckSlowStop()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
+        var sent = new List<string>();
+        using var connection = new CancellationTokenSource();
+        var rpc = GatedRpc(async (name, data) => { await Task.Delay(600); lock (sent) sent.Add(name); return new JsonObject(); }, connection.Token);
+        var move = GatedMove(async (from, to) => { await Task.Delay(600); lock (sent) sent.Add("slider"); }, connection.Token);
+        async Task Cancel()
+        {
+            await rpc("GetCurrentSceneTransition", null); await rpc("GetTBarPosition", null); await rpc("GetStudioModeEnabled", null);
+            await move(0.5, 0.25); await move(0.25, 0); await rpc("GetTBarPosition", null);
+            await rpc("SetTBarPosition", new JsonObject { ["release"] = true });
+            await rpc("GetTBarPosition", null); await rpc("GetSceneTransitionCursor", null); await rpc("GetCurrentProgramScene", null);
+        }
+        var said = new List<string>();
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        await LeaveAsync(() => { }, () => false, Cancel, () => rpc("SetCurrentSceneTransition", null), () => Task.CompletedTask, () => Task.CompletedTask, said.Add);
+        connection.Cancel();
+        List<string> order; lock (sent) order = sent.ToList();
+        Check(said.Count == 0, "with OBS slow, no stop step runs out of time: " + string.Join(" | ", said));
+        Check(order.Count == 11 && order[6] == "SetTBarPosition" && order[^1] == "SetCurrentSceneTransition",
+            "the whole cancel reaches OBS, the release included, then the settle: " + string.Join(",", order));
+        Check(took.ElapsedMilliseconds < CancelCapMs + SettleCapMs, "the slow stop stays within its caps (" + took.ElapsedMilliseconds + " ms)");
     }
 
     private static void CheckRetryWaits()
@@ -437,6 +477,8 @@ internal static class Program
                     if (trace != null) { obs.TransitionEvent += trace.OnEvent; rpc = trace.Call; }
                     // This connection's gate (LeaveAsync): closed once it is left, so nothing of this desk reaches OBS after.
                     using var left = new CancellationTokenSource();
+                    // Closed on the way out in any case, also when the setup below throws before the leave runs.
+                    using var closeGate = new GateCloser(left);
                     rpc = GatedRpc(rpc, left.Token);
                     using var vsMonitor = new VisualSidechainMonitor(obs.Call, panelOwned ? Console.WriteLine : null);
                     vsMonitor.Attach(obs);

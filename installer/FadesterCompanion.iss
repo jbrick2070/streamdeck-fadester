@@ -52,7 +52,7 @@ SignTool=fadester
 OpenCompanion=Open Fadester Companion
 IconGuide=Fadester Companion quick guide
 StopCompanionRunning=Fadester Companion is running. Click Stop in Fadester Companion and close its window (or choose Quit from its icon beside the clock), then run setup again.
-ClosingCompanion=Fadester Companion is open. It is closed now: its controls stop and the app quits.
+ClosingCompanion=Fadester Companion is open. Setup closes it now: its controls stop and the app quits.
 CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
 
 [Files]

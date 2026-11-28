@@ -234,7 +234,14 @@ internal static class TbarSafetyVectorChecks
             string id = (string)vec["id"]!;
             var expected = vec["contract_expected"]!.AsObject();
             var obs = new VectorObs();
-            var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove);
+            // A virtual clock (Sonnet QA round 17, finding 5): the repeated 1.0 steps arrive at once, as the overshoot does,
+            // so the 450 ms double press decides them by design, not by how fast this machine runs.
+            long now = System.Diagnostics.Stopwatch.Frequency * 1000L;
+            var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove)
+            {
+                Clock = () => now,
+                DelayAsync = ms => { now += ms * System.Diagnostics.Stopwatch.Frequency / 1000; return Task.CompletedTask; }
+            };
             int releaseObservedAtMove = -1;
             int releaseObservedAtObsCall = -1;
 

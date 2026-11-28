@@ -11,7 +11,8 @@ namespace Fadester.TourBox;
  * take seconds and every run is the same for its seed. Half the runs allow the automatic close-out (Windows), half do
  * not (the Mac host, with the Mac helper's refusal text); half report an unreleased slider at tick 0 or 1023 as a rail.
  *
- * OBS, as the contract describes OBS 33 (StudioFaderSelfTests.Obs.ObsZones): a release finishes from tick 921, cancels up
+ * OBS, as the contract describes OBS 33 (StudioFaderSelfTests.Obs.ObsZones), with "swap scenes after a transition" off
+ * on half the runs (its releases then leave Preview on Program; Obs.SwapOff): a release finishes from tick 921, cancels up
  * to tick 102 and leaves the transition open between; the cursor follows the slider as tick / 1024 and reads 1.0 at rest
  * after a finish; Studio Mode off closes an open transition. The helper as NativeTBar does it: equal ticks are a read
  * (600 ms, then "OBS did not park" when the slider is elsewhere); a move from the wrong tick is refused in ticks; a
@@ -31,8 +32,9 @@ namespace Fadester.TourBox;
  * measured on a real OBS 33) of a position its own moves could have left the slider at for its own slider. A hand that
  * stops in that band at the very moment the helper fails is closed out as a lost slider: on Windows a Studio Mode toggle
  * under that small nudge (never a release, never a locked Transition button); on the Mac nothing (no automatic close-out).
- * So the fuzz hand never stops within 0.035 of such a position, and the helper never fails on a write whose target sits
- * within 0.035 of a hand; everything from 0.035 out is exercised.
+ * So the helper never fails while the fuzz hand sits within 0.035 of such a position (or of a write's target); the hand
+ * itself may stop anywhere a working helper can see it (agy QA round 9: it used to keep 0.035 away from them all, which
+ * hid a hand found on the fader's own last position).
  *
  * The invariants, checked on every request, before any fault: no second release in one throw; no release with the Qt
  * slider at ticks 103..920; no Studio Mode toggle without the automatic close-out, or with nothing open in OBS (section
@@ -40,7 +42,8 @@ namespace Fadester.TourBox;
  * write replayed after an uncertain one before a cursor read reconciles it (section 4.2: the same write again once
  * OBS's cursor shows the slider still where it starts, under the helper's own tick check, is a new write); no write at all for a move or Cancel while everything is parked,
  * also a full pull repeated within the 450 ms double-press guard (section 3.2; the controller sends 1 once per pull);
- * Studio Mode turned back on only as the fader's own debt, within 30 s of its own off, never after the operator's; and with the automatic close-out,
+ * Studio Mode turned back on only within 30 s of the fader's own off (an operator's off inside that window cannot be told
+ * from the fader's own restore whose answer was lost); and with the automatic close-out,
  * LeftPartWay only for a T-bar a hand (or OBS's own transition) has had since it was last at rest.
  * At the end, faults off: on Windows a Quit alone (the stop's cancel and settle), on the Mac the operator's Cancel and
  * then a Quit; then Studio Mode is on (unless the operator turned it off in OBS, or the fader's own 30 s to turn it
@@ -70,10 +73,10 @@ internal static class StudioFaderFuzz
         public readonly StringBuilder Log = new();
         public bool Verbose;
         public long Now = Stopwatch.Frequency * 1000L;
-        public bool Others;
-        public bool StaleRead;
+        public bool Others;                              // a hand, OBS's own transition or the operator's changes in OBS took part
+        public bool StaleRead;                           // the fader's last cursor read showed OBS as it was (a busy OBS)
         public bool OperatorStudioOff;                   // the last Studio Mode off was the operator's (in OBS)
-        public long FaderOffAt;                          // when the fader last turned Studio Mode off                           // the fader's last cursor read showed OBS as it was (a busy OBS)                              // a hand or OBS's own transition had the T-bar in this run
+        public long FaderOffAt;                          // when the fader last turned Studio Mode off
         public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, OtherSinceRest;
         public int Outage, TbarWrites, Calls;
         public long LagUntil, AutoFrom, AutoUntil;
@@ -93,6 +96,7 @@ internal static class StudioFaderFuzz
             Rnd = new Random(seed);
             Auto = seed % 2 == 0;
             Obs.ReportRails = seed / 2 % 2 == 1;
+            Obs.SwapOff = seed / 4 % 2 == 1;
             Obs.MacText = !Auto;
         }
 
@@ -128,14 +132,13 @@ internal static class StudioFaderFuzz
             bool equal = StudioFader.ToSliderTick(from) == StudioFader.ToSliderTick(to);
             if (!equal)
             {
-                if (Uncertain is var (uf, ut) && !Reconciled && StudioFader.ToSliderTick(uf) == StudioFader.ToSliderTick(from) && StudioFader.ToSliderTick(ut) == StudioFader.ToSliderTick(to))
-                    Break($"an uncertain slider write {from:0.###}->{to:0.###} was replayed");
             }
             if (Outage > 0) { Outage--; throw new NativeRefusal("Cannot find the OBS T-bar slider."); }
             // The hand grabs OBS's slider between the fader's checks and this write.
-            if (!equal && !HandOwned && HandPath.Count == 0 && Chance(0.12)) Grab(to);
+            // ... or before a read, such as the check that a release parked the slider (agy QA round 9, finding 1).
+            if (!HandOwned && HandPath.Count == 0 && Chance(equal ? 0.06 : 0.12)) Grab(equal ? null : to);
             // A failed write whose target sits next to a hand cannot be told from a write that landed (see the header).
-            bool telling = !(HandOwned && Math.Abs(Obs.Slider - to) < HandMargin) &&
+            bool telling = !(HandOwned && (Math.Abs(Obs.Slider - to) < HandMargin || FaderSpots.Any(spot => Math.Abs(Obs.Slider - spot) < HandMargin))) &&
                 !(HandPath.Count > 0 && Math.Abs(HandPath.Last() / (double)StudioFader.SliderMax - to) < HandMargin);
             if (telling && Chance(0.06)) { Lost(from, to, equal); throw new IOException("Lost the OBS slider connection."); }
             if (!equal) TbarWrites++;
@@ -145,6 +148,9 @@ internal static class StudioFaderFuzz
             await Obs.NativeMove(from, to);
             if (!equal)
             {
+                // A replay is a write the helper made (a refused one wrote nothing).
+                if (Uncertain is var (uf, ut) && !Reconciled && StudioFader.ToSliderTick(uf) == StudioFader.ToSliderTick(from) && StudioFader.ToSliderTick(ut) == StudioFader.ToSliderTick(to))
+                    Break($"an uncertain slider write {from:0.###}->{to:0.###} was replayed");
                 Uncertain = null;
                 if (handBefore) Break($"slider moved {from:0.###}->{to:0.###} under the operator's hand");
                 // A move the helper made (a refused one wrote nothing: OBS's own transition leaves its slider at 0).
@@ -183,8 +189,9 @@ internal static class StudioFaderFuzz
             if (name == "SetStudioModeEnabled" && !studioOff && !Obs.Studio)
             {
                 // Studio Mode back on only as the fader's own debt: after its own off, within 30 s (Sonnet QA round 16).
-                if (OperatorStudioOff) Break("Studio Mode turned back on after the operator turned it off");
-                else if (Now - FaderOffAt > 31 * Stopwatch.Frequency) Break("Studio Mode turned back on after the fader's 30 s");
+                // Within the window an operator's off cannot be told from the fader's own restore whose answer was lost (Sonnet
+                // QA round 16: "except within the debt window right before its own T-bar action").
+                if (Now - FaderOffAt > 31 * Stopwatch.Frequency) Break("Studio Mode turned back on outside the fader's own 30 s");
             }
             if (studioOff) { OperatorStudioOff = false; FaderOffAt = Now; }
             if (name == "SetStudioModeEnabled")
@@ -204,11 +211,15 @@ internal static class StudioFaderFuzz
                 {
                     int t = HandPath.Dequeue();
                     bool wasOpenHand = Open;
+                    // A step that leaves the slider on its tick is not yet a hand anyone could see (the helper's own tick
+                    // check passes): the hand holds the slider once it has moved it.
+                    if (t == StudioFader.ToSliderTick(Obs.Slider) && !HandOwned) goto Shown;
                     Obs.Slider = t / (double)StudioFader.SliderMax; Obs.Cursor = t / 1024.0;
                     Obs.Origin ??= Obs.Program; Obs.Program = Obs.Preview;
                     HandOwned = true; OtherSinceRest = true; Others = true; LagUntil = 0;
                     Opened(wasOpenHand);
                 }
+                Shown:
                 double shownNow = Now < LagUntil ? LagCursor : Obs.Cursor;
                 StaleRead = Now < LagUntil;
                 if (Uncertain is var (rf, _) && Math.Abs(shownNow - StudioFader.ToSliderTick(rf) / 1024.0) < 0.002) Reconciled = true;
@@ -249,8 +260,10 @@ internal static class StudioFaderFuzz
             if (!Open && Obs.Program == Obs.Preview) return; // no transition from a scene to itself: the T-bar does nothing in OBS
             if (AutoRunning) return; // OBS's own timed transition is running: its cursor, not a hand's
             double from = Obs.Slider;
-            bool Near(double at) => Math.Abs(at - from) < HandMargin || (writing is double w && Math.Abs(at - w) < HandMargin) ||
-                FaderSpots.Any(spot => Math.Abs(at - spot) < HandMargin);
+            // Not on the slider's own tick or the write under way's (a hand there is the fader's slider to anyone); near the
+            // fader's other positions it may stop: the helper then never fails (see telling in Move; agy QA round 9).
+            bool Near(double at) => Math.Abs(at - from) < 1.5 / StudioFader.SliderMax || (writing is double w && Math.Abs(at - w) < HandMargin) ||
+                (Outage > 0 && FaderSpots.Any(spot => Math.Abs(at - spot) < HandMargin)); // an unreachable helper: the blind spot
             int tick = -1;
             for (int look = 0; look < 200 && tick < 0; look++)
             {
@@ -363,6 +376,10 @@ internal static class StudioFaderFuzz
             return said;
         }
 
+        /** A hand within the margin of a position the fader's own moves could have left the slider at. */
+        public bool HandNearOwnSpot => (HandOwned || HandPath.Count > 0) &&
+            FaderSpots.Any(spot => Math.Abs((HandPath.Count > 0 ? HandPath.Last() / (double)StudioFader.SliderMax : Obs.Slider) - spot) < HandMargin);
+
         public bool Parked(StudioFader f) => AtRest && !HandOwned && f.Position == 0 && !f.HasRememberedSweep;
         public void Wait(int ms) { Ms(ms); Tick(); }
     }
@@ -447,11 +464,10 @@ internal static class StudioFaderFuzz
                 var memory = fader.Leave();
                 if (r.Next(4) == 0) rig.OperatorTransition(); // chosen in OBS while the connection was down
                 fader = rig.Fader(memory);
-                rig.FaderOffAt = 0; // the fader's Studio Mode debt ends with its connection (Sonnet QA round 16)
                 var next = fader;
                 await rig.Do("reconnect", () => rig.Auto ? next.ResumeAsync() : next.ResumeWithoutWritingAsync());
             }
-            else if (op < 91) { rig.Outage = 1 + r.Next(6); rig.Log.Append($" outage{rig.Outage}"); }
+            else if (op < 91) { if (!rig.HandNearOwnSpot) { rig.Outage = 1 + r.Next(6); rig.Log.Append($" outage{rig.Outage}"); } }
             else
             {
                 // The stop's cancel mid-run (a Quit), then the next connection.
@@ -460,7 +476,6 @@ internal static class StudioFaderFuzz
                 await rig.Do("settle", async () => { await fader.SettleAsync(); return ""; });
                 var memory = fader.Leave();
                 fader = rig.Fader(memory);
-                rig.FaderOffAt = 0; // the fader's Studio Mode debt ends with its connection (Sonnet QA round 16)
                 var next = fader;
                 await rig.Do("reconnect", () => rig.Auto ? next.ResumeAsync() : next.ResumeWithoutWritingAsync());
             }
@@ -482,9 +497,13 @@ internal static class StudioFaderFuzz
         else if (rig.AtRest)
         {
             if (rig.Obs.Transition != rig.Original) rig.Broken.Add($"ended at rest with {rig.Obs.Transition} selected, not the operator's {rig.Original}");
-            // Two different scenes of the sweep, in runs only the fader drove (a hand, OBS's own transition or the
-            // operator's scene changes decide the scenes themselves). Which way round is not checked here.
-            else if (!rig.Others && rig.Obs.Studio && (rig.Obs.Program == rig.Obs.Preview || !new[] { "a", "b" }.Contains(rig.Obs.Program) || !new[] { "a", "b" }.Contains(rig.Obs.Preview)))
+            // Two different scenes with Studio Mode on, in every run with "swap scenes" on (Sonnet QA round 17, finding 2); in runs only the fader
+            // drove, the sweep's two (a hand, OBS's own transition or the operator's changes choose others). Which way round
+            // is not checked here.
+            // With "swap scenes" off, OBS itself leaves Preview on Program after a finish: there only the automatic
+            // close-out's own re-cue is checked (in runs the fader drove alone); the Mac host writes nothing on a memory.
+            else if (rig.Obs.Studio && ((rig.Obs.Program == rig.Obs.Preview && (!rig.Obs.SwapOff || (rig.Auto && !rig.Others))) ||
+                     (!rig.Others && (!new[] { "a", "b" }.Contains(rig.Obs.Program) || !new[] { "a", "b" }.Contains(rig.Obs.Preview)))))
                 rig.Broken.Add($"ended at rest with Program {rig.Obs.Program} and Preview {rig.Obs.Preview}");
         }
         else if (!rig.HandOwned && !(rig.ToldSinceOpen && (rig.OtherSinceRest || !rig.Auto)))

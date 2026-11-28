@@ -24,6 +24,8 @@ internal static class StudioFaderSelfTests
         public bool ObsZones;
         /** The Mac helper's refusal text (Protocol.swift) instead of Windows' (NativeSlider.cpp). */
         public bool MacText;
+        /** OBS's "swap scenes after a transition" off: a finishing release leaves Preview on Program. */
+        public bool SwapOff;
         public bool SliderOffscreen, LoseTriggerReply;
         // The native call (1-based) that the helper refuses, writing nothing; 0 for none.
         public int RefuseCall;
@@ -117,7 +119,7 @@ internal static class StudioFaderSelfTests
                         int tick = StudioFader.ToSliderTick(Slider);
                         if (ObsZones && tick is > StudioFader.ObsCancelMaxTick and < StudioFader.ObsFinishMinTick) break; // left open, Transition locked
                         bool finished = ObsZones ? tick >= StudioFader.ObsFinishMinTick : Slider == 1;
-                        if (finished) { Preview = Origin!; Commits++; }
+                        if (finished) { if (!SwapOff) Preview = Origin!; Commits++; }
                         else Program = Origin!;
                         Origin = null; Cursor = finished && ObsZones ? 1 : 0; Slider = 0;
                     }

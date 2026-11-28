@@ -717,11 +717,12 @@ internal static class Program
         static async Task<(StudioFaderSelfTests.Obs Obs, StudioFader Fader)> Remembered(bool autoCloseout, Func<StudioFaderSelfTests.Obs, Task>? extra = null, Func<bool>? failMoves = null)
         {
             var obs = new StudioFaderSelfTests.Obs();
-            bool failSecond = true, modeFailsOnce = false;
+            bool failSecond = true, modeFailsOnce = false, setUp = false;
             async Task Move(double from, double to)
             {
                 if (failSecond && from == 0.4 && to == 0.6) { failSecond = false; modeFailsOnce = true; throw new IOException("The slider helper did not confirm the move."); }
-                if (!failSecond && extra != null) await extra(obs);
+                // From the first call after the setup (the recovery reads the slider during the setup itself).
+                if (setUp && extra != null) await extra(obs);
                 if (failMoves?.Invoke() == true && from != to) throw new IOException("The slider helper does not answer.");
                 await obs.NativeMove(from, to);
             }
@@ -734,6 +735,7 @@ internal static class Program
             await fader.MoveToAsync(0.4);
             try { await fader.MoveToAsync(0.6); } catch (Exception) { }
             Check(fader.HasRememberedSweep && obs.Cursor is > 0.39 and < 0.41, "the sweep is remembered at 0.4 (" + obs.Cursor + ")");
+            setUp = true;
             return (obs, fader);
         }
         // 1: the Mac host (no automatic close-out), with a working slider: the stop's cancel writes nothing at all, the
@@ -875,6 +877,7 @@ internal static class Program
         public bool ModeFailsOnce, ModeFailsAfterMove, ReleaseFails, ReleaseReplyLost, ToggleFails;
         public int StudioOnFails;                  // Studio Mode on requests that fail before they land
         public bool ReleaseNotRunOnce;             // OBS takes the next release and does not run it (a busy UI thread)
+        public Action? AfterRelease;               // runs once a release has landed
         public int ReleaseWrites;                  // every release the fader sent, landed or not
         public long Now = Stopwatch.Frequency * 1000L;
         public int StudioToggles => Obs.Writes.Count(w => w == "SetStudioModeEnabled");
@@ -905,6 +908,7 @@ internal static class Program
             if (release && ReleaseNotRunOnce) { ReleaseNotRunOnce = false; return new JsonObject(); }
             var result = await Obs.Call(name, data);
             if (release && LagAfterRelease is double later) Lag = later;
+            if (release) AfterRelease?.Invoke();
             if (off) Lag = null; // Studio Mode off ends the transition, and its cursor with it
             if (release && ReleaseReplyLost) { ReleaseReplyLost = false; throw new IOException("OBS did not answer the release."); }
             return result;
@@ -1470,20 +1474,23 @@ internal static class Program
         }
         // agy QA round 8, finding 4: at rest with one scene as both Program and Preview, only the sweep's own scenes get
         // Preview cued; Program never changes, and a third scene is left alone.
-        foreach (string both in new[] { "a", "c" })
+        // (agy QA round 9, finding 3: held at 0.6, so the code before round 8 took the destination live here.) Sonnet QA
+        // round 17, finding 4: Preview is cued only with the sign of a close-out cut short (OBS at 1, the slider at 0);
+        // at 0 Preview on Program may be the operator's own guard and is left as it is.
+        foreach (var (both, at) in new[] { ("a", 0d), ("a", 1d), ("c", 1d) })
         {
             var rig = new Rig13();
             bool once = true;
-            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.4) { once = false; return true; } return false; };
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.6) { once = false; return true; } return false; };
             var fader = rig.Fader();
-            await Said(() => fader.MoveToAsync(0.4));
-            rig.Obs.Origin = null; rig.Obs.Slider = 0; rig.Obs.Cursor = 0; rig.Obs.Program = both; rig.Obs.Preview = both;
+            await Said(() => fader.MoveToAsync(0.6));
+            rig.Obs.Origin = null; rig.Obs.Slider = 0; rig.Obs.Cursor = at; rig.Obs.Program = both; rig.Obs.Preview = both;
             int writes = rig.Obs.Writes.Count;
             string said = await Said(() => fader.CancelOwnedAsync());
             var after = rig.Obs.Writes.Skip(writes).ToList();
-            Check(!after.Contains("SetCurrentProgramScene") && rig.Obs.Program == both &&
-                (both == "a" ? rig.Obs.Preview == "b" : !after.Contains("SetCurrentPreviewScene")),
-                $"Program stays {both} ({string.Join(",", after)}): " + said);
+            bool cue = both == "a" && at == 1;
+            Check(!after.Contains("SetCurrentProgramScene") && rig.Obs.Program == both && (cue ? rig.Obs.Preview == "b" : !after.Contains("SetCurrentPreviewScene")),
+                $"Program stays {both} at {at}, Preview {(cue ? "cued" : "left")} ({string.Join(",", after)}): " + said);
         }
         // agy QA round 8, finding 4, released: a release whose answer was lost, then OBS at rest on a third scene as both
         // Program and Preview: nothing of the sweep's is put back there.
@@ -1526,6 +1533,48 @@ internal static class Program
             rig.Lag = 0; // OBS has not drawn it yet
             string said = await Said(() => fader.CancelOwnedAsync());
             Check(said == StudioFader.RailNotParked && fader.HasRememberedSweep && rig.ReleaseWrites == 0, "its own lagging move is not a hand: " + said);
+        }
+        // agy QA round 9, finding 1: a finish whose release OBS accepted, then a hand on OBS's slider at 0.6 before the
+        // parking check: the recovery finds the hand and leaves the T-bar to the operator, and that stays: no memory, no
+        // latch, and no later Cancel or Quit toggles Studio Mode under the hand.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.6);
+            rig.AfterRelease = () => rig.Hand(0.6);
+            string said = await Said(() => fader.MoveToAsync(1.0));
+            rig.AfterRelease = null;
+            Check(said == StudioFader.LeftPartWay && !fader.HasRememberedSweep, "the hand found is final: " + said);
+            int studio = rig.StudioToggles;
+            string quit = await Said(() => fader.CancelOwnedAsync());
+            string cancel = await Said(() => fader.CancelAsync());
+            Check(rig.StudioToggles == studio && rig.ReleaseWrites == 1 && cancel == StudioFader.LeftPartWay,
+                $"no Studio Mode toggle under the hand (toggles +{rig.StudioToggles - studio}): " + quit + " | " + cancel);
+        }
+        // agy QA round 9, finding 3 (round 8, finding 1): the fader's own first move landed, OBS still shows the cursor at 0
+        // with the destination on both scenes, and the helper cannot be reached: nothing is written.
+        {
+            var rig = new Rig13();
+            bool once = true;
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.4) { once = false; return true; } return false; };
+            var fader = rig.Fader();
+            await Said(() => fader.MoveToAsync(0.4));
+            rig.Lag = 0; rig.Obs.SliderOffscreen = true;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            Check(said == StudioFader.SliderUnreachable && rig.ReleaseWrites == 0 && fader.HasRememberedSweep, "no release with the slider out of reach: " + said);
+        }
+        // Sonnet QA round 17, finding 1: OBS's "swap scenes after a transition" off: the fader's own release at 1023
+        // leaves Preview on Program; that is rest, and Preview is cued to the other scene.
+        {
+            var rig = new Rig13();
+            rig.Obs.ReportRails = true; rig.Obs.SwapOff = true;
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.6);
+            rig.WriteThenFail = (f, t) => f == 0.6 && t == 1;
+            string said = await Said(() => fader.MoveToAsync(1.0));
+            rig.WriteThenFail = null;
+            Check(!fader.HasRememberedSweep && rig.Obs.Origin == null && rig.Obs.Program == "b" && rig.Obs.Preview == "a" && rig.ReleaseWrites == 1,
+                $"a release with swap off is rest, Preview cued (Program {rig.Obs.Program}, Preview {rig.Obs.Preview}): " + said);
         }
         // Fuzz: a reconnect's half-way finish of a sweep with an uncertain write in its memory goes over the WebSocket, not
         // through the slider: the lost write (0.95 to 1) is never sent again (contract section 4.2).
@@ -1586,14 +1635,25 @@ internal static class Program
             await Said(() => fader.MoveToAsync(0.35));
             rig.FailMove = null;
             Check(!rig.Obs.Studio, "Studio Mode left off by two failed restores");
-            if (when == "reconnect") { fader = rig.Fader(resume: fader.Leave()); await Said(() => fader.ResumeAsync()); }
+            if (when == "reconnect")
+            {
+                // Carried across the reconnect (Sonnet QA round 17, finding 7), but never repaid by the reconnect itself.
+                fader = rig.Fader(resume: fader.Leave());
+                await Said(() => fader.ResumeAsync());
+                Check(!rig.Obs.Studio, "the reconnect itself does not turn Studio Mode on");
+                await Said(() => fader.CancelAsync());
+                Check(rig.Obs.Studio, "the next T-bar action within 30 s does, after a reconnect too");
+                continue;
+            }
             if (when == "late") rig.Now += 31 * Stopwatch.Frequency;
             if (when == "read on")
             {
-                rig.Obs.Studio = true;                       // OBS reads Studio Mode on ...
-                await Said(() => fader.MoveToAsync(0.3));    // ... (a T-bar action reads it)
-                await Said(() => fader.MoveToAsync(0));
-                rig.Obs.Studio = false;                      // then the operator turns it off
+                // OBS has Studio Mode on, and the debt's own write fails: only the fader's read of it can end the debt
+                // (agy QA round 9, finding 2).
+                rig.Obs.Studio = true;
+                rig.StudioOnFails = 1;
+                await Said(() => fader.CancelAsync());
+                rig.Obs.Studio = false; // then the operator turns it off
             }
             await Said(() => fader.CancelAsync());
             Check(!rig.Obs.Studio, $"Studio Mode stays off ({when})");

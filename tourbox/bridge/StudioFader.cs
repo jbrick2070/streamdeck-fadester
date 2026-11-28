@@ -423,64 +423,41 @@ public sealed class StudioFader
                 if (cursor is 0 or 1) held = null;
                 return true;
             }
-            // At a rail but not at rest: open only with the slider away from 0, or, for a cancel, at 0 with OBS still showing
-            // the destination as Program (the release never reached OBS); only Studio Mode off closes that (found by the
-            // fuzz self-test: the close-out set the scenes over a transition still open at 0). Otherwise OBS is at rest and
-            // its scenes are the operator's (Transition clicked in OBS meanwhile): the memory goes, nothing is written,
-            // unless a close-out cut short left Program and Preview the same scene.
+            // One check right before the close-out, from the last reads (agy QA round 11, finding 1: separate checks before it
+            // could miss OBS catching up from a lagging cursor, and leave a transition open).
+            // The slider: at 0, on the release's own finish rail (the release never ran: open at 1023), or a hand. A read
+            // the helper cannot answer: OBS's cursor is looked at again, since a hand may have come since the last look.
+            bool? parked = await SliderAtAsync(0);
+            if (parked == null) await LookAgainAsync(h.Spots(), new InvalidOperationException(SliderUnreachable));
             bool sliderOpen = false;
-            if (cursor is 0 or 1)
+            if (parked == false)
             {
-                var sc = await ReadScenesAsync();
-                bool? parked = await SliderAtAsync(0);
-                bool onDestination = sc.Program == h.Sweep.Scenes.Preview && sc.Preview == h.Sweep.Scenes.Preview;
-                sliderOpen = parked == false || (cursor == 0 && onDestination);
-                // At 1 with both scenes on the destination: open at 1023 (the release never arrived) or a close-out cut
-                // short; only the slider can say (found by the fuzz self-test).
-                if (!sliderOpen && cursor == 1 && onDestination && parked == null) throw new InvalidOperationException(SliderUnreachable);
+                bool? onOwnRail = h.Position == 1 ? await SliderAtAsync(1) : false;
+                if (onOwnRail == false) throw LeaveToOperator(null);
+                // Away from 0 and not known to be on the fader's own rail: nothing can be closed safely.
+                if (onOwnRail == null) { await LookAgainAsync(h.Spots(), new InvalidOperationException(SliderUnreachable)); throw new InvalidOperationException(SliderUnreachable); }
+                sliderOpen = true;
+            }
+            // Then OBS's cursor and scenes, as they are now. At an end: open with the slider on the finish rail, or at 0 with
+            // OBS still showing the destination as both Program and Preview (the release never reached OBS); only Studio
+            // Mode off closes that. At 1 with one of the sweep's scenes as both and the slider out of reach: cannot tell
+            // (agy QA round 11, findings 1 and 3). Otherwise OBS is at rest and its scenes are the operator's: the memory
+            // goes, nothing is written, unless a close-out cut short left one scene as both (OBS at 1, the slider at 0).
+            double lastCursor = await ReadCursorAsync();
+            if (lastCursor is 0 or 1)
+            {
+                var last = await ReadScenesAsync();
+                bool onDestination = last.Program == h.Sweep.Scenes.Preview && last.Preview == h.Sweep.Scenes.Preview;
+                bool oneOfOurs = last.Program == last.Preview && (last.Program == h.Sweep.Scenes.Program || last.Program == h.Sweep.Scenes.Preview);
+                sliderOpen |= lastCursor == 0 && onDestination;
+                if (!sliderOpen && lastCursor == 1 && oneOfOurs && parked == null) throw new InvalidOperationException(SliderUnreachable);
                 if (!sliderOpen)
                 {
-                    // Only the sweep's own scenes are put back, and only Preview (agy QA round 8, finding 4), and only with
-                    // the sign of a close-out cut short, OBS at 1 with the slider read at 0: otherwise Preview on Program may
-                    // be the operator's own guard, and it is left as it is (Sonnet QA round 17, finding 4).
-                    if (sc.Program == sc.Preview && cursor == 1 && parked == true) await CueOtherSceneAsync(h.Sweep, sc.Program);
+                    if (last.Program == last.Preview && lastCursor == 1 && parked == true) await CueOtherSceneAsync(h.Sweep, last.Program);
                     held = null; needsReset = false;
                     return true;
                 }
             }
-            if (nativeMove != null)
-            {
-                // Equal ticks are only read (NativeTBar.MoveAsync): a slider elsewhere is "did not park" (or a refusal from
-                // a helper that compares), and that is a hand, unless it is exactly on the finish rail the fader wrote
-                // (OBS has not run the release, or it never arrived: the fader's own, closed out without a second
-                // release). A helper that cannot be reached says nothing: OBS's cursor decides (agy QA round 6, finding 1).
-                try { await nativeMove(0, 0); }
-                catch (NativeRefusal refused) when (IsOperatorMovedSlider(refused)) { throw LeaveToOperator(refused); }
-                catch (InvalidOperationException notParked) when (IsNotParked(notParked))
-                {
-                    bool? onRail = h.Position == 1 ? await SliderAtAsync(1) : false;
-                    if (onRail == false) throw LeaveToOperator(notParked);
-                    if (onRail == null) await LookAgainAsync(h.Spots(), notParked);
-                    sliderOpen |= onRail == true;
-                }
-                // A helper that cannot answer: OBS's cursor is looked at again, since a hand may have come since the last
-                // look (found by the fuzz self-test).
-                catch (Exception unreachable) when (unreachable is not OperationCanceledException) { await LookAgainAsync(h.Spots(), unreachable); }
-            }
-            // One more look right before closing: OBS at an end with two scenes and the slider not away from 0 has ended
-            // it meanwhile (a hand let go at an end between the reads): at rest, nothing is written (found by the fuzz
-            // self-test).
-            // The slider away from 0 and not on the release's own finish rail: a hand came meanwhile.
-            bool? lastParked = await SliderAtAsync(0);
-            if (lastParked == null) await LookAgainAsync(h.Spots(), new InvalidOperationException(SliderUnreachable));
-            if (lastParked == false)
-            {
-                bool? onOwnRail = h.Position == 1 ? await SliderAtAsync(1) : false;
-                if (onOwnRail == false) throw LeaveToOperator(null);
-                if (onOwnRail == null) await LookAgainAsync(h.Spots(), new InvalidOperationException(SliderUnreachable));
-            }
-            if (await ReadCursorAsync() is 0 or 1 && await ReadScenesAsync() is var last && last.Program != last.Preview && lastParked != false)
-            { held = null; needsReset = false; return true; }
             await CloseSweepOverWebSocketAsync(h.Sweep, finish, released: true, sliderOpen: sliderOpen);
             held = null; needsReset = false;
             return true;
@@ -546,9 +523,10 @@ public sealed class StudioFader
     /**
      * A released sweep is at rest: Program is where its release goes, the slider is not away from 0, and Preview is another
      * scene (OBS 33 shows the destination as both while its manual transition is still open; found by the fuzz self-test).
-     * With OBS's "swap scenes after a transition" off, Preview stays on Program after a finish: at a rail (atRail) with the
-     * slider read at 0 that is rest too, and Preview is cued to the sweep's other scene, as ConfirmNativeReleaseAsync does
-     * (Sonnet QA round 17, finding 1).
+     * With OBS's "swap scenes after a transition" off, Preview stays on Program after a finish: after a finish (the target
+     * is the sweep's Preview), with OBS's cursor at 1 and the slider read at 0, that is rest too, and Preview is cued to
+     * the sweep's other scene, as ConfirmNativeReleaseAsync does (Sonnet QA rounds 17 and 18). Anything else with Preview
+     * on Program (after a cancel, without that evidence) is not rest, and nothing is cued: it may be the operator's guard.
      */
     private async Task<bool> ReleasedAtRestAsync(Sweep s, string target, double cursor)
     {
@@ -728,11 +706,13 @@ public sealed class StudioFader
             if (there == null)
             {
                 var again = await LookAsync(mine);
-                if (!again.Steady && !again.Hand) throw new InvalidOperationException(LeftPartWay);
+                // A hand seen is final, before anything else (agy QA round 11, finding 2).
+                if (again.Hand) return (false, null);
+                if (!again.Steady) throw new InvalidOperationException(LeftPartWay);
                 // OBS ended the transition meanwhile (a hand took it to an end): the rail rule decides (agy QA round 10,
                 // finding 2).
-                if (again.Steady && again.Cursor is 0 or 1) return (true, again.Cursor);
-                return (!again.Hand, null);
+                if (again.Cursor is 0 or 1) return (true, again.Cursor);
+                return (true, null);
             }
         }
         return (false, null);

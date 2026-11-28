@@ -17,7 +17,9 @@ function customMessages(text: string): Map<string, string> {
     if (!inside || line.startsWith(";") || line.trim() === "") continue;
     const at = line.indexOf("=");
     expect(at, line).toBeGreaterThan(0);
-    const key = line.slice(0, at);
+    // A script's English entry may carry the "en." prefix (FadesterSuite.iss does: without it an entry would apply to
+    // every language and hide the translations); the key is the same either way.
+    const key = line.slice(0, at).replace(/^en\./, "");
     expect(found.has(key), `${key} twice`).toBe(false);
     found.set(key, line.slice(at + 1));
   }
@@ -40,6 +42,15 @@ describe("installer languages", () => {
       // "no": never a language question; "auto" asks when Windows speaks none of the 13.
       expect(script).toContain("ShowLanguageDialog=no");
     }
+  });
+
+  it("gives the suite's English only to English: every entry is en.-prefixed, so the twelve translations show", () => {
+    // Up to 1.5.2 the English entries had no prefix, applied to every language, and the translations never showed
+    // (seen in a German preview of the wizard on 28 November 2026).
+    const block = suite.replace(/\r\n/g, "\n").split("\n[CustomMessages]\n")[1].split("\n[")[0];
+    const entries = block.split("\n").filter((line) => line !== "" && !line.startsWith(";"));
+    expect(entries.length).toBeGreaterThan(50);
+    expect(entries.filter((line) => !line.startsWith("en."))).toEqual([]);
   });
 
   it("says the same thing in English in both scripts where they share a message", () => {

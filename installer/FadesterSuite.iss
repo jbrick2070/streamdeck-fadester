@@ -489,26 +489,22 @@ end;
 
 { ---------- the command line ---------- }
 
-{ The value of /NAME=value on the command line, without quotes; '' when it is not there. }
+{ The value of /NAME=value on the command line, without quotes; '' when it is not there. Read argument by argument
+  with ParamStr, which splits and unquotes the command line the way Inno Setup reads its own switches, so the value is
+  the same whether the value alone is quoted (/LOADINF="C:\My Folder\setup.inf") or the whole switch is
+  ("/LOADINF=C:\My Folder\setup.inf", "/TYPE=full"); up to 1.5.2 a whole quoted switch was cut at its first space or
+  swallowed the switches after it. The last one given counts. }
 function CmdValue(const Name: String): String;
 var
-  Tail, Up: String;
-  P, I: Integer;
-  InQuote: Boolean;
+  I: Integer;
+  Arg: String;
 begin
   Result := '';
-  Tail := GetCmdTail;
-  Up := Uppercase(Tail);
-  P := Pos(Uppercase(Name) + '=', Up);
-  if P = 0 then Exit;
-  I := P + Length(Name) + 1;
-  InQuote := False;
-  while I <= Length(Tail) do
+  for I := 1 to ParamCount do
   begin
-    if Tail[I] = '"' then InQuote := not InQuote
-    else if (Tail[I] = ' ') and not InQuote then Break
-    else Result := Result + Tail[I];
-    I := I + 1;
+    Arg := ParamStr(I);
+    if CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0 then
+      Result := Copy(Arg, Length(Name) + 2, Length(Arg));
   end;
 end;
 
@@ -1499,6 +1495,9 @@ begin
   SetArrayLength(ChildState, ProductCount);
   for P := 0 to ProductCount - 1 do ChildState[P] := 0;
   LogIgnoredExtension();
+  { The choose page ticks the OpenDeck box when a /LOADINF file names it; the log says what was read. }
+  if CmdValue('/LOADINF') <> '' then
+    Log('LOADINF: ' + CmdValue('/LOADINF') + '; names the opendeck task: ' + YesNo(LoadInfNamesOpenDeck()) + '.');
   if NewerInstalled('Midi Fadester', '{#MfAppId}', '{#MfVersion}') then
     Note('SKIP-NEWER', 'Midi Fadester ' + InstalledVersion('{#MfAppId}') + ' is already installed; setup carries {#MfVersion}, so it is left as it is.',
       FmtMessage(CustomMessage('NoteNewer'), ['Midi Fadester', InstalledVersion('{#MfAppId}'), '{#MfVersion}']));

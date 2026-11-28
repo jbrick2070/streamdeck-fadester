@@ -818,7 +818,7 @@ function Test-SilentDefaultAllParts {
   }
 }
 
-# Needs the Companion's own uninstaller to close a running app by itself (branch companion-hand-test-fixes).
+# Needs the Companion's own uninstaller to close a running app by itself.
 function Test-SuiteUninstallCompanionRunning {
   Write-Host 'uninstall-companion-running: the suite removes Fadester Companion while its app and engine run'
   $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'companion-running-install'
@@ -843,6 +843,48 @@ function Test-SuiteUninstallCompanionRunning {
   }
 }
 
+function Test-CmdLineQuoting {
+  Write-Host 'cmdline-quoting: a switch quoted as a whole ("/TYPE=full", "/COMPONENTS=...", "/LOADINF=C:\My Folder\...")'
+  Write-Host '  is read as when only its value is quoted; the switches after it still count'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  $null = New-Item -Path $storeKey -Force
+  $null = New-Item -Path $openDeckKey -Force
+  Set-ItemProperty -LiteralPath $openDeckKey -Name DisplayName -Value 'OpenDeck'
+  try {
+    # "/TYPE=full" first, the runner's own switches after it: the same default as no switch, so the OpenDeck copy.
+    try {
+      $log = Join-Path $work 'quoted-type-full.log'
+      $p = Start-Process -FilePath $Setup -ArgumentList @('"/TYPE=full"', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") -Wait -PassThru
+      $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+      Check ($p.ExitCode -eq 0) "setup with ""/TYPE=full"" first succeeds (exit $($p.ExitCode))"
+      Check ($text -cmatch 'OPENDECK: a silent run that names no components, other type or tasks adds') '"/TYPE=full" is the default, as /TYPE=full is'
+      Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) '"/TYPE=full": the copy is in OpenDeck'
+    } finally { Remove-Everything 'quoted-type-full-cleanup' }
+    # "/COMPONENTS=..." quoted as a whole: the old extension name is still recognised in it.
+    try {
+      $r = Run-Setup $Setup @('"/COMPONENTS=vjsterext,streamdeck"') 'quoted-components'
+      Check ($r.Code -eq 0) "setup with ""/COMPONENTS=vjsterext,streamdeck"" succeeds (exit $($r.Code))"
+      Check ($r.Log -cmatch 'VJSTER-EXT-IGNORED:') 'the whole quoted /COMPONENTS is read'
+    } finally { Remove-Everything 'quoted-components-cleanup' }
+    # A /LOADINF file in a folder with a space, the value quoted and the whole switch quoted: both read the whole path.
+    $infDir = Join-Path $work 'inf folder'
+    $null = New-Item -ItemType Directory -Force -Path $infDir
+    $inf = Join-Path $infDir 'setup.inf'
+    Set-Content -LiteralPath $inf -Encoding ascii -Value "[Setup]`r`nComponents=streamdeck`r`nTasks=opendeck"
+    foreach ($case in @(@{ Name = 'loadinf-value-quoted'; Arg = "/LOADINF=`"$inf`"" }, @{ Name = 'loadinf-switch-quoted'; Arg = "`"/LOADINF=$inf`"" })) {
+      try {
+        $r = Run-Setup $Setup @($case.Arg) $case.Name
+        Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
+        Check ($r.Log.Contains("LOADINF: $inf; names the opendeck task: yes.")) "$($case.Name): the whole path is read and the file names the opendeck task"
+      } finally { Remove-Everything "$($case.Name)-cleanup" }
+    }
+  } finally {
+    Remove-Item -LiteralPath $openDeckKey -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+}
+
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
   companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
@@ -852,7 +894,7 @@ $tests = [ordered]@{
   'uninstall-opendeck-running' = { Test-SuiteUninstallOpenDeckRunning }; 'suite-uninstall-orphan' = { Test-SuiteUninstallOrphan }
   'suite-uninstall-legacy' = { Test-SuiteUninstallLegacy }; 'opendeck-silent-default' = { Test-OpenDeckSilentDefault }
   'suite-uninstall-companion-failure' = { Test-SuiteUninstallCompanionFailure }; 'silent-default-all-parts' = { Test-SilentDefaultAllParts }
-  'uninstall-companion-running' = { Test-SuiteUninstallCompanionRunning }
+  'uninstall-companion-running' = { Test-SuiteUninstallCompanionRunning }; 'cmdline-quoting' = { Test-CmdLineQuoting }
 }
 # Mutation checks need their prerequisites in place first.
 $prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }

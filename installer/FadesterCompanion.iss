@@ -30,6 +30,11 @@ AppPublisherURL=https://github.com/jbrick2070/streamdeck-fadester
 DefaultDirName={autopf}\Fadester Companion
 DefaultGroupName=Fadester Companion
 DisableProgramGroupPage=yes
+; No Ready page: it only repeated the folder in a large empty box (hand test finding 5). The folder page is the last
+; page before installing: its button says Install (CurPageChanged) and its sentence names that button
+; (lang\companion-messages.isl). On an update Inno Setup skips the folder page; the Ready page is then the only page
+; (Inno Setup ignores DisableReadyPage when no page comes before it) and its button says Install already.
+DisableReadyPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -77,6 +82,9 @@ en.CompanionCheckFailed=Windows could not say whether Fadester Companion is stil
 en.CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
 en.CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
 
+[Messages]
+#include "lang\companion-messages.isl"
+
 [Files]
 Source: "{#CompanionSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; This build's panel, to ask a running Companion to quit before files are replaced (CloseCompanion). Not installed.
@@ -101,6 +109,14 @@ Type: files; Name: "{group}\Fadester Companion quick guide.lnk"; Check: GuideNam
 Type: filesandordirs; Name: "{app}\vjster"
 
 [Code]
+{ With no Ready page, the folder page is the last one before installing: its button says Install (Inno Setup does not
+  change it by itself). The close prompt (PrepareToInstall) still comes only after Install is clicked. }
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+end;
+
 function GuideNameTranslated(): Boolean;
 begin
   Result := CustomMessage('IconGuide') <> 'Fadester Companion quick guide';

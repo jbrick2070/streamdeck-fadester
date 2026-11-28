@@ -99,4 +99,30 @@ describe("installer languages", () => {
       expect(text, key).toMatch(new RegExp(`^${key}=.*[\\u4e00-\\u9fff]`, "m"));
     }
   });
+
+  it("gives the Companion installer no Ready page; its folder page's button and sentence both say Install, in all 13", () => {
+    // Hand test finding 5: the Ready page only repeated the folder in a large empty box.
+    expect(companion).toMatch(/^DisableReadyPage=yes\r?$/m);
+    expect(companion).toContain("if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then");
+    expect(companion).toContain("WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);");
+    expect(companion).toMatch(/^\[Messages\]\r?\n#include "lang\\companion-messages\.isl"\r?$/m);
+    // only the Companion installer has a folder page; the suite never includes the override
+    expect(suite).toMatch(/^DisableDirPage=yes\r?$/m);
+    expect(suite).not.toContain("companion-messages");
+    const raw = readFileSync(join(installer, "lang", "companion-messages.isl"));
+    expect([raw[0], raw[1], raw[2]]).toEqual([0xef, 0xbb, 0xbf]);
+    const lines = raw.toString("utf8").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l && !l.startsWith(";"));
+    // Each language's Install and Next button names, as in its Inno Setup messages (ButtonInstall, ButtonNext).
+    const buttons: Record<string, [string, string]> = {
+      en: ["Install", "Next"], de: ["Installieren", "Weiter"], es: ["Instalar", "Siguiente"], fr: ["Installer", "Suivant"],
+      it: ["Installa", "Avanti"], ja: ["インストール", "次へ"], ko: ["설치", "다음"], nl: ["Installeren", "Volgende"],
+      ptbr: ["Instalar", "Avançar"], ru: ["Установить", "Далее"], tr: ["Kur", "Sonraki"], zhcn: ["安装", "下一步"], zhtw: ["安裝", "下一步"],
+    };
+    const browse = lines.filter((l) => l.includes(".SelectDirBrowseLabel="));
+    expect(browse.map((l) => l.split(".")[0]).sort()).toEqual(Object.keys(buttons).sort());
+    for (const line of browse) expect(line, line).toContain(buttons[line.split(".")[0]][0]);
+    // Japanese also names Next in the line above (Inno Setup's SelectDirLabel3); no line of any language names Next.
+    expect(lines.filter((l) => !browse.includes(l))).toEqual(["ja.SelectDirLabel3=[name] をインストールするフォルダを指定してください。"]);
+    for (const line of lines) expect(line, line).not.toContain(buttons[line.split(".")[0]][1]);
+  });
 });

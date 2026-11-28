@@ -100,6 +100,20 @@ describe("Suite Setup: components start ticked from what this PC has", () => {
     // /TYPE=full is the default said out loud (the copy is added, as in 1.5.2); any other type is a choice
     expect(silentDefault).toContain("((CmdValue('/TYPE') = '') or (CompareText(CmdValue('/TYPE'), 'full') = 0))");
     expect(silentDefault).not.toContain("Pos('/TYPE=', Tail) = 0");
+    // A switch's value is read argument by argument (ParamStr unquotes as Inno Setup does for its own switches), so
+    // "/TYPE=full" and "/LOADINF=C:\My Folder\setup.inf" quoted as a whole read as when only the value is quoted.
+    const cmdValue = body("CmdValue");
+    expect(cmdValue).toContain("for I := 1 to ParamCount do");
+    expect(cmdValue).toContain("Arg := ParamStr(I);");
+    expect(cmdValue).not.toContain("GetCmdTail");
+    expect(cmdValue).not.toContain("InQuote");
+    expect(body("InitializeWizard")).toContain("YesNo(LoadInfNamesOpenDeck())");
+    const ci = readFileSync(join(__dirname, "..", "installer", "tests", "Test-Suite.ps1"), "utf8");
+    expect(ci).toContain("'cmdline-quoting' = { Test-CmdLineQuoting }");
+    for (const form of ["'\"/TYPE=full\"'", "'\"/COMPONENTS=vjsterext,streamdeck\"'", "\"/LOADINF=`\"$inf`\"\"", "\"`\"/LOADINF=$inf`\"\""]) {
+      expect(ci, form).toContain(form);
+    }
+    expect(ci).toContain("'inf folder'");
     expect(body("ShouldSkipPage")).toContain("Result := PageID = wpSelectTasks;");
   });
 

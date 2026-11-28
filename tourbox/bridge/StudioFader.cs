@@ -131,7 +131,6 @@ public sealed class StudioFader
     private Held? held;
     // Set when a held sweep was forgotten without being closed (the Mac host's Cancel): no stalled release afterwards.
     private bool leftToOperator;
-    private bool parkedAtFull;
     /** The message for a T-bar the fader leaves to the operator (log and Activity, English like the other bridge lines). */
     internal const string LeftPartWay = "OBS's T-bar was left part-way. Drag it to either end in OBS; Fadester Companion does not touch it.";
     /** OBS reports the T-bar at an end while its slider is not back at 0 (English like the other bridge lines). */
@@ -187,10 +186,6 @@ public sealed class StudioFader
         /** A T-bar left to the operator stays theirs on the next connection: no Cancel there releases it (found by the
          *  fuzz self-test on the Mac host: the next connection's Cancel released a throw a second time). */
         internal bool LeftToOperator;
-        /** Studio Mode the last connection turned off and could not turn back on. */
-        internal bool StudioOwed;
-        /** The trigger was last pulled to full and finished there: a full pull again writes nothing until it comes back. */
-        internal bool ParkedAtFull;
         internal int Direction = 1;
         internal long TakeAt;
     }
@@ -202,8 +197,6 @@ public sealed class StudioFader
         Position = sweep != null ? Position : 0,
         Held = sweep == null ? held : null,
         LeftToOperator = leftToOperator,
-        StudioOwed = studioOwed,
-        ParkedAtFull = parkedAtFull,
         Direction = direction,
         TakeAt = takeAt
     };
@@ -221,8 +214,6 @@ public sealed class StudioFader
         Position = sweep != null ? resume.Position : 0;
         held = resume.Held;
         leftToOperator = resume.LeftToOperator;
-        studioOwed = resume.StudioOwed;
-        parkedAtFull = resume.ParkedAtFull;
         needsReset = held != null; // a held sweep keeps the latch on the next connection too
     }
 
@@ -234,7 +225,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when there was nothing to say.</returns>
     public async Task<string> ResumeAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0; await OweStudioAsync();
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             string said = "";
@@ -282,7 +273,8 @@ public sealed class StudioFader
                     // the one rule, with the reconnect's half-way rule (contract section 6): no fallback of its own, no
                     // write replayed, no release sent twice.
                     bool finish = carriedPos >= 0.5;
-                    held = new(carried, carriedPos, false, null); sweep = null; Position = 0;
+                    // The latch goes with it, as for any held sweep, until the rule has closed it (agy QA round 8, finding 5).
+                    held = new(carried, carriedPos, false, null); sweep = null; Position = 0; needsReset = true;
                     try
                     {
                         if (await CloseRememberedCoreAsync(halfWay: true))
@@ -294,7 +286,10 @@ public sealed class StudioFader
                     catch (Exception e) when (e is InvalidOperationException or IOException)
                     {
                         said = e.Message == LeftPartWay ? "T-bar: " + LeftPartWay
-                            : $"T-bar: could not {(finish ? "finish Preview" : "go back to Program")} after the reconnect. {e.Message} Check OBS, then press Cancel.";
+                            : $"T-bar: could not {(finish ? "finish Preview" : "go back to Program")} after the reconnect. {e.Message}" +
+                              // Forgotten (Program or Preview no longer the sweep's): there is nothing of it for Cancel to
+                              // close; a T-bar stalled part-way is still Cancel's (Sonnet QA round 16, finding 4).
+                              (held == null ? " If the T-bar in OBS is stuck part-way, press Cancel." : " Check OBS, then press Cancel.");
                     }
                 }
             }
@@ -315,7 +310,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when there was nothing to say.</returns>
     public async Task<string> ResumeWithoutWritingAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0; await OweStudioAsync();
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             if (sweep == null) return "";
@@ -435,7 +430,8 @@ public sealed class StudioFader
                 if (!sliderOpen && cursor == 1 && onDestination && parked == null) throw new InvalidOperationException(SliderUnreachable);
                 if (!sliderOpen)
                 {
-                    if (sc.Program == sc.Preview) await PutScenesBackAsync(h.Sweep, finish);
+                    // Only the sweep's own scenes are put back, and only Preview (agy QA round 8, finding 4).
+                    if (sc.Program == sc.Preview) await CueOtherSceneAsync(h.Sweep, sc.Program);
                     held = null; needsReset = false;
                     return true;
                 }
@@ -510,15 +506,6 @@ public sealed class StudioFader
         throw failure;
     }
 
-    /** A close-out cut short with Program and Preview the same scene: the sweep's scenes by the half-way rule. */
-    private async Task PutScenesBackAsync(Sweep s, bool finish)
-    {
-        string onProgram = finish ? s.Scenes.Preview : s.Scenes.Program, onPreview = finish ? s.Scenes.Program : s.Scenes.Preview;
-        if (Field(await rpc("GetCurrentProgramScene", null), "sceneUuid") != onProgram)
-            await rpc("SetCurrentProgramScene", new() { ["sceneUuid"] = onProgram });
-        await rpc("SetCurrentPreviewScene", new() { ["sceneUuid"] = onPreview });
-    }
-
     /** A released sweep at a rail is at rest: Program is where its release goes and Preview another scene (OBS 33 shows the
      *  destination as both while its manual transition is still open; found by the fuzz self-test), and the slider is
      *  not away from 0. */
@@ -538,53 +525,89 @@ public sealed class StudioFader
      */
     private async Task CloseAtRailAsync(Sweep s, double cursor, double from, IEnumerable<double>? spots = null)
     {
+        var mine = (spots ?? [from]).ToList();
         bool? parked = await SliderAtAsync(0);
-        if (parked == false)
-        {
-            // On the finish rail the fader's own write took it to (it landed, unconfirmed): the throw was never released,
-            // and its one release goes out there (tick 1023, a finish, as the pull meant; the slider write is not
-            // repeated). Anywhere else away from 0 is a hand (found by the fuzz self-test: such a T-bar was only ever
-            // reported, never closed).
-            bool? onOwnRail = (spots ?? [from]).Any(at => ToSliderTick(at) == SliderMax) ? await SliderAtAsync(1) : false;
-            // The helper cannot say (a glitch on that read): nothing written, the memory kept (found by the fuzz self-test).
-            if (onOwnRail == null) throw new InvalidOperationException(SliderUnreachable);
-            if (onOwnRail == true)
-            {
-                held = new(s, 1, true, null, from) { Also = SpotsOf(s) }; // sent at most once
-                await rpc("SetTBarPosition", new() { ["position"] = 1d, ["release"] = true });
-                await ConfirmProgramAsync(s.Scenes.Preview, parked: true);
-                if ((await ReadScenesAsync()).Preview == s.Scenes.Preview)
-                    await rpc("SetCurrentPreviewScene", new() { ["sceneUuid"] = s.Scenes.Program });
-                takeAt = Clock();
-                held = null;
-                return;
-            }
-            throw LeaveToOperator(null);
-        }
         var now = await ReadScenesAsync();
         // OBS 33 shows the destination as both Program and Preview while its manual transition is open; so does OBS after
         // a close-out cut short between turning Studio Mode off and on and putting the scenes back (then at 1, the slider
         // back at 0). Found by the fuzz self-test.
         bool onDestination = now.Program == s.Scenes.Preview && now.Preview == s.Scenes.Preview;
-        if (cursor == 1 && onDestination)
+        // At rest with two different scenes, whatever they are: OBS is fine (the operator cut, finished or moved on, or a
+        // close-out ended): the sweep is forgotten and nothing is written (agy QA round 8, finding 3).
+        if (parked != false && now.Program != now.Preview) return;
+        if (parked == false)
         {
-            if (parked == null) throw new InvalidOperationException(SliderUnreachable); // open at 1023, or closed: cannot tell
-            await PutScenesBackAsync(s, from >= 0.5); // the close-out cut short: its scenes, by the half-way rule
+            // The slider away from 0 with OBS no longer holding this sweep: not the fader's.
+            if (!onDestination) throw LeaveToOperator(null);
+            // On the finish rail the fader's own write took it to (it landed, unconfirmed): the throw was never released,
+            // and its one release goes out there (tick 1023, a finish, as the pull meant; the slider write is not
+            // repeated), then OBS must show it at rest (found by the fuzz self-test; agy QA round 8, finding 6).
+            if (mine.Any(at => ToSliderTick(at) == SliderMax))
+            {
+                bool? onOwnRail = await SliderAtAsync(1);
+                if (onOwnRail == null) throw new InvalidOperationException(SliderUnreachable);
+                if (onOwnRail == true)
+                {
+                    held = new(s, 1, true, null, from) { Also = SpotsOf(s) }; // sent at most once
+                    await rpc("SetTBarPosition", new() { ["position"] = 1d, ["release"] = true });
+                    await ConfirmReleaseRestAsync(s.Scenes.Preview);
+                    takeAt = Clock();
+                    held = null;
+                    return;
+                }
+            }
+            // On one of the fader's own part-way spots (its move landed and OBS has not drawn it yet): its own open
+            // T-bar, not a hand; the memory stays (agy QA round 8, finding 6). Anywhere else: a hand.
+            foreach (double at in mine.Where(at => ToSliderTick(at) is > 0 and < SliderMax))
+            {
+                bool? there = await SliderAtAsync(at);
+                if (there == null) throw new InvalidOperationException(SliderUnreachable);
+                if (there == true) throw new InvalidOperationException(RailNotParked);
+            }
+            throw LeaveToOperator(null);
+        }
+        // From here OBS shows one scene as both Program and Preview, and the slider is at 0 or out of reach.
+        if (now.Program == s.Scenes.Program)
+        {
+            // A close-out cut short after it put Program back: only Preview is cued (nothing changes on Program).
+            await CueOtherSceneAsync(s, now.Program);
             return;
         }
-        if (now.Program == now.Preview && now.Program == s.Scenes.Program) { await PutScenesBackAsync(s, from >= 0.5); return; }
-        if (cursor == 0 && now.Program == s.Scenes.Program) return;
-        if (cursor == 1) return; // after OBS's own finish (it reads 1.0 at rest), Program and Preview two scenes
-        if (cursor == 0 && onDestination)
-        {
-            held = new(s, 0, true, null, from) { Also = SpotsOf(s) }; // sent at most once: from here on it is a released sweep
-            await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
-            await ConfirmProgramAsync(s.Scenes.Program, parked: true);
-            held = null;
-            return;
-        }
+        if (!onDestination) return; // a scene that is not the sweep's: OBS's, nothing of the fader's is open
+        // A slider the helper cannot reach: at 1 the transition may be open at 1023 or closed; at 0 a release could meet
+        // a slider still part-way. Nothing is written (agy QA round 8, finding 1; Sonnet QA round 16, finding 3).
         if (parked == null) throw new InvalidOperationException(SliderUnreachable);
-        throw new InvalidOperationException("Program or Preview changed during T-bar recovery.");
+        if (cursor == 1)
+        {
+            // The slider back at 0 at 1: a close-out cut short after Studio Mode closed the transition. Preview is cued;
+            // nothing is taken live (agy QA round 8, finding 4).
+            await CueOtherSceneAsync(s, now.Program);
+            return;
+        }
+        // At 0, the slider at 0, OBS still holding this sweep's transition: open at 0, and the throw's one release goes out
+        // there, which cancels (tick 0, contract section 3).
+        held = new(s, 0, true, null, from) { Also = SpotsOf(s) }; // sent at most once: from here on it is a released sweep
+        await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
+        await ConfirmReleaseRestAsync(s.Scenes.Program);
+        held = null;
+    }
+
+    /** Preview cued to the sweep's other scene when OBS shows one scene as both (Program is never changed here). */
+    private async Task CueOtherSceneAsync(Sweep s, string program)
+    {
+        if (program != s.Scenes.Program && program != s.Scenes.Preview) return; // not the sweep's: left as it is
+        await rpc("SetCurrentPreviewScene", new() { ["sceneUuid"] = program == s.Scenes.Program ? s.Scenes.Preview : s.Scenes.Program });
+    }
+
+    /** After a release: OBS at rest with Program where it goes and Preview another scene, and the slider not away from 0. */
+    private async Task ConfirmReleaseRestAsync(string target)
+    {
+        for (int i = 0; i < 12; i++)
+        {
+            if (await ReadCursorAsync() is 0 or 1 && await ReleasedAtRestAsync(target)) return;
+            await DelayAsync(25);
+        }
+        throw new InvalidOperationException("OBS did not confirm the expected Program scene and transition state.");
     }
 
     /**
@@ -676,7 +699,7 @@ public sealed class StudioFader
     /// </summary>
     public async Task SettleAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0; await OweStudioAsync();
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try { await RepayAsync(); }
         finally { serial.Release(); }
     }
@@ -688,7 +711,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when OBS still had the operator's transition.</returns>
     public async Task<string> RecheckAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0; await OweStudioAsync();
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             var debt = owed;
@@ -707,7 +730,7 @@ public sealed class StudioFader
     /// <returns>The transition OBS holds afterwards: <paramref name="to"/>, or what OBS kept.</returns>
     public async Task<string> ChooseTransitionAsync(string from, string to)
     {
-        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0; await OweStudioAsync();
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             try { await SelectTransitionAsync(from, to); }
@@ -737,12 +760,10 @@ public sealed class StudioFader
             await RepayAsync();
             // Like a second Take press: a full pull from rest right after a take must not take straight back.
             if (target == 1 && sweep == null && takeAt != 0 && ElapsedMs(takeAt) < 450) return false;
-            // A trigger held at full after its finish: zero writes until it comes back (contract section 3.2; Sonnet QA
-            // round 15, finding 4: the 450 ms double-press guard alone only covered the first half second).
-            if (target == 1 && sweep == null && parkedAtFull) return false;
-            if (target < 1) parkedAtFull = false;
+            // No "parked at full" flag (Sonnet QA round 16, finding 1): the controller's trigger sends 1 once per pull and
+            // nothing when it comes back to rest (PadTbar), so a second 1 is a new pull and must take; repeats within a
+            // pull are the 450 ms double press above.
             await MoveAsync(target - Position);
-            if (target == 1 && sweep == null) parkedAtFull = true;
             return true;
         }
         finally { serial.Release(); }
@@ -890,6 +911,7 @@ public sealed class StudioFader
     {
         if ((await rpc("GetStudioModeEnabled", null))["studioModeEnabled"]?.GetValue<bool>() != true)
             throw new InvalidOperationException("Enable Studio Mode in OBS before using Preview or the T-bar.");
+        studioOwed = false; // OBS has Studio Mode on: nothing is owed
         var list = await rpc("GetSceneList", null);
         return new Scenes(Field(list, "currentProgramSceneUuid"), Field(list, "currentPreviewSceneUuid"));
     }
@@ -1048,6 +1070,7 @@ public sealed class StudioFader
                 rpcCompleted = true;
                 throw new InvalidOperationException("Enable Studio Mode in OBS before using Preview or the T-bar.");
             }
+            studioOwed = false; // OBS has Studio Mode on: nothing is owed
             var list = await rpc("GetSceneList", null);
             var current = new Scenes(Field(list, "currentProgramSceneUuid"), Field(list, "currentPreviewSceneUuid"));
             string currentTransition = Field(await rpc("GetCurrentSceneTransition", null), "transitionUuid");
@@ -1098,12 +1121,12 @@ public sealed class StudioFader
         bool finish = atPosition >= 0.5, hand = false;
         try
         {
-            // A release only queues work on OBS's UI thread, and a busy UI thread is the usual reason the check failed.
-            if (released) await WaitForReleaseRestAsync(finish ? broken.Scenes.Preview : broken.Scenes.Program);
-            // A steady cursor away from where the throw was and from where its write was going (released: its rail) is a
-            // hand the failed helper could not report (found by the fuzz self-test). Nothing is closed out under it.
-            var look = await LookAsync(keep.Spots());
-            if (look.Hand) hand = true;
+            // A released sweep: the one rule's released branch, which waits for OBS, checks rest by the scenes and the
+            // slider, and closes an open rail with Studio Mode off and on (agy QA round 8, finding 2).
+            if (released) await CloseRememberedCoreAsync(); // it decides what it keeps (a stale cursor keeps the memory)
+            // A steady cursor away from where the throw was and from where its write was going is a hand the failed
+            // helper could not report (found by the fuzz self-test). Nothing is closed out under it.
+            else if (await LookAsync(keep.Spots()) is var look && look.Hand) hand = true;
             // A cursor that moves inside the fader's own band (OBS's own transition, or a hand not yet clear of it): left
             // alone, never closed out under it (Sonnet QA round 15, finding 1; agy QA round 7, finding 3).
             else if (!look.Steady) throw new InvalidOperationException(LeftPartWay, cause);
@@ -1156,8 +1179,9 @@ public sealed class StudioFader
         var started = Clock();
         do
         {
-            if (await ReadCursorAsync() is 0 or 1 &&
-                Field(await rpc("GetCurrentProgramScene", null), "sceneUuid") == targetProgram) return;
+            // Rest also needs Preview another scene: OBS 33 shows the destination as both while its manual transition is
+            // still open (agy QA round 8, finding 2).
+            if (await ReadCursorAsync() is 0 or 1 && await ReadScenesAsync() is var sc && sc.Program == targetProgram && sc.Preview != sc.Program) return;
             await DelayAsync(35);
         } while (ElapsedMs(started) < ReleaseRestWaitMs);
     }
@@ -1407,7 +1431,7 @@ public sealed class StudioFader
 
     private async Task RestoreStudioAsync()
     {
-        studioOwed = true;
+        studioOwed = true; studioOwedAt = Clock();
         try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = true }); }
         catch
         {
@@ -1419,13 +1443,17 @@ public sealed class StudioFader
 
     /**
      * Studio Mode the fader turned off to close a T-bar and could not turn back on (both writes failed): turned on again
-     * before the next action, here or on the next connection (agy QA round 7, finding 5: the fuzz now checks Studio Mode
-     * at the end). Never throws: it runs before the action's own try.
+     * before the fader's next T-bar action (a move, a take, a cancel) within OwedForMs (agy QA round 7, finding 5).
+     * Never on a reconnect, a settle or a recheck, never after 30 s, and never once OBS has read Studio Mode on: an
+     * operator who turns Studio Mode off, or restarts OBS with it off, keeps it off (Sonnet QA round 16, finding 2).
+     * Never throws: it runs before the action's own try.
      */
     private bool studioOwed;
+    private long studioOwedAt;
     private async Task OweStudioAsync()
     {
         if (!studioOwed) return;
+        if (ElapsedMs(studioOwedAt) > OwedForMs) { studioOwed = false; return; }
         try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = true }); studioOwed = false; }
         catch (Exception) { } // the action that follows says what OBS answers
     }

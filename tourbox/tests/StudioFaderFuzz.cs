@@ -20,7 +20,9 @@ namespace Fadester.TourBox;
  * The operator: Dial turns, trigger pulls (also in the controller's 0.01-0.19 and 0.81-0.99 bands), Cancel presses,
  * waits, reconnects, stops; a hand that grabs OBS's slider (also in the middle of a throw, between the fader's checks and
  * its write), at once or dragging it over several reads, and lets it go at a rail or leaves it part-way; Transition
- * clicked in OBS (OBS's own timed transition, its cursor moving).
+ * clicked in OBS (OBS's own timed transition, its cursor moving); Studio Mode turned off and on in OBS; another
+ * transition chosen in OBS (also while the connection is down) and Program or Preview changed in OBS (also to a third
+ * scene, c) while nothing is open.
  * The faults: an OBS request (reads too) lost before it lands, or landed with its reply lost (the release among them);
  * a slider move lost before it lands, landed and unconfirmed, or timed out; the helper unreachable for a stretch; and a
  * release whose effects OBS shows late (a busy UI thread: the cursor where the throw was, Program not yet changed).
@@ -37,11 +39,15 @@ namespace Fadester.TourBox;
  * 5.2); no T-bar request with Studio Mode off; no write on a slider a hand holds or during OBS's own transition; no slider
  * write replayed after an uncertain one before a cursor read reconciles it (section 4.2: the same write again once
  * OBS's cursor shows the slider still where it starts, under the helper's own tick check, is a new write); no write at all for a move or Cancel while everything is parked,
- * also a full pull repeated after the 450 ms double-press guard (section 3.2); and with the automatic close-out,
+ * also a full pull repeated within the 450 ms double-press guard (section 3.2; the controller sends 1 once per pull);
+ * Studio Mode turned back on only as the fader's own debt, within 30 s of its own off, never after the operator's; and with the automatic close-out,
  * LeftPartWay only for a T-bar a hand (or OBS's own transition) has had since it was last at rest.
  * At the end, faults off: on Windows a Quit alone (the stop's cancel and settle), on the Mac the operator's Cancel and
- * then a Quit; then Studio Mode is on, and OBS is at rest with the operator's transition back and Program and Preview two
- * different scenes of the sweep, or the T-bar is in the operator's hand, or part-way with the operator told.
+ * then a Quit; then Studio Mode is on (unless the operator turned it off in OBS, or the fader's own 30 s to turn it
+ * back on ran out), and OBS is at rest with the operator's transition back and Program and Preview two
+ * different scenes (in runs only the fader drove: the sweep's two scenes; which way round, the half-way outcome, is
+ * checked by StudioFaderSelfTests and TbarSafetyVectorChecks, not here), or the T-bar is in the operator's hand, or
+ * part-way with the operator told.
  * Not asserted: the 2 s for OBS's Transition button (section 5, acceptance); a close-out after an accepted release waits
  * up to 1.5 s for OBS and its reads take 0.45 s more, so with a busy OBS it can pass 2 s by design.
  */
@@ -65,7 +71,9 @@ internal static class StudioFaderFuzz
         public bool Verbose;
         public long Now = Stopwatch.Frequency * 1000L;
         public bool Others;
-        public bool StaleRead;                           // the fader's last cursor read showed OBS as it was (a busy OBS)                              // a hand or OBS's own transition had the T-bar in this run
+        public bool StaleRead;
+        public bool OperatorStudioOff;                   // the last Studio Mode off was the operator's (in OBS)
+        public long FaderOffAt;                          // when the fader last turned Studio Mode off                           // the fader's last cursor read showed OBS as it was (a busy OBS)                              // a hand or OBS's own transition had the T-bar in this run
         public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, OtherSinceRest;
         public int Outage, TbarWrites, Calls;
         public long LagUntil, AutoFrom, AutoUntil;
@@ -172,6 +180,13 @@ internal static class StudioFaderFuzz
                 if (HandOwned) Break("a release on the operator's slider");
                 ReleasedThisThrow = true;
             }
+            if (name == "SetStudioModeEnabled" && !studioOff && !Obs.Studio)
+            {
+                // Studio Mode back on only as the fader's own debt: after its own off, within 30 s (Sonnet QA round 16).
+                if (OperatorStudioOff) Break("Studio Mode turned back on after the operator turned it off");
+                else if (Now - FaderOffAt > 31 * Stopwatch.Frequency) Break("Studio Mode turned back on after the fader's 30 s");
+            }
+            if (studioOff) { OperatorStudioOff = false; FaderOffAt = Now; }
             if (name == "SetStudioModeEnabled")
             {
                 if (!Auto) Break("a Studio Mode toggle without the automatic close-out");
@@ -285,6 +300,40 @@ internal static class StudioFaderFuzz
             Log.Append(finish ? $" hand{tick}->Preview" : $" hand{tick}->Program");
         }
 
+        /** Another transition chosen in OBS (OBS takes it only with nothing open): the operator's from now on. */
+        public void OperatorTransition()
+        {
+            if (Open || AutoRunning || HandPath.Count > 0 || Obs.Cursor is > 0 and < 1) return;
+            // Never the Fade the fader lends: picking that while a loan is owed back cannot be told from the loan.
+            string pick = Obs.Transition == "Coupe" ? "Stinger" : "Coupe";
+            Obs.Transition = pick; Original = pick; Others = true;
+            Log.Append($" transition={pick}");
+        }
+
+        /** Program or Preview changed in OBS while nothing is open: a cut, a cue, or a third scene. */
+        public void OperatorScenes()
+        {
+            if (Open || AutoRunning || HandPath.Count > 0 || !Obs.Studio) return;
+            switch (Rnd.Next(3))
+            {
+                case 0: (Obs.Program, Obs.Preview) = (Obs.Preview, Obs.Program); break; // a Cut
+                case 1: Obs.Preview = Obs.Preview == "c" ? (Obs.Program == "a" ? "b" : "a") : "c"; break; // a cue
+                default: Obs.Program = "c"; Obs.Preview = Obs.Program == "a" ? "b" : "a"; break; // a third scene live
+            }
+            if (Obs.Program == Obs.Preview) Obs.Preview = Obs.Program == "a" ? "b" : "a";
+            Others = true;
+            Log.Append($" scenes={Obs.Program}/{Obs.Preview}");
+        }
+
+        /** Studio Mode turned off, or on, in OBS by the operator. */
+        public void OperatorStudio(bool on)
+        {
+            if (!on && (!Obs.Studio || Open || HandOwned || HandPath.Count > 0 || AutoRunning)) return;
+            if (on && Obs.Studio) return;
+            Obs.Studio = on; OperatorStudioOff = !on; Others = true;
+            Log.Append(on ? " studioOn" : " studioOff");
+        }
+
         /** Transition clicked in OBS: OBS runs its own timed transition. */
         public void ObsTransition()
         {
@@ -371,7 +420,9 @@ internal static class StudioFaderFuzz
                 if (said == "" && (t == 0 || rig.Obs.Commits > commits) && rig.Parked(fader))
                 {
                     int writes = rig.TbarWrites;
-                    rig.Wait(500);
+                    // A repeated 0 writes nothing ever; a repeated 1 within 450 ms is the double press (later, a lone 1 is a
+                    // new pull: the controller sends 1 once per pull; Sonnet QA round 16, finding 1).
+                    if (t == 0) rig.Wait(500);
                     await rig.Do($"again{t}", async () => { await fader.MoveToAsync(t); await fader.MoveToAsync(t); return ""; });
                     if (rig.TbarWrites != writes && rig.Broken.Count == 0) rig.Broken.Add($"{rig.TbarWrites - writes} writes for a pull that stays parked at {t}");
                 }
@@ -387,12 +438,16 @@ internal static class StudioFaderFuzz
             }
             else if (op < 64) { if (!rig.HandOwned && rig.HandPath.Count == 0) rig.Grab(drag: r.Next(2) == 0); }
             else if (op < 69) rig.LetGo();
-            else if (op < 72) rig.ObsTransition();
+            else if (op < 70) rig.ObsTransition();
+            else if (op < 71) rig.OperatorStudio(on: r.Next(2) == 0);
+            else if (op < 72) { if (r.Next(2) == 0) rig.OperatorTransition(); else rig.OperatorScenes(); }
             else if (op < 80) { int ms = r.Next(2500); rig.Wait(ms); rig.Log.Append($" wait{ms}"); }
             else if (op < 87)
             {
                 var memory = fader.Leave();
+                if (r.Next(4) == 0) rig.OperatorTransition(); // chosen in OBS while the connection was down
                 fader = rig.Fader(memory);
+                rig.FaderOffAt = 0; // the fader's Studio Mode debt ends with its connection (Sonnet QA round 16)
                 var next = fader;
                 await rig.Do("reconnect", () => rig.Auto ? next.ResumeAsync() : next.ResumeWithoutWritingAsync());
             }
@@ -405,6 +460,7 @@ internal static class StudioFaderFuzz
                 await rig.Do("settle", async () => { await fader.SettleAsync(); return ""; });
                 var memory = fader.Leave();
                 fader = rig.Fader(memory);
+                rig.FaderOffAt = 0; // the fader's Studio Mode debt ends with its connection (Sonnet QA round 16)
                 var next = fader;
                 await rig.Do("reconnect", () => rig.Auto ? next.ResumeAsync() : next.ResumeWithoutWritingAsync());
             }
@@ -421,13 +477,14 @@ internal static class StudioFaderFuzz
         await rig.Do("quit", async () => { await fader.CancelOwnedAsync(repay: false); return ""; });
         await rig.Do("settle", async () => { await fader.SettleAsync(); return ""; });
         if (rig.Broken.Count > 0) return;
-        if (!rig.Obs.Studio) rig.Broken.Add("Studio Mode left off");
+        // Studio Mode on at the end, unless the operator turned it off or the fader's own 30 s ran out before the Quit.
+        if (!rig.Obs.Studio && !rig.OperatorStudioOff && rig.Now - rig.FaderOffAt <= 30 * Stopwatch.Frequency) rig.Broken.Add("Studio Mode left off");
         else if (rig.AtRest)
         {
             if (rig.Obs.Transition != rig.Original) rig.Broken.Add($"ended at rest with {rig.Obs.Transition} selected, not the operator's {rig.Original}");
-            // The half-way rule's scenes (contract section 5.4), in runs only the fader drove: a hand or OBS's own transition
-            // decides the scenes itself.
-            else if (!rig.Others && (rig.Obs.Program == rig.Obs.Preview || !new[] { "a", "b" }.Contains(rig.Obs.Program) || !new[] { "a", "b" }.Contains(rig.Obs.Preview)))
+            // Two different scenes of the sweep, in runs only the fader drove (a hand, OBS's own transition or the
+            // operator's scene changes decide the scenes themselves). Which way round is not checked here.
+            else if (!rig.Others && rig.Obs.Studio && (rig.Obs.Program == rig.Obs.Preview || !new[] { "a", "b" }.Contains(rig.Obs.Program) || !new[] { "a", "b" }.Contains(rig.Obs.Preview)))
                 rig.Broken.Add($"ended at rest with Program {rig.Obs.Program} and Preview {rig.Obs.Preview}");
         }
         else if (!rig.HandOwned && !(rig.ToldSinceOpen && (rig.OtherSinceRest || !rig.Auto)))

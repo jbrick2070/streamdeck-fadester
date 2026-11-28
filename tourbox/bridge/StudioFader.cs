@@ -113,6 +113,9 @@ public sealed class StudioFader
         /** Every other position this sweep's memory had (a retry from another spot, the spots before a release): kept, so
          *  a slider OBS still shows at any of them is the fader's own (found by the fuzz self-test). */
         public IReadOnlyList<double> Also { get; init; } = [];
+        /** A cancel's close-out over the WebSocket turned Studio Mode off for this sweep: OBS at 1 with the destination as
+         *  both is that close-out cut short before Program was put back, not a rest to cue (agy QA round 14, finding 3). */
+        public bool CancelCloseOut { get; init; }
     }
 
     /**
@@ -141,7 +144,7 @@ public sealed class StudioFader
     /** The helper cannot reach OBS's slider while OBS reports its T-bar at an end (Sonnet QA round 15, finding 5). */
     internal const string SliderUnreachable = "Fadester Companion cannot reach OBS's T-bar slider (is OBS minimised?), so it leaves the T-bar as it is. Drag the T-bar in OBS to either end, or press Cancel again once OBS is in view.";
     /** A cancel's close-out cut short before Program was put back: the destination as both (Sonnet QA round 21). */
-    internal const string CancelCutShort = "A cancel was cut short with OBS showing the scene the T-bar was going to as both Program and Preview, so Fadester Companion leaves OBS as it is. To go back, click the scene you want in OBS's Scenes list, then click Transition in the middle of OBS's Studio Mode view.";
+    internal const string CancelCutShort = "A cancel was cut short with OBS showing the scene the T-bar was going to as both Program and Preview, so Fadester Companion leaves OBS as it is. To go back, click the scene you want in OBS's Scenes list, then click Transition in the middle of OBS's Studio Mode view, then press Cancel.";
     internal const string RailNotParked = "OBS shows its T-bar at an end, but its slider did not come back to 0, so the transition may still be open. Drag the T-bar in OBS to either end, then press Cancel.";
 
     /// <summary>
@@ -481,7 +484,7 @@ public sealed class StudioFader
         }
         if (cursor is 0 or 1)
         {
-            await CloseAtRailAsync(h.Sweep, cursor, h.Position, h.Spots());
+            await CloseAtRailAsync(h.Sweep, cursor, h.Position, h.Spots(), h.CancelCloseOut);
             held = null; needsReset = false;
             return true;
         }
@@ -506,7 +509,7 @@ public sealed class StudioFader
             var own = await SliderOnOwnSpotAsync(h.Spots(), cursor);
             if (own.Rail is double rail)
             {
-                await CloseAtRailAsync(h.Sweep, rail, from, h.Spots());
+                await CloseAtRailAsync(h.Sweep, rail, from, h.Spots(), h.CancelCloseOut);
                 held = null; needsReset = false;
                 return true;
             }
@@ -569,7 +572,7 @@ public sealed class StudioFader
      * gets the throw's one release there, which cancels (tick 0, contract section 3). A slider the helper cannot reach:
      * said, nothing written. Throws when it cannot close; the caller keeps the memory then.
      */
-    private async Task CloseAtRailAsync(Sweep s, double cursor, double from, IEnumerable<double>? spots = null)
+    private async Task CloseAtRailAsync(Sweep s, double cursor, double from, IEnumerable<double>? spots = null, bool cancelCloseOut = false)
     {
         var mine = (spots ?? [from]).ToList();
         bool? parked = await SliderAtAsync(0);
@@ -629,12 +632,18 @@ public sealed class StudioFader
         if (cursor == 1)
         {
             // The slider back at 0 at 1: a close-out cut short after Studio Mode closed the transition. Preview is cued;
-            // nothing is taken live (agy QA round 8, finding 4).
+            // nothing is taken live (agy QA round 8, finding 4). Not after a cancel's own close-out: that was cut short
+            // before Program was put back, so it is not closed; the memory stays and Fadester Companion says so (agy QA
+            // round 14, finding 3; as for a released cancel, Sonnet QA round 21).
+            if (cancelCloseOut) throw new InvalidOperationException(CancelCutShort);
             await CueOtherSceneAsync(s, now.Program);
             return;
         }
         // At 0, the slider at 0, OBS still holding this sweep's transition: open at 0, and the throw's one release goes out
         // there, which cancels (tick 0, contract section 3).
+        // Not after the fader's own cancel close-out turned Studio Mode off: that closed the transition, and the destination
+        // as both is that close-out cut short before Program was put back, at 0 as at 1 (agy QA round 14, finding 3).
+        if (cancelCloseOut) throw new InvalidOperationException(CancelCutShort);
         held = new(s, 0, true, null, from) { Also = SpotsOf(s) }; // sent at most once: from here on it is a released sweep
         await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
         await ConfirmReleaseRestAsync(s, s.Scenes.Program);
@@ -1244,7 +1253,8 @@ public sealed class StudioFader
         {
             // A release the close-out sent meanwhile (CloseAtRailAsync, the WebSocket-only cancel) stays recorded: the
             // memory from before it would let a later Cancel release a second time (found by the fuzz self-test).
-            if (held is not { Released: true } sent || !ReferenceEquals(sent.Sweep, broken)) held = keep;
+            bool cancelCloseOut = held is { CancelCloseOut: true } marked && ReferenceEquals(marked.Sweep, broken);
+            if (held is not { Released: true } sent || !ReferenceEquals(sent.Sweep, broken)) held = keep with { CancelCloseOut = cancelCloseOut };
             Disarm();
             throw;
         }
@@ -1333,6 +1343,9 @@ public sealed class StudioFader
                 }
                 if (await ReadCursorAsync() is > 0 and < 1 || sliderOpen)
                 {
+                    // Recorded before Studio Mode goes off: cut short after it, OBS shows the destination as both, which
+                    // is then not a rest to cue (agy QA round 14, finding 3).
+                    if (held is { } mark && ReferenceEquals(mark.Sweep, broken)) held = mark with { CancelCloseOut = true };
                     try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); }
                     finally { await RestoreStudioAsync(); }
                 }

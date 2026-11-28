@@ -44,8 +44,31 @@ async function freePort(): Promise<number> {
   });
 }
 
+/**
+ * Run the built bridge once with --help before the timed start: the first launch of a freshly built exe on a CI runner
+ * can stall for many seconds outside the bridge (loading the runtime, an antivirus scan of the new files), which is not
+ * the bridge's own startup. Up to 60 s; returns how long it took, for the failure message.
+ */
+async function warmUp(): Promise<number> {
+  const started = Date.now();
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(exe, ["--help"], { env: { ...process.env, DOTNET_ROOT: dotnetRoot }, stdio: ["ignore", "pipe", "pipe"] });
+    children.push(child);
+    let out = "";
+    child.stdout?.on("data", (d: Buffer) => (out += d.toString()));
+    child.stderr?.on("data", (d: Buffer) => (out += d.toString()));
+    const timer = setTimeout(() => reject(new Error(`the bridge's --help did not end within 60 s; got:\n${out}`)), 60000);
+    child.on("exit", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(`the bridge's --help ended with ${code}; got:\n${out}`));
+    });
+  });
+  return Date.now() - started;
+}
+
 /** Start the bridge in listen mode with a config that keeps OBS offline and the VJster link on `port`. */
-async function startBridge(port: number): Promise<{ child: ChildProcess; lines: string[]; waitFor: (needle: string, from?: number, ms?: number) => Promise<string> }> {
+async function startBridge(port: number, warmMs?: number): Promise<{ child: ChildProcess; lines: string[]; waitFor: (needle: string, from?: number, ms?: number) => Promise<string> }> {
   const dir = mkdtempSync(join(tmpdir(), "fadester-tb-"));
   temps.push(dir);
   const config = join(dir, "config.json");
@@ -56,12 +79,24 @@ async function startBridge(port: number): Promise<{ child: ChildProcess; lines: 
     stdio: ["pipe", "pipe", "pipe"]
   });
   children.push(child);
+  const spawnedAt = Date.now();
   const lines: string[] = [];
-  const waiters: { needle: string; resolve: (line: string) => void }[] = [];
+  const waiters: { needle: string; resolve: (line: string) => void; reject: (e: Error) => void }[] = [];
+  // "close" comes after its output has been read. A bridge that ends, or that leaves the VJster port to a deck app (the one wait it has by design; there is no deck
+  // app here), fails at once with what it said instead of after the timeout.
+  let ended: string | null = null;
+  const failAll = (why: string) => {
+    for (const w of waiters.splice(0)) w.reject(new Error(`${why}; got:\n${lines.join("\n")}`));
+  };
+  child.on("close", (code, signal) => {
+    ended = `the bridge ended (code ${code}, signal ${signal}) after ${Date.now() - spawnedAt} ms`;
+    failAll(ended);
+  });
   const onData = (d: Buffer) => {
     for (const line of d.toString().split(/\r?\n/)) {
       if (!line) continue;
       lines.push(line);
+      if (line.includes("is left to Stream Deck or OpenDeck")) failAll("the bridge left the VJster port to a deck app, and none runs here");
       for (const w of waiters.splice(0)) {
         if (line.includes(w.needle)) w.resolve(line);
         else waiters.push(w);
@@ -77,11 +112,13 @@ async function startBridge(port: number): Promise<{ child: ChildProcess; lines: 
     // The bridge registers real global hotkeys: with the operator's own companion running they are taken, and it says so.
     const fatal = lines.find((l) => l.startsWith("ERROR:"));
     if (fatal) return Promise.reject(new Error(`the bridge failed: ${fatal} (is another Fadester Companion running?)`));
+    if (ended) return Promise.reject(new Error(`${ended}; got:\n${lines.join("\n")}`));
     return new Promise((resolve, reject) => {
-      waiters.push({ needle, resolve });
-      setTimeout(() => reject(new Error(`no "${needle}" from the bridge in ${ms} ms; got:\n${lines.join("\n")}`)), ms);
+      waiters.push({ needle, resolve, reject });
+      setTimeout(() => reject(new Error(`no "${needle}" from the bridge in ${ms} ms (${Date.now() - spawnedAt} ms after it started${warmMs === undefined ? "" : `; its --help took ${warmMs} ms`}); got:\n${lines.join("\n")}`)), ms);
     });
   };
+  // The bridge's own start, timed after the warm-up: the VJster link must come up promptly when no deck holds the port.
   await waitFor("VJster link listening");
   return { child, lines, waitFor };
 }
@@ -108,7 +145,7 @@ describe("where the end-to-end test of the Companion's VJster link runs", () => 
 describe.skipIf(!available)("Fadester Companion hosts the VJster link for the real extension logic", () => {
   it("a dispatched TourBox action reaches the page and the page's answer reaches the panel line", async () => {
     const port = await freePort();
-    const bridge = await startBridge(port);
+    const bridge = await startBridge(port, await warmUp());
     // The stand-in extension, exactly as the deck simulator builds it: real Router, LinkClient and Adapter over a fake player.
     const player = fakePlayer("Big Buck Bunny");
     const TAB = 7;
@@ -180,5 +217,5 @@ describe.skipIf(!available)("Fadester Companion hosts the VJster link for the re
     await bridge.waitFor("the Chrome extension disconnected");
     bridge.child.stdin!.write("quit\n");
     await bridge.waitFor("Bridge stopped.");
-  }, 60000);
+  }, 120000);
 });

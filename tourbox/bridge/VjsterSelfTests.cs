@@ -556,6 +556,11 @@ internal static class VjsterSelfTests
         DeckWatch Watch() => new(() => apps.ToList(), deck => plugins.Contains(deck), () => now, TimeSpan.FromSeconds(60));
         const DeckWatch.Deck Sd = DeckWatch.Deck.StreamDeck, Od = DeckWatch.Deck.OpenDeck;
         Check(!Watch().LeaveToDeck(), "no deck app: the Companion may take the port");
+        // This computer's own look (the process list, a plugin folder check per deck app) runs before the VJster link
+        // binds, so it must be quick: the link comes up promptly when no deck app holds the port (PR #66 CI, 2026-11-28).
+        var looked = System.Diagnostics.Stopwatch.StartNew();
+        DeckWatch.ForThisComputer().LeaveToDeck();
+        Check(looked.Elapsed < TimeSpan.FromSeconds(5), $"looking for deck apps on this computer takes {looked.ElapsedMilliseconds} ms (under 5 s)");
         var w = Watch();
         apps.Add(new(10, now.AddMinutes(-10), Sd));
         Check(!w.LeaveToDeck(), "a deck app that was already running: the Companion keeps what it does");

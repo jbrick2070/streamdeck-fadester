@@ -69,7 +69,10 @@ namespace Fadester.TourBox {
     internal static string QuitName(string folder) { return @"Local\FadesterCompanionQuit-" + FolderKey(folder); }
     /** The same folder gives the same key however it is written: ASCII letters in either case, with or without the last backslash. */
     internal static string FolderKey(string folder) {
-      string full; try { full = Path.GetFullPath(folder); } catch (Exception) { full = folder ?? ""; }
+      // A stray quote: a drive root passed as "D:\" on a command line arrives as D:" (CommandLineToArgvW).
+      folder = (folder ?? "").Trim().TrimEnd('"');
+      if (folder.Length==2 && folder[1]==':') folder+="\\"; // "D:" alone would be that drive's current folder
+      string full; try { full = Path.GetFullPath(folder); } catch (Exception) { full = folder; }
       full = full.TrimEnd('\\', '/');
       var folded = new StringBuilder(full.Length);
       foreach (char c in full) folded.Append(c >= 'A' && c <= 'Z' ? (char)(c + 32) : c == '/' ? '\\' : c);
@@ -436,6 +439,18 @@ namespace Fadester.TourBox {
       }
       // While Quit waits it says so, in every language, within the tooltip's 63 characters.
       foreach (var locale in PanelText.AllLocales) { var q=new PanelText(locale).Get("quitting"); if (q.Length==0 || TrayText(q).Length>63) throw new Exception("quitting text: "+locale); }
+      // A drive root as a command line hands it over (D:" when the quote was escaped) is still the drive root.
+      if (Entry.FolderKey("D:\\\"")!=Entry.FolderKey(@"D:\") ) throw new Exception("quit: a drive root");
+      // The quit signal lets administrators set it (an uninstall elevated with another administrator's account).
+      using (var ev = QuitEvent(@"Local\FadesterCompanionQuitTest-"+Guid.NewGuid().ToString("N"))) {
+        var rules=ev.GetAccessControl().GetAccessRules(true,false,typeof(System.Security.Principal.SecurityIdentifier));
+        var admins=new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid,null);
+        bool granted=false;
+        foreach (System.Security.AccessControl.EventWaitHandleAccessRule rule in rules)
+          if (rule.IdentityReference.Equals(admins) && rule.AccessControlType==System.Security.AccessControl.AccessControlType.Allow &&
+              (rule.EventWaitHandleRights & (System.Security.AccessControl.EventWaitHandleRights.Modify|System.Security.AccessControl.EventWaitHandleRights.Synchronize))==(System.Security.AccessControl.EventWaitHandleRights.Modify|System.Security.AccessControl.EventWaitHandleRights.Synchronize)) granted=true;
+        if (!granted) throw new Exception("quit: administrators may set the quit signal");
+      }
       // The quit signal is the folder's own: the same folder however written, another folder never.
       if (Entry.FolderKey(@"C:\Program Files\Fadester Companion")!=Entry.FolderKey(@"c:\program files\FADESTER COMPANION\") ||
           Entry.FolderKey(@"C:\Program Files\Fadester Companion")==Entry.FolderKey(@"C:\Tools\Fadester Companion") ||
@@ -794,7 +809,7 @@ namespace Fadester.TourBox {
     EventWaitHandle quitSignal;
     /** --quit from the installer or the uninstaller (Entry.QuitName, this exe's own folder): quit as the tray's Quit does. */
     void ListenForQuit() {
-      try { quitSignal=new EventWaitHandle(false,EventResetMode.AutoReset,Entry.QuitName(folder)); }
+      try { quitSignal=QuitEvent(Entry.QuitName(folder)); }
       catch(Exception e) { Entry.Log("quit signal: "+e.Message); return; }
       var waiter=new Thread(()=>{
         try { quitSignal.WaitOne(); } catch(ObjectDisposedException) { return; }
@@ -806,6 +821,20 @@ namespace Fadester.TourBox {
     internal static string TrayText(string message) {
       string t="Fadester Companion: "+message;
       return t.Length<=63 ? t : t.Substring(0,62)+"…";
+    }
+    /**
+     * The quit signal, which this account and administrators may set: setup and uninstall run as an administrator,
+     * also when the person typed another administrator's name at the elevation prompt, and must still reach it.
+     */
+    internal static EventWaitHandle QuitEvent(string name) {
+      var security=new System.Security.AccessControl.EventWaitHandleSecurity();
+      var me=System.Security.Principal.WindowsIdentity.GetCurrent().User;
+      security.AddAccessRule(new System.Security.AccessControl.EventWaitHandleAccessRule(me,System.Security.AccessControl.EventWaitHandleRights.FullControl,System.Security.AccessControl.AccessControlType.Allow));
+      security.AddAccessRule(new System.Security.AccessControl.EventWaitHandleAccessRule(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid,null),
+        System.Security.AccessControl.EventWaitHandleRights.Modify|System.Security.AccessControl.EventWaitHandleRights.Synchronize,System.Security.AccessControl.AccessControlType.Allow));
+      bool created;
+      try { return new EventWaitHandle(false,EventResetMode.AutoReset,name,out created,security); }
+      catch(UnauthorizedAccessException) { return new EventWaitHandle(false,EventResetMode.AutoReset,name); }
     }
     /** Quit: the controls stop (or are ended) and the app ends, whatever the window shows. Each stage goes to panel.log. */
     void QuitNow(string why) {
@@ -1382,7 +1411,7 @@ namespace Fadester.TourBox {
           if(!quiet) Note(text.Get(worker==null?"obsReady":"obsConnected",List(next,"scenes").Length));
         }
       }catch(Exception e){if(quiet){ Entry.Log("list refresh: "+e.Message); } else { live.Text=""; if(worker==null){SetVsStatus(""); obsConnected=false; obsProblem=failure??"obs-no-answer"; ShowStatus();} Note(e.Message);}}
-      finally{try{if(tmp!=null && File.Exists(tmp))File.Delete(tmp);}catch(IOException){} refreshing=false; if(!IsDisposed){connect.Enabled=true; if(!quiet) start.Enabled=true;}}
+      finally{try{if(tmp!=null && File.Exists(tmp))File.Delete(tmp);}catch(IOException){} refreshing=false; if(!IsDisposed){connect.Enabled=true; if(!quiet && !quitting) start.Enabled=true;}}
       // After the scan, OBS or not: VJster controls Chrome's videos without OBS, and the bridge connects to OBS when it appears (FIX-8).
       if(quiet) return; // a refresh of the lists starts nothing and leaves a pending start for the scan that asked
       bool asked=startAfterScan; startAfterScan=false;
@@ -1404,6 +1433,8 @@ namespace Fadester.TourBox {
       }catch(Exception e){worker=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); Note(e.Message);}
     }
     async Task StopControls() {
+      // Quitting: Quit's own bounded stop is under way (ShutDownBridge); a Stop now must not end the bridge mid-cancel.
+      if(closing || quitting) return;
       var p=worker; if(p==null)return; start.Enabled=false;
       try {
         bool again=stopTimedOut==p, ended=false;
@@ -1412,7 +1443,7 @@ namespace Fadester.TourBox {
         if(!done && again){ ended=true; ending=p; done=await Task.Run(()=>EndBridge(p,3000)); }
         if(!done){ stopTimedOut=p; Note(text.Get("finishing")); }
         else if(worker==p){worker=null; stopTimedOut=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); Note(text.Get(ended?"bridgeEnded":"stopped"));}
-      }catch(InvalidOperationException){}finally{if(!IsDisposed)start.Enabled=true;}
+      }catch(InvalidOperationException){}finally{if(!IsDisposed && !quitting)start.Enabled=true;}
     }
     void SetVsStatus(string s) {
       vsStatus=s??"";

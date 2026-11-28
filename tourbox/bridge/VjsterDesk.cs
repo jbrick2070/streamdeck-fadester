@@ -549,7 +549,8 @@ internal sealed class DeckWatch(Func<IReadOnlyList<DeckWatch.App>> apps, Func<De
             if (from is { } f && f + grace > holdUntil && SafeInstalled(app.Deck)) holdUntil = f + grace;
         }
         seen = list.Select(a => a.Pid).ToHashSet();
-        return list.Count > 0 && now < holdUntil;
+        // Only while a deck app that can host VJster still runs: one without the plugin holds nothing (agy QA, note 11).
+        return now < holdUntil && list.Any(a => SafeInstalled(a.Deck));
     }
 
     bool SafeInstalled(Deck deck) { try { return pluginInstalled(deck); } catch (Exception) { return false; } }

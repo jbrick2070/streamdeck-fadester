@@ -209,14 +209,17 @@ function Test-CompanionRunningUninstall {
   try {
     $panel = Start-Process -FilePath (Join-Path $companionDir 'Fadester Companion.exe') -PassThru
     # A bridge of its own, as one started from a script: the panel does not own it, so only the last resort ends it.
+    # Its own OBS port and Stream Deck-only mode (no shortcuts, no VJster), so it never collides with a bridge the
+    # panel starts (the one-bridge-per-OBS-port lock, the TourBox shortcuts, VJster's port).
     $bridgeExe = Join-Path $companionDir 'FadesterCompanionBridge.exe'
-    Start-Process -FilePath $bridgeExe -ArgumentList '--config', "`"$bridgeConfig`"", '--init' -Wait -WindowStyle Hidden | Out-Null
-    $null = Start-Process -FilePath $bridgeExe -ArgumentList '--config', "`"$bridgeConfig`"", '--listen' -WindowStyle Hidden -PassThru
+    Set-Content -LiteralPath $bridgeConfig -Value '{ "port": 4456, "vjsterEnabled": false, "mixEnabled": true }' -Encoding ascii
+    $standalone = Start-Process -FilePath $bridgeExe -ArgumentList '--config', "`"$bridgeConfig`"", '--mix-only' -WindowStyle Hidden -PassThru
     $deadline = (Get-Date).AddSeconds(20)
     while ((Get-Date) -lt $deadline -and -not (Companion-Processes | Where-Object Name -eq 'Fadester Companion.exe')) { Start-Sleep -Milliseconds 500 }
     Start-Sleep -Seconds 3
     $running = Companion-Processes
     Check (@($running | Where-Object Name -eq 'Fadester Companion.exe').Count -ge 1) "the Companion runs before the uninstall ($(@($running.Name) -join ', '))"
+    Check (-not $standalone.HasExited) "the bridge of its own still runs before the uninstall (exit $(if ($standalone.HasExited) { $standalone.ExitCode }))"
     $log = Join-Path $work 'companion-running-uninstall.log'
     $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
     $p = Start-Process -FilePath $cmd -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
@@ -236,6 +239,38 @@ function Test-CompanionRunningUninstall {
   } finally {
     Companion-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $settings -Force -ErrorAction SilentlyContinue
+  }
+}
+
+function Test-CompanionOverRunning {
+  Write-Host 'companion-over-running: the Companion''s own setup, run silently over a running Companion, closes it and installs'
+  $companionSetup = Get-ChildItem -LiteralPath (Split-Path -Parent $Setup) -Filter 'FadesterCompanion-*-Setup.exe' | Select-Object -First 1
+  if (-not $companionSetup) { Check $false "the Companion's own setup is next to the suite setup ($(Split-Path -Parent $Setup))"; return }
+  # Installed first if an earlier test removed it, so this setup runs over an install, and so the tests after this one
+  # (uninstall) find the Companion installed again.
+  if (-not (Installed $c.companion.appId)) {
+    $p = Start-Process -FilePath $companionSetup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+    Check ($p.ExitCode -eq 0) "the Companion's own setup installs it (exit $($p.ExitCode))"
+  }
+  try {
+    $panel = Start-Process -FilePath (Join-Path $companionDir 'Fadester Companion.exe') -PassThru
+    $deadline = (Get-Date).AddSeconds(20)
+    while ((Get-Date) -lt $deadline -and -not (Companion-Processes | Where-Object Name -eq 'Fadester Companion.exe')) { Start-Sleep -Milliseconds 500 }
+    Start-Sleep -Seconds 3
+    Check (@(Companion-Processes | Where-Object Name -eq 'Fadester Companion.exe').Count -ge 1) 'the Companion runs before setup'
+    $log = Join-Path $work 'companion-over-running.log'
+    $p = Start-Process -FilePath $companionSetup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -eq 0) "setup over a running Companion succeeds (exit $($p.ExitCode))"
+    Check ($text -cmatch 'CLOSE-COMPANION: Fadester Companion is running from ') 'the log says the running Companion was found'
+    Check ($text -cmatch 'CLOSE-COMPANION: closed') 'the log says it was closed before files were replaced'
+    Check ($panel.HasExited) 'the Companion window process ended'
+    Check (Installed $c.companion.appId) 'Fadester Companion is installed'
+    foreach ($exe in 'Fadester Companion.exe', 'FadesterCompanionBridge.exe', 'FadesterNativeSlider.exe') {
+      Check (Test-Path -LiteralPath (Join-Path $companionDir $exe)) "$exe is installed"
+    }
+  } finally {
+    Companion-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   }
 }
 
@@ -370,10 +405,10 @@ function Test-Uninstall {
 
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
-  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
 }
 # Mutation checks need their prerequisites in place first.
-$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion') }
+$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }
 if ($Only) {
   $name = if ($Only -eq 'store-edition') { 'full' } else { $Only }
   foreach ($p in @($prereq[$Only])) { if ($p) { & $tests[$p]; $script:failures = @() } }

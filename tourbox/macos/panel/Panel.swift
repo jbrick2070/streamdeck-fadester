@@ -452,6 +452,8 @@ private final class PillActionButton: NSControl {
         status.lineBreakMode = .byWordWrapping
         status.cell?.truncatesLastVisibleLine = true
         status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Its wrapped lines are never squeezed away vertically; the tabs give way first (agy QA, 2026-11-27, finding 7).
+        status.setContentCompressionResistancePriority(.required, for: .vertical)
         let headerText = NSStackView(views: [titleLabel, status])
         headerText.orientation = .vertical; headerText.alignment = .leading; headerText.spacing = 4
         headerText.translatesAutoresizingMaskIntoConstraints = false
@@ -545,7 +547,7 @@ private final class PillActionButton: NSControl {
         root.addArrangedSubview(tabs)
         NSLayoutConstraint.activate([
             tabs.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -36),
-            tabs.heightAnchor.constraint(greaterThanOrEqualToConstant: 400)
+            tabs.heightAnchor.constraint(greaterThanOrEqualToConstant: 240)
         ])
         tabs.setContentHuggingPriority(.defaultLow, for: .vertical)
 
@@ -609,7 +611,7 @@ private final class PillActionButton: NSControl {
 
     private func setStatus(_ text: String) {
         status.stringValue = text
-        status.toolTip = text // the line is cut at the window's width; the whole message is here and in Activity
+        status.toolTip = text // wrapped to five lines, then cut; the whole message is here and in Activity
         hud?.set(text)
     }
 

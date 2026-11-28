@@ -146,11 +146,41 @@ internal static class Program
 
     /** The desk's OBS calls, refused after the connection is left (see LeaveAsync). */
     internal static Func<string, JsonObject?, Task<JsonObject>> GatedRpc(Func<string, JsonObject?, Task<JsonObject>> inner, CancellationToken connection) =>
-        (name, data) => { ThrowIfLeft(connection); return inner(name, data); };
+        (name, data) =>
+        {
+            // Putting Studio Mode back on is a safety call (docs/TBAR-SAFETY-CONTRACT.md DEC-1): never refused, never left.
+            if (IsStudioRestore(name, data)) return inner(name, data);
+            ThrowIfLeft(connection);
+            return LeftBehindAtCap(inner(name, data));
+        };
+
+    static bool IsStudioRestore(string name, JsonObject? data) =>
+        name == "SetStudioModeEnabled" && data?["studioModeEnabled"] is JsonValue on && on.TryGetValue(out bool enabled) && enabled;
+
+    /**
+     * A stop-path step that ran out of its cap stops waiting for the call it is in, so it ends (and lets go of the
+     * fader's lock for the next step) at once. The call itself goes on to its own end in ObsConnection or NativeTBar,
+     * which keeps their request and reply in step; only its caller has gone. Outside a stop-path step: unchanged.
+     */
+    static Task<T> LeftBehindAtCap<T>(Task<T> call)
+    {
+        var step = StepToken.Value;
+        if (!step.CanBeCanceled) return call;
+        _ = call.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return call.WaitAsync(step);
+    }
+
+    static Task LeftBehindAtCap(Task call)
+    {
+        var step = StepToken.Value;
+        if (!step.CanBeCanceled) return call;
+        _ = call.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        return call.WaitAsync(step);
+    }
 
     /** The desk's moves of OBS's own slider, refused the same way. */
     internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection) =>
-        (from, to) => { ThrowIfLeft(connection); return inner(from, to); };
+        (from, to) => { ThrowIfLeft(connection); return LeftBehindAtCap(inner(from, to)); };
 
     private static async Task CheckLeaveOrder()
     {
@@ -189,6 +219,7 @@ internal static class Program
             "the budget: the action under way 40 s, cancel 8 s, settle 3 s, link 1 s + 1 s, below the bridge's own bound");
         await CheckSlowStop();
         await CheckStopKeepsCleanup();
+        await CheckAbandonedCancel();
     }
 
     /**
@@ -333,6 +364,46 @@ internal static class Program
             await Task.Delay(100);
             Check(obs.Takes == 0 && obs.Duration == 300 && desk.ArmedTakeRun.IsCompleted, "a take armed but not fired when the stop comes never fires");
         }
+    }
+
+    /**
+     * The stop's T-bar cancel runs out of its cap with OBS not answering (agy QA, 2026-11-27, finding 2), with a real desk:
+     * the cancel lets go at its cap, so the settle that follows is not starved by the fader's lock; the open sweep stays
+     * in the desk's memory for the next connection; and putting Studio Mode back on is never refused, also from a step
+     * that ran out of its cap.
+     */
+    private static async Task CheckAbandonedCancel()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
+        var obs = new StudioFaderSelfTests.Obs();
+        using var left = new CancellationTokenSource(); using var stop = new CancellationTokenSource();
+        var silent = new TaskCompletionSource<JsonObject>();
+        bool obsSilent = false;
+        Task<JsonObject> Rpc(string name, JsonObject? data) => obsSilent ? silent.Task : obs.Call(name, data);
+        Task Move(double from, double to) => obsSilent ? silent.Task : obs.NativeMove(from, to);
+        var desk = ConnectionDesk(new BridgeConfig(), Rpc, Move, left.Token, stop.Token);
+        await desk.TbarTo(0.4);
+        Check(obs.Cursor is > 0 and < 1, "the throw is part-way (" + obs.Cursor + ")");
+        obsSilent = true; // OBS stops answering
+        var said = new List<string>();
+        var took = Stopwatch.StartNew();
+        await LeaveAsync(() => { }, () => false, desk.CancelOwnedAsync, desk.SettleAsync, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 300, 1000, 100);
+        long ms = took.ElapsedMilliseconds;
+        Check(said.Count >= 1 && said[0].StartsWith("Could not cancel T-bar: OBS did not answer", StringComparison.Ordinal), "the cancel ran out of its cap: " + string.Join(" | ", said));
+        Check(!said.Any(l => l.StartsWith("Could not put the transition back: OBS did not answer", StringComparison.Ordinal)) && ms < 300 + 1000,
+            $"the settle is not starved by the cancel left behind ({ms} ms): " + string.Join(" | ", said));
+        var memory = desk.Leave();
+        Check(memory.Fader.Sweep != null && memory.Fader.Position > 0, "the open sweep stays in the desk's memory for the next connection");
+        // Putting Studio Mode back on goes through from a step that ran out of its cap.
+        var sent = new List<string>();
+        var rpc = GatedRpc((name, data) => { lock (sent) sent.Add(name + " " + data?["studioModeEnabled"]); return Task.FromResult(new JsonObject()); }, left.Token);
+        await LeaveAsync(() => { }, () => false, async () => { await Task.Delay(400); await rpc("SetStudioModeEnabled", new JsonObject { ["studioModeEnabled"] = true }); },
+            () => Task.CompletedTask, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 200, 100, 100);
+        left.Cancel();
+        await Task.Delay(400);
+        await rpc("SetStudioModeEnabled", new JsonObject { ["studioModeEnabled"] = true });
+        lock (sent) Check(sent.Count(l => l == "SetStudioModeEnabled true") == 2, "putting Studio Mode back on is never refused: " + string.Join(",", sent));
+        silent.TrySetResult(new JsonObject());
     }
 
     private static void CheckRetryWaits()

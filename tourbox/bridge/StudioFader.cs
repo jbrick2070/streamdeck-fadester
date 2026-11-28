@@ -652,14 +652,18 @@ public sealed class StudioFader
         sweep = null;
         Position = 0;
         needsReset = false;
-        disconnectedSweep = null;
-        disconnectedPosition = 0;
+        // Kept until the close-out has succeeded: a Leave() meanwhile (a reconnect) hands the open sweep on (agy QA,
+        // 2026-11-27, finding 2), so the next connection can still close it.
+        disconnectedSweep = broken;
+        disconnectedPosition = atPosition;
         bool finish = atPosition >= 0.5;
         try
         {
             // A release only queues work on OBS's UI thread, and a busy UI thread is the usual reason the check failed.
             if (released) await WaitForReleaseRestAsync(finish ? broken.Scenes.Preview : broken.Scenes.Program);
             await CloseSweepOverWebSocketAsync(broken, finish);
+            disconnectedSweep = null;
+            disconnectedPosition = 0;
         }
         catch
         {

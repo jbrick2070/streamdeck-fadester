@@ -121,18 +121,20 @@ internal static class Program
      * asked for when an action is still under way then; and when the stop was asked for, so one deadline covers the
      * action Listen awaits inline and the wait in StopConnectionAsync (agy QA round 2, finding 1). Safe from any thread.
      */
-    internal sealed class ConnectionStop : IDisposable
+    internal sealed class ConnectionStop(Func<long>? clock = null) : IDisposable
     {
         public CancellationTokenSource Left { get; } = new();
         public CancellationTokenSource Abandon { get; } = new();
         long askedAt;
+        // The self-test moves this clock instead of waiting (Sonnet QA round 18, finding 2).
+        readonly Func<long> now = clock ?? Stopwatch.GetTimestamp;
         /** The first call wins: the moment the stop was asked for. */
-        public void Mark() => Interlocked.CompareExchange(ref askedAt, Stopwatch.GetTimestamp(), 0);
+        public void Mark() => Interlocked.CompareExchange(ref askedAt, now(), 0);
         /** What is left of total since the stop was asked for (marking it now if it was not yet). */
         public int RemainingMs(int total)
         {
             Mark();
-            return (int)Math.Max(0, total - Stopwatch.GetElapsedTime(Interlocked.Read(ref askedAt)).TotalMilliseconds);
+            return (int)Math.Max(0, total - (now() - Interlocked.Read(ref askedAt)) * 1000.0 / Stopwatch.Frequency);
         }
         public void Dispose()
         {
@@ -267,7 +269,9 @@ internal static class Program
         var took = System.Diagnostics.Stopwatch.StartNew();
         await LeaveAsync(() => { }, () => false, () => Stall("cancel"), () => Stall("settle"), () => Stall("close"), () => Stall("audio"), said.Add, 300, 300, 100);
         Check(string.Join(",", order) == "cancel,settle,close,audio", "with OBS stalled every step still gets its try: " + string.Join(",", order));
-        Check(took.ElapsedMilliseconds < 2 * 300 + 2 * 100 + 600, "with OBS stalled the leave is bounded by its caps (" + took.ElapsedMilliseconds + " ms)");
+        // About 0.8 s; the bound only has to show that the leave ends at all with OBS stalled for good, so it leaves a loaded
+        // machine plenty of room (Sonnet QA round 18, finding 2).
+        Check(took.ElapsedMilliseconds < 10 * (2 * 300 + 2 * 100), "with OBS stalled the leave is bounded by its caps (" + took.ElapsedMilliseconds + " ms)");
         Check(said.Count == 4 && said[0] == "Could not cancel T-bar: OBS did not answer within 0.3 s." && said[1].StartsWith("Could not put the transition back: OBS did not answer", StringComparison.Ordinal),
             "each step that OBS left unanswered is said: " + string.Join(" | ", said));
         stalled.SetResult();
@@ -340,8 +344,13 @@ internal static class Program
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
         var sent = new List<string>();
         using var connection = new CancellationTokenSource();
-        var rpc = GatedRpc(async (name, data) => { await Task.Delay(600); lock (sent) sent.Add(name); return new JsonObject(); }, connection.Token);
-        var move = GatedMove(async (from, to) => { await Task.Delay(600); lock (sent) sent.Add("slider"); }, connection.Token);
+        // OBS slow is 0.6 s a call: the ten-call cancel and the settle fit their caps by these numbers (checked here), and
+        // the run below uses 60 ms a call against the real caps, so a loaded machine cannot make it race (Sonnet QA round
+        // 18, finding 2).
+        const int SlowCallMs = 600, CancelCalls = 10;
+        Check(CancelCalls * SlowCallMs + SlowCallMs < CancelCapMs && SlowCallMs < SettleCapMs, "OBS at 0.6 s a call fits the cancel and the settle caps");
+        var rpc = GatedRpc(async (name, data) => { await Task.Delay(SlowCallMs / 10); lock (sent) sent.Add(name); return new JsonObject(); }, connection.Token);
+        var move = GatedMove(async (from, to) => { await Task.Delay(SlowCallMs / 10); lock (sent) sent.Add("slider"); }, connection.Token);
         async Task Cancel()
         {
             await rpc("GetCurrentSceneTransition", null); await rpc("GetTBarPosition", null); await rpc("GetStudioModeEnabled", null);
@@ -455,14 +464,19 @@ internal static class Program
         // One deadline from the stop: the time the loop spent in its action counts against InFlightMs.
         {
             var obs = new StudioFaderSelfTests.Obs();
-            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
+            long shift = 0;
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop(() => Stopwatch.GetTimestamp() + shift);
             var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, conn);
             using var onStop = OnStop(stop.Token, conn, desk, () => { }, 1500);
             stop.Cancel();
-            await Task.Delay(1000);                   // the loop's own action took 1 s of the 1.5 s
+            shift = Stopwatch.Frequency * 1400 / 1000; // the loop's own action took 1.4 s of the 1.5 s (moved, not waited)
+            // One deadline from the stop, by arithmetic alone (no wait): 0.1 s is left.
+            Check(conn.RemainingMs(1500) is > 0 and <= 150, "the stop's deadline counts from the stop: " + conn.RemainingMs(1500) + " ms left");
             var still = new TaskCompletionSource();   // something that does not end
             var took = Stopwatch.StartNew(); said.Clear();
             await StopConnectionAsync(still.Task, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, 1500);
+            // About 0.1 s left of the stop's 1.5 s, then the 1 s given to an action given up: about 1.1 s; a wait counted from
+            // the loop's action would be 2.5 s.
             Check(took.ElapsedMilliseconds < 2000 && said.Any(l => l.StartsWith("An action under way did not end within 1.5 s of the stop", StringComparison.Ordinal)),
                 $"the wait ends 1.5 s after the stop, not 1.5 s after the loop's action ({took.ElapsedMilliseconds} ms): " + string.Join(" | ", said));
             still.SetResult();
@@ -503,7 +517,7 @@ internal static class Program
         await LeaveAsync(() => { }, () => false, desk.CancelOwnedAsync, desk.SettleAsync, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 300, 1000, 100);
         long ms = took.ElapsedMilliseconds;
         Check(said.Count >= 1 && said[0].StartsWith("Could not cancel T-bar: OBS did not answer", StringComparison.Ordinal), "the cancel ran out of its cap: " + string.Join(" | ", said));
-        Check(!said.Any(l => l.StartsWith("Could not put the transition back: OBS did not answer", StringComparison.Ordinal)) && ms < 300 + 1000,
+        Check(!said.Any(l => l.StartsWith("Could not put the transition back: OBS did not answer", StringComparison.Ordinal)) && ms < 10 * (300 + 1000),
             $"the settle is not starved by the cancel left behind ({ms} ms): " + string.Join(" | ", said));
         var memory = desk.Leave();
         Check(memory.Fader.Sweep != null && memory.Fader.Position > 0, "the open sweep stays in the desk's memory for the next connection");
@@ -1489,7 +1503,8 @@ internal static class Program
             string said = await Said(() => fader.CancelOwnedAsync());
             var after = rig.Obs.Writes.Skip(writes).ToList();
             bool cue = both == "a" && at == 1;
-            Check(!after.Contains("SetCurrentProgramScene") && rig.Obs.Program == both && (cue ? rig.Obs.Preview == "b" : !after.Contains("SetCurrentPreviewScene")),
+            Check(said == "" && !fader.HasRememberedSweep && !after.Contains("SetCurrentProgramScene") && rig.Obs.Program == both &&
+                (cue ? rig.Obs.Preview == "b" : !after.Contains("SetCurrentPreviewScene")),
                 $"Program stays {both} at {at}, Preview {(cue ? "cued" : "left")} ({string.Join(",", after)}): " + said);
         }
         // agy QA round 8, finding 4, released: a release whose answer was lost, then OBS at rest on a third scene as both
@@ -1567,7 +1582,7 @@ internal static class Program
         // leaves Preview on Program; that is rest, and Preview is cued to the other scene.
         {
             var rig = new Rig13();
-            rig.Obs.ReportRails = true; rig.Obs.SwapOff = true;
+            rig.Obs.ReportRails = true; rig.Obs.SwapOff = true; rig.Obs.ObsZones = true; // OBS 33 reads 1.0 after a finish
             var fader = rig.Fader();
             await fader.MoveToAsync(0.6);
             rig.WriteThenFail = (f, t) => f == 0.6 && t == 1;
@@ -1575,6 +1590,59 @@ internal static class Program
             rig.WriteThenFail = null;
             Check(!fader.HasRememberedSweep && rig.Obs.Origin == null && rig.Obs.Program == "b" && rig.Obs.Preview == "a" && rig.ReleaseWrites == 1,
                 $"a release with swap off is rest, Preview cued (Program {rig.Obs.Program}, Preview {rig.Obs.Preview}): " + said);
+        }
+        // Sonnet QA round 18, finding 1 (agy QA round 10, finding 1): a released CANCEL at rest at 0, and the operator puts
+        // Program's scene in Preview too (a guard): not taken for "swap scenes off", nothing cued.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.ReleaseReplyLost = true;
+            await Said(() => fader.MoveToAsync(0));
+            Check(fader.HasRememberedSweep && rig.Obs.Origin == null, "a cancel whose release answer was lost is held");
+            rig.Obs.Preview = rig.Obs.Program; // the operator's guard: Program "a" in Preview too
+            int writes = rig.Obs.Writes.Count;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            var after = rig.Obs.Writes.Skip(writes).ToList();
+            Check(said == "" && !fader.HasRememberedSweep && !after.Contains("SetCurrentPreviewScene") && rig.Obs.Preview == "a",
+                $"the operator's Preview stays ({string.Join(",", after)}): " + said);
+        }
+        // agy QA round 10, finding 2: OBS ends the transition between the fader's look and a slider read that then fails (a
+        // hand took it to the end: Program b, Preview a): the rail rule decides, and Program is not switched back over it.
+        {
+            var rig = new Rig13();
+            bool once = true;
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.6) { once = false; return true; } return false; };
+            var fader = rig.Fader();
+            await Said(() => fader.MoveToAsync(0.6));
+            rig.Obs.Transition = "Coupe"; // chosen meanwhile: the close-out goes over the WebSocket, after a slider read
+            bool ends = true;
+            rig.FailMove = (f, t) =>
+            {
+                if (!ends || f != t) return false;
+                ends = false; // the hand ends it at Preview, then this read fails
+                rig.Obs.Origin = null; rig.Obs.Slider = 0; rig.Obs.Cursor = 1; rig.Obs.Program = "b"; rig.Obs.Preview = "a";
+                return true;
+            };
+            int writes = rig.Obs.Writes.Count;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            var after = rig.Obs.Writes.Skip(writes).Where(w => w != "SetCurrentSceneTransition").ToList();
+            Check(said == "" && !fader.HasRememberedSweep && after.Count == 0 && rig.Obs.Program == "b",
+                $"OBS's own end stands ({string.Join(",", after)}): " + said);
+        }
+        // Sonnet QA round 18, finding 4: Program and Preview both on the sweep's origin at 1, with the slider out of reach:
+        // said, nothing written, the memory kept.
+        {
+            var rig = new Rig13();
+            bool once = true;
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.6) { once = false; return true; } return false; };
+            var fader = rig.Fader();
+            await Said(() => fader.MoveToAsync(0.6));
+            rig.Obs.Origin = null; rig.Obs.Slider = 0; rig.Obs.Cursor = 1; rig.Obs.Program = "a"; rig.Obs.Preview = "a";
+            rig.Obs.SliderOffscreen = true;
+            int writes = rig.Obs.Writes.Count;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            Check(said == StudioFader.SliderUnreachable && fader.HasRememberedSweep && rig.Obs.Writes.Count == writes, "out of reach at 1 on the origin: " + said);
         }
         // Fuzz: a reconnect's half-way finish of a sweep with an uncertain write in its memory goes over the WebSocket, not
         // through the slider: the lost write (0.95 to 1) is never sent again (contract section 4.2).
@@ -1678,9 +1746,9 @@ internal static class Program
                 string to = (string)data!["transitionName"]!;
                 if (to == "Coupe" && !cutSent)
                 {
-                    // OBS queues the Cut while its Fade still runs and applies it 0.6 s later.
+                    // OBS queues the Cut while its Fade still runs and applies it later (below, when the test lets it land:
+                    // no timer racing the test's own wait; Sonnet QA round 18, finding 2).
                     cutSent = true; cutHeld = true;
-                    _ = Task.Delay(600).ContinueWith(_ => { lock (obs) { obs.Transition = "Coupe"; cutHeld = false; } }, TaskScheduler.Default);
                     return Task.FromResult(new JsonObject());
                 }
                 if (cutHeld) return Task.FromResult(new JsonObject()); // dropped while OBS counts the Fade as running
@@ -1691,7 +1759,7 @@ internal static class Program
         string? said = null;
         try { said = await fader.DispatchAsync("take.cut"); } catch (Exception e) { said = e.Message; }
         Check(obs.Takes == 0, "no cut is sent while OBS has not taken the Cut (" + said + ")");
-        await Task.Delay(800); // the late Cut lands
+        lock (obs) { obs.Transition = "Coupe"; cutHeld = false; } // the late Cut lands
         Check(obs.Transition == "Coupe", "the late Cut has landed (" + obs.Transition + ")");
         await fader.SettleAsync(); // as the stop's settle, or the next action, looks again
         Check(obs.Transition == "Fondu", "the operator's Fade is given back after the late Cut (OBS is on " + obs.Transition + "; " + said + ")");

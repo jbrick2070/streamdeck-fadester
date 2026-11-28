@@ -135,6 +135,9 @@ internal static class StudioFaderFuzz
             }
             if (Outage > 0) { Outage--; throw new NativeRefusal("Cannot find the OBS T-bar slider."); }
             // The hand grabs OBS's slider between the fader's checks and this write.
+            // A hand holding the slider ends the transition at a rail just before a read (agy QA round 10, finding 2: OBS ends
+            // it between the fader's look and a slider read that then fails).
+            if (equal && HandOwned && HandPath.Count == 0 && Chance(0.05)) LetGo();
             // ... or before a read, such as the check that a release parked the slider (agy QA round 9, finding 1).
             if (!HandOwned && HandPath.Count == 0 && Chance(equal ? 0.06 : 0.12)) Grab(equal ? null : to);
             // A failed write whose target sits next to a hand cannot be told from a write that landed (see the header).

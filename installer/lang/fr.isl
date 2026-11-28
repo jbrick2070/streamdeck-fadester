@@ -43,4 +43,4 @@ DoneOpenDeckAdded=Fadester for OBS a été ajouté à OpenDeck. Lancez OpenDeck 
 DoneExtKept=Une extension VJster plus récente se trouve déjà dans %1 ; elle a été conservée. Chargez ce dossier dans Chrome (chrome://extensions, Mode développeur, « Charger l’extension non empaquetée »).
 DoneExtLoad=Extension VJster : dans Chrome, ouvrez chrome://extensions, activez le Mode développeur, cliquez sur « Charger l’extension non empaquetée » et choisissez %1.
 IconGuide=Guide rapide de Fadester Companion
-UninstallRunning=Fadester Companion est en cours d’exécution. Quittez-le (« Arrêter », puis fermez la fenêtre) et relancez la désinstallation.
+ClosingCompanion=Fadester Companion est ouvert. Il est fermé maintenant : ses commandes s’arrêtent et l’application se ferme.

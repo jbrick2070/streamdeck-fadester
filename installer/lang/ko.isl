@@ -43,4 +43,4 @@ DoneOpenDeckAdded=Fadester for OBS를 OpenDeck에 추가했습니다. OpenDeck�
 DoneExtKept=다음 폴더에 이미 더 새로운 VJster 확장 프로그램이 있어 그대로 두었습니다: %1. 그 폴더를 Chrome에 로드하세요(chrome://extensions, 개발자 모드, ‘압축해제된 확장 프로그램 로드’).
 DoneExtLoad=VJster 확장 프로그램: Chrome에서 chrome://extensions를 열고 개발자 모드를 켠 다음 ‘압축해제된 확장 프로그램 로드’를 클릭하고 다음 폴더를 선택하세요: %1
 IconGuide=Fadester Companion 빠른 안내
-UninstallRunning=Fadester Companion이 실행 중입니다. 종료한 다음(‘중지’를 클릭하고 창 닫기) 다시 제거하세요.
+ClosingCompanion=Fadester Companion이 열려 있습니다. 지금 닫습니다. 컨트롤이 중지되고 앱이 종료됩니다.

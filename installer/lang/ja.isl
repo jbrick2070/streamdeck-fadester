@@ -43,4 +43,4 @@ DoneOpenDeckAdded=Fadester for OBS を OpenDeck に追加しました。OpenDeck
 DoneExtKept=%1 にはすでに新しい VJster 拡張機能があるため、そのまま残しました。そのフォルダーを Chrome に読み込んでください（chrome://extensions、デベロッパー モード、「パッケージ化されていない拡張機能を読み込む」）。
 DoneExtLoad=VJster 拡張機能：Chrome で chrome://extensions を開き、デベロッパー モードをオンにして、「パッケージ化されていない拡張機能を読み込む」をクリックし、%1 を選んでください。
 IconGuide=Fadester Companion クイックガイド
-UninstallRunning=Fadester Companion が実行中です。終了してから（「停止」をクリックしてウィンドウを閉じる）、もう一度アンインストールしてください。
+ClosingCompanion=Fadester Companion が開いています。これから閉じます。コントロールが停止し、アプリが終了します。

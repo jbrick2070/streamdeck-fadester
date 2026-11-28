@@ -128,6 +128,54 @@ function Test-Companion {
   }
 }
 
+function Companion-Processes {
+  # The Companion's own processes, by the folder their program is in (a copy elsewhere is not counted).
+  @(Get-CimInstance Win32_Process -Filter "Name='Fadester Companion.exe' OR Name='FadesterCompanionBridge.exe' OR Name='FadesterNativeSlider.exe'" |
+    Where-Object { $_.ExecutablePath -and ((Split-Path -Parent $_.ExecutablePath) -ieq $companionDir) })
+}
+
+function Test-CompanionRunningUninstall {
+  Write-Host 'companion-running: a silent uninstall closes the running Companion, succeeds, and leaves nothing in its folder'
+  Write-Host '  (hand test 2026-11-27, findings 15 and 18: it exited 1 and left 208 files while the app ran)'
+  $key = Uninstall-Key $c.companion.appId
+  if (-not $key) { Check $false 'Fadester Companion must be installed before this test'; return }
+  $settings = Join-Path $env:LOCALAPPDATA 'FadesterTourBox\companion-running-test.json'
+  $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $settings)
+  Set-Content -LiteralPath $settings -Value '{}'
+  $bridgeConfig = Join-Path $work 'companion-running-config.json'
+  try {
+    $panel = Start-Process -FilePath (Join-Path $companionDir 'Fadester Companion.exe') -PassThru
+    # A bridge of its own, as one started from a script: the panel does not own it, so only the last resort ends it.
+    $bridgeExe = Join-Path $companionDir 'FadesterCompanionBridge.exe'
+    Start-Process -FilePath $bridgeExe -ArgumentList '--config', "`"$bridgeConfig`"", '--init' -Wait -WindowStyle Hidden | Out-Null
+    $null = Start-Process -FilePath $bridgeExe -ArgumentList '--config', "`"$bridgeConfig`"", '--listen' -WindowStyle Hidden -PassThru
+    $deadline = (Get-Date).AddSeconds(20)
+    while ((Get-Date) -lt $deadline -and -not (Companion-Processes | Where-Object Name -eq 'Fadester Companion.exe')) { Start-Sleep -Milliseconds 500 }
+    Start-Sleep -Seconds 3
+    $running = Companion-Processes
+    Check (@($running | Where-Object Name -eq 'Fadester Companion.exe').Count -ge 1) "the Companion runs before the uninstall ($(@($running.Name) -join ', '))"
+    $log = Join-Path $work 'companion-running-uninstall.log'
+    $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
+    $p = Start-Process -FilePath $cmd -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+    Start-Sleep -Seconds 2
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -eq 0) "the silent uninstall succeeds while the Companion runs (exit $($p.ExitCode))"
+    Check ($text -cmatch 'CLOSE-COMPANION: Fadester Companion is running from ') 'the log says the running Companion was found'
+    Check ($text -cmatch 'CLOSE-COMPANION: closed') 'the log says it was closed'
+    Check ($panel.HasExited) 'the Companion window process ended'
+    $left = Companion-Processes
+    Check ($left.Count -eq 0) "no Companion process is left from its folder ($(@($left.Name) -join ', '))"
+    Check (-not (Installed $c.companion.appId)) 'the Fadester Companion uninstall entry is removed'
+    $files = if (Test-Path -LiteralPath $companionDir) { @(Get-ChildItem -LiteralPath $companionDir -Recurse -Force) } else { @() }
+    Check ($files.Count -eq 0) "no file is left in its folder ($($files.Count) left)"
+    Check (-not (Test-Path -LiteralPath $companionDir)) 'its folder is gone, not left empty'
+    Check (Test-Path -LiteralPath $settings) 'the settings in %LOCALAPPDATA%\FadesterTourBox are kept'
+  } finally {
+    Companion-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Remove-Item -LiteralPath $settings -Force -ErrorAction SilentlyContinue
+  }
+}
+
 function Test-Downgrade {
   Write-Host 'downgrade: a newer installed plugin is never replaced'
   $key = Uninstall-Key $c.midiFadester.appId
@@ -259,10 +307,10 @@ function Test-Uninstall {
 
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
-  companion = { Test-Companion }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  companion = { Test-Companion }; 'companion-running' = { Test-CompanionRunningUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
 }
 # Mutation checks need their prerequisites in place first.
-$prereq = @{ downgrade = @('full'); 'store-edition' = @() }
+$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion') }
 if ($Only) {
   $name = if ($Only -eq 'store-edition') { 'full' } else { $Only }
   foreach ($p in @($prereq[$Only])) { if ($p) { & $tests[$p]; $script:failures = @() } }

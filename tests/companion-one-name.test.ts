@@ -95,12 +95,16 @@ describe("Fadester Companion has one name on every file", () => {
     const installDelete = standalone.slice(standalone.indexOf("[InstallDelete]"), standalone.indexOf("[UninstallDelete]"));
     expect(installDelete).toContain('Name: "{app}\\Fadester for TourBox.exe"');
     expect(installDelete).toContain('Name: "{app}\\FadesterTourBoxBridge.exe"');
-    // Both installers refuse while the app runs, whichever names its files have.
-    for (const script of [standalone, read("installer/FadesterSuite.iss")]) {
-      for (const exe of ["Fadester Companion.exe", "FadesterCompanionBridge.exe", "Fadester for TourBox.exe", "FadesterTourBoxBridge.exe"]) {
-        expect(script).toContain(`ProcessRunning('${exe}')`);
-      }
+    // Suite Setup refuses while the app runs, whichever names its files have; the Companion's own installer closes the
+    // copy in its folder, whichever names its files have, its T-bar helper included (hand test 2026-11-27, finding 15).
+    for (const exe of ["Fadester Companion.exe", "FadesterCompanionBridge.exe", "Fadester for TourBox.exe", "FadesterTourBoxBridge.exe"]) {
+      expect(read("installer/FadesterSuite.iss")).toContain(`ProcessRunning('${exe}')`);
     }
+    for (const exe of ["Fadester Companion.exe", "FadesterCompanionBridge.exe", "FadesterNativeSlider.exe", "Fadester for TourBox.exe", "FadesterTourBoxBridge.exe"]) {
+      expect(standalone).toContain(`Name = ''${exe}''`);
+    }
+    expect(standalone).toContain("CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0");
+    expect(standalone).not.toMatch(/^AppMutex=/m);
     expect(read("installer/build-suite.ps1")).toContain("'Fadester Companion.exe', 'FadesterCompanionBridge.exe', 'FadesterNativeSlider.exe'");
     // The workflows hand the installers the folder build.ps1 makes.
     expect(read(".github/workflows/release.yml")).toContain("+ '\\Fadester Companion'");

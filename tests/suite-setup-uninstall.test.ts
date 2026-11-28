@@ -136,7 +136,7 @@ describe("Fadester Suite uninstall", () => {
     expect(body("CurStepChanged")).toMatch(/if CurStep = ssPostInstall then\s+begin\s+RecordUntouched\(\);\s+BuildSummary\(\);\s+UninstallOpensChecklist\(\);/);
     expect(body("CurStepChanged")).toContain("else if CurStep = ssDone then\n    UninstallOpensChecklist();");
     const interactive = body("UninstallInteractive");
-    expect(interactive).toContain("(Pos('/FADESTERUI', Tail) > 0) and (Pos('/VERYSILENT', Tail) = 0) and (Pos('/SUPPRESSMSGBOXES', Tail) = 0)");
+    expect(interactive).toContain("(SwitchGiven('/FADESTERUI') and not SwitchGiven('/VERYSILENT') and not SwitchGiven('/SUPPRESSMSGBOXES'))");
     const choices = body("ShowUninstallChoices");
     expect(choices).toContain("CustomMessage('UninstRowSuite')");
     expect(choices).toContain("CustomMessage('UninstRowPresent')");

@@ -104,7 +104,8 @@ describe("installer languages", () => {
     // Hand test finding 5: the Ready page only repeated the folder in a large empty box.
     expect(companion).toMatch(/^DisableReadyPage=yes\r?$/m);
     expect(companion).toContain("if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then");
-    expect(companion).toContain("WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);");
+    // Install before installing, Finish on the last page, Next on every other page, set each time (Inno Setup's own example)
+    expect(companion).toMatch(/SetupMessage\(msgButtonInstall\)\r?\n\s+else if CurPageID = wpFinished then\r?\n\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonFinish\)\r?\n\s+else\r?\n\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonNext\);/);
     expect(companion).toMatch(/^\[Messages\]\r?\n#include "lang\\companion-messages\.isl"\r?$/m);
     // only the Companion installer has a folder page; the suite never includes the override
     expect(suite).toMatch(/^DisableDirPage=yes\r?$/m);

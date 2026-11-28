@@ -21,7 +21,7 @@ function body(name: string): string {
 describe("Suite Setup: components start ticked from what this PC has", () => {
   it("leaves a choice that is already made alone, and works it out again on every other run", () => {
     const made = body("ChoiceAlreadyMade");
-    for (const sign of ["WizardSilent()", "'/COMPONENTS='", "'/TYPE='", "'/LOADINF='"]) expect(made).toContain(sign);
+    for (const sign of ["WizardSilent()", "SwitchGiven('/COMPONENTS')", "SwitchGiven('/TYPE')", "SwitchGiven('/LOADINF')"]) expect(made).toContain(sign);
     // a PC where Suite Setup ran before no longer keeps the old choice: the ticks are worked out again
     expect(made).not.toContain("SuiteAppId");
     const page = body("BuildChoosePage");
@@ -96,7 +96,7 @@ describe("Suite Setup: components start ticked from what this PC has", () => {
     // a silent run that names neither components nor tasks adds the copy when the program is found, as before
     expect(chosen).toContain("if not Result and SilentDefaultRun() and OpenDeckProgramPresent() then Result := True;");
     const silentDefault = body("SilentDefaultRun");
-    for (const sign of ["'/COMPONENTS='", "'/TASKS='", "'/MERGETASKS='", "'/LOADINF='"]) expect(silentDefault).toContain(sign);
+    for (const sign of ["not SwitchGiven('/COMPONENTS')", "not SwitchGiven('/TASKS')", "not SwitchGiven('/MERGETASKS')", "not SwitchGiven('/LOADINF')"]) expect(silentDefault).toContain(sign);
     // /TYPE=full is the default said out loud (the copy is added, as in 1.5.2); any other type is a choice
     expect(silentDefault).toContain("((CmdValue('/TYPE') = '') or (CompareText(CmdValue('/TYPE'), 'full') = 0))");
     expect(silentDefault).not.toContain("Pos('/TYPE=', Tail) = 0");
@@ -107,6 +107,16 @@ describe("Suite Setup: components start ticked from what this PC has", () => {
     expect(cmdValue).toContain("Arg := ParamStr(I);");
     expect(cmdValue).not.toContain("GetCmdTail");
     expect(cmdValue).not.toContain("InQuote");
+    // Whether a switch is there is read the same way, at the start of an argument, alone or with a value; no check
+    // looks for a switch anywhere in the raw command line any more (GetCmdTail is only logged).
+    const given = body("SwitchGiven");
+    expect(given).toContain("Arg := ParamStr(I);");
+    expect(given).toContain("(CompareText(Arg, Name) = 0) or (CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0)");
+    // (the one Pos('/FADESTERUI', ...) left reads the uninstall entry's own command in the registry, not this run's)
+    expect(script).not.toMatch(/Pos\('\/[A-Z]+=?', (Tail|Uppercase\(GetCmdTail\))\)/);
+    expect(script.match(/Pos\('\/[A-Z]+=?', [^)]+\)/g)).toEqual(["Pos('/FADESTERUI', Uppercase(Command)"]);
+    expect(script.match(/GetCmdTail/g)).toEqual(["GetCmdTail"]);
+    expect((script.match(/if Result and SwitchGiven\('\/ALLOWDOWNGRADE'\) then/g) ?? []).length).toBe(2);
     expect(body("InitializeWizard")).toContain("YesNo(LoadInfNamesOpenDeck())");
     const ci = readFileSync(join(__dirname, "..", "installer", "tests", "Test-Suite.ps1"), "utf8");
     expect(ci).toContain("'cmdline-quoting' = { Test-CmdLineQuoting }");

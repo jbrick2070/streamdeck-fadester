@@ -114,7 +114,11 @@ Type: filesandordirs; Name: "{app}\vjster"
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall);
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
+  else if CurPageID = wpFinished then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish)
+  else
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
 end;
 
 function GuideNameTranslated(): Boolean;

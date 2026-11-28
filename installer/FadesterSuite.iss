@@ -508,6 +508,23 @@ begin
   end;
 end;
 
+{ True when the command line has the switch Name, alone (/ALLOWDOWNGRADE) or with a value (/COMPONENTS=...), quoted or
+  not. Read argument by argument like CmdValue, so a switch counts only at the start of an argument: a folder or file
+  name that happens to contain "/TYPE=" inside another switch's value does not. }
+function SwitchGiven(const Name: String): Boolean;
+var
+  I: Integer;
+  Arg: String;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+  begin
+    Arg := ParamStr(I);
+    if (CompareText(Arg, Name) = 0) or (CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0) then
+      Result := True;
+  end;
+end;
+
 { True when a comma-separated list of names (as /COMPONENTS= and /TASKS= take them) names Item, selected. }
 function ListNames(List: String; const Item: String): Boolean;
 var
@@ -560,23 +577,17 @@ end;
   without /TASKS did up to 1.5.2. /TYPE=full is that same default said out loud; any other /TYPE= is a choice like
   /COMPONENTS=, and then the copy is added only when /TASKS names it. }
 function SilentDefaultRun(): Boolean;
-var
-  Tail: String;
 begin
-  Tail := Uppercase(GetCmdTail);
-  Result := WizardSilent() and (Pos('/COMPONENTS=', Tail) = 0) and (Pos('/TASKS=', Tail) = 0) and
-            (Pos('/MERGETASKS=', Tail) = 0) and (Pos('/LOADINF=', Tail) = 0) and
+  Result := WizardSilent() and not SwitchGiven('/COMPONENTS') and not SwitchGiven('/TASKS') and
+            not SwitchGiven('/MERGETASKS') and not SwitchGiven('/LOADINF') and
             ((CmdValue('/TYPE') = '') or (CompareText(CmdValue('/TYPE'), 'full') = 0));
 end;
 
 { A choice that is already made and must stand: a silent run (every part, the "full" type),
   or components or a type named on the command line or in a saved /LOADINF file. }
 function ChoiceAlreadyMade(): Boolean;
-var
-  Tail: String;
 begin
-  Tail := Uppercase(GetCmdTail);
-  Result := WizardSilent() or (Pos('/COMPONENTS=', Tail) > 0) or (Pos('/TYPE=', Tail) > 0) or (Pos('/LOADINF=', Tail) > 0);
+  Result := WizardSilent() or SwitchGiven('/COMPONENTS') or SwitchGiven('/TYPE') or SwitchGiven('/LOADINF');
 end;
 
 { ---------- version helpers ---------- }
@@ -750,7 +761,7 @@ var
 begin
   Have := ManifestVersion(ManifestFile, Field);
   Result := (Have <> '') and (CompareVersions(Have, Bundled) > 0);
-  if Result and (Pos('/ALLOWDOWNGRADE', Uppercase(GetCmdTail)) > 0) then
+  if Result and SwitchGiven('/ALLOWDOWNGRADE') then
   begin
     Log('Downgrade of ' + Name + ' allowed by /ALLOWDOWNGRADE.');
     Result := False;
@@ -1027,7 +1038,7 @@ begin
 #ifdef BREAK_DOWNGRADE_GUARD
   Result := False;
 #endif
-  if Result and (Pos('/ALLOWDOWNGRADE', Uppercase(GetCmdTail)) > 0) then
+  if Result and SwitchGiven('/ALLOWDOWNGRADE') then
   begin
     { Asked several times per part (the page, the pre-checks, the chain): said once. }
     if Pos('|' + Name + '|', DowngradeLogged) = 0 then
@@ -1965,12 +1976,9 @@ end;
 { The uninstaller talks to a person: started from Installed apps (/SILENT /FADESTERUI, no /VERYSILENT and no
   /SUPPRESSMSGBOXES), or started by hand with no switches (then Inno Setup's own two boxes show as well). }
 function UninstallInteractive(): Boolean;
-var
-  Tail: String;
 begin
-  Tail := Uppercase(GetCmdTail);
   Result := (not UninstallSilent()) or
-            ((Pos('/FADESTERUI', Tail) > 0) and (Pos('/VERYSILENT', Tail) = 0) and (Pos('/SUPPRESSMSGBOXES', Tail) = 0));
+            (SwitchGiven('/FADESTERUI') and not SwitchGiven('/VERYSILENT') and not SwitchGiven('/SUPPRESSMSGBOXES'));
 end;
 
 { The uninstaller named in a command line, without its arguments ('' when it is not an existing unins*.exe inside

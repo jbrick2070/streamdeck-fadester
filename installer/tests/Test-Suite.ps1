@@ -11,7 +11,10 @@ param(
   [string]$CompanionBuild,
   [string]$Manifest = (Join-Path $PSScriptRoot '..\components.json'),
   [string]$Only,
-  [switch]$ExpectFail
+  [switch]$ExpectFail,
+  # With -ExpectFail: the check that must be among the failures (a part of its text), so a mutation run proves that
+  # its own guard broke, not that something else did.
+  [string]$ExpectFailing
 )
 $ErrorActionPreference = 'Stop'
 if ($env:CI -ne 'true' -and -not $env:FADESTER_ALLOW_DESTRUCTIVE_TESTS) {
@@ -132,6 +135,52 @@ function Companion-Processes {
   # The Companion's own processes, by the folder their program is in (a copy elsewhere is not counted).
   @(Get-CimInstance Win32_Process -Filter "Name='Fadester Companion.exe' OR Name='FadesterCompanionBridge.exe' OR Name='FadesterNativeSlider.exe'" |
     Where-Object { $_.ExecutablePath -and ((Split-Path -Parent $_.ExecutablePath) -ieq $companionDir) })
+}
+
+function Test-CompanionStuckUninstall {
+  Write-Host 'companion-stuck: a silent uninstall that cannot close the Companion fails and removes nothing'
+  $key = Uninstall-Key $c.companion.appId
+  if (-not $key) { Check $false 'Fadester Companion must be installed before this test'; return }
+  # A stand-in that cannot be closed: a program in the Companion's folder, under one of its names, that the test starts
+  # again within 0.1 s whenever it ends. Setup asks it to quit and ends it, but it is back at once, so setup must not
+  # count it as closed (CloseCompanion wants the folder quiet for a second).
+  $slider = Join-Path $companionDir 'FadesterNativeSlider.exe'
+  $kept = Join-Path $work 'FadesterNativeSlider.exe.kept'
+  Copy-Item -LiteralPath $slider -Destination $kept -Force
+  Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\ping.exe') -Destination $slider -Force
+  $flag = Join-Path $work 'companion-stuck.run'
+  Set-Content -LiteralPath $flag -Value 'run'
+  $again = Start-Job -ArgumentList $slider, $flag -ScriptBlock {
+    param($exe, $flag)
+    while (Test-Path -LiteralPath $flag) {
+      $mine = @(Get-CimInstance Win32_Process -Filter "Name='FadesterNativeSlider.exe'" | Where-Object { $_.ExecutablePath -ieq $exe })
+      if ($mine.Count -eq 0) { Start-Process -FilePath $exe -ArgumentList '-n', '600', '127.0.0.1' -WindowStyle Hidden | Out-Null }
+      Start-Sleep -Milliseconds 100
+    }
+  }
+  try {
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $deadline -and (Companion-Processes).Count -eq 0) { Start-Sleep -Milliseconds 200 }
+    Check ((Companion-Processes).Count -ge 1) 'the stand-in runs from the Companion''s folder'
+    $log = Join-Path $work 'companion-stuck-uninstall.log'
+    $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
+    $p = Start-Process -FilePath $cmd -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+    Start-Sleep -Seconds 2
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -ne 0) "the silent uninstall fails when the Companion cannot be closed (exit $($p.ExitCode))"
+    Check ($text -cmatch 'CLOSE-COMPANION: still running') 'the log says it is still running'
+    Check ($text -cmatch 'CLOSE-COMPANION: uninstall stopped, nothing removed') 'the log says the uninstall stopped'
+    Check (Installed $c.companion.appId) 'the Fadester Companion uninstall entry is still there'
+    foreach ($exe in 'Fadester Companion.exe', 'FadesterCompanionBridge.exe') {
+      Check (Test-Path -LiteralPath (Join-Path $companionDir $exe)) "$exe is still installed"
+    }
+  } finally {
+    Remove-Item -LiteralPath $flag -Force -ErrorAction SilentlyContinue
+    $null = Wait-Job $again -Timeout 10; Remove-Job $again -Force -ErrorAction SilentlyContinue
+    Companion-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Milliseconds 500
+    if (Test-Path -LiteralPath $companionDir) { Copy-Item -LiteralPath $kept -Destination $slider -Force -ErrorAction SilentlyContinue }
+  }
 }
 
 function Test-CompanionRunningUninstall {
@@ -307,10 +356,10 @@ function Test-Uninstall {
 
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
-  companion = { Test-Companion }; 'companion-running' = { Test-CompanionRunningUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
 }
 # Mutation checks need their prerequisites in place first.
-$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion') }
+$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion') }
 if ($Only) {
   $name = if ($Only -eq 'store-edition') { 'full' } else { $Only }
   foreach ($p in @($prereq[$Only])) { if ($p) { & $tests[$p]; $script:failures = @() } }
@@ -322,6 +371,9 @@ if ($Only) {
 Write-Host "`n$($script:passes) passed, $($script:failures.Count) failed"
 if ($ExpectFail) {
   if ($script:failures.Count -eq 0) { Write-Host "MUTATION NOT CAUGHT: '$Only' passed against a setup with its guard switched off."; exit 1 }
+  if ($ExpectFailing -and -not ($script:failures | Where-Object { $_.Contains($ExpectFailing) })) {
+    Write-Host "MUTATION NOT CAUGHT BY ITS OWN CHECK: '$Only' failed, but not at '$ExpectFailing'."; $script:failures | ForEach-Object { Write-Host "  failed: $_" }; exit 1
+  }
   Write-Host "Mutation caught: '$Only' failed as it must when its guard is off."; exit 0
 }
 if ($script:failures.Count) { $script:failures | ForEach-Object { Write-Host "FAILED: $_" }; exit 1 }

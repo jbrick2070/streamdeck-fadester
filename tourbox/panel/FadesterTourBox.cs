@@ -59,8 +59,8 @@ namespace Fadester.TourBox {
     }
     /** Set by a second launch: the window that is already open shows itself (PanelWindow.ListenForShow). */
     internal const string ShowName = @"Local\FadesterTourBoxPanelShow";
-    /** How long --quit waits for the panel to end: its own stop of the controls is bounded well below this (PanelWindow.QuitWaitMs + EndWaitMs). */
-    internal const int QuitHelperWaitMs = 20000;
+    /** How long --quit waits for the panel to end: above the panel's own bound for the stop (PanelWindow.QuitWaitMs + EndWaitMs, 18 s). */
+    internal const int QuitHelperWaitMs = 30000;
     /**
      * Set by --quit: the panel running from that folder stops the controls, ends the bridge if it does not stop, and ends
      * (PanelWindow.ListenForQuit). Separate from ShowName, which only brings the window back. The name carries the
@@ -806,10 +806,11 @@ namespace Fadester.TourBox {
     }
     /**
      * How long Quit waits for the bridge's own stop, then how long for it to end once ended. The bridge cancels a T-bar
-     * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync), so the wait is long enough
-     * for that (8 s, as Stop's own wait) and still below the bridge's own 10 s bound (Program.StopBoundMs).
+     * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync). With OBS stalled that is safe
+     * at most 13 s after the stop (one 5 s OBS call under way, then LeaveAsync's 8 s of caps: Program.StopBoundMs's
+     * comment), so the panel waits 15 s before it ends the bridge; the bridge's own bound (20 s) comes after that.
      */
-    internal const int QuitWaitMs=8000, EndWaitMs=3000;
+    internal const int QuitWaitMs=15000, EndWaitMs=3000;
     /** Quit and every close that does not hide: the bridge is asked to stop, waited for, and ended if it has not stopped. */
     async Task ShutDownBridge() {
       var p=worker; if(p==null) return; start.Enabled=false;

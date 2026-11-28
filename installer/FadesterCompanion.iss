@@ -123,18 +123,26 @@ begin
   end;
 end;
 
-{ Waits up to Ms for no Companion process to be left in Dir. }
+{ Waits up to Ms for no Companion process to be left in Dir, and to stay so for a second (four looks 250 ms apart):
+  a process that is started again as soon as it ends counts as still running. }
 function CompanionGoneFrom(const Dir: String; Ms: Integer): Boolean;
 var
-  Waited: Integer;
+  Waited, Quiet: Integer;
 begin
   Waited := 0;
-  Result := CompanionProcessesIn(Dir, False) = 0;
-  while (not Result) and (Waited < Ms) do
+  Quiet := 0;
+  Result := False;
+  while Waited <= Ms + 1000 do
   begin
+    if CompanionProcessesIn(Dir, False) = 0 then Quiet := Quiet + 1 else Quiet := 0;
+    if Quiet >= 4 then
+    begin
+      Result := True;
+      Exit;
+    end;
+    if (Quiet = 0) and (Waited >= Ms) then Exit;
     Sleep(250);
     Waited := Waited + 250;
-    Result := CompanionProcessesIn(Dir, False) = 0;
   end;
 end;
 
@@ -210,11 +218,26 @@ begin
     end;
 end;
 
+{ A silent uninstall closes the app here, before anything is done: InitializeUninstall returning False is the
+  documented way to stop with a non-zero exit code and nothing removed (up to 1.5.2 it was how a running app stopped
+  the uninstall, exit 1, hand test 2026-11-27 finding 15), and a silent run has no confirmation to wait for. CI proves
+  it (installer/tests/Test-Suite.ps1, companion-stuck). An interactive one closes it after Inno's own confirmation
+  (CurUninstallStepChanged), so a person who then says No has not lost the app. }
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  if UninstallSilent and not CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), True, False) then
+  begin
+    Log('CLOSE-COMPANION: uninstall stopped, nothing removed');
+    Result := False;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  { After the confirmation, before any file goes: the app in this folder is closed, so nothing is left behind in use.
-    If it cannot be closed, nothing is removed and the uninstall fails (a non-zero exit code; a message when not
-    silent), rather than reporting success with its files still in use. Abort ends the uninstall from this step. }
+  { After the confirmation, before any file goes: the app in this folder is closed, so nothing is left behind in use
+    (a silent run already did this in InitializeUninstall, and finds nothing here). If it cannot be closed, the person
+    is told how to quit it and Abort ends the uninstall from this step, which Inno documents as stopping it. }
   if CurUninstallStep = usUninstall then
     if not CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), UninstallSilent, False) then
     begin

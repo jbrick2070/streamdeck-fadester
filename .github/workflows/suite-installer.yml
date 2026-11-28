@@ -152,7 +152,9 @@ jobs:
           - { test: vjster-clash, guard: VJSTER }
           - { test: old-id-plugin, guard: OLDID }
           # The Companion's own uninstaller closes the running Companion (BREAK_CLOSE_GUARD in FadesterCompanion.iss).
-          - { test: companion-running, guard: CLOSE }
+          # expect: the check that must be among the failures (Test-Suite.ps1 -ExpectFailing), so the run proves that
+          # this guard broke, not that something else did.
+          - { test: companion-running, guard: CLOSE, expect: 'no Companion process is left from its folder' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,7 +169,7 @@ jobs:
         shell: pwsh
         run: |
           $setup = (Get-ChildItem "variants\broken-${{ matrix.guard }}" -Filter 'Fadester-Suite-Setup-*.exe' | Select-Object -First 1).FullName
-          & .\installer\tests\Test-Suite.ps1 -Setup $setup -Only '${{ matrix.test }}' -ExpectFail
+          & .\installer\tests\Test-Suite.ps1 -Setup $setup -Only '${{ matrix.test }}' -ExpectFail -ExpectFailing '${{ matrix.expect }}'
 
   attach:
     name: Attach the tested setup to the draft release

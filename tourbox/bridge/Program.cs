@@ -17,8 +17,15 @@ internal static class Program
 
     /** The wait before OBS is tried again; after a sign-in OBS refused it grows (NextRetryMs). */
     internal const int RetryMs = 1200, RetryRefusedMs = 5000, RetryLongestMs = 60_000;
-    /** The longest a stop of --listen or --mix-only may take before the process ends itself (Listen). */
-    internal const int StopBoundMs = 10_000;
+    /**
+     * The stop's time budget, one set of numbers for the bridge and the panel (PanelWindow.QuitWaitMs):
+     * - the dispatch loop may be inside one OBS call when the stop comes: up to 5 s (ObsConnection's request timeout);
+     * - then LeaveAsync, at most LeaveCapMs = 8 s: the T-bar cancel and the settle 3 s each, the mixer link and the
+     *   fades 1 s each, so both T-bar steps get their try even with OBS stalled;
+     * - so the T-bar is safe at most 13 s after the stop; the panel waits 15 s before it ends the bridge;
+     * - StopBoundMs, 20 s: after that the bridge ends itself (a bridge started from a script, or one the panel failed to end).
+     */
+    internal const int TbarCapMs = 3000, LinkCapMs = 1000, LeaveCapMs = 2 * TbarCapMs + 2 * LinkCapMs, StopBoundMs = 20_000;
     /// <summary>
     /// OBS closed or not answering is asked again every 1.2 s, so the controls are back the moment it is. A sign-in OBS
     /// itself refused (wrong or missing password, authentication off) stays refused until a person changes something:
@@ -35,16 +42,30 @@ internal static class Program
      * while OBS can take them, and only then do the mixer link close and the fades stop. Up to the 2026-11-27 hand test
      * the mixer link and the fades came first, so a stop cut short (Quit ends the bridge after its wait) could leave a
      * sweep open with OBS's Transition button locked. Each step on its own: one that fails skips none of the others.
+     * Each step has its own cap (TbarCapMs, LinkCapMs; the self-test passes shorter ones): with OBS stalled, a step
+     * that has not finished is left behind and the next one still gets its try, so the whole is bounded by LeaveCapMs.
      */
     internal static async Task LeaveAsync(Action stopTaking, Func<bool> obsGone, Func<Task> cancelTbar, Func<Task> settle,
-        Func<Task> closeLink, Func<Task> stopAudio, Action<string> log)
+        Func<Task> closeLink, Func<Task> stopAudio, Action<string> log, int tbarCapMs = TbarCapMs, int linkCapMs = LinkCapMs)
     {
         try { stopTaking(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
-        if (!obsGone()) { try { await cancelTbar(); } catch (Exception e) { log("Could not cancel T-bar: " + e.Message); } }
+        if (!obsGone()) { try { await Within(cancelTbar, tbarCapMs); } catch (Exception e) { log("Could not cancel T-bar: " + e.Message); } }
         // A transition still owed (a Fade the T-bar lent, a cut's) goes back while OBS can still take it.
-        if (!obsGone()) { try { await settle(); } catch (Exception e) { log("Could not put the transition back: " + e.Message); } }
-        try { await closeLink(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
-        try { await stopAudio(); } catch (Exception e) { log("Stopping fades: " + e.Message); }
+        if (!obsGone()) { try { await Within(settle, tbarCapMs); } catch (Exception e) { log("Could not put the transition back: " + e.Message); } }
+        try { await Within(closeLink, linkCapMs); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
+        try { await Within(stopAudio, linkCapMs); } catch (Exception e) { log("Stopping fades: " + e.Message); }
+    }
+
+    /** Runs step, giving up waiting for it after capMs (it may still finish later, unobserved). */
+    static async Task Within(Func<Task> step, int capMs)
+    {
+        var running = step();
+        if (await Task.WhenAny(running, Task.Delay(capMs)) != running)
+        {
+            _ = running.ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
+            throw new TimeoutException($"OBS did not answer within {capMs / 1000.0:0.#} s.");
+        }
+        await running;
     }
 
     private static async Task CheckLeaveOrder()
@@ -67,6 +88,19 @@ internal static class Program
         order.Clear();
         await LeaveAsync(() => { }, () => true, () => Step("cancel"), () => Step("settle"), () => Step("close"), () => Step("audio"), said.Add);
         Check(string.Join(",", order) == "close,audio", "with OBS gone, no T-bar call is made");
+        // OBS stalls (each call would wait its full 5 s): the cancel and the settle each get their try within their own
+        // cap, and the whole stays bounded. Here with caps of 300 ms and 100 ms; the real ones are TbarCapMs and LinkCapMs.
+        order.Clear(); said.Clear();
+        var stalled = new TaskCompletionSource();
+        Task Stall(string name) { order.Add(name); return stalled.Task; }
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        await LeaveAsync(() => { }, () => false, () => Stall("cancel"), () => Stall("settle"), () => Stall("close"), () => Stall("audio"), said.Add, 300, 100);
+        Check(string.Join(",", order) == "cancel,settle,close,audio", "with OBS stalled every step still gets its try: " + string.Join(",", order));
+        Check(took.ElapsedMilliseconds < 2 * 300 + 2 * 100 + 600, "with OBS stalled the leave is bounded by its caps (" + took.ElapsedMilliseconds + " ms)");
+        Check(said.Count == 4 && said[0] == "Could not cancel T-bar: OBS did not answer within 0.3 s." && said[1].StartsWith("Could not put the transition back: OBS did not answer", StringComparison.Ordinal),
+            "each step that OBS left unanswered is said: " + string.Join(" | ", said));
+        stalled.SetResult();
+        Check(LeaveCapMs == 8000 && TbarCapMs == 3000 && StopBoundMs > LeaveCapMs + 5000, "the budget: T-bar 3 s + 3 s, link 1 s + 1 s, after at most one 5 s OBS call, below the bridge's own bound");
     }
 
     private static void CheckRetryWaits()

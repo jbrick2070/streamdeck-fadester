@@ -13,6 +13,14 @@ internal sealed class ObsError(string request, int code, string comment) : Excep
     public int Code { get; } = code;
 }
 
+/** A request that provably never left for OBS (refused before it was written), told apart from one whose answer is lost. */
+internal static class ObsCall
+{
+    private const string NotSentKey = "Fadester.NotSent";
+    public static T NotSent<T>(T e) where T : Exception { e.Data[NotSentKey] = true; return e; }
+    public static bool WasNotSent(Exception e) => e.Data.Contains(NotSentKey);
+}
+
 /// <summary>
 /// One of the four ways OBS can refuse a connection that the user fixes in OBS. The message ends with its code in
 /// brackets, for example "(obs-no-answer)": the panel shows its own translated text for that code.
@@ -148,7 +156,7 @@ internal sealed class ObsConnection : IDisposable
 
     public async Task<JsonObject> Call(string request, JsonObject? args = null)
     {
-        if (Disconnected.IsCompleted) throw new IOException("OBS is disconnected.");
+        if (Disconnected.IsCompleted) throw ObsCall.NotSent(new IOException("OBS is disconnected.")); // nothing was written
         string id = Guid.NewGuid().ToString("N");
         var wait = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
         pending[id] = wait;

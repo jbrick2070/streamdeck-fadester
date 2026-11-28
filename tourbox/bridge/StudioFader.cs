@@ -114,7 +114,8 @@ public sealed class StudioFader
          *  a slider OBS still shows at any of them is the fader's own (found by the fuzz self-test). */
         public IReadOnlyList<double> Also { get; init; } = [];
         /** A cancel's close-out over the WebSocket turned Studio Mode off for this sweep: OBS at 1 with the destination as
-         *  both is that close-out cut short before Program was put back, not a rest to cue (agy QA round 14, finding 3). */
+         *  both is that close-out cut short before Program was put back, not a rest to cue (agy QA round 14, finding 3).
+         *  Set only once that off is known to have landed: OBS then shows its cursor at 1, never 0 (Sonnet QA round 23). */
         public bool CancelCloseOut { get; init; }
     }
 
@@ -641,9 +642,6 @@ public sealed class StudioFader
         }
         // At 0, the slider at 0, OBS still holding this sweep's transition: open at 0, and the throw's one release goes out
         // there, which cancels (tick 0, contract section 3).
-        // Not after the fader's own cancel close-out turned Studio Mode off: that closed the transition, and the destination
-        // as both is that close-out cut short before Program was put back, at 0 as at 1 (agy QA round 14, finding 3).
-        if (cancelCloseOut) throw new InvalidOperationException(CancelCutShort);
         held = new(s, 0, true, null, from) { Also = SpotsOf(s) }; // sent at most once: from here on it is a released sweep
         await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
         await ConfirmReleaseRestAsync(s, s.Scenes.Program);
@@ -772,7 +770,7 @@ public sealed class StudioFader
     private async Task<Exception?> TryCloseHeld(Held h, double from, bool finish, Action<Held> started)
     {
         sweep = h.Sweep; Position = from; needsReset = false;
-        held = h with { Position = from, Also = [.. h.Spots()] };
+        held = h with { Position = from, Also = [.. h.Spots()], CancelCloseOut = false }; // a new close-out (agy QA round 15, finding 2)
         started(held);
         try
         {
@@ -1301,6 +1299,9 @@ public sealed class StudioFader
     /// is still open, and Studio Mode is turned off and on to close it (agy QA round 7, finding 1).</param>
     private async Task CloseSweepOverWebSocketAsync(Sweep broken, bool finish, bool released = false, bool sliderOpen = false)
     {
+        // The cancel mark describes the last close-out started: a new one (a finish, or a cancel whose off has not landed
+        // yet) clears it (agy QA round 15, finding 2).
+        if (held is { CancelCloseOut: true } stale && ReferenceEquals(stale.Sweep, broken)) held = stale with { CancelCloseOut = false };
         var current = await ReadScenesAsync();
         bool programOurs = current.Program == broken.Scenes.Program || current.Program == broken.Scenes.Preview;
         if (!programOurs || (current.Preview != broken.Scenes.Preview && current.Preview != broken.Scenes.Program))
@@ -1343,11 +1344,27 @@ public sealed class StudioFader
                 }
                 if (await ReadCursorAsync() is > 0 and < 1 || sliderOpen)
                 {
-                    // Recorded before Studio Mode goes off: cut short after it, OBS shows the destination as both, which
-                    // is then not a rest to cue (agy QA round 14, finding 3).
-                    if (held is { } mark && ReferenceEquals(mark.Sweep, broken)) held = mark with { CancelCloseOut = true };
-                    try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); }
-                    finally { await RestoreStudioAsync(); }
+                    // Recorded once Studio Mode is known off (the request answered, or OBS reads it off after a failed
+                    // answer), before turning it back on: cut short after that, OBS shows the destination as both, which is
+                    // then not a rest to cue (agy QA round 14, finding 3). An off that never landed is not recorded: the
+                    // transition is still open, and an end OBS reports later goes by the rail rule (Sonnet QA round 23,
+                    // finding 1).
+                    bool offLanded = false;
+                    try
+                    {
+                        try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); offLanded = true; }
+                        catch
+                        {
+                            try { offLanded = (await rpc("GetStudioModeEnabled", null))["studioModeEnabled"]?.GetValue<bool>() == false; }
+                            catch (Exception) { } // unknown: not recorded
+                            throw;
+                        }
+                    }
+                    finally
+                    {
+                        if (offLanded && held is { } mark && ReferenceEquals(mark.Sweep, broken)) held = mark with { CancelCloseOut = true };
+                        await RestoreStudioAsync();
+                    }
                 }
             }
             current = await ReadScenesAsync();

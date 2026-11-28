@@ -82,11 +82,11 @@ internal static class StudioFaderFuzz
         public bool StaleRead;                           // the fader's last cursor read showed OBS as it was (a busy OBS)
         public bool OperatorStudioOff;                   // the last Studio Mode off was the operator's (in OBS)
         public long FaderOffAt;                          // when the fader last turned Studio Mode off
-        public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, OtherSinceRest, ToldCutShort;
-        public int CutShortWrites;                 // the writes so far when CancelCutShort was said
+        public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, OtherSinceRest;
         public string? LastOrigin, LastDestination; // the scenes of the throw that last opened OBS's transition (agy QA round 14)
         public bool FaderStudioOffSinceOpen;       // the fader turned Studio Mode off since then
         public bool CancelCutShortOpen;            // a cancel's close-out lost its Program write after Studio Mode off and on
+        public StudioFader? Current;               // the fader on the connection now
         public int Outage, TbarWrites, Calls;
         public long LagUntil, AutoFrom, AutoUntil;
         public double LagCursor;
@@ -110,7 +110,7 @@ internal static class StudioFaderFuzz
         }
 
         public StudioFader Fader(StudioFader.Memory? resume) =>
-            new(Rpc, nativeMove: Move, resume: resume, allowAutoCloseout: Auto)
+            Current = new(Rpc, nativeMove: Move, resume: resume, allowAutoCloseout: Auto)
             {
                 Clock = () => Now,
                 DelayAsync = ms => { Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }
@@ -124,7 +124,7 @@ internal static class StudioFaderFuzz
         private void Opened(bool wasOpen)
         {
             if (wasOpen || !Open) return;
-            ReleasedThisThrow = false; ToldSinceOpen = false; ToldCutShort = false; FaderStudioOffSinceOpen = false; CancelCutShortOpen = false;
+            ReleasedThisThrow = false; ToldSinceOpen = false; FaderStudioOffSinceOpen = false; CancelCutShortOpen = false;
             LastOrigin = Obs.Origin; LastDestination = Obs.Preview; // while open, OBS shows the destination as Preview
         }
         public bool AtRest => !Open && StudioFader.ToSliderTick(Obs.Slider) == 0 && Obs.Cursor is 0 or 1 && Now >= LagUntil && !AutoRunning && HandPath.Count == 0;
@@ -210,7 +210,7 @@ internal static class StudioFaderFuzz
                 // QA round 16: "except within the debt window right before its own T-bar action").
                 if (Now - FaderOffAt > 31 * Stopwatch.Frequency) Break("Studio Mode turned back on outside the fader's own 30 s");
             }
-            if (studioOff) { OperatorStudioOff = false; FaderOffAt = Now; FaderStudioOffSinceOpen = true; }
+            if (studioOff) { OperatorStudioOff = false; FaderOffAt = Now; }
             // A cancel whose own close-out (Studio Mode off and on) was cut short before Program was put back (its write of
             // the origin lost): OBS with the destination as both. Preview is never cued to the origin over it (agy QA round
             // 14, finding 3): that would call the cancel closed with the destination live. A finish's close-out writes no
@@ -218,6 +218,13 @@ internal static class StudioFaderFuzz
             if (name == "SetCurrentPreviewScene" && (string?)data?["sceneUuid"] == LastOrigin && CancelCutShortOpen && !OtherSinceRest &&
                 Obs.Program == LastDestination && Obs.Preview == LastDestination)
                 Break("Preview cued to the origin over a cancel cut short with the destination live");
+            // The same for every other way a cancel's close-out is cut short once its off landed (a lost answer to the off,
+            // Studio Mode on failing, a lost scene read): the rig cannot tell those from a finish's close-out cut short at
+            // the same point (both leave the destination as both, and neither has written Program yet), so it goes by the
+            // fader's own mark; the self-tests pin when that mark is set (agy QA round 15, finding 4).
+            if (name == "SetCurrentPreviewScene" && (string?)data?["sceneUuid"] == LastOrigin &&
+                Obs.Program == LastDestination && Obs.Preview == LastDestination && Current?.Leave().Held is { CancelCloseOut: true })
+                Break("Preview cued to the origin over a cancel close-out marked cut short");
             if (name == "SetStudioModeEnabled")
             {
                 if (!Auto) Break("a Studio Mode toggle without the automatic close-out");
@@ -236,6 +243,7 @@ internal static class StudioFaderFuzz
                 throw new IOException("OBS did not answer.");
             }
             if (name == "SetCurrentProgramScene") CancelCutShortOpen = false;
+            if (studioOff) FaderStudioOffSinceOpen = true; // only an off that landed (Sonnet QA round 23, finding 5)
             if (name == "GetCurrentSceneTransitionCursor")
             {
                 if (HandPath.Count > 0)
@@ -407,8 +415,7 @@ internal static class StudioFaderFuzz
             // Contains: through a reconnect's ResumeAsync the line comes prefixed ("T-bar: ...") (Sonnet QA round 22).
             if (said.Contains(StudioFader.CancelCutShort, StringComparison.Ordinal))
             {
-                ToldCutShort = true; Log.Append("(told cut short)");
-                CutShortWrites = TbarWrites;
+                Log.Append("(told cut short)");
             }
             return said;
         }
@@ -526,6 +533,7 @@ internal static class StudioFaderFuzz
         rig.LagUntil = 0;
         if (rig.HandOwned && r.Next(2) == 0) rig.LetGo();
         if (!rig.Auto) for (int press = 0; press < 2; press++) await rig.Do("cancel", async () => { await fader.CancelAsync(); return ""; });
+        int beforeQuit = rig.TbarWrites; // the Quit writes nothing when it says CancelCutShort (Sonnet QA round 23, finding 4)
         string quitSaid = await rig.Do("quit", async () => { await fader.CancelOwnedAsync(repay: false); return ""; });
         await rig.Do("settle", async () => { await fader.SettleAsync(); return ""; });
         if (rig.Broken.Count > 0) return;
@@ -544,7 +552,7 @@ internal static class StudioFaderFuzz
                        // written since the line and the memory kept (Sonnet QA round 22, finding 3; agy QA round 14,
                        // finding 2: the destination may be the third scene).
                        !(quitSaid.Contains(StudioFader.CancelCutShort, StringComparison.Ordinal) && rig.Obs.Cursor == 1 &&
-                         rig.Obs.Program == rig.LastDestination && rig.TbarWrites == rig.CutShortWrites && fader.HasRememberedSweep)) ||
+                         rig.Obs.Program == rig.LastDestination && rig.TbarWrites == beforeQuit && fader.HasRememberedSweep)) ||
                      (!rig.Others && (!new[] { "a", "b" }.Contains(rig.Obs.Program) || !new[] { "a", "b" }.Contains(rig.Obs.Preview)))))
                 rig.Broken.Add($"ended at rest with Program {rig.Obs.Program} and Preview {rig.Obs.Preview}");
         }

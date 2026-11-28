@@ -1658,10 +1658,12 @@ internal static class Program
         // agy QA round 11, finding 1 (reworked for agy QA round 12): a finish whose release OBS took and has not run (open at
         // 1023), OBS's cursor shown part-way through both looks and at 1 only from the slider read after the second one
         // (counted reads, not time). (a) The helper misses the next read: the close-out never takes the open rail for
-        // closed: Studio Mode off and on, or "cannot reach" with the memory kept. (b) The helper out of reach from then
-        // on: "cannot reach", nothing written, the memory kept.
-        foreach (bool reachable in new[] { true, false })
+        // closed: "cannot reach" with the memory kept. (b) The helper out of reach from then on: "cannot reach", nothing
+        // written, the memory kept. (c) No read fails (Sonnet QA round 21, finding 2): the slider read on its finish rail,
+        // the cursor caught up at 1: closed with Studio Mode off and on, one release, nothing remembered.
+        foreach (string mode in new[] { "missed", "offscreen", "clean" })
         {
+            bool reachable = mode != "offscreen";
             var rig = new Rig13();
             rig.Obs.ReportRails = true; rig.Obs.ObsZones = true;
             var fader = rig.Fader();
@@ -1676,15 +1678,15 @@ internal static class Program
                 if (!afterRelease || StudioFader.ToSliderTick(f) != StudioFader.ToSliderTick(t)) return false;
                 reads++;
                 if (reads == 2) { caught = true; if (!reachable) rig.Obs.SliderOffscreen = true; } // OBS catches up here
-                return reachable && reads == 3; // (a) one read the helper misses
+                return mode == "missed" && reads == 3; // (a) one read the helper misses
             };
             int studio = rig.StudioToggles;
             string said = await Said(() => fader.MoveToAsync(1.0));
             rig.FailMove = null; rig.Moving = null; rig.AfterRelease = null;
             bool closedForReal = rig.Obs.Origin == null && rig.StudioToggles > studio && !fader.HasRememberedSweep;
             bool keptAndSaid = said == StudioFader.SliderUnreachable && rig.Obs.Origin != null && fader.HasRememberedSweep && rig.StudioToggles == studio;
-            Check(rig.ReleaseWrites == 1 && (reachable ? closedForReal || keptAndSaid : keptAndSaid),
-                $"an open rail after a lagging cursor is never taken for closed ({(reachable ? "a missed read" : "out of reach")}; Origin {rig.Obs.Origin}, toggles +{rig.StudioToggles - studio}, held {fader.HasRememberedSweep}): " + said);
+            Check(rig.ReleaseWrites == 1 && (mode == "clean" ? closedForReal && said == "OBS accepted the release, but its T-bar slider could not be checked afterwards; Preview is on Program." : keptAndSaid),
+                $"an open rail after a lagging cursor is never taken for closed ({mode}; Origin {rig.Obs.Origin}, toggles +{rig.StudioToggles - studio}, held {fader.HasRememberedSweep}): " + said);
         }
         // agy QA round 12: the same for a cancel whose release OBS took and has not run (open at 0, the destination as both
         // scenes, the cursor shown part-way until the one check's slider read): closed with Studio Mode off and on, Program
@@ -1754,6 +1756,26 @@ internal static class Program
             Check(said == "" && !fader.HasRememberedSweep && !after.Contains("SetCurrentProgramScene") &&
                 (at == 1 ? rig.Obs.Preview == "b" : !after.Contains("SetCurrentPreviewScene")),
                 $"a cut-short mark at {at}: Preview {(at == 1 ? "cued" : "left")} ({string.Join(",", after)}): " + said);
+        }
+        // Sonnet QA round 21, finding 1: a released cancel at 1 with the slider read at 0. The destination as both (the
+        // close-out cut short before Program was put back): not closed, the memory kept, nothing written, said. A scene not
+        // the sweep's as both (the operator's guard): left, nothing written, the memory goes.
+        foreach (string both in new[] { "b", "c" })
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.ReleaseReplyLost = true;
+            await Said(() => fader.MoveToAsync(0));
+            rig.Obs.Cursor = 1; rig.Obs.Program = both; rig.Obs.Preview = both;
+            int writes = rig.Obs.Writes.Count, studio = rig.StudioToggles;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            var after = rig.Obs.Writes.Skip(writes).ToList();
+            bool ok = both == "b"
+                ? said == StudioFader.CancelCutShort && fader.HasRememberedSweep
+                : said == "" && !fader.HasRememberedSweep;
+            Check(ok && after.Count == 0 && rig.StudioToggles == studio && rig.Obs.Program == both && rig.Obs.Preview == both,
+                $"a cancel at 1 with {both} as both: {(both == "b" ? "kept and said" : "left")} ({string.Join(",", after)}): " + said);
         }
         // agy QA round 11, finding 3: a released cancel whose close-out was cut short between putting Program back and
         // cueing Preview (OBS at 1, the origin as both scenes), the slider out of reach: said, the memory kept.

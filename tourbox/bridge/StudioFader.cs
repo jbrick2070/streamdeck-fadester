@@ -140,6 +140,8 @@ public sealed class StudioFader
     /** OBS reports the T-bar at an end while its slider is not back at 0 (English like the other bridge lines). */
     /** The helper cannot reach OBS's slider while OBS reports its T-bar at an end (Sonnet QA round 15, finding 5). */
     internal const string SliderUnreachable = "Fadester Companion cannot reach OBS's T-bar slider (is OBS minimised?), so it leaves the T-bar as it is. Drag the T-bar in OBS to either end, or press Cancel again once OBS is in view.";
+    /** A cancel's close-out cut short before Program was put back: the destination as both (Sonnet QA round 21). */
+    internal const string CancelCutShort = "A cancel was cut short with OBS showing the scene the T-bar was going to as both Program and Preview, so Fadester Companion leaves OBS as it is. To go back, click the scene you want in OBS's Scenes list, then click Transition in the middle of OBS's Studio Mode view.";
     internal const string RailNotParked = "OBS shows its T-bar at an end, but its slider did not come back to 0, so the transition may still be open. Drag the T-bar in OBS to either end, then press Cancel.";
 
     /// <summary>
@@ -462,8 +464,13 @@ public sealed class StudioFader
                     // short between turning Studio Mode off and on and cueing Preview, after a finish or a cancel alike (a
                     // cancel's close-out puts Program back, then cues Preview): Preview is cued. Anything else with one
                     // scene as both (at 0, the slider not read) may be the operator's guard and is left (Sonnet QA round 20,
-                    // finding 2).
-                    if (last.Program == last.Preview && lastCursor == 1 && parked == true) await CueOtherSceneAsync(h.Sweep, last.Program);
+                    // finding 2). For a cancel only with the origin as both (Sonnet QA round 21, finding 1): with the
+                    // destination as both, the close-out was cut short before Program was put back; that is not closed, so
+                    // the memory stays, nothing is written, and Fadester Companion says so.
+                    if (!finish && lastCursor == 1 && parked == true && last.Program == last.Preview && last.Program == h.Sweep.Scenes.Preview)
+                        throw new InvalidOperationException(CancelCutShort);
+                    if (last.Program == last.Preview && lastCursor == 1 && parked == true && (finish || last.Program == h.Sweep.Scenes.Program))
+                        await CueOtherSceneAsync(h.Sweep, last.Program);
                     held = null; needsReset = false;
                     return true;
                 }

@@ -50,7 +50,9 @@ namespace Fadester.TourBox;
  * back on ran out), and OBS is at rest with the operator's transition back and Program and Preview two
  * different scenes (in runs only the fader drove: the sweep's two scenes; which way round, the half-way outcome, is
  * checked by StudioFaderSelfTests and TbarSafetyVectorChecks, not here), or the T-bar is in the operator's hand, or
- * part-way with the operator told.
+ * part-way with the operator told, or (Sonnet QA round 21) one of the sweep's scenes as both after a cancel's close-out
+ * cut short before Program was put back, with the operator told (CancelCutShort; the fader cannot tell that from an
+ * operator's own transition with "swap scenes" off, so it does not switch Program itself).
  * Not asserted: the 2 s for OBS's Transition button (section 5, acceptance); a close-out after an accepted release waits
  * up to 1.5 s for OBS and its reads take 0.45 s more, so with a busy OBS it can pass 2 s by design.
  */
@@ -77,7 +79,7 @@ internal static class StudioFaderFuzz
         public bool StaleRead;                           // the fader's last cursor read showed OBS as it was (a busy OBS)
         public bool OperatorStudioOff;                   // the last Studio Mode off was the operator's (in OBS)
         public long FaderOffAt;                          // when the fader last turned Studio Mode off
-        public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, OtherSinceRest;
+        public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, OtherSinceRest, ToldCutShort;
         public int Outage, TbarWrites, Calls;
         public long LagUntil, AutoFrom, AutoUntil;
         public double LagCursor;
@@ -112,7 +114,7 @@ internal static class StudioFaderFuzz
         private bool Open => Obs.Origin != null;
         private bool AutoRunning => AutoUntil != 0;
         private void Ms(int ms) => Now += ms * Stopwatch.Frequency / 1000;
-        private void Opened(bool wasOpen) { if (!wasOpen && Open) { ReleasedThisThrow = false; ToldSinceOpen = false; } }
+        private void Opened(bool wasOpen) { if (!wasOpen && Open) { ReleasedThisThrow = false; ToldSinceOpen = false; ToldCutShort = false; } }
         public bool AtRest => !Open && StudioFader.ToSliderTick(Obs.Slider) == 0 && Obs.Cursor is 0 or 1 && Now >= LagUntil && !AutoRunning && HandPath.Count == 0;
 
         /** OBS's own timed transition (Transition clicked in OBS): ends by itself, Preview to Program. */
@@ -376,6 +378,7 @@ internal static class StudioFaderFuzz
                 if (Auto && !OtherSinceRest) Break("told the operator a T-bar no hand touched is theirs");
             }
             else if (said.Length > 0) Log.Append(Verbose ? "(x: " + said + ")" : "(x)");
+            if (said == StudioFader.CancelCutShort) { ToldCutShort = true; Log.Append("(told cut short)"); }
             return said;
         }
 
@@ -505,7 +508,8 @@ internal static class StudioFaderFuzz
             // is not checked here.
             // With "swap scenes" off, OBS itself leaves Preview on Program after a finish: there only the automatic
             // close-out's own re-cue is checked (in runs the fader drove alone); the Mac host writes nothing on a memory.
-            else if (rig.Obs.Studio && ((rig.Obs.Program == rig.Obs.Preview && (!rig.Obs.SwapOff || (rig.Auto && !rig.Others))) ||
+            else if (rig.Obs.Studio && ((rig.Obs.Program == rig.Obs.Preview && (!rig.Obs.SwapOff || (rig.Auto && !rig.Others)) &&
+                       !(rig.ToldCutShort && new[] { "a", "b" }.Contains(rig.Obs.Program))) ||
                      (!rig.Others && (!new[] { "a", "b" }.Contains(rig.Obs.Program) || !new[] { "a", "b" }.Contains(rig.Obs.Preview)))))
                 rig.Broken.Add($"ended at rest with Program {rig.Obs.Program} and Preview {rig.Obs.Preview}");
         }

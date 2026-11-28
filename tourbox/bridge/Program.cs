@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Channels;
 
 namespace Fadester.TourBox;
@@ -22,7 +24,9 @@ internal static class Program
      * - the dispatch loop may be inside one OBS call when the stop comes: up to 5 s (ObsConnection's request timeout);
      * - then LeaveAsync, at most LeaveCapMs = 8 s: the T-bar cancel and the settle 3 s each, the mixer link and the
      *   fades 1 s each, so both T-bar steps get their try even with OBS stalled;
-     * - so the T-bar is safe at most 13 s after the stop; the panel waits 15 s before it ends the bridge;
+     * - so the T-bar is safe at most 13 s after the stop, assuming the loop is inside at most one OBS call when the
+     *   stop comes (it awaits one call at a time) and that call ends by ObsConnection's 5 s timeout; the panel waits
+     *   15 s before it ends the bridge;
      * - StopBoundMs, 20 s: after that the bridge ends itself (a bridge started from a script, or one the panel failed to end).
      */
     internal const int TbarCapMs = 3000, LinkCapMs = 1000, LeaveCapMs = 2 * TbarCapMs + 2 * LinkCapMs, StopBoundMs = 20_000;
@@ -44,6 +48,10 @@ internal static class Program
      * sweep open with OBS's Transition button locked. Each step on its own: one that fails skips none of the others.
      * Each step has its own cap (TbarCapMs, LinkCapMs; the self-test passes shorter ones): with OBS stalled, a step
      * that has not finished is left behind and the next one still gets its try, so the whole is bounded by LeaveCapMs.
+     * A step left behind is cancelled: from then on the desk's calls it makes are refused (GatedRpc, StepToken), so a
+     * late T-bar cancel cannot land after the settle. Once LeaveAsync returns, the connection's gate closes too and
+     * nothing of this desk (a fade, the mixer link's worker) reaches OBS or the slider again, also not on a reconnect,
+     * after the next connection's desk has resumed.
      */
     internal static async Task LeaveAsync(Action stopTaking, Func<bool> obsGone, Func<Task> cancelTbar, Func<Task> settle,
         Func<Task> closeLink, Func<Task> stopAudio, Action<string> log, int tbarCapMs = TbarCapMs, int linkCapMs = LinkCapMs)
@@ -56,17 +64,43 @@ internal static class Program
         try { await Within(stopAudio, linkCapMs); } catch (Exception e) { log("Stopping fades: " + e.Message); }
     }
 
-    /** Runs step, giving up waiting for it after capMs (it may still finish later, unobserved). */
+    /** The token of the stop-path step that is running, for the calls that step makes (Within sets it for the step alone). */
+    static readonly AsyncLocal<CancellationToken> StepToken = new();
+
+    /** Runs step with its own token, giving up after capMs: the step is then cancelled, and its later calls are refused. */
     static async Task Within(Func<Task> step, int capMs)
     {
-        var running = step();
+        using var abandon = new CancellationTokenSource();
+        var running = RunStep(step, abandon.Token);
         if (await Task.WhenAny(running, Task.Delay(capMs)) != running)
         {
+            abandon.Cancel();
             _ = running.ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
-            throw new TimeoutException($"OBS did not answer within {capMs / 1000.0:0.#} s.");
+            throw new TimeoutException(string.Create(CultureInfo.InvariantCulture, $"OBS did not answer within {capMs / 1000.0:0.#} s."));
         }
         await running;
     }
+
+    static async Task RunStep(Func<Task> step, CancellationToken token)
+    {
+        StepToken.Value = token; // flows into the step's own calls only; restored when this method returns
+        await step();
+    }
+
+    /** Refused once the connection is left, or once the stop-path step that makes the call was left behind. */
+    static void ThrowIfLeft(CancellationToken connection)
+    {
+        connection.ThrowIfCancellationRequested();
+        StepToken.Value.ThrowIfCancellationRequested();
+    }
+
+    /** The desk's OBS calls, refused after the connection is left (see LeaveAsync). */
+    internal static Func<string, JsonObject?, Task<JsonObject>> GatedRpc(Func<string, JsonObject?, Task<JsonObject>> inner, CancellationToken connection) =>
+        (name, data) => { ThrowIfLeft(connection); return inner(name, data); };
+
+    /** The desk's moves of OBS's own slider, refused the same way. */
+    internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection) =>
+        (from, to) => { ThrowIfLeft(connection); return inner(from, to); };
 
     private static async Task CheckLeaveOrder()
     {
@@ -100,7 +134,50 @@ internal static class Program
         Check(said.Count == 4 && said[0] == "Could not cancel T-bar: OBS did not answer within 0.3 s." && said[1].StartsWith("Could not put the transition back: OBS did not answer", StringComparison.Ordinal),
             "each step that OBS left unanswered is said: " + string.Join(" | ", said));
         stalled.SetResult();
+        await CheckLeftCalls();
         Check(LeaveCapMs == 8000 && TbarCapMs == 3000 && StopBoundMs > LeaveCapMs + 5000, "the budget: T-bar 3 s + 3 s, link 1 s + 1 s, after at most one 5 s OBS call, below the bridge's own bound");
+    }
+
+    /**
+     * A reconnect with OBS slow to answer, with the gate the bridge puts on each connection's desk: the cancel that was
+     * left behind does not land after the settle, nothing of the old desk (its fades, its mixer link) reaches OBS after
+     * the leave, and the next connection's desk is not held back by it.
+     */
+    private static async Task CheckLeftCalls()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
+        var sent = new List<string>();
+        Task<JsonObject> Obs(string name, JsonObject? data) { lock (sent) sent.Add(name); return Task.FromResult(new JsonObject()); }
+        using var oldConnection = new CancellationTokenSource();
+        var oldRpc = GatedRpc(Obs, oldConnection.Token);
+        var oldMove = GatedMove((from, to) => { lock (sent) sent.Add($"slider {from}->{to}"); return Task.CompletedTask; }, oldConnection.Token);
+        var obsSlow = new TaskCompletionSource();
+        bool lateRefused = false, fadeRefused = false;
+        async Task Cancel()
+        {
+            await oldMove(0.4, 0.2);
+            await obsSlow.Task; // OBS is slow: the cancel is left behind here
+            try { await oldMove(0.2, 0); await oldRpc("SetTBarPosition", null); }
+            catch (OperationCanceledException) { lateRefused = true; }
+        }
+        async Task Settle()
+        {
+            obsSlow.SetResult(); // the late cancel goes on now, while the settle runs
+            await Task.Delay(100);
+            await oldRpc("SetCurrentSceneTransition", null);
+        }
+        var said = new List<string>();
+        await LeaveAsync(() => { }, () => false, Cancel, Settle, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 200, 100);
+        oldConnection.Cancel(); // as Listen does once LeaveAsync returns
+        // A fade of the old desk that wakes up after the leave, as the mixer link's worker or a ramp would.
+        try { await oldRpc("SetInputVolume", null); } catch (OperationCanceledException) { fadeRefused = true; }
+        // The next connection's desk resumes on its own gate.
+        using var newConnection = new CancellationTokenSource();
+        await GatedRpc(Obs, newConnection.Token)("GetSceneTransitionList", null);
+        List<string> order; lock (sent) order = sent.ToList();
+        Check(lateRefused && !order.Contains("slider 0.2->0") && !order.Contains("SetTBarPosition"), "a cancel left behind does not reach OBS after the settle: " + string.Join(",", order));
+        Check(fadeRefused && !order.Contains("SetInputVolume"), "nothing of the old desk reaches OBS after the leave");
+        Check(string.Join(",", order) == "slider 0.4->0.2,SetCurrentSceneTransition,GetSceneTransitionList", "what reached OBS, in order: " + string.Join(",", order));
     }
 
     private static void CheckRetryWaits()
@@ -358,11 +435,14 @@ internal static class Program
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;
                     Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc = obs.Call;
                     if (trace != null) { obs.TransitionEvent += trace.OnEvent; rpc = trace.Call; }
+                    // This connection's gate (LeaveAsync): closed once it is left, so nothing of this desk reaches OBS after.
+                    using var left = new CancellationTokenSource();
+                    rpc = GatedRpc(rpc, left.Token);
                     using var vsMonitor = new VisualSidechainMonitor(obs.Call, panelOwned ? Console.WriteLine : null);
                     vsMonitor.Attach(obs);
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
-                    var desk = new DeskActions(cfg, rpc, nativeMove: native.MoveAsync, resume: memory, vsMonitor: vsMonitor, onStatus: Console.WriteLine,
+                    var desk = new DeskActions(cfg, rpc, nativeMove: GatedMove(native.MoveAsync, left.Token), resume: memory, vsMonitor: vsMonitor, onStatus: Console.WriteLine,
                         onPick: (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)),
                         deferCutReturn: true /* RecheckAfterCut below puts the transition back; the loop is free meanwhile */); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
@@ -474,6 +554,7 @@ internal static class Program
                         tbarMail.Fail();
                         await LeaveAsync(protocol.StopTaking, () => obs.Disconnected.IsCompleted, desk.CancelOwnedAsync, desk.SettleAsync,
                             () => protocol.DisposeAsync().AsTask(), desk.StopAudioAsync, Console.WriteLine);
+                        left.Cancel();
                         memory = desk.Leave();
                     }
                 }

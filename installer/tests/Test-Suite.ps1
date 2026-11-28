@@ -142,20 +142,26 @@ function Test-CompanionStuckUninstall {
   $key = Uninstall-Key $c.companion.appId
   if (-not $key) { Check $false 'Fadester Companion must be installed before this test'; return }
   # A stand-in that cannot be closed: a program in the Companion's folder, under one of its names, that the test starts
-  # again within 0.1 s whenever it ends. Setup asks it to quit and ends it, but it is back at once, so setup must not
-  # count it as closed (CloseCompanion wants the folder quiet for a second).
+  # again the moment it ends (the job holds it and waits for its exit). Setup asks it to quit and ends it, but it is
+  # back within milliseconds, so the folder is never quiet for the full second CloseCompanion asks for. The stand-in is
+  # a tiny program built here with the .NET Framework compiler that every Windows runner has (a copy of a system
+  # program would depend on its language resources next to it); it only waits.
   $slider = Join-Path $companionDir 'FadesterNativeSlider.exe'
   $kept = Join-Path $work 'FadesterNativeSlider.exe.kept'
+  $standInSource = Join-Path $work 'stand-in.cs'
+  $standIn = Join-Path $work 'stand-in.exe'
+  Set-Content -LiteralPath $standInSource -Value 'static class P { static void Main() { System.Threading.Thread.Sleep(600000); } }' -Encoding ascii
+  & (Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe') /nologo /target:exe "/out:$standIn" $standInSource | Out-Null
+  if ($LASTEXITCODE -or -not (Test-Path -LiteralPath $standIn)) { Check $false 'the stand-in program is built'; return }
   Copy-Item -LiteralPath $slider -Destination $kept -Force
-  Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\ping.exe') -Destination $slider -Force
+  Copy-Item -LiteralPath $standIn -Destination $slider -Force
   $flag = Join-Path $work 'companion-stuck.run'
   Set-Content -LiteralPath $flag -Value 'run'
   $again = Start-Job -ArgumentList $slider, $flag -ScriptBlock {
     param($exe, $flag)
     while (Test-Path -LiteralPath $flag) {
-      $mine = @(Get-CimInstance Win32_Process -Filter "Name='FadesterNativeSlider.exe'" | Where-Object { $_.ExecutablePath -ieq $exe })
-      if ($mine.Count -eq 0) { Start-Process -FilePath $exe -ArgumentList '-n', '600', '127.0.0.1' -WindowStyle Hidden | Out-Null }
-      Start-Sleep -Milliseconds 100
+      $p = [Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = $exe; UseShellExecute = $false; CreateNoWindow = $true })
+      while (-not $p.WaitForExit(200)) { if (-not (Test-Path -LiteralPath $flag)) { $p.Kill(); break } }
     }
   }
   try {
@@ -168,7 +174,7 @@ function Test-CompanionStuckUninstall {
     Start-Sleep -Seconds 2
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
     Check ($p.ExitCode -ne 0) "the silent uninstall fails when the Companion cannot be closed (exit $($p.ExitCode))"
-    Check ($text -cmatch 'CLOSE-COMPANION: still running') 'the log says it is still running'
+    Check ($text -cmatch '(?m)CLOSE-COMPANION: still running\r?$') 'the log''s last word on it is that it is still running'
     Check ($text -cmatch 'CLOSE-COMPANION: uninstall stopped, nothing removed') 'the log says the uninstall stopped'
     Check (Installed $c.companion.appId) 'the Fadester Companion uninstall entry is still there'
     foreach ($exe in 'Fadester Companion.exe', 'FadesterCompanionBridge.exe') {
@@ -179,7 +185,10 @@ function Test-CompanionStuckUninstall {
     $null = Wait-Job $again -Timeout 10; Remove-Job $again -Force -ErrorAction SilentlyContinue
     Companion-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Milliseconds 500
-    if (Test-Path -LiteralPath $companionDir) { Copy-Item -LiteralPath $kept -Destination $slider -Force -ErrorAction SilentlyContinue }
+    # The installed file comes back, or the test says loudly that it did not (the tests after this one use the install).
+    try { Copy-Item -LiteralPath $kept -Destination $slider -Force -ErrorAction Stop; $restored = (Get-FileHash -LiteralPath $slider).Hash -eq (Get-FileHash -LiteralPath $kept).Hash }
+    catch { $restored = $false; Write-Host "  could not put FadesterNativeSlider.exe back: $($_.Exception.Message)" }
+    Check $restored 'FadesterNativeSlider.exe is put back as installed'
   }
 }
 

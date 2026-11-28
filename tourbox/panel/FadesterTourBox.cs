@@ -59,8 +59,8 @@ namespace Fadester.TourBox {
     }
     /** Set by a second launch: the window that is already open shows itself (PanelWindow.ListenForShow). */
     internal const string ShowName = @"Local\FadesterTourBoxPanelShow";
-    /** How long --quit waits for the panel to end: above the panel's own bound for the stop (PanelWindow.QuitWaitMs + EndWaitMs, 23 s). */
-    internal const int QuitHelperWaitMs = 40000;
+    /** How long --quit waits for the panel to end: above the panel's own bound for the stop (PanelWindow.QuitWaitMs + EndWaitMs, 58 s). */
+    internal const int QuitHelperWaitMs = 75000;
     /**
      * Set by --quit: the panel running from that folder stops the controls, ends the bridge if it does not stop, and ends
      * (PanelWindow.ListenForQuit). Separate from ShowName, which only brings the window back. The name carries the
@@ -806,12 +806,13 @@ namespace Fadester.TourBox {
     }
     /**
      * How long Quit waits for the bridge's own stop, then how long for it to end once ended. The bridge cancels a T-bar
-     * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync). With OBS stalled the stop is
-     * done at most 18 s after it was asked for (Program.StopWorstMs: an action under way ends after its one call, 5 s,
-     * then LeaveAsync's 13 s of caps; Program.StopBoundMs's comment), so the panel waits 20 s before it ends the bridge;
-     * the bridge's own bound (30 s) comes after that. tests/companion-stop-budget.test.ts keeps these in step.
+     * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync). A desk action under way is
+     * let finish first, cleanup included. With OBS slow the stop is done at most 53 s after it was asked for
+     * (Program.StopWorstMs: the longest action under way 40 s, then LeaveAsync's 13 s of caps; Program.StopBoundMs's
+     * comment), so the panel waits 55 s before it ends the bridge; the bridge's own bound (65 s) comes after that. With OBS
+     * answering normally a Quit ends in well under a second. tests/companion-stop-budget.test.ts keeps these in step.
      */
-    internal const int QuitWaitMs=20000, EndWaitMs=3000;
+    internal const int QuitWaitMs=55000, EndWaitMs=3000;
     /** Quit and every close that does not hide: the bridge is asked to stop, waited for, and ended if it has not stopped. */
     async Task ShutDownBridge() {
       var p=worker; if(p==null) return; start.Enabled=false;

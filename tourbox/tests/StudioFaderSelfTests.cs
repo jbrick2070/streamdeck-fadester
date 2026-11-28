@@ -7,7 +7,8 @@ namespace Fadester.TourBox;
 internal static class StudioFaderSelfTests
 {
     // Models OBS 33's difference between its reported Program, the on-screen blend, and Qt's T-bar widget.
-    private sealed class Obs
+    // Internal: the bridge's own stop self-test (Program.CheckStopKeepsCleanup) drives it too.
+    internal sealed class Obs
     {
         public string Program = "a", Preview = "b", Transition = "Fondu", Version = "33.0.1";
         public int Duration = 300;
@@ -87,6 +88,7 @@ internal static class StudioFaderSelfTests
                     if (Studio && oldProg != Program) Preview = oldProg;
                     break;
                 case "SetCurrentPreviewScene": Preview = (string)data!["sceneUuid"]!; break;
+                case "SetCurrentSceneTransitionDuration": Duration = (int)data!["transitionDuration"]!; break;
                 case "SetTBarPosition":
                     Check(Studio, "T-bar write with Studio Mode off");
                     MoveCursor((double)data!["position"]!);

@@ -34,7 +34,13 @@ describe("Fadester Companion's stop budget", () => {
     expect(bridge).toMatch(/StopWorstMs = InFlightMs \+ LeaveCapMs/);
   });
 
-  it("allows the one OBS call under way its full request timeout", () => {
+  it("lets the action under way finish: at least the longest transition a take waits out, plus OBS's request timeout", () => {
+    // A take that changes the transition waits for OBS to show the selection, which OBS holds back while a transition
+    // runs: up to the longest duration the Companion sets (DeskActions clamps every duration to 20000 ms).
+    const desk = read("tourbox/bridge/DeskActions.cs");
+    const longest = Math.max(...[...desk.matchAll(/Math\.Clamp\([^;]*?, 50, (\d+)\)/g)].map((m) => Number(m[1])));
+    expect(longest).toBe(20000);
+    expect(inFlight).toBeGreaterThanOrEqual(longest + 5000);
     // The timeout inside Call (each request), not the one Connect uses for the sign-in.
     const call = obs.slice(obs.indexOf("public async Task<JsonObject> Call("));
     const timeout = /timeout\.CancelAfter\(TimeSpan\.FromSeconds\((\d+)\)\)/.exec(call);

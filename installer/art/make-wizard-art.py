@@ -20,8 +20,12 @@ Writes, into installer/art:
   tracks lightened so they show on the dark style's grey, for Windows in dark mode (WizardImageFileDynamicDark, WizardSmallImageFileDynamicDark; FadesterSuite.iss sets
   WizardStyle=modern dynamic windows11, so the wizard follows Windows' own light or dark setting);
 - fadester-suite.ico: the setup's and the uninstaller's icon (SetupIconFile; Windows Installed apps shows it through
-  UninstallDisplayIcon), 16 to 256 pixels.
-Inno Setup picks the image that fits the display's scaling from the list FadesterSuite.iss gives it.
+  UninstallDisplayIcon), 16 to 256 pixels;
+- companion-small-<percent>.png: the small image of the Fadester Companion installer (FadesterCompanion.iss), the
+  Companion's own app icon (tourbox/panel/fadester.ico, faders over a game controller) at the small image's sizes.
+  The icon is a dark rounded tile with transparent corners, so one set serves light and dark mode. That installer's
+  tall image is the suite's wizard-<percent>.png and wizard-dark-<percent>.png.
+Inno Setup picks the image that fits the display's scaling from the list each script gives it.
 """
 
 from pathlib import Path
@@ -33,6 +37,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 SOURCE = ROOT / "io.github.jbrick2070.fadester-for-obs.sdPlugin" / "imgs" / "plugin" / "plugin-icon@2x.png"
+COMPANION_ICON = ROOT / "tourbox" / "panel" / "fadester.ico"
 
 # Display scaling steps, and the image areas Inno Setup 6.6 and later documents for each (WizardImageFile and
 # WizardSmallImageFile, default font and WizardSizePercent): it picks the file that fits best.
@@ -95,12 +100,21 @@ def names(percent):
     """Each file of one scaling step with its size."""
     square = (SMALL[percent], SMALL[percent])
     return ((f"wizard-{percent}.png", LARGE[percent]), (f"wizard-small-{percent}.png", square),
-            (f"wizard-dark-{percent}.png", LARGE[percent]), (f"wizard-small-dark-{percent}.png", square))
+            (f"wizard-dark-{percent}.png", LARGE[percent]), (f"wizard-small-dark-{percent}.png", square),
+            (f"companion-small-{percent}.png", square))
 
 
-def outputs(icon):
+def companion_icon():
+    """The Companion's app icon at its largest size (256 x 256)."""
+    with Image.open(COMPANION_ICON) as ico:
+        ico.size = max(ico.info["sizes"])
+        return ico.convert("RGBA")
+
+
+def outputs(icon, companion):
     files = {}
     for percent in SCALES:
+        files[f"companion-small-{percent}.png"] = companion.resize((SMALL[percent], SMALL[percent]), Image.LANCZOS)
         square = (SMALL[percent], SMALL[percent])
         files[f"wizard-{percent}.png"] = large(icon, LARGE[percent], light=True)
         files[f"wizard-small-{percent}.png"] = small(icon, square, light=True)
@@ -142,7 +156,7 @@ def main():
             print(problem)
         return 1 if problems else 0
     icon = Image.open(SOURCE).convert("RGBA")
-    for name, image in outputs(icon).items():
+    for name, image in outputs(icon, companion_icon()).items():
         image.save(HERE / name, format="PNG")
         print(f"wrote installer/art/{name} {image.size[0]}x{image.size[1]}")
     biggest = rounded(icon, 256)

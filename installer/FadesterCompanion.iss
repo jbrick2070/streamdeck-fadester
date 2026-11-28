@@ -37,9 +37,21 @@ UninstallDisplayIcon={app}\Fadester Companion.exe
 UninstallDisplayName=Fadester Companion
 Compression=lzma2
 SolidCompression=yes
-; The Windows 11 look, light or dark as Windows is set, the same as Fadester Suite Setup. Inno Setup's own wizard
-; pictures: this setup has no artwork of its own, so no picture back colours are set.
+; The Windows 11 look, light or dark as Windows is set, the same as Fadester Suite Setup, with the suite's own
+; pictures (installer\art, made by make-wizard-art.py) instead of Inno Setup's box and disc (hand test finding 11):
+; the suite's faders as the tall picture, the Companion's own app icon as the small one at the top right (a dark
+; rounded tile, so one set serves light and dark mode). Paths are relative to this script (installer\).
 WizardStyle=modern dynamic windows11
+SetupIconFile=..\tourbox\panel\fadester.ico
+WizardImageFile=art\wizard-100.png,art\wizard-125.png,art\wizard-150.png,art\wizard-175.png,art\wizard-200.png,art\wizard-225.png,art\wizard-250.png
+WizardSmallImageFile=art\companion-small-100.png,art\companion-small-125.png,art\companion-small-150.png,art\companion-small-175.png,art\companion-small-200.png,art\companion-small-225.png,art\companion-small-250.png
+WizardImageFileDynamicDark=art\wizard-dark-100.png,art\wizard-dark-125.png,art\wizard-dark-150.png,art\wizard-dark-175.png,art\wizard-dark-200.png,art\wizard-dark-225.png,art\wizard-dark-250.png
+WizardSmallImageFileDynamicDark=art\companion-small-100.png,art\companion-small-125.png,art\companion-small-150.png,art\companion-small-175.png,art\companion-small-200.png,art\companion-small-225.png,art\companion-small-250.png
+; The pictures are transparent: "none" keeps that, so the page's own colour shows around them (no box).
+WizardImageBackColor=none
+WizardImageBackColorDynamicDark=none
+WizardSmallImageBackColor=none
+WizardSmallImageBackColorDynamicDark=none
 ; No AppMutex: Inno Setup checks it before [Code] can close the app, so a silent uninstall stopped there with exit 1
 ; (hand test 2026-11-27, finding 15), and the panel's mutex is shared with the ZIP and Store copies. CloseCompanion
 ; closes this folder's copy instead. Restart Manager stays off: its close would only hide the window to the tray.

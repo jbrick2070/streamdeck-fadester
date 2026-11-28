@@ -149,6 +149,26 @@ describe("Suite Setup 2: the pages", () => {
     expect(section("Run")).toContain("Flags: nowait postinstall skipifsilent runasoriginaluser");
   });
 
+  it("gives the Companion's own setup the suite's artwork (hand test finding 11): the faders, the Companion's icon", () => {
+    const companion = read("installer/FadesterCompanion.iss");
+    const small: Record<number, number> = { 100: 58, 125: 77, 150: 97, 175: 116, 200: 124, 225: 143, 250: 159 };
+    const list = (name: string) => Object.keys(small).map((p) => `art\\${name}-${p}.png`).join(",");
+    expect(companion).toContain(`\nWizardImageFile=${list("wizard")}\n`);
+    expect(companion).toContain(`\nWizardImageFileDynamicDark=${list("wizard-dark")}\n`);
+    expect(companion).toContain(`\nWizardSmallImageFile=${list("companion-small")}\n`);
+    expect(companion).toContain(`\nWizardSmallImageFileDynamicDark=${list("companion-small")}\n`);
+    for (const percent of Object.keys(small).map(Number)) {
+      expect(pngSize(`installer/art/companion-small-${percent}.png`), `companion ${percent}`).toEqual([small[percent], small[percent]]);
+    }
+    for (const d of ["WizardImageBackColor", "WizardImageBackColorDynamicDark", "WizardSmallImageBackColor", "WizardSmallImageBackColorDynamicDark"]) {
+      expect(companion).toMatch(new RegExp(`^${d}=none$`, "m"));
+    }
+    // the Companion's own app icon, the one tourbox/build.ps1 gives the app, for the setup; Installed apps shows the app's
+    expect(companion).toContain("\nSetupIconFile=..\\tourbox\\panel\\fadester.ico\n");
+    expect(read("tourbox/build.ps1")).toContain("'panel\\fadester.ico'");
+    expect(companion).toContain("\nUninstallDisplayIcon={app}\\Fadester Companion.exe\n");
+  });
+
   it("uses the suite's own artwork at the sizes Inno Setup names, and its own icon", () => {
     const large: Record<number, [number, number]> = { 100: [202, 386], 125: [269, 515], 150: [336, 643], 175: [403, 772], 200: [430, 824], 225: [498, 953], 250: [534, 1022] };
     const small: Record<number, number> = { 100: 58, 125: 77, 150: 97, 175: 116, 200: 124, 225: 143, 250: 159 };

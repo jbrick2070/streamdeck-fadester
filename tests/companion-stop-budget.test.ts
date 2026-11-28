@@ -61,7 +61,8 @@ describe("Fadester Companion's stop budget", () => {
     const layerLooks = constant(desk, "MaxLayerLooks");
     // Per action: one allowance for its own selections and one for the put-backs of the operator's transition (a cut
     // waits up to three times), each reset when an action takes the fader's lock, and the default allowance is SelectWaitMs.
-    expect(fader).toMatch(/attempt < SelectPolls && spent \+ waited\.ElapsedMilliseconds < SelectBudgetMs/);
+    // At least one look, then only while the allowance lasts.
+    expect(fader).toMatch(/attempt < SelectPolls && \(attempt == 0 \|\| spent \+ waited\.ElapsedMilliseconds < SelectBudgetMs\)/);
     expect(fader).toMatch(/long spent = putBack \? returnSpentMs : selectSpentMs;/);
     expect(fader).toMatch(/finally \{ if \(putBack\) returnSpentMs \+= waited\.ElapsedMilliseconds; else selectSpentMs \+= waited\.ElapsedMilliseconds; \}/);
     expect(fader).toMatch(/internal int SelectBudgetMs \{ get; init; \} = SelectWaitMs;/);

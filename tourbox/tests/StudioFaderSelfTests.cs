@@ -17,15 +17,15 @@ internal static class StudioFaderSelfTests
         public bool Studio = true, LoseLeaveReply, RejectTrigger, IgnoreModeWrite;
         public double Cursor, Slider;
         /** Report an unreleased slider at tick 0 or 1023 as a rail, as a real OBS 33 might (not checked). */
-        public bool ReportRails;
+        public bool ReportRails { get; set; }
         /** OBS 33 as the contract describes it (agy QA round 7, finding 6; the fuzz self-test turns these on): a release
          *  finishes from tick 921, cancels up to tick 102 and leaves the transition open between; the cursor reads 1.0 at
          *  rest after a finish (section 5.2) and follows the slider as tick / 1024 (OBS's T_BAR_PRECISION). */
-        public bool ObsZones;
+        public bool ObsZones { get; set; }
         /** The Mac helper's refusal text (Protocol.swift) instead of Windows' (NativeSlider.cpp). */
-        public bool MacText;
+        public bool MacText { get; set; }
         /** OBS's "swap scenes after a transition" off: a finishing release leaves Preview on Program. */
-        public bool SwapOff;
+        public bool SwapOff { get; set; }
         public bool SliderOffscreen, LoseTriggerReply;
         // The native call (1-based) that the helper refuses, writing nothing; 0 for none.
         public int RefuseCall;

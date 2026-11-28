@@ -164,6 +164,8 @@ describe("Suite Setup 2: the pages", () => {
     }
     // the wizard follows Windows' light or dark setting, with a picture set for each
     expect(script).toMatch(/^WizardStyle=modern dynamic windows11$/m);
+    // the Companion's own setup has the same look
+    expect(read("installer/FadesterCompanion.iss")).toMatch(/^WizardStyle=modern dynamic windows11$/m);
     // the Windows 11 look in light mode, Windows' own title bar (no includetitlebar), Inno Setup's bevels (no hidebevels)
     expect(script).not.toMatch(/^WizardStyle=.*(includetitlebar|hidebevels|excludelight)/m);
     // no colour set in the script: the style colours every control, the custom ones too

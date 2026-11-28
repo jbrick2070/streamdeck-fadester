@@ -17,7 +17,7 @@ function customMessages(text: string): Map<string, string> {
     if (!inside || line.startsWith(";") || line.trim() === "") continue;
     const at = line.indexOf("=");
     expect(at, line).toBeGreaterThan(0);
-    // A script's English entry may carry the "en." prefix (FadesterSuite.iss does: without it an entry would apply to
+    // A script's English entry may carry the "en." prefix (both scripts do: without it an entry would apply to
     // every language and hide the translations); the key is the same either way.
     const key = line.slice(0, at).replace(/^en\./, "");
     expect(found.has(key), `${key} twice`).toBe(false);
@@ -44,14 +44,17 @@ describe("installer languages", () => {
     }
   });
 
-  it("gives the suite's English only to English: every entry is en.-prefixed, so the twelve translations show", () => {
-    // Up to 1.5.2 the English entries had no prefix, applied to every language, and the translations never showed
-    // (seen in a German preview of the wizard on 28 November 2026).
-    const block = suite.replace(/\r\n/g, "\n").split("\n[CustomMessages]\n")[1].split("\n[")[0];
-    const entries = block.split("\n").filter((line) => line !== "" && !line.startsWith(";"));
-    expect(entries.length).toBeGreaterThan(50);
-    expect(entries.filter((line) => !line.startsWith("en."))).toEqual([]);
-  });
+  it.each([["FadesterSuite.iss", suite, 50], ["FadesterCompanion.iss", companion, 6]] as const)(
+    "gives %s's English only to English: every entry is en.-prefixed, so the twelve translations show",
+    (_name, script, least) => {
+      // Up to 1.5.2 the English entries had no prefix, applied to every language, and the translations never showed
+      // (seen in a German preview of the wizard on 28 November 2026). The Companion's own setup had the same fault.
+      const block = script.replace(/\r\n/g, "\n").split("\n[CustomMessages]\n")[1].split("\n[")[0];
+      const entries = block.split("\n").filter((line) => line !== "" && !line.startsWith(";"));
+      expect(entries.length).toBeGreaterThan(least);
+      expect(entries.filter((line) => !line.startsWith("en."))).toEqual([]);
+    },
+  );
 
   it("says the same thing in English in both scripts where they share a message", () => {
     const a = customMessages(suite), b = customMessages(companion);

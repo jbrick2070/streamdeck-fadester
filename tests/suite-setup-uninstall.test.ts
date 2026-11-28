@@ -199,14 +199,15 @@ describe("Fadester Suite uninstall", () => {
       "uninstall-obs-running", "uninstall-opendeck-running", "uninstall-companion-running"]) {
       expect(tests).toContain(`'${name}' = {`);
     }
-    expect(tests).toContain("if ($ExpectFailure -and ($script:failures -notcontains $ExpectFailure)) {");
+    expect(tests).toContain("if ($ExpectFailing -and -not ($script:failures | Where-Object { $_.Contains($ExpectFailing) })) {");
     const workflow = read(".github", "workflows", "suite-installer.yml");
     const rows = [...workflow.matchAll(/- \{ test: ([\w-]+), guard: (\w+), expect: '([^']+)' \}/g)];
-    expect(rows.length).toBe(10);
-    for (const [, , , expectText] of rows) expect(tests, expectText).toContain(`'${expectText}'`);
-    for (const row of ["test: suite-uninstall, guard: OWNER", "test: uninstall-obs-running, guard: OBS", "test: uninstall-opendeck-running, guard: OPENDECK"]) {
+    expect(rows.length).toBe(11);
+    // -ExpectFailing matches a part of the check's text, so each row's text must be in a check of Test-Suite.ps1.
+    for (const [, , , expectText] of rows) expect(tests, expectText).toContain(expectText);
+    for (const row of ["test: suite-uninstall, guard: OWNER", "test: uninstall-obs-running, guard: OBS", "test: uninstall-opendeck-running, guard: OPENDECK", "test: companion-running, guard: CLOSE"]) {
       expect(workflow).toContain(row);
     }
-    expect(workflow).toContain("-ExpectFail -ExpectFailure '${{ matrix.expect }}'");
+    expect(workflow).toContain("-ExpectFail -ExpectFailing '${{ matrix.expect }}'");
   });
 });

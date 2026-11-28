@@ -11,6 +11,11 @@
 ; "Open when I sign in" (the app's own tick box) is one value under a user's Run key; uninstall removes it for every
 ; signed-in user whose value starts this install's program (RemoveSignInStart), so no dead start-up entry is left.
 
+; The Windows 11 look (WizardStyle=modern dynamic windows11, as Fadester Suite Setup) needs Inno Setup 6.7.0 or later.
+#if Ver < EncodeVer(6, 7, 0)
+  #error Fadester Companion setup needs Inno Setup 6.7.0 or later.
+#endif
+
 #ifndef CompanionVersion
   #error Pass /DCompanionVersion, /DCompanionAppId and /DCompanionSource (build-suite.ps1 does).
 #endif
@@ -32,7 +37,9 @@ UninstallDisplayIcon={app}\Fadester Companion.exe
 UninstallDisplayName=Fadester Companion
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern
+; The Windows 11 look, light or dark as Windows is set, the same as Fadester Suite Setup. Inno Setup's own wizard
+; pictures: this setup has no artwork of its own, so no picture back colours are set.
+WizardStyle=modern dynamic windows11
 ; No AppMutex: Inno Setup checks it before [Code] can close the app, so a silent uninstall stopped there with exit 1
 ; (hand test 2026-11-27, finding 15), and the panel's mutex is shared with the ZIP and Store copies. CloseCompanion
 ; closes this folder's copy instead. Restart Manager stays off: its close would only hide the window to the tray.
@@ -49,13 +56,14 @@ SignTool=fadester
 
 [CustomMessages]
 ; English. The other 12 languages are in installer\lang\<code>.isl, shared with FadesterSuite.iss.
-OpenCompanion=Open Fadester Companion
-IconGuide=Fadester Companion quick guide
-StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
-ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
-CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
-CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
-CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
+; Every English entry is en.-prefixed: an entry without a prefix applies to every language and hides the translations.
+en.OpenCompanion=Open Fadester Companion
+en.IconGuide=Fadester Companion quick guide
+en.StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
+en.ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
+en.CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
+en.CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
+en.CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
 
 [Files]
 Source: "{#CompanionSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

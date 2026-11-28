@@ -178,7 +178,7 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(tests).toContain("'old-id-plugin' = { Test-OldIdPlugin }");
     expect(tests).toContain(`'${OLD_ID}.sdPlugin'`);
     const workflow = read(".github", "workflows", "suite-installer.yml");
-    expect(workflow).toContain("'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'OWNER', 'OPENDECK', 'SETUPTYPE'");
+    expect(workflow).toContain("'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE'");
     expect(workflow).toContain("- { test: old-id-plugin, guard: OLDID,");
     // the old names are gone from the script, its tests and the workflow
     for (const text of [script, tests, workflow]) {

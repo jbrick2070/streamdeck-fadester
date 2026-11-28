@@ -81,13 +81,18 @@ namespace Fadester.TourBox {
     internal static int StudioLookSeconds(int quickLooksLeft) { return quickLooksLeft > 0 ? 10 : 60; }
     /** Whether VJster's port is taken after this bridge line (VjsterDesk.cs and VjsterLink.cs print these). */
     internal static bool VjsterPortBusy(string line, bool now) {
-      if ((line.StartsWith("VJster port ", StringComparison.Ordinal) && (line.Contains(" is in use") || line.Contains(" is held by "))) || line.StartsWith("The VJster port could not be opened", StringComparison.Ordinal)) return true;
+      if ((line.StartsWith("VJster port ", StringComparison.Ordinal) && (line.Contains(" is in use") || line.Contains(" is held by ") || line.Contains(LeftToDeck))) || line.StartsWith("The VJster port could not be opened", StringComparison.Ordinal)) return true;
       if (line.StartsWith("VJster link listening on ", StringComparison.Ordinal) || line == "VJster link stopped") return false;
       return now;
     }
-    /** The VJster port is held by the suite's own Stream Deck or OpenDeck plugin (the bridge asked it, VjsterDesk.PortInUseLine). */
+    /** The bridge leaves the port to a deck app that has just started (R-LNK-6, VjsterHost.LeftToDeckLine). */
+    const string LeftToDeck = " is left to Stream Deck or OpenDeck";
+    /**
+     * The VJster port is held by the suite's own Stream Deck or OpenDeck plugin (the bridge asked it, VjsterDesk.PortInUseLine),
+     * or left to it while that app starts (R-LNK-6).
+     */
     internal static bool VjsterOnDeck(string line, bool now) {
-      if (line.StartsWith("VJster port ", StringComparison.Ordinal)) return line.Contains(" is held by the VJster actions of ");
+      if (line.StartsWith("VJster port ", StringComparison.Ordinal)) return line.Contains(" is held by the VJster actions of ") || line.Contains(LeftToDeck);
       if (line.StartsWith("The VJster port could not be opened", StringComparison.Ordinal) || line.StartsWith("VJster link listening on ", StringComparison.Ordinal) || line == "VJster link stopped") return false;
       return now;
     }
@@ -213,6 +218,9 @@ namespace Fadester.TourBox {
       if (StudioLookSeconds(12) != 10 || StudioLookSeconds(1) != 10 || StudioLookSeconds(0) != 60) throw new InvalidOperationException("Studio Mode looks");
       // Held by the suite's own deck plugin: busy, but a grey light that says where the video is controlled.
       string deckLine = "VJster port 48150 is held by the VJster actions of Fadester for OBS on your Stream Deck or OpenDeck: the deck controls the video.";
+      // R-LNK-6: while the bridge leaves the port to a deck app that has just started, the light is the deck's (grey).
+      string leftLine = "VJster port 48150 is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in 60 s.";
+      if (!VjsterPortBusy(leftLine, false) || !VjsterOnDeck(leftLine, false) || VjsterOnDeck("VJster link stopped", VjsterOnDeck(leftLine, false))) throw new Exception("VJster port left to the deck");
       if (!VjsterPortBusy(deckLine, false) || !VjsterOnDeck(deckLine, false) || VjsterOnDeck("VJster port 48150 is in use, probably by the VJster actions in your Stream Deck or OpenDeck software.", true) ||
           VjsterOnDeck("VJster link listening on 127.0.0.1:48150", true) || !VjsterOnDeck("Music up", true) || VjsterOnDeck("Music up", false) ||
           Vjster(true, false, true, 0, true, true, true).Lamp != Lamp.Grey || Vjster(true, false, true, 0, true, true, true).Text != "liVjDeck" ||

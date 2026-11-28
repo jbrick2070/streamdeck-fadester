@@ -521,13 +521,14 @@ enum Readiness {
 
     /// The VJster port is held by the suite's own Stream Deck or OpenDeck plugin (the host asked it; VjsterDesk.PortInUseLine).
     static func vjsterOnDeck(after line: String, current: Bool) -> Bool {
-        if line.hasPrefix("VJster port ") { return line.contains(" is held by the VJster actions of ") }
+        // R-LNK-6: the bridge leaves the port to a deck app that has just started (VjsterHost.LeftToDeckLine).
+        if line.hasPrefix("VJster port ") { return line.contains(" is held by the VJster actions of ") || line.contains(" is left to Stream Deck or OpenDeck") }
         if line.hasPrefix("The VJster port could not be opened") || line.hasPrefix("VJster link listening on ") || line == "VJster link stopped" { return false }
         return current
     }
 
     static func vjsterPortBusy(after line: String, current: Bool) -> Bool {
-        if (line.hasPrefix("VJster port ") && (line.contains(" is in use") || line.contains(" is held by "))) || line.hasPrefix("The VJster port could not be opened") {
+        if (line.hasPrefix("VJster port ") && (line.contains(" is in use") || line.contains(" is held by ") || line.contains(" is left to Stream Deck or OpenDeck"))) || line.hasPrefix("The VJster port could not be opened") {
             return true
         }
         if line.hasPrefix("VJster link listening on ") || line == "VJster link stopped" {
@@ -732,6 +733,8 @@ enum ModelTests {
         let busy = Readiness.vjsterPortBusy(after: "VJster port 48150 is in use, probably by the VJster actions in your Stream Deck or OpenDeck software.", current: false)
         try check(busy && !Readiness.vjsterPortBusy(after: "VJster link listening on 127.0.0.1:48150", current: busy), "VJster port busy tracking")
         let deckLine = "VJster port 48150 is held by the VJster actions of Fadester for OBS on your Stream Deck or OpenDeck: the deck controls the video."
+        let leftLine = "VJster port 48150 is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in 60 s."
+        try check(Readiness.vjsterPortBusy(after: leftLine, current: false) && Readiness.vjsterOnDeck(after: leftLine, current: false), "VJster port left to a deck app that has just started is the deck's light")
         try check(Readiness.vjsterPortBusy(after: deckLine, current: false) && Readiness.vjsterOnDeck(after: deckLine, current: false) &&
                   !Readiness.vjsterOnDeck(after: "VJster port 48150 is in use, probably by the VJster actions in your Stream Deck or OpenDeck software.", current: true) &&
                   !Readiness.vjsterOnDeck(after: "VJster link listening on 127.0.0.1:48150", current: true) && Readiness.vjsterOnDeck(after: "RESULT music.up: Music up", current: true) &&

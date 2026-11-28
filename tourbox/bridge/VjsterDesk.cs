@@ -373,17 +373,27 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
     static string Quality(string? level) => level == null ? "—" : level == "unknown" ? "…" : Heights.TryGetValue(level, out var h) ? h + "p" : level;
 }
 
-/** Keeps the VJster link bound (retrying a taken port every 30 s) and runs the VJster actions the hotkeys queue. */
+/**
+ * Keeps the VJster link bound (retrying a taken port every 30 s) and runs the VJster actions the hotkeys queue. The deck
+ * comes first (R-LNK-6): while a Stream Deck or OpenDeck app that has just started may be opening its VJster port, the
+ * Companion leaves the port free, and it lets go of a port it holds when such an app starts (DeckWatch).
+ */
 internal sealed class VjsterHost : IAsyncDisposable
 {
     public static readonly TimeSpan PortRetry = TimeSpan.FromSeconds(30);
     readonly Action<string> log;
+    readonly DeckWatch deck;
+    readonly TimeSpan look, retry;
     public VjsterLink Link { get; }
     public VjsterDesk Desk { get; }
 
-    public VjsterHost(BridgeConfig cfg, Action<string> log)
+    /** deck, look and retry are for the self-tests; the bridge and the Mac host watch this computer's deck apps. */
+    public VjsterHost(BridgeConfig cfg, Action<string> log, DeckWatch? deck = null, TimeSpan? look = null, TimeSpan? retry = null)
     {
         this.log = log;
+        this.deck = deck ?? DeckWatch.ForThisComputer();
+        this.look = look ?? DeckWatch.LookEvery;
+        this.retry = retry ?? PortRetry;
         bool serveObs = cfg.VjsterObsToken.Length == 32;
         var pages = serveObs ? VjsterLink.LoadObsPages(FindObsPageDirectory(), log) : null;
         Link = new VjsterLink(cfg.VjsterPort, cfg.VjsterExtensionId.Length == 0 ? null : [cfg.VjsterExtensionId], log,
@@ -432,11 +442,22 @@ internal sealed class VjsterHost : IAsyncDisposable
     {
         string? last = null;
         void Once(string message) { if (message != last) { last = message; log(message); } }
-        // Who holds the port is asked once (one /whoami), not at every retry.
+        // Who holds the port is asked once (one /whoami) for each stretch it is taken, not at every retry.
         bool asked = false; string? holder = null;
         while (!stop.IsCancellationRequested)
         {
-            try { await Link.StartAsync(); return; }
+            // R-LNK-6: a deck app that has just started gets the port first. Up to 1.5.2 the Companion took the port in
+            // the seconds Stream Deck was restarting and kept it, so the deck's VJster read PORT IN USE (hand test
+            // 2026-11-27, finding 14).
+            if (deck.LeaveToDeck())
+            {
+                Once(LeftToDeckLine(Link.Port, deck.Grace));
+                asked = false;
+                if (!await Wait(look, stop)) return;
+                continue;
+            }
+            bool bound = false;
+            try { await Link.StartAsync(); bound = true; }
             catch (VjsterPortInUseException e)
             {
                 if (!asked)
@@ -451,9 +472,28 @@ internal sealed class VjsterHost : IAsyncDisposable
             {
                 Once($"The VJster port could not be opened ({e.SocketErrorCode}). Trying again every 30 s.");
             }
-            try { await Task.Delay(PortRetry, stop); } catch (OperationCanceledException) { return; }
+            if (!bound) { if (!await Wait(retry, stop)) return; continue; }
+            last = null; asked = false;
+            // Holding the port: let go of it when a deck app starts, so its VJster actions can open it.
+            while (true)
+            {
+                if (!await Wait(look, stop)) return;
+                if (deck.LeaveToDeck()) { await Link.StopAsync(); break; }
+            }
         }
     }
+
+    static async Task<bool> Wait(TimeSpan time, CancellationToken stop)
+    {
+        try { await Task.Delay(time, stop); return true; } catch (OperationCanceledException) { return false; }
+    }
+
+    /// <summary>
+    /// What Activity says while the Companion leaves the port to a deck app that has just started (R-LNK-6). The panels
+    /// read it as the deck holding VJster (grey light, "on your Stream Deck"): " is left to Stream Deck or OpenDeck".
+    /// </summary>
+    internal static string LeftToDeckLine(int port, TimeSpan grace) =>
+        $"VJster port {port} is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in {(int)grace.TotalSeconds} s.";
 
     /// <summary>
     /// What Activity says while another program holds the VJster port. When that program answers as the suite's own
@@ -468,4 +508,83 @@ internal sealed class VjsterHost : IAsyncDisposable
             : $"VJster port {port} is in use, probably by the VJster actions in your Stream Deck or OpenDeck software. Untick Keep the link on under OBS page in a VJster action's settings there, then remove the VJster actions from the deck; or quit Stream Deck or OpenDeck; or choose another port here and on the extension's options page. Trying again every 30 s.";
 
     public ValueTask DisposeAsync() => Link.DisposeAsync();
+}
+
+/**
+ * R-LNK-6: whether the Companion leaves the VJster port to a Stream Deck or OpenDeck app. Each look lists the deck apps
+ * that run now. One that started less than Grace ago at the first look, or that was not there at the look before, holds
+ * the port for the deck until Grace after it was first seen, as long as a deck app still runs and a plugin that hosts
+ * VJster (Fadester for OBS, or the standalone VJster) is installed for it. The deck's VJster actions open the port at
+ * their first appearance and retry every 30 s (D-11), well inside Grace; a deck with no VJster action leaves it free,
+ * and the Companion takes it once Grace is over.
+ */
+internal sealed class DeckWatch(Func<IReadOnlyList<DeckWatch.App>> apps, Func<bool> pluginInstalled, Func<DateTime> utcNow, TimeSpan grace)
+{
+    public readonly record struct App(int Pid, DateTime? StartedUtc);
+    public static readonly TimeSpan DefaultGrace = TimeSpan.FromSeconds(60), LookEvery = TimeSpan.FromSeconds(3);
+    static readonly string[] AppNames = ["StreamDeck", "Stream Deck", "opendeck"];
+    static readonly string[] PluginFolders = ["io.github.jbrick2070.fadester-for-obs.sdPlugin", "com.jbrick2070.fadester-for-obs.sdPlugin", "com.jbrick2070.vjster.sdPlugin"];
+    HashSet<int>? seen;
+    DateTime holdUntil = DateTime.MinValue;
+
+    public TimeSpan Grace => grace;
+
+    public static DeckWatch ForThisComputer() => new(RunningApps, PluginInstalled, () => DateTime.UtcNow, DefaultGrace);
+
+    /** Called from one loop only (VjsterHost.Bind). */
+    public bool LeaveToDeck()
+    {
+        var now = utcNow();
+        IReadOnlyList<App> list;
+        try { list = apps(); } catch (Exception) { list = []; }
+        bool first = seen is null;
+        foreach (var app in list)
+        {
+            DateTime? from = first
+                ? (app.StartedUtc is { } started && now - started < grace ? started : null)
+                : (seen!.Contains(app.Pid) ? null : now);
+            if (from is { } f && f + grace > holdUntil && SafeInstalled()) holdUntil = f + grace;
+        }
+        seen = list.Select(a => a.Pid).ToHashSet();
+        return list.Count > 0 && now < holdUntil;
+    }
+
+    bool SafeInstalled() { try { return pluginInstalled(); } catch (Exception) { return false; } }
+
+    static IReadOnlyList<App> RunningApps()
+    {
+        var found = new List<App>();
+        foreach (var p in Process.GetProcesses())
+        {
+            using (p)
+            {
+                string name;
+                try { name = p.ProcessName; } catch (Exception) { continue; }
+                if (!AppNames.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+                DateTime? started = null;
+                try { started = p.StartTime.ToUniversalTime(); } catch (Exception) { }
+                found.Add(new App(p.Id, started));
+            }
+        }
+        return found;
+    }
+
+    /** A plugin that hosts VJster in Stream Deck's or OpenDeck's plugin folder, on Windows or on the Mac. */
+    static bool PluginInstalled()
+    {
+        var roots = new List<string>();
+        if (OperatingSystem.IsMacOS())
+        {
+            string support = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support");
+            roots.Add(Path.Combine(support, "com.elgato.StreamDeck", "Plugins"));
+            roots.Add(Path.Combine(support, "opendeck", "plugins"));
+        }
+        else
+        {
+            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            roots.Add(Path.Combine(appData, "Elgato", "StreamDeck", "Plugins"));
+            roots.Add(Path.Combine(appData, "opendeck", "plugins"));
+        }
+        return roots.Any(root => PluginFolders.Any(id => Directory.Exists(Path.Combine(root, id))));
+    }
 }

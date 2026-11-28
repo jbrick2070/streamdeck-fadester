@@ -76,7 +76,12 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     public async Task CancelOwnedAsync(bool repay)
     {
         CancelArmedTake();
-        await fader.CancelOwnedAsync(repay); // decided under the fader's lock
+        await fader.CancelOwnedAsync(repay: false); // decided under the fader's lock
+        if (!repay) return;
+        // A lent Fade goes back; if OBS will not take it yet, that is said and the action that asked (Cue, a pad error
+        // path) goes on (Sonnet QA round 13, finding 6): the debt stays for the next look.
+        try { await fader.SettleAsync(); }
+        catch (InvalidOperationException e) { onStatus?.Invoke(e.Message); }
     }
     /** Where the companion's own T-bar move has the T-bar (0 at rest). */
     public double TbarPosition => fader.Position;

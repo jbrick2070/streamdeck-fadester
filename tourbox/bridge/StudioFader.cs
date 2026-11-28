@@ -88,8 +88,19 @@ public sealed class StudioFader
     }
     private bool Settling => sweep == null && Position == 0 && sweepEndAt != 0 && Stopwatch.GetElapsedTime(sweepEndAt).TotalMilliseconds < SettleMs;
     private readonly bool allowAutoCloseout;
-    private Sweep? disconnectedSweep;
-    private double disconnectedPosition;
+    /**
+     * What OBS may still be holding of a sweep the fader lost track of (an unconfirmed write, a cut-short check, a lost
+     * slider whose close-out failed), in one record set in one place each time (Sonnet QA round 13, agy QA round 5):
+     * the sweep, where its T-bar is believed to be, whether OBS already accepted its release (then it is never
+     * released again, only waited for or closed out), and the target of a write that may still land late (only a
+     * slider exactly there is the fader's own; anywhere else it is the operator's). Leave() hands it on whole.
+     */
+    internal sealed record Held(Sweep Sweep, double Position, bool Released, double? LateTarget);
+    private Held? held;
+    // Set when a held sweep was forgotten without being closed (the Mac host's Cancel): no stalled release afterwards.
+    private bool leftToOperator;
+    /** The message for a T-bar the fader leaves to the operator (log and Activity, English like the other bridge lines). */
+    internal const string LeftPartWay = "OBS's T-bar was left part-way. Drag it to either end in OBS; Fadester Companion does not touch it.";
 
     /// <summary>
     /// The suite's one rail zone (controller_rail_zone in tests/vectors/tbar-safety.json, docs/TBAR-SAFETY-CONTRACT.md). It
@@ -133,6 +144,8 @@ public sealed class StudioFader
         internal Owed? Owed;
         internal Sweep? Sweep;
         internal double Position;
+        /** A sweep whose release OBS accepted but whose close-out failed: never adopted as a throw, never released again. */
+        internal Held? Released;
         internal int Direction = 1;
         internal long TakeAt;
     }
@@ -140,8 +153,9 @@ public sealed class StudioFader
     public Memory Leave() => new()
     {
         Owed = owed,
-        Sweep = sweep ?? disconnectedSweep,
-        Position = sweep != null ? Position : disconnectedSweep != null ? disconnectedPosition : 0,
+        Sweep = sweep ?? (held is { Released: false } h ? h.Sweep : null),
+        Position = sweep != null ? Position : held is { Released: false } p ? p.Position : 0,
+        Released = sweep == null && held is { Released: true } ? held : null,
         Direction = direction,
         TakeAt = takeAt
     };
@@ -157,6 +171,7 @@ public sealed class StudioFader
         if (resume == null) return;
         owed = resume.Owed; sweep = resume.Sweep; takeAt = resume.TakeAt;
         Position = sweep != null ? resume.Position : 0;
+        held = resume.Released;
     }
 
     /// <summary>
@@ -171,6 +186,12 @@ public sealed class StudioFader
         try
         {
             string said = "";
+            // A released sweep from the last connection: waited for and closed out, never adopted or released again.
+            if (sweep == null && held is { Released: true } && allowAutoCloseout)
+            {
+                try { await CloseRememberedCoreAsync(); }
+                catch (InvalidOperationException e) { said = "T-bar: " + e.Message; }
+            }
             if (sweep != null)
             {
                 var carried = sweep;
@@ -185,7 +206,7 @@ public sealed class StudioFader
                 }
                 if (!still)
                 {
-                    sweep = null; Position = 0; disconnectedSweep = null; disconnectedPosition = 0;
+                    sweep = null; Position = 0; held = null;
                 }
                 else if (!allowAutoCloseout)
                 {
@@ -239,14 +260,14 @@ public sealed class StudioFader
                             }
                             await CloseSweepOverWebSocketAsync(carried, finish);
                         }
-                        disconnectedSweep = null; disconnectedPosition = 0;
+                        held = null;
                         said = finish ? "T-bar: finished Preview after the reconnect." : "T-bar: back to Program after the reconnect.";
                     }
                     catch (InvalidOperationException e)
                     {
                         // Not ours any more, or OBS would not confirm: nothing is replayed on its own. No latch is set,
                         // so one Cancel press is enough to release a T-bar that still sits part-way.
-                        sweep = null; Position = 0; needsReset = false; disconnectedSweep = null; disconnectedPosition = 0;
+                        sweep = null; Position = 0; needsReset = false; held = null;
                         said = $"T-bar: could not {(finish ? "finish Preview" : "go back to Program")} after the reconnect. {e.Message} Check OBS, then press Cancel.";
                     }
                 }
@@ -280,7 +301,7 @@ public sealed class StudioFader
                 still = await ReadCursorAsync() == cursor;
             }
             if (still) return "T-bar: still part-way after the reconnect. Turn the Dial to carry on, or press Cancel to go back to Program.";
-            sweep = null; Position = 0; disconnectedSweep = null; disconnectedPosition = 0;
+            sweep = null; Position = 0; held = null;
             return "";
         }
         finally { serial.Release(); }
@@ -289,23 +310,11 @@ public sealed class StudioFader
     public Task CancelAsync() => DispatchAsync("fader.cancel");
 
     /** A sweep this connection lost track of after an unconfirmed write (Position 0, the sweep remembered for the next connection). */
-    public bool HasRememberedSweep => sweep == null && disconnectedSweep != null;
-
-    /**
-     * The stop's cancel when the fader lost track of its sweep but still remembers it (disconnectedSweep, after a write
-     * that was not confirmed or a close-out that was cut short): it is taken up again and cancelled back to Program, as
-     * ResumeAsync does on a new connection. If OBS will not confirm, it stays remembered for the next connection.
-     */
-    public async Task CloseRememberedAsync()
-    {
-        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
-        try { await CloseRememberedCoreAsync(); }
-        finally { serial.Release(); }
-    }
+    public bool HasRememberedSweep => sweep == null && held != null;
 
     /**
      * The stop's T-bar cancel, decided under the fader's lock (Sonnet QA round 11, finding 6): an open sweep is cancelled
-     * back to Program; a sweep the fader lost track of but remembers is closed as CloseRememberedAsync does; nothing else
+     * back to Program; a sweep the fader lost track of but remembers is closed by the one rule (CloseRememberedCoreAsync); nothing else
      * is written (a T-bar at rest stays untouched, contract section 3).
      */
     public Task CancelOwnedAsync() => CancelOwnedAsync(repay: true);
@@ -321,86 +330,95 @@ public sealed class StudioFader
             if (sweep != null && Position > 0) { await CancelSweepAsync(); needsReset = false; closed = true; }
             // A remembered sweep only where an automatic close-out is allowed: the Mac host keeps the latch, and the
             // operator's Cancel decides there (contract section 5, macos_host; agy QA round 4, finding 3).
-            else if (sweep == null && disconnectedSweep != null && allowAutoCloseout) closed = await CloseRememberedCoreAsync();
+            else if (sweep == null && held != null && allowAutoCloseout) closed = await CloseRememberedCoreAsync();
             if (closed && repay) await RepayAsync();
         }
         finally { serial.Release(); }
     }
 
-    // The target of a write that failed unconfirmed while the fader went on to remember its sweep (WritePositionAsync):
-    // if the helper wrote it late, the slider sits there, and only there is it the fader's own and not an operator's hand.
-    private Sweep? lateWriteFor;
-    private double lateWrite;
-    // The remembered sweep's release was accepted (only the parking check or its close-out failed): it is never
-    // cancelled again, only waited for, or closed out the way RecoverLostNativeThrowAsync would (agy QA round 4, finding 1).
-    private bool disconnectedReleased;
-
     /**
-     * Closes a sweep the fader lost track of but remembers, with one rule (Sonnet QA round 12): act only on a T-bar that
-     * is part-way and at rest, and only the way the throw path itself would.
-     * - Read OBS's cursor until two reads 150 ms apart agree (at most four reads; a write the helper queued may land
-     *   after the first). Never steady: a transition OBS runs itself or a hand on the slider; it is left alone.
-     * - At rest at a rail: nothing is open (also a throw whose release OBS accepted); the memory and the latch go, and
-     *   nothing is written (contract section 3).
-     * - Part-way: CancelSweepAsync from where the fader left it, which is the throw path, so its own lost-slider
-     *   close-out (RecoverLostNativeThrowAsync) runs only where a throw's would: with allowAutoCloseout, never for a
-     *   slider the operator moved, finishing at 0.5 and above. If the helper refuses because the slider is exactly
-     *   where the failed write would have put it (it landed late), the cancel runs once more from there; anywhere
-     *   else it is the operator's, and it is left. No WebSocket close-out of its own.
-     * Returns true when nothing of the sweep is open any more; on any failure the sweep stays remembered.
+     * Closes a sweep the fader lost track of but remembers (held), with one rule (Sonnet QA rounds 12 and 13): act only
+     * on a T-bar that is part-way and at rest and not under the operator's hand, and only the way the throw path would.
+     * - Read OBS's cursor until two reads 150 ms apart agree (at most four reads). Never steady: OBS's own transition or
+     *   a hand: left alone (LeftPartWay).
+     * - At rest at a rail: nothing is open; the memory and the latch go, and nothing is written (contract section 3).
+     * - Released (OBS accepted its release): waited for; then, if still part-way, the slider must be where a release
+     *   leaves it (a read-only check that writes nothing), and it is closed out the way RecoverLostNativeThrowAsync
+     *   would, finishing at 0.5 and above. Never cancelled or released again.
+     * - Otherwise CancelSweepAsync from where the fader left it (the throw path, whose own lost-slider close-out runs
+     *   only where a throw's would). If the helper finds the slider exactly at the tick a failed write was going to,
+     *   that write landed late and the cancel runs once more from there; anywhere else is the operator's: left alone.
+     * Only with allowAutoCloseout (the Mac host keeps the latch for the operator's Cancel). Returns true when nothing of
+     * the sweep is open any more; otherwise the memory and the latch stay as they were.
      */
     private async Task<bool> CloseRememberedCoreAsync()
     {
-        if (sweep != null || disconnectedSweep is not { } remembered) return true;
-        double at = disconnectedPosition;
-        double? lateTo = ReferenceEquals(lateWriteFor, remembered) ? lateWrite : null;
-        if (disconnectedReleased)
+        if (!allowAutoCloseout) return false;
+        if (sweep != null || held is not { } h) return true;
+        bool wasLatched = needsReset;
+        var (steady, cursor) = await SteadyCursorAsync();
+        if (!steady) throw new InvalidOperationException(LeftPartWay);
+        if (cursor is 0 or 1) { held = null; needsReset = false; return true; }
+        if (h.Released)
         {
-            bool finish = at >= 0.5;
-            try { await WaitForReleaseRestAsync(finish ? remembered.Scenes.Preview : remembered.Scenes.Program); }
-            catch (InvalidOperationException) { } // not at rest within its wait: read below
-            if (await ReadCursorAsync() is 0 or 1) { Forget(); needsReset = false; return true; }
-            await CloseSweepOverWebSocketAsync(remembered, finish); // allowAutoCloseout is checked by the caller
-            Forget(); needsReset = false;
+            bool finish = h.Position >= 0.5;
+            try { await WaitForReleaseRestAsync(finish ? h.Sweep.Scenes.Preview : h.Sweep.Scenes.Program); }
+            catch (InvalidOperationException) { } // not at rest within its wait: read again below
+            (steady, cursor) = await SteadyCursorAsync();
+            if (!steady) throw new InvalidOperationException(LeftPartWay);
+            if (cursor is 0 or 1) { held = null; needsReset = false; return true; }
+            // A release leaves the Qt slider at zero: anywhere else a hand has it (contract section 4.1).
+            if (nativeMove != null)
+            {
+                try { await nativeMove(0, 0); }
+                catch (NativeRefusal refused) when (IsOperatorMovedSlider(refused)) { throw new InvalidOperationException(LeftPartWay, refused); }
+            }
+            await CloseSweepOverWebSocketAsync(h.Sweep, finish);
+            held = null; needsReset = false;
             return true;
         }
-        double cursor = await ReadCursorAsync();
-        bool steady = false;
-        for (int look = 0; look < 3 && !steady; look++)
-        {
-            await Task.Delay(150);
-            double next = await ReadCursorAsync();
-            steady = next == cursor;
-            cursor = next;
-        }
-        if (!steady) throw new InvalidOperationException("The T-bar in OBS is moving, so it is left as it is. Press Cancel once it rests.");
-        if (cursor is 0 or 1) { Forget(); needsReset = false; return true; }
-        Exception? failure = await TryCancelRemembered(remembered, at > 0 ? at : cursor);
-        if (failure is NativeRefusal refused && IsOperatorMovedSlider(refused) && lateTo is double to &&
-            RefusedAt(refused) is double actual && Math.Abs(actual - to) <= 0.002)
-            failure = await TryCancelRemembered(remembered, to);
-        if (failure == null || (disconnectedSweep == null && sweep == null)) { Forget(); return true; } // closed (by the cancel, or by its own close-out)
+        Exception? failure = await TryCancelHeld(h, h.Position); // a held sweep that is not released is always held above 0
+        if (failure is NativeRefusal refusedLate && IsOperatorMovedSlider(refusedLate) && h.LateTarget is double to &&
+            RefusedTick(refusedLate) is int tick && tick == ToSliderTick(to))
+            failure = await TryCancelHeld(h, to);
+        if (failure == null) { held = null; return true; }
+        if (sweep == null && held == null) return true; // closed by the throw path's own close-out
+        // Left as it was: what the attempt learnt (a release it got accepted) is kept, else the memory as before; the
+        // latch stays (agy QA round 5, findings 1 and 2).
         sweep = null; Position = 0;
-        disconnectedSweep = remembered; disconnectedPosition = at;
+        if (held is not { Released: true }) held = h;
+        needsReset = wasLatched || needsReset;
+        if (failure is NativeRefusal operators && IsOperatorMovedSlider(operators)) throw new InvalidOperationException(LeftPartWay, operators);
         throw failure;
     }
 
-    private async Task<Exception?> TryCancelRemembered(Sweep remembered, double from)
+    private async Task<(bool Steady, double Cursor)> SteadyCursorAsync()
     {
-        sweep = remembered; Position = from; needsReset = false;
-        disconnectedSweep = remembered; disconnectedPosition = from;
+        double cursor = await ReadCursorAsync();
+        for (int look = 0; look < 3; look++)
+        {
+            await Task.Delay(150);
+            double next = await ReadCursorAsync();
+            if (next == cursor) return (true, cursor);
+            cursor = next;
+        }
+        return (false, cursor);
+    }
+
+    private async Task<Exception?> TryCancelHeld(Held h, double from)
+    {
+        sweep = h.Sweep; Position = from; needsReset = false;
+        held = h with { Position = from };
         try { await CancelSweepAsync(); return null; }
         catch (Exception e) { return e; }
     }
 
-    private void Forget() { disconnectedSweep = null; disconnectedPosition = 0; lateWriteFor = null; disconnectedReleased = false; }
-
-    /** Where a "T-bar moved; actual N" refusal found the slider: the helper's tick (0..1023) or a 0..1 value. */
-    internal static double? RefusedAt(NativeRefusal e)
+    /** The slider tick a "T-bar moved; actual N" refusal found (the helper's 0..1023; a value with a point is 0..1). */
+    internal static int? RefusedTick(NativeRefusal e)
     {
         var m = System.Text.RegularExpressions.Regex.Match(e.Message, @"actual (\d+(?:\.\d+)?)");
         if (!m.Success || !double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v)) return null;
-        return v > 1 ? v / 1023.0 : v;
+        return m.Groups[1].Value.Contains('.') ? ToSliderTick(Math.Clamp(v, 0, 1)) : (int)v;
     }
 
     /// <summary>
@@ -548,11 +566,19 @@ public sealed class StudioFader
             if (action == "fader.cancel")
             {
                 if (sweep != null) await CancelSweepAsync();
+                // A sweep the fader still holds in memory: closed by the one rule, or left to the operator; a T-bar
+                // there is never released by a Cancel (agy QA round 5, finding 2; Sonnet QA round 13, finding 3).
+                else if (held != null)
+                {
+                    if (allowAutoCloseout) await CloseRememberedCoreAsync();
+                    // The Mac host: the operator's Cancel clears the latch without a write, as before; a T-bar it may
+                    // have left part-way is then never release-written by a later Cancel (leftToOperator).
+                    else leftToOperator = true;
+                }
                 // With the latch set, this press only clears it: an unconfirmed write is never replayed for the operator.
                 else if (!needsReset) await ReleaseStalledAsync();
                 needsReset = false;
-                disconnectedSweep = null;
-                disconnectedPosition = 0;
+                held = null;
                 await RepayAsync();
                 return "";
             }
@@ -611,7 +637,10 @@ public sealed class StudioFader
     private async Task ReleaseStalledAsync()
     {
         double cursor = await ReadCursorAsync();
-        if (cursor is 0 or 1) return;
+        if (cursor is 0 or 1) { leftToOperator = false; return; }
+        // A T-bar the fader may have left part-way after a write it could not confirm is the operator's to move: no
+        // release is written against it (contract section 3.3; Sonnet QA round 13, finding 3).
+        if (leftToOperator) throw new InvalidOperationException(LeftPartWay);
         await Task.Delay(150);
         if (await ReadCursorAsync() != cursor) return;
         await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
@@ -698,8 +727,7 @@ public sealed class StudioFader
             if (nativeMove != null) await nativeMove(0, 0);
             if (!fade) transition = await LendFadeAsync(scenes, Field(transition, "transitionName"), sceneOverride);
             sweep = new Sweep(scenes, Field(transition, "transitionUuid"));
-            disconnectedSweep = null;
-            disconnectedPosition = 0;
+            held = null; leftToOperator = false;
         }
         bool firstMove = Position == 0;
         try
@@ -730,10 +758,13 @@ public sealed class StudioFader
         }
     }
 
-    private async Task CheckOwnershipAsync()
+    /// <param name="activeInObs">The sweep is open in OBS whatever Position says (the cancel, also from 0 after a
+    /// late write: OBS 33 shows the destination as Program while a manual transition runs; agy QA round 5, finding 3).</param>
+    private async Task CheckOwnershipAsync(bool activeInObs = false)
     {
         var own = sweep ?? throw new InvalidOperationException("No manual sweep.");
         double activePos = Position;
+        bool active = activePos > 0 || activeInObs;
         bool rpcCompleted = false;
         try
         {
@@ -745,13 +776,13 @@ public sealed class StudioFader
             var list = await rpc("GetSceneList", null);
             var current = new Scenes(Field(list, "currentProgramSceneUuid"), Field(list, "currentPreviewSceneUuid"));
             string currentTransition = Field(await rpc("GetCurrentSceneTransition", null), "transitionUuid");
-            double cursor = activePos > 0 ? await ReadCursorAsync() : 0;
+            double cursor = active ? await ReadCursorAsync() : 0;
             rpcCompleted = true;
             // OBS 33 announces the destination as Program as soon as its manual transition starts.
-            bool programMatches = current.Program == own.Scenes.Program || (activePos > 0 && current.Program == own.Scenes.Preview);
+            bool programMatches = current.Program == own.Scenes.Program || (active && current.Program == own.Scenes.Preview);
             if (!programMatches || current.Preview != own.Scenes.Preview ||
                 currentTransition != own.Transition ||
-                (activePos > 0 && cursor is not (> 0 and < 1)))
+                (active && cursor is not (> 0 and < 1)))
                 throw new InvalidOperationException("Program, Preview or transition changed. Fader stopped without taking the new target.");
         }
         // Only reads, cut short (a stop step past its cap, or an action given up at the stop's deadline) before any of
@@ -759,15 +790,10 @@ public sealed class StudioFader
         // it (agy QA round 2, finding 2).
         // A sweep that has not moved yet (its first move's check) holds nothing in OBS: it is dropped, so the stop's
         // settle can still give back a Fade it lent (agy QA round 3, finding 1).
-        catch (OperationCanceledException) when (!rpcCompleted) { if (activePos == 0) sweep = null; throw; }
+        catch (OperationCanceledException) when (!rpcCompleted) { if (!active) sweep = null; throw; }
         catch
         {
-            if (!rpcCompleted && activePos > 0)
-            {
-                disconnectedSweep = own;
-                disconnectedReleased = false;
-                disconnectedPosition = activePos;
-            }
+            if (!rpcCompleted && activePos > 0) held = new(own, activePos, false, null);
             Disarm();
             throw;
         }
@@ -787,24 +813,20 @@ public sealed class StudioFader
         Position = 0;
         needsReset = false;
         // Kept until the close-out has succeeded: a Leave() meanwhile (a reconnect) hands the open sweep on (agy QA,
-        // 2026-11-27, finding 2), so the next connection can still close it.
-        disconnectedSweep = broken;
-        disconnectedPosition = atPosition;
-        disconnectedReleased = released;
+        // 2026-11-27, finding 2), so the next connection can still close it. A late target a write left is kept.
+        double? late = !released && held is { } before && ReferenceEquals(before.Sweep, broken) ? before.LateTarget : null;
+        held = new(broken, atPosition, released, late);
         bool finish = atPosition >= 0.5;
         try
         {
             // A release only queues work on OBS's UI thread, and a busy UI thread is the usual reason the check failed.
             if (released) await WaitForReleaseRestAsync(finish ? broken.Scenes.Preview : broken.Scenes.Program);
             await CloseSweepOverWebSocketAsync(broken, finish);
-            disconnectedSweep = null;
-            disconnectedPosition = 0;
-            disconnectedReleased = false;
+            held = null;
         }
         catch
         {
-            disconnectedSweep = broken;
-            disconnectedPosition = atPosition;
+            held = new(broken, atPosition, released, late);
             Disarm();
             throw;
         }
@@ -926,9 +948,10 @@ public sealed class StudioFader
                 catch { nativeFailed = true; throw; }
             }
         }
-        catch (Exception ex) when (allowAutoCloseout && nativeFailed && activeSweep != null && activePos > 0 && !IsOperatorMovedSlider(ex))
+        catch (Exception ex) when (allowAutoCloseout && nativeFailed && activeSweep != null && (activePos > 0 || released) && !IsOperatorMovedSlider(ex))
         {
-            if (!release) { lateWriteFor = activeSweep; lateWrite = value; } // the move may still land there
+            // A move that was not released may still land at value (agy QA round 5, findings 3 and 4).
+            if (!released) held = new(activeSweep, activePos, false, value);
             // Once OBS accepted the release, the throw ended on its target rail and only the parking check failed.
             // Closing out from the position before the write would undo a finished fade to Preview, or send Preview to
             // Program after a cancel.
@@ -943,23 +966,13 @@ public sealed class StudioFader
         }
         catch
         {
-            if (activeSweep != null && activePos > 0)
-            {
-                disconnectedSweep = activeSweep;
-                disconnectedReleased = false;
-                disconnectedPosition = activePos;
-                if (!release) { lateWriteFor = activeSweep; lateWrite = value; }
-            }
+            if (activeSweep != null && (activePos > 0 || released))
+                held = new(activeSweep, released ? value : activePos, released, released ? null : value);
             // A sweep's first write that may have reached OBS (sent, or cut short while the helper was writing): the
             // T-bar may now sit at value, so the sweep is remembered there; a later close reads the cursor first and
             // writes nothing if it is still at rest (Sonnet QA round 11, finding 4).
             else if (activeSweep != null && activePos == 0 && !released && value > 0 && (sent || nativeFailed))
-            {
-                disconnectedSweep = activeSweep;
-                disconnectedReleased = false;
-                disconnectedPosition = value;
-                lateWriteFor = activeSweep; lateWrite = value;
-            }
+                held = new(activeSweep, value, false, value);
             Disarm();
             throw;
         } // An unanswered or unconfirmed write might have reached OBS; never replay it.
@@ -967,12 +980,22 @@ public sealed class StudioFader
 
     private async Task CancelSweepAsync()
     {
-        var original = sweep!.Scenes;
-        await CheckOwnershipAsync();
+        var own = sweep!;
+        var original = own.Scenes;
+        await CheckOwnershipAsync(activeInObs: true);
         await WritePositionAsync(0, true); // On OBS 33 this is a deliberate return to the original Program.
         sweep = null; Position = 0;
-        if (nativeMove != null) await ConfirmNativeReleaseAsync(original, completed: false);
-        else await ConfirmProgramAsync(original.Program, parked: true);
+        try
+        {
+            if (nativeMove != null) await ConfirmNativeReleaseAsync(original, completed: false);
+            else await ConfirmProgramAsync(original.Program, parked: true);
+        }
+        catch
+        {
+            // OBS accepted the release; only its confirmation failed: remembered as released, never released again.
+            held = new(own, 0, true, null);
+            throw;
+        }
     }
 
     private async Task ConfirmNativeReleaseAsync(Scenes original, bool completed)

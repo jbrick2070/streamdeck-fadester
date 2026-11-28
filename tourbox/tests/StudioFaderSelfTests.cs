@@ -34,7 +34,8 @@ internal static class StudioFaderSelfTests
             NativeCalls.Add((expected, target));
             if (NativeCalls.Count == RefuseCall) throw new NativeRefusal("native T-bar disabled or range changed");
             if (SliderOffscreen) throw new NativeRefusal("Cannot find the OBS T-bar slider.");
-            if (Slider != expected) throw new NativeRefusal($"T-bar moved; actual {Slider}, expected {expected}.");
+            // Compared in slider ticks, as NativeSlider.cpp compares them.
+            if (StudioFader.ToSliderTick(Slider) != StudioFader.ToSliderTick(expected)) throw new NativeRefusal($"T-bar moved; actual {StudioFader.ToSliderTick(Slider)}, expected {StudioFader.ToSliderTick(expected)}."); // ticks, as NativeSlider.cpp
             if (expected != target)
             {
                 Slider = target;

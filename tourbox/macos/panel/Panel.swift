@@ -445,9 +445,10 @@ private final class PillActionButton: NSControl {
         titleLabel.textColor = .white
         status.font = .systemFont(ofSize: 13, weight: .regular)
         status.textColor = NSColor(srgbRed: 228 / 255, green: 234 / 255, blue: 245 / 255, alpha: 1)
-        // Two lines, then an ellipsis, as on Windows; the whole message is the tooltip and the newest line in Activity.
+        // Wrapped to the header's width, up to five lines, then an ellipsis, as on Windows (hand test 2026-11-27,
+        // finding 12); the whole message is the tooltip and the newest line in Activity.
         status.isSelectable = false
-        status.maximumNumberOfLines = 2
+        status.maximumNumberOfLines = 5
         status.lineBreakMode = .byWordWrapping
         status.cell?.truncatesLastVisibleLine = true
         status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

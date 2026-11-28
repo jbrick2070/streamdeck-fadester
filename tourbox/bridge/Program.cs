@@ -17,6 +17,8 @@ internal static class Program
 
     /** The wait before OBS is tried again; after a sign-in OBS refused it grows (NextRetryMs). */
     internal const int RetryMs = 1200, RetryRefusedMs = 5000, RetryLongestMs = 60_000;
+    /** The longest a stop of --listen or --mix-only may take before the process ends itself (Listen). */
+    internal const int StopBoundMs = 10_000;
     /// <summary>
     /// OBS closed or not answering is asked again every 1.2 s, so the controls are back the moment it is. A sign-in OBS
     /// itself refused (wrong or missing password, authentication off) stays refused until a person changes something:
@@ -126,6 +128,14 @@ internal static class Program
         // Retain the handle without thread ownership: awaiting OBS can resume on another thread.
         using var single = new Mutex(false, @"Global\FadesterMixBridge-" + cfg.Port, out bool first);
         if (!first) throw new InvalidOperationException("Fadester Companion controls are already running for this OBS port. Use the existing window.");
+        // Once asked to stop, the bridge ends within StopBoundMs however its own shutdown goes: a stop that hangs must not
+        // keep the shortcuts, the OBS port and the VJster port (hand test 2026-11-27, finding 18). The panel also ends it
+        // after its own wait (PanelWindow.StopOrEnd); this covers a bridge started from a script.
+        using var stopBound = stop.Token.Register(() => _ = Task.Delay(StopBoundMs).ContinueWith(_ =>
+        {
+            try { Console.Error.WriteLine($"The controls did not stop within {StopBoundMs / 1000} s: ending them."); } catch (Exception) { }
+            Environment.Exit(3);
+        }, TaskScheduler.Default));
         var input = Channel.CreateBounded<KeyInput>(new BoundedChannelOptions(128) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
         // VJster actions go to the Chrome extension, never to OBS, so they are queued whether or not OBS is connected.
         var vjInput = Channel.CreateBounded<KeyInput>(new BoundedChannelOptions(64) { SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });

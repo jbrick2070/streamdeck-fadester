@@ -21,6 +21,11 @@ using System.Windows.Forms;
 namespace Fadester.TourBox {
   internal static class Entry {
     [STAThread] static int Main(string[] args) {
+      // --quit [FOLDER]: the installer's and the uninstaller's way to close the app (hand test 2026-11-27, findings 15
+      // and 18). Only a panel running from that folder (by default this exe's own) hears it: a ZIP copy elsewhere and
+      // the Microsoft Store copy are left alone. Nothing opens; the exit code says how it went (QuitRunning).
+      int quit = Array.IndexOf(args, "--quit");
+      if (quit >= 0) return QuitRunning(quit + 1 < args.Length && !args[quit + 1].StartsWith("--", StringComparison.Ordinal) ? args[quit + 1] : AppDomain.CurrentDomain.BaseDirectory, QuitHelperWaitMs);
       // Dark colours when Windows is in dark app mode, or with --theme dark (Theme.cs).
       Theme.Choose(args);
       if (args.Contains("--self-test")) {
@@ -54,6 +59,50 @@ namespace Fadester.TourBox {
     }
     /** Set by a second launch: the window that is already open shows itself (PanelWindow.ListenForShow). */
     internal const string ShowName = @"Local\FadesterTourBoxPanelShow";
+    /** How long --quit waits for the panel to end: its own stop of the controls is bounded well below this (PanelWindow.QuitWaitMs + EndWaitMs). */
+    internal const int QuitHelperWaitMs = 20000;
+    /**
+     * Set by --quit: the panel running from that folder stops the controls, ends the bridge if it does not stop, and ends
+     * (PanelWindow.ListenForQuit). Separate from ShowName, which only brings the window back. The name carries the
+     * folder, so the installed copy never closes a ZIP copy or the Store copy, which listen under their own folder's name.
+     */
+    internal static string QuitName(string folder) { return @"Local\FadesterCompanionQuit-" + FolderKey(folder); }
+    /** The same folder gives the same key however it is written: ASCII letters in either case, with or without the last backslash. */
+    internal static string FolderKey(string folder) {
+      string full; try { full = Path.GetFullPath(folder); } catch (Exception) { full = folder ?? ""; }
+      full = full.TrimEnd('\\', '/');
+      var folded = new StringBuilder(full.Length);
+      foreach (char c in full) folded.Append(c >= 'A' && c <= 'Z' ? (char)(c + 32) : c == '/' ? '\\' : c);
+      using (var sha = System.Security.Cryptography.SHA256.Create()) {
+        var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(folded.ToString()));
+        var hex = new StringBuilder(32);
+        for (int i = 0; i < 16; i++) hex.Append(hash[i].ToString("x2", CultureInfo.InvariantCulture));
+        return hex.ToString();
+      }
+    }
+    /**
+     * Asks the panel running from folder to quit and waits up to waitMs for it to end. 0: none was running there, or it
+     * ended. 2: it is still running after waitMs. 4: it runs, but under another account this one may not signal (the
+     * installer then ends it by its path). A panel from before 1.5.3 has no quit signal and counts as not running here.
+     */
+    internal static int QuitRunning(string folder, int waitMs) {
+      string name = QuitName(folder);
+      EventWaitHandle quit;
+      try {
+        if (!EventWaitHandle.TryOpenExisting(name, System.Security.AccessControl.EventWaitHandleRights.Modify | System.Security.AccessControl.EventWaitHandleRights.Synchronize, out quit)) return 0;
+      } catch (UnauthorizedAccessException) { Log("quit: asked for " + folder + ", not allowed to signal it"); return 4; }
+      using (quit) quit.Set();
+      Log("quit: asked for " + folder);
+      var waited = Stopwatch.StartNew();
+      while (waited.ElapsedMilliseconds < waitMs) {
+        EventWaitHandle still;
+        try { if (!EventWaitHandle.TryOpenExisting(name, System.Security.AccessControl.EventWaitHandleRights.Synchronize, out still)) return 0; still.Dispose(); }
+        catch (UnauthorizedAccessException) { return 4; }
+        Thread.Sleep(200);
+      }
+      Log("quit: the panel in " + folder + " is still running after " + (waitMs / 1000) + " s");
+      return 2;
+    }
     /** Why the panel went away, for the next time nobody saw it go: panel.log next to config.json. Never a password. */
     internal static void Log(string line) {
       try {
@@ -360,6 +409,46 @@ namespace Fadester.TourBox {
       // Closing the window hides it only for the user's own close with the controls on; Quit, a shutdown or no icon end as before.
       if (!HidesOnClose(true,true,false,true) || HidesOnClose(true,false,false,true) || HidesOnClose(true,true,true,true) ||
           HidesOnClose(false,true,false,true) || HidesOnClose(true,true,false,false)) throw new Exception();
+      // The status line wraps at the window's width and the header grows with it, in every language, at the narrowest
+      // window (hand test 2026-11-27, finding 12: "...turn on Enable WebSocket serve" was cut at the right edge).
+      foreach (var locale in PanelText.AllLocales) {
+        var lt=new PanelText(locale);
+        using (var w = new PanelWindow(lt, true)) {
+          w.ClientSize=w.MinimumSize; w.PerformLayout(); w.mainGrid.PerformLayout(); w.stateHead.PerformLayout();
+          foreach (var key in new[] {"obsNoAnswer","obsNoPassword"}) {
+            w.state.Text=lt.Get(key).Split(new[]{"\n"},StringSplitOptions.None)[0];
+            if (!w.StateFits()) throw new Exception("status line: "+key+" does not fit, "+locale);
+          }
+        }
+      }
+      // Quit always ends the bridge: one that ignores "quit" is ended after the wait, the first time (finding 18).
+      using (var deaf = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"ping.exe"),"-n 60 127.0.0.1") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
+        var said=new List<string>(); var took=Stopwatch.StartNew();
+        bool ended=StopOrEnd(deaf,500,3000,said.Add);
+        if (!ended || !deaf.HasExited || took.ElapsedMilliseconds>3500 || said.Count!=3 || !said[2].Contains("were ended")) { try{deaf.Kill();}catch(Exception){} throw new Exception("quit: a bridge that does not stop is ended ("+String.Join(" | ",said)+")"); }
+      }
+      // ...and one that stops when asked is not ended.
+      using (var polite = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c \"set /p line=\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
+        var said=new List<string>();
+        if (!StopOrEnd(polite,3000,3000,said.Add) || said.Count!=2 || !said[1].Contains("stopped")) throw new Exception("quit: a bridge that stops is left to stop ("+String.Join(" | ",said)+")");
+      }
+      // The quit signal is the folder's own: the same folder however written, another folder never.
+      if (Entry.FolderKey(@"C:\Program Files\Fadester Companion")!=Entry.FolderKey(@"c:\program files\FADESTER COMPANION\") ||
+          Entry.FolderKey(@"C:\Program Files\Fadester Companion")==Entry.FolderKey(@"C:\Tools\Fadester Companion") ||
+          Entry.QuitName(@"C:\A")==Entry.ShowName || !Entry.QuitName(@"C:\A").StartsWith(@"Local\",StringComparison.Ordinal)) throw new Exception("quit: folder key");
+      // --quit with nothing running there ends at once; with a panel listening it signals it and waits until it is gone.
+      string quitDir=Path.Combine(Path.GetTempPath(),"fadester-quit-"+Guid.NewGuid().ToString("N"));
+      if (Entry.QuitRunning(quitDir,2000)!=0) throw new Exception("quit: nothing running");
+      using (var listening=new EventWaitHandle(false,EventResetMode.AutoReset,Entry.QuitName(quitDir))) {
+        bool heard=false;
+        var fakePanel=new Thread(()=>{ heard=listening.WaitOne(5000); Thread.Sleep(300); listening.Dispose(); }) {IsBackground=true};
+        fakePanel.Start();
+        int code=Entry.QuitRunning(quitDir,5000); fakePanel.Join();
+        if (code!=0 || !heard) throw new Exception("quit: a listening panel is signalled and waited for ("+code+")");
+      }
+      using (var stuck=new EventWaitHandle(false,EventResetMode.AutoReset,Entry.QuitName(quitDir))) {
+        if (Entry.QuitRunning(quitDir,600)!=2) throw new Exception("quit: a panel that does not end is reported");
+      }
       // OBS's own port, from the file its password is read from.
       if (ObsPortFrom("{\"server_port\":4466,\"server_password\":\"x\"}")!=4466 || ObsPortFrom("{\"server_port\":0}")!=0 ||
           ObsPortFrom("{\"server_port\":70000}")!=0 || ObsPortFrom("{ half")!=0 || ObsPortFrom(null)!=0 || ObsPortFrom("{}")!=0) throw new Exception();
@@ -417,9 +506,13 @@ namespace Fadester.TourBox {
       // The version, top right, so a screenshot or a question about this window always says which build it is.
       var version=new Label {Text="v"+AppVersion(),AutoSize=true,UseMnemonic=false,ForeColor=Color.FromArgb(190,200,220),Font=new Font("Segoe UI",10),Anchor=AnchorStyles.Top|AnchorStyles.Right};
       head.Controls.Add(version); head.ClientSizeChanged+=delegate { version.Location=new Point(Math.Max(0,head.ClientSize.Width-version.Width-14),12); };
-      // Two lines, then an ellipsis; the whole message is the label's tooltip and the newest line on the Activity tab.
-      state=new Label {Text=text.Get("lookingForObs"),Location=new Point(16,48),AutoSize=false,Height=42,AutoEllipsis=true,UseMnemonic=false,ForeColor=Color.White, Width=680,Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top}; head.Controls.Add(state); grid.Controls.Add(head,0,0);
-      head.ClientSizeChanged+=delegate { state.Width=Math.Max(1,head.ClientSize.Width-32); };
+      // Wrapped to the window's width, up to StateLines lines, and the header grows to hold them (hand test 2026-11-27,
+      // finding 12: a long line was cut at the right edge). Longer still: an ellipsis; the whole message is the label's
+      // tooltip and the newest line on the Activity tab.
+      state=new Label {Text=text.Get("lookingForObs"),Location=new Point(16,48),AutoSize=false,Height=42,AutoEllipsis=true,UseMnemonic=false,ForeColor=Color.White, Width=680,Anchor=AnchorStyles.Left|AnchorStyles.Top}; head.Controls.Add(state); grid.Controls.Add(head,0,0);
+      stateHead=head;
+      head.ClientSizeChanged+=delegate { FitState(); };
+      state.TextChanged+=delegate { FitState(); };
       // The lights, each with the one button that fixes it, so the next step is always in view: OBS, TourBox, VJster and
       // Controls as on the Mac, plus the game controller (Windows only).
       var lights=new FlowLayoutPanel {Dock=DockStyle.Fill,AutoSize=true,WrapContents=true,BackColor=Color.FromArgb(241,244,249),Padding=new Padding(10,6,10,6),Margin=new Padding(0,6,0,0)};
@@ -583,7 +676,7 @@ namespace Fadester.TourBox {
         // Never taller or wider than the screen it opens on (a 1080p laptop at 150 % has less room than the window asks for).
         var room=Screen.FromControl(this).WorkingArea;
         if(Width>room.Width || Height>room.Height){ Size=new Size(Math.Min(Width,room.Width),Math.Min(Height,room.Height)); Location=new Point(room.Left+(room.Width-Width)/2,room.Top+(room.Height-Height)/2); }
-        if(inert) return; ListenForShow(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings(); ReadMap(); ReadPad(); Watch(); watch.Start(); if(!invalidConfig) await Connect(); };
+        if(inert) return; ListenForShow(); ListenForQuit(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings(); ReadMap(); ReadPad(); Watch(); watch.Start(); if(!invalidConfig) await Connect(); };
       FormClosing+=async (s,e)=>{
         if(inert) return;
         Entry.Log("closing: "+e.CloseReason+(worker==null?"":", controls running")); if(worker==null)return;
@@ -597,8 +690,10 @@ namespace Fadester.TourBox {
           if(!toldTray){ toldTray=true; tray.ShowBalloonTip(8000,"Fadester Companion",text.Get("trayStillOn"),ToolTipIcon.Info); }
           return;
         }
-        e.Cancel=true; if(closing)return; closing=true; await StopControls(); closing=false;
-        if(worker==null)Close(); else { quitting=false; ShowFromTray(); Note(text.Get("stillClosing")); }
+        // Quit, or a close that does not hide: one bounded stop, then the app ends whatever the bridge did. Up to 1.5.2 a
+        // bridge that missed the 8 s wait kept the app open with the window back (hand test 2026-11-27, finding 18).
+        e.Cancel=true; if(closing)return; closing=true; quitting=true; await ShutDownBridge(); closing=false;
+        Close();
       };
     }
     /** Whether the line that says who decides is asked to show (a window that is not on screen reports every child hidden). */
@@ -645,7 +740,7 @@ namespace Fadester.TourBox {
         menu.Items.Add(text.Get("trayOpen"),null,delegate { ShowFromTray(); });
         trayToggle=new ToolStripMenuItem(text.Get("saveStart").Replace("&&","&")); trayToggle.Click+=async delegate { if(start.Enabled) await ToggleControls(); };
         menu.Items.Add(trayToggle); menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(text.Get("trayQuit"),null,delegate { quitting=true; Close(); });
+        menu.Items.Add(text.Get("trayQuit"),null,delegate { QuitNow("Quit in the notification area"); });
         tray=new NotifyIcon {Icon=Icon ?? SystemIcons.Application,Text="Fadester Companion "+AppVersion(),ContextMenuStrip=menu,Visible=true};
         tray.MouseClick+=(s,e)=>{ if(e.Button==MouseButtons.Left) ShowFromTray(); };
       } catch(Exception e) { Entry.Log("tray: "+e.Message); tray=null; } // without an icon, closing the window stops the controls as before
@@ -670,6 +765,67 @@ namespace Fadester.TourBox {
         }
       }) {IsBackground=true,Name="show window"};
       waiter.Start();
+    }
+    Panel stateHead;
+    /** The most lines the status line shows before its ellipsis. */
+    internal const int StateLines=5;
+    /** The status line as wide as the header, as tall as its wrapped text (2 to StateLines lines), and the header around it. */
+    void FitState() {
+      if(stateHead==null || mainGrid==null) return;
+      int width=Math.Max(1,stateHead.ClientSize.Width-32), line=state.Font.Height;
+      int needed=TextRenderer.MeasureText(state.Text,state.Font,new Size(width,Int32.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl).Height;
+      int height=Math.Min(Math.Max(needed,2*line),StateLines*line)+2;
+      if(state.Width!=width || state.Height!=height) state.Size=new Size(width,height);
+      float row=Math.Max(100,state.Top+height+10);
+      if(mainGrid.RowStyles[0].Height!=row) mainGrid.RowStyles[0].Height=row;
+    }
+    /** Whether the whole status line is on screen, unclipped (the self-test). */
+    internal bool StateFits() {
+      int needed=TextRenderer.MeasureText(state.Text,state.Font,new Size(state.Width,Int32.MaxValue),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl).Height;
+      return state.Right<=stateHead.ClientSize.Width && needed<=state.Height && mainGrid.RowStyles[0].Height>=state.Bottom;
+    }
+    // Held until the process ends: while it exists, --quit knows this panel still runs (Entry.QuitRunning).
+    EventWaitHandle quitSignal;
+    /** --quit from the installer or the uninstaller (Entry.QuitName, this exe's own folder): quit as the tray's Quit does. */
+    void ListenForQuit() {
+      try { quitSignal=new EventWaitHandle(false,EventResetMode.AutoReset,Entry.QuitName(folder)); }
+      catch(Exception e) { Entry.Log("quit signal: "+e.Message); return; }
+      var waiter=new Thread(()=>{
+        try { quitSignal.WaitOne(); } catch(ObjectDisposedException) { return; }
+        try { BeginInvoke((Action)(()=>QuitNow("asked by --quit (setup or uninstall)"))); } catch(InvalidOperationException) { }
+      }) {IsBackground=true,Name="quit signal"};
+      waiter.Start();
+    }
+    /** Quit: the controls stop (or are ended) and the app ends, whatever the window shows. Each stage goes to panel.log. */
+    void QuitNow(string why) {
+      if(IsDisposed) return;
+      Entry.Log("quit: "+why+(worker==null?"":", controls running"));
+      quitting=true; Close();
+    }
+    /** How long Quit waits for the bridge's own stop, then how long for it to end once ended. */
+    internal const int QuitWaitMs=5000, EndWaitMs=3000;
+    /** Quit and every close that does not hide: the bridge is asked to stop, waited for, and ended if it has not stopped. */
+    async Task ShutDownBridge() {
+      var p=worker; if(p==null) return; start.Enabled=false;
+      ending=p;
+      bool done=await Task.Run(()=>StopOrEnd(p,QuitWaitMs,EndWaitMs,Entry.Log));
+      worker=null; stopTimedOut=null;
+      if(!done) Entry.Log("quit: the controls did not end; Windows ends them with the app (ChildJob)");
+    }
+    /**
+     * Asks the bridge to stop, waits up to waitMs, then ends it and waits up to endMs. True once it has exited. A bridge
+     * that has exited by itself already counts as stopped. log gets one line per stage, so a stall shows in panel.log.
+     */
+    internal static bool StopOrEnd(Process p,int waitMs,int endMs,Action<string> log) {
+      log("quit: asking the controls to stop");
+      AskToStop(p);
+      // Its input ends too: a bridge the panel started also stops when that input ends (Program.cs, FADESTER_PANEL).
+      try { p.StandardInput.Close(); } catch(IOException) {} catch(InvalidOperationException) {}
+      if(WaitForBridge(p,waitMs)){ log("quit: the controls stopped"); return true; }
+      log("quit: the controls did not stop in "+(waitMs/1000.0).ToString("0.#",CultureInfo.InvariantCulture)+" s: ending them");
+      bool ended=EndBridge(p,endMs);
+      log(ended ? "quit: the controls were ended" : "quit: the controls could not be ended in "+(endMs/1000.0).ToString("0.#",CultureInfo.InvariantCulture)+" s");
+      return ended;
     }
     /** The mouse wheel scrolls the page, not the drop-down or number box under the pointer: scrolling past the Assignments
     once turned every anchor into the same scene. A drop-down that is open still takes the wheel. Rows added later get it too. */
@@ -1151,6 +1307,7 @@ namespace Fadester.TourBox {
         tmp=Path.Combine(Path.GetTempPath(),"fadester-studio-"+Guid.NewGuid().ToString("N")+".json");
         File.WriteAllText(tmp,Json.Serialize(new {host="127.0.0.1",port=ScanPort()}),new UTF8Encoding(false));
         using(var proc=Process.Start(Command("--studio-on --config \""+tmp+"\""))){
+          ChildJob.Add(proc); // ends with the app too
           var output=proc.StandardOutput.ReadToEndAsync(); var error=proc.StandardError.ReadToEndAsync();
           bool done=await Task.Run(()=>proc.WaitForExit(15000)); if(!done){proc.Kill(); throw new Exception(text.Get("obsTimeout"));}
           await output; var err=await error;
@@ -1182,6 +1339,7 @@ namespace Fadester.TourBox {
         // While the controls run, read the OBS they use (the saved port), not an unsaved edit in the Port box.
         File.WriteAllText(tmp,Json.Serialize(new {host="127.0.0.1",port=ScanPort()}),new UTF8Encoding(false));
         using(var proc=Process.Start(Command("--catalog --config \""+tmp+"\""))){
+          ChildJob.Add(proc); // ends with the app too
           var output=proc.StandardOutput.ReadToEndAsync(); var error=proc.StandardError.ReadToEndAsync();
           bool done=await Task.Run(()=>proc.WaitForExit(25000)); if(!done){proc.Kill(); throw new Exception(text.Get("obsTimeout"));}
           var s=await output; var err=await error;
@@ -1215,7 +1373,7 @@ namespace Fadester.TourBox {
         p.OutputDataReceived+=(s,e)=>BridgeLine(p,e.Data); p.ErrorDataReceived+=(s,e)=>BridgeLine(p,e.Data);
         p.Exited+=delegate { try{BeginInvoke((Action)(()=>{if(worker==p){worker=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); string said=text.Get(ending==p?"bridgeEnded":p.ExitCode==0?"stopped":"bridgeFailed"); Note(said); if(ending==p || p.ExitCode!=0) TrayTell(said);} Entry.Log("controls ended: "+p.ExitCode); try{p.CancelOutputRead();p.CancelErrorRead();}catch(InvalidOperationException){} p.Dispose();}));}catch(InvalidOperationException){} };
         vjPeers=new HashSet<string>(); vjPortBusy=false; vjOnDeck=false;
-        worker=p; if(!p.Start())throw new Exception(text.Get("bridgeNotStarted")); p.BeginOutputReadLine(); p.BeginErrorReadLine(); ShowStartButton();
+        worker=p; if(!p.Start())throw new Exception(text.Get("bridgeNotStarted")); ChildJob.Add(p); p.BeginOutputReadLine(); p.BeginErrorReadLine(); ShowStartButton();
         // Until the bridge says it found one, a controller that is switched on counts as not found.
         padState=enableGamepad.Checked && !mixOnly.Checked ? "stPadMissing" : "stPadOff"; ShowStatus(); Note(text.Get("starting"));
       }catch(Exception e){worker=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); Note(e.Message);}
@@ -1427,7 +1585,7 @@ namespace Fadester.TourBox {
       } catch(Exception e) { Entry.Log("light button: "+e); Note(e.Message); }
     }
     /** The bridge's own clean stop. A bridge that has just exited by itself has closed its input: the wait that follows then finds it stopped. */
-    static void AskToStop(Process p) { try { p.StandardInput.WriteLine("quit"); p.StandardInput.Flush(); } catch(IOException) {} }
+    static void AskToStop(Process p) { try { p.StandardInput.WriteLine("quit"); p.StandardInput.Flush(); } catch(IOException) {} catch(ObjectDisposedException) {} }
     static bool WaitForBridge(Process p,int ms) { try{return p.WaitForExit(ms);}catch(InvalidOperationException){return true;} }
     /** The bridge did not stop when asked: end it, so its shortcuts and its OBS port are free for the next start. */
     static bool EndBridge(Process p,int waitMs) {

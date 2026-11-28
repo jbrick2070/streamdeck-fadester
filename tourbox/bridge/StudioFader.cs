@@ -465,6 +465,11 @@ public sealed class StudioFader
                 var last = await ReadScenesAsync();
                 bool onDestination = last.Program == h.Sweep.Scenes.Preview && last.Preview == h.Sweep.Scenes.Preview;
                 bool oneOfOurs = last.Program == last.Preview && (last.Program == h.Sweep.Scenes.Program || last.Program == h.Sweep.Scenes.Preview);
+                // A cancel whose close-out turned Studio Mode off, or may have (an Unknown off released at 0 afterwards): at
+                // 0 with the destination as both and the slider at 0 that is the close-out cut short, not a release that
+                // never reached OBS; no Studio Mode toggle over a transition the off closed (agy QA round 17, finding 1).
+                if (!finish && lastCursor == 0 && parked == true && onDestination && h.CancelOff != CancelOff.None)
+                    throw new InvalidOperationException(CancelCutShort);
                 sliderOpen |= lastCursor == 0 && onDestination;
                 if (!sliderOpen && lastCursor == 1 && oneOfOurs && parked == null) throw new InvalidOperationException(SliderUnreachable);
                 if (!sliderOpen)
@@ -653,7 +658,9 @@ public sealed class StudioFader
         // close-out cut short (Sonnet QA round 24, finding 2). An off that may have landed is released here as one that did
         // not: OBS 33 shows 1 after Studio Mode off, never 0, so at 0 its transition is still open (Sonnet QA round 23).
         if (cancelOff == CancelOff.Landed) throw new InvalidOperationException(CancelCutShort);
-        held = new(s, 0, true, null, from) { Also = SpotsOf(s) }; // sent at most once: from here on it is a released sweep
+        // Sent at most once: from here on it is a released sweep, which keeps the cancel mark (an Unknown off may have
+        // landed after all: agy QA round 17, finding 1).
+        held = new(s, 0, true, null, from) { Also = SpotsOf(s), CancelOff = cancelOff };
         await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
         await ConfirmReleaseRestAsync(s, s.Scenes.Program);
         held = null;
@@ -1361,7 +1368,10 @@ public sealed class StudioFader
                     // the destination as both, which is then not a rest to cue (agy QA round 14, finding 3). Only a read of
                     // Studio Mode on means the off did not land: nothing is recorded (the transition is still open, and an
                     // end OBS reports later goes by the rail rule: Sonnet QA rounds 23 and 24), and Studio Mode is not
-                    // turned on again, nor owed, since the fader never turned it off (agy QA round 16, finding 2).
+                    // turned on now (agy QA round 16, finding 2: never over an operator's off). It stays owed, freshly:
+                    // OBS queues requests on its UI thread, so the off may still land after that read, and the owed on is
+                    // repaid only before the fader's own next T-bar action within 30 s and dropped once OBS reads Studio
+                    // Mode on (Sonnet QA round 25, finding 1).
                     var off = CancelOff.None;
                     bool restore = true;
                     try
@@ -1373,7 +1383,7 @@ public sealed class StudioFader
                             try { on = (await rpc("GetStudioModeEnabled", null))["studioModeEnabled"]?.GetValue<bool>(); }
                             catch (Exception) { } // unknown
                             off = on switch { false => CancelOff.Landed, true => CancelOff.None, null => CancelOff.Unknown };
-                            if (on == true) { restore = false; studioOwed = false; }
+                            if (on == true) { restore = false; studioOwed = true; studioOwedAt = Clock(); }
                             throw;
                         }
                     }

@@ -903,6 +903,8 @@ internal static class Program
         public bool OffAnswerLost;                 // the next Studio Mode off lands and its answer is lost
         public bool ReadBackLost;                  // with a failed off: the Studio Mode read that follows is lost too
         public Action? AfterToggleFail;            // runs when ToggleFails refuses an off (before it lands)
+        public bool OffLandsLate;                  // the next Studio Mode off: its answer lost, OBS applies it after the next Studio Mode read
+        JsonObject? lateOff;
         public bool ReleaseNotRunOnce;             // OBS takes the next release and does not run it (a busy UI thread)
         public Action? AfterRelease;               // runs once a release has landed
         public Action? AfterNative;                // runs once, after the next slider call has answered
@@ -933,6 +935,14 @@ internal static class Program
             if (release) ReleaseWrites++;
             if (ReleaseFails && release) { ReleaseFails = false; throw new IOException("OBS did not answer the release."); }
             if (ToggleFails && off) { ToggleFails = false; AfterToggleFail?.Invoke(); ModeFailsOnce |= ReadBackLost; throw new IOException("OBS did not answer."); }
+            if (OffLandsLate && off) { OffLandsLate = false; lateOff = data; throw new IOException("OBS did not answer."); }
+            if (lateOff is { } queued && name == "GetStudioModeEnabled")
+            {
+                lateOff = null;
+                var read = await Obs.Call(name, data); // read before the queued off runs
+                await Obs.Call("SetStudioModeEnabled", queued); Lag = null;
+                return read;
+            }
             if (OffAnswerLost && off) { OffAnswerLost = false; await Obs.Call(name, data); Lag = null; ModeFailsOnce |= ReadBackLost; throw new IOException("OBS did not answer."); }
             if (StudioOnFails > 0 && name == "SetStudioModeEnabled" && !off) { StudioOnFails--; throw new IOException("OBS did not answer."); }
             if (ProgramFails > 0 && name == "SetCurrentProgramScene") { ProgramFails--; throw new IOException("OBS did not answer."); }
@@ -1875,8 +1885,65 @@ internal static class Program
                 : readLost
                     ? said == StudioFader.CancelCutShort && fader.HasRememberedSweep && rig.Obs.Writes.Count == writes
                     : said == "" && !fader.HasRememberedSweep && rig.ReleaseWrites == releases && rig.Obs.Program == "b" && rig.Obs.Preview == "a";
-            Check(stillOpen && ok && rig.StudioToggles == toggles,
+            // At most the Studio Mode on owed after the off read back as on (Sonnet QA round 25, finding 1).
+            Check(stillOpen && ok && rig.StudioToggles - toggles <= (readLost ? 0 : 1),
                 $"an off read as not landed, or unknown, is handled by its end ({then}{(readLost ? ", read lost" : "")}; releases +{rig.ReleaseWrites - releases}, OBS {rig.Obs.Program}/{rig.Obs.Preview}; first: {first}): " + said);
+        }
+        // Sonnet QA round 25, finding 4, and agy QA round 17, finding 1: unknown0, OBS showing 0 after Studio Mode off (the
+        // older model, ObsZones off), the off's answer and the read after it both lost. Unknown at 0 releases as an off that
+        // did not land would (OBS 33 shows 1 after an off): here the transition was closed, so the release finds nothing
+        // open and OBS is not at rest where the cancel goes, which is said. The released memory keeps the mark: the next
+        // Cancel says CancelCutShort, with no Studio Mode toggle over the closed transition and the memory kept; once the
+        // operator follows the line, the next Cancel forgets it, writing nothing.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.FailMove = (f, t) => StudioFader.ToSliderTick(f) != StudioFader.ToSliderTick(t);
+            rig.OffAnswerLost = true; rig.ReadBackLost = true;
+            string first = await Said(() => fader.MoveToAsync(0.3));
+            rig.FailMove = null;
+            bool cutShort = rig.Obs.Cursor == 0 && rig.Obs.Program == "b" && rig.Obs.Preview == "b" && rig.Obs.Origin == null;
+            int releases = rig.ReleaseWrites;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            bool released = rig.ReleaseWrites == releases + 1;
+            int toggles = rig.StudioToggles, writes = rig.Obs.Writes.Count;
+            string again = await Said(() => fader.CancelOwnedAsync());
+            bool kept = fader.HasRememberedSweep && rig.StudioToggles == toggles && rig.Obs.Writes.Count == writes;
+            rig.Obs.Preview = "a"; rig.Obs.Program = "a"; rig.Obs.Preview = "b"; // the operator follows the line
+            string last = await Said(() => fader.CancelOwnedAsync());
+            Check(cutShort && released && said == "OBS did not confirm the expected Program scene and transition state." &&
+                  again == StudioFader.CancelCutShort && kept && last == "" && !fader.HasRememberedSweep && rig.Obs.Writes.Count == writes &&
+                  rig.ReleaseWrites == releases + 1,
+                $"unknown0: one release, said, then CancelCutShort with the memory kept until the operator acts (releases +{rig.ReleaseWrites - releases}, OBS {rig.Obs.Program}/{rig.Obs.Preview}; first: {first}): {said} | {again} | {last}");
+        }
+        // Sonnet QA round 25, finding 1: an off read back as on, which OBS still had queued and runs after that read. No Studio
+        // Mode on is written then, but it stays owed: before the fader's own next T-bar action within 30 s it is turned on.
+        // (late) The next action comes 5 s later: Studio Mode on first. (expired) It comes 40 s later, with Studio Mode off
+        // (now as the operator's): nothing is written to Studio Mode. Either way, an operator's off more than 30 s after that
+        // is never overridden.
+        foreach (bool soon in new[] { true, false })
+        {
+            var rig = new Rig13();
+            rig.Obs.ObsZones = true;
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.FailMove = (f, t) => StudioFader.ToSliderTick(f) != StudioFader.ToSliderTick(t);
+            rig.OffLandsLate = true;
+            int togglesBefore = rig.StudioToggles;
+            string first = await Said(() => fader.MoveToAsync(0.3));
+            rig.FailMove = null;
+            bool offLate = !rig.Obs.Studio && rig.StudioToggles - togglesBefore == 1; // the late off, and no on after it
+            rig.Now += Stopwatch.Frequency * (soon ? 5 : 40);
+            int toggles = rig.StudioToggles;
+            string next = await Said(() => fader.CancelOwnedAsync());
+            bool repaid = soon ? rig.Obs.Studio && rig.StudioToggles > toggles : !rig.Obs.Studio && rig.StudioToggles == toggles;
+            rig.Now += Stopwatch.Frequency * 40;
+            rig.Obs.Studio = false; // the operator's own off, much later
+            toggles = rig.StudioToggles;
+            string later = await Said(() => fader.MoveToAsync(0.5));
+            Check(offLate && repaid && !rig.Obs.Studio && rig.StudioToggles == toggles,
+                $"an off that lands after its read-back: Studio Mode {(soon ? "turned on before the next own action" : "left off after 30 s")}, an operator's later off kept (first: {first}; next: {next}; later: {later})");
         }
         // agy QA round 11, finding 3: a released cancel whose close-out was cut short between putting Program back and
         // cueing Preview (OBS at 1, the origin as both scenes), the slider out of reach: said, the memory kept.

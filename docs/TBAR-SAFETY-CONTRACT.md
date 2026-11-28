@@ -113,6 +113,7 @@ When a native helper fails mid-throw (`10%`, `30%`, `49%`, `50%`, `60%`, `90%`, 
    - **At `>= 0.5` (`0.50`, `0.60`, `0.90`, `0.95`):** finishes to `Preview` (cues the prior `Program` or operator's mid-throw Preview pick into `Preview`; Windows Companion also arms the double-take guard, and repays any lent transition).
    - **Below `0.5` (`0.10`, `0.30`, `0.49`):** restores the starting `Program` (via an immediate `Cut` override once leaving Studio Mode closes OBS's locked blend, when the starting scene is known) and `Preview` (**no Program change remains committed below `0.5`**; Windows Companion also repays any lent transition).
    - **Acceptance:** OBS's Transition button is usable again within **2 seconds** with **zero operator action** (`transition_left_open = false`, `needs_operator_reset = false`).
+   - **After `SetStudioModeEnabled(false)`:** Companion assumes OBS 33 then reports the transition cursor at `1` with the slider at `0` and the destination as both Program and Preview, never `0` (so a cancel's close-out cut short there is told from a transition still open at `0`). This is read from OBS 33's behaviour as the code and its fake OBS model it (`tourbox/bridge/StudioFader.cs`, `CloseAtRailAsync`; `tourbox/tests/StudioFaderSelfTests.cs`, `ObsZones`), not measured against a real OBS 33.
 
 ### Documented Exception (`macos_host`, `DEC-1`)
 

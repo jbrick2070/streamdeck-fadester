@@ -510,7 +510,9 @@ end;
 
 { True when the command line has the switch Name, alone (/ALLOWDOWNGRADE) or with a value (/COMPONENTS=...), quoted or
   not. Read argument by argument like CmdValue, so a switch counts only at the start of an argument: a folder or file
-  name that happens to contain "/TYPE=" inside another switch's value does not. }
+  name that happens to contain "/TYPE=" inside another switch's value does not. A bare /COMPONENTS, /TYPE or /LOADINF
+  (no "=", which Inno Setup does not use) counts too, where the checks before needed the "=": that only makes
+  ChoiceAlreadyMade and SilentDefaultRun treat such a run as a choice already made, the cautious side. }
 function SwitchGiven(const Name: String): Boolean;
 var
   I: Integer;
@@ -2353,7 +2355,8 @@ begin
   Result := True;
   ULeftFolders := '';
   { Proves that /SILENT /FADESTERUI from the entry reached this copy of the uninstaller (the one that does the work). }
-  Log('UNINSTALL: interactive ' + YesNo(UninstallInteractive()) + ', command line ' + GetCmdTail);
+  Log('UNINSTALL: interactive ' + YesNo(UninstallInteractive()) + ', fadesterui ' + YesNo(SwitchGiven('/FADESTERUI')) +
+    ', command line ' + GetCmdTail);
   LoadUninstallPlan();
   if UninstallInteractive() then
     if not ShowUninstallChoices() then

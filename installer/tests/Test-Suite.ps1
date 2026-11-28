@@ -639,7 +639,7 @@ function Test-SuiteUninstallMissingPart {
   # copy of the uninstaller that does the work (its log shows the command line), and must not show the list.
   $u = Uninstall-Suite 'suite-missing' @('/FADESTERUI')
   Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds without the part (exit $($u.Code))"
-  Check ($u.Log -cmatch 'UNINSTALL: interactive no, command line .*/FADESTERUI') '/FADESTERUI reaches the uninstaller that does the work'
+  Check ($u.Log -cmatch 'UNINSTALL: interactive no, fadesterui yes, command line .*/FADESTERUI') '/FADESTERUI reaches the uninstaller that does the work, and SwitchGiven sees it there'
   Check ($u.Log -cnotmatch 'UNINSTALL-PLAN: chosen:') 'a /VERYSILENT run shows no list, /FADESTERUI or not'
   Check ($u.Log -cmatch 'UNINSTALL-PLAN: Playlister installed no') 'it saw the part was gone'
   Check (-not (Installed $m.suiteAppId)) 'the suite''s entry is gone'

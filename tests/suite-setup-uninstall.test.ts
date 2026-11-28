@@ -75,7 +75,9 @@ describe("Fadester Suite uninstall", () => {
     expect(choices).toContain("USelected[URowKind[I]] := UList.Checked[I] and (UExe[URowKind[I]] <> '')");
     expect(body("CurUninstallStepChanged")).toContain("if UInstalled[P] and (UExe[P] = '') and (UOwner[P] = 'new') then");
     // the command line and the flag are in the log: CI proves /FADESTERUI reaches the copy that does the work
-    expect(body("InitializeUninstall")).toContain("Log('UNINSTALL: interactive ' + YesNo(UninstallInteractive()) + ', command line ' + GetCmdTail);");
+    expect(body("InitializeUninstall")).toMatch(/Log\('UNINSTALL: interactive ' \+ YesNo\(UninstallInteractive\(\)\) \+ ', fadesterui ' \+ YesNo\(SwitchGiven\('\/FADESTERUI'\)\) \+\s+', command line ' \+ GetCmdTail\);/);
+    // CI proves SwitchGiven sees /FADESTERUI in the second phase, not only that the run is not interactive
+    expect(read("installer", "tests", "Test-Suite.ps1")).toContain("'UNINSTALL: interactive no, fadesterui yes, command line .*/FADESTERUI'");
   });
 
   it("runs only the three parts' own uninstallers, found under HKLM by their AppIds, inside their own folders", () => {

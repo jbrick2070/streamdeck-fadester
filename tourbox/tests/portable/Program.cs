@@ -34,6 +34,8 @@ internal static class CoreChecks
             await BridgeSelfTests.RunAsync();
             Console.WriteLine("PASS: audio rides/undo/ramps, grouped mix and journal recovery.");
             await StudioFaderSelfTests.RunAsync();
+            // The T-bar fuzz self-test, here too so the Mac CI runs it (Sonnet QA round 15).
+            Console.WriteLine(await StudioFaderFuzz.RunAsync());
             Console.WriteLine("PASS: Studio fader state machine with simulated native callbacks.");
             await TbarSafetyVectorChecks.RunAsync(strictContract: strictContract);
             await TransitionTraceSelfTests.RunAsync();

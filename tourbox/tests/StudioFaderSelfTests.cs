@@ -18,6 +18,12 @@ internal static class StudioFaderSelfTests
         public double Cursor, Slider;
         /** Report an unreleased slider at tick 0 or 1023 as a rail, as a real OBS 33 might (not checked). */
         public bool ReportRails;
+        /** OBS 33 as the contract describes it (agy QA round 7, finding 6; the fuzz self-test turns these on): a release
+         *  finishes from tick 921, cancels up to tick 102 and leaves the transition open between; the cursor reads 1.0 at
+         *  rest after a finish (section 5.2) and follows the slider as tick / 1024 (OBS's T_BAR_PRECISION). */
+        public bool ObsZones;
+        /** The Mac helper's refusal text (Protocol.swift) instead of Windows' (NativeSlider.cpp). */
+        public bool MacText;
         public bool SliderOffscreen, LoseTriggerReply;
         // The native call (1-based) that the helper refuses, writing nothing; 0 for none.
         public int RefuseCall;
@@ -42,7 +48,10 @@ internal static class StudioFaderSelfTests
             if (StudioFader.ToSliderTick(expected) == StudioFader.ToSliderTick(target) && StudioFader.ToSliderTick(Slider) != StudioFader.ToSliderTick(target))
                 throw new InvalidOperationException("OBS did not park the native slider at the expected position.");
             // Compared in slider ticks, as NativeSlider.cpp compares them.
-            if (StudioFader.ToSliderTick(Slider) != StudioFader.ToSliderTick(expected)) throw new NativeRefusal($"T-bar moved; actual {StudioFader.ToSliderTick(Slider)}, expected {StudioFader.ToSliderTick(expected)}."); // ticks, as NativeSlider.cpp
+            if (StudioFader.ToSliderTick(Slider) != StudioFader.ToSliderTick(expected))
+                throw new NativeRefusal(MacText
+                    ? $"guard: external movement: actual {StudioFader.ToSliderTick(Slider)}, expected {StudioFader.ToSliderTick(expected)}" // Protocol.swift
+                    : $"T-bar moved; actual {StudioFader.ToSliderTick(Slider)}, expected {StudioFader.ToSliderTick(expected)}."); // ticks, as NativeSlider.cpp
             if (expected != target)
             {
                 Slider = target;
@@ -54,7 +63,9 @@ internal static class StudioFaderSelfTests
         {
             Origin ??= Program;
             Program = Preview;
-            Cursor = ReportRails && target is 0 or 1 ? target : Math.Clamp(target, 0.01, 0.99);
+            Cursor = ReportRails && target is 0 or 1 ? target
+                : ObsZones ? Math.Clamp(StudioFader.ToSliderTick(target) / 1024.0, 1 / 1024.0, 1023 / 1024.0)
+                : Math.Clamp(target, 0.01, 0.99);
         }
         public Task<JsonObject> Call(string action, JsonObject? data)
         {
@@ -102,15 +113,19 @@ internal static class StudioFaderSelfTests
                     MoveCursor((double)data!["position"]!);
                     if ((bool)data["release"]!)
                     {
-                        if (Slider == 1) { Preview = Origin!; Commits++; }
+                        Releases++;
+                        int tick = StudioFader.ToSliderTick(Slider);
+                        if (ObsZones && tick is > StudioFader.ObsCancelMaxTick and < StudioFader.ObsFinishMinTick) break; // left open, Transition locked
+                        bool finished = ObsZones ? tick >= StudioFader.ObsFinishMinTick : Slider == 1;
+                        if (finished) { Preview = Origin!; Commits++; }
                         else Program = Origin!;
-                        Origin = null; Cursor = 0; Slider = 0; Releases++;
+                        Origin = null; Cursor = finished && ObsZones ? 1 : 0; Slider = 0;
                     }
                     break;
                 case "SetStudioModeEnabled":
                     if (IgnoreModeWrite) break;
                     Studio = (bool)data!["studioModeEnabled"]!;
-                    if (!Studio && Origin != null) { Commits++; Origin = null; Cursor = 0; Slider = 0; }
+                    if (!Studio && Origin != null) { Commits++; Origin = null; Cursor = ObsZones ? 1 : 0; Slider = 0; }
                     if (!Studio && LoseLeaveReply) { LoseLeaveReply = false; throw new IOException("Leave acknowledgement lost"); }
                     break;
                 case "TriggerStudioModeTransition":
@@ -247,7 +262,8 @@ internal static class StudioFaderSelfTests
             // so at once (Sonnet QA round 14, finding 3): the T-bar is the operator's to move.
             try { await uncertainCancel.DispatchAsync("fader.cancel"); }
             catch (InvalidOperationException e) when (e.Message == StudioFader.LeftPartWay) { }
-            Check(uncertainCancelObs.NativeCalls.SequenceEqual([(0d, 0d), (0d, 0.05), (0.05, 0d)]) &&
+            // Moves only: the Mac Cancel reads the slider (equal ticks) to see whether the T-bar is open (agy QA round 7).
+            Check(uncertainCancelObs.NativeCalls.Where(c => StudioFader.ToSliderTick(c.From) != StudioFader.ToSliderTick(c.To)).SequenceEqual([(0d, 0.05), (0.05, 0d)]) &&
                 uncertainCancelObs.Slider == 0 && uncertainCancelObs.Commits == 0 && uncertainCancelObs.Takes == 0 &&
                 uncertainCancelObs.Releases == (loseNativeZeroReply ? 0 : 1) &&
                 uncertainCancelObs.Writes.SequenceEqual(loseNativeZeroReply ? Array.Empty<string>() : ["SetTBarPosition"]),

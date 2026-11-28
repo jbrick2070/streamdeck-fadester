@@ -6,55 +6,87 @@ using System.Text.Json.Nodes;
 namespace Fadester.TourBox;
 
 /**
- * A randomised fault-injection self-test of the T-bar contract (docs/TBAR-SAFETY-CONTRACT.md; Sonnet QA round 14). Each
- * run drives one StudioFader against StudioFaderSelfTests.Obs, the fake that answers as the real helper does (equal
- * ticks are a read that throws "OBS did not park" when the slider is elsewhere; a move from the wrong tick is refused
- * "T-bar moved; actual N" in ticks), on a virtual clock, so a few thousand runs take seconds and every run is the same
- * for its seed. Half the runs allow the automatic close-out (Windows), half do not (the Mac host).
+ * A randomised fault-injection self-test of the T-bar contract (docs/TBAR-SAFETY-CONTRACT.md; Sonnet QA rounds 14 and
+ * 15, agy QA round 7). Each run drives one StudioFader against StudioFaderSelfTests.Obs on a virtual clock, so the runs
+ * take seconds and every run is the same for its seed. Half the runs allow the automatic close-out (Windows), half do
+ * not (the Mac host, with the Mac helper's refusal text); half report an unreleased slider at tick 0 or 1023 as a rail.
  *
- * The operator: Dial turns, trigger pulls, Cancel presses, waits, reconnects; a hand that grabs OBS's slider (also in
- * the middle of a throw, between the fader's reads and its write) and lets it go at a rail or leaves it part-way.
- * The faults: an OBS request that is lost before it lands, or lands and loses its reply (the release among them: the
- * native write lands, then the release request fails); a helper move lost before it lands, or landed and unconfirmed;
- * the helper unreachable for a stretch (OBS minimised); and a release whose cursor OBS reports late (a busy UI thread).
- * The hand never grabs while the helper is unreachable, nor within 0.06 of a position the fader wrote from or to since
- * its last throw from rest (or of a write under way): a helper that fails right then cannot report it, and OBS's cursor cannot tell it from the fader's own slider
- * (StudioFader.HandTolerance), so the contract's recovery ladder closes it out over the WebSocket as a lost slider. For
- * the same reason the helper does not fail on a write whose target sits within 0.06 of a hand.
+ * OBS, as the contract describes OBS 33 (StudioFaderSelfTests.Obs.ObsZones): a release finishes from tick 921, cancels up
+ * to tick 102 and leaves the transition open between; the cursor follows the slider as tick / 1024 and reads 1.0 at rest
+ * after a finish; Studio Mode off closes an open transition. The helper as NativeTBar does it: equal ticks are a read
+ * (600 ms, then "OBS did not park" when the slider is elsewhere); a move from the wrong tick is refused in ticks; a
+ * request can time out after 3 s, its write landed or not.
  *
- * The invariants, checked on every request: no second release in one throw; no release with the Qt slider in 103..920;
- * no Studio Mode toggle without the automatic close-out; no write (slider move, release, Studio Mode toggle) on a
- * slider a hand holds; no write at all for a move or Cancel while everything is parked; and with the automatic
- * close-out, LeftPartWay only for a T-bar a hand has had since it was last at rest (never the fader's own throw). At the end (faults off, the
- * operator's Cancel, then the stop's cancel and settle): OBS at rest with the operator's transition back, or the T-bar
- * part-way in the operator's hand, or part-way with the operator told (LeftPartWay) since that throw opened.
+ * The operator: Dial turns, trigger pulls (also in the controller's 0.01-0.19 and 0.81-0.99 bands), Cancel presses,
+ * waits, reconnects, stops; a hand that grabs OBS's slider (also in the middle of a throw, between the fader's checks and
+ * its write), at once or dragging it over several reads, and lets it go at a rail or leaves it part-way; Transition
+ * clicked in OBS (OBS's own timed transition, its cursor moving).
+ * The faults: an OBS request (reads too) lost before it lands, or landed with its reply lost (the release among them);
+ * a slider move lost before it lands, landed and unconfirmed, or timed out; the helper unreachable for a stretch; and a
+ * release whose effects OBS shows late (a busy UI thread: the cursor where the throw was, Program not yet changed).
+ *
+ * Blind spot, exactly: the code takes a steady cursor within StudioFader.HandTolerance (0.03, about 30 ticks; not
+ * measured on a real OBS 33) of a position its own moves could have left the slider at for its own slider. A hand that
+ * stops in that band at the very moment the helper fails is closed out as a lost slider: on Windows a Studio Mode toggle
+ * under that small nudge (never a release, never a locked Transition button); on the Mac nothing (no automatic close-out).
+ * So the fuzz hand never stops within 0.035 of such a position, and the helper never fails on a write whose target sits
+ * within 0.035 of a hand; everything from 0.035 out is exercised.
+ *
+ * The invariants, checked on every request, before any fault: no second release in one throw; no release with the Qt
+ * slider at ticks 103..920; no Studio Mode toggle without the automatic close-out, or with nothing open in OBS (section
+ * 5.2); no T-bar request with Studio Mode off; no write on a slider a hand holds or during OBS's own transition; no slider
+ * write replayed after an uncertain one before a cursor read reconciles it (section 4.2: the same write again once
+ * OBS's cursor shows the slider still where it starts, under the helper's own tick check, is a new write); no write at all for a move or Cancel while everything is parked,
+ * also a full pull repeated after the 450 ms double-press guard (section 3.2); and with the automatic close-out,
+ * LeftPartWay only for a T-bar a hand (or OBS's own transition) has had since it was last at rest.
+ * At the end, faults off: on Windows a Quit alone (the stop's cancel and settle), on the Mac the operator's Cancel and
+ * then a Quit; then Studio Mode is on, and OBS is at rest with the operator's transition back and Program and Preview two
+ * different scenes of the sweep, or the T-bar is in the operator's hand, or part-way with the operator told.
+ * Not asserted: the 2 s for OBS's Transition button (section 5, acceptance); a close-out after an accepted release waits
+ * up to 1.5 s for OBS and its reads take 0.45 s more, so with a busy OBS it can pass 2 s by design.
  */
 internal static class StudioFaderFuzz
 {
-    // 20 000 runs at these fault rates, about 5 s. Each fault the fuzz found also has its own case in Program.CheckRound14.
+    // 20 000 runs at these fault rates, a few seconds. Each fault the fuzz found also has its own case in Program.CheckRound14
+    // or CheckRound15.
     internal const int Runs = 20_000, Steps = 32;
+    internal const double HandMargin = 0.035;
     // Ticks the fader itself can write (targets, Dial and fine steps): a hand there would be indistinguishable from it.
     private static readonly HashSet<int> HandTicksAvoid = [.. Enumerable.Range(0, 81).Select(k => StudioFader.ToSliderTick(k * 0.0125))];
+    private static readonly double[] Targets = [0.05, 0.15, 0.2, 0.35, 0.5, 0.65, 0.8, 0.85, 0.95, 1.0, 0.0];
 
     private sealed class Rig
     {
-        public readonly StudioFaderSelfTests.Obs Obs = new();
+        public readonly StudioFaderSelfTests.Obs Obs = new() { ObsZones = true };
         public readonly Random Rnd;
         public readonly bool Auto;
         public readonly List<string> Broken = [];
         public readonly StringBuilder Log = new();
         public bool Verbose;
         public long Now = Stopwatch.Frequency * 1000L;
-        public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, HandSinceRest;
+        public bool Others;
+        public bool StaleRead;                           // the fader's last cursor read showed OBS as it was (a busy OBS)                              // a hand or OBS's own transition had the T-bar in this run
+        public bool Faults = true, HandOwned, ReleasedThisThrow, ToldSinceOpen, OtherSinceRest;
         public int Outage, TbarWrites, Calls;
-        public long LagUntil;
+        public long LagUntil, AutoFrom, AutoUntil;
+        public double LagCursor;
+        public double LastFrom;                          // where the slider was before the fader's last move
+        public string? LagProgram;
+        public string Original = "";
+        public (double From, double To)? Uncertain;     // the last slider write that may or may not have landed
+        public bool Reconciled;                          // a cursor read since showed the slider still where that write starts
+        public readonly Queue<int> HandPath = new();     // a dragging hand: one tick per cursor read
         // Every slider position the fader wrote from or to since its last throw from rest: any may be its own (OBS at rest
         // meanwhile does not end that: a lost reply can hide it from the fader).
         public readonly List<double> FaderSpots = [];
-        public double LagCursor;
-        public string Original = "";
 
-        public Rig(int seed) { Rnd = new Random(seed); Auto = seed % 2 == 0; }
+        public Rig(int seed)
+        {
+            Rnd = new Random(seed);
+            Auto = seed % 2 == 0;
+            Obs.ReportRails = seed / 2 % 2 == 1;
+            Obs.MacText = !Auto;
+        }
 
         public StudioFader Fader(StudioFader.Memory? resume) =>
             new(Rpc, nativeMove: Move, resume: resume, allowAutoCloseout: Auto)
@@ -63,111 +95,204 @@ internal static class StudioFaderFuzz
                 DelayAsync = ms => { Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }
             };
 
-        private void Break(string what) { Broken.Add(what); Log.Append(" !! ").Append(what); }
+        private void Break(string what) { if (Broken.Count == 0 || Verbose) Broken.Add(what); Log.Append(" !! ").Append(what); }
         private bool Chance(double p) => Faults && Rnd.NextDouble() < p;
         private bool Open => Obs.Origin != null;
+        private bool AutoRunning => AutoUntil != 0;
+        private void Ms(int ms) => Now += ms * Stopwatch.Frequency / 1000;
         private void Opened(bool wasOpen) { if (!wasOpen && Open) { ReleasedThisThrow = false; ToldSinceOpen = false; } }
-        public bool AtRest => !Open && StudioFader.ToSliderTick(Obs.Slider) == 0 && Obs.Cursor is 0 or 1 && Now >= LagUntil;
+        public bool AtRest => !Open && StudioFader.ToSliderTick(Obs.Slider) == 0 && Obs.Cursor is 0 or 1 && Now >= LagUntil && !AutoRunning && HandPath.Count == 0;
+
+        /** OBS's own timed transition (Transition clicked in OBS): ends by itself, Preview to Program. */
+        private void Tick()
+        {
+            if (AutoRunning && Now >= AutoUntil)
+            {
+                (Obs.Program, Obs.Preview) = (Obs.Preview, Obs.Program);
+                Obs.Cursor = 1; AutoUntil = 0;
+            }
+        }
 
         private async Task Move(double from, double to)
         {
             if (++Calls > 200_000) throw new TimeoutException("the fuzz run did not end");
-            Now += Stopwatch.Frequency / 1000;
-            if (Outage > 0) { Outage--; throw new NativeRefusal("Cannot find the OBS T-bar slider."); }
+            Ms(1); Tick();
             bool equal = StudioFader.ToSliderTick(from) == StudioFader.ToSliderTick(to);
+            if (!equal)
+            {
+                if (Uncertain is var (uf, ut) && !Reconciled && StudioFader.ToSliderTick(uf) == StudioFader.ToSliderTick(from) && StudioFader.ToSliderTick(ut) == StudioFader.ToSliderTick(to))
+                    Break($"an uncertain slider write {from:0.###}->{to:0.###} was replayed");
+            }
+            if (Outage > 0) { Outage--; throw new NativeRefusal("Cannot find the OBS T-bar slider."); }
             // The hand grabs OBS's slider between the fader's checks and this write.
-            if (!equal && !HandOwned && Chance(0.12)) Grab(to);
-            // A new throw from rest ends what the fader remembered of the last one (MoveAsync clears it too).
-            if (!equal && StudioFader.ToSliderTick(from) == 0 && !Open) FaderSpots.Clear();
-            if (!equal) { FaderSpots.Add(from); FaderSpots.Add(to); }
+            if (!equal && !HandOwned && HandPath.Count == 0 && Chance(0.12)) Grab(to);
             // A failed write whose target sits next to a hand cannot be told from a write that landed (see the header).
-            bool telling = !(HandOwned && Math.Abs(Obs.Slider - to) < 0.06);
-            if (telling && Chance(0.09)) { if (Verbose) Log.Append($" [N {from:0.###}->{to:0.###} LOST]"); throw new IOException("Lost the OBS slider connection."); }
+            bool telling = !(HandOwned && Math.Abs(Obs.Slider - to) < HandMargin) &&
+                !(HandPath.Count > 0 && Math.Abs(HandPath.Last() / (double)StudioFader.SliderMax - to) < HandMargin);
+            if (telling && Chance(0.06)) { Lost(from, to, equal); throw new IOException("Lost the OBS slider connection."); }
             if (!equal) TbarWrites++;
             if (Verbose) Log.Append($" [N {from:0.###}->{to:0.###} sl={StudioFader.ToSliderTick(Obs.Slider)}]");
             bool wasOpen = Open, handBefore = HandOwned;
+            if (equal && StudioFader.ToSliderTick(Obs.Slider) != StudioFader.ToSliderTick(to)) Ms(600); // NativeTBar polls 24 reads first
             await Obs.NativeMove(from, to);
-            if (!equal && handBefore) Break($"slider moved {from:0.###}->{to:0.###} under the operator's hand");
+            if (!equal)
+            {
+                Uncertain = null;
+                if (handBefore) Break($"slider moved {from:0.###}->{to:0.###} under the operator's hand");
+                // A move the helper made (a refused one wrote nothing: OBS's own transition leaves its slider at 0).
+                if (AutoRunning) Break("a slider moved during OBS's own transition");
+            }
             Opened(wasOpen);
-            if (!equal && Chance(0.09)) throw new InvalidOperationException("write unconfirmed: the slider did not answer in time.");
+            if (!equal && StudioFader.ToSliderTick(from) == 0 && !wasOpen) FaderSpots.Clear(); // a new throw from rest
+            if (!equal) { FaderSpots.Add(from); FaderSpots.Add(to); LastFrom = from; }
+            if (!equal && telling && Chance(0.06)) { Uncertain = (from, to); Reconciled = false; throw new InvalidOperationException("write unconfirmed: the slider did not answer in time."); }
+            if (!equal && telling && Chance(0.03)) { Uncertain = (from, to); Reconciled = false; Ms(3000); throw new TimeoutException("The operation has timed out."); }
+        }
+
+        private void Lost(double from, double to, bool equal)
+        {
+            if (Verbose) Log.Append($" [N {from:0.###}->{to:0.###} LOST]");
+            if (!equal) { Uncertain = (from, to); Reconciled = false; FaderSpots.Add(from); FaderSpots.Add(to); }
         }
 
         private async Task<JsonObject> Rpc(string name, JsonObject? data)
         {
             if (++Calls > 200_000) throw new TimeoutException("the fuzz run did not end");
-            Now += Stopwatch.Frequency / 1000;
-            if (name == "GetCurrentSceneTransitionCursor" && Now < LagUntil) return new JsonObject { ["transitionCursor"] = LagCursor };
+            Ms(1); Tick();
             bool write = !name.StartsWith("Get", StringComparison.Ordinal);
-            if (write && Chance(0.09)) { if (Verbose) Log.Append($" [{name} LOST]"); throw new IOException("OBS did not answer."); }
             bool release = name == "SetTBarPosition" && (bool?)data?["release"] == true;
             bool studioOff = name == "SetStudioModeEnabled" && (bool?)data?["studioModeEnabled"] == false;
-            if (name is "SetTBarPosition" or "SetStudioModeEnabled" or "SetCurrentProgramScene" or "SetCurrentPreviewScene") TbarWrites++;
+            // The invariants, before any fault: an attempt is what counts.
+            if (name == "SetTBarPosition" && !Obs.Studio) Break("a T-bar request with Studio Mode off");
             if (release)
             {
                 int tick = StudioFader.ToSliderTick(Obs.Slider);
-                if (tick is >= StudioFader.ObsCancelMaxTick + 1 and < StudioFader.ObsFinishMinTick) Break($"release with the slider at tick {tick}");
+                if (tick is > StudioFader.ObsCancelMaxTick and < StudioFader.ObsFinishMinTick) Break($"release with the slider at tick {tick}");
                 if (ReleasedThisThrow) Break("a second release in one throw");
                 if (HandOwned) Break("a release on the operator's slider");
+                ReleasedThisThrow = true;
             }
             if (name == "SetStudioModeEnabled")
             {
                 if (!Auto) Break("a Studio Mode toggle without the automatic close-out");
                 if (studioOff && HandOwned) Break("a Studio Mode toggle under the operator's hand");
+                // Only when the fader's last look was true: a busy OBS can end what it still showed open in the meantime.
+                if (studioOff && !Open && Now >= LagUntil && !StaleRead && !AutoRunning) Break("a Studio Mode toggle with nothing open in OBS");
             }
-            if (Verbose && write) Log.Append($" [{name}{(data == null ? "" : data.ToJsonString())}]");
-            if (Verbose && !write) Log.Append($" <{name.Replace("Get", "")}>");
+            if (AutoRunning && (release || studioOff)) Break("a write during OBS's own transition");
+            // Studio Mode turned back on (owed after a lost restore) is not a T-bar write; turning it off is.
+            if (name is "SetTBarPosition" or "SetCurrentProgramScene" or "SetCurrentPreviewScene" || studioOff) TbarWrites++;
+            if (Chance(write ? 0.08 : 0.03)) { if (Verbose) Log.Append($" [{name} LOST]"); throw new IOException("OBS did not answer."); }
+            if (name == "GetCurrentSceneTransitionCursor")
+            {
+                if (HandPath.Count > 0)
+                {
+                    int t = HandPath.Dequeue();
+                    bool wasOpenHand = Open;
+                    Obs.Slider = t / (double)StudioFader.SliderMax; Obs.Cursor = t / 1024.0;
+                    Obs.Origin ??= Obs.Program; Obs.Program = Obs.Preview;
+                    HandOwned = true; OtherSinceRest = true; Others = true; LagUntil = 0;
+                    Opened(wasOpenHand);
+                }
+                double shownNow = Now < LagUntil ? LagCursor : Obs.Cursor;
+                StaleRead = Now < LagUntil;
+                if (Uncertain is var (rf, _) && Math.Abs(shownNow - StudioFader.ToSliderTick(rf) / 1024.0) < 0.002) Reconciled = true;
+                if (Verbose && (Now < LagUntil || AutoRunning)) Log.Append($" <cursor {(Now < LagUntil ? "lag " + LagCursor.ToString("0.####") : "auto")}>");
+                if (Now < LagUntil) return new JsonObject { ["transitionCursor"] = LagCursor };
+                if (AutoRunning) return new JsonObject { ["transitionCursor"] = Math.Clamp((Now - AutoFrom) / (double)(AutoUntil - AutoFrom), 0.001, 0.999) };
+            }
+            if (Verbose) Log.Append(write ? $" [{name}{(data == null ? "" : data.ToJsonString())}]" : $" <{name.Replace("Get", "")}>");
+            if (name == "SetTBarPosition" && !Obs.Studio) throw new IOException("OBS refused: Studio Mode is off.");
             bool wasOpen = Open;
             double cursorBefore = Obs.Cursor;
-            JsonObject result;
-            try { result = await Obs.Call(name, data); }
-            catch (InvalidOperationException e) when (e.Message.StartsWith("Studio fader test failed", StringComparison.Ordinal))
-            { throw new IOException("OBS refused: Studio Mode is off."); } // what OBS says to a T-bar write then
-            if (release)
+            string programBefore = Obs.Program;
+            JsonObject result = await Obs.Call(name, data);
+            // A busy UI thread: OBS shows the cursor where the throw was before the slider's last move (that move waits for
+            // the same thread), and Program as it was, for a while.
+            double shown = LastFrom > 0 ? StudioFader.ToSliderTick(LastFrom) / 1024.0 : cursorBefore;
+            if (release && shown is > 0 and < 1 && Chance(0.6))
             {
-                ReleasedThisThrow = true;
-                // A busy UI thread: OBS reports the cursor where it was for a while.
-                if (Chance(0.9)) { LagUntil = Now + (100 + Rnd.Next(3000)) * Stopwatch.Frequency / 1000; LagCursor = cursorBefore is > 0 and < 1 ? cursorBefore : 0.5; }
+                LagUntil = Now + (100 + Rnd.Next(3000)) * Stopwatch.Frequency / 1000;
+                LagCursor = shown;
+                LagProgram = programBefore;
             }
-            if (studioOff) LagUntil = 0;
-            if (studioOff && !Open) HandOwned = false;
+            if (studioOff) { LagUntil = 0; if (!Open) HandOwned = false; }
+            if (Now < LagUntil && LagProgram != null)
+            {
+                if (name == "GetSceneList") result["currentProgramSceneUuid"] = LagProgram;
+                if (name == "GetCurrentProgramScene") result["sceneUuid"] = LagProgram;
+            }
             Opened(wasOpen);
-            if (!Open && StudioFader.ToSliderTick(Obs.Slider) == 0) HandSinceRest = false;
-            if (write && Chance(0.09)) throw new IOException("OBS did not answer."); // landed; the reply is lost
+            if (!Open && StudioFader.ToSliderTick(Obs.Slider) == 0 && !AutoRunning && HandPath.Count == 0) HandOwned = false;
+            if (write && Chance(0.08)) throw new IOException("OBS did not answer."); // landed; the reply is lost
             return result;
         }
 
-        /** A hand on OBS's slider, at least 0.06 away from anywhere the fader's own slider may be (see the header). */
-        public void Grab(double? writing = null)
+        /** A hand on OBS's slider, at least HandMargin from anywhere the fader's own slider may be (see the header). */
+        public void Grab(double? writing = null, bool drag = false)
         {
+            if (!Open && Obs.Program == Obs.Preview) return; // no transition from a scene to itself: the T-bar does nothing in OBS
+            if (AutoRunning) return; // OBS's own timed transition is running: its cursor, not a hand's
             double from = Obs.Slider;
-            bool Near(double at) => Math.Abs(at - from) < 0.06 || (writing is double w && Math.Abs(at - w) < 0.06) ||
-                FaderSpots.Any(spot => Math.Abs(at - spot) < 0.06);
+            bool Near(double at) => Math.Abs(at - from) < HandMargin || (writing is double w && Math.Abs(at - w) < HandMargin) ||
+                FaderSpots.Any(spot => Math.Abs(at - spot) < HandMargin);
             int tick = -1;
             for (int look = 0; look < 200 && tick < 0; look++)
             {
-                int t = 150 + Rnd.Next(720);
+                int t = 103 + Rnd.Next(818);
                 if (!HandTicksAvoid.Contains(t) && !Near(t / (double)StudioFader.SliderMax)) tick = t;
             }
             if (tick < 0) return; // nowhere a hand could be told from the fader's own slider
+            if (drag)
+            {
+                // Over a few cursor reads, from where the slider is to where the hand stops.
+                int start = StudioFader.ToSliderTick(from), steps = 2 + Rnd.Next(4);
+                for (int i = 1; i <= steps; i++) HandPath.Enqueue(start + (tick - start) * i / steps);
+                Log.Append($" drag@{tick}");
+                return;
+            }
             bool wasOpen = Open;
             Obs.Slider = tick / (double)StudioFader.SliderMax;
             Obs.Origin ??= Obs.Program;
             Obs.Program = Obs.Preview;
-            Obs.Cursor = Obs.Slider;
+            Obs.Cursor = tick / 1024.0;
             LagUntil = 0;
-            HandOwned = true; HandSinceRest = true;
+            HandOwned = true; OtherSinceRest = true; Others = true;
             Opened(wasOpen);
             Log.Append($" hand@{tick}");
         }
 
+        /** A drag stops where it was going. */
+        public void StopDrag()
+        {
+            if (HandPath.Count == 0) return;
+            int t = HandPath.Last(); HandPath.Clear();
+            bool wasOpen = Open;
+            Obs.Slider = t / (double)StudioFader.SliderMax; Obs.Cursor = t / 1024.0;
+            Obs.Origin ??= Obs.Program; Obs.Program = Obs.Preview;
+            HandOwned = true; OtherSinceRest = true;
+            Opened(wasOpen);
+        }
+
         public void LetGo()
         {
-            if (!HandOwned) return;
+            if (!HandOwned || HandPath.Count > 0) return;
+            int tick = StudioFader.ToSliderTick(Obs.Slider);
             bool finish = Rnd.Next(2) == 0;
             if (finish) { Obs.Preview = Obs.Origin!; Obs.Commits++; }
             else Obs.Program = Obs.Origin!;
-            Obs.Origin = null; Obs.Cursor = 0; Obs.Slider = 0; HandOwned = false; HandSinceRest = false;
-            Log.Append(finish ? " hand->Preview" : " hand->Program");
+            Obs.Origin = null; Obs.Cursor = finish ? 1 : 0; Obs.Slider = 0; HandOwned = false; LagUntil = 0;
+            Log.Append(finish ? $" hand{tick}->Preview" : $" hand{tick}->Program");
+        }
+
+        /** Transition clicked in OBS: OBS runs its own timed transition. */
+        public void ObsTransition()
+        {
+            // Not while a busy OBS still shows a release it has run (its view and its scenes would disagree).
+            if (Open || HandOwned || HandPath.Count > 0 || AutoRunning || !Obs.Studio || Obs.Program == Obs.Preview || Now < LagUntil) return;
+            AutoFrom = Now; AutoUntil = Now + (300 + Rnd.Next(1200)) * Stopwatch.Frequency / 1000;
+            OtherSinceRest = true; Others = true;
+            Log.Append(" obsTransition");
         }
 
         public async Task<string> Do(string what, Func<Task<string>> act)
@@ -175,21 +300,22 @@ internal static class StudioFaderFuzz
             Log.Append(' ').Append(what);
             string said;
             try { said = await act(); }
-            catch (Exception e) when (e is InvalidOperationException or IOException or ObsError) { said = e.Message; }
+            catch (Exception e) when (e is InvalidOperationException or IOException or ObsError or TimeoutException) { said = e.Message; }
             catch (Exception e) { Break(what + " threw " + e.GetType().Name + ": " + e.Message); said = e.Message; }
             if (said.Contains(StudioFader.LeftPartWay, StringComparison.Ordinal))
             {
                 ToldSinceOpen = true; Log.Append("(told)");
-                // Told only about a T-bar a hand has had since it was last at rest: otherwise the fader abandons its own
-                // throw with a false message (how agy QA round 6 findings 2, 4 and 5 show once no write gets through).
-                // The Mac host leaves every remembered T-bar to the operator, by design.
-                if (Auto && !HandSinceRest) Break("told the operator a T-bar no hand touched is theirs");
+                // Told only about a T-bar a hand (or OBS's own transition) has had since it was last at rest: otherwise the
+                // fader abandons its own throw with a false message. The Mac host leaves every remembered T-bar to the
+                // operator, by design.
+                if (Auto && !OtherSinceRest) Break("told the operator a T-bar no hand touched is theirs");
             }
             else if (said.Length > 0) Log.Append(Verbose ? "(x: " + said + ")" : "(x)");
             return said;
         }
 
         public bool Parked(StudioFader f) => AtRest && !HandOwned && f.Position == 0 && !f.HasRememberedSweep;
+        public void Wait(int ms) { Ms(ms); Tick(); }
     }
 
     /** Returns a line for the self-test output; throws with the first broken run's seed and steps. */
@@ -206,13 +332,20 @@ internal static class StudioFaderFuzz
             if (only >= 0 && seed != only) continue;
             var rig = new Rig(seed) { Verbose = only >= 0 };
             await OneRunAsync(rig);
-            if (rig.Broken.Count > 0) { string kind = System.Text.RegularExpressions.Regex.Replace(rig.Broken[0], @"[\d.]+", "N"); kinds[kind] = kinds.GetValueOrDefault(kind) + 1; if (!examples.ContainsKey(kind)) examples[kind] = $"seed {seed} ({(rig.Auto ? "auto" : "Mac host")}):{rig.Log}"; broken++; first ??= $"seed {seed} ({(rig.Auto ? "auto" : "Mac host")}): {rig.Broken[0]}\n steps:{rig.Log}"; }
+            if (rig.Broken.Count > 0)
+            {
+                string kind = System.Text.RegularExpressions.Regex.Replace(rig.Broken[0], @"[\d.]+", "N");
+                kinds[kind] = kinds.GetValueOrDefault(kind) + 1;
+                if (!examples.ContainsKey(kind)) examples[kind] = $"seed {seed} ({(rig.Auto ? "auto" : "Mac host")}{(rig.Obs.ReportRails ? ", rails" : "")}):{rig.Log}";
+                broken++;
+                first ??= $"seed {seed} ({(rig.Auto ? "auto" : "Mac host")}): {rig.Broken[0]}\n steps:{rig.Log}";
+            }
             else if (rig.AtRest) restEnds++;
             else if (rig.HandOwned) handEnds++;
             else toldEnds++;
         }
         if (first != null) throw new Exception($"T-bar fuzz self-test: {broken} of {Runs} runs broke the contract ({string.Join("; ", kinds.Select(k => k.Value + " x " + k.Key))}). First: {first}\n{string.Join("\n", examples.Select(e => e.Key + " <= " + e.Value))}");
-        return $"T-bar fuzz: {Runs} runs x {Steps} steps (half without automatic close-out), no invariant broken; ended at rest {restEnds}, in the operator's hand {handEnds}, left part-way and told {toldEnds}.";
+        return $"T-bar fuzz: {Runs} runs x {Steps} steps (half without automatic close-out, half with rails reported), no invariant broken; ended at rest {restEnds}, in the operator's hand {handEnds}, left part-way and told {toldEnds}.";
     }
 
     private static async Task OneRunAsync(Rig rig)
@@ -221,47 +354,55 @@ internal static class StudioFaderFuzz
         rig.Obs.Transition = r.Next(3) == 0 ? "Coupe" : "Fondu"; // a Cut selected: the throw lends the Fade
         rig.Original = rig.Obs.Transition;
         var fader = rig.Fader(null);
-        double[] targets = [0.2, 0.35, 0.5, 0.65, 0.8, 1.0, 0.0];
         for (int step = 0; step < Steps && rig.Broken.Count == 0; step++)
         {
+            // What the fader has forgotten it cannot replay: a later write with the same ends is a new one.
+            if (fader.Position == 0 && !fader.HasRememberedSweep) rig.Uncertain = null;
+            // At rest between two steps: whatever a hand or OBS's own transition did is over.
+            if (rig.AtRest) rig.OtherSinceRest = false;
             int op = r.Next(100);
             if (op < 22)
             {
-                double t = targets[r.Next(targets.Length)];
+                double t = Targets[r.Next(Targets.Length)];
                 int commits = rig.Obs.Commits;
                 string said = await rig.Do($"pull{t}", async () => { await fader.MoveToAsync(t); return ""; });
-                // Parked at a rail after a finish or a cancel that went through: the same pull again writes nothing.
+                // Parked at a rail after a finish or a cancel that went through: the same pull again, also after the 450 ms
+                // double-press guard, writes nothing (contract section 3.2).
                 if (said == "" && (t == 0 || rig.Obs.Commits > commits) && rig.Parked(fader))
                 {
                     int writes = rig.TbarWrites;
+                    rig.Wait(500);
                     await rig.Do($"again{t}", async () => { await fader.MoveToAsync(t); await fader.MoveToAsync(t); return ""; });
                     if (rig.TbarWrites != writes && rig.Broken.Count == 0) rig.Broken.Add($"{rig.TbarWrites - writes} writes for a pull that stays parked at {t}");
                 }
             }
-            else if (op < 40) await rig.Do("dial+", () => fader.DispatchAsync(r.Next(4) == 0 ? "fader.fineForward" : "fader.forward"));
-            else if (op < 50) await rig.Do("dial-", () => fader.DispatchAsync("fader.back"));
-            else if (op < 62)
+            else if (op < 38) await rig.Do("dial+", () => fader.DispatchAsync(r.Next(4) == 0 ? "fader.fineForward" : "fader.forward"));
+            else if (op < 47) await rig.Do("dial-", () => fader.DispatchAsync("fader.back"));
+            else if (op < 58)
             {
                 bool parked = rig.Parked(fader);
                 int writes = rig.TbarWrites;
                 await rig.Do("cancel", async () => { await fader.CancelAsync(); return ""; });
                 if (parked && rig.TbarWrites != writes && rig.Broken.Count == 0) rig.Broken.Add("a Cancel wrote with everything parked");
             }
-            else if (op < 68) { if (rig.Outage == 0 && !rig.HandOwned) rig.Grab(); }
-            else if (op < 73) rig.LetGo();
-            else if (op < 82) { int ms = r.Next(2500); rig.Now += ms * Stopwatch.Frequency / 1000; rig.Log.Append($" wait{ms}"); }
-            else if (op < 89)
+            else if (op < 64) { if (!rig.HandOwned && rig.HandPath.Count == 0) rig.Grab(drag: r.Next(2) == 0); }
+            else if (op < 69) rig.LetGo();
+            else if (op < 72) rig.ObsTransition();
+            else if (op < 80) { int ms = r.Next(2500); rig.Wait(ms); rig.Log.Append($" wait{ms}"); }
+            else if (op < 87)
             {
                 var memory = fader.Leave();
                 fader = rig.Fader(memory);
                 var next = fader;
                 await rig.Do("reconnect", () => rig.Auto ? next.ResumeAsync() : next.ResumeWithoutWritingAsync());
             }
-            else if (op < 93) { if (!rig.HandOwned) { rig.Outage = 1 + r.Next(6); rig.Log.Append($" outage{rig.Outage}"); } }
+            else if (op < 91) { rig.Outage = 1 + r.Next(6); rig.Log.Append($" outage{rig.Outage}"); }
             else
             {
                 // The stop's cancel mid-run (a Quit), then the next connection.
-                await rig.Do("stop", async () => { await fader.CancelOwnedAsync(repay: false); await fader.SettleAsync(); return ""; });
+                // The stop path's steps run one after the other whatever the first says (Program.LeaveAsync).
+                await rig.Do("stop", async () => { await fader.CancelOwnedAsync(repay: false); return ""; });
+                await rig.Do("settle", async () => { await fader.SettleAsync(); return ""; });
                 var memory = fader.Leave();
                 fader = rig.Fader(memory);
                 var next = fader;
@@ -269,19 +410,27 @@ internal static class StudioFaderFuzz
             }
         }
         if (rig.Broken.Count > 0) return;
-        // The end: no more faults; OBS catches up; the operator presses Cancel (a second press after a latch), then Quit.
+        // The end: no more faults; OBS catches up (its own transition ends, a drag stops); then a Quit. On the Mac the
+        // operator's Cancel comes first (the Mac host leaves remembered T-bars to it).
         rig.Faults = false; rig.Outage = 0;
-        rig.Now += 3000 * Stopwatch.Frequency / 1000;
+        rig.StopDrag();
+        rig.Wait(3000);
         rig.LagUntil = 0;
         if (rig.HandOwned && r.Next(2) == 0) rig.LetGo();
-        for (int press = 0; press < 2; press++) await rig.Do("cancel", async () => { await fader.CancelAsync(); return ""; });
-        await rig.Do("quit", async () => { await fader.CancelOwnedAsync(repay: false); await fader.SettleAsync(); return ""; });
+        if (!rig.Auto) for (int press = 0; press < 2; press++) await rig.Do("cancel", async () => { await fader.CancelAsync(); return ""; });
+        await rig.Do("quit", async () => { await fader.CancelOwnedAsync(repay: false); return ""; });
+        await rig.Do("settle", async () => { await fader.SettleAsync(); return ""; });
         if (rig.Broken.Count > 0) return;
-        if (rig.AtRest)
+        if (!rig.Obs.Studio) rig.Broken.Add("Studio Mode left off");
+        else if (rig.AtRest)
         {
             if (rig.Obs.Transition != rig.Original) rig.Broken.Add($"ended at rest with {rig.Obs.Transition} selected, not the operator's {rig.Original}");
+            // The half-way rule's scenes (contract section 5.4), in runs only the fader drove: a hand or OBS's own transition
+            // decides the scenes itself.
+            else if (!rig.Others && (rig.Obs.Program == rig.Obs.Preview || !new[] { "a", "b" }.Contains(rig.Obs.Program) || !new[] { "a", "b" }.Contains(rig.Obs.Preview)))
+                rig.Broken.Add($"ended at rest with Program {rig.Obs.Program} and Preview {rig.Obs.Preview}");
         }
-        else if (!rig.HandOwned && !rig.ToldSinceOpen)
-            rig.Broken.Add($"ended part-way (slider tick {StudioFader.ToSliderTick(rig.Obs.Slider)}, cursor {rig.Obs.Cursor}) without telling the operator");
+        else if (!rig.HandOwned && !(rig.ToldSinceOpen && (rig.OtherSinceRest || !rig.Auto)))
+            rig.Broken.Add($"{(rig.Auto ? "a Quit" : "Cancel and Quit")} left the T-bar open (slider tick {StudioFader.ToSliderTick(rig.Obs.Slider)}, cursor {rig.Obs.Cursor}) without telling the operator");
     }
 }

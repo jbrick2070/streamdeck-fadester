@@ -323,7 +323,20 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     internal string Arm(int? durationMs, int waitMs)
     {
         var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource());
-        lock (armGate) { armedTake = entry; armedRun = RunArmedTakeAsync(entry); }
+        lock (armGate)
+        {
+            // One armed take going out at a time: a press while it fires is a double press (its 0.45 s guard counts
+            // only from when it went out), and a stop must wait for the one that is going out (Sonnet QA round 8).
+            if (armedTake == null && !armedRun.IsCompleted)
+            {
+                entry.Cts.Dispose();
+                return $"{ActionNames.Of("take")} ignored: the armed one is still going out";
+            }
+            var run = RunArmedTakeAsync(entry);
+            // A run that has ended is dropped, so the chain never grows past the ones still running.
+            armedRun = armedRun.IsCompleted ? run : Task.WhenAll(armedRun, run);
+            armedTake = entry;
+        }
         return $"{ActionNames.Of("take")} · ARMED";
     }
 

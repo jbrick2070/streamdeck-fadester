@@ -55,7 +55,13 @@ describe("Fadester Companion's stop budget", () => {
     const desk = read("tourbox/bridge/DeskActions.cs");
     const selectWait = constant(fader, "SelectWaitMs");
     const layerLooks = constant(desk, "MaxLayerLooks");
-    expect(fader).toMatch(/attempt < SelectPolls && waited\.ElapsedMilliseconds < SelectWaitMs/);
+    // One budget for all the selection waits of an action (a cut waits up to three times): counted per action and reset
+    // each time an action takes the fader's lock.
+    expect(fader).toMatch(/attempt < SelectPolls && selectSpentMs \+ waited\.ElapsedMilliseconds < SelectWaitMs/);
+    expect(fader).toMatch(/finally \{ selectSpentMs \+= waited\.ElapsedMilliseconds; \}/);
+    const locks = (fader.match(/await serial\.WaitAsync\(\);/g) ?? []).length;
+    expect(locks).toBeGreaterThan(0);
+    expect((fader.match(/await serial\.WaitAsync\(\); selectSpentMs = 0;/g) ?? []).length).toBe(locks);
     expect(desk).toMatch(/looks >= MaxLayerLooks/);
     expect(inFlight).toBeGreaterThanOrEqual(selectWait + 30 * 600);
     expect(inFlight).toBeGreaterThanOrEqual((layerLooks + 3) * 600);

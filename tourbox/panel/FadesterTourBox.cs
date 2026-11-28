@@ -438,7 +438,10 @@ namespace Fadester.TourBox {
         if (!StopOrEnd(polite,3000,3000,said.Add,()=>{ forced=true; }) || forced || said.Count!=2 || !said[1].Contains("stopped")) throw new Exception("quit: a bridge that stops is left to stop ("+String.Join(" | ",said)+")");
       }
       // While Quit waits it says so, in every language, within the tooltip's 63 characters.
-      foreach (var locale in PanelText.AllLocales) { var q=new PanelText(locale).Get("quitting"); if (q.Length==0 || TrayText(q).Length>63) throw new Exception("quitting text: "+locale); }
+      foreach (var locale in PanelText.AllLocales) {
+        var lt=new PanelText(locale); string q=lt.Get("quitting"), t=lt.Get("trayQuitting");
+        if (q.Length==0 || t.Length==0 || ("Fadester Companion: "+t).Length>TrayTextMax) throw new Exception("quitting text: "+locale+" ("+("Fadester Companion: "+t).Length+" characters in the tooltip)");
+      }
       // A drive root as a command line hands it over (D:" when the quote was escaped) is still the drive root.
       if (Entry.FolderKey("D:\\\"")!=Entry.FolderKey(@"D:\") ) throw new Exception("quit: a drive root");
       // The quit signal lets administrators set it (an uninstall elevated with another administrator's account).
@@ -817,10 +820,11 @@ namespace Fadester.TourBox {
       }) {IsBackground=true,Name="quit signal"};
       waiter.Start();
     }
-    /** The tooltip of the icon beside the clock: Windows takes at most 63 characters. */
+    /** The tooltip of the icon beside the clock: Windows takes at most 63 characters, so the tray has its own short texts. */
+    internal const int TrayTextMax=63;
     internal static string TrayText(string message) {
       string t="Fadester Companion: "+message;
-      return t.Length<=63 ? t : t.Substring(0,62)+"…";
+      return t.Length<=TrayTextMax ? t : t.Substring(0,TrayTextMax-1)+"…"; // never needed for the texts in PanelText (self-test)
     }
     /**
      * The quit signal, which this account and administrators may set: setup and uninstall run as an administrator,
@@ -857,7 +861,7 @@ namespace Fadester.TourBox {
     async Task ShutDownBridge() {
       var p=worker; if(p==null) return; start.Enabled=false;
       // Said while it waits, in the window and beside the clock: with OBS slow the stop can take a while.
-      Note(text.Get("quitting")); if(tray!=null) tray.Text=TrayText(text.Get("quitting"));
+      Note(text.Get("quitting")); if(tray!=null) tray.Text=TrayText(text.Get("trayQuitting"));
       // Only a bridge that is really ended is reported as ended ("did not stop in time"); one that stopped is not.
       bool done=await Task.Run(()=>StopOrEnd(p,QuitWaitMs,EndWaitMs,Entry.Log,()=>{ ending=p; }));
       worker=null; stopTimedOut=null;

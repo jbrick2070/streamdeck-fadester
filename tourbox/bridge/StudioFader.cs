@@ -47,8 +47,14 @@ public sealed class StudioFader
     // put-back, a Fade lent right after a cut), so each keeps being sent for well past that: 120 polls 25 ms apart, 3 s or
     // more. The self-tests shorten SelectPolls where they run the whole wait on purpose.
     internal int SelectPolls { get; init; } = 120;
-    /** The longest the selection wait lasts however slow OBS answers, the same as the longest transition the Companion sets. */
+    /**
+     * The longest all the selection waits of one action last together, however slow OBS answers: the same as the longest
+     * transition the Companion sets. One cut can wait three times (put back an owed transition, select the Cut, put the
+     * Fade back), so the time is counted per action (selectSpentMs, reset as each action takes the fader's lock), and
+     * the last wait gets what the others left; past it the action stops with "OBS did not confirm the transition".
+     */
     internal const int SelectWaitMs = 20_000;
+    private long selectSpentMs;
     // Clockwise always throws towards Preview. OBS parks its handle at the start after every take and the TourBox Dial has
     // no end stop, so a direction that alternated per take read backwards on screen (hand test 2026-11-17). Kept as a field
     // (always 1) so the reconnect memory keeps its shape.
@@ -155,7 +161,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when there was nothing to say.</returns>
     public async Task<string> ResumeAsync()
     {
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try
         {
             string said = "";
@@ -256,7 +262,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when there was nothing to say.</returns>
     public async Task<string> ResumeWithoutWritingAsync()
     {
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try
         {
             if (sweep == null) return "";
@@ -282,7 +288,7 @@ public sealed class StudioFader
     /// </summary>
     public async Task SettleAsync()
     {
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try { await RepayAsync(); }
         finally { serial.Release(); }
     }
@@ -294,7 +300,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when OBS still had the operator's transition.</returns>
     public async Task<string> RecheckAsync()
     {
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try
         {
             var debt = owed;
@@ -313,7 +319,7 @@ public sealed class StudioFader
     /// <returns>The transition OBS holds afterwards: <paramref name="to"/>, or what OBS kept.</returns>
     public async Task<string> ChooseTransitionAsync(string from, string to)
     {
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try
         {
             try { await SelectTransitionAsync(from, to); }
@@ -336,7 +342,7 @@ public sealed class StudioFader
     {
         if (!double.IsFinite(target)) throw new ArgumentOutOfRangeException(nameof(target));
         target = Math.Clamp(target, 0, 1);
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try
         {
             if (needsReset) throw new InvalidOperationException("The previous transition changed or could not be confirmed. Check OBS and cancel/reset the fader before using it again.");
@@ -359,7 +365,7 @@ public sealed class StudioFader
     /// <param name="pressedAt">When the control was pressed (a Stopwatch timestamp), if known; see DispatchAsync.</param>
     public async Task<(double From, int Ms)?> SlidePlanAsync(long pressedAt = 0, int? durationOverrideMs = null)
     {
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try
         {
             if (needsReset || DoublePress(pressedAt) || !await VersionSupportedAsync()) return null;
@@ -415,7 +421,7 @@ public sealed class StudioFader
     /// <returns>An empty string, or for a take or cut that sent nothing, the line that says why.</returns>
     public async Task<string> DispatchAsync(string action, long pressedAt = 0, int? durationOverrideMs = null)
     {
-        await serial.WaitAsync();
+        await serial.WaitAsync(); selectSpentMs = 0;
         try
         {
             if (action == "fader.cancel")
@@ -930,18 +936,22 @@ public sealed class StudioFader
         // The OBS frontend queues the selection on its UI thread. The RPC can return first. Bounded by looks and by time
         // (SelectWaitMs), so with OBS slow the wait still fits a stop's budget (Program.InFlightMs).
         var waited = Stopwatch.StartNew();
-        for (int attempt = 0; attempt < SelectPolls && waited.ElapsedMilliseconds < SelectWaitMs; attempt++)
+        try
         {
-            var selected = await ReadTransitionNameAsync();
-            if (selected == to) return;
-            if (selected != from) throw new InvalidOperationException("The selected OBS transition changed to " + selected + ".");
-            // OBS also silently ignores SetTransition while it counts a transition as running, which outlasts the
-            // picture (the tail of a Cut or a Fade). A selection is safe to send again, a Take never.
-            if (attempt > 0 && attempt % 4 == 0)
-                await rpc("SetCurrentSceneTransition", new() { ["transitionName"] = to });
-            await Task.Delay(25);
+            for (int attempt = 0; attempt < SelectPolls && selectSpentMs + waited.ElapsedMilliseconds < SelectWaitMs; attempt++)
+            {
+                var selected = await ReadTransitionNameAsync();
+                if (selected == to) return;
+                if (selected != from) throw new InvalidOperationException("The selected OBS transition changed to " + selected + ".");
+                // OBS also silently ignores SetTransition while it counts a transition as running, which outlasts the
+                // picture (the tail of a Cut or a Fade). A selection is safe to send again, a Take never.
+                if (attempt > 0 && attempt % 4 == 0)
+                    await rpc("SetCurrentSceneTransition", new() { ["transitionName"] = to });
+                await Task.Delay(25);
+            }
+            throw new InvalidOperationException("OBS did not confirm the transition " + to + ".");
         }
-        throw new InvalidOperationException("OBS did not confirm the transition " + to + ".");
+        finally { selectSpentMs += waited.ElapsedMilliseconds; }
     }
 
     /// <returns>False when there was nothing to take: Preview is the same scene as Program.</returns>

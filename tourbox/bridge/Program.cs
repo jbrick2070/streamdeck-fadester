@@ -26,7 +26,7 @@ internal static class Program
      * transition duration it lent, a T-bar move ends where the fader knows it, a duck ramp reaches its level).
      * - InFlightMs, 40 s: the longest such action, measured with OBS slow (0.6 s a call). It is a take that changes the
      *   transition: its wait for OBS to show the new selection ends when OBS does, which OBS holds back while a
-     *   transition runs, up to 20 s (StudioFader.SelectWaitMs, the longest duration the Companion sets, and at most 120
+     *   transition runs, up to 20 s for all its selection waits together (StudioFader.SelectWaitMs, the longest duration the Companion sets; a cut can wait three times; at most 120
      *   looks), and its
      *   other calls, about 30 (scene and cursor reads, the override and duration it lends and puts back, the take, the
      *   12 confirmation reads), add about 18 s. A Layer action that picks its layers itself reads at most
@@ -353,6 +353,20 @@ internal static class Program
             Check(obs.Duration == 1200, "the armed take is firing when the stop comes (" + obs.Duration + ")");
             await Stop(desk, stop, left, Task.CompletedTask);
             Check(obs.Duration == 300 && obs.Takes == 1, $"Quit during an armed take that fires: its duration is put back (duration {obs.Duration}, takes {obs.Takes})");
+        }
+        // A second press arms nothing while the first armed take is going out; the stop then waits for that first one.
+        {
+            var obs = new StudioFaderSelfTests.Obs { Duration = 300 };
+            using var stop = new CancellationTokenSource(); using var left = new CancellationTokenSource();
+            async Task<JsonObject> Slow(string name, JsonObject? data) { await Task.Delay(obs.Duration == 1200 ? 1500 : 20); return await obs.Call(name, data); }
+            var desk = ConnectionDesk(new BridgeConfig(), Slow, obs.NativeMove, left.Token, stop.Token);
+            desk.Arm(1200, 20);
+            for (int i = 0; i < 1500 && obs.Duration != 1200; i++) await Task.Delay(10);
+            Check(obs.Duration == 1200, "the first armed take is going out (" + obs.Duration + ")");
+            string again = desk.Arm(1200, 3000);
+            Check(again.Contains("ignored"), "a second press while the armed take goes out arms nothing: " + again);
+            await Stop(desk, stop, left, Task.CompletedTask);
+            Check(obs.Duration == 300 && obs.Takes == 1, $"Quit after a second press: the first armed take's duration is put back (duration {obs.Duration}, takes {obs.Takes})");
         }
         // Quit while a take is armed and has not fired: it never fires (nothing new starts).
         {

@@ -175,8 +175,14 @@ begin
 #endif
   Found := CompanionProcessesIn(Dir, False);
   if Found = 0 then begin Result := CloseDone; Exit; end;
-  if Found < 0 then Log('CLOSE-COMPANION: Windows could not list the running programs; asking Fadester Companion to quit anyway')
-  else Log('CLOSE-COMPANION: Fadester Companion is running from ' + Dir);
+  { Unchecked: stop straight away, without asking or closing anything, so "nothing was changed" stays true. }
+  if Found < 0 then
+  begin
+    Log('CLOSE-COMPANION: could not be checked; nothing closed');
+    Result := CloseUnchecked;
+    Exit;
+  end;
+  Log('CLOSE-COMPANION: Fadester Companion is running from ' + Dir);
   if (not Silent) and (MsgBox(CustomMessage('ClosingCompanion'), mbConfirmation, MB_OKCANCEL) <> IDOK) then
   begin
     Log('CLOSE-COMPANION: left open at the person''s choice');

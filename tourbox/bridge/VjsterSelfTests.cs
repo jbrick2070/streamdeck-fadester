@@ -592,6 +592,14 @@ internal static class VjsterSelfTests
         Check(!other.LeaveToDeck(), "Stream Deck starts, the plugin is only in OpenDeck: nothing is held");
         apps.Add(new(32, now, Od)); now = now.AddSeconds(3);
         Check(other.LeaveToDeck(), "OpenDeck starts with the plugin in its own folder: the port is left to it");
+        // The app that holds the port quits; only one without the plugin is left: nothing is held any more.
+        plugins.Clear(); plugins.Add(Sd);
+        var held = Watch(); apps.Clear();
+        Check(!held.LeaveToDeck(), "first look");
+        apps.Add(new(40, now, Sd)); now = now.AddSeconds(3);
+        Check(held.LeaveToDeck(), "Stream Deck with the plugin starts: the port is left to it");
+        apps.Clear(); apps.Add(new(41, now.AddMinutes(-5), Od)); now = now.AddSeconds(3);
+        Check(!held.LeaveToDeck(), "Stream Deck quits within the grace and only OpenDeck without the plugin runs: the port is not held");
         Check(VjsterHost.LeftToDeckLine(48150, TimeSpan.FromSeconds(60)) == "VJster port 48150 is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in 60 s.",
             "the line the panels read as the deck holding VJster");
     }

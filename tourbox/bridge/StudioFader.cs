@@ -465,11 +465,17 @@ public sealed class StudioFader
                 var last = await ReadScenesAsync();
                 bool onDestination = last.Program == h.Sweep.Scenes.Preview && last.Preview == h.Sweep.Scenes.Preview;
                 bool oneOfOurs = last.Program == last.Preview && (last.Program == h.Sweep.Scenes.Program || last.Program == h.Sweep.Scenes.Preview);
-                // A cancel whose close-out turned Studio Mode off, or may have (an Unknown off released at 0 afterwards): at
-                // 0 with the destination as both and the slider at 0 that is the close-out cut short, not a release that
-                // never reached OBS; no Studio Mode toggle over a transition the off closed (agy QA round 17, finding 1).
-                if (!finish && lastCursor == 0 && parked == true && onDestination && h.CancelOff != CancelOff.None)
-                    throw new InvalidOperationException(CancelCutShort);
+                // A cancel whose close-out turned Studio Mode off (Landed): at 0 with the destination as both, that is in an
+                // OBS that shows 0 after an off the close-out cut short, not a release that never reached OBS; no Studio
+                // Mode toggle over a transition the off closed: the line with the slider read at 0, "cannot reach" without
+                // it (agy QA rounds 17 and 18). An Unknown off goes on as one that did not land, as in CloseAtRailAsync:
+                // OBS 33 shows 1 after an off, so at 0 its transition is open and is closed here (agy QA round 18,
+                // finding 1).
+                if (!finish && lastCursor == 0 && onDestination && h.CancelOff == CancelOff.Landed)
+                {
+                    if (parked == null) throw new InvalidOperationException(SliderUnreachable);
+                    if (parked == true) throw new InvalidOperationException(CancelCutShort);
+                }
                 sliderOpen |= lastCursor == 0 && onDestination;
                 if (!sliderOpen && lastCursor == 1 && oneOfOurs && parked == null) throw new InvalidOperationException(SliderUnreachable);
                 if (!sliderOpen)
@@ -1331,11 +1337,7 @@ public sealed class StudioFader
         if (!released && !sliderOpen && cursor is 0 or 1 && current.Program != current.Preview) return;
         if (finish)
         {
-            if (cursor is > 0 and < 1 || sliderOpen)
-            {
-                try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); }
-                finally { await RestoreStudioAsync(); }
-            }
+            if (cursor is > 0 and < 1 || sliderOpen) await StudioOffAndBackAsync();
             current = await ReadScenesAsync();
             if (current.Program != broken.Scenes.Preview)
                 await rpc("SetCurrentProgramScene", new() { ["sceneUuid"] = broken.Scenes.Preview });
@@ -1362,39 +1364,13 @@ public sealed class StudioFader
                 }
                 if (await ReadCursorAsync() is > 0 and < 1 || sliderOpen)
                 {
-                    // Recorded before turning Studio Mode back on. Landed once Studio Mode is known off (the request
-                    // answered, or OBS reads it off after a failed answer). Unknown when its answer is lost, whatever the
-                    // read after it says: OBS queues requests on its UI thread, so a read of Studio Mode on cannot prove a
-                    // sent off will not still land (the coordinator's decision after Sonnet QA round 25). None only when
-                    // OBS refused it in its reply or it provably never left (ObsCall.WasNotSent): then nothing is recorded,
-                    // the transition is still open, an end OBS reports later goes by the rail rule, and Studio Mode is not
-                    // turned on or owed, since the fader never turned it off. Cut short after a Landed or Unknown off, OBS
-                    // shows the destination as both, which is then not a rest to cue (agy QA round 14, finding 3). With
-                    // the read saying on, Studio Mode is not turned on now (agy QA round 16, finding 2: never over an
-                    // operator's off) but stays owed, freshly: repaid only before the fader's own next T-bar action within
-                    // 30 s, and dropped once OBS reads Studio Mode on (Sonnet QA round 25, finding 1).
-                    var off = CancelOff.None;
-                    bool restore = true;
-                    try
-                    {
-                        try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); off = CancelOff.Landed; }
-                        catch (Exception e) when (e is ObsError || ObsCall.WasNotSent(e)) { restore = false; throw; }
-                        catch
-                        {
-                            off = CancelOff.Unknown;
-                            bool? on = null;
-                            try { on = (await rpc("GetStudioModeEnabled", null))["studioModeEnabled"]?.GetValue<bool>(); }
-                            catch (Exception) { } // unknown
-                            if (on == false) off = CancelOff.Landed;
-                            if (on == true) { restore = false; studioOwed = true; studioOwedAt = Clock(); }
-                            throw;
-                        }
-                    }
-                    finally
+                    // What is known of the off is recorded on the memory before Studio Mode goes back on: cut short after a
+                    // Landed or Unknown off, OBS shows the destination as both, which is then not a rest to cue (agy QA
+                    // round 14, finding 3; StudioOffAndBackAsync says how the off is told).
+                    await StudioOffAndBackAsync(off =>
                     {
                         if (off != CancelOff.None && held is { } mark && ReferenceEquals(mark.Sweep, broken)) held = mark with { CancelOff = off };
-                        if (restore) await RestoreStudioAsync();
-                    }
+                    });
                 }
             }
             current = await ReadScenesAsync();
@@ -1570,8 +1546,7 @@ public sealed class StudioFader
             if (nativeMove == null)
             {
                 // The WebSocket-only driver leaves the Qt slider at zero, so a release would cancel.
-                try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); }
-                finally { await RestoreStudioAsync(); }
+                await StudioOffAndBackAsync();
                 await ConfirmProgramAsync(original.Preview, parked: true);
                 var current = await ReadScenesAsync();
                 if (current.Program != original.Preview) throw new InvalidOperationException("Program changed after the transition.");
@@ -1589,6 +1564,44 @@ public sealed class StudioFader
             // QA round 14, finding 4).
             if (releasedHere) held = new(own, 1, true, null, from) { Also = SpotsOf(own) };
             throw;
+        }
+    }
+
+    /**
+     * Studio Mode off to close OBS's open transition, then on again, the same for every close-out (agy QA round 18,
+     * finding 2). What is known of the off goes to recordOff before Studio Mode goes back on: Landed once Studio Mode is
+     * known off (the request answered, or OBS reads it off after a failed answer); Unknown when its answer is lost,
+     * whatever the read after it says, since OBS queues requests on its UI thread and a read of Studio Mode on cannot prove
+     * a sent off will not still land (the coordinator's decision after Sonnet QA round 25); None only when OBS refused it in
+     * its reply or it provably never left (ObsCall.WasNotSent). Studio Mode back on: after Landed, or Unknown with the read
+     * failed, at once; not after None (the fader never turned it off: nothing written, nothing owed); with the read saying
+     * on, not now (agy QA round 16, finding 2: never over an operator's off) but owed, freshly: repaid only before the
+     * fader's own next T-bar action within 30 s, and dropped once OBS reads Studio Mode on (Sonnet QA round 25, finding 1).
+     * The off's own failure is rethrown.
+     */
+    private async Task StudioOffAndBackAsync(Action<CancelOff>? recordOff = null)
+    {
+        var off = CancelOff.None;
+        bool restore = true;
+        try
+        {
+            try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); off = CancelOff.Landed; }
+            catch (Exception e) when (e is ObsError || ObsCall.WasNotSent(e)) { restore = false; throw; }
+            catch
+            {
+                off = CancelOff.Unknown;
+                bool? on = null;
+                try { on = (await rpc("GetStudioModeEnabled", null))["studioModeEnabled"]?.GetValue<bool>(); }
+                catch (Exception) { } // unknown
+                if (on == false) off = CancelOff.Landed;
+                if (on == true) { restore = false; studioOwed = true; studioOwedAt = Clock(); }
+                throw;
+            }
+        }
+        finally
+        {
+            recordOff?.Invoke(off);
+            if (restore) await RestoreStudioAsync();
         }
     }
 

@@ -376,6 +376,9 @@ private final class PillActionButton: NSControl {
         }
         item.button?.toolTip = window.title
         let menu = NSMenu()
+        // Items keep the state updateEnabled gives them (Stop unavailable while a stop or Quit waits); AppKit would
+        // otherwise enable every item that has a target (Sonnet QA round 12, finding 7).
+        menu.autoenablesItems = false
         let open = NSMenuItem(title: L("trayOpen"), action: #selector(showWindow), keyEquivalent: "")
         open.target = self; menu.addItem(open)
         let toggle = NSMenuItem(title: L("saveStart"), action: #selector(toggleControls), keyEquivalent: "")
@@ -445,12 +448,15 @@ private final class PillActionButton: NSControl {
         titleLabel.textColor = .white
         status.font = .systemFont(ofSize: 13, weight: .regular)
         status.textColor = NSColor(srgbRed: 228 / 255, green: 234 / 255, blue: 245 / 255, alpha: 1)
-        // Two lines, then an ellipsis, as on Windows; the whole message is the tooltip and the newest line in Activity.
+        // Wrapped to the header's width, up to five lines, then an ellipsis, as on Windows (hand test 2026-11-27,
+        // finding 12); the whole message is the tooltip and the newest line in Activity.
         status.isSelectable = false
-        status.maximumNumberOfLines = 2
+        status.maximumNumberOfLines = 5
         status.lineBreakMode = .byWordWrapping
         status.cell?.truncatesLastVisibleLine = true
         status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Its wrapped lines are never squeezed away vertically; the tabs give way first (agy QA, 2026-11-27, finding 7).
+        status.setContentCompressionResistancePriority(.required, for: .vertical)
         let headerText = NSStackView(views: [titleLabel, status])
         headerText.orientation = .vertical; headerText.alignment = .leading; headerText.spacing = 4
         headerText.translatesAutoresizingMaskIntoConstraints = false
@@ -544,7 +550,7 @@ private final class PillActionButton: NSControl {
         root.addArrangedSubview(tabs)
         NSLayoutConstraint.activate([
             tabs.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -36),
-            tabs.heightAnchor.constraint(greaterThanOrEqualToConstant: 400)
+            tabs.heightAnchor.constraint(greaterThanOrEqualToConstant: 240)
         ])
         tabs.setContentHuggingPriority(.defaultLow, for: .vertical)
 
@@ -608,7 +614,7 @@ private final class PillActionButton: NSControl {
 
     private func setStatus(_ text: String) {
         status.stringValue = text
-        status.toolTip = text // the line is cut at the window's width; the whole message is here and in Activity
+        status.toolTip = text // wrapped to five lines, then cut; the whole message is here and in Activity
         hud?.set(text)
     }
 
@@ -1073,7 +1079,9 @@ private final class PillActionButton: NSControl {
         obsLight.display(obsState, enabled: !scanning)
         tourboxLight.display(tbState, enabled: true)
         vjsterLight.display(vjState, enabled: true)
-        controlsLight.display(ctlState, enabled: controlsOn || !axReady || canAct)
+        // Its Stop is unavailable while a stop or Quit waits (agy QA round 4, finding 5).
+        let stopping = controlsOn && (terminating || host.isStopping)
+        controlsLight.display(ctlState, enabled: !stopping && (controlsOn || !axReady || canAct))
         mixOnly.isEnabled = mix.state == .on && !controlsOn && !scanning
         mixFold?.summary.stringValue = Readiness.mixSummary(on: mix.state == .on, only: onlyMix)
         vjFold?.summary.stringValue = Readiness.vjsterSummary(on: vjEnabled, target: vjsterTarget.titleOfSelectedItem ?? "",
@@ -1106,6 +1114,7 @@ private final class PillActionButton: NSControl {
             vjsterPortBusy: vjsterPortBusy,
             controlsLamp: ctlState.lamp,
             controlsRunning: controlsOn,
+            controlsStopping: controlsOn && (terminating || host.isStopping),
             controlsArmed: host.isArmed,
             axTrusted: axReady,
             canStart: canAct
@@ -1292,7 +1301,7 @@ private final class PillActionButton: NSControl {
         guard !previewMode else { return }
         switch action {
         case "start": rememberControls("on"); start()
-        case "stop": rememberControls("off"); stop()
+        case "stop": if terminating || host.isStopping { return }; rememberControls("off"); stop()
         case "tryAgain":
             rememberControls("on")
             if host.running { return }
@@ -1389,13 +1398,15 @@ private final class PillActionButton: NSControl {
         if host.running {
             primaryButton?.title = L("stop")
             primaryButton?.bezelColor = NSColor(srgbRed: 184 / 255, green: 58 / 255, blue: 52 / 255, alpha: 1)
-            primaryButton?.isEnabled = !previewMode
+            // Unavailable while a stop or Quit is under way: a second Stop must not replace Quit's own (agy QA round 3, finding 6).
+            primaryButton?.isEnabled = !previewMode && !terminating && !host.isStopping
         } else {
             primaryButton?.title = L("saveStart")
             primaryButton?.bezelColor = accentColor
             primaryButton?.isEnabled = editable && !invalidSettings && !previewMode
         }
         statusToggle?.title = primaryButton?.title ?? L("saveStart")
+        statusToggle?.isEnabled = !(host.running && (terminating || host.isStopping))
         refreshIndicators()
     }
 
@@ -1431,6 +1442,8 @@ private final class PillActionButton: NSControl {
     }
 
     @objc private func toggleControls() {
+        // While a stop or Quit waits nothing is remembered or started: Quit must not save the controls as off.
+        if terminating || host.isStopping { return }
         if host.running { rememberControls("off"); stop() } else { rememberControls("on"); start() }
     }
 
@@ -1486,7 +1499,7 @@ private final class PillActionButton: NSControl {
         } catch { failure(error); updateEnabled() }
     }
 
-    @objc private func stop() { host.stop(); updateEnabled() }
+    @objc private func stop() { guard !terminating, !host.isStopping else { return }; host.stop(); updateEnabled() }
 
     @objc private func copyObsUrl() {
         guard !previewMode else { return }
@@ -1741,7 +1754,7 @@ private final class PillActionButton: NSControl {
         importGuideWindow?.close(); importGuideWindow = nil
         showMeWindow?.close(); showMeWindow = nil
         scanTask?.cancel()
-        if host.running { terminating = true; host.stop(); return .terminateLater }
+        if host.running { terminating = true; host.stop(quitting: true); updateEnabled(); return .terminateLater }
         return .terminateNow
     }
 

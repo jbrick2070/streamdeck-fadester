@@ -14,6 +14,8 @@ internal static class TbarSafetyVectorChecks
         public double Cursor, Slider;
         public string? Origin;
         public Queue<double> CursorSamples = new();
+        /** Studio Mode and Program writes: a close-out over the WebSocket (contract section 5, step 4) is not "leave alone". */
+        public int CloseOutWrites;
         public bool RefuseAllWrites;
         public int FailUncertainOnMoveAttempt = -1;
         public bool Dead;
@@ -85,6 +87,7 @@ internal static class TbarSafetyVectorChecks
                     Transition = (string)data!["transitionName"]!;
                     break;
                 case "SetCurrentProgramScene":
+                    CloseOutWrites++;
                     if (Studio && Cursor is > 0 and < 1) break; // OBS 33 blocks new transitions while a manual transition is active
                     string oldProgram = Program;
                     Program = (string)data!["sceneUuid"]!;
@@ -121,6 +124,7 @@ internal static class TbarSafetyVectorChecks
                     }
                     break;
                 case "SetStudioModeEnabled":
+                    CloseOutWrites++;
                     Studio = (bool)data!["studioModeEnabled"]!;
                     if (!Studio && Origin != null)
                     {
@@ -230,7 +234,14 @@ internal static class TbarSafetyVectorChecks
             string id = (string)vec["id"]!;
             var expected = vec["contract_expected"]!.AsObject();
             var obs = new VectorObs();
-            var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove);
+            // A virtual clock (Sonnet QA round 17, finding 5): the repeated 1.0 steps arrive at once, as the overshoot does,
+            // so the 450 ms double press decides them by design, not by how fast this machine runs.
+            long now = System.Diagnostics.Stopwatch.Frequency * 1000L;
+            var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove)
+            {
+                Clock = () => now,
+                DelayAsync = ms => { now += ms * System.Diagnostics.Stopwatch.Frequency / 1000; return Task.CompletedTask; }
+            };
             int releaseObservedAtMove = -1;
             int releaseObservedAtObsCall = -1;
 
@@ -394,7 +405,7 @@ internal static class TbarSafetyVectorChecks
 
             obs.Transition = reconnectTransition;
             int obsCallsBeforeResume = obs.ObsTbarCalls.Count;
-            int movesBeforeResume = obs.AcceptedMoves.Count;
+            int movesBeforeResume = obs.AcceptedMoves.Count, closeOutsBeforeResume = obs.CloseOutWrites;
             obs.CursorSamples.Enqueue(firstSample);
             obs.CursorSamples.Enqueue(secondSample);
             if (firstSample != secondSample) obs.Cursor = secondSample;
@@ -404,7 +415,7 @@ internal static class TbarSafetyVectorChecks
 
             bool leftOpen = obs.Cursor is > 0 and < 1 && firstSample == secondSample;
             string observedAction;
-            if (obs.ObsTbarCalls.Count == obsCallsBeforeResume && obs.AcceptedMoves.Count == movesBeforeResume)
+            if (obs.ObsTbarCalls.Count == obsCallsBeforeResume && obs.AcceptedMoves.Count == movesBeforeResume && obs.CloseOutWrites == closeOutsBeforeResume)
             {
                 observedAction = fader2.Position > 0 ? "adopt_open_throw" : "leave_alone";
             }

@@ -4,7 +4,10 @@
 ; The app is "Fadester Companion.exe" with its engine "FadesterCompanionBridge.exe". Up to 0.1.3 they were named
 ; "Fadester for TourBox.exe" and "FadesterTourBoxBridge.exe": setup still looks for those when it checks that the app is
 ; closed, and removes them on an update, so one install never holds both names.
-; Settings live in %LOCALAPPDATA%\FadesterTourBox and are never removed by uninstall.
+; Settings live in %LOCALAPPDATA%\FadesterTourBox and are never removed by uninstall (the Microsoft Store copy may use them).
+; A Companion running from this install's folder is closed before files are replaced or removed (CloseCompanion): asked
+; to quit with "Fadester Companion.exe --quit <folder>", the same Quit as its icon's menu, then, as a last resort, any of
+; its processes still running from that folder are ended. A ZIP copy elsewhere and the Store copy are left alone.
 ; "Open when I sign in" (the app's own tick box) is one value under a user's Run key; uninstall removes it for every
 ; signed-in user whose value starts this install's program (RemoveSignInStart), so no dead start-up entry is left.
 
@@ -30,8 +33,9 @@ UninstallDisplayName=Fadester Companion
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-; The panel holds this mutex while it is open, so setup asks to close it instead of replacing files in use.
-AppMutex=Local\FadesterTourBoxPanel
+; No AppMutex: Inno Setup checks it before [Code] can close the app, so a silent uninstall stopped there with exit 1
+; (hand test 2026-11-27, finding 15), and the panel's mutex is shared with the ZIP and Store copies. CloseCompanion
+; closes this folder's copy instead. Restart Manager stays off: its close would only hide the window to the tray.
 CloseApplications=no
 ; The Windows display language when it is one of the suite's 13, else English (the first language listed). "no":
 ; never a language question; "auto" would ask on a Windows whose language is none of the 13.
@@ -47,11 +51,16 @@ SignTool=fadester
 ; English. The other 12 languages are in installer\lang\<code>.isl, shared with FadesterSuite.iss.
 OpenCompanion=Open Fadester Companion
 IconGuide=Fadester Companion quick guide
-StopCompanionRunning=Fadester Companion is running. Click Stop in Fadester Companion and close its window (or choose Quit from its icon beside the clock), then run setup again.
-UninstallRunning=Fadester Companion is running. Quit it (Stop, then close its window), then uninstall again.
+StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
+ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
+CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
+CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
+CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
 
 [Files]
 Source: "{#CompanionSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; This build's panel, to ask a running Companion to quit before files are replaced (CloseCompanion). Not installed.
+Source: "{#CompanionSource}\Fadester Companion.exe"; DestDir: "{tmp}"; DestName: "quit-helper.exe"; Flags: dontcopy
 
 [Icons]
 Name: "{group}\Fadester Companion"; Filename: "{app}\Fadester Companion.exe"
@@ -72,38 +81,150 @@ Type: files; Name: "{group}\Fadester Companion quick guide.lnk"; Check: GuideNam
 Type: filesandordirs; Name: "{app}\vjster"
 
 [Code]
-function ProcessRunning(const Name: String): Boolean;
-var
-  Locator, Service, Found: Variant;
-begin
-  Result := False;
-  try
-    Locator := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''' + Name + '''');
-    Result := Found.Count > 0;
-  except
-    Log('Could not check running processes: ' + GetExceptionMessage);
-  end;
-end;
-
 function GuideNameTranslated(): Boolean;
 begin
   Result := CustomMessage('IconGuide') <> 'Fadester Companion quick guide';
 end;
 
-// True while the app or its engine runs, under today's names or the ones used up to 0.1.3.
-function CompanionRunning(): Boolean;
+{ The Companion's processes whose program is in Dir (the app, its engine, the T-bar helper, and the names used up to
+  0.1.3), compared by their full folder, so a ZIP copy elsewhere or the Store copy never counts. With EndThem, each is
+  ended. Returns how many there were, or -1 when Windows could not list them (never read as "none running"). }
+function CompanionProcessesIn(const Dir: String; EndThem: Boolean): Integer;
+var
+  Locator, Service, Found, Item: Variant;
+  I: Integer;
+  Path: String;
 begin
-  Result := ProcessRunning('FadesterCompanionBridge.exe') or ProcessRunning('Fadester Companion.exe')
-    or ProcessRunning('FadesterTourBoxBridge.exe') or ProcessRunning('Fadester for TourBox.exe');
+  Result := 0;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = ''Fadester Companion.exe'''
+      + ' OR Name = ''FadesterCompanionBridge.exe'' OR Name = ''FadesterNativeSlider.exe'''
+      + ' OR Name = ''Fadester for TourBox.exe'' OR Name = ''FadesterTourBoxBridge.exe''');
+    for I := 0 to Found.Count - 1 do
+    begin
+      Item := Found.ItemIndex(I);
+      if VarIsNull(Item.ExecutablePath) then Path := '' else Path := Item.ExecutablePath;
+      if (Path <> '') and (CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0) then
+      begin
+        Result := Result + 1;
+        if EndThem then
+        begin
+          Log('CLOSE-COMPANION: ending ' + Path);
+          try
+            Item.Terminate();
+          except
+            Log('CLOSE-COMPANION: could not end it: ' + GetExceptionMessage);
+          end;
+        end;
+      end;
+    end;
+  except
+    Log('CLOSE-COMPANION: could not list running processes: ' + GetExceptionMessage);
+    Result := -1;
+  end;
+end;
+
+{ Waits up to Ms for no Companion process to be left in Dir, and to stay so for a full second (five looks 250 ms
+  apart, the first and the last 1000 ms apart): a process that is started again as soon as it ends counts as still
+  running. }
+function CompanionGoneFrom(const Dir: String; Ms: Integer): Boolean;
+var
+  Waited, Quiet: Integer;
+begin
+  Waited := 0;
+  Quiet := 0;
+  Result := False;
+  while Waited <= Ms + 1250 do
+  begin
+    if CompanionProcessesIn(Dir, False) = 0 then Quiet := Quiet + 1 else Quiet := 0;
+    if Quiet >= 5 then
+    begin
+      Result := True;
+      Exit;
+    end;
+    if (Quiet = 0) and (Waited >= Ms) then Exit;
+    Sleep(250);
+    Waited := Waited + 250;
+  end;
+end;
+
+const
+  CloseDone = 0;      { nothing of the Companion runs from Dir }
+  CloseRunning = 1;   { something still runs from Dir }
+  CloseCancelled = 2; { the person chose to leave it open }
+  CloseUnchecked = 3; { Windows could not list the running programs }
+
+{ Closes the Companion running from Dir (hand test 2026-11-27, findings 15 and 18). Helper is a panel that knows
+  "--quit Dir": it asks the panel there to quit as Quit in its icon's menu does (it stops the controls, lets an action
+  under way finish, cancels a T-bar sweep, and ends) and waits for it. It runs as this setup's own account: the panel
+  lets administrators signal it, so an uninstall elevated with another administrator's account reaches it too (not yet
+  tried on a PC with two accounts). A panel from before this change (1.5.2 and earlier) does not hear that; whatever
+  still runs from Dir is then ended, without the engine's own stop (installer/README.md). An interactive run asks first
+  (OK closes it, Cancel leaves it and changes nothing); a silent run asks nothing. BREAK_CLOSE_GUARD (CI's mutation run)
+  closes nothing and says all is well. }
+function CloseCompanion(const Dir, Helper: String; Silent: Boolean): Integer;
+var
+  Code, Found: Integer;
+  Started: Boolean;
+  Arg: String;
+begin
+#ifdef BREAK_CLOSE_GUARD
+  Result := CloseDone;
+  Exit;
+#endif
+  Found := CompanionProcessesIn(Dir, False);
+  if Found = 0 then begin Result := CloseDone; Exit; end;
+  { Unchecked: stop straight away, without asking or closing anything, so "nothing was changed" stays true. }
+  if Found < 0 then
+  begin
+    Log('CLOSE-COMPANION: could not be checked; nothing closed');
+    Result := CloseUnchecked;
+    Exit;
+  end;
+  Log('CLOSE-COMPANION: Fadester Companion is running from ' + Dir);
+  if (not Silent) and (MsgBox(CustomMessage('ClosingCompanion'), mbConfirmation, MB_OKCANCEL) <> IDOK) then
+  begin
+    Log('CLOSE-COMPANION: left open at the person''s choice');
+    Result := CloseCancelled;
+    Exit;
+  end;
+  if FileExists(Helper) then
+  begin
+    { A drive root keeps its backslash: doubled, so it does not escape the closing quote. }
+    Arg := RemoveBackslashUnlessRoot(Dir);
+    if Copy(Arg, Length(Arg), 1) = '\' then Arg := Arg + '\';
+    Started := Exec(Helper, '--quit "' + Arg + '"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    if Started then Log('CLOSE-COMPANION: asked it to quit (exit ' + IntToStr(Code) + ')')
+    else Log('CLOSE-COMPANION: could not ask it to quit: ' + SysErrorMessage(Code));
+  end;
+  if CompanionGoneFrom(Dir, 5000) then Result := CloseDone
+  else
+  begin
+    Log('CLOSE-COMPANION: still running, ending what is left');
+    CompanionProcessesIn(Dir, True);
+    if CompanionGoneFrom(Dir, 5000) then Result := CloseDone else Result := CloseRunning;
+  end;
+  if (Result = CloseRunning) and (CompanionProcessesIn(Dir, False) < 0) then Result := CloseUnchecked;
+  if Result = CloseDone then Log('CLOSE-COMPANION: closed')
+  else if Result = CloseUnchecked then Log('CLOSE-COMPANION: could not be checked')
+  else Log('CLOSE-COMPANION: still running');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Dir: String;
+  Closed: Integer;
 begin
   Result := '';
-  if CompanionRunning() then
-    Result := CustomMessage('StopCompanionRunning');
+  Dir := ExpandConstant('{app}');
+  if CompanionProcessesIn(Dir, False) = 0 then Exit;
+  ExtractTemporaryFile('quit-helper.exe');
+  Closed := CloseCompanion(Dir, ExpandConstant('{tmp}\quit-helper.exe'), WizardSilent);
+  if Closed = CloseUnchecked then Result := CustomMessage('CompanionCheckFailed')
+  else if Closed = CloseCancelled then Result := CustomMessage('CompanionLeftOpen')
+  else if Closed <> CloseDone then Result := CustomMessage('StopCompanionRunning');
 end;
 
 { The app's "Open when I sign in" value, and Windows' own switch for it, for every user whose settings are loaded now
@@ -128,17 +249,28 @@ begin
     end;
 end;
 
+{ The uninstall closes the app here, before anything is done, silent or not: InitializeUninstall returning False is
+  the documented way to stop it ("Return False to abort Uninstall"), with a non-zero exit code and nothing removed (up
+  to 1.5.2 it was how a running app stopped the uninstall, exit 1, hand test 2026-11-27 finding 15). CI proves the
+  silent case (installer/tests/Test-Suite.ps1, companion-stuck). It runs before Inno's own "Are you sure" question, so
+  an interactive run that is then answered No has still closed the app (it says so first, ClosingCompanion); a later
+  step was not used because Inno documents no way for it to stop the uninstall before files go. }
+function InitializeUninstall(): Boolean;
+var
+  Closed: Integer;
+begin
+  Result := True;
+  Closed := CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), UninstallSilent);
+  if Closed <> CloseDone then
+  begin
+    Log('CLOSE-COMPANION: uninstall stopped, nothing removed');
+    if (not UninstallSilent) and (Closed = CloseRunning) then MsgBox(CustomMessage('CompanionStillRunning'), mbError, MB_OK);
+    if (not UninstallSilent) and (Closed = CloseUnchecked) then MsgBox(CustomMessage('CompanionCheckFailed'), mbError, MB_OK);
+    Result := False;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then RemoveSignInStart();
-end;
-
-function InitializeUninstall(): Boolean;
-begin
-  Result := True;
-  if CompanionRunning() then
-  begin
-    SuppressibleMsgBox(CustomMessage('UninstallRunning'), mbError, MB_OK, IDOK);
-    Result := False;
-  end;
 end;

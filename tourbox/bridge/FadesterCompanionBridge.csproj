@@ -11,4 +11,5 @@
     <RootNamespace>Fadester.TourBox</RootNamespace>
   </PropertyGroup>
   <ItemGroup><Compile Include="../tests/StudioFaderSelfTests.cs" Link="StudioFaderSelfTests.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../tests/StudioFaderFuzz.cs" Link="StudioFaderFuzz.cs" /></ItemGroup>
 </Project>

@@ -4,6 +4,7 @@
 // stand-in extension (ClientWebSocket), and the blend and opacity actions
 // against a fake OBS. No Chrome, no TourBox, no OBS.
 
+using System.Diagnostics;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
@@ -41,6 +42,8 @@ internal static class VjsterSelfTests
         await Loopback();
         await ObsPageLoopback();
         await StopRace();
+        DeckFirst();
+        await DeckRestart();
         await Oversize();
         await GuidedSetupAsync();
         await Layers();
@@ -543,6 +546,120 @@ internal static class VjsterSelfTests
             Check((await Receive(late)).StartsWith("CLOSE 1001"), "a connection that arrives while the link stops is closed with 1001");
             late.Dispose();
         }
+    }
+
+    /** R-LNK-6, the rule alone: which deck apps make the Companion leave the port, and for how long. */
+    static void DeckFirst()
+    {
+        var now = new DateTime(2026, 11, 27, 21, 0, 0, DateTimeKind.Utc);
+        var apps = new List<DeckWatch.App>(); var plugins = new HashSet<DeckWatch.Deck> { DeckWatch.Deck.StreamDeck, DeckWatch.Deck.OpenDeck };
+        DeckWatch Watch() => new(() => apps.ToList(), deck => plugins.Contains(deck), () => now, TimeSpan.FromSeconds(60));
+        const DeckWatch.Deck Sd = DeckWatch.Deck.StreamDeck, Od = DeckWatch.Deck.OpenDeck;
+        Check(!Watch().LeaveToDeck(), "no deck app: the Companion may take the port");
+        // This computer's own look (the process list, a plugin folder check per deck app) runs before the VJster link
+        // binds, so it must be quick: the link comes up promptly when no deck app holds the port (PR #66 CI, 2026-11-28).
+        // The bound covers this lookup only; a stall in starting the bridge itself (the runtime, an antivirus scan of a
+        // new exe) is outside it, and the VJster link test times that separately.
+        var looked = System.Diagnostics.Stopwatch.StartNew();
+        DeckWatch.ForThisComputer().LeaveToDeck();
+        Check(looked.Elapsed < TimeSpan.FromSeconds(5), $"looking for deck apps on this computer takes {looked.ElapsedMilliseconds} ms (under 5 s)");
+        var w = Watch();
+        apps.Add(new(10, now.AddMinutes(-10), Sd));
+        Check(!w.LeaveToDeck(), "a deck app that was already running: the Companion keeps what it does");
+        // Stream Deck restarts (hand test 2026-11-27, finding 14): gone for 2 s, then a new process.
+        apps.Clear(); now = now.AddSeconds(3);
+        Check(!w.LeaveToDeck(), "in the gap, with no deck app, the port is not held for anyone");
+        apps.Add(new(11, now.AddSeconds(-1), Sd)); now = now.AddSeconds(3);
+        Check(w.LeaveToDeck(), "a deck app that has just started gets the port first");
+        now = now.AddSeconds(50);
+        Check(w.LeaveToDeck(), "still within the grace after it was first seen");
+        now = now.AddSeconds(11);
+        Check(!w.LeaveToDeck(), "after the grace a free port is the Companion's again (a deck with no VJster action)");
+        // A deck app quit again within the grace: nothing is held for it.
+        apps.Add(new(12, null, Od)); now = now.AddSeconds(3);
+        Check(w.LeaveToDeck(), "another deck app starts");
+        apps.RemoveAll(a => a.Pid == 12); apps.Clear(); now = now.AddSeconds(3);
+        Check(!w.LeaveToDeck(), "no deck app left: nothing is held");
+        // At the Companion's first look: a deck app younger than the grace counts as just started, an old one does not.
+        apps.Clear(); apps.Add(new(20, now.AddSeconds(-5), Sd));
+        Check(Watch().LeaveToDeck(), "the Companion starts a few seconds after the deck app: the deck gets the port first");
+        apps.Clear(); apps.Add(new(21, null, Sd));
+        Check(!Watch().LeaveToDeck(), "a deck app of unknown age at the first look: the Companion does not wait for it");
+        // No plugin that hosts VJster in the deck app: nothing to leave the port to.
+        plugins.Clear();
+        var none = Watch(); apps.Clear();
+        Check(!none.LeaveToDeck(), "first look");
+        apps.Add(new(30, now, Sd)); now = now.AddSeconds(3);
+        Check(!none.LeaveToDeck(), "a deck app without Fadester for OBS or VJster does not hold the port");
+        // The plugin must be in the folder of the app that runs: Fadester for OBS in OpenDeck holds nothing for Stream Deck.
+        plugins.Add(Od);
+        var other = Watch(); apps.Clear();
+        Check(!other.LeaveToDeck(), "first look");
+        apps.Add(new(31, now, Sd)); now = now.AddSeconds(3);
+        Check(!other.LeaveToDeck(), "Stream Deck starts, the plugin is only in OpenDeck: nothing is held");
+        apps.Add(new(32, now, Od)); now = now.AddSeconds(3);
+        Check(other.LeaveToDeck(), "OpenDeck starts with the plugin in its own folder: the port is left to it");
+        // The app that holds the port quits; only one without the plugin is left: nothing is held any more.
+        plugins.Clear(); plugins.Add(Sd);
+        var held = Watch(); apps.Clear();
+        Check(!held.LeaveToDeck(), "first look");
+        apps.Add(new(40, now, Sd)); now = now.AddSeconds(3);
+        Check(held.LeaveToDeck(), "Stream Deck with the plugin starts: the port is left to it");
+        apps.Clear(); apps.Add(new(41, now.AddMinutes(-5), Od)); now = now.AddSeconds(3);
+        Check(!held.LeaveToDeck(), "Stream Deck quits within the grace and only OpenDeck without the plugin runs: the port is not held");
+        Check(VjsterHost.LeftToDeckLine(48150, TimeSpan.FromSeconds(60)) == "VJster port 48150 is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in 60 s.",
+            "the line the panels read as the deck holding VJster");
+    }
+
+    /**
+     * R-LNK-6 end to end, as in finding 14: the Companion holds the port, Stream Deck starts again, the Companion lets go,
+     * the deck's host takes the port, and the Companion, trying again after the grace, finds it held and keeps off it.
+     */
+    static async Task DeckRestart()
+    {
+        var probe = new TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        int port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        var apps = new List<DeckWatch.App>();
+        var gate = new object();
+        var watch = new DeckWatch(() => { lock (gate) return apps.ToList(); }, _ => true, () => DateTime.UtcNow, TimeSpan.FromMilliseconds(1500));
+        var said = new List<string>();
+        void Log(string line) { lock (said) said.Add(line); }
+        bool Said(string start) { lock (said) return said.Any(l => l.StartsWith(start, StringComparison.Ordinal)); }
+        async Task<bool> Until(Func<bool> ok, int ms) { var t = Stopwatch.StartNew(); while (t.ElapsedMilliseconds < ms) { if (ok()) return true; await Task.Delay(25); } return ok(); }
+        await using var host = new VjsterHost(new BridgeConfig { VjsterPort = port }, Log, watch, TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(200));
+        using var stop = new CancellationTokenSource();
+        var binding = host.StartBinding(stop.Token);
+        Check(await Until(() => host.Link.Running, 3000), "with no deck app the Companion opens the port");
+        // Stream Deck starts: the Companion lets go at its next look.
+        lock (gate) apps.Add(new DeckWatch.App(4242, DateTime.UtcNow, DeckWatch.Deck.StreamDeck));
+        Check(await Until(() => !host.Link.Running, 3000), "a deck app that starts makes the Companion let go of the port");
+        Check(Said($"VJster port {port} is left to Stream Deck or OpenDeck"), "Activity says the port is left to the deck");
+        // The deck's host opens the port, as Fadester for OBS does at its VJster actions' first appearance.
+        var deckHost = new TcpListener(System.Net.IPAddress.Loopback, port) { ExclusiveAddressUse = true };
+        try
+        {
+            deckHost.Start();
+            // After the grace the Companion tries once more, finds the port held, and stays off it.
+            Check(await Until(() => Said($"VJster port {port} is in use"), 6000), "after the grace the Companion finds the deck holding the port");
+            await Task.Delay(400);
+            Check(!host.Link.Running, "the Companion does not take the port back from the deck");
+        }
+        finally { deckHost.Stop(); }
+        // The deck's VJster lets go of the port while Stream Deck runs on (its last VJster action removed): the grace is
+        // over, so the free port is the Companion's again at its next try.
+        Check(await Until(() => host.Link.Running, 3000), "a port the deck leaves free after the grace is the Companion's again");
+        // Stream Deck starts once more and quits again within the grace: the Companion gets the port back at once, not
+        // only when the grace is over.
+        lock (gate) apps.Add(new DeckWatch.App(4343, DateTime.UtcNow, DeckWatch.Deck.StreamDeck));
+        Check(await Until(() => !host.Link.Running, 3000), "a deck app that starts again makes the Companion let go once more");
+        var quitAt = Stopwatch.StartNew();
+        lock (gate) apps.Clear();
+        Check(await Until(() => host.Link.Running, 3000) && quitAt.ElapsedMilliseconds < 1200,
+            "with the deck app gone the Companion opens the port again before the grace is over (" + quitAt.ElapsedMilliseconds + " ms)");
+        stop.Cancel();
+        await binding;
     }
 
     /** An oversized message is closed with 1009, and the disconnect is announced at once, not after the receive loop waits on itself. */

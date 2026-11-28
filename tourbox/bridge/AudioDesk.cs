@@ -17,6 +17,8 @@ internal sealed class AudioDesk(Func<string, JsonObject?, Task<JsonObject>> rpc,
         public double Target { get; } = target;
         public bool Restore { get; } = restore;
         public CancellationTokenSource Stop { get; } = new();
+        /** The ramp's own run, so a stop can let it reach its level (AudioDesk.Stop). */
+        public Task Running { get; set; } = Task.CompletedTask;
         private readonly List<double> unacknowledged = [];
         private double lastEvent = start;
         private bool external;
@@ -72,8 +74,14 @@ internal sealed class AudioDesk(Func<string, JsonObject?, Task<JsonObject>> rpc,
         active = null;
     }
 
+    /**
+     * The controls stop: a duck or a restore under way is let reach its level first (it lasts RampMs, 450 ms), so a stop
+     * never leaves Music half-ducked; one that has not ended RampMs + 300 ms later (OBS slow) is stopped where it is.
+     */
     public async Task Stop()
     {
+        var ramp = active;
+        if (ramp != null) await Task.WhenAny(ramp.Running, Task.Delay(RampMs + 300));
         await gate.WaitAsync();
         try { if (active != null) Interrupt(active.Source); }
         finally { gate.Release(); }
@@ -142,7 +150,7 @@ internal sealed class AudioDesk(Func<string, JsonObject?, Task<JsonObject>> rpc,
             active = ramp;
             long id = ++nextId;
             undo = new(source, now, now, Stopwatch.GetTimestamp(), false, id);
-            _ = RunRamp(ramp, now, id);
+            ramp.Running = RunRamp(ramp, now, id);
             return $"{(restore ? "Restoring" : "Ducking")} {source} to {target:F2} dB over {RampMs} ms.";
         }
         finally { gate.Release(); }

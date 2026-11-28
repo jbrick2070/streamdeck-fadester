@@ -116,5 +116,7 @@ internal sealed class MixProtocolServer : IAsyncDisposable
             catch(ObsError x) { Console.Error.WriteLine("Mix response: "+x.Message); }
         }
     }
-    public async ValueTask DisposeAsync() { closed=true; obs.CustomEvent-=Receive; queue.Writer.TryComplete(); await worker; }
+    /** No new request is taken; one already running finishes (DisposeAsync waits for it). Safe to call twice. */
+    public void StopTaking() { closed=true; obs.CustomEvent-=Receive; queue.Writer.TryComplete(); }
+    public async ValueTask DisposeAsync() { StopTaking(); await worker; }
 }

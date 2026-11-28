@@ -68,7 +68,7 @@ Values outside `[0.0, 1.0]` or non-finite values are rejected before any slider 
 ## 3. Release At Most Once Per Throw
 
 1. **Single release per throw.** A throw that starts from rest and either completes at the target rail or cancels at the origin rail sends `SetTBarPosition { release: true }` (or `obs_frontend_release_tbar()`) **at most once**.
-2. **Zero writes while parked.** Repeated ticks or fader overshoot into a rail after completion (`1.0, 1.0, 1.0`) or cancellation (`0.0, 0.0`) emit **zero** slider writes and **zero** release calls until a new throw is armed.
+2. **Zero writes while parked.** Repeated ticks or fader overshoot into a rail after completion (`1.0, 1.0, 1.0`) or cancellation (`0.0, 0.0`) emit **zero** slider writes and **zero** release calls until a new throw is armed. For Companion's game-controller trigger the parked state is the controller's own: `PadTbar` sends `1.0` once per pull and nothing on the way back to rest, so `StudioFader.MoveToAsync` treats a repeated `1.0` within 450 ms of a take as a double press (zero writes) and a later `1.0` as a new pull (`tests/vectors/tbar-safety.json` `complete_throw_with_overshoot` runs on a virtual clock).
 3. **Never release in `103..920`.** No implementation sends `release: true` expecting completion or cancellation while OBS's Qt slider sits in `103..920`.
 
 ---
@@ -113,6 +113,7 @@ When a native helper fails mid-throw (`10%`, `30%`, `49%`, `50%`, `60%`, `90%`, 
    - **At `>= 0.5` (`0.50`, `0.60`, `0.90`, `0.95`):** finishes to `Preview` (cues the prior `Program` or operator's mid-throw Preview pick into `Preview`; Windows Companion also arms the double-take guard, and repays any lent transition).
    - **Below `0.5` (`0.10`, `0.30`, `0.49`):** restores the starting `Program` (via an immediate `Cut` override once leaving Studio Mode closes OBS's locked blend, when the starting scene is known) and `Preview` (**no Program change remains committed below `0.5`**; Windows Companion also repays any lent transition).
    - **Acceptance:** OBS's Transition button is usable again within **2 seconds** with **zero operator action** (`transition_left_open = false`, `needs_operator_reset = false`).
+   - **After `SetStudioModeEnabled(false)`:** Companion assumes OBS 33 then reports the transition cursor at `1` with the slider at `0` and the destination as both Program and Preview, never `0` (so a cancel's close-out cut short there is told from a transition still open at `0`). This is read from OBS 33's behaviour as the code and its fake OBS model it (`tourbox/bridge/StudioFader.cs`, `CloseAtRailAsync`; `tourbox/tests/StudioFaderSelfTests.cs`, `ObsZones`), not measured against a real OBS 33.
 
 ### Documented Exception (`macos_host`, `DEC-1`)
 

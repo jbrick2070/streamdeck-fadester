@@ -12,6 +12,8 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
 {
     public const double MinQuantizeConfidence = 0.35;
     public const int MaxQuantizeWaitMs = 4000;
+    /** The most scene items FillLayers reads the size of. */
+    public const int MaxLayerLooks = 16;
 
     private sealed class ArmedTake(int? durationMs, int waitMs, CancellationTokenSource cts)
     {
@@ -22,6 +24,14 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
 
     private readonly object armGate = new();
     private ArmedTake? armedTake;
+    // The armed take's own run, waiting or firing: a stop waits for it as for an action under way (Program.StopConnectionAsync).
+    private Task armedRun = Task.CompletedTask;
+    /** The armed take's run: done at once when none is armed or firing. */
+    public Task ArmedTakeRun { get { lock (armGate) return armedRun; } }
+    // Set by a stop: nothing arms any more, also a take whose planning reads were under way when the stop came.
+    private bool armStopped;
+    /** A stop: an armed take that has not fired yet never will (nothing new starts); one that is firing goes on. */
+    public void DropArmedTake() { lock (armGate) armStopped = true; CancelArmedTake(); }
     private readonly Func<long> nowMs = clockMs ?? (() => Stopwatch.GetTimestamp() * 1000L / Stopwatch.Frequency);
     private readonly Func<int, CancellationToken, Task> waitDelay = delayAsync ?? Task.Delay;
 
@@ -59,7 +69,22 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     private static string Bound(string? value, string field) => !string.IsNullOrWhiteSpace(value) ? value : throw new InvalidOperationException($"Choose {field} on the Assignments tab first.");
     private Task<JsonObject> Get(string name) => rpc(name, null);
     private static string Str(JsonObject obj, string field) => obj[field]?.GetValue<string>() ?? throw new InvalidDataException($"OBS did not return {field}.");
-    public async Task CancelOwnedAsync() { CancelArmedTake(); if (fader.Position > 0) await fader.CancelAsync(); }
+    /** A sweep the desk owns is cancelled; one the fader lost track of but remembers is too (agy QA round 2, finding 2). */
+    public Task CancelOwnedAsync() => CancelOwnedAsync(repay: true);
+
+    /// <param name="repay">false on the stop path, whose settle gives a lent Fade back next.</param>
+    public async Task CancelOwnedAsync(bool repay)
+    {
+        CancelArmedTake();
+        bool closed = await fader.CancelOwnedAsync(repay: false); // decided under the fader's lock
+        // Only after closing something, or with a lent Fade owed: a Cue right after a Cut must not wait out OBS
+        // dropping selections (DeferCutReturn's reason; Sonnet QA round 14, finding 2).
+        if (!repay || !(closed || fader.OwesLentFade)) return;
+        // A lent Fade goes back; if OBS will not take it yet, that is said and the action that asked (Cue, a pad error
+        // path) goes on (Sonnet QA round 13, finding 6): the debt stays for the next look.
+        try { await fader.SettleAsync(); }
+        catch (InvalidOperationException e) { onStatus?.Invoke(e.Message); }
+    }
     /** Where the companion's own T-bar move has the T-bar (0 at rest). */
     public double TbarPosition => fader.Position;
     public Task SettleAsync() => fader.SettleAsync();
@@ -308,10 +333,33 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         if (Str(list, "currentProgramSceneUuid") == Str(list, "currentPreviewSceneUuid"))
             return "Preview to Program ignored: Preview is the same scene as Program. Select another Preview scene first.";
 
-        var cts = new CancellationTokenSource();
-        var entry = new ArmedTake(plan.DurationMs, plan.WaitMs, cts);
-        lock (armGate) armedTake = entry;
-        _ = RunArmedTakeAsync(entry);
+        return Arm(plan.DurationMs, plan.WaitMs);
+    }
+
+    /** Arms a take that fires after waitMs with durationMs (null: OBS's own). Its run is kept, so a stop can wait for it. */
+    internal string Arm(int? durationMs, int waitMs)
+    {
+        var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource());
+        lock (armGate)
+        {
+            // After a stop nothing arms (agy QA round 3, finding 5): the take that was planning when Quit came does not go out.
+            if (armStopped)
+            {
+                entry.Cts.Dispose();
+                return $"{ActionNames.Of("take")} ignored: the controls are stopping";
+            }
+            // One armed take going out at a time: a press while it fires is a double press (its 0.45 s guard counts
+            // only from when it went out), and a stop must wait for the one that is going out (Sonnet QA round 8).
+            if (armedTake == null && !armedRun.IsCompleted)
+            {
+                entry.Cts.Dispose();
+                return $"{ActionNames.Of("take")} ignored: the armed one is still going out";
+            }
+            var run = RunArmedTakeAsync(entry);
+            // A run that has ended is dropped, so the chain never grows past the ones still running.
+            armedRun = armedRun.IsCompleted ? run : Task.WhenAll(armedRun, run);
+            armedTake = entry;
+        }
         return $"{ActionNames.Of("take")} · ARMED";
     }
 
@@ -365,12 +413,17 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             if (row?["inputKindCaps"]?.GetValue<int>() is int caps && (caps & 1) != 0 && (caps & 64) == 0) video.Add(row!["inputName"]!.GetValue<string>());
         var items = (await rpc("GetSceneItemList", new() { ["sceneName"] = scene }))["sceneItems"]!.AsArray().Select(n => n!.AsObject()).ToList();
         var picks = new List<string>();
+        // Bounded, so the longest action under way fits a stop's budget (Program.InFlightMs): at most MaxLayerLooks size
+        // reads, and none once enough pictures are found for both layers, the ones already chosen included.
+        int looks = 0;
         foreach (var item in items.OrderByDescending(n => n["sceneItemIndex"]!.GetValue<int>()))
         {
+            if (picks.Count >= 4 || looks >= MaxLayerLooks) break;
             string name = Str(item, "sourceName");
             bool isScene = Str(item, "sourceType") == "OBS_SOURCE_TYPE_SCENE";
             if (item["sceneItemEnabled"]?.GetValue<bool>() != true || (!isScene && !video.Contains(name))) continue;
             if (items.Count(n => Str(n, "sourceName") == name) != 1) continue;
+            looks++;
             var size = (await rpc("GetSceneItemTransform", new() { ["sceneName"] = scene, ["sceneItemId"] = item["sceneItemId"]!.GetValue<int>() }))["sceneItemTransform"];
             if ((size?["sourceWidth"]?.GetValue<double>() ?? 0) <= 0 || (size?["sourceHeight"]?.GetValue<double>() ?? 0) <= 0) continue;
             picks.Add(name);

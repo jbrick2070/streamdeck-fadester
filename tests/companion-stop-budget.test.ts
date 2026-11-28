@@ -55,15 +55,18 @@ describe("Fadester Companion's stop budget", () => {
     const desk = read("tourbox/bridge/DeskActions.cs");
     const selectWait = constant(fader, "SelectWaitMs");
     const layerLooks = constant(desk, "MaxLayerLooks");
-    // One budget for all the selection waits of an action (a cut waits up to three times): counted per action and reset
-    // each time an action takes the fader's lock.
-    expect(fader).toMatch(/attempt < SelectPolls && selectSpentMs \+ waited\.ElapsedMilliseconds < SelectWaitMs/);
-    expect(fader).toMatch(/finally \{ selectSpentMs \+= waited\.ElapsedMilliseconds; \}/);
+    // Per action: one allowance for its own selections and one for the put-backs of the operator's transition (a cut
+    // waits up to three times), each reset when an action takes the fader's lock, and the default allowance is SelectWaitMs.
+    expect(fader).toMatch(/attempt < SelectPolls && spent \+ waited\.ElapsedMilliseconds < SelectBudgetMs/);
+    expect(fader).toMatch(/long spent = putBack \? returnSpentMs : selectSpentMs;/);
+    expect(fader).toMatch(/finally \{ if \(putBack\) returnSpentMs \+= waited\.ElapsedMilliseconds; else selectSpentMs \+= waited\.ElapsedMilliseconds; \}/);
+    expect(fader).toMatch(/internal int SelectBudgetMs \{ get; init; \} = SelectWaitMs;/);
     const locks = (fader.match(/await serial\.WaitAsync\(\);/g) ?? []).length;
     expect(locks).toBeGreaterThan(0);
-    expect((fader.match(/await serial\.WaitAsync\(\); selectSpentMs = 0;/g) ?? []).length).toBe(locks);
+    expect((fader.match(/await serial\.WaitAsync\(\); selectSpentMs = 0; returnSpentMs = 0;/g) ?? []).length).toBe(locks);
+    // Two allowances of SelectWaitMs (forward and put-back) plus the take's other ~30 calls.
     expect(desk).toMatch(/looks >= MaxLayerLooks/);
-    expect(inFlight).toBeGreaterThanOrEqual(selectWait + 30 * 600);
+    expect(inFlight).toBeGreaterThanOrEqual(2 * selectWait + 30 * 600);
     expect(inFlight).toBeGreaterThanOrEqual((layerLooks + 3) * 600);
   });
 

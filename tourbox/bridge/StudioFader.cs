@@ -48,13 +48,16 @@ public sealed class StudioFader
     // more. The self-tests shorten SelectPolls where they run the whole wait on purpose.
     internal int SelectPolls { get; init; } = 120;
     /**
-     * The longest all the selection waits of one action last together, however slow OBS answers: the same as the longest
-     * transition the Companion sets. One cut can wait three times (put back an owed transition, select the Cut, put the
-     * Fade back), so the time is counted per action (selectSpentMs, reset as each action takes the fader's lock), and
-     * the last wait gets what the others left; past it the action stops with "OBS did not confirm the transition".
+     * How long the selection waits of one action may last, however slow OBS answers: the same as the longest transition
+     * the Companion sets, once for the action's own selections (the Cut or the Fade it selects; selectSpentMs) and once
+     * more for the put-backs that give the operator's transition back (ReturnAsync, RepayAsync; returnSpentMs), so a
+     * forward wait that ran out never starves a put-back (Sonnet QA round 9). Both are counted per action and reset as
+     * each action takes the fader's lock; each wait also stops after SelectPolls looks. Past its allowance a wait stops
+     * with "OBS did not confirm the transition". SelectBudgetMs is the same number, shortened by the self-tests.
      */
     internal const int SelectWaitMs = 20_000;
-    private long selectSpentMs;
+    internal int SelectBudgetMs { get; init; } = SelectWaitMs;
+    private long selectSpentMs, returnSpentMs;
     // Clockwise always throws towards Preview. OBS parks its handle at the start after every take and the TourBox Dial has
     // no end stop, so a direction that alternated per take read backwards on screen (hand test 2026-11-17). Kept as a field
     // (always 1) so the reconnect memory keeps its shape.
@@ -161,7 +164,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when there was nothing to say.</returns>
     public async Task<string> ResumeAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             string said = "";
@@ -262,7 +265,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when there was nothing to say.</returns>
     public async Task<string> ResumeWithoutWritingAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             if (sweep == null) return "";
@@ -288,7 +291,7 @@ public sealed class StudioFader
     /// </summary>
     public async Task SettleAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try { await RepayAsync(); }
         finally { serial.Release(); }
     }
@@ -300,7 +303,7 @@ public sealed class StudioFader
     /// <returns>A line for the log, or an empty string when OBS still had the operator's transition.</returns>
     public async Task<string> RecheckAsync()
     {
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             var debt = owed;
@@ -319,7 +322,7 @@ public sealed class StudioFader
     /// <returns>The transition OBS holds afterwards: <paramref name="to"/>, or what OBS kept.</returns>
     public async Task<string> ChooseTransitionAsync(string from, string to)
     {
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             try { await SelectTransitionAsync(from, to); }
@@ -342,7 +345,7 @@ public sealed class StudioFader
     {
         if (!double.IsFinite(target)) throw new ArgumentOutOfRangeException(nameof(target));
         target = Math.Clamp(target, 0, 1);
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             if (needsReset) throw new InvalidOperationException("The previous transition changed or could not be confirmed. Check OBS and cancel/reset the fader before using it again.");
@@ -365,7 +368,7 @@ public sealed class StudioFader
     /// <param name="pressedAt">When the control was pressed (a Stopwatch timestamp), if known; see DispatchAsync.</param>
     public async Task<(double From, int Ms)?> SlidePlanAsync(long pressedAt = 0, int? durationOverrideMs = null)
     {
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             if (needsReset || DoublePress(pressedAt) || !await VersionSupportedAsync()) return null;
@@ -421,7 +424,7 @@ public sealed class StudioFader
     /// <returns>An empty string, or for a take or cut that sent nothing, the line that says why.</returns>
     public async Task<string> DispatchAsync(string action, long pressedAt = 0, int? durationOverrideMs = null)
     {
-        await serial.WaitAsync(); selectSpentMs = 0;
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
         {
             if (action == "fader.cancel")
@@ -930,7 +933,8 @@ public sealed class StudioFader
     private async Task<string> ReadTransitionNameAsync() =>
         Field(await rpc("GetCurrentSceneTransition", null), "transitionName");
 
-    private async Task SelectTransitionAsync(string from, string to)
+    /// <param name="putBack">A selection that gives the operator's transition back: it draws on its own allowance.</param>
+    private async Task SelectTransitionAsync(string from, string to, bool putBack = false)
     {
         await rpc("SetCurrentSceneTransition", new() { ["transitionName"] = to });
         // The OBS frontend queues the selection on its UI thread. The RPC can return first. Bounded by looks and by time
@@ -938,7 +942,8 @@ public sealed class StudioFader
         var waited = Stopwatch.StartNew();
         try
         {
-            for (int attempt = 0; attempt < SelectPolls && selectSpentMs + waited.ElapsedMilliseconds < SelectWaitMs; attempt++)
+            long spent = putBack ? returnSpentMs : selectSpentMs;
+            for (int attempt = 0; attempt < SelectPolls && spent + waited.ElapsedMilliseconds < SelectBudgetMs; attempt++)
             {
                 var selected = await ReadTransitionNameAsync();
                 if (selected == to) return;
@@ -951,7 +956,7 @@ public sealed class StudioFader
             }
             throw new InvalidOperationException("OBS did not confirm the transition " + to + ".");
         }
-        finally { selectSpentMs += waited.ElapsedMilliseconds; }
+        finally { if (putBack) returnSpentMs += waited.ElapsedMilliseconds; else selectSpentMs += waited.ElapsedMilliseconds; }
     }
 
     /// <returns>False when there was nothing to take: Preview is the same scene as Program.</returns>
@@ -1068,10 +1073,15 @@ public sealed class StudioFader
         // original after it, but leave a third-party selection alone.
         if (selected == borrowed || (!confirmed && selected == original))
         {
-            try { await SelectTransitionAsync(borrowed, original); }
+            try { await SelectTransitionAsync(borrowed, original, putBack: true); }
             catch (InvalidOperationException e)
             {
-                if (await ReadTransitionNameAsync() != borrowed) { owed = null; throw; }
+                string now = await ReadTransitionNameAsync();
+                // The selection of the borrowed one was never confirmed, and OBS still shows the original: that selection
+                // may still land late (OBS queues it while a transition runs), so the debt stays, and the next action or
+                // the stop's settle checks again within OwedForMs. Only a third transition is the operator's own.
+                if (!confirmed && now == original) throw;
+                if (now != borrowed) { owed = null; throw; }
                 throw new InvalidOperationException(failurePrefix +
                     $"OBS stayed on {borrowed}. {original} goes back with your next fade, cut, T-bar move or Cancel within 30 s; after that, choose it in OBS.", e);
             }
@@ -1113,7 +1123,7 @@ public sealed class StudioFader
         bool putBack = false;
         if (selected == borrowed)
         {
-            try { await SelectTransitionAsync(borrowed, original); putBack = true; }
+            try { await SelectTransitionAsync(borrowed, original, putBack: true); putBack = true; }
             catch (InvalidOperationException e)
             {
                 // The operator chose another transition meanwhile: theirs stands.

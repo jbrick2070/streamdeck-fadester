@@ -24,25 +24,25 @@ internal static class Program
      * against each other by tests/companion-stop-budget.test.ts. A stop never leaves OBS worse than it was: nothing
      * new starts, but a desk action under way is never cut short, so its own cleanup always runs (a take puts back the
      * transition duration it lent, a T-bar move ends where the fader knows it, a duck ramp reaches its level).
-     * - InFlightMs, 40 s: the longest such action, measured with OBS slow (0.6 s a call). It is a take that changes the
-     *   transition: its wait for OBS to show the new selection ends when OBS does, which OBS holds back while a
-     *   transition runs, up to 20 s for all its selection waits together (StudioFader.SelectWaitMs, the longest duration the Companion sets; a cut can wait three times; at most 120
-     *   looks), and its
-     *   other calls, about 30 (scene and cursor reads, the override and duration it lends and puts back, the take, the
-     *   12 confirmation reads), add about 18 s. A Layer action that picks its layers itself reads at most
+     * - InFlightMs, 60 s: the longest such action, measured with OBS slow (0.6 s a call). It is a take that changes the
+     *   transition: its waits for OBS to show a selection end when OBS does, which OBS holds back while a transition
+     *   runs. They are bounded per action: 20 s for its own selections and 20 s more for the put-backs of the
+     *   operator's transition (StudioFader.SelectWaitMs, the longest duration the Companion sets; each wait also stops
+     *   after 120 looks), 40 s in all; its other calls, about 30 (scene and cursor reads, the override and duration it
+     *   lends and puts back, the take, the 12 confirmation reads), add about 18 s. A Layer action that picks its layers itself reads at most
      *   DeskActions.MaxLayerLooks = 16 sizes (about 11 s). An armed take that is firing is waited for the same way
      *   (StopConnectionAsync). The fades and ramps run beside the loop and are stopped by LeaveAsync.
      * - then LeaveAsync, at most LeaveCapMs = 13 s: the T-bar cancel 8 s (CancelCapMs; its own calls are never refused
      *   within the cap), the settle 3 s, the mixer link and the fades 1 s each. The cancel is 10 to 16 calls, so with
      *   OBS slow it may not finish within 8 s; what frees OBS's Transition button is its release, call 6 or 7, about
      *   4 s in, and the settle that follows puts the transition back once more.
-     * - so the stop is done at most 53 s after it was asked for (StopWorstMs); the panel waits 55 s before it ends the
+     * - so the stop is done at most 73 s after it was asked for (StopWorstMs); the panel waits 75 s before it ends the
      *   bridge (PanelWindow.QuitWaitMs), then 3 s more at most. With OBS answering normally a stop takes well under a
      *   second; these are the bounds for an OBS that is slow, not the usual wait.
-     * - StopBoundMs, 65 s: after that the bridge ends itself (a bridge started from a script, or one the panel failed to end).
+     * - StopBoundMs, 85 s: after that the bridge ends itself (a bridge started from a script, or one the panel failed to end).
      */
-    internal const int CancelCapMs = 8000, SettleCapMs = 3000, LinkCapMs = 1000, InFlightMs = 40_000,
-        LeaveCapMs = CancelCapMs + SettleCapMs + 2 * LinkCapMs, StopWorstMs = InFlightMs + LeaveCapMs, StopBoundMs = 65_000;
+    internal const int CancelCapMs = 8000, SettleCapMs = 3000, LinkCapMs = 1000, InFlightMs = 60_000,
+        LeaveCapMs = CancelCapMs + SettleCapMs + 2 * LinkCapMs, StopWorstMs = InFlightMs + LeaveCapMs, StopBoundMs = 85_000;
     /// <summary>
     /// OBS closed or not answering is asked again every 1.2 s, so the controls are back the moment it is. A sign-in OBS
     /// itself refused (wrong or missing password, authentication off) stays refused until a person changes something:
@@ -215,11 +215,12 @@ internal static class Program
             "each step that OBS left unanswered is said: " + string.Join(" | ", said));
         stalled.SetResult();
         await CheckLeftCalls();
-        Check(LeaveCapMs == 13_000 && CancelCapMs == 8000 && SettleCapMs == 3000 && StopWorstMs == 53_000 && StopBoundMs > StopWorstMs + 3000,
-            "the budget: the action under way 40 s, cancel 8 s, settle 3 s, link 1 s + 1 s, below the bridge's own bound");
+        Check(LeaveCapMs == 13_000 && CancelCapMs == 8000 && SettleCapMs == 3000 && StopWorstMs == 73_000 && StopBoundMs > StopWorstMs + 3000,
+            "the budget: the action under way 60 s, cancel 8 s, settle 3 s, link 1 s + 1 s, below the bridge's own bound");
         await CheckSlowStop();
         await CheckStopKeepsCleanup();
         await CheckAbandonedCancel();
+        await CheckLateCut();
     }
 
     /**
@@ -418,6 +419,43 @@ internal static class Program
         await rpc("SetStudioModeEnabled", new JsonObject { ["studioModeEnabled"] = true });
         lock (sent) Check(sent.Count(l => l == "SetStudioModeEnabled true") == 2, "putting Studio Mode back on is never refused: " + string.Join(",", sent));
         silent.TrySetResult(new JsonObject());
+    }
+
+    /**
+     * Sequence A (Sonnet QA round 9): a Cut is pressed while OBS still counts a long Fade as running. OBS holds the Cut
+     * back past the forward wait, which runs out; the put-back of the operator's Fade must still get its own wait, and
+     * the debt must stay, so when the late Cut lands the next look (here the stop's settle) gives the Fade back. With
+     * the shared allowance of 9d9d960 the put-back had no wait left, the debt was dropped, and OBS stayed on Cut.
+     */
+    private static async Task CheckLateCut()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Late cut self-test: " + message); }
+        var obs = new StudioFaderSelfTests.Obs(); // the operator's transition: the Fade "Fondu"; the Cut is "Coupe"
+        bool cutHeld = false, cutSent = false;
+        Task<JsonObject> Rpc(string name, JsonObject? data)
+        {
+            if (name == "SetCurrentSceneTransition")
+            {
+                string to = (string)data!["transitionName"]!;
+                if (to == "Coupe" && !cutSent)
+                {
+                    // OBS queues the Cut while its Fade still runs and applies it 0.6 s later.
+                    cutSent = true; cutHeld = true;
+                    _ = Task.Delay(600).ContinueWith(_ => { lock (obs) { obs.Transition = "Coupe"; cutHeld = false; } }, TaskScheduler.Default);
+                    return Task.FromResult(new JsonObject());
+                }
+                if (cutHeld) return Task.FromResult(new JsonObject()); // dropped while OBS counts the Fade as running
+            }
+            lock (obs) return obs.Call(name, data);
+        }
+        var fader = new StudioFader(Rpc, nativeMove: obs.NativeMove) { SelectBudgetMs = 300 };
+        string? said = null;
+        try { said = await fader.DispatchAsync("take.cut"); } catch (Exception e) { said = e.Message; }
+        Check(obs.Takes == 0, "no cut is sent while OBS has not taken the Cut (" + said + ")");
+        await Task.Delay(800); // the late Cut lands
+        Check(obs.Transition == "Coupe", "the late Cut has landed (" + obs.Transition + ")");
+        await fader.SettleAsync(); // as the stop's settle, or the next action, looks again
+        Check(obs.Transition == "Fondu", "the operator's Fade is given back after the late Cut (OBS is on " + obs.Transition + "; " + said + ")");
     }
 
     private static void CheckRetryWaits()

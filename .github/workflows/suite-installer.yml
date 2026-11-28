@@ -1,8 +1,9 @@
 name: Fadester Suite Setup (Windows)
 
 # Builds the combined Windows installer and tests it end to end on throwaway runners: manually, on pull requests that
-# change what goes into it, and for every version tag. Fadester for OBS, the VJster extension and Fadester Companion
-# in it are built from the commit itself; Midi Fadester and Playlister are the pinned published installers.
+# change what goes into it, and for every version tag. Fadester for OBS and Fadester Companion in it are built from
+# the commit itself; Midi Fadester and Playlister are the pinned published installers. The VJster Chrome extension is
+# not in the setup (Chrome Web Store); its all-sites ZIP stays on the release page.
 # For a version tag (or a manual run that names one), the tested setup is then attached to that tag's release, which
 # release.yml creates as a DRAFT, and this workflow writes the release text's one table of which file is for which
 # hardware (release.yml leaves a single line in its place until then). Nothing is published here: a person tests the
@@ -58,12 +59,19 @@ jobs:
           node-version: '24'
           architecture: x64
           package-manager-cache: false
-      - name: Make sure Inno Setup 6 is available
+      - name: Install the pinned Inno Setup
+        # The setup needs Inno Setup 6.7.0 or later (PNG wizard pictures at 6.6 sizes, CreateCustomForm's 6.6 form);
+        # build-suite.ps1 checks that and logs the exact version it compiles with. The runner image's own copy may be
+        # older or newer: the pinned one is installed over it so every build uses the same compiler.
         shell: pwsh
+        env:
+          INNO_VERSION: '6.7.1'
         run: |
-          if (-not (Get-Command iscc -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
-            choco install innosetup -y --no-progress
-          }
+          choco install innosetup --version $env:INNO_VERSION -y --no-progress --allow-downgrade --force
+          if ($LASTEXITCODE) { throw "Installing Inno Setup $env:INNO_VERSION failed." }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw "Inno Setup $env:INNO_VERSION is not at $iscc." }
+          "INNO_ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Build Fadester Companion from this commit
         shell: pwsh
         run: |
@@ -75,7 +83,7 @@ jobs:
           & .\tourbox\build.ps1 -OutDir $out
           $build = (Get-ChildItem -LiteralPath $out -Directory -Filter 'build-*' | Select-Object -First 1).FullName
           "COMPANION_BUILD=$build\Fadester Companion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Build Fadester for OBS and the VJster extension from this commit
+      - name: Build Fadester for OBS from this commit
         # The same script release.yml packs the release with: it writes the package, the extension ZIP and
         # CANDIDATE.json (their hashes) into release/candidates/windows-macos.
         shell: pwsh
@@ -86,9 +94,9 @@ jobs:
         shell: pwsh
         run: |
           $candidate = 'release\candidates\windows-macos'
-          & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\suite
-          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE') {
-            & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define "BREAK_$($g)_GUARD"
+          & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\suite -Iscc $env:INNO_ISCC
+          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE') {
+            & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define "BREAK_$($g)_GUARD" -Iscc $env:INNO_ISCC
           }
           Get-ChildItem dist -Recurse -Filter '*.exe' | Where-Object { $_.FullName -notmatch '\\stage\\' } | ForEach-Object { $_.FullName }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -112,7 +120,7 @@ jobs:
     name: Install, guard and uninstall tests (fresh runner)
     needs: build
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -146,11 +154,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { test: obs-running, guard: OBS }
-          - { test: store-edition, guard: STORE }
-          - { test: downgrade, guard: DOWNGRADE }
-          - { test: vjster-clash, guard: VJSTER }
-          - { test: old-id-plugin, guard: OLDID }
+          # expect: the one check that must fail against the broken setup (a failure anywhere else does not count).
+          - { test: obs-running, guard: OBS, expect: 'Midi Fadester was not installed' }
+          - { test: store-edition, guard: STORE, expect: 'standalone Fadester Companion not installed' }
+          - { test: downgrade, guard: DOWNGRADE, expect: 'the bundled Midi Fadester was not run' }
+          - { test: vjster-clash, guard: VJSTER, expect: 'log warns about port 48150' }
+          - { test: old-id-plugin, guard: OLDID, expect: 'log says the older plugin is there and no second copy is offered' }
+          - { test: store-components, guard: STORE, expect: 'the guard is checked right before the Companion installer' }
+          - { test: suite-uninstall, guard: OWNER, expect: 'Playlister, there before the suite, is kept' }
+          - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
+          - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }
+          - { test: silent-default-all-parts, guard: SETUPTYPE, expect: 'it installs Midi Fadester although the first run left it out' }
           # The Companion's own uninstaller closes the running Companion (BREAK_CLOSE_GUARD in FadesterCompanion.iss).
           # expect: the check that must be among the failures (Test-Suite.ps1 -ExpectFailing), so the run proves that
           # this guard broke, not that something else did.
@@ -233,7 +247,7 @@ jobs:
             echo "| A TourBox | \`${win}\` | \`${arm}\` (Apple silicon) or \`${intel}\` (Intel) |"
             echo "| An Xbox or other game controller | \`${win}\` | Not on the Mac yet |"
             echo '| An APC40 or another MIDI controller | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases) | Midi Fadester, from that same page |'
-            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension: in the suite setup, or \`${extension}\` | \`${extension}\` |"
+            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page links to it), or \`${extension}\` for all sites (Load unpacked) | The same |"
             echo
             echo 'The suite setup installs each part with its own installer, so each keeps its own entry in Windows **Installed apps**. It is not code-signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**). The `.msix` is the Microsoft Store package and is not needed for a download from this page.'
             echo '<!-- /which-file -->'

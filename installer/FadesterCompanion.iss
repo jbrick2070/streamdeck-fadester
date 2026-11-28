@@ -11,6 +11,11 @@
 ; "Open when I sign in" (the app's own tick box) is one value under a user's Run key; uninstall removes it for every
 ; signed-in user whose value starts this install's program (RemoveSignInStart), so no dead start-up entry is left.
 
+; The Windows 11 look (WizardStyle=modern dynamic windows11, as Fadester Suite Setup) needs Inno Setup 6.7.0 or later.
+#if Ver < EncodeVer(6, 7, 0)
+  #error Fadester Companion setup needs Inno Setup 6.7.0 or later.
+#endif
+
 #ifndef CompanionVersion
   #error Pass /DCompanionVersion, /DCompanionAppId and /DCompanionSource (build-suite.ps1 does).
 #endif
@@ -25,6 +30,11 @@ AppPublisherURL=https://github.com/jbrick2070/streamdeck-fadester
 DefaultDirName={autopf}\Fadester Companion
 DefaultGroupName=Fadester Companion
 DisableProgramGroupPage=yes
+; No Ready page: it only repeated the folder in a large empty box (hand test finding 5). The folder page is the last
+; page before installing: its button says Install (CurPageChanged) and its sentence names that button
+; (lang\companion-messages.isl). On an update Inno Setup skips the folder page; the Ready page is then the only page
+; (Inno Setup ignores DisableReadyPage when no page comes before it) and its button says Install already.
+DisableReadyPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -32,7 +42,21 @@ UninstallDisplayIcon={app}\Fadester Companion.exe
 UninstallDisplayName=Fadester Companion
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern
+; The Windows 11 look, light or dark as Windows is set, the same as Fadester Suite Setup, with the suite's own
+; pictures (installer\art, made by make-wizard-art.py) instead of Inno Setup's box and disc (hand test finding 11):
+; the suite's faders as the tall picture, the Companion's own app icon as the small one at the top right (a dark
+; rounded tile, so one set serves light and dark mode). Paths are relative to this script (installer\).
+WizardStyle=modern dynamic windows11
+SetupIconFile=..\tourbox\panel\fadester.ico
+WizardImageFile=art\wizard-100.png,art\wizard-125.png,art\wizard-150.png,art\wizard-175.png,art\wizard-200.png,art\wizard-225.png,art\wizard-250.png
+WizardSmallImageFile=art\companion-small-100.png,art\companion-small-125.png,art\companion-small-150.png,art\companion-small-175.png,art\companion-small-200.png,art\companion-small-225.png,art\companion-small-250.png
+WizardImageFileDynamicDark=art\wizard-dark-100.png,art\wizard-dark-125.png,art\wizard-dark-150.png,art\wizard-dark-175.png,art\wizard-dark-200.png,art\wizard-dark-225.png,art\wizard-dark-250.png
+WizardSmallImageFileDynamicDark=art\companion-small-100.png,art\companion-small-125.png,art\companion-small-150.png,art\companion-small-175.png,art\companion-small-200.png,art\companion-small-225.png,art\companion-small-250.png
+; The pictures are transparent: "none" keeps that, so the page's own colour shows around them (no box).
+WizardImageBackColor=none
+WizardImageBackColorDynamicDark=none
+WizardSmallImageBackColor=none
+WizardSmallImageBackColorDynamicDark=none
 ; No AppMutex: Inno Setup checks it before [Code] can close the app, so a silent uninstall stopped there with exit 1
 ; (hand test 2026-11-27, finding 15), and the panel's mutex is shared with the ZIP and Store copies. CloseCompanion
 ; closes this folder's copy instead. Restart Manager stays off: its close would only hide the window to the tray.
@@ -49,13 +73,17 @@ SignTool=fadester
 
 [CustomMessages]
 ; English. The other 12 languages are in installer\lang\<code>.isl, shared with FadesterSuite.iss.
-OpenCompanion=Open Fadester Companion
-IconGuide=Fadester Companion quick guide
-StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
-ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
-CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
-CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
-CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
+; Every English entry is en.-prefixed: an entry without a prefix applies to every language and hides the translations.
+en.OpenCompanion=Open Fadester Companion
+en.IconGuide=Fadester Companion quick guide
+en.StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
+en.ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
+en.CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
+en.CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
+en.CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
+
+[Messages]
+#include "lang\companion-messages.isl"
 
 [Files]
 Source: "{#CompanionSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -81,6 +109,18 @@ Type: files; Name: "{group}\Fadester Companion quick guide.lnk"; Check: GuideNam
 Type: filesandordirs; Name: "{app}\vjster"
 
 [Code]
+{ With no Ready page, the folder page is the last one before installing: its button says Install (Inno Setup does not
+  change it by itself). The close prompt (PrepareToInstall) still comes only after Install is clicked. }
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
+  else if CurPageID = wpFinished then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish)
+  else
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
+end;
+
 function GuideNameTranslated(): Boolean;
 begin
   Result := CustomMessage('IconGuide') <> 'Fadester Companion quick guide';

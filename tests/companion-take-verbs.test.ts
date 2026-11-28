@@ -45,7 +45,7 @@ function textsOf(locale: string): Array<[string, string]> {
     const map = read("tourbox/presets/map.json");
     for (const match of map.matchAll(/"action":"([^"]+)","label":"([^"]+)"/g)) texts.push([`preset:${match[1]}`, match[2]]);
     for (const file of ["FadesterSuite.iss", "FadesterCompanion.iss"]) {
-      for (const [key, text] of customMessages(join("installer", file))) if (!key.includes(".")) texts.push([`installer:${file}:${key}`, text]);
+      for (const [key, text] of customMessages(join("installer", file))) if (!key.includes(".") || key.startsWith("en.")) texts.push([`installer:${file}:${key}`, text]);
     }
   } else {
     const labels = (JSON.parse(read("tourbox/presets/locales.json")) as Record<string, Record<string, unknown>>)[locale] ?? {};

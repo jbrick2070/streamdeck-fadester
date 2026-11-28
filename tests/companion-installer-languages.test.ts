@@ -17,7 +17,9 @@ function customMessages(text: string): Map<string, string> {
     if (!inside || line.startsWith(";") || line.trim() === "") continue;
     const at = line.indexOf("=");
     expect(at, line).toBeGreaterThan(0);
-    const key = line.slice(0, at);
+    // A script's English entry may carry the "en." prefix (both scripts do: without it an entry would apply to
+    // every language and hide the translations); the key is the same either way.
+    const key = line.slice(0, at).replace(/^en\./, "");
     expect(found.has(key), `${key} twice`).toBe(false);
     found.set(key, line.slice(at + 1));
   }
@@ -41,6 +43,18 @@ describe("installer languages", () => {
       expect(script).toContain("ShowLanguageDialog=no");
     }
   });
+
+  it.each([["FadesterSuite.iss", suite, 50], ["FadesterCompanion.iss", companion, 6]] as const)(
+    "gives %s's English only to English: every entry is en.-prefixed, so the twelve translations show",
+    (_name, script, least) => {
+      // Up to 1.5.2 the English entries had no prefix, applied to every language, and the translations never showed
+      // (seen in a German preview of the wizard on 28 November 2026). The Companion's own setup had the same fault.
+      const block = script.replace(/\r\n/g, "\n").split("\n[CustomMessages]\n")[1].split("\n[")[0];
+      const entries = block.split("\n").filter((line) => line !== "" && !line.startsWith(";"));
+      expect(entries.length).toBeGreaterThan(least);
+      expect(entries.filter((line) => !line.startsWith("en."))).toEqual([]);
+    },
+  );
 
   it("says the same thing in English in both scripts where they share a message", () => {
     const a = customMessages(suite), b = customMessages(companion);
@@ -84,5 +98,32 @@ describe("installer languages", () => {
       "WizardReady", "WizardPreparing", "WizardInstalling", "FinishedHeadingLabel", "ClickFinish", "ConfirmUninstall"]) {
       expect(text, key).toMatch(new RegExp(`^${key}=.*[\\u4e00-\\u9fff]`, "m"));
     }
+  });
+
+  it("gives the Companion installer no Ready page; its folder page's button and sentence both say Install, in all 13", () => {
+    // Hand test finding 5: the Ready page only repeated the folder in a large empty box.
+    expect(companion).toMatch(/^DisableReadyPage=yes\r?$/m);
+    expect(companion).toContain("if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then");
+    // Install before installing, Finish on the last page, Next on every other page, set each time (Inno Setup's own example)
+    expect(companion).toMatch(/SetupMessage\(msgButtonInstall\)\r?\n\s+else if CurPageID = wpFinished then\r?\n\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonFinish\)\r?\n\s+else\r?\n\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonNext\);/);
+    expect(companion).toMatch(/^\[Messages\]\r?\n#include "lang\\companion-messages\.isl"\r?$/m);
+    // only the Companion installer has a folder page; the suite never includes the override
+    expect(suite).toMatch(/^DisableDirPage=yes\r?$/m);
+    expect(suite).not.toContain("companion-messages");
+    const raw = readFileSync(join(installer, "lang", "companion-messages.isl"));
+    expect([raw[0], raw[1], raw[2]]).toEqual([0xef, 0xbb, 0xbf]);
+    const lines = raw.toString("utf8").replace(/^﻿/, "").split(/\r?\n/).filter((l) => l && !l.startsWith(";"));
+    // Each language's Install and Next button names, as in its Inno Setup messages (ButtonInstall, ButtonNext).
+    const buttons: Record<string, [string, string]> = {
+      en: ["Install", "Next"], de: ["Installieren", "Weiter"], es: ["Instalar", "Siguiente"], fr: ["Installer", "Suivant"],
+      it: ["Installa", "Avanti"], ja: ["インストール", "次へ"], ko: ["설치", "다음"], nl: ["Installeren", "Volgende"],
+      ptbr: ["Instalar", "Avançar"], ru: ["Установить", "Далее"], tr: ["Kur", "Sonraki"], zhcn: ["安装", "下一步"], zhtw: ["安裝", "下一步"],
+    };
+    const browse = lines.filter((l) => l.includes(".SelectDirBrowseLabel="));
+    expect(browse.map((l) => l.split(".")[0]).sort()).toEqual(Object.keys(buttons).sort());
+    for (const line of browse) expect(line, line).toContain(buttons[line.split(".")[0]][0]);
+    // Japanese also names Next in the line above (Inno Setup's SelectDirLabel3); no line of any language names Next.
+    expect(lines.filter((l) => !browse.includes(l))).toEqual(["ja.SelectDirLabel3=[name] をインストールするフォルダを指定してください。"]);
+    for (const line of lines) expect(line, line).not.toContain(buttons[line.split(".")[0]][1]);
   });
 });

@@ -2,31 +2,80 @@
 ; Built by installer\build-suite.ps1; see installer\README.md and docs\COMBINED-INSTALLER-DESIGN.md (Option B).
 ;
 ; Every OBS plugin and Fadester Companion is installed by running its own standalone installer silently, so each keeps
-; its own AppId, real version, upgrade path and entry in Windows Installed apps. This setup's own uninstall entry
-; ("Fadester Suite shared files") removes only the files it placed in ProgramData\Fadester Suite.
+; its own AppId, real version, upgrade path and entry in Windows Installed apps. This setup's own entry is named
+; "Fadester Suite" (up to 1.5.2 "Fadester Suite shared files"; same AppId). Its uninstaller removes what this setup
+; installed and nothing else: see "Uninstall" below and installer\README.md.
 ;
-; Safety rules: never closes OBS or Fadester Companion (asks you to), never replaces a newer installed component
-; (unless /ALLOWDOWNGRADE), leaves the Microsoft Store edition of Fadester Companion alone, warns when the standalone
-; VJster plugin would fight Fadester for OBS over port 48150, and never deletes settings, scene collections or profiles.
+; Pages: ONE choose page (the components list, no Types box, no Welcome, Tasks or Ready page), a progress page while
+; the parts' own installers run, and the last page with the result. Each line on the choose page reads
+; "<Product> <Version> (<short status>)"; the box under the list explains the line that is selected, and lists every
+; note setup has about this PC. The OpenDeck tick box under the list shows only when the OpenDeck program is found.
+;
+; Safety rules: never closes OBS, OpenDeck or Fadester Companion (asks you to), never replaces a newer installed
+; component (unless /ALLOWDOWNGRADE), never installs the standalone Companion beside the Microsoft Store edition (checked
+; again right before its installer runs, whatever the command line says), never adds Fadester for OBS to Stream Deck
+; beside its pre-0.10 copy, warns when the standalone VJster plugin would fight Fadester for OBS over port 48150, and
+; never deletes settings, scene collections or profiles.
 ; Visual Sidechain is part of Midi Fadester since 0.9.0: there is no separate component; Midi Fadester's own installer
 ; removes the old standalone plugin, and setup says so when Midi Fadester is not run (unticked or already newer).
+; The VJster Chrome extension is not installed by setup any more: it is on the Chrome Web Store, and the last page
+; offers "Get VJster from the Chrome Web Store". "vjsterext" (or "vjster") on a command line is ignored with a log line.
 ; Setup runs as administrator. On a PC where the signed-in person is a standard user, that is another account: the
-; per-user checks (the Store edition, the standalone VJster plugin, OpenDeck) and the OpenDeck copy use the signed-in
-; person's own settings and folders, not the administrator's (FindSignedInUser).
-; Fadester for OBS in OpenDeck and the unpacked VJster extension are never replaced by an older copy either.
-; First run, with the wizard on screen: the components start ticked from what this PC has (PretickFromThisPc). OBS
-; Studio missing unticks the OBS plugins; no Stream Deck app and no OpenDeck unticks Fadester for OBS; no TourBox
-; Console and no game controller unticks Fadester Companion. Each is said on the "Before you choose" page and can be
-; ticked again. A silent run, /COMPONENTS or /TYPE, and a PC where this setup ran before keep the choice already made.
+; per-user checks (the Store edition, the standalone VJster plugin, OpenDeck, Stream Deck's plugins) and the OpenDeck
+; copy use the signed-in person's own settings and folders, not the administrator's (FindSignedInUser).
+;
+; What starts ticked (the pre-tick policy; installer\README.md says the same):
+; - Only with the wizard on screen and no choice already made: /COMPONENTS=, /TYPE= or /LOADINF= on the command line
+;   always win, and a silent run installs every part (the "full" type; an earlier run's choice is not reused).
+;   Every other run works it out again from what this PC has now, also when Suite Setup ran here before.
+; - A part that is not installed: ticked when what it is for is found (OBS Studio for the OBS plugins; the Stream Deck
+;   app for Fadester for OBS; TourBox Console or a game controller for Fadester Companion), unticked otherwise.
+; - A part that is installed: an older copy is ticked ("updates your <version>"); the same version is unticked
+;   ("already installed, up to date"; tick it to repair); a newer copy is unticked and kept even when ticked.
+;   An installed OBS plugin counts on its own, also when OBS Studio itself is not found.
+; - A clean PC (none of OBS Studio, a Stream Deck app, OpenDeck, TourBox Console, a game controller or a part of the
+;   suite found): everything starts ticked, so that Install installs the suite; the box under the list says so.
+; - OpenDeck: its tick box shows when the OpenDeck program is found (or /TASKS, /MERGETASKS or a /LOADINF file names
+;   the opendeck task), ticked when OpenDeck has no Fadester for OBS yet or an older one; with a choice already made
+;   it is ticked only when that choice names it. A leftover settings folder alone does not count. For a portable
+;   OpenDeck, /TASKS="opendeck" adds the copy without the program being found. A silent run that names neither
+;   components, a type other than full nor tasks (nor a /LOADINF file) adds the copy when the OpenDeck program is
+;   found, as before;
+;   /COMPONENTS="streamdeck" alone never does.
+; - Nothing is hidden: a part that starts unticked can be ticked, except Fadester Companion beside the Microsoft Store
+;   edition and Fadester for OBS beside its pre-0.10 copy in Stream Deck (both greyed, with the reason).
+;
+; Ownership record (for the uninstaller): HKLM\SOFTWARE\Fadester Suite\Ownership, which only an administrator can
+; change. Per part: "new" (this setup installed it where there was none), "present" (it was there before; updated or
+; not), "unknown" (it was there and an earlier Suite Setup ran without keeping a record), "skipped" (not installed).
+; Plus the exact OpenDeck folder this setup created (with a marker file whose token is in the record), and the
+; installing person's SID and folders. Written only once something was installed; kept across updates.
+; Uninstall: Installed apps runs it with /SILENT /FADESTERUI, so the person sees one question (the list of what to
+; remove, with Cancel) and one closing note, not Inno Setup's own two boxes as well. It refuses while OBS runs and an
+; OBS plugin is to go, or while OpenDeck runs and its copy is to go (never closes either); asks with the parts this
+; setup installed ticked and the others unticked, or (silent: /VERYSILENT or /SUPPRESSMSGBOXES) removes only the parts
+; recorded as "new"; runs each part's own uninstaller found by its AppId under HKLM and inside its own folder (the
+; Companion first), checks its exit code, keeps this entry and the record if one fails, and leaves an entry whose
+; uninstaller is missing alone (said in the closing note), so it never blocks; removes only the recorded OpenDeck copy
+; while its marker matches; removes only empty folders the parts leave behind; keeps Fadester Companion's settings
+; unless asked (with a person at the screen only).
+;
 ; Languages: the suite's 13. English is in [CustomMessages] below; the others are in installer\lang\<code>.isl, one
 ; file per language for this setup and FadesterCompanion.iss together (tests/companion-installer-languages.test.ts
 ; checks that none lacks a message). Setup opens in the Windows display language, without asking. The log stays in
-; English whatever the language.
-; Log markers (for tests and support): OBS-RUNNING, COMPANION-RUNNING, OPENDECK-RUNNING, SKIP-NEWER, STORE-EDITION,
-; VJSTER-CLASH, OLD-ID-PLUGIN, BOTH-IDS, OLD-VS, ORIGINAL-USER, DETECTED, PRETICK, INSTALLED, FAILED.
+; English whatever the language, except the summary lines, which are what the last page shows.
+; Log markers (for tests and support): OBS-RUNNING, COMPANION-RUNNING, OPENDECK-RUNNING, OPENDECK, PROGRESS, SKIP-NEWER,
+; STORE-EDITION, VJSTER-CLASH, OLD-ID-PLUGIN, OLD-ID-OPENDECK, BOTH-IDS, OLD-VS, ORIGINAL-USER, DETECTED, PRETICK,
+; VJSTER-EXT-IGNORED, INSTALLED, FAILED, OWNER, Summary [ID], UNINSTALL-PLAN, UNINSTALLED, UNINSTALL-FAILED,
+; UNINSTALL-OBS-RUNNING, UNINSTALL-OPENDECK-RUNNING, UNINSTALL-CANCELLED, UNINSTALL-SUMMARY.
 
 #ifndef SuiteVersion
   #error Build with installer\build-suite.ps1, which passes the component defines.
+#endif
+; The wizard pictures are PNG files at the sizes Inno Setup 6.6 and later names, and the custom forms use its
+; CreateCustomForm. build-suite.ps1 checks and logs the compiler's version before it compiles.
+#if Ver < EncodeVer(6, 7, 0)
+  #error Fadester Suite Setup needs Inno Setup 6.7.0 or later.
 #endif
 
 [Setup]
@@ -34,24 +83,56 @@ AppId={{{#SuiteAppId}}
 AppName=Fadester Suite
 AppVersion={#SuiteVersion}
 AppVerName=Fadester Suite Setup {#SuiteVersion}
-UninstallDisplayName=Fadester Suite shared files
+UninstallDisplayName=Fadester Suite
+UninstallDisplayIcon={uninstallexe}
 AppPublisher=Jeffrey Brick
 AppPublisherURL=https://github.com/jbrick2070/streamdeck-fadester
 DefaultDirName={commonappdata}\Fadester Suite
 DisableDirPage=yes
 DisableProgramGroupPage=yes
+DisableWelcomePage=yes
+DisableReadyPage=yes
+DisableFinishedPage=no
+ShowComponentSizes=no
+; The opendeck task has no page of its own any more (the tick box on the choose page sets it); a choice saved by an
+; earlier run must not switch it on behind a /COMPONENTS= run.
+UsePreviousTasks=no
+; A silent run with no /COMPONENTS= or /TYPE= installs every part (the "full" type), whatever an earlier run chose; a
+; run with the wizard on screen works the ticks out again from the PC anyway (the pre-tick policy above).
+#ifndef BREAK_SETUPTYPE_GUARD
+UsePreviousSetupType=no
+#endif
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern
+; "dynamic": the wizard follows Windows' own light or dark setting (Inno Setup 6.6 and later), with the suite's
+; light pictures in light mode and its dark ones in dark mode. "windows11": the Windows 11 look in light mode (Inno
+; Setup's light counterpart of its dark style, off-white pages; dark mode keeps the built-in dark style). Title bar and
+; borders stay Windows' own (no includetitlebar: Windows 11 draws them in its own style already); bevels as in Inno
+; Setup's own "modern windows11" example (no hidebevels). The style also applies to the uninstaller and its list.
+WizardStyle=modern dynamic windows11
+; Wider than Inno Setup's default 120 so the status after each product name fits in German and Russian too.
+WizardSizePercent=130,120
+SetupIconFile=art\fadester-suite.ico
+WizardImageFile=art\wizard-100.png,art\wizard-125.png,art\wizard-150.png,art\wizard-175.png,art\wizard-200.png,art\wizard-225.png,art\wizard-250.png
+WizardSmallImageFile=art\wizard-small-100.png,art\wizard-small-125.png,art\wizard-small-150.png,art\wizard-small-175.png,art\wizard-small-200.png,art\wizard-small-225.png,art\wizard-small-250.png
+WizardImageFileDynamicDark=art\wizard-dark-100.png,art\wizard-dark-125.png,art\wizard-dark-150.png,art\wizard-dark-175.png,art\wizard-dark-200.png,art\wizard-dark-225.png,art\wizard-dark-250.png
+WizardSmallImageFileDynamicDark=art\wizard-small-dark-100.png,art\wizard-small-dark-125.png,art\wizard-small-dark-150.png,art\wizard-small-dark-175.png,art\wizard-small-dark-200.png,art\wizard-small-dark-225.png,art\wizard-small-dark-250.png
+; The pictures are transparent: "none" keeps that, so the page's own colour shows around them. Without these the
+; tall picture would sit in a box ("window" in light mode, #314853 bluish grey in dark mode). Colour names here need
+; Inno Setup 6.7.0 or later (the build requires it).
+WizardImageBackColor=none
+WizardImageBackColorDynamicDark=none
+WizardSmallImageBackColor=none
+WizardSmallImageBackColorDynamicDark=none
 CloseApplications=no
 SetupLogging=yes
 ; The Windows display language when it is one of the 13, else English (the first language listed). "no": never a
 ; language question; "auto" would ask on a Windows whose language is none of the 13.
 ShowLanguageDialog=no
-; The OpenDeck task writes to the signed-in user's own OpenDeck folder on purpose ({code:OpenDeckPlugins}).
+; The OpenDeck copy goes to the signed-in user's own OpenDeck folder on purpose ({code:OpenDeckPlugins}).
 UsedUserAreasWarning=no
 #ifdef SIGN
 SignTool=fadester
@@ -61,64 +142,110 @@ SignTool=fadester
 #include "lang\languages.iss"
 
 [CustomMessages]
-; English. Every key here is also in each installer\lang\<code>.isl.
-TypeFull=Everything
-TypeCustom=Choose components
-CompObs=OBS Studio 33 plugins (each keeps its own uninstall entry)
-CompMf=Midi Fadester %1: for an APC40 or another MIDI controller (includes Visual Sidechain)
-CompPl=Playlister %1: playlists of video and audio files as an OBS source
-CompCo=Fadester Companion %1: for a TourBox or a game controller (also whole-mix audio)
-CompSd=Fadester for OBS %1: for a Stream Deck or OpenDeck (includes VJster)
-CompExt=VJster Chrome extension %1: YouTube speed and quality from your controller (unpacked, for Load unpacked)
-TaskOpenDeck=Add Fadester for OBS to OpenDeck
-OpenCompanion=Open Fadester Companion
-BeforeTitle=Before you choose
-BeforeSub=Setup checked what is already on this PC.
-BeforeIntro=Components that are already newer, or would clash, start unticked:
-NoteNewer=%1 %2 is already installed; setup carries %3, so it is left as it is.
-NoteNewerOpenDeck=Fadester for OBS %1 is already in OpenDeck; setup carries %2, so it is left as it is.
-NoteNewerExt=VJster Chrome extension %1 is already there; setup carries %2, so it is left as it is.
-NoteNewerSd=Fadester for OBS %1 is already in Stream Deck; setup carries %2, so Stream Deck is not asked to replace it.
-NoteOldVs=The old separate Visual Sidechain plugin is installed. Visual Sidechain is part of Midi Fadester now: keep Midi Fadester ticked and its installer removes the old plugin. If Midi Fadester is not installed by this setup, remove Visual Sidechain in Windows Installed apps.
-NoteStore=The Microsoft Store edition of Fadester Companion is already installed, so the standalone copy is unticked: two copies would fight over the OBS connection and VJster port 48150.
-NoteOldIdSd=An older Fadester for OBS%1, from before version 0.10, is in Stream Deck, so setup adds no second copy (it carries %2). In Stream Deck, open Preferences > Plugins, right-click the older Fadester for OBS and choose Uninstall, then run this setup again. Keys and dials placed from the older copy then show a question mark and need placing again.
-NoteBothSd=Fadester for OBS is in Stream Deck twice: an older copy%1, from before version 0.10, and the current one. In Stream Deck, open Preferences > Plugins, right-click the one with the lower version number and choose Uninstall. Keys and dials placed from it then show a question mark and need placing again.
-NoteVjsterClash=The standalone VJster plugin is installed. Fadester for OBS already includes VJster; keeping both makes them fight over port 48150, so remove the standalone VJster plugin in Stream Deck or OpenDeck.
-NoteNoObs=OBS Studio was not found on this PC, so the OBS plugins start unticked. Tick them if your OBS is in another folder.
-NoteNoDeck=No Stream Deck app and no OpenDeck were found, so Fadester for OBS starts unticked. Tick it if you want it anyway.
-NoteNoController=No TourBox Console and no game controller were found, so Fadester Companion starts unticked. Tick it if you want it anyway.
-StopObsOpen=OBS Studio is open. Close OBS Studio (File > Exit), then run setup again. Setup never closes OBS for you, so a live show is never cut.
-StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
-StopOpenDeckOpen=OpenDeck is open. Close OpenDeck, then run setup again.
-DoneInstalled=%1 installed.
-DoneNextMf=Start OBS, then open Tools > Midi Fadester.
-DoneNextPl=Start OBS, then add a Playlister source with the + under Sources.
-DoneNextCo=Open Fadester Companion from the Start menu: it finds OBS and starts its controls by itself.
-DoneFailed=%1 did not install (exit code %2). Nothing after it was changed. Run setup again, or install %1 on its own.
-DoneKept=%1 %2 kept (newer than %3).
-DoneOldVs=The old separate Visual Sidechain plugin is still installed. Visual Sidechain is part of Midi Fadester now: remove the old one in Windows Installed apps, or run the Midi Fadester installer again with OBS closed.
-DoneSdImporting=Stream Deck is importing Fadester for OBS: confirm in Stream Deck.
-DoneSdOpen=Open %1 to add Fadester for OBS to Stream Deck.
-DoneSdReady=Fadester for OBS is ready at %1. Open it once Stream Deck is installed.
-DoneOpenDeckKept=OpenDeck already has a newer Fadester for OBS; it was kept.
-DoneOpenDeckAdded=Fadester for OBS was added to OpenDeck. Start OpenDeck to use it.
-DoneExtKept=A newer VJster extension is already in %1; it was kept. Load that folder in Chrome (chrome://extensions, Developer mode, Load unpacked).
-DoneExtLoad=VJster extension: in Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick %1.
+; English, as "en." entries: an entry without a language prefix would apply to every language and hide the
+; translation in installer\lang\<code>.isl (it did up to 1.5.2: the twelve other languages showed English).
+; Every key here is also in each installer\lang\<code>.isl.
+en.TypeCustom=Choose components
+en.CompObs=OBS Studio 33 plugins (each keeps its own uninstall entry)
+en.CompMf=Midi Fadester %1: for an APC40 or another MIDI controller (includes Visual Sidechain)
+en.CompPl=Playlister %1: playlists of video and audio files as an OBS source
+en.CompCo=Fadester Companion %1: for a TourBox or a game controller (also whole-mix audio)
+en.CompSd=Fadester for OBS %1: for a Stream Deck or OpenDeck (includes VJster)
+en.TaskOpenDeck=Add Fadester for OBS to OpenDeck
+en.OpenCompanion=Open Fadester Companion
+en.RowNew=%1 (new)
+en.RowUpdate=%1 (updates your %2)
+en.RowSame=%1 (already installed, up to date)
+en.RowNewer=%1 (your newer %2 is kept)
+en.RowNoObs=%1 (OBS Studio not found)
+en.RowDeck=%1 (Stream Deck found)
+en.RowNoDeck=%1 (Stream Deck app not found)
+en.RowNoController=%1 (no TourBox Console or game controller found)
+en.RowStore=%1 (Microsoft Store edition installed: it updates itself)
+en.RowOldId=%1 (an older copy from before 0.10 is in Stream Deck)
+en.ChooseHint=Ticked: what setup found this PC needs. Tick anything else you want too; a device may just not be plugged in. Select a line to read more about it here.
+en.NoteNothingFound=Setup found none of OBS Studio, a Stream Deck app, OpenDeck, TourBox Console or a game controller on this PC, so everything starts ticked. Untick what you do not want.
+en.NoteNewer=%1 %2 is already installed; setup carries %3, so it is left as it is.
+en.NoteNewerOpenDeck=Fadester for OBS %1 is already in OpenDeck; setup carries %2, so it is left as it is.
+en.NoteNewerSd=Fadester for OBS %1 is already in Stream Deck; setup carries %2, so Stream Deck is not asked to replace it.
+en.NoteOldVs=The old separate Visual Sidechain plugin is installed. Visual Sidechain is part of Midi Fadester now: keep Midi Fadester ticked and its installer removes the old plugin. If Midi Fadester is not installed by this setup, remove Visual Sidechain in Windows Installed apps.
+en.NoteStore=The Microsoft Store edition of Fadester Companion is installed, so setup does not install the standalone copy: two copies would fight over the OBS connection and VJster port 48150. The Store edition updates itself. To switch to the standalone copy, uninstall the Store edition in Windows Installed apps, then run setup again.
+en.NoteOldIdSd=An older Fadester for OBS%1, from before version 0.10, is in Stream Deck, so setup adds no second copy (it carries %2). In Stream Deck, click the gear icon (top right of the window) to open Preferences, choose the Plugins tab, select the older Fadester for OBS in the list and click the minus button (−) at the bottom left of the list. Then run this setup again. Keys and dials placed from it then show a question mark and need placing again.
+en.NoteBothSd=Fadester for OBS is in Stream Deck twice: an older copy%1, from before version 0.10, and the current one. In Stream Deck, click the gear icon (top right of the window) to open Preferences, choose the Plugins tab, select the older Fadester for OBS (the lower version number) in the list and click the minus button (−) at the bottom left of the list. Keys and dials placed from it then show a question mark and need placing again.
+en.NoteOldIdOpenDeck=An older Fadester for OBS, from before version 0.10, is also in OpenDeck, so its actions show twice there. Close OpenDeck and delete this folder: %1
+en.NoteVjsterClash=The standalone VJster plugin is installed. Fadester for OBS already includes VJster; keeping both makes them fight over port 48150, so remove the standalone VJster plugin in Stream Deck or OpenDeck.
+en.NoteNoObs=OBS Studio was not found on this PC, so the OBS plugins start unticked. Tick them if your OBS is in another folder.
+en.NoteNoDeck=No Stream Deck app was found, so Fadester for OBS for Stream Deck starts unticked. Tick it if you want it anyway.
+en.NoteNoController=No TourBox Console and no game controller were found, so Fadester Companion starts unticked. Tick it if you want it anyway.
+en.NoteOldExt=The unpacked VJster extension from an earlier Suite Setup is still in %1, and Chrome keeps using it until you remove it. To switch: in Chrome open chrome://extensions, click Remove under VJster, then click Get VJster from the Chrome Web Store on this page (YouTube only), or load the all-sites build from the GitHub release page. The folder goes when you uninstall Fadester Suite.
+en.StopObsOpen=OBS Studio is open. Close OBS Studio (File > Exit), then run setup again. Setup never closes OBS for you, so a live show is never cut.
+en.StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
+en.StopOpenDeckOpen=OpenDeck is open. Close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose Quit. Then run setup again.
+en.StopCancelled=Setup stopped before the next part, as you asked. Parts installed before stay installed (they are not rolled back); run setup again to install the rest.
+en.ProgressTitle=Installing
+en.ProgressSub=Setup runs each part's own installer, one after the other. It may need a minute or so.
+en.StatusInstallingPart=Installing %1 %2...
+en.CancelAsk=Stop setup once the part being installed now has finished? Parts already installed stay installed; they are not rolled back.
+en.CancelWait=Setup stops once the part being installed now has finished.
+en.PartialDone=Done before setup stopped:
+en.DoneInstalled=%1 installed.
+en.DoneNextMf=Start OBS, then open Tools > Midi Fadester.
+en.DoneNextPl=Start OBS, then add a Playlister source with the + under Sources.
+en.DoneNextCo=Open Fadester Companion from the Start menu: it finds OBS and starts its controls by itself.
+en.DoneFailed=%1 did not install (exit code %2). Nothing after it was changed. Run setup again, or install %1 on its own.
+en.DoneKept=%1 %2 kept (newer than %3).
+en.DoneSame=%1 %2 is already installed and up to date, so it was left as it is.
+en.DoneSkipped=%1 was not ticked, so setup left it as it is.
+en.DoneStore=Fadester Companion: left alone, because the Microsoft Store edition is installed (it updates itself).
+en.DoneOldVs=The old separate Visual Sidechain plugin is still installed. Visual Sidechain is part of Midi Fadester now: remove the old one in Windows Installed apps, or run the Midi Fadester installer again with OBS closed.
+en.DoneSdImporting=Stream Deck was asked to import Fadester for OBS: confirm in Stream Deck's own window. It is installed once Stream Deck says so.
+en.DoneSdOpen=Open %1 to add Fadester for OBS to Stream Deck.
+en.DoneSdReady=Fadester for OBS is ready at %1. Open it once Stream Deck is installed.
+en.DoneOpenDeckKept=OpenDeck already has a newer Fadester for OBS; it was kept.
+en.DoneOpenDeckAdded=Fadester for OBS was added to OpenDeck. Start OpenDeck to use it.
+en.DoneTourBox=TourBox: the preset is in %1. To add it to TourBox Console, open Fadester Companion, choose its Setup tab and click Import into TourBox Console.
+en.GetVjster=Get VJster from the Chrome Web Store
+en.VjsterNote=VJster (YouTube speed and quality from your deck or controller) comes from the Chrome Web Store and updates itself there. The button below opens its store page in your default browser.
+en.VjsterOpenFailed=The browser could not be opened. Open this page yourself: %1
+en.UninstTitle=Remove Fadester Suite
+en.UninstIntro=Choose what to remove along with Fadester Suite. Ticked: the parts this setup installed. Unticked parts stay installed, each with its own entry in Windows Installed apps.
+en.UninstRowSuite=%1 %2 (installed by Fadester Suite)
+en.UninstRowPresent=%1 %2 (was on this PC before Fadester Suite)
+en.UninstRowUnknown=%1 %2 (not known who installed it)
+en.UninstRowOpenDeck=Fadester for OBS in OpenDeck (added by Fadester Suite)
+en.UninstSettings=Also delete Fadester Companion's settings
+en.UninstRemove=Remove
+en.UninstObsOpen=OBS Studio is open. Close OBS Studio (File > Exit), then uninstall again. Fadester Suite never closes OBS for you. Nothing was removed.
+en.UninstOpenDeckOpen=OpenDeck is open. Close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose Quit. Then uninstall again. Nothing was removed.
+en.UninstFailed=%1 could not be removed (exit code %2). Fadester Suite stays installed so you can try again; what was already removed stays removed.
+en.UninstDoneNote=Fadester for OBS stays in Stream Deck, which owns it. To remove it: in Stream Deck, click the gear icon (top right of the window) to open Preferences, choose the Plugins tab, select Fadester for OBS in the list and click the minus button (−) at the bottom left of the list.
+en.UninstKept=Still installed, each with its own entry in Windows Installed apps: %1
+en.UninstSettingsKept=Fadester Companion's settings were kept in %1.
+en.UninstLeftFolder=Left in place because it is not empty: %1
+en.UninstSettingsWhere=Kept unless ticked. They are in %1
+en.UninstRowOrphan=%1 %2 (its uninstaller is missing: left alone)
+en.UninstOrphanNote=%1 was left alone because its uninstaller is missing. Install %1 again and uninstall it, or remove its leftover entry in Windows Installed apps.
+en.UninstFailedCompanion=Fadester Companion could not be removed (exit code %1). If it is still running, right-click its icon in the notification area (beside the clock), choose Quit Fadester Companion, then uninstall Fadester Suite again. Fadester Suite stays installed, and nothing else was removed yet.
+en.UninstRestartNote=Restart Windows to finish removing what was removed.
+en.ChooseLabel=Tick the parts you want to install and untick the ones you do not want. Then click %1.
 
 [Types]
-Name: "full"; Description: "{cm:TypeFull}"
+; Hidden (the Types box is not shown). "full" stays first, so a silent run without /COMPONENTS installs every part as
+; before, and /TYPE=full and /TYPE=custom keep working.
+Name: "full"; Description: "{cm:TypeCustom}"
 Name: "custom"; Description: "{cm:TypeCustom}"; Flags: iscustom
 
 [Components]
-Name: "obs"; Description: "{cm:CompObs}"; Types: full
-Name: "obs\mf"; Description: "{cm:CompMf,{#MfVersion}}"; Types: full
-Name: "obs\pl"; Description: "{cm:CompPl,{#PlVersion}}"; Types: full
-Name: "companion"; Description: "{cm:CompCo,{#CoVersion}}"; Types: full
-Name: "streamdeck"; Description: "{cm:CompSd,{#SdVersion}}"; Types: full
-Name: "vjsterext"; Description: "{cm:CompExt,{#ExtVersion}}"; Types: full
+; The order is the row order on the choose page (RowObs .. RowSd in [Code]).
+Name: "obs"; Description: "{cm:CompObs}"; Types: full custom
+Name: "obs\mf"; Description: "Midi Fadester {#MfVersion}"; Types: full custom
+Name: "obs\pl"; Description: "Playlister {#PlVersion}"; Types: full custom
+Name: "companion"; Description: "Fadester Companion {#CoVersion}"; Types: full custom
+Name: "streamdeck"; Description: "Fadester for OBS {#SdVersion}"; Types: full custom
 
 [Tasks]
-Name: "opendeck"; Description: "{cm:TaskOpenDeck}"; Components: streamdeck; Check: OpenDeckPresent
+; No page of its own: the tick box under the list on the choose page sets it. Kept so /TASKS="opendeck" works.
+Name: "opendeck"; Description: "{cm:TaskOpenDeck}"; Flags: unchecked
 
 [Run]
 ; The last page offers to open Fadester Companion when this run installed it (its own installer ran silently, so its
@@ -126,45 +253,343 @@ Name: "opendeck"; Description: "{cm:TaskOpenDeck}"; Components: streamdeck; Chec
 Filename: "{code:CompanionExe}"; Description: "{cm:OpenCompanion}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: CompanionJustInstalled
 
 [Files]
-; Standalone installers, extracted and run one by one during "Preparing to install".
+; Standalone installers, extracted and run one by one while the progress page shows.
 Source: "{#Stage}\{#MfFile}"; Flags: dontcopy
 Source: "{#Stage}\{#PlFile}"; Flags: dontcopy
 Source: "{#Stage}\{#CoFile}"; Flags: dontcopy
 ; Fadester for OBS package: Stream Deck imports it with its own installer when it is opened.
 Source: "{#Stage}\{#SdFile}"; DestDir: "{app}\packages"; Components: streamdeck; Flags: ignoreversion
-Source: "{#Stage}\sdplugin\*"; DestDir: "{code:OpenDeckPlugins}"; Tasks: opendeck; Check: OpenDeckCopyWanted; Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
-Source: "{#Stage}\vjster-extension\*"; DestDir: "{app}\vjster-extension"; Components: vjsterext; Check: ExtensionCopyWanted; Flags: ignoreversion recursesubdirs createallsubdirs
+; The OpenDeck copy: independent of the Stream Deck component, so each destination has its own guard. Inno Setup never
+; removes it itself (uninsneveruninstall); the uninstaller removes it only when the ownership record says this setup
+; created that exact folder.
+Source: "{#Stage}\sdplugin\*"; DestDir: "{code:OpenDeckPlugins}"; Check: OpenDeckCopyWanted; Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
 
 [Code]
 const
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
   UninstallRoot = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\';
   PackagesKey = 'Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages';
+  ProfileListKey = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\';
+  { The ownership record. Under HKLM: only an administrator can change it. }
+  OwnerKey = 'SOFTWARE\Fadester Suite\Ownership';
+  OwnerParentKey = 'SOFTWARE\Fadester Suite';
+  OwnPluginFolder = 'io.github.jbrick2070.fadester-for-obs.sdPlugin';
+  OldPluginFolder = 'com.jbrick2070.fadester-for-obs.sdPlugin';
+  VjsterStoreUrl = 'https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb';
+  { Rows of the choose page, in [Components] order. }
+  RowObs = 0;
+  RowMf = 1;
+  RowPl = 2;
+  RowCo = 3;
+  RowSd = 4;
+  RowCount = 5;
+  { The three parts with installers of their own: the chain, the ownership record and the uninstaller use these. }
+  PMf = 0;
+  PPl = 1;
+  PCo = 2;
+  ProductCount = 3;
+  { The standalone Visual Sidechain (0.8.0 and older), retired when Midi Fadester 0.9.0 took it in. }
+  OldVsAppId = '7C4A92E8-4B19-4F03-9A56-3D8E21B05C7F';
+  { FILE_ATTRIBUTE_REPARSE_POINT: a junction or a symbolic link, never followed when empty folders are removed. }
+  ReparsePoint = $400;
+
+type
+  TBoolList = array of Boolean;
+  { XINPUT_STATE: a packet number and the controller's 12 bytes of buttons, triggers and sticks. }
+  TPadState = record
+    Packet, A, B, C: DWORD;
+  end;
 
 var
+  { Notes about this PC for the choose page (each once). }
   Notes: String;
-  Summary: String;
+  { The result, by stable id (MF, PL, CO, SD, OPENDECK, VJSTER-CLASH, OLD-ID-PLUGIN, BOTH-IDS, OLD-VS, ...): set
+    while setup runs, rendered once for the last page and the log. }
+  OutcomeIds, OutcomeTexts: TArrayOfString;
+  SummaryText: String;
   { The person signed in at this PC, when setup was elevated with another account's credentials (FindSignedInUser). }
   SignedInChecked: Boolean;
-  SignedInSid, SignedInAppData: String;
+  SignedInSid, SignedInAppData, SignedInLocalAppData: String;
   { Decided once per setup run: 0 not yet, 1 copy, 2 keep the newer copy that is installed. For StreamDeckOffer also
     3: Fadester for OBS under its pre-0.10 ID is in Stream Deck and this setup's is not, so no second copy is offered. }
-  OpenDeckCopy, ExtensionCopy, StreamDeckOffer: Integer;
-  { Stream Deck holds Fadester for OBS under both IDs, the pre-0.10 one and this setup's: said on the first and on the
-    last page. }
+  OpenDeckCopy, StreamDeckOffer: Integer;
+  { 0 not looked yet, 1 the OpenDeck program is there, 2 it is not. }
+  OpenDeckProgram: Integer;
+  { Stream Deck holds Fadester for OBS under both IDs, the pre-0.10 one and this setup's. }
   BothIds: Boolean;
   { Set when this run installed Fadester Companion: the last page then offers to open it. }
   CompanionInstalledNow: Boolean;
+  { The choose page: each row's caption, what the box under the list says about it, and the policy's tick. }
+  RowCaptions, RowDetails: TArrayOfString;
+  RowTicks, RowEnabled: TBoolList;
+  DetailMemo: TNewMemo;
+  OpenDeckBox: TNewCheckBox;
+  ProgressPage: TOutputProgressWizardPage;
+  SummaryMemo: TNewMemo;
+  VjsterButton: TNewButton;
+  { Per part, kept across a retry of the install step: 0 not run yet, 1 installed, 2 newer kept, 3 Store edition. }
+  ChildState: array of Integer;
+  ChildNeedsRestart, CancelRequested, InChain: Boolean;
+  { What was there before this run touched anything (for the ownership record). }
+  BeforeCaptured, RecordExisted, LegacySuite, OpenDeckExistedBefore: Boolean;
+  PresentBefore: TBoolList;
+  { Uninstall: the plan, per part, and the other things the record names. }
+  UInstalled, USelected: TBoolList;
+  UOwner, UVersion, UExe, UAppPath: TArrayOfString;
+  UOpenDeck, URecordSid, URecordAppData, URecordLocalAppData, USettingsFolder: String;
+  UOpenDeckSelected, USettingsOffered, USettingsSelected, UNeedRestart: Boolean;
+  UList: TNewCheckListBox;
+  USettingsBox: TNewCheckBox;
+  URowKind: array of Integer;
+  ULeftFolders, URemoved: String;
+  { Parts whose "downgrade allowed" line is in the log already. }
+  DowngradeLogged: String;
 
 function ProcessIdToSessionId(ProcessId: DWORD; var SessionId: DWORD): BOOL;
   external 'ProcessIdToSessionId@kernel32.dll stdcall';
 function GetCurrentProcessId(): DWORD;
   external 'GetCurrentProcessId@kernel32.dll stdcall';
+{ SM_CXFULLSCREEN (16) and SM_CYFULLSCREEN (17): the width and height a window's client area can have on the primary
+  screen's work area. The primary screen only, on purpose: the uninstaller's window opens there, and a cap that fits it
+  is enough. }
+function GetSystemMetrics(Index: Integer): Integer;
+  external 'GetSystemMetrics@user32.dll stdcall';
+function XInputGetState(Index: DWORD; var State: TPadState): DWORD;
+  external 'XInputGetState@xinput1_4.dll stdcall delayload';
+
+{ ---------- the parts ---------- }
+
+function ProductName(P: Integer): String;
+begin
+  case P of
+    PMf: Result := 'Midi Fadester';
+    PPl: Result := 'Playlister';
+  else
+    Result := 'Fadester Companion';
+  end;
+end;
+
+function ProductAppId(P: Integer): String;
+begin
+  case P of
+    PMf: Result := '{#MfAppId}';
+    PPl: Result := '{#PlAppId}';
+  else
+    Result := '{#CoAppId}';
+  end;
+end;
+
+function ProductVersion(P: Integer): String;
+begin
+  case P of
+    PMf: Result := '{#MfVersion}';
+    PPl: Result := '{#PlVersion}';
+  else
+    Result := '{#CoVersion}';
+  end;
+end;
+
+function ProductFile(P: Integer): String;
+begin
+  case P of
+    PMf: Result := '{#MfFile}';
+    PPl: Result := '{#PlFile}';
+  else
+    Result := '{#CoFile}';
+  end;
+end;
+
+function ProductComponent(P: Integer): String;
+begin
+  case P of
+    PMf: Result := 'obs\mf';
+    PPl: Result := 'obs\pl';
+  else
+    Result := 'companion';
+  end;
+end;
+
+{ The id of its line in the result. }
+function ProductOutcome(P: Integer): String;
+begin
+  case P of
+    PMf: Result := 'MF';
+    PPl: Result := 'PL';
+  else
+    Result := 'CO';
+  end;
+end;
+
+{ ---------- notes and the result ---------- }
 
 { LogText is English whatever the language (tests and support read the log); Shown is what the person reads. }
 procedure Note(const Marker, LogText, Shown: String);
 begin
   Log(Marker + ': ' + LogText);
-  Notes := Notes + Shown + #13#10;
+  if Pos(Shown, Notes) = 0 then Notes := Notes + Shown + #13#10#13#10;
+end;
+
+{ One line of the result per id: a later line for the same id replaces the earlier one (a retry, a decision made
+  again), so nothing is ever said twice. }
+procedure SetOutcome(const Id, Shown: String);
+var
+  I: Integer;
+begin
+  for I := 0 to GetArrayLength(OutcomeIds) - 1 do
+    if OutcomeIds[I] = Id then
+    begin
+      OutcomeTexts[I] := Shown;
+      Exit;
+    end;
+  I := GetArrayLength(OutcomeIds);
+  SetArrayLength(OutcomeIds, I + 1);
+  SetArrayLength(OutcomeTexts, I + 1);
+  OutcomeIds[I] := Id;
+  OutcomeTexts[I] := Shown;
+end;
+
+function RenderOutcomes(): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to GetArrayLength(OutcomeTexts) - 1 do
+  begin
+    if Result <> '' then Result := Result + #13#10#13#10;
+    Result := Result + OutcomeTexts[I];
+  end;
+end;
+
+procedure LogOutcomes(const Header: String);
+var
+  I: Integer;
+begin
+  for I := 0 to GetArrayLength(OutcomeTexts) - 1 do
+    Log(Header + ' [' + OutcomeIds[I] + ']: ' + OutcomeTexts[I]);
+end;
+
+function YesNo(const Value: Boolean): String;
+begin
+  if Value then Result := 'yes' else Result := 'no';
+end;
+
+{ Spaces and line breaks off both ends. Not Pascal Script's own Trim, which goes through the ANSI code page: a preview
+  in Japanese showed the notes on the choose page as question marks, and a user name or folder with letters outside
+  that code page would break the same way. }
+function TrimText(const S: String): String;
+var
+  First, Last: Integer;
+begin
+  First := 1;
+  Last := Length(S);
+  while (First <= Last) and (S[First] <= ' ') do First := First + 1;
+  while (Last >= First) and (S[Last] <= ' ') do Last := Last - 1;
+  Result := Copy(S, First, Last - First + 1);
+end;
+
+{ ---------- the command line ---------- }
+
+{ The value of /NAME=value on the command line, without quotes; '' when it is not there. Read argument by argument
+  with ParamStr, which splits and unquotes the command line the way Inno Setup reads its own switches, so the value is
+  the same whether the value alone is quoted (/LOADINF="C:\My Folder\setup.inf") or the whole switch is
+  ("/LOADINF=C:\My Folder\setup.inf", "/TYPE=full"); up to 1.5.2 a whole quoted switch was cut at its first space or
+  swallowed the switches after it. The last one given counts. }
+function CmdValue(const Name: String): String;
+var
+  I: Integer;
+  Arg: String;
+begin
+  Result := '';
+  for I := 1 to ParamCount do
+  begin
+    Arg := ParamStr(I);
+    if CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0 then
+      Result := Copy(Arg, Length(Name) + 2, Length(Arg));
+  end;
+end;
+
+{ True when the command line has the switch Name, alone (/ALLOWDOWNGRADE) or with a value (/COMPONENTS=...), quoted or
+  not. Read argument by argument like CmdValue, so a switch counts only at the start of an argument: a folder or file
+  name that happens to contain "/TYPE=" inside another switch's value does not. A bare /COMPONENTS, /TYPE or /LOADINF
+  (no "=", which Inno Setup ignores) counts too: ChoiceAlreadyMade and SilentDefaultRun then treat the run as a
+  choice already made, the cautious side. }
+function SwitchGiven(const Name: String): Boolean;
+var
+  I: Integer;
+  Arg: String;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+  begin
+    Arg := ParamStr(I);
+    if (CompareText(Arg, Name) = 0) or (CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0) then
+      Result := True;
+  end;
+end;
+
+{ True when a comma-separated list of names (as /COMPONENTS= and /TASKS= take them) names Item, selected. }
+function ListNames(List: String; const Item: String): Boolean;
+var
+  P: Integer;
+  Part: String;
+begin
+  Result := False;
+  List := List + ',';
+  while (List <> '') and not Result do
+  begin
+    P := Pos(',', List);
+    Part := Lowercase(TrimText(Copy(List, 1, P - 1)));
+    Delete(List, 1, P);
+    if (Part <> '') and (Part[1] = '*') then Delete(Part, 1, 1);
+    if Part = Lowercase(Item) then Result := True;
+  end;
+end;
+
+{ The VJster extension stopped being a component: an old command line that names it still works, and says so. }
+procedure LogIgnoredExtension();
+var
+  Wanted: String;
+begin
+  Wanted := CmdValue('/COMPONENTS');
+  if ListNames(Wanted, 'vjsterext') or ListNames(Wanted, 'vjster') then
+    Log('VJSTER-EXT-IGNORED: the VJster Chrome extension is no longer installed by setup (it is on the Chrome Web Store); "vjsterext" on the command line is ignored.');
+end;
+
+{ True when a /LOADINF file (saved by /SAVEINF) names the opendeck task. }
+function LoadInfNamesOpenDeck(): Boolean;
+var
+  Lines: TArrayOfString;
+  I, P: Integer;
+  Line: String;
+begin
+  Result := False;
+  if CmdValue('/LOADINF') = '' then Exit;
+  if not LoadStringsFromFile(CmdValue('/LOADINF'), Lines) then Exit;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    Line := TrimText(Lines[I]);
+    P := Pos('=', Line);
+    if (P > 0) and (CompareText(TrimText(Copy(Line, 1, P - 1)), 'Tasks') = 0) and ListNames(Copy(Line, P + 1, Length(Line)), 'opendeck') then
+      Result := True;
+  end;
+end;
+
+{ A silent run that names neither components, a type other than "full", tasks nor a /LOADINF file: every part, as
+  Inno Setup's default. Then the OpenDeck copy is added when the OpenDeck program is found, as every silent run
+  without /TASKS did up to 1.5.2. /TYPE=full is that same default said out loud; any other /TYPE= is a choice like
+  /COMPONENTS=, and then the copy is added only when /TASKS names it. }
+function SilentDefaultRun(): Boolean;
+begin
+  Result := WizardSilent() and not SwitchGiven('/COMPONENTS') and not SwitchGiven('/TASKS') and
+            not SwitchGiven('/MERGETASKS') and not SwitchGiven('/LOADINF') and
+            ((CmdValue('/TYPE') = '') or (CompareText(CmdValue('/TYPE'), 'full') = 0));
+end;
+
+{ A choice that is already made and must stand: a silent run (every part, the "full" type),
+  or components or a type named on the command line or in a saved /LOADINF file. }
+function ChoiceAlreadyMade(): Boolean;
+begin
+  Result := WizardSilent() or SwitchGiven('/COMPONENTS') or SwitchGiven('/TYPE') or SwitchGiven('/LOADINF');
 end;
 
 { ---------- version helpers ---------- }
@@ -177,7 +602,7 @@ begin
   P := Pos('.', S);
   if P = 0 then begin Part := S; S := ''; end
   else begin Part := Copy(S, 1, P - 1); Delete(S, 1, P); end;
-  Result := StrToIntDef(Trim(Part), 0);
+  Result := StrToIntDef(TrimText(Part), 0);
 end;
 
 { Compares dotted versions numerically; anything after '-' or '+' (pre-release, build) is ignored. }
@@ -227,10 +652,26 @@ begin
   end;
 end;
 
+{ A profile folder from the system's own list, for a SID; '' when there is none. }
+function ProfileFolder(const Sid: String): String;
+var
+  Changed: Integer;
+begin
+  Result := '';
+  if Sid = '' then Exit;
+  if RegQueryStringValue(HKLM, ProfileListKey + Sid, 'ProfileImagePath', Result) then
+  begin
+    Changed := StringChangeEx(Result, '%SystemDrive%', ExpandConstant('{sd}'), True);
+    if (Changed < 0) or not DirExists(Result) then Result := '';
+  end
+  else
+    Result := '';
+end;
+
 procedure FindSignedInUser();
 var
   Names: TArrayOfString;
-  I, Changed: Integer;
+  I: Integer;
   Session: DWORD;
   Profile, Owner: String;
 begin
@@ -238,8 +679,8 @@ begin
   SignedInChecked := True;
   SignedInSid := '';
   SignedInAppData := ExpandConstant('{userappdata}');
+  SignedInLocalAppData := ExpandConstant('{localappdata}');
   Session := 0;
-  Changed := 0;
   if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
   if not RegGetSubkeyNames(HKEY_USERS, '', Names) then Exit;
   { First choice: whoever owns the desktop of this session. An elevating administrator's settings can carry this
@@ -251,13 +692,11 @@ begin
       if (SignedInSid = '') and RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then
         SignedInSid := Names[I];
   if SignedInSid = '' then Exit;
-  Profile := '';
-  if RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\' + SignedInSid, 'ProfileImagePath', Profile) then
-  begin
-    Changed := StringChangeEx(Profile, '%SystemDrive%', ExpandConstant('{sd}'), True);
-    if (Changed >= 0) and (Profile <> '') and DirExists(Profile + '\AppData\Roaming') then
-      SignedInAppData := Profile + '\AppData\Roaming';
-  end;
+  Profile := ProfileFolder(SignedInSid);
+  if (Profile <> '') and DirExists(Profile + '\AppData\Roaming') then
+    SignedInAppData := Profile + '\AppData\Roaming';
+  if (Profile <> '') and DirExists(Profile + '\AppData\Local') then
+    SignedInLocalAppData := Profile + '\AppData\Local';
   if CompareText(SignedInAppData, ExpandConstant('{userappdata}')) <> 0 then
     Log('ORIGINAL-USER: setup was elevated with another account; per-user checks and the OpenDeck copy use ' + SignedInAppData + '.');
 end;
@@ -288,9 +727,9 @@ begin
           Result := '';
 end;
 
-{ The version a manifest names: "Version": "1.5.0.0" in a Stream Deck plugin, "version": "1.5.0" in a Chrome
-  extension. The first value under that name that looks like a version (it has a dot) counts, so the Node.js
-  "Version": "24" further down a plugin's manifest is passed over. '' when the file or the field is missing. }
+{ The version a manifest names: "Version": "1.5.0.0" in a Stream Deck plugin. The first value under that name that
+  looks like a version (it has a dot) counts, so the Node.js "Version": "24" further down a plugin's manifest is
+  passed over. '' when the file or the field is missing. }
 function ManifestVersion(const FileName, Field: String): String;
 var
   Raw: AnsiString;
@@ -324,7 +763,7 @@ var
 begin
   Have := ManifestVersion(ManifestFile, Field);
   Result := (Have <> '') and (CompareVersions(Have, Bundled) > 0);
-  if Result and (Pos('/ALLOWDOWNGRADE', Uppercase(GetCmdTail)) > 0) then
+  if Result and SwitchGiven('/ALLOWDOWNGRADE') then
   begin
     Log('Downgrade of ' + Name + ' allowed by /ALLOWDOWNGRADE.');
     Result := False;
@@ -334,28 +773,13 @@ begin
       FmtMessage(CustomMessage(ShownKey), [Have, Bundled]));
 end;
 
-{ [Files] asks once per file: the answer is worked out once, so the note and the log line appear once. }
-function OpenDeckCopyWanted(): Boolean;
-begin
-  if OpenDeckCopy = 0 then
-  begin
-    OpenDeckCopy := 1;
-    if NewerOnDisk('Fadester for OBS in OpenDeck', 'NoteNewerOpenDeck', UserAppData() + '\opendeck\plugins\io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json', 'Version', '{#SdVersion}') then
-      OpenDeckCopy := 2;
-  end;
-  Result := OpenDeckCopy = 1;
-end;
-
-{ Up to 0.9.x Fadester for OBS had another ID, com.jbrick2070.fadester-for-obs. Stream Deck holds the two IDs as two
-  plugins: both in the action list, their VJster parts contending for port 48150. Its folder in Stream Deck is what
-  counts, when there is something in it: the manifest is not relied on, so a copy whose manifest cannot be read is
-  still seen (to be safe; no such copy is known), and an empty folder is not a plugin. }
-function OldIdPluginPresent(): Boolean;
+{ A folder with something in it (an empty folder is not a plugin). }
+function FolderHasEntries(const Folder: String): Boolean;
 var
   Found: TFindRec;
 begin
   Result := False;
-  if FindFirst(UserAppData() + '\Elgato\StreamDeck\Plugins\com.jbrick2070.fadester-for-obs.sdPlugin\*', Found) then
+  if FindFirst(Folder + '\*', Found) then
   begin
     try
       repeat
@@ -365,6 +789,196 @@ begin
       FindClose(Found);
     end;
   end;
+end;
+
+function StreamDeckPluginsFolder(): String;
+begin
+  Result := UserAppData() + '\Elgato\StreamDeck\Plugins';
+end;
+
+function OwnStreamDeckManifest(): String;
+begin
+  Result := StreamDeckPluginsFolder() + '\' + OwnPluginFolder + '\manifest.json';
+end;
+
+function OwnOpenDeckFolder(): String;
+begin
+  Result := OpenDeckPlugins('') + '\' + OwnPluginFolder;
+end;
+
+{ ---------- environment checks ---------- }
+
+function ProcessRunning(const Name: String): Boolean;
+var
+  Locator, Service, Found: Variant;
+begin
+  Result := False;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''' + Name + '''');
+    Result := Found.Count > 0;
+  except
+    Log('Could not check running processes: ' + GetExceptionMessage);
+  end;
+end;
+
+function ObsRunning(): Boolean;
+begin
+  Result := ProcessRunning('obs64.exe') or ProcessRunning('obs32.exe');
+end;
+
+{ A Store package of Fadester Companion under one user's settings (Root and Prefix: HKCU and '', or HKEY_USERS and
+  '<SID>\'). }
+function StorePackageUnder(Root: Integer; const Prefix: String): Boolean;
+var
+  Names: TArrayOfString;
+  I: Integer;
+begin
+  Result := False;
+  if RegGetSubkeyNames(Root, Prefix + PackagesKey, Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if Pos('{#StorePrefix}', Names[I]) = 1 then Result := True;
+end;
+
+function StoreEditionInstalled(): Boolean;
+begin
+  { The Store keeps its packages per user: the signed-in person's, not those of the administrator setup runs as. }
+  FindSignedInUser();
+  Result := StorePackageUnder(HKCU, '');
+  if not Result and (SignedInSid <> '') then Result := StorePackageUnder(HKEY_USERS, SignedInSid + '\');
+#ifdef BREAK_STORE_GUARD
+  Result := False;
+#endif
+end;
+
+function StandaloneVjsterPresent(): Boolean;
+begin
+  Result := DirExists(StreamDeckPluginsFolder() + '\com.jbrick2070.vjster.sdPlugin') or
+            DirExists(OpenDeckPlugins('') + '\com.jbrick2070.vjster.sdPlugin');
+#ifdef BREAK_VJSTER_GUARD
+  Result := False;
+#endif
+end;
+
+function OldVisualSidechainPresent(): Boolean;
+begin
+  Result := (InstalledVersion(OldVsAppId) <> '') or
+            DirExists(ExpandConstant('{commonappdata}\obs-studio\plugins\visual-sidechain'));
+end;
+
+{ After setup, only the plugin folder counts: an old uninstall entry whose uninstaller is gone can outlive the plugin. }
+function OldVisualSidechainFolderPresent(): Boolean;
+begin
+  Result := DirExists(ExpandConstant('{commonappdata}\obs-studio\plugins\visual-sidechain'));
+end;
+
+function StreamDeckExe(): String;
+begin
+  Result := ExpandConstant('{commonpf64}\Elgato\StreamDeck\StreamDeck.exe');
+  if not FileExists(Result) then Result := '';
+end;
+
+{ The Stream Deck app: its program or the signed-in person's settings folder. }
+function StreamDeckAppPresent(): Boolean;
+begin
+  Result := (StreamDeckExe() <> '') or DirExists(UserAppData() + '\Elgato\StreamDeck');
+end;
+
+{ An uninstall entry called OpenDeck under one root ('<SID>\' prefix for HKEY_USERS). }
+function OpenDeckEntryUnder(Root: Integer; const Prefix: String): Boolean;
+var
+  Names: TArrayOfString;
+  I: Integer;
+  Shown: String;
+begin
+  Result := False;
+  if RegGetSubkeyNames(Root, Prefix + UninstallKey, Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if RegQueryStringValue(Root, Prefix + UninstallRoot + Names[I], 'DisplayName', Shown) then
+        if (CompareText(TrimText(Shown), 'OpenDeck') = 0) or (Pos('OPENDECK ', Uppercase(TrimText(Shown))) = 1) then
+          Result := True;
+end;
+
+{ The OpenDeck PROGRAM, not its settings folder (a leftover %APPDATA%\opendeck says nothing): its uninstall entry,
+  per machine or for the signed-in person, its program in the usual per-user and per-machine places, or OpenDeck
+  running now. }
+function OpenDeckProgramPresent(): Boolean;
+var
+  Found: Boolean;
+begin
+  if OpenDeckProgram = 0 then
+  begin
+    FindSignedInUser();
+    Found := OpenDeckEntryUnder(HKLM64, '') or OpenDeckEntryUnder(HKLM32, '') or OpenDeckEntryUnder(HKCU, '');
+    if not Found and (SignedInSid <> '') then Found := OpenDeckEntryUnder(HKEY_USERS, SignedInSid + '\');
+    if not Found then
+      Found := FileExists(SignedInLocalAppData + '\OpenDeck\opendeck.exe') or
+               FileExists(SignedInLocalAppData + '\Programs\OpenDeck\opendeck.exe') or
+               FileExists(ExpandConstant('{commonpf64}\OpenDeck\opendeck.exe')) or
+               FileExists(ExpandConstant('{commonpf32}\OpenDeck\opendeck.exe')) or
+               ProcessRunning('opendeck.exe');
+    if Found then
+    begin
+      OpenDeckProgram := 1;
+      Log('OPENDECK: the OpenDeck program was found.');
+    end
+    else
+    begin
+      OpenDeckProgram := 2;
+      if DirExists(UserAppData() + '\opendeck') then
+        Log('OPENDECK: no OpenDeck program found; the leftover settings folder ' + UserAppData() + '\opendeck does not count.')
+      else
+        Log('OPENDECK: no OpenDeck program found.');
+    end;
+  end;
+  Result := OpenDeckProgram = 1;
+end;
+
+function OpenDeckNamedOnCommandLine(): Boolean;
+begin
+  Result := ListNames(CmdValue('/TASKS'), 'opendeck') or ListNames(CmdValue('/MERGETASKS'), 'opendeck');
+end;
+
+{ Whether Fadester for OBS goes into OpenDeck in this run: the tick box on the choose page; in a silent run
+  /TASKS="opendeck" (or a /LOADINF file that names it), or, when the command line names neither components nor tasks,
+  the OpenDeck program being found (the default as before). /COMPONENTS=streamdeck alone never selects it. }
+function OpenDeckChosen(): Boolean;
+begin
+  if WizardSilent() or (OpenDeckBox = nil) then
+  begin
+    Result := WizardIsTaskSelected('opendeck');
+    if not Result and SilentDefaultRun() and OpenDeckProgramPresent() then Result := True;
+  end
+  else
+    Result := OpenDeckBox.Visible and OpenDeckBox.Checked;
+end;
+
+{ OpenDeck's copy: decided once, so the note and the log line appear once. }
+function OpenDeckDecide(): Integer;
+begin
+  if OpenDeckCopy = 0 then
+  begin
+    OpenDeckCopy := 1;
+    if NewerOnDisk('Fadester for OBS in OpenDeck', 'NoteNewerOpenDeck', OwnOpenDeckFolder() + '\manifest.json', 'Version', '{#SdVersion}') then
+      OpenDeckCopy := 2;
+  end;
+  Result := OpenDeckCopy;
+end;
+
+{ [Files] asks once per file. }
+function OpenDeckCopyWanted(): Boolean;
+begin
+  Result := OpenDeckChosen() and (OpenDeckDecide() = 1);
+end;
+
+{ Up to 0.9.x Fadester for OBS had another ID, com.jbrick2070.fadester-for-obs. Stream Deck holds the two IDs as two
+  plugins: both in the action list, their VJster parts contending for port 48150. Its folder in Stream Deck is what
+  counts, when there is something in it: the manifest is not relied on, so a copy whose manifest cannot be read is
+  still seen (to be safe; no such copy is known), and an empty folder is not a plugin. }
+function OldIdPluginPresent(): Boolean;
+begin
+  Result := FolderHasEntries(StreamDeckPluginsFolder() + '\' + OldPluginFolder);
 #ifdef BREAK_OLDID_GUARD
   Result := False;
 #endif
@@ -373,13 +987,20 @@ end;
 { Its version in brackets with a space before, for a sentence: ' (0.9.0.0)'. Nothing when it cannot be read. }
 function OldIdPluginInBrackets(): String;
 begin
-  Result := ManifestVersion(UserAppData() + '\Elgato\StreamDeck\Plugins\com.jbrick2070.fadester-for-obs.sdPlugin\manifest.json', 'Version');
+  Result := ManifestVersion(StreamDeckPluginsFolder() + '\' + OldPluginFolder + '\manifest.json', 'Version');
   if Result <> '' then Result := ' (' + Result + ')';
+end;
+
+{ The pre-0.10 copy in OpenDeck: only a warning (OpenDeck holds plugins by folder; this setup's copy has another). }
+function OldIdInOpenDeck(): Boolean;
+begin
+  Result := FolderHasEntries(OpenDeckPlugins('') + '\' + OldPluginFolder);
 end;
 
 { Stream Deck is asked to import the bundled Fadester for OBS only when it does not already hold a newer one, and
   not when it holds the pre-0.10 copy alone: that would add a second copy of the same plugin. Where both IDs are
-  there already, this setup's copy is handled as always and the person is told to uninstall the older one. }
+  there already, this setup's copy is handled as always and the person is told to uninstall the older one. The guard
+  is Stream Deck's alone: OpenDeck has its own tick box and its own checks. }
 function StreamDeckOfferWanted(): Boolean;
 var
   OwnManifest: String;
@@ -387,7 +1008,7 @@ begin
   if StreamDeckOffer = 0 then
   begin
     StreamDeckOffer := 1;
-    OwnManifest := UserAppData() + '\Elgato\StreamDeck\Plugins\io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json';
+    OwnManifest := OwnStreamDeckManifest();
     if OldIdPluginPresent() and not FileExists(OwnManifest) then
     begin
       StreamDeckOffer := 3;
@@ -409,18 +1030,6 @@ begin
   Result := StreamDeckOffer = 1;
 end;
 
-function ExtensionCopyWanted(): Boolean;
-begin
-  if ExtensionCopy = 0 then
-  begin
-    ExtensionCopy := 1;
-    // Not the app constant: this can be asked before the folder is settled. It is fixed (DisableDirPage).
-    if NewerOnDisk('The VJster Chrome extension', 'NoteNewerExt', ExpandConstant('{commonappdata}\Fadester Suite\vjster-extension\manifest.json'), 'version', '{#ExtVersion}') then
-      ExtensionCopy := 2;
-  end;
-  Result := ExtensionCopy = 1;
-end;
-
 { True when a newer copy than the bundled one is already installed (so it must not be replaced). }
 function NewerInstalled(const Name, AppId, Bundled: String): Boolean;
 var
@@ -431,95 +1040,17 @@ begin
 #ifdef BREAK_DOWNGRADE_GUARD
   Result := False;
 #endif
-  if Result and (Pos('/ALLOWDOWNGRADE', Uppercase(GetCmdTail)) > 0) then
+  if Result and SwitchGiven('/ALLOWDOWNGRADE') then
   begin
-    Log('Downgrade of ' + Name + ' allowed by /ALLOWDOWNGRADE.');
+    { Asked several times per part (the page, the pre-checks, the chain): said once. }
+    if Pos('|' + Name + '|', DowngradeLogged) = 0 then
+    begin
+      Log('Downgrade of ' + Name + ' allowed by /ALLOWDOWNGRADE.');
+      DowngradeLogged := DowngradeLogged + '|' + Name + '|';
+    end;
     Result := False;
   end;
 end;
-
-{ ---------- environment checks ---------- }
-
-function ProcessRunning(const Name: String): Boolean;
-var
-  Locator, Service, Found: Variant;
-begin
-  Result := False;
-  try
-    Locator := CreateOleObject('WbemScripting.SWbemLocator');
-    Service := Locator.ConnectServer('.', 'root\CIMV2');
-    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''' + Name + '''');
-    Result := Found.Count > 0;
-  except
-    Log('Could not check running processes: ' + GetExceptionMessage);
-  end;
-end;
-
-function StoreEditionInstalled(): Boolean;
-var
-  Names: TArrayOfString;
-  I: Integer;
-begin
-  Result := False;
-  { The Store keeps its packages per user: the signed-in person's, not those of the administrator setup runs as. }
-  FindSignedInUser();
-  if RegGetSubkeyNames(HKCU, PackagesKey, Names) then
-    for I := 0 to GetArrayLength(Names) - 1 do
-      if Pos('{#StorePrefix}', Names[I]) = 1 then Result := True;
-  if (SignedInSid <> '') and RegGetSubkeyNames(HKEY_USERS, SignedInSid + '\' + PackagesKey, Names) then
-    for I := 0 to GetArrayLength(Names) - 1 do
-      if Pos('{#StorePrefix}', Names[I]) = 1 then Result := True;
-#ifdef BREAK_STORE_GUARD
-  Result := False;
-#endif
-end;
-
-function StandaloneVjsterPresent(): Boolean;
-begin
-  Result := DirExists(UserAppData() + '\Elgato\StreamDeck\Plugins\com.jbrick2070.vjster.sdPlugin') or
-            DirExists(UserAppData() + '\opendeck\plugins\com.jbrick2070.vjster.sdPlugin');
-#ifdef BREAK_VJSTER_GUARD
-  Result := False;
-#endif
-end;
-
-{ The standalone Visual Sidechain (0.8.0 and older), retired when Midi Fadester 0.9.0 took it in. }
-const
-  OldVsAppId = '7C4A92E8-4B19-4F03-9A56-3D8E21B05C7F';
-
-function OldVisualSidechainPresent(): Boolean;
-begin
-  Result := (InstalledVersion(OldVsAppId) <> '') or
-            DirExists(ExpandConstant('{commonappdata}\obs-studio\plugins\visual-sidechain'));
-end;
-
-{ After setup, only the plugin folder counts: an old uninstall entry whose uninstaller is gone can outlive the plugin. }
-function OldVisualSidechainFolderPresent(): Boolean;
-begin
-  Result := DirExists(ExpandConstant('{commonappdata}\obs-studio\plugins\visual-sidechain'));
-end;
-
-function OpenDeckPresent(): Boolean;
-begin
-  Result := DirExists(UserAppData() + '\opendeck');
-end;
-
-function StreamDeckExe(): String;
-begin
-  Result := ExpandConstant('{commonpf64}\Elgato\StreamDeck\StreamDeck.exe');
-  if not FileExists(Result) then Result := '';
-end;
-
-{ ---------- what this PC has: the components start ticked from it (UI review U3-07) ---------- }
-
-type
-  { XINPUT_STATE: a packet number and the controller's 12 bytes of buttons, triggers and sticks. }
-  TPadState = record
-    Packet, A, B, C: DWORD;
-  end;
-
-function XInputGetState(Index: DWORD; var State: TPadState): DWORD;
-  external 'XInputGetState@xinput1_4.dll stdcall delayload';
 
 { An Xbox or other XInput game controller that is plugged in or switched on now. }
 function GamepadConnected(): Boolean;
@@ -553,82 +1084,18 @@ begin
             ProcessRunning('obs64.exe');
 end;
 
-{ The Stream Deck app (its program or the signed-in person's settings folder) or OpenDeck. }
-function DeckAppPresent(): Boolean;
+
+{ Where Fadester Companion is installed (its own uninstall entry says so). }
+function CompanionFolder(): String;
 begin
-  Result := (StreamDeckExe() <> '') or DirExists(UserAppData() + '\Elgato\StreamDeck') or OpenDeckPresent();
+  Result := '';
+  if not RegQueryStringValue(HKLM64, UninstallRoot + '{' + '{#CoAppId}' + '}_is1', 'Inno Setup: App Path', Result) then
+    Result := ExpandConstant('{commonpf64}\Fadester Companion');
 end;
 
-{ A choice that is already made and must stand: a silent run, components or a type named on the command line, or an
-  earlier run of this setup on this PC (the wizard then starts from what was chosen that time). }
-function ChoiceAlreadyMade(): Boolean;
-var
-  Tail: String;
-begin
-  Tail := Uppercase(GetCmdTail);
-  Result := WizardSilent() or (Pos('/COMPONENTS=', Tail) > 0) or (Pos('/TYPE=', Tail) > 0) or (Pos('/LOADINF=', Tail) > 0) or
-            (InstalledVersion('{#SuiteAppId}') <> '');
-end;
-
-function YesNo(const Value: Boolean): String;
-begin
-  if Value then Result := 'yes' else Result := 'no';
-end;
-
-{ What is found stays ticked, what is not found starts unticked and is named on the "Before you choose" page. A part
-  of the suite that is already installed counts as found, so an update is never unticked. }
-procedure PretickFromThisPc();
-var
-  HasObs, HasDeck, HasController: Boolean;
-begin
-  if ChoiceAlreadyMade() then
-  begin
-    Log('PRETICK: not applied (a silent run, the command line or an earlier run of this setup decides).');
-    Exit;
-  end;
-  HasObs := ObsPresent() or (InstalledVersion('{#MfAppId}') <> '') or (InstalledVersion('{#PlAppId}') <> '');
-  HasDeck := DeckAppPresent();
-  HasController := TourBoxConsolePresent() or GamepadConnected() or (InstalledVersion('{#CoAppId}') <> '');
-  Log('DETECTED: obs=' + YesNo(HasObs) + ' deck=' + YesNo(HasDeck) + ' controller=' + YesNo(HasController));
-  { Nothing found says nothing about what this person has: everything stays ticked, as before. }
-  if not (HasObs or HasDeck or HasController) then Exit;
-  if not HasObs then
-  begin
-    WizardSelectComponents('!obs\mf,!obs\pl,!obs');
-    Note('PRETICK', 'OBS Studio was not found, so the OBS plugins start unticked.', CustomMessage('NoteNoObs'));
-  end;
-  if not HasDeck then
-  begin
-    WizardSelectComponents('!streamdeck');
-    Note('PRETICK', 'No Stream Deck app and no OpenDeck were found, so Fadester for OBS starts unticked.', CustomMessage('NoteNoDeck'));
-  end;
-  if not HasController then
-  begin
-    WizardSelectComponents('!companion');
-    Note('PRETICK', 'No TourBox Console and no game controller were found, so Fadester Companion starts unticked.', CustomMessage('NoteNoController'));
-  end;
-  { The Chrome extension is driven from a deck or from Fadester Companion: with neither, it starts unticked too. }
-  if not HasDeck and not HasController then
-  begin
-    WizardSelectComponents('!vjsterext');
-    Log('PRETICK: the VJster Chrome extension starts unticked (no deck app and no controller).');
-  end;
-end;
-
-function AnyPluginSelected(): Boolean;
-begin
-  Result := WizardIsComponentSelected('obs\mf') or WizardIsComponentSelected('obs\pl');
-end;
-
-{ Where this run's Fadester Companion installer put the app (its own uninstall entry says so). }
 function CompanionExe(Param: String): String;
-var
-  Folder: String;
 begin
-  Folder := '';
-  if not RegQueryStringValue(HKLM64, UninstallRoot + '{' + '{#CoAppId}' + '}_is1', 'Inno Setup: App Path', Folder) then
-    Folder := ExpandConstant('{commonpf64}\Fadester Companion');
-  Result := AddBackslash(Folder) + 'Fadester Companion.exe';
+  Result := AddBackslash(CompanionFolder()) + 'Fadester Companion.exe';
 end;
 
 function CompanionJustInstalled(): Boolean;
@@ -636,102 +1103,560 @@ begin
   Result := CompanionInstalledNow and FileExists(CompanionExe(''));
 end;
 
+{ ---------- the choose page: what starts ticked (the policy in the header of this file) ---------- }
+
+{ One row's caption and tick for a part with an installer of its own, from its installed version. }
+procedure DecideInstalledRow(Row: Integer; const Title, Have, Bundled, Detail: String; FoundFor: Boolean; const MissingRowText, MissingNote: String);
+var
+  Cmp: Integer;
+begin
+  RowDetails[Row] := Detail;
+  if Have = '' then
+  begin
+    if FoundFor then
+    begin
+      RowCaptions[Row] := FmtMessage(CustomMessage('RowNew'), [Title]);
+      RowTicks[Row] := True;
+    end
+    else
+    begin
+      RowCaptions[Row] := FmtMessage(MissingRowText, [Title]);
+      RowTicks[Row] := False;
+      RowDetails[Row] := Detail + #13#10#13#10 + MissingNote;
+    end;
+    Exit;
+  end;
+  Cmp := CompareVersions(Have, Bundled);
+  if Cmp < 0 then
+  begin
+    RowCaptions[Row] := FmtMessage(CustomMessage('RowUpdate'), [Title, Have]);
+    RowTicks[Row] := True;
+  end
+  else if Cmp = 0 then
+  begin
+    RowCaptions[Row] := FmtMessage(CustomMessage('RowSame'), [Title]);
+    RowTicks[Row] := False;
+  end
+  else
+  begin
+    RowCaptions[Row] := FmtMessage(CustomMessage('RowNewer'), [Title, Have]);
+    RowTicks[Row] := False;
+  end;
+end;
+
+procedure DecideRows();
+var
+  HasObs, HasDeck, HasController, AnythingFound, Store: Boolean;
+  SdHave: String;
+  Cmp, I: Integer;
+begin
+  SetArrayLength(RowCaptions, RowCount);
+  SetArrayLength(RowDetails, RowCount);
+  SetArrayLength(RowTicks, RowCount);
+  SetArrayLength(RowEnabled, RowCount);
+  for I := 0 to RowCount - 1 do
+  begin
+    RowEnabled[I] := True;
+    RowTicks[I] := True;
+  end;
+  HasObs := ObsPresent();
+  HasDeck := StreamDeckAppPresent();
+  HasController := TourBoxConsolePresent() or GamepadConnected();
+  Store := StoreEditionInstalled();
+  AnythingFound := HasObs or HasDeck or HasController or OpenDeckProgramPresent() or Store or
+                   (InstalledVersion('{#MfAppId}') <> '') or (InstalledVersion('{#PlAppId}') <> '') or (InstalledVersion('{#CoAppId}') <> '') or
+                   FileExists(OwnStreamDeckManifest());
+  Log('DETECTED: obs=' + YesNo(HasObs) + ' streamdeck=' + YesNo(HasDeck) + ' opendeck=' + YesNo(OpenDeckProgramPresent()) +
+      ' controller=' + YesNo(HasController) + ' anything=' + YesNo(AnythingFound));
+  { A clean PC: nothing found says nothing about what this person has, so Install installs the suite. }
+  if not AnythingFound then
+  begin
+    HasObs := True;
+    HasDeck := True;
+    HasController := True;
+    Note('PRETICK', 'Nothing of the suite or what it is for was found, so everything starts ticked.', CustomMessage('NoteNothingFound'));
+  end;
+  RowCaptions[RowObs] := CustomMessage('CompObs');
+  RowDetails[RowObs] := CustomMessage('CompObs');
+  DecideInstalledRow(RowMf, 'Midi Fadester {#MfVersion}', InstalledVersion('{#MfAppId}'), '{#MfVersion}',
+    FmtMessage(CustomMessage('CompMf'), ['{#MfVersion}']), HasObs, CustomMessage('RowNoObs'), CustomMessage('NoteNoObs'));
+  DecideInstalledRow(RowPl, 'Playlister {#PlVersion}', InstalledVersion('{#PlAppId}'), '{#PlVersion}',
+    FmtMessage(CustomMessage('CompPl'), ['{#PlVersion}']), HasObs, CustomMessage('RowNoObs'), CustomMessage('NoteNoObs'));
+  if Store then
+  begin
+    RowCaptions[RowCo] := FmtMessage(CustomMessage('RowStore'), ['Fadester Companion {#CoVersion}']);
+    RowDetails[RowCo] := FmtMessage(CustomMessage('CompCo'), ['{#CoVersion}']) + #13#10#13#10 + CustomMessage('NoteStore');
+    RowTicks[RowCo] := False;
+    RowEnabled[RowCo] := False;
+  end
+  else
+    DecideInstalledRow(RowCo, 'Fadester Companion {#CoVersion}', InstalledVersion('{#CoAppId}'), '{#CoVersion}',
+      FmtMessage(CustomMessage('CompCo'), ['{#CoVersion}']), HasController, CustomMessage('RowNoController'), CustomMessage('NoteNoController'));
+  { Fadester for OBS in Stream Deck: its version is the one in Stream Deck's own plugins folder. }
+  RowDetails[RowSd] := FmtMessage(CustomMessage('CompSd'), ['{#SdVersion}']);
+  StreamDeckOfferWanted();
+  if StreamDeckOffer = 3 then
+  begin
+    RowCaptions[RowSd] := FmtMessage(CustomMessage('RowOldId'), ['Fadester for OBS {#SdVersion}']);
+    RowDetails[RowSd] := RowDetails[RowSd] + #13#10#13#10 + FmtMessage(CustomMessage('NoteOldIdSd'), [OldIdPluginInBrackets(), '{#SdVersion}']);
+    RowTicks[RowSd] := False;
+    RowEnabled[RowSd] := False;
+  end
+  else
+  begin
+    SdHave := ManifestVersion(OwnStreamDeckManifest(), 'Version');
+    if SdHave = '' then
+    begin
+      if HasDeck then
+        RowCaptions[RowSd] := FmtMessage(CustomMessage('RowDeck'), ['Fadester for OBS {#SdVersion}'])
+      else
+      begin
+        RowCaptions[RowSd] := FmtMessage(CustomMessage('RowNoDeck'), ['Fadester for OBS {#SdVersion}']);
+        RowDetails[RowSd] := RowDetails[RowSd] + #13#10#13#10 + CustomMessage('NoteNoDeck');
+      end;
+      RowTicks[RowSd] := HasDeck;
+    end
+    else
+    begin
+      Cmp := CompareVersions(SdHave, '{#SdVersion}');
+      if Cmp < 0 then RowCaptions[RowSd] := FmtMessage(CustomMessage('RowUpdate'), ['Fadester for OBS {#SdVersion}', SdHave])
+      else if Cmp = 0 then RowCaptions[RowSd] := FmtMessage(CustomMessage('RowSame'), ['Fadester for OBS {#SdVersion}'])
+      else RowCaptions[RowSd] := FmtMessage(CustomMessage('RowNewer'), ['Fadester for OBS {#SdVersion}', SdHave]);
+      RowTicks[RowSd] := Cmp < 0;
+    end;
+    if BothIds then
+      RowDetails[RowSd] := RowDetails[RowSd] + #13#10#13#10 + FmtMessage(CustomMessage('NoteBothSd'), [OldIdPluginInBrackets()]);
+  end;
+end;
+
+{ What the box under the list says: the selected line's explanation, or the hint and every note about this PC. }
+procedure ShowDetail(Row: Integer);
+begin
+  if DetailMemo = nil then Exit;
+  { The selected line's explanation first, then every note about this PC, so the notes never go out of sight. }
+  if (Row >= 0) and (Row < GetArrayLength(RowDetails)) and (Notes <> '') then
+    DetailMemo.Text := RowDetails[Row] + #13#10#13#10 + TrimText(Notes)
+  else if (Row >= 0) and (Row < GetArrayLength(RowDetails)) then
+    DetailMemo.Text := RowDetails[Row]
+  else if Notes <> '' then
+    DetailMemo.Text := CustomMessage('ChooseHint') + #13#10#13#10 + TrimText(Notes)
+  else
+    DetailMemo.Text := CustomMessage('ChooseHint');
+end;
+
+procedure ComponentsListClick(Sender: TObject);
+begin
+  ShowDetail(WizardForm.ComponentsList.ItemIndex);
+end;
+
+{ The components list, the OpenDeck tick box and the explanation box, laid out on Inno Setup's components page. }
+procedure BuildChoosePage();
+var
+  List: TNewCheckListBox;
+  PageBottom, Y, I: Integer;
+  Wanted, OpenDeckHave: String;
+  Named: Boolean;
+begin
+  List := WizardForm.ComponentsList;
+  if List.Items.Count <> RowCount then
+  begin
+    Log('The components list has ' + IntToStr(List.Items.Count) + ' rows, not ' + IntToStr(RowCount) + '; captions left as they are.');
+    Exit;
+  end;
+  { The policy's ticks, unless the command line or a silent run already decided. }
+  if ChoiceAlreadyMade() then
+    Log('PRETICK: not applied (a silent run, the command line or a /LOADINF file decides).')
+  else
+  begin
+    Wanted := '';
+    if RowTicks[RowMf] then Wanted := Wanted + 'obs\mf,' else Wanted := Wanted + '!obs\mf,';
+    if RowTicks[RowPl] then Wanted := Wanted + 'obs\pl,' else Wanted := Wanted + '!obs\pl,';
+    if not RowTicks[RowMf] and not RowTicks[RowPl] then Wanted := Wanted + '!obs,';
+    if RowTicks[RowCo] then Wanted := Wanted + 'companion,' else Wanted := Wanted + '!companion,';
+    if RowTicks[RowSd] then Wanted := Wanted + 'streamdeck' else Wanted := Wanted + '!streamdeck';
+    WizardSelectComponents(Wanted);
+    Log('PRETICK: ' + Wanted);
+  end;
+  { The two guards: unticked and greyed whatever was asked for. }
+  if not RowEnabled[RowCo] then WizardSelectComponents('!companion');
+  if not RowEnabled[RowSd] then WizardSelectComponents('!streamdeck');
+  for I := 0 to RowCount - 1 do
+  begin
+    List.ItemCaption[I] := RowCaptions[I];
+    List.ItemEnabled[I] := RowEnabled[I];
+  end;
+  List.OnClick := @ComponentsListClick;
+  { Inno Setup's sentence over the list says "Click Next"; with no Ready page the button says Install. }
+  Wanted := SetupMessage(msgButtonInstall);
+  StringChangeEx(Wanted, '&', '', True);
+  WizardForm.SelectComponentsLabel.Caption := FmtMessage(CustomMessage('ChooseLabel'), [Wanted]);
+
+  { Layout: the list where the Types box was, the OpenDeck tick box and the explanation box under it. }
+  PageBottom := WizardForm.ComponentsDiskSpaceLabel.Top + WizardForm.ComponentsDiskSpaceLabel.Height;
+  WizardForm.TypesCombo.Visible := False;
+  WizardForm.ComponentsDiskSpaceLabel.Visible := False;
+  List.Top := WizardForm.TypesCombo.Top;
+  List.Height := ScaleY(112);
+  Y := List.Top + List.Height + ScaleY(6);
+
+  OpenDeckBox := TNewCheckBox.Create(WizardForm);
+  OpenDeckBox.Parent := WizardForm.SelectComponentsPage;
+  OpenDeckBox.Left := List.Left;
+  OpenDeckBox.Top := Y;
+  OpenDeckBox.Width := List.Width;
+  OpenDeckBox.Height := ScaleY(17);
+  OpenDeckBox.Anchors := [akLeft, akTop, akRight];
+  OpenDeckBox.Caption := CustomMessage('TaskOpenDeck');
+  Named := OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck();
+  OpenDeckBox.Visible := OpenDeckProgramPresent() or Named;
+  OpenDeckBox.Checked := False;
+  if OpenDeckBox.Visible then
+  begin
+    OpenDeckHave := ManifestVersion(OwnOpenDeckFolder() + '\manifest.json', 'Version');
+    if OpenDeckHave = '' then
+      OpenDeckBox.Checked := True
+    else if CompareVersions(OpenDeckHave, '{#SdVersion}') < 0 then
+    begin
+      OpenDeckBox.Caption := FmtMessage(CustomMessage('RowUpdate'), [CustomMessage('TaskOpenDeck'), OpenDeckHave]);
+      OpenDeckBox.Checked := True;
+    end
+    else if CompareVersions(OpenDeckHave, '{#SdVersion}') = 0 then
+      OpenDeckBox.Caption := FmtMessage(CustomMessage('RowSame'), [CustomMessage('TaskOpenDeck')])
+    else
+      OpenDeckBox.Caption := FmtMessage(CustomMessage('RowNewer'), [CustomMessage('TaskOpenDeck'), OpenDeckHave]);
+    { A choice already made stands: /TASKS, /MERGETASKS or a /LOADINF file that names it ticks it; /COMPONENTS,
+      /TYPE or a /LOADINF file without it leaves it unticked, as a silent run of the same command line does. }
+    if Named then OpenDeckBox.Checked := True
+    else if ChoiceAlreadyMade() then OpenDeckBox.Checked := False;
+    Log('OPENDECK: the tick box starts ' + YesNo(OpenDeckBox.Checked) + '.');
+    Y := Y + OpenDeckBox.Height + ScaleY(6);
+  end;
+
+  DetailMemo := TNewMemo.Create(WizardForm);
+  DetailMemo.Parent := WizardForm.SelectComponentsPage;
+  DetailMemo.Left := List.Left;
+  DetailMemo.Top := Y;
+  DetailMemo.Width := List.Width;
+  if PageBottom - Y > ScaleY(48) then DetailMemo.Height := PageBottom - Y else DetailMemo.Height := ScaleY(48);
+  DetailMemo.Anchors := [akLeft, akTop, akRight, akBottom];
+  DetailMemo.ReadOnly := True;
+  DetailMemo.WordWrap := True;
+  DetailMemo.ScrollBars := ssVertical;
+  DetailMemo.TabStop := True;
+  DetailMemo.WantReturns := False;
+  ShowDetail(-1);
+end;
+
+{ ---------- the ownership record ---------- }
+
+{ The marker file this setup puts into the OpenDeck copy it creates. Its content, a token, is in the record too: the
+  uninstaller removes the copy only when both still match, so a copy that OpenDeck (or the person) replaced, or one
+  that was there before, is never removed. }
+const
+  OpenDeckMarker = '.fadester-suite';
+
+function OpenDeckMarkerToken(const Folder: String): String;
+var
+  Raw: AnsiString;
+begin
+  Result := '';
+  if LoadStringFromFile(Folder + '\' + OpenDeckMarker, Raw) then Result := TrimText(String(Raw));
+end;
+
+function RecordSays(const Name, Value: String): Boolean;
+var
+  Have: String;
+begin
+  Result := RegQueryStringValue(HKLM64, OwnerKey, Name, Have) and (CompareText(Have, Value) = 0);
+end;
+
+{ True when the record holds a value for one of the three parts: then a record exists. The key itself is not enough
+  (setup creates it only once something was recorded, but an older build created it before the first part ran). }
+function RecordHasParts(): Boolean;
+var
+  P: Integer;
+begin
+  Result := False;
+  for P := 0 to ProductCount - 1 do
+    if RegValueExists(HKLM64, OwnerKey, ProductName(P)) then Result := True;
+end;
+
+procedure CaptureBefore();
+var
+  P: Integer;
+  Recorded, Token: String;
+begin
+  if BeforeCaptured then Exit;
+  BeforeCaptured := True;
+  { Nothing is written here: a first run that stops before anything was installed leaves no record, so an earlier
+    Suite Setup without a record still counts as "unknown" the next time. }
+  RecordExisted := RecordHasParts();
+  LegacySuite := ((not RecordExisted) and (InstalledVersion('{#SuiteAppId}') <> '')) or RecordSays('Legacy', 'yes');
+  SetArrayLength(PresentBefore, ProductCount);
+  for P := 0 to ProductCount - 1 do
+    PresentBefore[P] := InstalledVersion(ProductAppId(P)) <> '';
+  OpenDeckExistedBefore := DirExists(OwnOpenDeckFolder());
+  { A recorded OpenDeck copy that is gone, or that is no longer the one this setup made (its marker is missing or
+    different: OpenDeck or the person replaced it), is no longer this setup's. }
+  if RegQueryStringValue(HKLM64, OwnerKey, 'OpenDeckCopy', Recorded) then
+  begin
+    Token := '';
+    RegQueryStringValue(HKLM64, OwnerKey, 'OpenDeckToken', Token);
+    if not DirExists(Recorded) or (Token = '') or (OpenDeckMarkerToken(Recorded) <> Token) then
+    begin
+      RegDeleteValue(HKLM64, OwnerKey, 'OpenDeckCopy');
+      RegDeleteValue(HKLM64, OwnerKey, 'OpenDeckToken');
+      Log('OWNER: the recorded OpenDeck copy is gone or was replaced; record cleared: ' + Recorded);
+    end;
+  end;
+  Log('OWNER: record ' + YesNo(RecordExisted) + ', earlier Suite Setup without a record ' + YesNo(LegacySuite) + '.');
+end;
+
+{ The installing person, kept from the first run that recorded something. Written with the first value, never
+  before a part was installed. }
+procedure RecordPerson();
+begin
+  { An earlier Suite Setup that kept no record: said in the record, so a part this run cannot install now is still
+    "unknown" (not "present") when a later run installs it. }
+  if LegacySuite and not RecordSays('Legacy', 'yes') then RegWriteStringValue(HKLM64, OwnerKey, 'Legacy', 'yes');
+  if RegValueExists(HKLM64, OwnerKey, 'InstallerAppData') then Exit;
+  FindSignedInUser();
+  RegWriteStringValue(HKLM64, OwnerKey, 'InstallerSid', SignedInSid);
+  RegWriteStringValue(HKLM64, OwnerKey, 'InstallerAppData', SignedInAppData);
+  RegWriteStringValue(HKLM64, OwnerKey, 'InstallerLocalAppData', SignedInLocalAppData);
+end;
+
+{ Right after a part's own installer succeeded. A part that was not there before is "new"; one that was keeps what
+  the record already said (so an update by this setup never turns another installer's product into this setup's),
+  else "present", or "unknown" after an earlier Suite Setup that kept no record. }
+procedure RecordInstalled(P: Integer);
+var
+  Old, Value: String;
+begin
+  RecordPerson();
+  Old := '';
+  RegQueryStringValue(HKLM64, OwnerKey, ProductName(P), Old);
+  if not PresentBefore[P] then Value := 'new'
+  else if (Old <> '') and (Old <> 'skipped') then Value := Old
+  else if LegacySuite then Value := 'unknown'
+  else Value := 'present';
+  RegWriteStringValue(HKLM64, OwnerKey, ProductName(P), Value);
+  Log('OWNER: ' + ProductName(P) + ' ' + Value);
+end;
+
+{ After a successful run: a part this run did not install gets a value only when it has none yet. }
+procedure RecordUntouched();
+var
+  P: Integer;
+  Value, Person, Token: String;
+  Anything: Boolean;
+begin
+  { No record from a run that installed nothing (no part, no new OpenDeck copy), unless one exists already. }
+  Anything := RecordHasParts() or (OpenDeckCopyWanted() and DirExists(OwnOpenDeckFolder()) and not OpenDeckExistedBefore);
+  for P := 0 to ProductCount - 1 do
+    if ChildState[P] = 1 then Anything := True;
+  if not Anything then
+  begin
+    Log('OWNER: nothing was installed in this run; no record is written.');
+    Exit;
+  end;
+  RecordPerson();
+  for P := 0 to ProductCount - 1 do
+    if (ChildState[P] <> 1) and not RegValueExists(HKLM64, OwnerKey, ProductName(P)) then
+    begin
+      if InstalledVersion(ProductAppId(P)) = '' then Value := 'skipped'
+      else if LegacySuite then Value := 'unknown'
+      else Value := 'present';
+      RegWriteStringValue(HKLM64, OwnerKey, ProductName(P), Value);
+      Log('OWNER: ' + ProductName(P) + ' ' + Value);
+    end;
+  { The OpenDeck copy is this setup's only when this run created its folder (or an earlier run recorded it), and
+    only for the person the record names: another person's run never replaces the recorded copy. }
+  if OpenDeckCopyWanted() and DirExists(OwnOpenDeckFolder()) then
+  begin
+    Person := '';
+    RegQueryStringValue(HKLM64, OwnerKey, 'InstallerAppData', Person);
+    if OpenDeckExistedBefore then
+      Log('OWNER: the OpenDeck copy was there before this run; it is recorded only if an earlier run created it.')
+    else if RegValueExists(HKLM64, OwnerKey, 'OpenDeckCopy') then
+      Log('OWNER: another OpenDeck copy is recorded already; this one is not recorded: ' + OwnOpenDeckFolder())
+    else if CompareText(Person, UserAppData()) <> 0 then
+      Log('OWNER: the record names another person; this OpenDeck copy is not recorded: ' + OwnOpenDeckFolder())
+    else
+    begin
+      Token := GetDateTimeString('yyyymmddhhnnss', #0, #0) + '-' + IntToStr(GetCurrentProcessId()) + '-' + IntToStr(Random(1000000000));
+      if SaveStringToFile(OwnOpenDeckFolder() + '\' + OpenDeckMarker, Token, False) then
+      begin
+        RegWriteStringValue(HKLM64, OwnerKey, 'OpenDeckCopy', OwnOpenDeckFolder());
+        RegWriteStringValue(HKLM64, OwnerKey, 'OpenDeckToken', Token);
+        Log('OWNER: OpenDeck copy new ' + OwnOpenDeckFolder());
+      end
+      else
+        Log('OWNER: could not mark the OpenDeck copy; it is not recorded (and so never removed by the uninstaller).');
+    end;
+  end;
+end;
+
 { ---------- wizard ---------- }
 
 procedure InitializeWizard();
+var
+  P: Integer;
 begin
   Notes := '';
   CompanionInstalledNow := False;
-  PretickFromThisPc();
+  SetArrayLength(ChildState, ProductCount);
+  for P := 0 to ProductCount - 1 do ChildState[P] := 0;
+  LogIgnoredExtension();
+  { The choose page ticks the OpenDeck box when a /LOADINF file names it; the log says what was read. }
+  if CmdValue('/LOADINF') <> '' then
+    Log('LOADINF: ' + CmdValue('/LOADINF') + '; names the opendeck task: ' + YesNo(LoadInfNamesOpenDeck()) + '.');
   if NewerInstalled('Midi Fadester', '{#MfAppId}', '{#MfVersion}') then
-  begin
-    WizardSelectComponents('!obs\mf');
     Note('SKIP-NEWER', 'Midi Fadester ' + InstalledVersion('{#MfAppId}') + ' is already installed; setup carries {#MfVersion}, so it is left as it is.',
       FmtMessage(CustomMessage('NoteNewer'), ['Midi Fadester', InstalledVersion('{#MfAppId}'), '{#MfVersion}']));
-  end;
   if OldVisualSidechainPresent() then
     Note('OLD-VS', 'The old separate Visual Sidechain plugin is installed.', CustomMessage('NoteOldVs'));
   if NewerInstalled('Playlister', '{#PlAppId}', '{#PlVersion}') then
-  begin
-    WizardSelectComponents('!obs\pl');
     Note('SKIP-NEWER', 'Playlister ' + InstalledVersion('{#PlAppId}') + ' is already installed; setup carries {#PlVersion}, so it is left as it is.',
       FmtMessage(CustomMessage('NoteNewer'), ['Playlister', InstalledVersion('{#PlAppId}'), '{#PlVersion}']));
-  end;
   if StoreEditionInstalled() then
-  begin
-    WizardSelectComponents('!companion');
-    Note('STORE-EDITION', 'The Microsoft Store edition of Fadester Companion is already installed, so the standalone copy is unticked.', CustomMessage('NoteStore'));
-  end
+    Note('STORE-EDITION', 'The Microsoft Store edition of Fadester Companion is installed; the standalone copy is not installed beside it.', CustomMessage('NoteStore'))
   else if NewerInstalled('Fadester Companion', '{#CoAppId}', '{#CoVersion}') then
-  begin
-    WizardSelectComponents('!companion');
     Note('SKIP-NEWER', 'Fadester Companion ' + InstalledVersion('{#CoAppId}') + ' is already installed; setup carries {#CoVersion}, so it is left as it is.',
       FmtMessage(CustomMessage('NoteNewer'), ['Fadester Companion', InstalledVersion('{#CoAppId}'), '{#CoVersion}']));
-  end;
   if StandaloneVjsterPresent() then
     Note('VJSTER-CLASH', 'The standalone VJster plugin is installed; with Fadester for OBS they fight over port 48150.', CustomMessage('NoteVjsterClash'));
-  { Decided here, not first while files are copied, so a newer copy that will be kept is on this page too. }
+  if OldIdInOpenDeck() then
+    Note('OLD-ID-OPENDECK', 'An older Fadester for OBS, from before version 0.10, is in OpenDeck: ' + OpenDeckPlugins('') + '\' + OldPluginFolder,
+      FmtMessage(CustomMessage('NoteOldIdOpenDeck'), [OpenDeckPlugins('') + '\' + OldPluginFolder]));
+  { Decided here, before the page is built, so a newer copy that will be kept is on it too. }
   StreamDeckOfferWanted();
-  ExtensionCopyWanted();
-  if OpenDeckPresent() then OpenDeckCopyWanted();
-  if Notes <> '' then
-    CreateOutputMsgMemoPage(wpWelcome, CustomMessage('BeforeTitle'), CustomMessage('BeforeSub'), CustomMessage('BeforeIntro'), Notes);
+  if OpenDeckProgramPresent() or OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck() then OpenDeckDecide();
+  if SilentDefaultRun() and OpenDeckProgramPresent() then
+    Log('OPENDECK: a silent run that names no components, other type or tasks adds Fadester for OBS to OpenDeck, as before (the OpenDeck program was found).');
+  DecideRows();
+  if not WizardSilent() then
+  begin
+    BuildChoosePage();
+    ProgressPage := CreateOutputProgressPage(CustomMessage('ProgressTitle'), CustomMessage('ProgressSub'));
+  end
+  else
+    Log('PRETICK: not applied (a silent run, the command line or a /LOADINF file decides).');
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  { The opendeck task's only page: the tick box on the choose page stands in for it. }
+  Result := PageID = wpSelectTasks;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID = wpSelectComponents) and (OpenDeckBox <> nil) then
+  begin
+    if OpenDeckBox.Visible and OpenDeckBox.Checked then WizardSelectTasks('opendeck') else WizardSelectTasks('!opendeck');
+    Log('CHOSEN: ' + WizardSelectedComponents(False) + '; OpenDeck ' + YesNo(OpenDeckChosen()));
+  end;
 end;
 
 { ---------- chaining ---------- }
 
-{ What to do next with a part that was just installed, for the last message of setup. }
-function NextStep(const Name: String): String;
+{ What to do next with a part that was just installed. }
+function NextStep(P: Integer): String;
 begin
-  Result := '';
-  if Name = 'Midi Fadester' then Result := ' ' + CustomMessage('DoneNextMf')
-  else if Name = 'Playlister' then Result := ' ' + CustomMessage('DoneNextPl')
-  else if Name = 'Fadester Companion' then Result := ' ' + CustomMessage('DoneNextCo');
+  case P of
+    PMf: Result := ' ' + CustomMessage('DoneNextMf');
+    PPl: Result := ' ' + CustomMessage('DoneNextPl');
+  else
+    Result := ' ' + CustomMessage('DoneNextCo');
+  end;
 end;
 
-function RunInstaller(const Name, FileName: String): String;
+{ Runs one part's own installer. '' when it worked, else the message for the Preparing page. }
+function RunInstaller(P: Integer): String;
 var
   Code: Integer;
 begin
   Result := '';
-  ExtractTemporaryFile(FileName);
-  Log('Running ' + FileName);
-  if not Exec(ExpandConstant('{tmp}\' + FileName), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  if ProgressPage <> nil then
+    ProgressPage.SetText(FmtMessage(CustomMessage('StatusInstallingPart'), [ProductName(P), ProductVersion(P)]), '');
+  ExtractTemporaryFile(ProductFile(P));
+  Log('Running ' + ProductFile(P));
+  if not Exec(ExpandConstant('{tmp}\' + ProductFile(P)), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-', '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Code := -1;
+  { 3010 and 1641: done, Windows needs a restart. Setup asks for it at the end (NeedRestart). }
+  if (Code = 3010) or (Code = 1641) then
+  begin
+    Log(ProductName(P) + ' asks for a restart (exit code ' + IntToStr(Code) + ').');
+    ChildNeedsRestart := True;
+    Code := 0;
+  end;
   if Code = 0 then
   begin
-    Log('INSTALLED: ' + Name);
-    if Name = 'Fadester Companion' then CompanionInstalledNow := True;
-    Summary := Summary + FmtMessage(CustomMessage('DoneInstalled'), [Name]) + NextStep(Name) + #13#10;
+    Log('INSTALLED: ' + ProductName(P));
+    ChildState[P] := 1;
+    if P = PCo then CompanionInstalledNow := True;
+    RecordInstalled(P);
+    SetOutcome(ProductOutcome(P), FmtMessage(CustomMessage('DoneInstalled'), [ProductName(P)]) + NextStep(P));
   end
   else
   begin
-    Log('FAILED: ' + Name + ' exit code ' + IntToStr(Code));
-    Result := FmtMessage(CustomMessage('DoneFailed'), [Name, IntToStr(Code)]);
+    Log('FAILED: ' + ProductName(P) + ' exit code ' + IntToStr(Code));
+    Result := FmtMessage(CustomMessage('DoneFailed'), [ProductName(P), IntToStr(Code)]);
   end;
 end;
 
-function ChainOne(const Component, Name, AppId, Version, FileName: String): String;
+{ True when this part's installer will really run in this run: ticked or named, not done already, not left to the
+  Microsoft Store edition, not newer already. The pre-checks (OBS running, Fadester Companion running) use this, not
+  the bare selection: the Store edition's program is also called Fadester Companion.exe, and a part that will be
+  skipped needs nothing closed. }
+function PartWillRun(P: Integer): Boolean;
+begin
+  Result := WizardIsComponentSelected(ProductComponent(P)) and (ChildState[P] = 0);
+  if Result and (P = PCo) and StoreEditionInstalled() then Result := False;
+  if Result and NewerInstalled(ProductName(P), ProductAppId(P), ProductVersion(P)) then Result := False;
+end;
+
+function ChainOne(P: Integer): String;
 begin
   Result := '';
-  if not WizardIsComponentSelected(Component) then Exit;
-  if NewerInstalled(Name, AppId, Version) then
+  if not WizardIsComponentSelected(ProductComponent(P)) then Exit;
+  { Done earlier in this run (before a retry): its result stands, it is not run again. }
+  if ChildState[P] <> 0 then Exit;
+  { The Store-edition guard, checked again right before the installer, whatever the page or the command line chose. }
+  if (P = PCo) and StoreEditionInstalled() then
   begin
-    Log('SKIP-NEWER: ' + Name + ' ' + InstalledVersion(AppId) + ' kept; bundled ' + Version + '.');
-    Summary := Summary + FmtMessage(CustomMessage('DoneKept'), [Name, InstalledVersion(AppId), Version]) + #13#10;
+    Log('STORE-EDITION: Fadester Companion left alone: the Microsoft Store edition is installed (checked again before its installer).');
+    ChildState[P] := 3;
+    SetOutcome('CO', CustomMessage('DoneStore'));
     Exit;
   end;
-  Result := RunInstaller(Name, FileName);
+  if NewerInstalled(ProductName(P), ProductAppId(P), ProductVersion(P)) then
+  begin
+    Log('SKIP-NEWER: ' + ProductName(P) + ' ' + InstalledVersion(ProductAppId(P)) + ' kept; bundled ' + ProductVersion(P) + '.');
+    ChildState[P] := 2;
+    SetOutcome(ProductOutcome(P), FmtMessage(CustomMessage('DoneKept'), [ProductName(P), InstalledVersion(ProductAppId(P)), ProductVersion(P)]));
+    Exit;
+  end;
+  if CancelRequested then
+  begin
+    Log('CANCELLED: setup stopped before ' + ProductName(P) + ', as asked.');
+    Result := CustomMessage('StopCancelled');
+    Exit;
+  end;
+  Result := RunInstaller(P);
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Running: Boolean;
+  Running, Shown: Boolean;
+  Done: String;
 begin
   Result := '';
-  Summary := '';
+  CancelRequested := False;
 #ifndef BREAK_OBS_GUARD
-  Running := AnyPluginSelected() and (ProcessRunning('obs64.exe') or ProcessRunning('obs32.exe'));
+  Running := (PartWillRun(PMf) or PartWillRun(PPl)) and ObsRunning();
 #else
   Running := False;
 #endif
@@ -742,71 +1667,923 @@ begin
     Exit;
   end;
   // Today's names, and the ones the app had up to 0.1.3.
-  if WizardIsComponentSelected('companion') and (ProcessRunning('FadesterCompanionBridge.exe') or ProcessRunning('Fadester Companion.exe')
+  if PartWillRun(PCo) and (ProcessRunning('FadesterCompanionBridge.exe') or ProcessRunning('Fadester Companion.exe')
     or ProcessRunning('FadesterTourBoxBridge.exe') or ProcessRunning('Fadester for TourBox.exe')) then
   begin
     Log('COMPANION-RUNNING: setup stopped before changing anything.');
     Result := CustomMessage('StopCompanionRunning');
     Exit;
   end;
-  if WizardIsTaskSelected('opendeck') and ProcessRunning('opendeck.exe') then
+#ifndef BREAK_OPENDECK_GUARD
+  Running := OpenDeckChosen() and (OpenDeckDecide() = 1) and ProcessRunning('opendeck.exe');
+#else
+  Running := False;
+#endif
+  if Running then
   begin
     Log('OPENDECK-RUNNING: setup stopped before changing anything.');
     Result := CustomMessage('StopOpenDeckOpen');
     Exit;
   end;
-  Result := ChainOne('obs\mf', 'Midi Fadester', '{#MfAppId}', '{#MfVersion}', '{#MfFile}'); if Result <> '' then Exit;
-  Result := ChainOne('obs\pl', 'Playlister', '{#PlAppId}', '{#PlVersion}', '{#PlFile}'); if Result <> '' then Exit;
-  Result := ChainOne('companion', 'Fadester Companion', '{#CoAppId}', '{#CoVersion}', '{#CoFile}');
+  CaptureBefore();
+  Shown := (ProgressPage <> nil) and not WizardSilent();
+  InChain := True;
+  if Shown then
+  begin
+    ProgressPage.SetText('', '');
+    ProgressPage.Show;
+    { A moving bar: the parts' installers say nothing about their progress. Exec keeps the window's messages
+      flowing while it waits, so Windows animates it. }
+    ProgressPage.SetProgress(0, 100);
+    ProgressPage.ProgressBar.Style := npbstMarquee;
+    { Only what the script can know: the bar was given the marquee style. Whether Windows animates it while a
+      part's installer runs is seen on screen only (installer\README.md, hand checks). }
+    Log('PROGRESS: progress page shown, bar set to the marquee style.');
+  end;
+  try
+    Result := ChainOne(PMf);
+    if Result = '' then Result := ChainOne(PPl);
+    if Result = '' then Result := ChainOne(PCo);
+  finally
+    InChain := False;
+    if Shown then
+    begin
+      ProgressPage.ProgressBar.Style := npbstNormal;
+      ProgressPage.Hide;
+    end;
+  end;
+  if Result <> '' then
+  begin
+    { A readable partial report: what was done before setup stopped (nothing of it is rolled back). }
+    Done := RenderOutcomes();
+    if Done <> '' then Result := Result + #13#10#13#10 + CustomMessage('PartialDone') + #13#10#13#10 + Done;
+    LogOutcomes('Summary (setup stopped)');
+  end;
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+function NeedRestart(): Boolean;
+begin
+  Result := ChildNeedsRestart;
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  { While a part's installer runs, setup cannot stop it halfway: it stops before the next part instead. }
+  if InChain then
+  begin
+    Confirm := False;
+    Cancel := False;
+    if SuppressibleMsgBox(CustomMessage('CancelAsk'), mbConfirmation, MB_YESNO, IDNO) = IDYES then
+    begin
+      CancelRequested := True;
+      Log('Cancel asked while a part was installing: setup stops before the next part.');
+      if ProgressPage <> nil then ProgressPage.SetText(CustomMessage('CancelWait'), '');
+    end;
+  end;
+end;
+
+{ The Stream Deck hand-off and its lines. The old-ID and both-IDs lines are said whether or not the part was ticked. }
+procedure StreamDeckOutcome();
 var
   Code: Integer;
   Package, Deck: String;
 begin
-  if CurStep <> ssPostInstall then Exit;
+  StreamDeckOfferWanted();
+  if BothIds then
+    SetOutcome('BOTH-IDS', FmtMessage(CustomMessage('NoteBothSd'), [OldIdPluginInBrackets()]));
+  if StreamDeckOffer = 3 then
+  begin
+    SetOutcome('SD', FmtMessage(CustomMessage('NoteOldIdSd'), [OldIdPluginInBrackets(), '{#SdVersion}']));
+    Exit;
+  end;
+  if not WizardIsComponentSelected('streamdeck') then Exit;
+  Package := ExpandConstant('{app}\packages\{#SdFile}');
+  Deck := StreamDeckExe();
+  if not StreamDeckOfferWanted() then
+    SetOutcome('SD', FmtMessage(CustomMessage('NoteNewerSd'), [ManifestVersion(OwnStreamDeckManifest(), 'Version'), '{#SdVersion}']))
+  else if (Deck <> '') and not WizardSilent() then
+  begin
+    { Stream Deck installs the plugin itself, as the signed-in user, so its own files are never written behind its
+      back. This is a hand-off: Stream Deck says when it is installed. }
+    if ShellExecAsOriginalUser('open', Package, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+      SetOutcome('SD', CustomMessage('DoneSdImporting'))
+    else
+    begin
+      Log('Could not hand Fadester for OBS to Stream Deck: ' + SysErrorMessage(Code));
+      SetOutcome('SD', FmtMessage(CustomMessage('DoneSdOpen'), [Package]));
+    end;
+  end
+  else
+    SetOutcome('SD', FmtMessage(CustomMessage('DoneSdReady'), [Package]));
+end;
+
+{ A line for each part this run did not install, so the last page says what happened to everything. }
+procedure UntouchedOutcomes();
+var
+  P, Cmp: Integer;
+  Have: String;
+begin
+  for P := 0 to ProductCount - 1 do
+    if ChildState[P] = 0 then
+    begin
+      if (P = PCo) and StoreEditionInstalled() then
+        SetOutcome('CO', CustomMessage('DoneStore'))
+      else
+      begin
+        Have := InstalledVersion(ProductAppId(P));
+        if Have = '' then
+          SetOutcome(ProductOutcome(P), FmtMessage(CustomMessage('DoneSkipped'), [ProductName(P)]))
+        else
+        begin
+          Cmp := CompareVersions(Have, ProductVersion(P));
+          if Cmp > 0 then
+            SetOutcome(ProductOutcome(P), FmtMessage(CustomMessage('DoneKept'), [ProductName(P), Have, ProductVersion(P)]))
+          else if Cmp = 0 then
+            SetOutcome(ProductOutcome(P), FmtMessage(CustomMessage('DoneSame'), [ProductName(P), Have]))
+          else
+            SetOutcome(ProductOutcome(P), FmtMessage(CustomMessage('DoneSkipped'), [ProductName(P)]));
+        end;
+      end;
+    end;
+end;
+
+function VjsterHandOffWanted(): Boolean;
+begin
+  Result := WizardIsComponentSelected('streamdeck') or OpenDeckChosen() or (InstalledVersion('{#CoAppId}') <> '') or
+            FileExists(OwnStreamDeckManifest());
+end;
+
+procedure BuildSummary();
+var
+  Presets: String;
+begin
+  UntouchedOutcomes();
+  StreamDeckOutcome();
+  if OpenDeckChosen() then
+  begin
+    if OpenDeckDecide() = 2 then
+      SetOutcome('OPENDECK', CustomMessage('DoneOpenDeckKept'))
+    else
+      SetOutcome('OPENDECK', CustomMessage('DoneOpenDeckAdded'));
+  end;
   if OldVisualSidechainFolderPresent() then
   begin
     Log('OLD-VS: the old separate Visual Sidechain plugin is still installed after setup.');
-    Summary := Summary + CustomMessage('DoneOldVs') + #13#10;
+    SetOutcome('OLD-VS', CustomMessage('DoneOldVs'));
   end;
-  if WizardIsComponentSelected('streamdeck') then
+  if StandaloneVjsterPresent() then
+    SetOutcome('VJSTER-CLASH', CustomMessage('NoteVjsterClash'));
+  if OldIdInOpenDeck() then
+    SetOutcome('OLD-ID-OPENDECK', FmtMessage(CustomMessage('NoteOldIdOpenDeck'), [OpenDeckPlugins('') + '\' + OldPluginFolder]));
+  { The unpacked extension an earlier Suite Setup put here stays until Fadester Suite is uninstalled. }
+  if DirExists(ExpandConstant('{app}\vjster-extension')) then
+    SetOutcome('OLD-EXT', FmtMessage(CustomMessage('NoteOldExt'), [ExpandConstant('{app}\vjster-extension')]));
+  Presets := AddBackslash(CompanionFolder()) + 'presets';
+  if (InstalledVersion('{#CoAppId}') <> '') and DirExists(Presets) then
+    SetOutcome('TOURBOX', FmtMessage(CustomMessage('DoneTourBox'), [Presets]));
+  if VjsterHandOffWanted() then
+    SetOutcome('VJSTER', CustomMessage('VjsterNote'));
+  SummaryText := RenderOutcomes();
+  LogOutcomes('Summary');
+end;
+
+procedure UninstallOpensChecklist(); forward;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  { The entry's own command is set as soon as the entry is there (ssPostInstall: before the last page shows), and
+    checked again at the very end; it is changed only once. }
+  if CurStep = ssPostInstall then
   begin
-    Package := ExpandConstant('{app}\packages\{#SdFile}');
-    Deck := StreamDeckExe();
-    if StandaloneVjsterPresent() then
-      Log('VJSTER-CLASH: standalone VJster plugin still installed alongside Fadester for OBS.');
-    StreamDeckOfferWanted(); { decided by now in every run; asked once more so that the lines below never read 0 }
-    if BothIds then
-      Summary := Summary + FmtMessage(CustomMessage('NoteBothSd'), [OldIdPluginInBrackets()]) + #13#10;
-    if StreamDeckOffer = 3 then
-      Summary := Summary + FmtMessage(CustomMessage('NoteOldIdSd'), [OldIdPluginInBrackets(), '{#SdVersion}']) + #13#10
-    else if not StreamDeckOfferWanted() then
-      Summary := Summary + FmtMessage(CustomMessage('NoteNewerSd'), [ManifestVersion(UserAppData() + '\Elgato\StreamDeck\Plugins\io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json', 'Version'), '{#SdVersion}']) + #13#10
-    else if (Deck <> '') and not WizardSilent() then
+    RecordUntouched();
+    BuildSummary();
+    UninstallOpensChecklist();
+  end
+  else if CurStep = ssDone then
+    UninstallOpensChecklist();
+end;
+
+procedure VjsterButtonClick(Sender: TObject);
+var
+  Code: Integer;
+begin
+  { As the person signed in, in their default browser, not as the administrator setup runs as. }
+  if ShellExecAsOriginalUser('open', VjsterStoreUrl, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('VJSTER-STORE: opened the Chrome Web Store page.')
+  else
+  begin
+    Log('VJSTER-STORE: could not open the browser: ' + SysErrorMessage(Code));
+    MsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStoreUrl]), mbError, MB_OK);
+  end;
+end;
+
+{ The last page: the result in a box that can be focused and scrolled, then the tick box that opens Fadester
+  Companion (or the restart question), then the VJster button. }
+procedure ShowFinishedPage();
+var
+  Page: TNewNotebookPage;
+  Gap, Top, Below, MemoHeight, Y, Shift, ButtonHeight: Integer;
+begin
+  Page := WizardForm.FinishedPage;
+  Gap := ScaleY(8);
+  ButtonHeight := ScaleY(23);
+  if SummaryMemo = nil then
+  begin
+    SummaryMemo := TNewMemo.Create(WizardForm);
+    SummaryMemo.Parent := Page;
+    SummaryMemo.ReadOnly := True;
+    SummaryMemo.WordWrap := True;
+    SummaryMemo.ScrollBars := ssVertical;
+    SummaryMemo.TabStop := True;
+    SummaryMemo.WantReturns := False;
+    VjsterButton := TNewButton.Create(WizardForm);
+    VjsterButton.Parent := Page;
+    VjsterButton.Caption := CustomMessage('GetVjster');
+    VjsterButton.OnClick := @VjsterButtonClick;
+  end;
+  SummaryMemo.Text := SummaryText;
+  VjsterButton.Visible := VjsterHandOffWanted();
+  Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + Gap;
+  Below := 0;
+  if WizardForm.RunList.Visible then
+  begin
+    WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(20) + ScaleY(4);
+    Below := Below + WizardForm.RunList.Height + Gap;
+  end;
+  if WizardForm.YesRadio.Visible then
+    Below := Below + (WizardForm.NoRadio.Top + WizardForm.NoRadio.Height - WizardForm.YesRadio.Top) + Gap;
+  if VjsterButton.Visible then Below := Below + ButtonHeight + Gap;
+  MemoHeight := Page.Height - Top - Below - Gap;
+  if MemoHeight < ScaleY(60) then MemoHeight := ScaleY(60);
+  SummaryMemo.SetBounds(WizardForm.FinishedLabel.Left, Top, WizardForm.FinishedLabel.Width, MemoHeight);
+  Y := Top + MemoHeight + Gap;
+  if WizardForm.RunList.Visible then
+  begin
+    WizardForm.RunList.Top := Y;
+    Y := Y + WizardForm.RunList.Height + Gap;
+  end;
+  if WizardForm.YesRadio.Visible then
+  begin
+    Shift := Y - WizardForm.YesRadio.Top;
+    WizardForm.YesRadio.Top := WizardForm.YesRadio.Top + Shift;
+    WizardForm.NoRadio.Top := WizardForm.NoRadio.Top + Shift;
+    Y := WizardForm.NoRadio.Top + WizardForm.NoRadio.Height + Gap;
+  end;
+  if VjsterButton.Visible then
+  begin
+    VjsterButton.Left := WizardForm.FinishedLabel.Left;
+    VjsterButton.Top := Y;
+    VjsterButton.Height := ButtonHeight;
+    VjsterButton.Width := WizardForm.CalculateButtonWidth([CustomMessage('GetVjster')]) + ScaleX(16);
+    if VjsterButton.Width > WizardForm.FinishedLabel.Width then VjsterButton.Width := WizardForm.FinishedLabel.Width;
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  { With no Ready page, the choose page is the last one before installing: its button says Install (Inno Setup does
+    not change it by itself). Every other page gets its own caption back, also after Back from an error. }
+  { The Ready page shows only when no page comes before it (Inno Setup then ignores DisableReadyPage): its text says
+    Install too. }
+  if (CurPageID = wpSelectComponents) or (CurPageID = wpReady) then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
+  else if CurPageID = wpFinished then
+  begin
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish);
+    ShowFinishedPage();
+  end
+  else if (CurPageID <> wpPreparing) and (CurPageID <> wpInstalling) and
+          ((ProgressPage = nil) or (CurPageID <> ProgressPage.ID)) then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
+end;
+
+{ ---------- uninstall ---------- }
+
+{ The uninstall entry's own command: Windows Installed apps runs it. It carries /SILENT /FADESTERUI, so Inno Setup's
+  own "are you sure" and "removed" boxes stay away and the person sees one question (the list of what to remove,
+  which has Cancel) and one closing note. QuietUninstallString is left as Inno Setup writes it: tools that uninstall
+  quietly get the conservative defaults with no question. Set after every install (Inno Setup rewrites the entry). }
+procedure UninstallOpensChecklist();
+var
+  Key, Command: String;
+begin
+  Key := UninstallRoot + '{' + '{#SuiteAppId}' + '}_is1';
+  if RegQueryStringValue(HKLM64, Key, 'UninstallString', Command) and (Pos('/FADESTERUI', Uppercase(Command)) = 0) then
+  begin
+    RegWriteStringValue(HKLM64, Key, 'UninstallString', TrimText(Command) + ' /SILENT /FADESTERUI');
+    Log('The Fadester Suite entry now opens its own list when uninstalled: ' + TrimText(Command) + ' /SILENT /FADESTERUI');
+  end;
+end;
+
+{ The uninstaller talks to a person: started from Installed apps (/SILENT /FADESTERUI, no /VERYSILENT and no
+  /SUPPRESSMSGBOXES), or started by hand with no switches (then Inno Setup's own two boxes show as well). }
+function UninstallInteractive(): Boolean;
+begin
+  Result := (not UninstallSilent()) or
+            (SwitchGiven('/FADESTERUI') and not SwitchGiven('/VERYSILENT') and not SwitchGiven('/SUPPRESSMSGBOXES'));
+end;
+
+{ The uninstaller named in a command line, without its arguments ('' when it is not an existing unins*.exe inside
+  the part's own folder, when that folder is known). }
+function UsableUninstaller(Command: String; const AppPath: String): String;
+var
+  Candidate, Name, Folder: String;
+  P: Integer;
+begin
+  Result := '';
+  Command := TrimText(Command);
+  if Command = '' then Exit;
+  if Command[1] = '"' then
+  begin
+    Delete(Command, 1, 1);
+    P := Pos('"', Command);
+    if P > 0 then Candidate := Copy(Command, 1, P - 1) else Candidate := Command;
+  end
+  else
+  begin
+    P := Pos(' /', Command);
+    if P > 0 then Candidate := Copy(Command, 1, P - 1) else Candidate := Command;
+  end;
+  { The part's own folder must be known (Inno Setup writes it for every install), and both paths are made absolute
+    first, so "..\" in the command cannot lead out of it. }
+  if TrimText(AppPath) = '' then Exit;
+  Candidate := ExpandFileName(Candidate);
+  Name := Lowercase(ExtractFileName(Candidate));
+  Folder := AddBackslash(RemoveBackslash(ExpandFileName(AppPath)));
+  if not FileExists(Candidate) or (Pos('unins', Name) <> 1) or (ExtractFileExt(Name) <> '.exe') then Exit;
+  if Pos(Uppercase(Folder), Uppercase(AddBackslash(ExtractFileDir(Candidate)))) <> 1 then Exit;
+  Result := Candidate;
+end;
+
+{ True while a part's uninstall entry is there (HKLM only). }
+function UninstallKeyPresent(const AppId: String): Boolean;
+var
+  Key: String;
+begin
+  Key := UninstallRoot + '{' + AppId + '}_is1';
+  Result := RegKeyExists(HKLM64, Key) or RegKeyExists(HKLM32, Key);
+end;
+
+{ A part's uninstall entry, only under HKLM (only an administrator can write there), by its own AppId (the allowlist:
+  Midi Fadester, Playlister, Fadester Companion). Exe is its uninstaller: from QuietUninstallString when that names a
+  usable one, else from UninstallString; only an existing unins*.exe inside the part's own folder is accepted, and
+  the arguments in the registry are never used. Exe stays '' when neither is usable (an orphaned entry). }
+function UninstallEntry(const AppId: String; var Version, Exe, AppPath: String): Boolean;
+var
+  Key, Quiet, Plain: String;
+  Roots: array of Integer;
+  I: Integer;
+begin
+  Result := False;
+  Version := '';
+  Exe := '';
+  AppPath := '';
+  Key := UninstallRoot + '{' + AppId + '}_is1';
+  SetArrayLength(Roots, 2);
+  Roots[0] := HKLM64;
+  Roots[1] := HKLM32;
+  for I := 0 to 1 do
+    if not Result and RegKeyExists(Roots[I], Key) then
     begin
-      { Stream Deck installs the plugin itself, as the signed-in user, so its own files are never written behind its back. }
-      if ShellExecAsOriginalUser('open', Package, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
-        Summary := Summary + CustomMessage('DoneSdImporting') + #13#10
-      else
-        Summary := Summary + FmtMessage(CustomMessage('DoneSdOpen'), [Package]) + #13#10;
-    end
+      Result := True;
+      RegQueryStringValue(Roots[I], Key, 'DisplayVersion', Version);
+      RegQueryStringValue(Roots[I], Key, 'Inno Setup: App Path', AppPath);
+      Quiet := '';
+      Plain := '';
+      RegQueryStringValue(Roots[I], Key, 'QuietUninstallString', Quiet);
+      RegQueryStringValue(Roots[I], Key, 'UninstallString', Plain);
+      Exe := UsableUninstaller(Quiet, AppPath);
+      if Exe = '' then Exe := UsableUninstaller(Plain, AppPath);
+      if Exe = '' then
+        Log('UNINSTALL-PLAN: no usable uninstaller for ' + AppId + ' (QuietUninstallString ' + Quiet + ', UninstallString ' + Plain + ').');
+    end;
+end;
+
+{ The recorded person's folder is accepted only when it is that person's profile folder in the system's list. }
+function RecordedFolder(const Folder, Tail: String): String;
+var
+  Profile: String;
+begin
+  Result := '';
+  if Folder = '' then Exit;
+  if URecordSid <> '' then
+  begin
+    Profile := ProfileFolder(URecordSid);
+    if (Profile <> '') and (CompareText(Folder, Profile + Tail) = 0) then Result := Folder;
+  end
+  else if CompareText(Folder, ExpandConstant('{sd}')) <> 0 then
+  begin
+    { No SID was known at install time: only a folder that ends as a profile folder does and exists. }
+    if (CompareText(Copy(Folder, Length(Folder) - Length(Tail) + 1, Length(Tail)), Tail) = 0) and DirExists(Folder) then Result := Folder;
+  end;
+end;
+
+procedure LoadUninstallPlan();
+var
+  P: Integer;
+  Version, Exe, AppPath, Owner, Recorded, Folder, Token: String;
+  CompanionGoes: Boolean;
+begin
+  SetArrayLength(UInstalled, ProductCount);
+  SetArrayLength(USelected, ProductCount);
+  SetArrayLength(UOwner, ProductCount);
+  SetArrayLength(UVersion, ProductCount);
+  SetArrayLength(UExe, ProductCount);
+  SetArrayLength(UAppPath, ProductCount);
+  for P := 0 to ProductCount - 1 do
+  begin
+    Owner := '';
+    if not RegQueryStringValue(HKLM64, OwnerKey, ProductName(P), Owner) then Owner := '';
+    if Owner = '' then Owner := 'unknown';
+    UOwner[P] := Owner;
+    UInstalled[P] := UninstallEntry(ProductAppId(P), Version, Exe, AppPath);
+    UVersion[P] := Version;
+    UExe[P] := Exe;
+    UAppPath[P] := AppPath;
+    { Conservative: only what this setup installed where there was none. An entry whose uninstaller is missing is
+      never run: it is left alone and said so, so it can never keep the suite from being removed. }
+    USelected[P] := UInstalled[P] and (Owner = 'new') and (Exe <> '');
+#ifdef BREAK_OWNER_GUARD
+    USelected[P] := UInstalled[P] and (Exe <> '');
+#endif
+    if UInstalled[P] and (Exe = '') then
+      Log('UNINSTALL-PLAN: ' + ProductName(P) + ' has an entry but its uninstaller is missing; left alone.');
+    Log('UNINSTALL-PLAN: ' + ProductName(P) + ' installed ' + YesNo(UInstalled[P]) + ', owner ' + Owner + ', remove ' + YesNo(USelected[P]));
+  end;
+  URecordSid := '';
+  URecordAppData := '';
+  URecordLocalAppData := '';
+  RegQueryStringValue(HKLM64, OwnerKey, 'InstallerSid', URecordSid);
+  if RegQueryStringValue(HKLM64, OwnerKey, 'InstallerAppData', Folder) then URecordAppData := RecordedFolder(Folder, '\AppData\Roaming');
+  if RegQueryStringValue(HKLM64, OwnerKey, 'InstallerLocalAppData', Folder) then URecordLocalAppData := RecordedFolder(Folder, '\AppData\Local');
+  { The OpenDeck copy: only the exact folder this setup recorded, in the recorded person's OpenDeck plugins folder,
+    and only while it still holds this setup's marker with the recorded token (a copy OpenDeck or the person put
+    there in its place has none). }
+  UOpenDeck := '';
+  Recorded := '';
+  Token := '';
+  RegQueryStringValue(HKLM64, OwnerKey, 'OpenDeckToken', Token);
+  if RegQueryStringValue(HKLM64, OwnerKey, 'OpenDeckCopy', Recorded) then
+  begin
+    if (URecordAppData <> '') and (CompareText(Recorded, URecordAppData + '\opendeck\plugins\' + OwnPluginFolder) = 0) and
+       FileExists(Recorded + '\manifest.json') and (Token <> '') and (OpenDeckMarkerToken(Recorded) = Token) then
+      UOpenDeck := Recorded
     else
-      Summary := Summary + FmtMessage(CustomMessage('DoneSdReady'), [Package]) + #13#10;
-    if WizardIsTaskSelected('opendeck') then
+      Log('UNINSTALL-PLAN: the recorded OpenDeck copy is not removed (moved, gone, replaced or not where the record says): ' + Recorded);
+  end;
+  UOpenDeckSelected := UOpenDeck <> '';
+  Log('UNINSTALL-PLAN: OpenDeck copy ' + YesNo(UOpenDeckSelected) + ' ' + UOpenDeck);
+  { Fadester Companion's settings: offered only with the window on screen, only for the recorded person, only when
+    the Companion goes (or is gone) and no Store edition of it uses them. }
+  USettingsFolder := '';
+  if URecordLocalAppData <> '' then USettingsFolder := URecordLocalAppData + '\FadesterTourBox';
+  CompanionGoes := USelected[PCo] or not UInstalled[PCo];
+  USettingsOffered := UninstallInteractive() and (USettingsFolder <> '') and DirExists(USettingsFolder) and
+                      (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and
+                      not StorePackageUnder(HKEY_USERS, URecordSid + '\') and CompanionGoes;
+  USettingsSelected := False;
+end;
+
+procedure UninstallListClick(Sender: TObject);
+var
+  I: Integer;
+  CompanionGoes: Boolean;
+begin
+  if (USettingsBox = nil) or (UList = nil) then Exit;
+  CompanionGoes := not UInstalled[PCo];
+  for I := 0 to UList.Items.Count - 1 do
+    if (URowKind[I] = PCo) and UList.Checked[I] then CompanionGoes := True;
+  USettingsBox.Enabled := CompanionGoes;
+  if not CompanionGoes then USettingsBox.Checked := False;
+end;
+
+{ The interactive list: the one question. False when the person cancels: nothing is removed then. Its height follows
+  its content (long texts in some languages), and the settings line wraps under its tick box. }
+function ShowUninstallChoices(): Boolean;
+var
+  Form: TSetupForm;
+  Intro, PathLabel: TNewStaticText;
+  OkButton, CancelButton: TNewButton;
+  P, Rows, I, W, Y, Margin, Needed, Fits, Shrink, FormWidth, ButtonTop: Integer;
+  Caption: String;
+begin
+  Result := True;
+  Rows := 0;
+  for P := 0 to ProductCount - 1 do if UInstalled[P] then Rows := Rows + 1;
+  if UOpenDeck <> '' then Rows := Rows + 1;
+  Margin := ScaleX(12);
+  { Wide enough for the longest row in every language (the orphan row in German, French, Italian and Brazilian
+    Portuguese), but never wider than the screen's work area. CreateCustomForm scales what it is given once more for
+    the dialog font and WizardSizePercent (a preview at 175 % display scaling came out about twice as wide as asked,
+    2264 pixels, and wider still with KeepSizeX False), so the width is set again right after: the form gets exactly
+    this client width. Its height is set from the content below the same way. }
+  FormWidth := ScaleX(560);
+  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+    FormWidth := GetSystemMetrics(16) - ScaleX(24);
+  Form := CreateCustomForm(FormWidth, ScaleY(300), True, True);
+  try
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Form.Caption := CustomMessage('UninstTitle');
+    Intro := TNewStaticText.Create(Form);
+    Intro.Parent := Form;
+    Intro.Left := Margin;
+    Intro.Top := ScaleY(12);
+    Intro.AutoSize := False;
+    Intro.WordWrap := True;
+    Intro.Width := Form.ClientWidth - 2 * Margin;
+    Intro.Caption := CustomMessage('UninstIntro');
+    Intro.AdjustHeight;
+    Y := Intro.Top + Intro.Height + ScaleY(8);
+    UList := TNewCheckListBox.Create(Form);
+    UList.Parent := Form;
+    UList.Left := Margin;
+    UList.Top := Y;
+    UList.Width := Form.ClientWidth - 2 * Margin;
+    UList.Height := ScaleY(22) * (Rows + 1) + ScaleY(4);
+    SetArrayLength(URowKind, 0);
+    for P := 0 to ProductCount - 1 do
+      if UInstalled[P] then
+      begin
+        if UExe[P] = '' then Caption := FmtMessage(CustomMessage('UninstRowOrphan'), [ProductName(P), UVersion[P]])
+        else if UOwner[P] = 'new' then Caption := FmtMessage(CustomMessage('UninstRowSuite'), [ProductName(P), UVersion[P]])
+        else if UOwner[P] = 'present' then Caption := FmtMessage(CustomMessage('UninstRowPresent'), [ProductName(P), UVersion[P]])
+        else Caption := FmtMessage(CustomMessage('UninstRowUnknown'), [ProductName(P), UVersion[P]]);
+        I := UList.AddCheckBox(Caption, '', 0, USelected[P], UExe[P] <> '', False, False, nil);
+        SetArrayLength(URowKind, I + 1);
+        URowKind[I] := P;
+      end;
+    if UOpenDeck <> '' then
     begin
-      if OpenDeckCopy = 2 then
-        Summary := Summary + CustomMessage('DoneOpenDeckKept') + #13#10
-      else
-        Summary := Summary + CustomMessage('DoneOpenDeckAdded') + #13#10;
+      I := UList.AddCheckBox(CustomMessage('UninstRowOpenDeck'), '', 0, UOpenDeckSelected, True, False, False, nil);
+      SetArrayLength(URowKind, I + 1);
+      URowKind[I] := -1;
+    end;
+    if Rows = 0 then UList.Visible := False else Y := UList.Top + UList.Height + ScaleY(8);
+    UList.OnClickCheck := @UninstallListClick;
+    USettingsBox := nil;
+    if USettingsOffered then
+    begin
+      USettingsBox := TNewCheckBox.Create(Form);
+      USettingsBox.Parent := Form;
+      USettingsBox.Left := Margin;
+      USettingsBox.Top := Y;
+      USettingsBox.Width := Form.ClientWidth - 2 * Margin;
+      USettingsBox.Height := ScaleY(17);
+      USettingsBox.Caption := CustomMessage('UninstSettings');
+      USettingsBox.Checked := False;
+      { The rest of the sentence, with the folder, wraps under the tick box. }
+      PathLabel := TNewStaticText.Create(Form);
+      PathLabel.Parent := Form;
+      PathLabel.Left := Margin + ScaleX(18);
+      PathLabel.Top := Y + ScaleY(20);
+      PathLabel.AutoSize := False;
+      PathLabel.WordWrap := True;
+      PathLabel.Width := Form.ClientWidth - 2 * Margin - ScaleX(18);
+      PathLabel.Caption := FmtMessage(CustomMessage('UninstSettingsWhere'), [USettingsFolder]);
+      PathLabel.AdjustHeight;
+      Y := PathLabel.Top + PathLabel.Height + ScaleY(8);
+      UninstallListClick(nil);
+    end;
+    OkButton := TNewButton.Create(Form);
+    OkButton.Parent := Form;
+    OkButton.Caption := CustomMessage('UninstRemove');
+    OkButton.ModalResult := mrOk;
+    OkButton.Default := True;
+    CancelButton := TNewButton.Create(Form);
+    CancelButton.Parent := Form;
+    CancelButton.Caption := SetupMessage(msgButtonCancel);
+    CancelButton.ModalResult := mrCancel;
+    CancelButton.Cancel := True;
+    W := Form.CalculateButtonWidth([OkButton.Caption, CancelButton.Caption]);
+    OkButton.Width := W;
+    CancelButton.Width := W;
+    OkButton.Height := ScaleY(23);
+    CancelButton.Height := ScaleY(23);
+    { The form as tall as its content: the buttons go under the last line. Never taller than the screen's work area
+      (250 % display scaling, long texts): then the list gets shorter and scrolls inside, and what is under it moves up. }
+    Needed := Y + ScaleY(8) + CancelButton.Height + ScaleY(12);
+    Fits := GetSystemMetrics(17) - ScaleY(24);
+    if (Fits > ScaleY(200)) and (Needed > Fits) and UList.Visible then
+    begin
+      Shrink := Needed - Fits;
+      if UList.Height - Shrink < ScaleY(48) then Shrink := UList.Height - ScaleY(48);
+      if Shrink > 0 then
+      begin
+        UList.Height := UList.Height - Shrink;
+        if USettingsBox <> nil then
+        begin
+          USettingsBox.Top := USettingsBox.Top - Shrink;
+          PathLabel.Top := PathLabel.Top - Shrink;
+        end;
+        Needed := Needed - Shrink;
+        Log('UNINSTALL: the list was made shorter by ' + IntToStr(Shrink) + ' pixels to fit the screen.');
+      end;
+    end;
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    CancelButton.Left := Form.ClientWidth - Margin - W;
+    OkButton.Left := CancelButton.Left - ScaleX(6) - W;
+    { Under the content; but if Windows made the window smaller than asked (a small screen, long text with the list
+      already at its smallest), inside what it really shows, so the buttons can always be clicked. }
+    ButtonTop := Needed - ScaleY(12) - CancelButton.Height;
+    if Form.ClientHeight - ScaleY(12) - CancelButton.Height < ButtonTop then
+      ButtonTop := Form.ClientHeight - ScaleY(12) - CancelButton.Height;
+    CancelButton.Top := ButtonTop;
+    OkButton.Top := ButtonTop;
+    { Centred on the screen at its final size. }
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    if Rows > 0 then Form.ActiveControl := UList else Form.ActiveControl := OkButton;
+    if Form.ShowModal() <> mrOk then
+    begin
+      Result := False;
+      Log('UNINSTALL-CANCELLED: nothing was removed.');
+      Exit;
+    end;
+    for I := 0 to UList.Items.Count - 1 do
+      if URowKind[I] >= 0 then USelected[URowKind[I]] := UList.Checked[I] and (UExe[URowKind[I]] <> '')
+      else UOpenDeckSelected := UList.Checked[I];
+    if USettingsBox <> nil then USettingsSelected := USettingsBox.Enabled and USettingsBox.Checked;
+    for P := 0 to ProductCount - 1 do
+      if UInstalled[P] then Log('UNINSTALL-PLAN: chosen: ' + ProductName(P) + ' remove ' + YesNo(USelected[P]));
+    Log('UNINSTALL-PLAN: chosen: OpenDeck copy ' + YesNo(UOpenDeckSelected) + ', Companion settings ' + YesNo(USettingsSelected));
+  finally
+    UList := nil;
+    USettingsBox := nil;
+    Form.Free;
+  end;
+end;
+
+{ A message for the person at the screen. A quiet uninstall (a tool) gets none: nobody would see the box and the tool
+  would wait; the log and the exit code say it. }
+procedure TellPerson(const Text: String);
+begin
+  if UninstallInteractive() then MsgBox(Text, mbError, MB_OK)
+  else Log('UNINSTALL: (no box in a quiet uninstall) ' + Text);
+end;
+
+{ Never closes OBS or OpenDeck: refuses instead, before anything is removed. }
+function UninstallPreflight(): Boolean;
+var
+  ObsHolds, OpenDeckHolds: Boolean;
+begin
+  Result := True;
+#ifndef BREAK_OBS_GUARD
+  ObsHolds := (USelected[PMf] or USelected[PPl]) and ObsRunning();
+#else
+  ObsHolds := False;
+#endif
+#ifndef BREAK_OPENDECK_GUARD
+  OpenDeckHolds := UOpenDeckSelected and ProcessRunning('opendeck.exe');
+#else
+  OpenDeckHolds := False;
+#endif
+  if ObsHolds then
+  begin
+    Log('UNINSTALL-OBS-RUNNING: nothing was removed.');
+    TellPerson(CustomMessage('UninstObsOpen'));
+    Result := False;
+  end
+  else if OpenDeckHolds then
+  begin
+    Log('UNINSTALL-OPENDECK-RUNNING: nothing was removed.');
+    TellPerson(CustomMessage('UninstOpenDeckOpen'));
+    Result := False;
+  end;
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  ULeftFolders := '';
+  { Proves that /SILENT /FADESTERUI from the entry reached this copy of the uninstaller (the one that does the work). }
+  Log('UNINSTALL: interactive ' + YesNo(UninstallInteractive()) + ', fadesterui ' + YesNo(SwitchGiven('/FADESTERUI')) +
+    ', command line ' + GetCmdTail);
+  LoadUninstallPlan();
+  if UninstallInteractive() then
+    if not ShowUninstallChoices() then
+    begin
+      Result := False;
+      Exit;
+    end;
+  Result := UninstallPreflight();
+end;
+
+{ Adds a line to the closing note's list of folders left in place. }
+procedure NoteLeftFolder(const Folder: String);
+begin
+  if ULeftFolders <> '' then ULeftFolders := ULeftFolders + #13#10;
+  ULeftFolders := ULeftFolders + FmtMessage(CustomMessage('UninstLeftFolder'), [Folder]);
+end;
+
+{ Removes the empty folders under Folder, deepest first, and never a file: RemoveDir only removes a folder that is
+  already empty. Links (junctions, symbolic links) are not followed. Depth is limited; a folder with anything in it
+  stays as it is. }
+procedure RemoveEmptyFolders(const Folder: String; Depth: Integer);
+var
+  Found: TFindRec;
+  Subs: TArrayOfString;
+  I: Integer;
+begin
+  if Depth > 6 then Exit;
+  SetArrayLength(Subs, 0);
+  if FindFirst(Folder + '\*', Found) then
+  begin
+    try
+      repeat
+        if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and ((Found.Attributes and ReparsePoint) = 0) and
+           (Found.Name <> '.') and (Found.Name <> '..') then
+        begin
+          I := GetArrayLength(Subs);
+          SetArrayLength(Subs, I + 1);
+          Subs[I] := Folder + '\' + Found.Name;
+        end;
+      until not FindNext(Found);
+    finally
+      FindClose(Found);
     end;
   end;
-  if WizardIsComponentSelected('vjsterext') and (ExtensionCopy = 2) then
-    Summary := Summary + FmtMessage(CustomMessage('DoneExtKept'), [ExpandConstant('{app}\vjster-extension')]) + #13#10
-  else if WizardIsComponentSelected('vjsterext') then
-    Summary := Summary + FmtMessage(CustomMessage('DoneExtLoad'), [ExpandConstant('{app}\vjster-extension')]) + #13#10;
-  Log('Summary: ' + Summary);
-  if (Summary <> '') and not WizardSilent() then
-    MsgBox(Summary, mbInformation, MB_OK);
+  for I := 0 to GetArrayLength(Subs) - 1 do
+  begin
+    RemoveEmptyFolders(Subs[I], Depth + 1);
+    RemoveDir(Subs[I]);
+  end;
+end;
+
+{ Removes only empty folders a part leaves behind, in that part's own folder (never with what is in them), waiting a
+  little while the part's uninstaller deletes itself. Never the shared OBS plugins folder: Root is always a product's
+  own folder. }
+procedure PruneEmpty(const Root: String);
+var
+  Attempt: Integer;
+begin
+  if (Root = '') or not DirExists(Root) then Exit;
+  for Attempt := 1 to 12 do
+  begin
+    RemoveEmptyFolders(Root, 1);
+    RemoveDir(Root);
+    if not DirExists(Root) then Break;
+    Sleep(500);
+  end;
+  if DirExists(Root) then
+  begin
+    Log('UNINSTALL: left in place because it is not empty: ' + Root);
+    NoteLeftFolder(Root);
+  end
+  else
+    Log('UNINSTALL: removed the empty folder ' + Root);
+end;
+
+{ The lines of a part's own uninstall log that say why it stopped (the Companion's says CLOSE-COMPANION when it could
+  not close the running app). }
+function ChildLogReason(const LogFile: String): String;
+var
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  Result := '';
+  if not LoadStringsFromFile(LogFile, Lines) then Exit;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+    if (Pos('CLOSE-COMPANION', Lines[I]) > 0) or (Pos('could not close', Lowercase(Lines[I])) > 0) then
+      Result := Result + TrimText(Lines[I]) + ' | ';
+end;
+
+{ Runs a part's own uninstaller silently and checks it: exit code 0 (3010 and 1641: done, restart needed) and its
+  uninstall entry gone. Code is the exit code, -1 when it could not run, -2 when its entry stayed. Its own log goes
+  to the temporary folder; Reason gets the lines that say why it stopped. }
+function RunChildUninstall(P: Integer; var Code: Integer; var Reason: String): Boolean;
+var
+  LogFile: String;
+  Wait: Integer;
+begin
+  Reason := '';
+  LogFile := AddBackslash(GetTempDir()) + 'fadester-suite-uninstall-' + ProductOutcome(P) + '.log';
+  DeleteFile(LogFile);
+  Log('Removing ' + ProductName(P) + ' with ' + UExe[P] + ' (its log: ' + LogFile + ')');
+  if UExe[P] = '' then Code := -1
+  else if not Exec(UExe[P], '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="' + LogFile + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Code := -1;
+  if (Code = 3010) or (Code = 1641) then
+  begin
+    Log(ProductName(P) + ' asks for a restart (exit code ' + IntToStr(Code) + ').');
+    UNeedRestart := True;
+    Code := 0;
+  end;
+  if Code = 0 then
+  begin
+    Wait := 0;
+    while UninstallKeyPresent(ProductAppId(P)) and (Wait < 30) do
+    begin
+      Sleep(500);
+      Wait := Wait + 1;
+    end;
+    if UninstallKeyPresent(ProductAppId(P)) then Code := -2;
+  end;
+  if Code <> 0 then Reason := ChildLogReason(LogFile);
+  Result := Code = 0;
+end;
+
+{ Removes one chosen part, or stops the whole uninstall (the suite's entry and the record stay) when it fails. }
+procedure RemovePart(P: Integer);
+var
+  Code: Integer;
+  Reason, Shown: String;
+begin
+  if not (USelected[P] and UInstalled[P]) then Exit;
+  if RunChildUninstall(P, Code, Reason) then
+  begin
+    Log('UNINSTALLED: ' + ProductName(P));
+    RegDeleteValue(HKLM64, OwnerKey, ProductName(P));
+    URemoved := URemoved + ProductName(P) + ' ';
+    case P of
+      PMf: PruneEmpty(ExpandConstant('{commonappdata}\obs-studio\plugins\midi-fadester'));
+      PPl: PruneEmpty(ExpandConstant('{commonappdata}\obs-studio\plugins\obs-playlister'));
+    else
+      if CompareText(ExtractFileName(RemoveBackslash(UAppPath[P])), 'Fadester Companion') = 0 then PruneEmpty(RemoveBackslash(UAppPath[P]));
+    end;
+    Exit;
+  end;
+  { The suite's entry and the record stay, so a second try picks up where this one stopped. }
+  Log('UNINSTALL-FAILED: ' + ProductName(P) + ' exit code ' + IntToStr(Code) + '; Fadester Suite stays installed.');
+  if Reason <> '' then Log('UNINSTALL-FAILED: its own log says: ' + Reason);
+  if P = PCo then
+    Shown := FmtMessage(CustomMessage('UninstFailedCompanion'), [IntToStr(Code)])
+  else
+    Shown := FmtMessage(CustomMessage('UninstFailed'), [ProductName(P), IntToStr(Code)]);
+  if UNeedRestart then Shown := Shown + #13#10#13#10 + CustomMessage('UninstRestartNote');
+  TellPerson(Shown);
+  Abort;
+end;
+
+{ True when Fadester for OBS is in the recorded person's Stream Deck (then the closing note says how to remove it). }
+function StreamDeckHoldsPlugin(): Boolean;
+begin
+  if URecordAppData = '' then Result := True
+  else Result := DirExists(URecordAppData + '\Elgato\StreamDeck\Plugins\' + OwnPluginFolder);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  P: Integer;
+  Kept, Orphans, Final: String;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    URemoved := '';
+    { The Companion first: if it cannot be closed, nothing else is removed yet. }
+    RemovePart(PCo);
+    RemovePart(PMf);
+    RemovePart(PPl);
+    if UOpenDeckSelected and (UOpenDeck <> '') then
+    begin
+      if DelTree(UOpenDeck, True, True, True) then
+      begin
+        Log('UNINSTALLED: Fadester for OBS in OpenDeck, ' + UOpenDeck);
+        RegDeleteValue(HKLM64, OwnerKey, 'OpenDeckCopy');
+        RegDeleteValue(HKLM64, OwnerKey, 'OpenDeckToken');
+      end
+      else
+      begin
+        Log('UNINSTALL: could not remove ' + UOpenDeck);
+        NoteLeftFolder(UOpenDeck);
+      end;
+    end;
+    if USettingsSelected and (USettingsFolder <> '') and DirExists(USettingsFolder) then
+    begin
+      if DelTree(USettingsFolder, True, True, True) then Log('UNINSTALLED: Fadester Companion settings, ' + USettingsFolder)
+      else Log('UNINSTALL: could not remove ' + USettingsFolder);
+    end;
+  end
+  else if CurUninstallStep = usPostUninstall then
+  begin
+    RegDeleteKeyIncludingSubkeys(HKLM64, OwnerKey);
+    RegDeleteKeyIfEmpty(HKLM64, OwnerParentKey);
+    Kept := '';
+    Orphans := '';
+    for P := 0 to ProductCount - 1 do
+      if UInstalled[P] and (UExe[P] = '') and (UOwner[P] = 'new') then
+        Orphans := Orphans + #13#10#13#10 + FmtMessage(CustomMessage('UninstOrphanNote'), [ProductName(P)])
+      else if UInstalled[P] and not USelected[P] then
+      begin
+        if Kept <> '' then Kept := Kept + ', ';
+        Kept := Kept + ProductName(P);
+      end;
+    Final := '';
+    if StreamDeckHoldsPlugin() then Final := CustomMessage('UninstDoneNote');
+    if Kept <> '' then Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstKept'), [Kept]);
+    Final := Final + Orphans;
+    if (USettingsFolder <> '') and DirExists(USettingsFolder) then
+      Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstSettingsKept'), [USettingsFolder]);
+    if ULeftFolders <> '' then Final := Final + #13#10#13#10 + ULeftFolders;
+    if UNeedRestart then Final := Final + #13#10#13#10 + CustomMessage('UninstRestartNote');
+    { Started from Installed apps (/SILENT /FADESTERUI) Inno Setup says nothing at the end: this note says it was
+      removed. Started by hand, Inno Setup's own box says that. }
+    if UninstallSilent() then Final := FmtMessage(SetupMessage(msgUninstalledAll), ['Fadester Suite']) + #13#10#13#10 + Final;
+    Final := TrimText(Final);
+    Log('UNINSTALL-SUMMARY: removed ' + TrimText(URemoved) + '; kept ' + Kept + '.');
+    if UninstallInteractive() and (Final <> '') then MsgBox(Final, mbInformation, MB_OK);
+  end;
+end;
+
+function UninstallNeedRestart(): Boolean;
+begin
+  Result := UNeedRestart;
 end;

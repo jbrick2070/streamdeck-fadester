@@ -2,17 +2,23 @@
 #
 #   .\installer\build-suite.ps1 -CompanionBuild "<...>\build-<id>\Fadester Companion" [-OutDir dist] [-Manifest components.json]
 #                               [-LocalArtifacts <folder>] [-Candidate <folder>] [-DownloadOnly] [-Define NAME=VALUE ...]
+#                               [-Iscc <path to ISCC.exe>]
 #
 # 1. Every pinned input in components.json is taken from -LocalArtifacts (when a file of that name is there) or
 #    downloaded, then checked against its SHA-256. Any mismatch stops the build before anything is compiled.
 # 2. The Fadester Companion must come from a finished tourbox\build.ps1 run (build-complete.txt beside its folder).
 #    It is wrapped in its own installer (FadesterCompanion.iss) with its own uninstall entry.
 #    With -Candidate (the folder scripts\suite\package-candidate.ts writes, release\candidates\windows-macos),
-#    Fadester for OBS and the VJster extension are this commit's own build as well, checked against the hashes
-#    in its CANDIDATE.json; without it they are the pinned published files. A release build uses -Candidate, so
-#    the setup attached to a release carries that release's plugin, not the one before it.
+#    Fadester for OBS is this commit's own build as well, checked against the hash in its CANDIDATE.json; without it
+#    it is the pinned published file. A release build uses -Candidate, so the setup attached to a release carries
+#    that release's plugin, not the one before it.
+#    The VJster Chrome extension is not in the setup any more (it is on the Chrome Web Store; the all-sites build
+#    stays on the GitHub release page), so nothing of it is downloaded, checked or unpacked here.
 # 3. FadesterSuite.iss chains the three plugins' own standalone installers, so each keeps its own AppId, version,
 #    upgrade and uninstall entry in Windows Installed apps.
+# 4. Inno Setup: 6.7.0 or later ($MinInno). The compiler's exact version is logged ("Inno Setup compiler: ...") and
+#    an older one stops the build before anything is compiled. CI installs a pinned version
+#    (.github/workflows/suite-installer.yml).
 # Optional signing: set FADESTER_SIGN_CMD to a command that signs the file named by $f (for example
 #   signtool sign /fd SHA256 /tr http://timestamp.example /td SHA256 /n "Publisher" $f). Without it the build is unsigned.
 param(
@@ -26,6 +32,7 @@ param(
   [string]$Iscc
 )
 $ErrorActionPreference = 'Stop'
+$MinInno = [version]'6.7.0'
 $m = Get-Content -Raw -Encoding UTF8 -LiteralPath $Manifest | ConvertFrom-Json
 # The setup's own version is the release's: package.json's "version", which a release tag must equal (release.yml
 # stops a tag that differs). Up to 0.12.16 the setup was named by its build date instead.
@@ -55,7 +62,8 @@ function Get-Pinned([string]$key) {
   return $dest
 }
 
-# This commit's own Fadester for OBS package and VJster extension, as package-candidate.ts built and hashed them.
+# This commit's own Fadester for OBS package, as package-candidate.ts built and hashed it (the candidate also holds
+# the extension's ZIP, for the release page; the setup does not use it).
 function Get-FromCandidate([string]$folder) {
   $dir = [IO.Path]::GetFullPath($folder)
   $record = Join-Path $dir 'CANDIDATE.json'
@@ -69,35 +77,26 @@ function Get-FromCandidate([string]$folder) {
     if ($hash -ne $a.sha256) { throw "SHA-256 mismatch for $($a.name): CANDIDATE.json says $($a.sha256), the file is $hash. Nothing was built." }
     Write-Host "verified $($a.name) $hash (this commit's candidate)"
     if ($a.name -like '*.streamDeckPlugin') { $found.plugin = $file }
-    elseif ($a.name -match '^vjster-chrome-extension-(\d+\.\d+\.\d+)\.zip$') { $found.extension = $file; $found.extensionVersion = $Matches[1] }
   }
-  if (-not $found.plugin -or -not $found.extension) { throw 'The candidate needs one .streamDeckPlugin and one vjster-chrome-extension-<version>.zip.' }
+  if (-not $found.plugin) { throw 'The candidate needs one .streamDeckPlugin.' }
   if ("$($cand.version)" -notmatch '^(\d+\.\d+\.\d+)(\.\d+)?$') { throw "CANDIDATE.json has no usable version: $($cand.version)" }
   $found.pluginVersion = $Matches[1]
   return $found
 }
 
 $pinned = @{}
-$pinnedKeys = if ($Candidate) { 'midiFadester', 'playlister' } else { 'midiFadester', 'playlister', 'fadesterForObs', 'vjsterExtension' }
+$pinnedKeys = if ($Candidate) { 'midiFadester', 'playlister' } else { 'midiFadester', 'playlister', 'fadesterForObs' }
 foreach ($key in $pinnedKeys) { $pinned[$key] = Get-Pinned $key }
 $sdVersion = $m.components.fadesterForObs.version
-$extVersion = $m.components.vjsterExtension.version
 if ($Candidate) {
   $own = Get-FromCandidate $Candidate
   # Under the pinned file's name, which is the package's own (<plugin UUID>.streamDeckPlugin): the setup and its tests name it so.
   $pinned.fadesterForObs = Join-Path $stage $m.components.fadesterForObs.file
   Copy-Item -LiteralPath $own.plugin -Destination $pinned.fadesterForObs
-  $pinned.vjsterExtension = $own.extension
   $sdVersion = $own.pluginVersion
-  $extVersion = $own.extensionVersion
-  Write-Host "Fadester for OBS $sdVersion and VJster extension $extVersion come from this commit's candidate."
+  Write-Host "Fadester for OBS $sdVersion comes from this commit's candidate."
 }
 if ($DownloadOnly) { Write-Host 'All pinned inputs verified.'; return }
-
-# The unpacked VJster extension, ready for Chrome's "Load unpacked".
-$ext = Join-Path $stage 'vjster-extension'
-Expand-Archive -LiteralPath $pinned.vjsterExtension -DestinationPath $ext -Force
-if (-not (Get-ChildItem -LiteralPath $ext -Recurse -Filter 'manifest.json' | Select-Object -First 1)) { throw 'The VJster extension archive has no manifest.json.' }
 
 # The Fadester for OBS package unpacked, for OpenDeck (its plugins folder takes the .sdPlugin folder itself).
 $sd = Join-Path $stage 'sdplugin'
@@ -122,6 +121,19 @@ if (-not $Iscc) {
   $Iscc = if ($found) { $found.Source } else { Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
 }
 if (-not (Test-Path -LiteralPath $Iscc)) { throw 'Inno Setup 6 (ISCC.exe) is required.' }
+# The compiler names its engine's version only when it compiles: a script with no output says it.
+$probe = Join-Path $stage 'inno-version.iss'
+Set-Content -LiteralPath $probe -Encoding ascii -Value "[Setup]`r`nAppName=probe`r`nAppVersion=1`r`nDefaultDirName=probe`r`nOutput=no"
+# Windows PowerShell 5.1 turns a native program's stderr into an error record, which 'Stop' would throw on: the
+# probe reads both streams with errors allowed, and its exit code is not used (only the banner line).
+$previous = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try { $said = (& $Iscc $probe 2>&1 | Out-String) } finally { $ErrorActionPreference = $previous }
+Remove-Item -LiteralPath $probe -Force
+if ($said -notmatch 'Compiler engine version: Inno Setup (\d+\.\d+\.\d+)') { throw "Could not read the Inno Setup version from $Iscc." }
+$innoVersion = [version]$Matches[1]
+Write-Host "Inno Setup compiler: $innoVersion ($Iscc)"
+if ($innoVersion -lt $MinInno) { throw "Inno Setup $innoVersion is too old: Fadester Suite Setup needs $MinInno or later." }
 
 $signArgs = @()
 if ($env:FADESTER_SIGN_CMD) {
@@ -146,7 +158,6 @@ $defs = @(
   "/DMfFile=$($c.midiFadester.file)", "/DMfVersion=$($c.midiFadester.version)", "/DMfAppId=$($c.midiFadester.appId)",
   "/DPlFile=$($c.playlister.file)", "/DPlVersion=$($c.playlister.version)", "/DPlAppId=$($c.playlister.appId)",
   "/DSdFile=$($c.fadesterForObs.file)", "/DSdVersion=$sdVersion",
-  "/DExtVersion=$extVersion",
   "/DCoFile=$companionSetup", "/DCoVersion=$($c.companion.version)", "/DCoAppId=$($c.companion.appId)",
   "/DStorePrefix=$($c.companion.storePackageFamilyPrefix)"
 )

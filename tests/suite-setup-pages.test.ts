@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Fadester Suite Setup 2: one choose page, a moving bar while the parts install, the result on the last page, the
+// suite's own artwork, the VJster extension as a Chrome Web Store hand-off, and the Store-edition guard checked
+// right before the Companion installer. The wizard cannot run here (it installs into Program Files), so these checks
+// read the scripts and the artwork; installer/tests/Test-Suite.ps1 runs the setup on CI.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = join(__dirname, "..");
+// CI's Windows runner checks files out with CRLF.
+const read = (rel: string): string => readFileSync(join(root, rel), "utf8").replace(/\r\n/g, "\n");
+const script = read("installer/FadesterSuite.iss");
+function body(name: string): string {
+  const start = script.search(new RegExp(`^(function|procedure) ${name}\\(`, "m"));
+  expect(start, name).toBeGreaterThan(0);
+  const end = script.indexOf("\nend;\n", start);
+  return script.slice(start, end);
+}
+function section(name: string): string {
+  const start = script.indexOf(`\n[${name}]\n`);
+  expect(start, name).toBeGreaterThan(0);
+  return script.slice(start, script.indexOf("\n[", start + 2));
+}
+/** Width and height of a PNG file, from its IHDR chunk. */
+function pngSize(rel: string): [number, number] {
+  const bytes = readFileSync(join(root, rel));
+  expect(bytes.subarray(1, 4).toString("ascii"), rel).toBe("PNG");
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
+
+describe("Suite Setup 2: the pages", () => {
+  it("has no Welcome, Tasks or Ready page, no Types box and no notes page", () => {
+    for (const line of ["DisableWelcomePage=yes", "DisableReadyPage=yes", "DisableFinishedPage=no", "ShowComponentSizes=no"]) expect(script).toContain(line);
+    expect(body("ShouldSkipPage")).toContain("PageID = wpSelectTasks");
+    expect(body("BuildChoosePage")).toContain("WizardForm.TypesCombo.Visible := False;");
+    expect(script).not.toContain("CreateOutputMsgMemoPage");
+    expect(script).not.toMatch(/^(TypeFull|BeforeTitle|BeforeSub|BeforeIntro)=/m);
+  });
+
+  it("keeps a silent run installing every part, and old command lines working", () => {
+    const types = section("Types");
+    // "full" first: a silent run without /COMPONENTS selects every component, as before
+    expect(types.indexOf('Name: "full"')).toBeLessThan(types.indexOf('Name: "custom"'));
+    expect(types).toContain('Name: "custom"; Description: "{cm:TypeCustom}"; Flags: iscustom');
+    const components = section("Components");
+    const names = [...components.matchAll(/^Name: "([^"]+)";.*Types: full custom$/gm)].map((m) => m[1]);
+    expect(names).toEqual(["obs", "obs\\mf", "obs\\pl", "companion", "streamdeck"]);
+    // the retired extension component is gone, and naming it is logged, not an error
+    expect(components).not.toContain("vjsterext");
+    const ignored = body("LogIgnoredExtension");
+    expect(ignored).toContain("ListNames(Wanted, 'vjsterext') or ListNames(Wanted, 'vjster')");
+    expect(ignored).toContain("Log('VJSTER-EXT-IGNORED:");
+    expect(body("InitializeWizard")).toContain("LogIgnoredExtension();");
+  });
+
+  it("no longer carries or builds the VJster extension, and hands off to the Chrome Web Store", () => {
+    expect(script).not.toMatch(/vjster-extension\\\*|ExtVersion|ExtensionCopy/);
+    const build = read("installer/build-suite.ps1");
+    expect(build).not.toMatch(/Expand-Archive -LiteralPath \$pinned\.vjsterExtension|ExtVersion|\$found\.extension/);
+    const pins = JSON.parse(read("installer/components.json")) as { components: Record<string, unknown> };
+    expect(Object.keys(pins.components).sort()).toEqual(["companion", "fadesterForObs", "midiFadester", "playlister"]);
+    expect(read("installer/update-pins.mjs")).not.toContain("vjsterExtension");
+    expect(script).toContain("VjsterStoreUrl = 'https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb';");
+    const click = body("VjsterButtonClick");
+    // as the signed-in person, never elevated; a failure is said, never fatal
+    expect(click).toContain("ShellExecAsOriginalUser('open', VjsterStoreUrl, '', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(click).toContain("CustomMessage('VjsterOpenFailed')");
+    expect(click).not.toMatch(/Abort|RaiseException/);
+  });
+
+  it("checks the Store edition again right before the Companion installer, for every way in", () => {
+    const chain = body("ChainOne");
+    const store = chain.indexOf("if (P = PCo) and StoreEditionInstalled() then");
+    expect(store).toBeGreaterThan(0);
+    expect(store).toBeLessThan(chain.indexOf("Result := RunInstaller(P);"));
+    expect(chain).toContain("Log('STORE-EDITION: Fadester Companion left alone");
+    expect(chain).toContain("SetOutcome('CO', CustomMessage('DoneStore'));");
+    // the broken-guard variant switches the check off where it is decided
+    expect(body("StoreEditionInstalled")).toMatch(/#ifdef BREAK_STORE_GUARD\n\s*Result := False;\n#endif/);
+  });
+
+  it("shows a moving bar and the part being installed while the parts' installers run", () => {
+    const prepare = body("PrepareToInstall");
+    expect(prepare).toContain("ProgressPage.Show;");
+    expect(prepare).toContain("ProgressPage.ProgressBar.Style := npbstMarquee;");
+    expect(prepare).toMatch(/try\s+Result := ChainOne\(PMf\);[\s\S]*finally[\s\S]*ProgressPage\.Hide;/);
+    expect(body("RunInstaller")).toContain("CustomMessage('StatusInstallingPart'), [ProductName(P), ProductVersion(P)]");
+    // a retry keeps what was done and does not run a finished part again; a failure reports what was done before
+    expect(body("ChainOne")).toContain("if ChildState[P] <> 0 then Exit;");
+    expect(prepare).toContain("CustomMessage('PartialDone')");
+    expect(body("CancelButtonClick")).toContain("CancelRequested := True;");
+    // a silent run with /SUPPRESSMSGBOXES answers No: it never stops by itself
+    expect(body("CancelButtonClick")).toContain("SuppressibleMsgBox(CustomMessage('CancelAsk'), mbConfirmation, MB_YESNO, IDNO) = IDYES");
+    // a line in the log for the hand test: the bar was shown and set to move
+    expect(prepare).toContain("Log('PROGRESS: progress page shown, bar set to the marquee style.');");
+  });
+
+  it("labels the button that starts the install Install, and gives every other page its caption back", () => {
+    const changed = body("CurPageChanged");
+    // also on the Ready page, which Inno Setup shows when no page comes before it (its text says Install)
+    expect(changed).toMatch(/if \(CurPageID = wpSelectComponents\) or \(CurPageID = wpReady\) then\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonInstall\)/);
+    expect(changed).toContain("WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);");
+    // the two Chinese page files carry the button texts Inno Setup ships no file for
+    for (const code of ["zh-CN", "zh-TW"]) {
+      const pages = read(`installer/lang/${code}-pages.isl`);
+      expect(pages, code).toMatch(/^ButtonInstall=/m);
+      expect(pages, code).toMatch(/^ButtonFinish=/m);
+      expect(pages, code).toMatch(/^ButtonNext=/m);
+    }
+  });
+
+  it("asks to close OBS or Fadester Companion only for a part that will really run", () => {
+    const willRun = body("PartWillRun");
+    expect(willRun).toContain("Result := WizardIsComponentSelected(ProductComponent(P)) and (ChildState[P] = 0);");
+    expect(willRun).toContain("if Result and (P = PCo) and StoreEditionInstalled() then Result := False;");
+    expect(willRun).toContain("if Result and NewerInstalled(ProductName(P), ProductAppId(P), ProductVersion(P)) then Result := False;");
+    const prepare = body("PrepareToInstall");
+    expect(prepare).toContain("Running := (PartWillRun(PMf) or PartWillRun(PPl)) and ObsRunning();");
+    expect(prepare).toContain("if PartWillRun(PCo) and (ProcessRunning('FadesterCompanionBridge.exe')");
+    expect(prepare).not.toContain("WizardIsComponentSelected('companion') and (ProcessRunning");
+    expect(prepare).toMatch(/#ifndef BREAK_OPENDECK_GUARD\n\s*Running := OpenDeckChosen\(\) and \(OpenDeckDecide\(\) = 1\) and ProcessRunning\('opendeck\.exe'\);/);
+  });
+
+  it("renders the result once: logged once after installing, shown in a box on the last page, no message box", () => {
+    expect(script).not.toMatch(/MsgBox\(Summary/);
+    expect(script).not.toContain("Summary := Summary +");
+    const step = body("CurStepChanged");
+    expect(step).toContain("BuildSummary();");
+    expect(body("BuildSummary")).toContain("LogOutcomes('Summary');");
+    // one line per id: a later line replaces an earlier one
+    expect(body("SetOutcome")).toContain("OutcomeTexts[I] := Shown;");
+    const finished = body("ShowFinishedPage");
+    expect(finished).toContain("SummaryMemo.ReadOnly := True;");
+    expect(finished).toContain("SummaryMemo.TabStop := True;");
+    expect(finished).toContain("SummaryMemo.Text := SummaryText;");
+    expect(body("CurPageChanged")).toMatch(/else if CurPageID = wpFinished then\s+begin\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonFinish\);\s+ShowFinishedPage\(\);/);
+    // the warnings are said whatever was ticked
+    const summary = body("BuildSummary");
+    for (const id of ["OLD-VS", "VJSTER-CLASH", "OLD-ID-OPENDECK", "OLD-EXT", "TOURBOX", "VJSTER"]) expect(summary).toContain(`SetOutcome('${id}'`);
+    expect(body("UntouchedOutcomes")).toContain("CustomMessage('DoneSkipped')");
+  });
+
+  it("names the TourBox preset only when Fadester Companion is installed, and has no Start OBS", () => {
+    const summary = body("BuildSummary");
+    expect(summary).toMatch(/if \(InstalledVersion\('\{#CoAppId\}'\) <> ''\) and DirExists\(Presets\) then\s+SetOutcome\('TOURBOX'/);
+    expect(script).not.toMatch(/obs64\.exe"; Description|StartObs/);
+    // the hand-offs run as the signed-in person and never in a silent run
+    expect(section("Run")).toContain("Flags: nowait postinstall skipifsilent runasoriginaluser");
+  });
+
+  it("gives the Companion's own setup the suite's artwork (hand test finding 11): the faders, the Companion's icon", () => {
+    const companion = read("installer/FadesterCompanion.iss");
+    const small: Record<number, number> = { 100: 58, 125: 77, 150: 97, 175: 116, 200: 124, 225: 143, 250: 159 };
+    const list = (name: string) => Object.keys(small).map((p) => `art\\${name}-${p}.png`).join(",");
+    expect(companion).toContain(`\nWizardImageFile=${list("wizard")}\n`);
+    expect(companion).toContain(`\nWizardImageFileDynamicDark=${list("wizard-dark")}\n`);
+    expect(companion).toContain(`\nWizardSmallImageFile=${list("companion-small")}\n`);
+    expect(companion).toContain(`\nWizardSmallImageFileDynamicDark=${list("companion-small")}\n`);
+    for (const percent of Object.keys(small).map(Number)) {
+      expect(pngSize(`installer/art/companion-small-${percent}.png`), `companion ${percent}`).toEqual([small[percent], small[percent]]);
+    }
+    for (const d of ["WizardImageBackColor", "WizardImageBackColorDynamicDark", "WizardSmallImageBackColor", "WizardSmallImageBackColorDynamicDark"]) {
+      expect(companion).toMatch(new RegExp(`^${d}=none$`, "m"));
+    }
+    // the Companion's own app icon, the one tourbox/build.ps1 gives the app, for the setup; Installed apps shows the app's
+    expect(companion).toContain("\nSetupIconFile=..\\tourbox\\panel\\fadester.ico\n");
+    expect(read("tourbox/build.ps1")).toContain("'panel\\fadester.ico'");
+    expect(companion).toContain("\nUninstallDisplayIcon={app}\\Fadester Companion.exe\n");
+  });
+
+  it("uses the suite's own artwork at the sizes Inno Setup names, and its own icon", () => {
+    const large: Record<number, [number, number]> = { 100: [202, 386], 125: [269, 515], 150: [336, 643], 175: [403, 772], 200: [430, 824], 225: [498, 953], 250: [534, 1022] };
+    const small: Record<number, number> = { 100: 58, 125: 77, 150: 97, 175: 116, 200: 124, 225: 143, 250: 159 };
+    for (const percent of Object.keys(large).map(Number)) {
+      expect(pngSize(`installer/art/wizard-${percent}.png`), `${percent}`).toEqual(large[percent]);
+      expect(pngSize(`installer/art/wizard-small-${percent}.png`), `small ${percent}`).toEqual([small[percent], small[percent]]);
+      expect(pngSize(`installer/art/wizard-dark-${percent}.png`), `dark ${percent}`).toEqual(large[percent]);
+      expect(pngSize(`installer/art/wizard-small-dark-${percent}.png`), `small dark ${percent}`).toEqual([small[percent], small[percent]]);
+      expect(script).toContain(`art\\wizard-${percent}.png`);
+      expect(script).toContain(`art\\wizard-small-${percent}.png`);
+      expect(script).toContain(`art\\wizard-dark-${percent}.png`);
+      expect(script).toContain(`art\\wizard-small-dark-${percent}.png`);
+    }
+    // the wizard follows Windows' light or dark setting, with a picture set for each
+    expect(script).toMatch(/^WizardStyle=modern dynamic windows11$/m);
+    // the Companion's own setup has the same look
+    expect(read("installer/FadesterCompanion.iss")).toMatch(/^WizardStyle=modern dynamic windows11$/m);
+    // the Windows 11 look in light mode, Windows' own title bar (no includetitlebar), Inno Setup's bevels (no hidebevels)
+    expect(script).not.toMatch(/^WizardStyle=.*(includetitlebar|hidebevels|excludelight)/m);
+    // no colour set in the script: the style colours every control, the custom ones too
+    expect(script).not.toMatch(/\.Color\s*:=|\bcl[A-Z]\w*/);
+    // the transparent pictures keep their transparency: no box around them in light or dark mode
+    for (const d of ["WizardImageBackColor", "WizardImageBackColorDynamicDark", "WizardSmallImageBackColor", "WizardSmallImageBackColorDynamicDark"]) {
+      expect(script).toMatch(new RegExp(`^${d}=none$`, "m"));
+    }
+    // the sentence over the list names the Install button, not Next
+    expect(script).toContain("WizardForm.SelectComponentsLabel.Caption := FmtMessage(CustomMessage('ChooseLabel'), [Wanted]);");
+    expect(script).toMatch(/^WizardImageFileDynamicDark=art\\wizard-dark-100\.png,/m);
+    expect(script).toMatch(/^WizardSmallImageFileDynamicDark=art\\wizard-small-dark-100\.png,/m);
+    expect(script).toContain("SetupIconFile=art\\fadester-suite.ico");
+    expect(script).toContain("UninstallDisplayIcon={uninstallexe}");
+    const ico = readFileSync(join(root, "installer/art/fadester-suite.ico"));
+    expect([ico.readUInt16LE(0), ico.readUInt16LE(2)]).toEqual([0, 1]);
+    expect(ico.readUInt16LE(4)).toBeGreaterThanOrEqual(7);
+    expect(read("installer/art/make-wizard-art.py")).toContain("plugin-icon@2x.png");
+  });
+
+  it("pins and logs the Inno Setup compiler", () => {
+    expect(script).toMatch(/#if Ver < EncodeVer\(6, 7, 0\)\n\s*#error/);
+    const build = read("installer/build-suite.ps1");
+    expect(build).toContain("$MinInno = [version]'6.7.0'");
+    expect(build).toContain("Compiler engine version: Inno Setup (\\d+\\.\\d+\\.\\d+)");
+    expect(build).toContain('Write-Host "Inno Setup compiler: $innoVersion ($Iscc)"');
+    const workflow = read(".github/workflows/suite-installer.yml");
+    expect(workflow).toContain("INNO_VERSION: '6.7.1'");
+    expect(workflow).toContain("choco install innosetup --version $env:INNO_VERSION");
+  });
+
+  it("names the suite's entry Fadester Suite, under the same AppId", () => {
+    expect(script).toContain("UninstallDisplayName=Fadester Suite\n");
+    expect(script).toContain("AppId={{{#SuiteAppId}}");
+    expect(script).not.toContain("Fadester Suite shared files\n");
+  });
+});

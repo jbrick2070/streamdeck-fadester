@@ -2,10 +2,13 @@
 # Program Files, so they run only on a disposable CI machine (the suite-installer workflow), never on a show PC.
 #
 #   .\installer\tests\Test-Suite.ps1 -Setup <Fadester-Suite-Setup-*.exe> -CompanionBuild <folder>     # all tests
-#   .\installer\tests\Test-Suite.ps1 -Setup <broken setup> -Only <name> -ExpectFail                     # mutation check
+#   .\installer\tests\Test-Suite.ps1 -Setup <broken setup> -Only <name> -ExpectFail -ExpectFailing <check> # mutation check
 #
 # Every guard test is also run against a setup compiled with that guard switched off (BREAK_*), and must fail
-# there: that proves the test can catch the regression it is meant to catch.
+# there: that proves the test can catch the regression it is meant to catch. -ExpectFailing names the one check that
+# must fail, so a mutation run never counts as caught because something unrelated went wrong (a download, a prerequisite).
+# The suite-uninstall tests run the suite's own uninstaller while the parts it installed are still there, and check
+# its exit code, what it removed and what it left (the ownership record, the OpenDeck copy, settings, other plugins).
 param(
   [Parameter(Mandatory)] [string]$Setup,
   [string]$CompanionBuild,
@@ -22,7 +25,9 @@ if ($env:CI -ne 'true' -and -not $env:FADESTER_ALLOW_DESTRUCTIVE_TESTS) {
 }
 $m = Get-Content -Raw -Encoding UTF8 -LiteralPath $Manifest | ConvertFrom-Json
 $c = $m.components
-$work = Join-Path $env:RUNNER_TEMP ("suite-tests-" + [Guid]::NewGuid().ToString('N'))
+# GitHub Actions' temporary folder, or the user's when run on a disposable PC with FADESTER_ALLOW_DESTRUCTIVE_TESTS.
+$tempRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+$work = Join-Path $tempRoot ("suite-tests-" + [Guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Force -Path $work
 $script:failures = @()
 $script:passes = 0
@@ -45,18 +50,67 @@ function Uninstall-Key([string]$appId) {
   return $null
 }
 function Installed([string]$appId) { return [bool](Uninstall-Key $appId) }
-function Uninstall([string]$appId) {
+# Runs a product's own uninstaller silently, with a log; returns its exit code and log ($null when not installed).
+# The uninstaller hands its work to a copy of itself in TEMP and returns when that copy is done; the few seconds after
+# let the copy delete itself.
+function Uninstall([string]$appId, [string]$name = $appId, [string[]]$extra = @()) {
   $key = Uninstall-Key $appId
-  if (-not $key) { return }
-  $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
-  Start-Process -FilePath $cmd -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait | Out-Null
-  Start-Sleep -Seconds 2
+  if (-not $key) { return $null }
+  # The program only: the suite's own entry carries arguments ("...unins000.exe" /SILENT /FADESTERUI).
+  $cmd = Uninstaller-Path $appId
+  $log = Join-Path $work "uninstall-$name.log"
+  $p = Start-Process -FilePath $cmd -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") + $extra) -Wait -PassThru
+  Start-Sleep -Seconds 3
+  $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+  return [pscustomobject]@{ Code = $p.ExitCode; Log = $text }
+}
+function Uninstall-Suite([string]$name, [string[]]$extra = @()) { return Uninstall $m.suiteAppId $name $extra }
+# The uninstaller a product's entry names, without its arguments.
+function Uninstaller-Path([string]$appId) {
+  $line = (Get-ItemProperty -LiteralPath (Uninstall-Key $appId)).UninstallString
+  if ($line -match '^\s*"([^"]+)"') { return $Matches[1] }
+  return ($line -split ' /')[0].Trim()
+}
+# A stand-in process under a given file name (a copy of ping.exe that waits ten minutes).
+function Start-Pretend([string]$fileName) {
+  $dir = Join-Path $work ('pretend-' + [Guid]::NewGuid().ToString('N'))
+  $null = New-Item -ItemType Directory -Force -Path $dir
+  $fake = Join-Path $dir $fileName
+  Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\ping.exe') -Destination $fake
+  return Start-Process -FilePath $fake -ArgumentList '-n', '600', '127.0.0.1' -WindowStyle Hidden -PassThru
+}
+function Count([string]$text, [string]$pattern) { return ([regex]::Matches($text, $pattern)).Count }
+# Removes what a test may have left installed (the suite and its three parts), whatever happened in the test.
+# It runs in finally blocks, so it never throws: each removal that fails (an entry whose unins000.exe is gone, for
+# example) is written to the console and skipped, and the test's own error, if any, still reaches the caller.
+function Remove-Everything([string]$name) {
+  foreach ($id in $m.suiteAppId, $c.companion.appId, $c.midiFadester.appId, $c.playlister.appId) {
+    try { if (Installed $id) { Uninstall $id "$name-$id" | Out-Null } }
+    catch { Write-Host "  cleanup: could not remove {$id}: $($_.Exception.Message)" }
+  }
+  try { Remove-Item -LiteralPath $ownerKey -Recurse -Force -ErrorAction Stop }
+  catch [System.Management.Automation.ItemNotFoundException] { }
+  catch { Write-Host "  cleanup: could not remove the ownership record: $($_.Exception.Message)" }
+}
+# The pinned Midi Fadester and Playlister installers, downloaded and checked once, for the tests that install a part
+# on its own before Suite Setup runs (a product that was there before the suite).
+function Pinned-Installer([string]$key) {
+  $pins = Join-Path $work 'pins'
+  $file = Join-Path $pins "stage\$($c.$key.file)"
+  if (-not (Test-Path -LiteralPath $file)) { & (Join-Path $PSScriptRoot '..\build-suite.ps1') -Manifest $Manifest -OutDir $pins -DownloadOnly | Out-Null }
+  return $file
 }
 $pluginDir = Join-Path $env:ProgramData 'obs-studio\plugins'
 $suiteDir = Join-Path $env:ProgramData 'Fadester Suite'
 $companionDir = Join-Path $env:ProgramFiles 'Fadester Companion'
 $storeKey = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages\' + $c.companion.storePackageFamilyPrefix + '0.1.2.0_x64__suitetest'
 $vjsterDir = Join-Path $env:APPDATA 'Elgato\StreamDeck\Plugins\com.jbrick2070.vjster.sdPlugin'
+# Where the suite records what it installed. Only an administrator can write there.
+$ownerKey = 'HKLM:\SOFTWARE\Fadester Suite\Ownership'
+$openDeckRoot = Join-Path $env:APPDATA 'opendeck'
+$openDeckCopy = Join-Path $openDeckRoot 'plugins\io.github.jbrick2070.fadester-for-obs.sdPlugin'
+# A pretend OpenDeck program: an uninstall entry named OpenDeck, the way a per-user OpenDeck install registers itself.
+$openDeckKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenDeck-suitetest'
 
 function Test-Checksum {
   Write-Host 'checksum: a tampered pin stops the build'
@@ -102,6 +156,7 @@ function Test-FullInstallWithStoreEdition {
     $r = Run-Setup $Setup @() 'full-store'
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
     Check ($r.Log -cmatch 'STORE-EDITION:') 'log notes the Store edition'
+    Check ($r.Log -cmatch 'STORE-EDITION: Fadester Companion left alone') 'the Store guard is checked again right before the Companion installer'
     Check ($r.Log -cmatch 'PRETICK: not applied') 'a silent run keeps every component ticked, whatever this PC has'
     Check ($r.Log -cmatch 'OLD-VS:') 'log notes the old separate Visual Sidechain'
     Check (-not (Test-Path -LiteralPath $oldVsDir)) 'Midi Fadester removed the old Visual Sidechain plugin folder'
@@ -112,8 +167,17 @@ function Test-FullInstallWithStoreEdition {
       Check (Test-Path -LiteralPath (Join-Path $pluginDir $p[1])) "$($p[0].name) files are in ProgramData\obs-studio\plugins\$($p[1])"
     }
     Check (Test-Path -LiteralPath (Join-Path $suiteDir "packages\$($c.fadesterForObs.file)")) 'Fadester for OBS package staged'
-    Check (Test-Path -LiteralPath (Join-Path $suiteDir 'vjster-extension\manifest.json')) 'VJster extension unpacked'
-    Check (Installed $m.suiteAppId) 'suite shared files have their own uninstall entry'
+    Check (-not (Test-Path -LiteralPath (Join-Path $suiteDir 'vjster-extension'))) 'the VJster extension is no longer unpacked by setup'
+    Check (Installed $m.suiteAppId) 'the suite has its own uninstall entry'
+    Check ((Get-ItemProperty -LiteralPath (Uninstall-Key $m.suiteAppId)).DisplayName -eq 'Fadester Suite') 'the suite''s entry is named Fadester Suite'
+    $entry = Get-ItemProperty -LiteralPath (Uninstall-Key $m.suiteAppId)
+    Check ($entry.UninstallString -match '/SILENT /FADESTERUI$') 'Installed apps opens the suite''s own list (one question, one closing note)'
+    Check ($entry.QuietUninstallString -match '"\s+/SILENT$') 'a quiet uninstall stays as Inno Setup writes it ("...unins000.exe" /SILENT)'
+    Check ($r.Log -cmatch 'OWNER: Midi Fadester new') 'the ownership record says this setup installed Midi Fadester'
+    Check ((Get-ItemProperty -LiteralPath $ownerKey).'Midi Fadester' -eq 'new') 'the record is under HKLM'
+    # The result is rendered once: each line of the last page is in the log once, nothing twice.
+    Check ((Count $r.Log 'Summary \[MF\]: Midi Fadester installed') -eq 1) 'the summary line for Midi Fadester is in the log once'
+    Check ((Count $r.Log 'Summary \[CO\]: Fadester Companion: left alone, because the Microsoft Store edition is installed') -eq 1) 'the summary says once that the Store edition was left alone'
   } finally {
     Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $oldVsKey -Force -ErrorAction SilentlyContinue
@@ -296,6 +360,7 @@ function Test-VjsterClash {
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'vjster-clash'
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
     Check ($r.Log -cmatch 'VJSTER-CLASH:') 'log warns about port 48150'
+    Check ((Count $r.Log 'Summary \[VJSTER-CLASH\]: The standalone VJster plugin is installed') -eq 1) 'the last page says it, once'
     Check (Test-Path -LiteralPath $vjsterDir) 'the standalone VJster plugin is left for the user to remove'
   } finally { Remove-Item -LiteralPath $vjsterDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -309,8 +374,9 @@ function Test-OldIdPlugin {
   $old = Join-Path $plugins 'com.jbrick2070.fadester-for-obs.sdPlugin'
   $own = Join-Path $plugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin'
   $oldManifest = Join-Path $old 'manifest.json'
-  # What the last page says is in the log as well ("Summary: ..."): in a silent run nothing is ever imported, so the
-  # last page's sentence is what shows which way setup decided.
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  # What the last page says is in the log as well ("Summary [SD]: ..."): in a silent run nothing is ever imported, so
+  # the last page's sentence is what shows which way setup decided.
   $offered = 'Fadester for OBS is ready at '
   try {
     # An empty folder under the pre-0.10 ID is not a plugin: setup offers its copy as always.
@@ -325,8 +391,14 @@ function Test-OldIdPlugin {
     Check ($r.Log -cmatch 'OLD-ID-PLUGIN: An older Fadester for OBS \(0\.8\.0\.0\), from before version 0\.10, is in Stream Deck') 'log says the older plugin is there and no second copy is offered'
     Check ($r.Log -cnotmatch 'BOTH-IDS:') 'one copy is not reported as two'
     Check ($r.Log -cmatch 'An older Fadester for OBS \(0\.8\.0\.0\), from before version 0\.10, is in Stream Deck, so setup adds no second copy \(it carries ') 'the last page says no second copy is added, with both versions'
+    Check ($r.Log -cmatch 'click the gear icon \(top right of the window\) to open Preferences, choose the Plugins tab') 'the last page names the gear icon, Preferences and the Plugins tab'
     Check ($r.Log -cnotmatch [regex]::Escape($offered)) 'the last page does not offer this setup''s copy'
     Check ((Get-Content -Raw -LiteralPath $oldManifest) -match '0\.8\.0\.0') 'the older plugin is untouched'
+    # Each destination has its own guard: OpenDeck still gets its copy beside the older plugin in Stream Deck.
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'old-id-opendeck'
+    Check ($r.Code -eq 0) "setup succeeds with OpenDeck named (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OLD-ID-PLUGIN:') 'Stream Deck is still guarded'
+    Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) 'OpenDeck gets its copy all the same'
     # A manifest that cannot be read: the folder is still seen, and said without a version.
     Set-Content -LiteralPath $oldManifest -Value 'not a manifest anyone can read' -Encoding ascii
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'old-id-unreadable'
@@ -348,39 +420,33 @@ function Test-OldIdPlugin {
     # Stream Deck's folder is the user's: the test removes only what it made.
     Remove-Item -LiteralPath $old, $own -Recurse -Force -ErrorAction SilentlyContinue
     if ($made) { Remove-Item -LiteralPath $made -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
   }
 }
 
 function Test-KeepNewer {
-  Write-Host 'keep-newer: a newer Fadester for OBS in OpenDeck and a newer unpacked VJster extension are not replaced; older ones are'
-  $deckRoot = Join-Path $env:APPDATA 'opendeck'
-  $hadDeck = Test-Path -LiteralPath $deckRoot
-  $deckPlugin = Join-Path $deckRoot 'plugins\io.github.jbrick2070.fadester-for-obs.sdPlugin'
-  $extDir = Join-Path $suiteDir 'vjster-extension'
-  $deckManifest = Join-Path $deckPlugin 'manifest.json'
-  $extManifest = Join-Path $extDir 'manifest.json'
-  $null = New-Item -ItemType Directory -Force -Path $deckPlugin, $extDir
+  Write-Host 'keep-newer: a newer Fadester for OBS in OpenDeck is not replaced; an older one is'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  $deckManifest = Join-Path $openDeckCopy 'manifest.json'
+  $null = New-Item -ItemType Directory -Force -Path $openDeckCopy
   Set-Content -LiteralPath $deckManifest -Value '{ "Name": "Fadester for OBS", "Version": "99.0.0.0", "Nodejs": { "Version": "24" } }' -Encoding ascii
-  Set-Content -LiteralPath $extManifest -Value '{ "manifest_version": 3, "version": "99.0.0" }' -Encoding ascii
   try {
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck,vjsterext"', '/TASKS="opendeck"') 'keep-newer'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'keep-newer'
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
     Check ($r.Log -cmatch 'SKIP-NEWER: Fadester for OBS in OpenDeck 99\.0\.0\.0') 'log says the newer OpenDeck copy is kept'
-    Check ($r.Log -cmatch 'SKIP-NEWER: The VJster Chrome extension 99\.0\.0') 'log says the newer extension is kept'
     Check ((Get-Content -Raw -LiteralPath $deckManifest) -match '99\.0\.0\.0') 'the newer OpenDeck plugin is untouched'
-    Check (-not (Test-Path -LiteralPath (Join-Path $deckPlugin 'bin'))) 'no file of the older plugin was put beside the newer one'
-    Check ((Get-Content -Raw -LiteralPath $extManifest) -match '"99\.0\.0"') 'the newer extension is untouched'
+    Check (-not (Test-Path -LiteralPath (Join-Path $openDeckCopy 'bin'))) 'no file of the older plugin was put beside the newer one'
+    Check ($r.Log -cnotmatch 'OWNER: OpenDeck copy new') 'a copy that was there before is not recorded as the suite''s'
     Set-Content -LiteralPath $deckManifest -Value '{ "Version": "0.0.1.0" }' -Encoding ascii
-    Set-Content -LiteralPath $extManifest -Value '{ "version": "0.0.1" }' -Encoding ascii
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck,vjsterext"', '/TASKS="opendeck"') 'replace-older'
-    Check ($r.Code -eq 0) "setup succeeds over older copies (exit $($r.Code))"
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'replace-older'
+    Check ($r.Code -eq 0) "setup succeeds over an older copy (exit $($r.Code))"
     Check ((Get-Content -Raw -LiteralPath $deckManifest) -notmatch '"0\.0\.1\.0"') 'an older OpenDeck plugin is replaced'
-    Check (Test-Path -LiteralPath (Join-Path $deckPlugin 'bin')) 'the plugin files are in OpenDeck''s folder'
-    Check ((Get-Content -Raw -LiteralPath $extManifest) -notmatch '"0\.0\.1"') 'an older extension is replaced'
+    Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'bin')) 'the plugin files are in OpenDeck''s folder'
+    Check ($r.Log -cnotmatch 'OWNER: OpenDeck copy new') 'replacing the person''s older copy does not make it the suite''s'
   } finally {
-    # The OpenDeck copy is never uninstalled by setup (it is the user's): the test removes its own.
-    if ($hadDeck) { Remove-Item -LiteralPath $deckPlugin -Recurse -Force -ErrorAction SilentlyContinue }
-    else { Remove-Item -LiteralPath $deckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    # The OpenDeck copy here is the test's: it removes its own.
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue }
+    else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
   }
 }
 
@@ -392,20 +458,443 @@ function Test-Uninstall {
     (Join-Path $env:LOCALAPPDATA 'FadesterTourBox\config.json')
   )
   foreach ($f in $keep) { $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $f); Set-Content -LiteralPath $f -Value '{}' }
-  Uninstall $c.midiFadester.appId
+  $u = Uninstall $c.midiFadester.appId 'mf'
+  Check ($u -and $u.Code -eq 0) "Midi Fadester's own uninstaller succeeds (exit $($u.Code))"
   Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester uninstall entry removed'
   Check (-not (Test-Path -LiteralPath (Join-Path $pluginDir 'midi-fadester\bin'))) 'Midi Fadester files removed'
   Check (Test-Path -LiteralPath (Join-Path $pluginDir 'obs-playlister')) 'Playlister untouched by Midi Fadester uninstall'
-  Uninstall $c.playlister.appId; Uninstall $c.companion.appId; Uninstall $m.suiteAppId
+  $u = Uninstall $c.playlister.appId 'pl'
+  Check ($u -and $u.Code -eq 0) "Playlister's own uninstaller succeeds (exit $($u.Code))"
+  $u = Uninstall $c.companion.appId 'co'
+  Check ($u -and $u.Code -eq 0) "Fadester Companion's own uninstaller succeeds (exit $($u.Code))"
   Check (-not (Installed $c.companion.appId)) 'Fadester Companion uninstall entry removed'
   Check (-not (Test-Path -LiteralPath (Join-Path $companionDir 'Fadester Companion.exe'))) 'Fadester Companion files removed'
+  # The parts are gone already: the suite's uninstaller finds nothing of theirs to run and still succeeds.
+  $u = Uninstall-Suite 'suite-after-parts'
+  Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds when its parts were removed first (exit $($u.Code))"
+  Check (-not (Installed $m.suiteAppId)) 'the suite''s entry is gone'
   Check (-not (Test-Path -LiteralPath (Join-Path $suiteDir 'packages'))) 'suite shared files removed'
+  Check (-not (Test-Path -LiteralPath $ownerKey)) 'the ownership record is gone'
   foreach ($f in $keep) { Check (Test-Path -LiteralPath $f) "kept $f" }
+}
+
+function Test-StoreGuardOnCommandLine {
+  Write-Host 'store-components: /COMPONENTS="companion" cannot install the standalone Companion beside the Store edition,'
+  Write-Host '  and a running Store edition (its program has the same name) does not stop setup'
+  $null = New-Item -Path $storeKey -Force
+  $store = Start-Pretend 'Fadester Companion.exe'
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'store-components'
+    Check (-not $store.HasExited) 'the pretend Store edition was running during setup'
+    Check ($r.Code -eq 0) "setup succeeds while the Store edition runs (exit $($r.Code))"
+    Check ($r.Log -cnotmatch 'COMPANION-RUNNING:') 'setup does not ask to quit a Companion it will not touch'
+    Check ($r.Log -cmatch 'STORE-EDITION: Fadester Companion left alone') 'the guard is checked right before the Companion installer'
+    Check ($r.Log -cnotmatch 'INSTALLED: Fadester Companion') 'the Companion installer did not run'
+    Check (-not (Installed $c.companion.appId)) 'no standalone Fadester Companion beside the Store edition'
+    Check ((Count $r.Log 'Summary \[CO\]: Fadester Companion: left alone') -eq 1) 'the last page says why, once'
+  } finally {
+    if (-not $store.HasExited) { Stop-Process -Id $store.Id -Force }
+    Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
+    if (Installed $c.companion.appId) { Uninstall $c.companion.appId 'co-store-cleanup' | Out-Null }
+    Uninstall-Suite 'store-components-cleanup' | Out-Null
+  }
+}
+
+function Test-ExtensionIgnored {
+  Write-Host 'vjsterext-ignored: an old command line naming the extension still works and says it is ignored'
+  $r = Run-Setup $Setup @('/COMPONENTS="vjsterext,streamdeck"') 'vjsterext-ignored'
+  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  Check ($r.Log -cmatch 'VJSTER-EXT-IGNORED:') 'the log says the extension is ignored'
+  # Only the Stream Deck package was handled: nothing of the suite was installed, so no ownership record.
+  Check ($r.Log -cmatch 'OWNER: nothing was installed in this run; no record is written') 'a run that installed nothing writes no record'
+  Check (-not (Test-Path -LiteralPath $ownerKey)) 'no ownership record exists'
+  Check (-not (Test-Path -LiteralPath (Join-Path $suiteDir 'vjster-extension'))) 'nothing of the extension is unpacked'
+  Check (Test-Path -LiteralPath (Join-Path $suiteDir "packages\$($c.fadesterForObs.file)")) 'the rest of the command line is done'
+  Uninstall-Suite 'vjsterext-cleanup' | Out-Null
+}
+
+function Test-OpenDeck {
+  Write-Host 'opendeck: found by its program, not a leftover folder; /COMPONENTS=streamdeck never selects it; /TASKS="opendeck" still works'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  $null = New-Item -ItemType Directory -Force -Path (Join-Path $openDeckRoot 'plugins')
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'opendeck-folder-only'
+    Check ($r.Code -eq 0) "setup succeeds beside a leftover OpenDeck folder (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OPENDECK: no OpenDeck program found; the leftover settings folder') 'a leftover folder is not OpenDeck'
+    Check (-not (Test-Path -LiteralPath $openDeckCopy)) 'no copy in the leftover folder'
+    $null = New-Item -Path $openDeckKey -Force
+    Set-ItemProperty -LiteralPath $openDeckKey -Name DisplayName -Value 'OpenDeck'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'opendeck-program'
+    Check ($r.Code -eq 0) "setup succeeds with OpenDeck found (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OPENDECK: the OpenDeck program was found') 'OpenDeck is found by its uninstall entry'
+    Check (-not (Test-Path -LiteralPath $openDeckCopy)) '/COMPONENTS="streamdeck" alone does not add the OpenDeck copy'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'opendeck-task'
+    Check ($r.Code -eq 0) "setup succeeds with /TASKS=opendeck (exit $($r.Code))"
+    Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) '/TASKS="opendeck" adds the copy'
+    Check ($r.Log -cmatch 'OWNER: OpenDeck copy new') 'the copy this run made is recorded as the suite''s'
+    Check (Test-Path -LiteralPath (Join-Path $openDeckCopy '.fadester-suite')) 'the copy carries the suite''s marker'
+    Check ((Get-ItemProperty -LiteralPath $ownerKey).OpenDeckToken -eq (Get-Content -Raw -LiteralPath (Join-Path $openDeckCopy '.fadester-suite')).Trim()) 'the record holds the marker''s token'
+    Check ((Count $r.Log 'Summary \[OPENDECK\]: Fadester for OBS was added to OpenDeck') -eq 1) 'the last page says so, once'
+    # The suite's uninstaller removes the copy it recorded, and nothing else in OpenDeck.
+    $u = Uninstall-Suite 'opendeck-uninstall'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
+    Check (-not (Test-Path -LiteralPath $openDeckCopy)) 'the recorded OpenDeck copy is removed'
+    Check (Test-Path -LiteralPath (Join-Path $openDeckRoot 'plugins')) 'OpenDeck''s plugins folder is kept'
+    # A copy that OpenDeck (or the person) put in place of the suite's has no matching marker: it is never removed.
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'opendeck-task-again'
+    Check ($r.Log -cmatch 'OWNER: OpenDeck copy new') 'a new copy is recorded again'
+    Set-Content -LiteralPath (Join-Path $openDeckCopy '.fadester-suite') -Value 'replaced by OpenDeck' -Encoding ascii
+    $u = Uninstall-Suite 'opendeck-replaced'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
+    Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) 'a replaced OpenDeck copy is kept'
+  } finally {
+    Remove-Item -LiteralPath $openDeckKey -Force -ErrorAction SilentlyContinue
+    Uninstall-Suite 'opendeck-cleanup' | Out-Null
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+function Test-SuiteUninstall {
+  Write-Host 'suite-uninstall: with its parts still installed, the suite removes what it installed and nothing else'
+  # Playlister was there before Suite Setup: it must stay. Settings, an unrelated OBS plugin and another OpenDeck
+  # plugin must stay too.
+  $pl = Pinned-Installer 'playlister'
+  $p = Start-Process -FilePath $pl -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
+  Check ($p.ExitCode -eq 0 -and (Installed $c.playlister.appId)) 'Playlister installed on its own first'
+  $unrelated = Join-Path $pluginDir 'suitetest-unrelated-plugin\keep.txt'
+  $settings = Join-Path $env:LOCALAPPDATA 'FadesterTourBox\config.json'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  $otherDeckPlugin = Join-Path $openDeckRoot 'plugins\com.example.suitetest.sdPlugin\keep.txt'
+  foreach ($f in $unrelated, $settings, $otherDeckPlugin) { $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $f); Set-Content -LiteralPath $f -Value 'keep' }
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="obs\mf,obs\pl,companion,streamdeck"', '/TASKS="opendeck"') 'suite-uninstall-install'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OWNER: Midi Fadester new') 'Midi Fadester is recorded as the suite''s'
+    Check ($r.Log -cmatch 'OWNER: Playlister present') 'Playlister is recorded as there before (updated or not)'
+    Check ($r.Log -cmatch 'OWNER: Fadester Companion new') 'Fadester Companion is recorded as the suite''s'
+    Check ($r.Log -cmatch 'OWNER: OpenDeck copy new') 'the OpenDeck copy is recorded as the suite''s'
+    $companionExe = Join-Path $companionDir 'Fadester Companion.exe'
+    $u = Uninstall-Suite 'suite-uninstall'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALLED: Midi Fadester') 'its log says it removed Midi Fadester'
+    Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester removed (its entry)'
+    Check (-not (Test-Path -LiteralPath (Join-Path $pluginDir 'midi-fadester'))) 'Midi Fadester''s folder removed, empty folders too'
+    Check (-not (Installed $c.companion.appId)) 'Fadester Companion removed (its entry)'
+    Check (-not (Test-Path -LiteralPath $companionExe)) 'Fadester Companion''s files removed'
+    Check (Installed $c.playlister.appId) 'Playlister, there before the suite, is kept'
+    Check (Test-Path -LiteralPath (Join-Path $pluginDir 'obs-playlister')) 'Playlister''s files are kept'
+    Check (-not (Test-Path -LiteralPath $openDeckCopy)) 'the OpenDeck copy the suite made is removed'
+    Check (Test-Path -LiteralPath $otherDeckPlugin) 'another OpenDeck plugin is kept'
+    Check (Test-Path -LiteralPath $unrelated) 'an unrelated OBS plugin is kept'
+    Check (Test-Path -LiteralPath $pluginDir) 'the shared OBS plugins folder is kept'
+    Check (Test-Path -LiteralPath $settings) 'Fadester Companion''s settings are kept (silent)'
+    Check (-not (Installed $m.suiteAppId)) 'the suite''s entry is gone'
+    Check (-not (Test-Path -LiteralPath $ownerKey)) 'the ownership record is gone'
+  } finally {
+    Uninstall $c.playlister.appId 'pl-cleanup' | Out-Null
+    Uninstall-Suite 'suite-uninstall-cleanup' | Out-Null
+    Remove-Item -LiteralPath (Split-Path -Parent $unrelated) -Recurse -Force -ErrorAction SilentlyContinue
+    if ($hadDeck) { Remove-Item -LiteralPath (Split-Path -Parent $otherDeckPlugin) -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+function Test-SuiteUninstallFailure {
+  Write-Host 'suite-uninstall-failure: when a part''s uninstaller fails, the suite stays installed with its record, and a second try works'
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'suite-failure-install'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    if (-not (Uninstall-Key $c.midiFadester.appId)) { Check $false 'Midi Fadester must be installed for this test'; return }
+    # Its real uninstaller, in its own folder, swapped for one that fails (where.exe exits with an error on arguments
+    # it does not know); the suite only runs an uninstaller inside the part's own folder.
+    $real = Uninstaller-Path $c.midiFadester.appId
+    $saved = "$real.suitetest"
+    Copy-Item -LiteralPath $real -Destination $saved -Force
+    Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\where.exe') -Destination $real -Force
+    try {
+      $u = Uninstall-Suite 'suite-failure'
+      Check ($u -and $u.Code -ne 0) "the suite's uninstaller reports the failure (exit $($u.Code))"
+      Check ($u.Log -cmatch 'UNINSTALL-FAILED: Midi Fadester') 'its log names the part that failed'
+      Check (Installed $m.suiteAppId) 'the suite''s entry stays'
+      Check (Test-Path -LiteralPath (Join-Path $suiteDir 'unins000.exe')) 'the suite''s own uninstaller stays'
+      Check (Test-Path -LiteralPath $ownerKey) 'the ownership record stays'
+      Check (Installed $c.midiFadester.appId) 'Midi Fadester is still installed'
+    } finally {
+      Copy-Item -LiteralPath $saved -Destination $real -Force
+      Remove-Item -LiteralPath $saved -Force -ErrorAction SilentlyContinue
+    }
+    $u = Uninstall-Suite 'suite-failure-retry'
+    Check ($u -and $u.Code -eq 0) "a second try succeeds (exit $($u.Code))"
+    Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester removed on the second try'
+    Check (-not (Installed $m.suiteAppId)) 'the suite''s entry is gone after the second try'
+  } finally { Remove-Everything 'suite-failure-cleanup' }
+}
+
+function Test-SuiteUninstallMissingPart {
+  Write-Host 'suite-uninstall-missing-part: a part removed on its own first is skipped, and removing again is harmless'
+  $r = Run-Setup $Setup @('/COMPONENTS="obs\pl,streamdeck"') 'suite-missing-install'
+  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  $u = Uninstall $c.playlister.appId 'pl-first'
+  Check ($u -and $u.Code -eq 0) "Playlister's own uninstaller succeeds first (exit $($u.Code))"
+  # /FADESTERUI as Installed apps passes it, together with /VERYSILENT /SUPPRESSMSGBOXES: the switch must reach the
+  # copy of the uninstaller that does the work (its log shows the command line), and must not show the list.
+  $u = Uninstall-Suite 'suite-missing' @('/FADESTERUI')
+  Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds without the part (exit $($u.Code))"
+  Check ($u.Log -cmatch 'UNINSTALL: interactive no, fadesterui yes, command line .*/FADESTERUI') '/FADESTERUI reaches the uninstaller that does the work, and SwitchGiven sees it there'
+  Check ($u.Log -cnotmatch 'UNINSTALL-PLAN: chosen:') 'a /VERYSILENT run shows no list, /FADESTERUI or not'
+  Check ($u.Log -cmatch 'UNINSTALL-PLAN: Playlister installed no') 'it saw the part was gone'
+  Check (-not (Installed $m.suiteAppId)) 'the suite''s entry is gone'
+  Check (-not (Test-Path -LiteralPath (Join-Path $suiteDir 'packages'))) 'the suite''s own files are gone'
+}
+
+function Test-SuiteUninstallObsRunning {
+  Write-Host 'uninstall-obs-running: the suite never removes an OBS plugin while OBS runs, and never closes OBS'
+  $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'uninstall-obs-install'
+  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  # The precondition: the suite installed Midi Fadester itself, so its uninstaller would remove it.
+  Check ($r.Log -cmatch 'OWNER: Midi Fadester new') 'Midi Fadester is recorded as the suite''s (precondition)'
+  $obs = Start-Pretend 'obs64.exe'
+  try {
+    $u = Uninstall-Suite 'uninstall-obs-running'
+    Check ($u -and $u.Code -ne 0) "the suite's uninstaller refuses (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-OBS-RUNNING:') 'its log says why'
+    Check (Installed $c.midiFadester.appId) 'Midi Fadester is still installed while OBS runs'
+    Check (Installed $m.suiteAppId) 'the suite''s entry stays'
+    Check (-not $obs.HasExited) 'obs64.exe is still running'
+  } finally { if (-not $obs.HasExited) { Stop-Process -Id $obs.Id -Force } }
+  $u = Uninstall-Suite 'uninstall-obs-closed'
+  Check ($u -and $u.Code -eq 0) "with OBS closed it succeeds (exit $($u.Code))"
+  Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester removed'
+}
+
+function Test-SuiteUninstallOpenDeckRunning {
+  Write-Host 'uninstall-opendeck-running: the suite never removes its OpenDeck copy while OpenDeck runs, and never closes OpenDeck'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'uninstall-opendeck-install'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OWNER: OpenDeck copy new') 'the OpenDeck copy is recorded as the suite''s (precondition)'
+    $deck = Start-Pretend 'opendeck.exe'
+    try {
+      $u = Uninstall-Suite 'uninstall-opendeck-running'
+      Check ($u -and $u.Code -ne 0) "the suite's uninstaller refuses (exit $($u.Code))"
+      Check ($u.Log -cmatch 'UNINSTALL-OPENDECK-RUNNING:') 'its log says why'
+      Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) 'the OpenDeck copy is still there while OpenDeck runs'
+      Check (Installed $m.suiteAppId) 'the suite''s entry stays'
+      Check (-not $deck.HasExited) 'opendeck.exe is still running'
+    } finally { if (-not $deck.HasExited) { Stop-Process -Id $deck.Id -Force } }
+    $u = Uninstall-Suite 'uninstall-opendeck-closed'
+    Check ($u -and $u.Code -eq 0) "with OpenDeck closed it succeeds (exit $($u.Code))"
+    Check (-not (Test-Path -LiteralPath $openDeckCopy)) 'the OpenDeck copy is removed'
+  } finally {
+    Uninstall-Suite 'uninstall-opendeck-cleanup' | Out-Null
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+function Test-SuiteUninstallOrphan {
+  Write-Host 'suite-uninstall-orphan: a part whose uninstaller is missing is left alone and never blocks the suite'
+  $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'suite-orphan-install'
+  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  if (-not (Installed $c.midiFadester.appId)) { Check $false 'Midi Fadester must be installed for this test'; return }
+  $real = Uninstaller-Path $c.midiFadester.appId
+  $saved = "$real.suitetest"
+  Move-Item -LiteralPath $real -Destination $saved -Force
+  try {
+    $u = Uninstall-Suite 'suite-orphan'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Midi Fadester has an entry but its uninstaller is missing; left alone') 'its log says the part was left alone'
+    Check (-not (Installed $m.suiteAppId)) 'the suite''s entry is gone'
+    Check (Installed $c.midiFadester.appId) 'the orphaned entry is left as it was'
+  } finally {
+    if (Test-Path -LiteralPath $saved) { Move-Item -LiteralPath $saved -Destination $real -Force }
+    Uninstall $c.midiFadester.appId 'mf-orphan-cleanup' | Out-Null
+    Uninstall-Suite 'suite-orphan-cleanup' | Out-Null
+  }
+}
+
+function Test-SuiteUninstallLegacy {
+  Write-Host 'suite-uninstall-legacy: without an ownership record (an older Suite Setup), nothing but the suite is removed'
+  $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'suite-legacy-install'
+  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  Remove-Item -LiteralPath $ownerKey -Recurse -Force -ErrorAction SilentlyContinue
+  try {
+    $u = Uninstall-Suite 'suite-legacy'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Midi Fadester installed yes, owner unknown, remove no') 'a part with no record is unknown and kept'
+    Check (Installed $c.midiFadester.appId) 'Midi Fadester is kept'
+    Check (-not (Installed $m.suiteAppId)) 'the suite''s entry is gone'
+  } finally {
+    Uninstall $c.midiFadester.appId 'mf-legacy-cleanup' | Out-Null
+    Uninstall-Suite 'suite-legacy-cleanup' | Out-Null
+  }
+}
+
+function Test-OpenDeckSilentDefault {
+  Write-Host 'opendeck-silent-default: a silent run that names no components, other type or tasks adds the OpenDeck copy when the program is found;'
+  Write-Host '  /TYPE=full is the same default, /TYPE=custom is a choice'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  # The Store edition keeps these runs from installing a second Companion; the OBS plugins install as in "full".
+  $null = New-Item -Path $storeKey -Force
+  $null = New-Item -Path $openDeckKey -Force
+  Set-ItemProperty -LiteralPath $openDeckKey -Name DisplayName -Value 'OpenDeck'
+  $added = 'OPENDECK: a silent run that names no components, other type or tasks adds'
+  try {
+    foreach ($case in @(@{ Name = 'opendeck-silent-default'; Args = @() }, @{ Name = 'opendeck-type-full'; Args = @('/TYPE=full') })) {
+      try {
+        $r = Run-Setup $Setup $case.Args $case.Name
+        Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
+        Check ($r.Log -cmatch $added) "$($case.Name): the log says why the copy is added"
+        Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) "$($case.Name): the copy is in OpenDeck"
+        Check ($r.Log -cmatch 'OWNER: OpenDeck copy new') "$($case.Name): the copy is recorded as the suite's"
+        $u = Uninstall-Suite "$($case.Name)-uninstall"
+        Check ($u -and $u.Code -eq 0) "$($case.Name): the suite's uninstaller succeeds (exit $($u.Code))"
+        Check (-not (Test-Path -LiteralPath $openDeckCopy)) "$($case.Name): the suite's uninstaller removed the copy"
+      } finally { Remove-Everything "$($case.Name)-cleanup" }
+    }
+    # Any other type is a choice like /COMPONENTS=: no OpenDeck copy unless /TASKS names it. (What /TYPE=custom
+    # installs is Inno Setup's business: here the custom type lists every part, so the OBS plugins install.)
+    try {
+      $r = Run-Setup $Setup @('/TYPE=custom') 'opendeck-type-custom'
+      Check ($r.Code -eq 0) "setup with /TYPE=custom succeeds (exit $($r.Code))"
+      Check ($r.Log -cnotmatch 'OPENDECK: a silent run that names') '/TYPE=custom counts as a choice'
+      Check (-not (Test-Path -LiteralPath $openDeckCopy)) '/TYPE=custom adds no OpenDeck copy'
+    } finally { Remove-Everything 'opendeck-type-custom-cleanup' }
+  } finally {
+    Remove-Item -LiteralPath $openDeckKey -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+function Test-SuiteUninstallCompanionFailure {
+  Write-Host 'suite-uninstall-companion-failure: the Companion goes first; when it cannot be removed, nothing else is'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="obs\mf,companion,streamdeck"', '/TASKS="opendeck"') 'companion-failure-install'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OWNER: Fadester Companion new') 'Fadester Companion is recorded as the suite''s (precondition)'
+    if (-not (Installed $c.companion.appId)) { Check $false 'Fadester Companion must be installed for this test'; return }
+    $real = Uninstaller-Path $c.companion.appId
+    $saved = "$real.suitetest"
+    Copy-Item -LiteralPath $real -Destination $saved -Force
+    Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\where.exe') -Destination $real -Force
+    try {
+      $u = Uninstall-Suite 'companion-failure'
+      Check ($u -and $u.Code -ne 0) "the suite's uninstaller reports the failure (exit $($u.Code))"
+      Check ($u.Log -cmatch 'UNINSTALL-FAILED: Fadester Companion') 'its log names the Companion'
+      Check (Installed $c.midiFadester.appId) 'Midi Fadester is not removed when the Companion fails first'
+      Check (Installed $m.suiteAppId) 'the suite''s entry stays'
+      Check (Test-Path -LiteralPath $ownerKey) 'the ownership record stays'
+      Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) 'the OpenDeck copy stays'
+    } finally {
+      Copy-Item -LiteralPath $saved -Destination $real -Force
+      Remove-Item -LiteralPath $saved -Force -ErrorAction SilentlyContinue
+    }
+    $u = Uninstall-Suite 'companion-failure-retry'
+    Check ($u -and $u.Code -eq 0) "a second try succeeds (exit $($u.Code))"
+    Check (-not (Installed $c.companion.appId)) 'Fadester Companion removed on the second try'
+    Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester removed on the second try'
+  } finally {
+    Remove-Everything 'companion-failure-cleanup'
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+function Test-SilentDefaultAllParts {
+  Write-Host 'silent-default-all-parts: a silent run with no switches installs every part, whatever an earlier run chose'
+  # The Store edition keeps the Companion out of both runs; the OBS plugins show whether "every part" held.
+  $null = New-Item -Path $storeKey -Force
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'silent-default-first'
+    Check ($r.Code -eq 0) "a first run with only Fadester for OBS succeeds (exit $($r.Code))"
+    Check (-not (Installed $c.midiFadester.appId)) 'the first run installed no OBS plugin (precondition)'
+    $r = Run-Setup $Setup @() 'silent-default-second'
+    Check ($r.Code -eq 0) "a second, silent run with no switches succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'INSTALLED: Midi Fadester') 'it installs Midi Fadester although the first run left it out'
+    Check ($r.Log -cmatch 'INSTALLED: Playlister') 'it installs Playlister although the first run left it out'
+  } finally {
+    Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
+    Remove-Everything 'silent-default-all-parts-cleanup'
+  }
+}
+
+# Needs the Companion's own uninstaller to close a running app by itself.
+function Test-SuiteUninstallCompanionRunning {
+  Write-Host 'uninstall-companion-running: the suite removes Fadester Companion while its app and engine run'
+  $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'companion-running-install'
+  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  $exe = Join-Path $companionDir 'Fadester Companion.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Check $false 'Fadester Companion must be installed for this test'; return }
+  $app = Start-Process -FilePath $exe -PassThru
+  Start-Sleep -Seconds 8
+  try {
+    # The precondition: the app is really running when the suite's uninstaller starts.
+    Check (-not $app.HasExited) 'Fadester Companion is running before the uninstall (precondition)'
+    $u = Uninstall-Suite 'companion-running'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds while the Companion runs (exit $($u.Code))"
+    Check (-not (Installed $c.companion.appId)) 'Fadester Companion''s entry is gone'
+    Check (-not (Test-Path -LiteralPath $exe)) 'Fadester Companion''s files are gone'
+    $left = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($companionDir, [StringComparison]::OrdinalIgnoreCase) }
+    Check (-not $left) 'no process from its folder is left running'
+  } finally {
+    Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($companionDir, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
+    if (Installed $c.companion.appId) { Uninstall $c.companion.appId 'co-cleanup' | Out-Null }
+    Uninstall-Suite 'companion-running-cleanup' | Out-Null
+  }
+}
+
+function Test-CmdLineQuoting {
+  Write-Host 'cmdline-quoting: a switch quoted as a whole ("/TYPE=full", "/COMPONENTS=...", "/LOADINF=C:\My Folder\...")'
+  Write-Host '  is read as when only its value is quoted; the switches after it still count'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  $null = New-Item -Path $storeKey -Force
+  $null = New-Item -Path $openDeckKey -Force
+  Set-ItemProperty -LiteralPath $openDeckKey -Name DisplayName -Value 'OpenDeck'
+  try {
+    # "/TYPE=full" first, the runner's own switches after it: the same default as no switch, so the OpenDeck copy.
+    try {
+      $log = Join-Path $work 'quoted-type-full.log'
+      $p = Start-Process -FilePath $Setup -ArgumentList @('"/TYPE=full"', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") -Wait -PassThru
+      $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+      Check ($p.ExitCode -eq 0) "setup with ""/TYPE=full"" first succeeds (exit $($p.ExitCode))"
+      Check ($text -cmatch 'OPENDECK: a silent run that names no components, other type or tasks adds') '"/TYPE=full" is the default, as /TYPE=full is'
+      Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) '"/TYPE=full": the copy is in OpenDeck'
+    } finally { Remove-Everything 'quoted-type-full-cleanup' }
+    # "/COMPONENTS=..." quoted as a whole: the old extension name is still recognised in it.
+    try {
+      $r = Run-Setup $Setup @('"/COMPONENTS=vjsterext,streamdeck"') 'quoted-components'
+      Check ($r.Code -eq 0) "setup with ""/COMPONENTS=vjsterext,streamdeck"" succeeds (exit $($r.Code))"
+      Check ($r.Log -cmatch 'VJSTER-EXT-IGNORED:') 'the whole quoted /COMPONENTS is read'
+    } finally { Remove-Everything 'quoted-components-cleanup' }
+    # A /LOADINF file in a folder with a space, the value quoted and the whole switch quoted: both read the whole path.
+    $infDir = Join-Path $work 'inf folder'
+    $null = New-Item -ItemType Directory -Force -Path $infDir
+    $inf = Join-Path $infDir 'setup.inf'
+    Set-Content -LiteralPath $inf -Encoding ascii -Value "[Setup]`r`nComponents=streamdeck`r`nTasks=opendeck"
+    foreach ($case in @(@{ Name = 'loadinf-value-quoted'; Arg = "/LOADINF=`"$inf`"" }, @{ Name = 'loadinf-switch-quoted'; Arg = "`"/LOADINF=$inf`"" })) {
+      try {
+        $r = Run-Setup $Setup @($case.Arg) $case.Name
+        Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
+        Check ($r.Log.Contains("LOADINF: $inf; names the opendeck task: yes.")) "$($case.Name): the whole path is read and the file names the opendeck task"
+      } finally { Remove-Everything "$($case.Name)-cleanup" }
+    }
+  } finally {
+    Remove-Item -LiteralPath $openDeckKey -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
+    if ($hadDeck) { Remove-Item -LiteralPath $openDeckCopy -Recurse -Force -ErrorAction SilentlyContinue } else { Remove-Item -LiteralPath $openDeckRoot -Recurse -Force -ErrorAction SilentlyContinue }
+  }
 }
 
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
   companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
+  'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }
+  'suite-uninstall-missing-part' = { Test-SuiteUninstallMissingPart }; 'uninstall-obs-running' = { Test-SuiteUninstallObsRunning }
+  'uninstall-opendeck-running' = { Test-SuiteUninstallOpenDeckRunning }; 'suite-uninstall-orphan' = { Test-SuiteUninstallOrphan }
+  'suite-uninstall-legacy' = { Test-SuiteUninstallLegacy }; 'opendeck-silent-default' = { Test-OpenDeckSilentDefault }
+  'suite-uninstall-companion-failure' = { Test-SuiteUninstallCompanionFailure }; 'silent-default-all-parts' = { Test-SilentDefaultAllParts }
+  'uninstall-companion-running' = { Test-SuiteUninstallCompanionRunning }; 'cmdline-quoting' = { Test-CmdLineQuoting }
 }
 # Mutation checks need their prerequisites in place first.
 $prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }

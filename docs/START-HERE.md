@@ -23,7 +23,7 @@ Quick start in other languages: [Deutsch](quickstart/de.md#start-here) Â· [EspaÃ
 - **Playlister**: OBS Studio 33 plugin for multi-clip video playlists with transport controls.
 - **VJster Chrome extension**: playback speed and YouTube quality in Chrome tabs.
 
-**Several at once on Windows?** The **Fadester Suite Setup** ([`installer/`](../installer/README.md)), `Fadester-Suite-Setup-<version>-Windows-x64.exe` in every release from 1.5.0, installs any mix in one pass. Each piece keeps its own version and entry in **Installed apps**; it never closes OBS and never replaces a newer component. It is not code-signed yet.
+**Several at once on Windows?** The **Fadester Suite Setup** ([`installer/`](../installer/README.md)), `Fadester-Suite-Setup-<version>-Windows-x64.exe` in every release from 1.5.0, installs any mix in one pass. Each piece keeps its own version and entry in **Installed apps**; it never closes OBS and never replaces a newer component. Uninstalling its own **Fadester Suite** entry removes the parts it installed and nothing that was there before. The VJster Chrome extension comes from the Chrome Web Store; the setup's last page links to it. It is not code-signed yet.
 
 ---
 

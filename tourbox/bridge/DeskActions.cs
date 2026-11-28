@@ -12,6 +12,8 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
 {
     public const double MinQuantizeConfidence = 0.35;
     public const int MaxQuantizeWaitMs = 4000;
+    /** The most scene items FillLayers reads the size of. */
+    public const int MaxLayerLooks = 16;
 
     private sealed class ArmedTake(int? durationMs, int waitMs, CancellationTokenSource cts)
     {
@@ -22,6 +24,12 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
 
     private readonly object armGate = new();
     private ArmedTake? armedTake;
+    // The armed take's own run, waiting or firing: a stop waits for it as for an action under way (Program.StopConnectionAsync).
+    private Task armedRun = Task.CompletedTask;
+    /** The armed take's run: done at once when none is armed or firing. */
+    public Task ArmedTakeRun { get { lock (armGate) return armedRun; } }
+    /** A stop: an armed take that has not fired yet never will (nothing new starts); one that is firing goes on. */
+    public void DropArmedTake() => CancelArmedTake();
     private readonly Func<long> nowMs = clockMs ?? (() => Stopwatch.GetTimestamp() * 1000L / Stopwatch.Frequency);
     private readonly Func<int, CancellationToken, Task> waitDelay = delayAsync ?? Task.Delay;
 
@@ -308,10 +316,14 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         if (Str(list, "currentProgramSceneUuid") == Str(list, "currentPreviewSceneUuid"))
             return "Preview to Program ignored: Preview is the same scene as Program. Select another Preview scene first.";
 
-        var cts = new CancellationTokenSource();
-        var entry = new ArmedTake(plan.DurationMs, plan.WaitMs, cts);
-        lock (armGate) armedTake = entry;
-        _ = RunArmedTakeAsync(entry);
+        return Arm(plan.DurationMs, plan.WaitMs);
+    }
+
+    /** Arms a take that fires after waitMs with durationMs (null: OBS's own). Its run is kept, so a stop can wait for it. */
+    internal string Arm(int? durationMs, int waitMs)
+    {
+        var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource());
+        lock (armGate) { armedTake = entry; armedRun = RunArmedTakeAsync(entry); }
         return $"{ActionNames.Of("take")} · ARMED";
     }
 
@@ -365,12 +377,17 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             if (row?["inputKindCaps"]?.GetValue<int>() is int caps && (caps & 1) != 0 && (caps & 64) == 0) video.Add(row!["inputName"]!.GetValue<string>());
         var items = (await rpc("GetSceneItemList", new() { ["sceneName"] = scene }))["sceneItems"]!.AsArray().Select(n => n!.AsObject()).ToList();
         var picks = new List<string>();
+        // Bounded, so the longest action under way fits a stop's budget (Program.InFlightMs): at most MaxLayerLooks size
+        // reads, and none once enough pictures are found for both layers, the ones already chosen included.
+        int looks = 0;
         foreach (var item in items.OrderByDescending(n => n["sceneItemIndex"]!.GetValue<int>()))
         {
+            if (picks.Count >= 4 || looks >= MaxLayerLooks) break;
             string name = Str(item, "sourceName");
             bool isScene = Str(item, "sourceType") == "OBS_SOURCE_TYPE_SCENE";
             if (item["sceneItemEnabled"]?.GetValue<bool>() != true || (!isScene && !video.Contains(name))) continue;
             if (items.Count(n => Str(n, "sourceName") == name) != 1) continue;
+            looks++;
             var size = (await rpc("GetSceneItemTransform", new() { ["sceneName"] = scene, ["sceneItemId"] = item["sceneItemId"]!.GetValue<int>() }))["sceneItemTransform"];
             if ((size?["sourceWidth"]?.GetValue<double>() ?? 0) <= 0 || (size?["sourceHeight"]?.GetValue<double>() ?? 0) <= 0) continue;
             picks.Add(name);

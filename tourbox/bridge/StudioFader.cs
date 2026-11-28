@@ -47,6 +47,8 @@ public sealed class StudioFader
     // put-back, a Fade lent right after a cut), so each keeps being sent for well past that: 120 polls 25 ms apart, 3 s or
     // more. The self-tests shorten SelectPolls where they run the whole wait on purpose.
     internal int SelectPolls { get; init; } = 120;
+    /** The longest the selection wait lasts however slow OBS answers, the same as the longest transition the Companion sets. */
+    internal const int SelectWaitMs = 20_000;
     // Clockwise always throws towards Preview. OBS parks its handle at the start after every take and the TourBox Dial has
     // no end stop, so a direction that alternated per take read backwards on screen (hand test 2026-11-17). Kept as a field
     // (always 1) so the reconnect memory keeps its shape.
@@ -921,8 +923,10 @@ public sealed class StudioFader
     private async Task SelectTransitionAsync(string from, string to)
     {
         await rpc("SetCurrentSceneTransition", new() { ["transitionName"] = to });
-        // The OBS frontend queues the selection on its UI thread. The RPC can return first.
-        for (int attempt = 0; attempt < SelectPolls; attempt++)
+        // The OBS frontend queues the selection on its UI thread. The RPC can return first. Bounded by looks and by time
+        // (SelectWaitMs), so with OBS slow the wait still fits a stop's budget (Program.InFlightMs).
+        var waited = Stopwatch.StartNew();
+        for (int attempt = 0; attempt < SelectPolls && waited.ElapsedMilliseconds < SelectWaitMs; attempt++)
         {
             var selected = await ReadTransitionNameAsync();
             if (selected == to) return;

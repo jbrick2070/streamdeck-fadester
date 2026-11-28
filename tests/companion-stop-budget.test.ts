@@ -48,6 +48,19 @@ describe("Fadester Companion's stop budget", () => {
     expect(inFlight).toBeGreaterThanOrEqual(Number(timeout![1]) * 1000);
   });
 
+  it("covers the longest action's own bounds: the selection wait and the layer pick", () => {
+    // At 0.6 s an OBS call (OBS slow, the budget's model): a take's selection wait plus its other ~30 calls, and a
+    // Layer action's own pick (three reads and at most MaxLayerLooks size reads).
+    const fader = read("tourbox/bridge/StudioFader.cs");
+    const desk = read("tourbox/bridge/DeskActions.cs");
+    const selectWait = constant(fader, "SelectWaitMs");
+    const layerLooks = constant(desk, "MaxLayerLooks");
+    expect(fader).toMatch(/attempt < SelectPolls && waited\.ElapsedMilliseconds < SelectWaitMs/);
+    expect(desk).toMatch(/looks >= MaxLayerLooks/);
+    expect(inFlight).toBeGreaterThanOrEqual(selectWait + 30 * 600);
+    expect(inFlight).toBeGreaterThanOrEqual((layerLooks + 3) * 600);
+  });
+
   it("has the panel wait longer than the bridge's worst case, with a margin", () => {
     expect(quitWait).toBeGreaterThanOrEqual(worst + 2000);
   });

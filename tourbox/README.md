@@ -104,7 +104,7 @@ The window, the native preset labels and the quick guides come in 13 languages: 
 
 ## Stop and uninstall
 
-- **End the session:** click **Stop**, or right-click the Fadester Companion icon in the notification area (beside the clock) and choose **Quit Fadester Companion**, to release the Windows shortcuts. Closing the window alone leaves the controls on.
+- **End the session:** click **Stop**, or right-click the Fadester Companion icon in the notification area (beside the clock) and choose **Quit Fadester Companion**, to release the Windows shortcuts. Closing the window alone leaves the controls on. Before you shut Windows down, stop the controls the same way: at shutdown they get only 4 s, which may not be enough to put a part-way T-bar back if OBS is slow.
 - **Uninstall:** remove **OBS Fadester for TourBox** in Console, then uninstall **Fadester Companion** in Windows Settings (Store or the installer) or delete the extracted package (ZIP). The installer's uninstall closes a Companion that is still running from its folder first.
 - **Open when I sign in:** the installer's uninstall removes it too. If you use the ZIP and delete its folder, untick **Open when I sign in** first; if you forgot, switch **Fadester Companion** off under Windows Settings → Apps → Startup (or Task Manager → Startup apps). Windows skips an entry whose program is gone.
 - Your settings stay in `%LOCALAPPDATA%\FadesterTourBox` either way.

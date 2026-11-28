@@ -434,6 +434,8 @@ namespace Fadester.TourBox {
         // Not reported as ended: no "did not stop in time" for a bridge that stopped (QA S1).
         if (!StopOrEnd(polite,3000,3000,said.Add,()=>{ forced=true; }) || forced || said.Count!=2 || !said[1].Contains("stopped")) throw new Exception("quit: a bridge that stops is left to stop ("+String.Join(" | ",said)+")");
       }
+      // While Quit waits it says so, in every language, within the tooltip's 63 characters.
+      foreach (var locale in PanelText.AllLocales) { var q=new PanelText(locale).Get("quitting"); if (q.Length==0 || TrayText(q).Length>63) throw new Exception("quitting text: "+locale); }
       // The quit signal is the folder's own: the same folder however written, another folder never.
       if (Entry.FolderKey(@"C:\Program Files\Fadester Companion")!=Entry.FolderKey(@"c:\program files\FADESTER COMPANION\") ||
           Entry.FolderKey(@"C:\Program Files\Fadester Companion")==Entry.FolderKey(@"C:\Tools\Fadester Companion") ||
@@ -682,9 +684,11 @@ namespace Fadester.TourBox {
       FormClosing+=async (s,e)=>{
         if(inert) return;
         Entry.Log("closing: "+e.CloseReason+(worker==null?"":", controls running")); if(worker==null)return;
-        // Windows is shutting down or signing out: hold that up for a second at most. The bridge is asked to stop, so it can
-        // put OBS's transition back, and is ended if it has not stopped by then, so it cannot keep the shortcuts or the OBS port.
-        if(e.CloseReason==CloseReason.WindowsShutDown){ var p=worker; worker=null; AskToStop(p); if(!WaitForBridge(p,1000)) EndBridge(p,0); return; }
+        // Windows is shutting down or signing out: hold that up for ShutdownWaitMs (4 s) at most; Windows waits about 5 s
+        // for an app before it offers to end it. The bridge is asked to stop, so it can cancel a T-bar sweep it owns and put
+        // OBS's transition back, and is ended if it has not stopped by then, so it cannot keep the shortcuts or the OBS port.
+        // With OBS slow, or an action under way that the stop waits for, 4 s may not be enough: stop the controls first.
+        if(e.CloseReason==CloseReason.WindowsShutDown){ var p=worker; worker=null; AskToStop(p); if(!WaitForBridge(p,ShutdownWaitMs)) EndBridge(p,0); return; }
         // The window's own close button with the controls on: the show goes on. The window hides, the icon in the
         // notification area brings it back, and Quit in that icon's menu stops the controls and ends the app.
         if(HidesOnClose(e.CloseReason==CloseReason.UserClosing,true,quitting,tray!=null)){
@@ -798,6 +802,11 @@ namespace Fadester.TourBox {
       }) {IsBackground=true,Name="quit signal"};
       waiter.Start();
     }
+    /** The tooltip of the icon beside the clock: Windows takes at most 63 characters. */
+    internal static string TrayText(string message) {
+      string t="Fadester Companion: "+message;
+      return t.Length<=63 ? t : t.Substring(0,62)+"…";
+    }
     /** Quit: the controls stop (or are ended) and the app ends, whatever the window shows. Each stage goes to panel.log. */
     void QuitNow(string why) {
       if(IsDisposed) return;
@@ -813,9 +822,13 @@ namespace Fadester.TourBox {
      * answering normally a Quit ends in well under a second. tests/companion-stop-budget.test.ts keeps these in step.
      */
     internal const int QuitWaitMs=55000, EndWaitMs=3000;
+    /** Windows shutting down or signing out: how long the bridge gets to stop (up to 1.5.2: 1 s). */
+    internal const int ShutdownWaitMs=4000;
     /** Quit and every close that does not hide: the bridge is asked to stop, waited for, and ended if it has not stopped. */
     async Task ShutDownBridge() {
       var p=worker; if(p==null) return; start.Enabled=false;
+      // Said while it waits, in the window and beside the clock: with OBS slow the stop can take a while.
+      Note(text.Get("quitting")); if(tray!=null) tray.Text=TrayText(text.Get("quitting"));
       // Only a bridge that is really ended is reported as ended ("did not stop in time"); one that stopped is not.
       bool done=await Task.Run(()=>StopOrEnd(p,QuitWaitMs,EndWaitMs,Entry.Log,()=>{ ending=p; }));
       worker=null; stopTimedOut=null;

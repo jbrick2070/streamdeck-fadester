@@ -278,6 +278,7 @@ internal static class Program
         await CheckAbandonedCancel();
         await CheckLateCut();
         await CheckGivenUpAction();
+        await CheckPutBackCatch();
     }
 
     /**
@@ -558,6 +559,41 @@ internal static class Program
             Check(obs.Cursor == 0 && obs.Releases >= 1, "a later cancel still closes it (cursor " + obs.Cursor + ")");
             silent.TrySetResult(new JsonObject());
         }
+    }
+
+    /**
+     * Sonnet QA round 10: the put-back itself runs out of looks while OBS still shows the Cut, and when it is read once
+     * more the operator's Fade has landed; the Cut was never confirmed, so it may still land late, and the debt is kept
+     * (ReturnAsync's catch) with the "No cut sent: " prefix. When the late Cut lands, the settle gives the Fade back.
+     * Script: the forward wait's 4 looks read Fondu; the put-back's first read and its 4 looks read Coupe; the read after
+     * reads Fondu. SelectPolls 4 makes each wait 4 looks.
+     */
+    private static async Task CheckPutBackCatch()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Put-back self-test: " + message); }
+        var obs = new StudioFaderSelfTests.Obs();
+        bool scripted = false; int reads = 0;
+        Task<JsonObject> Rpc(string name, JsonObject? data)
+        {
+            if (name == "SetCurrentSceneTransition" && (string?)data?["transitionName"] == "Coupe" && !scripted && reads == 0) { scripted = true; return Task.FromResult(new JsonObject()); }
+            if (scripted && name == "SetCurrentSceneTransition") return Task.FromResult(new JsonObject()); // OBS holds them
+            if (scripted && name == "GetCurrentSceneTransition")
+            {
+                reads++;
+                string shown = reads <= 4 ? "Fondu" : reads <= 9 ? "Coupe" : "Fondu";
+                return Task.FromResult(new JsonObject { ["transitionName"] = shown, ["transitionUuid"] = shown + "-id", ["transitionKind"] = StudioFaderSelfTests.Obs.Kind(shown) });
+            }
+            return obs.Call(name, data);
+        }
+        var fader = new StudioFader(Rpc, nativeMove: obs.NativeMove) { SelectPolls = 4 };
+        string said = "";
+        try { await fader.DispatchAsync("take.cut"); } catch (InvalidOperationException e) { said = e.Message; }
+        Check(reads >= 10, "the script ran to the read after the put-back (" + reads + " reads)");
+        Check(said.StartsWith("No cut sent: ", StringComparison.Ordinal), "the error still says no cut was sent: " + said);
+        scripted = false;
+        obs.Transition = "Coupe"; // the late Cut lands
+        await fader.SettleAsync();
+        Check(obs.Transition == "Fondu", "the debt was kept and the settle gives the Fade back (OBS is on " + obs.Transition + "; " + said + ")");
     }
 
     /**

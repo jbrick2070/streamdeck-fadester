@@ -82,6 +82,18 @@ describe("Fadester Companion's stop budget", () => {
     expect(bound).toBeGreaterThan(quitWait + endWait);
   });
 
+  it("has the Mac panel wait as long as the Windows panel before it ends its host", () => {
+    const mac = read("tourbox/macos/panel/HostController.swift");
+    const seconds = (name: string): number => {
+      const match = new RegExp(`static let ${name}: Double = (\\d+(?:\\.\\d+)?)`).exec(mac);
+      expect(match, name).not.toBeNull();
+      return Number(match![1]) * 1000;
+    };
+    expect(seconds("quitWaitSeconds")).toBe(quitWait);
+    expect(seconds("endWaitSeconds")).toBe(endWait);
+    expect(mac).toMatch(/asyncAfter\(deadline: \.now\(\) \+ HostController\.quitWaitSeconds\)/);
+  });
+
   it("has --quit wait longer than the panel's whole quit", () => {
     expect(helperWait).toBeGreaterThan(quitWait + endWait);
   });

@@ -51,7 +51,10 @@ public sealed class StudioFader
      * How long the selection waits of one action may last, however slow OBS answers: the same as the longest transition
      * the Companion sets, once for the action's own selections (the Cut or the Fade it selects; selectSpentMs) and once
      * more for the put-backs that give the operator's transition back (ReturnAsync, RepayAsync; returnSpentMs), so a
-     * forward wait that ran out never starves a put-back (Sonnet QA round 9). Both are counted per action and reset as
+     * forward wait that ran out never starves a put-back (Sonnet QA round 9). The put-back allowance is per action, not
+     * per put-back: a RepayAsync at the start of an action and the action's own ReturnAsync share it, so a slow repay
+     * can leave the return less; a put-back that runs out keeps its debt for the next look (ReturnAsync's catch), which
+     * keeps InFlightMs true. Both are counted per action and reset as
      * each action takes the fader's lock; each wait also stops after SelectPolls looks. Past its allowance a wait stops
      * with "OBS did not confirm the transition". SelectBudgetMs is the same number, shortened by the self-tests.
      */
@@ -1115,8 +1118,10 @@ public sealed class StudioFader
                 // The selection of the borrowed one was never confirmed, and OBS still shows the original: that selection
                 // may still land late (OBS queues it while a transition runs), so the debt stays, and the next action or
                 // the stop's settle checks again within OwedForMs. Only a third transition is the operator's own.
-                if (!confirmed && now == original) throw;
-                if (now != borrowed) { owed = null; throw; }
+                // The prefix says whether the cut went out ("No cut sent: ", "Cut sent, but "), so nobody presses again to
+                // retry; a lent Fade passes none.
+                if (!confirmed && now == original) throw new InvalidOperationException(failurePrefix + e.Message, e);
+                if (now != borrowed) { owed = null; throw new InvalidOperationException(failurePrefix + e.Message, e); }
                 throw new InvalidOperationException(failurePrefix +
                     $"OBS stayed on {borrowed}. {original} goes back with your next fade, cut, T-bar move or Cancel within 30 s; after that, choose it in OBS.", e);
             }

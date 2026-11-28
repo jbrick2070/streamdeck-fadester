@@ -192,16 +192,25 @@ struct RuntimePaths {
         try? input?.fileHandleForWriting.write(contentsOf: Data("reload\n".utf8))
     }
 
-    func stop() {
+    /// How long a stop waits for the host's own stop before it ends it, then how long after that before SIGKILL: the
+    /// Windows panel's numbers (PanelWindow.QuitWaitMs, EndWaitMs; tests/companion-stop-budget.test.ts keeps them equal).
+    /// The host finishes an action under way and puts OBS's T-bar and transition back first, which with OBS slow can take
+    /// that long; with OBS answering normally it stops in well under a second. Not built or run on a Mac yet.
+    static let quitWaitSeconds: Double = 76
+    static let endWaitSeconds: Double = 3
+
+    /// quitting: the app is quitting (its status line says so).
+    func stop(quitting: Bool = false) {
         guard let owned = process else { return }
         stopping = true
-        changed?(L("macHostStopping"), true)
+        changed?(L(quitting ? "quitting" : "macHostStopping"), true)
         try? input?.fileHandleForWriting.write(contentsOf: Data("quit\n".utf8))
         try? input?.fileHandleForWriting.close(); input = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self, weak owned] in
+        // Never ended before the wait is over (Sonnet QA round 10): a stop cut short can leave OBS's T-bar half thrown.
+        DispatchQueue.main.asyncAfter(deadline: .now() + HostController.quitWaitSeconds) { [weak self, weak owned] in
             guard let self, let owned, self.process === owned, owned.isRunning else { return }
             owned.terminate()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self, weak owned] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + HostController.endWaitSeconds) { [weak self, weak owned] in
                 guard let self, let owned, self.process === owned, owned.isRunning else { return }
                 self.line?(L("macHostKilled"))
                 _ = kill(owned.processIdentifier, SIGKILL)

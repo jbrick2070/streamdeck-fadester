@@ -1744,7 +1744,7 @@ private final class PillActionButton: NSControl {
         importGuideWindow?.close(); importGuideWindow = nil
         showMeWindow?.close(); showMeWindow = nil
         scanTask?.cancel()
-        if host.running { terminating = true; host.stop(); return .terminateLater }
+        if host.running { terminating = true; host.stop(quitting: true); return .terminateLater }
         return .terminateNow
     }
 

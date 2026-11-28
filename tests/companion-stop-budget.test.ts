@@ -27,11 +27,15 @@ describe("Fadester Companion's stop budget", () => {
   const quitWait = constant(panel, "QuitWaitMs");
   const endWait = constant(panel, "EndWaitMs");
   const helperWait = constant(panel, "QuitHelperWaitMs");
-  const worst = inFlight + cancel + settle + 2 * link;
+  const giveUp = constant(bridge, "GiveUpMs");
+  const worst = inFlight + giveUp + cancel + settle + 2 * link;
 
   it("defines the leave and the worst case from the caps", () => {
     expect(bridge).toMatch(/LeaveCapMs = CancelCapMs \+ SettleCapMs \+ 2 \* LinkCapMs/);
-    expect(bridge).toMatch(/StopWorstMs = InFlightMs \+ LeaveCapMs/);
+    expect(bridge).toMatch(/StopWorstMs = InFlightMs \+ GiveUpMs \+ LeaveCapMs/);
+    // One deadline from the stop (ConnectionStop), and the action given up past it lets go within GiveUpMs.
+    expect(bridge).toMatch(/int remaining = conn\.RemainingMs\(inFlightMs\);/);
+    expect(bridge).toMatch(/await Task\.WhenAny\(running, Task\.Delay\(GiveUpMs\)\);/);
   });
 
   it("lets the action under way finish: at least the longest transition a take waits out, plus OBS's request timeout", () => {

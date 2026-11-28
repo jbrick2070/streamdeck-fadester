@@ -51,9 +51,10 @@ SignTool=fadester
 ; English. The other 12 languages are in installer\lang\<code>.isl, shared with FadesterSuite.iss.
 OpenCompanion=Open Fadester Companion
 IconGuide=Fadester Companion quick guide
-StopCompanionRunning=Fadester Companion is running. Click Stop in Fadester Companion and close its window (or choose Quit from its icon beside the clock), then run setup again.
+StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
 ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
 CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
+CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
 CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
 
 [Files]
@@ -222,6 +223,7 @@ begin
   ExtractTemporaryFile('quit-helper.exe');
   Closed := CloseCompanion(Dir, ExpandConstant('{tmp}\quit-helper.exe'), WizardSilent);
   if Closed = CloseUnchecked then Result := CustomMessage('CompanionCheckFailed')
+  else if Closed = CloseCancelled then Result := CustomMessage('CompanionLeftOpen')
   else if Closed <> CloseDone then Result := CustomMessage('StopCompanionRunning');
 end;
 

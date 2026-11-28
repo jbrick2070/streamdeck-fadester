@@ -36,13 +36,16 @@ internal static class Program
      *   within the cap), the settle 3 s, the mixer link and the fades 1 s each. The cancel is 10 to 16 calls, so with
      *   OBS slow it may not finish within 8 s; what frees OBS's Transition button is its release, call 6 or 7, about
      *   4 s in, and the settle that follows puts the transition back once more.
-     * - so the stop is done at most 73 s after it was asked for (StopWorstMs); the panel waits 75 s before it ends the
+     * - InFlightMs is counted from the moment of the stop (ConnectionStop), the action the loop is inside included; an
+     *   action still running then is given up and gets GiveUpMs, 1 s, to let go of the fader's lock;
+     * - so the stop is done at most 74 s after it was asked for (StopWorstMs); the panel waits 76 s before it ends the
      *   bridge (PanelWindow.QuitWaitMs), then 3 s more at most. With OBS answering normally a stop takes well under a
      *   second; these are the bounds for an OBS that is slow, not the usual wait.
      * - StopBoundMs, 85 s: after that the bridge ends itself (a bridge started from a script, or one the panel failed to end).
      */
     internal const int CancelCapMs = 8000, SettleCapMs = 3000, LinkCapMs = 1000, InFlightMs = 60_000,
-        LeaveCapMs = CancelCapMs + SettleCapMs + 2 * LinkCapMs, StopWorstMs = InFlightMs + LeaveCapMs, StopBoundMs = 85_000;
+        GiveUpMs = 1000,
+        LeaveCapMs = CancelCapMs + SettleCapMs + 2 * LinkCapMs, StopWorstMs = InFlightMs + GiveUpMs + LeaveCapMs, StopBoundMs = 85_000;
     /// <summary>
     /// OBS closed or not answering is asked again every 1.2 s, so the controls are back the moment it is. A sign-in OBS
     /// itself refused (wrong or missing password, authentication off) stays refused until a person changes something:
@@ -100,87 +103,140 @@ internal static class Program
         await step();
     }
 
-    /** Refused once the connection is left, or once the stop-path step that makes the call was left behind. */
-    static void ThrowIfLeft(CancellationToken connection)
+    /**
+     * Refused once the connection is left; for a stop-path step, once it was left behind at its cap; for any other call,
+     * once the action it belongs to ran past the stop's InFlightMs (abandon), the one time a running action is given up.
+     */
+    static void ThrowIfLeft(CancellationToken connection, CancellationToken abandon)
     {
         connection.ThrowIfCancellationRequested();
-        StepToken.Value.ThrowIfCancellationRequested();
-    }
-
-    /** Closes a connection's gate when its scope ends, however it ends (declared after the gate, so it runs before the gate's own Dispose). */
-    sealed class GateCloser(CancellationTokenSource gate) : IDisposable
-    {
-        public void Dispose() { try { gate.Cancel(); } catch (ObjectDisposedException) { } }
+        var step = StepToken.Value;
+        if (step.CanBeCanceled) step.ThrowIfCancellationRequested();
+        else abandon.ThrowIfCancellationRequested();
     }
 
     /**
-     * One connection's desk, its OBS calls and slider moves behind the connection's gate (left). stop is what Listen
-     * stops by: it is deliberately not used to refuse a call. A stop never cuts an action short, so its cleanup always
-     * runs (Sonnet QA round 6); CheckStopKeepsCleanup fails if a stop refuses a running action's calls here.
+     * One connection's stop state, shared by Listen, its stop callback and StopConnectionAsync: the gate (Left), closed
+     * once the connection is left or its scope ends however it ends; Abandon, cancelled InFlightMs after the stop was
+     * asked for when an action is still under way then; and when the stop was asked for, so one deadline covers the
+     * action Listen awaits inline and the wait in StopConnectionAsync (agy QA round 2, finding 1). Safe from any thread.
+     */
+    internal sealed class ConnectionStop : IDisposable
+    {
+        public CancellationTokenSource Left { get; } = new();
+        public CancellationTokenSource Abandon { get; } = new();
+        long askedAt;
+        /** The first call wins: the moment the stop was asked for. */
+        public void Mark() => Interlocked.CompareExchange(ref askedAt, Stopwatch.GetTimestamp(), 0);
+        /** What is left of total since the stop was asked for (marking it now if it was not yet). */
+        public int RemainingMs(int total)
+        {
+            Mark();
+            return (int)Math.Max(0, total - Stopwatch.GetElapsedTime(Interlocked.Read(ref askedAt)).TotalMilliseconds);
+        }
+        public void Dispose()
+        {
+            try { Left.Cancel(); } catch (ObjectDisposedException) { }
+            Left.Dispose(); Abandon.Dispose();
+        }
+    }
+
+    /**
+     * The moment Listen's stop token is cancelled (Quit): nothing new starts on this connection, even while the loop is
+     * still inside an action. The mixer link stops taking requests, an armed take that has not fired never will (one
+     * already going out is still waited for), and the InFlightMs deadline starts. The action under way is not touched.
+     * Runs on the thread that cancels the token: StopTaking completes a channel and unhooks an event, DropArmedTake takes
+     * its own lock, Mark and CancelAfter are thread-safe; nothing here waits.
+     */
+    internal static CancellationTokenRegistration OnStop(CancellationToken stop, ConnectionStop conn, DeskActions desk, Action stopTaking, int inFlightMs = InFlightMs) =>
+        stop.Register(() =>
+        {
+            conn.Mark();
+            try { conn.Abandon.CancelAfter(conn.RemainingMs(inFlightMs)); } catch (ObjectDisposedException) { }
+            try { stopTaking(); } catch (Exception) { }
+            try { desk.DropArmedTake(); } catch (Exception) { }
+        });
+
+    /**
+     * One connection's desk, its OBS calls and slider moves behind the connection's gate (conn.Left) and its abandon
+     * token. The stop itself never refuses a call: a stop never cuts an action short, so its cleanup always runs (Sonnet
+     * QA round 6), and CheckStopKeepsCleanup fails if it does. Only an action still running InFlightMs after the stop is
+     * given up (conn.Abandon): its waits end and the fader's lock is free for the stop's own steps.
      */
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
-        CancellationToken left, CancellationToken stop, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
+        ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
         Action<string>? onStatus = null, Action<int, string, string>? onPick = null) =>
-        new(cfg, GatedRpc(rpc, left), nativeMove: GatedMove(move, left), resume: memory, vsMonitor: vsMonitor, onStatus: onStatus,
-            onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */);
+        new(cfg, GatedRpc(rpc, conn.Left.Token, conn.Abandon.Token), nativeMove: GatedMove(move, conn.Left.Token, conn.Abandon.Token), resume: memory,
+            vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */);
 
     /**
      * Leaving a connection, for a stop or a reconnect. Nothing new starts: the mixer link takes no more requests and an
-     * armed take that has not fired never will. What is under way is waited for, up to InFlightMs: the action the loop
-     * was running (underWay; Listen awaits its actions inline, so it passes a finished task), an armed take that is
-     * firing, and the mixer link's request in progress. Then LeaveAsync, then the gate closes.
+     * armed take that has not fired never will (on a stop OnStop has done this already). What is under way is waited
+     * for until InFlightMs after the stop was asked for (one deadline with the action Listen awaited inline): the action
+     * the loop was running (underWay; Listen passes a finished task), an armed take that is firing, and the mixer link's
+     * request in progress. Past it they are given up (conn.Abandon: their waits end and the fader's lock is released,
+     * Studio Mode's restore still goes through), then LeaveAsync, then the gate closes.
      */
     internal static async Task StopConnectionAsync(Task underWay, DeskActions desk, Action stopTaking, Func<Task> drainLink, Func<bool> obsGone,
-        CancellationTokenSource left, Action<string> log, int inFlightMs = InFlightMs)
+        ConnectionStop conn, Action<string> log, int inFlightMs = InFlightMs)
     {
         try { stopTaking(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
         desk.DropArmedTake();
+        int remaining = conn.RemainingMs(inFlightMs);
+        conn.Abandon.CancelAfter(remaining);
         var running = Task.WhenAll(Quietly(underWay), Quietly(desk.ArmedTakeRun), Quietly(drainLink()));
-        if (await Task.WhenAny(running, Task.Delay(inFlightMs)) != running)
-            log(string.Create(CultureInfo.InvariantCulture, $"An action under way did not end within {inFlightMs / 1000} s; the controls stop anyway."));
+        if (await Task.WhenAny(running, Task.Delay(remaining)) != running)
+        {
+            log(string.Create(CultureInfo.InvariantCulture, $"An action under way did not end within {inFlightMs / 1000.0:0.#} s of the stop; it is given up and the controls stop."));
+            conn.Abandon.Cancel();
+            await Task.WhenAny(running, Task.Delay(GiveUpMs)); // it lets go of the fader's lock at its next wait
+        }
         await LeaveAsync(() => { }, obsGone, desk.CancelOwnedAsync, desk.SettleAsync, () => Task.CompletedTask, desk.StopAudioAsync, log);
-        left.Cancel();
+        conn.Left.Cancel();
     }
 
     static async Task Quietly(Task task) { try { await task; } catch (Exception) { } }
 
     /** The desk's OBS calls, refused after the connection is left (see LeaveAsync). */
-    internal static Func<string, JsonObject?, Task<JsonObject>> GatedRpc(Func<string, JsonObject?, Task<JsonObject>> inner, CancellationToken connection) =>
+    internal static Func<string, JsonObject?, Task<JsonObject>> GatedRpc(Func<string, JsonObject?, Task<JsonObject>> inner, CancellationToken connection,
+        CancellationToken abandon = default) =>
         (name, data) =>
         {
             // Putting Studio Mode back on is a safety call (docs/TBAR-SAFETY-CONTRACT.md DEC-1): never refused, never left.
             if (IsStudioRestore(name, data)) return inner(name, data);
-            ThrowIfLeft(connection);
-            return LeftBehindAtCap(inner(name, data));
+            ThrowIfLeft(connection, abandon);
+            return LeftBehindAtCap(inner(name, data), abandon);
         };
 
     static bool IsStudioRestore(string name, JsonObject? data) =>
         name == "SetStudioModeEnabled" && data?["studioModeEnabled"] is JsonValue on && on.TryGetValue(out bool enabled) && enabled;
 
     /**
-     * A stop-path step that ran out of its cap stops waiting for the call it is in, so it ends (and lets go of the
-     * fader's lock for the next step) at once. The call itself goes on to its own end in ObsConnection or NativeTBar,
-     * which keeps their request and reply in step; only its caller has gone. Outside a stop-path step: unchanged.
+     * A stop-path step that ran out of its cap, or an action given up at the stop's InFlightMs (abandon), stops waiting
+     * for the call it is in, so it ends (and lets go of the fader's lock) at once. The call itself goes on to its own end
+     * in ObsConnection or NativeTBar, which keeps their request and reply in step; only its caller has gone.
      */
-    static Task<T> LeftBehindAtCap<T>(Task<T> call)
+    static Task<T> LeftBehindAtCap<T>(Task<T> call, CancellationToken abandon)
     {
         var step = StepToken.Value;
-        if (!step.CanBeCanceled) return call;
+        var token = step.CanBeCanceled ? step : abandon;
+        if (!token.CanBeCanceled) return call;
         _ = call.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-        return call.WaitAsync(step);
+        return call.WaitAsync(token);
     }
 
-    static Task LeftBehindAtCap(Task call)
+    static Task LeftBehindAtCap(Task call, CancellationToken abandon)
     {
         var step = StepToken.Value;
-        if (!step.CanBeCanceled) return call;
+        var token = step.CanBeCanceled ? step : abandon;
+        if (!token.CanBeCanceled) return call;
         _ = call.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-        return call.WaitAsync(step);
+        return call.WaitAsync(token);
     }
 
     /** The desk's moves of OBS's own slider, refused the same way. */
-    internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection) =>
-        (from, to) => { ThrowIfLeft(connection); return LeftBehindAtCap(inner(from, to)); };
+    internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection, CancellationToken abandon = default) =>
+        (from, to) => { ThrowIfLeft(connection, abandon); return LeftBehindAtCap(inner(from, to), abandon); };
 
     private static async Task CheckLeaveOrder()
     {
@@ -215,12 +271,13 @@ internal static class Program
             "each step that OBS left unanswered is said: " + string.Join(" | ", said));
         stalled.SetResult();
         await CheckLeftCalls();
-        Check(LeaveCapMs == 13_000 && CancelCapMs == 8000 && SettleCapMs == 3000 && StopWorstMs == 73_000 && StopBoundMs > StopWorstMs + 3000,
+        Check(LeaveCapMs == 13_000 && CancelCapMs == 8000 && SettleCapMs == 3000 && StopWorstMs == 74_000 && StopBoundMs > StopWorstMs + 3000,
             "the budget: the action under way 60 s, cancel 8 s, settle 3 s, link 1 s + 1 s, below the bridge's own bound");
         await CheckSlowStop();
         await CheckStopKeepsCleanup();
         await CheckAbandonedCancel();
         await CheckLateCut();
+        await CheckGivenUpAction();
     }
 
     /**
@@ -307,75 +364,108 @@ internal static class Program
         var said = new List<string>();
         // Each case runs the bridge's own stop path: the desk Listen builds (ConnectionDesk, with Listen's stop token),
         // the stop token cancelled while an action is under way, then StopConnectionAsync, as Listen's leave runs it.
-        async Task Stop(DeskActions desk, CancellationTokenSource stop, CancellationTokenSource left, Task underWay)
+        async Task Stop(DeskActions desk, CancellationTokenSource stop, ConnectionStop conn, Task underWay, int inFlightMs = InFlightMs)
         {
+            using var onStop = OnStop(stop.Token, conn, desk, () => { }, inFlightMs);
             stop.Cancel();
-            await StopConnectionAsync(underWay, desk, () => { }, () => Task.CompletedTask, () => false, left, said.Add);
+            await StopConnectionAsync(underWay, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, inFlightMs);
         }
         // Quit during a T-bar throw.
         {
             var obs = new StudioFaderSelfTests.Obs();
-            using var stop = new CancellationTokenSource(); using var left = new CancellationTokenSource();
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
             async Task<JsonObject> Slow(string name, JsonObject? data) { await Task.Delay(30); return await obs.Call(name, data); }
             async Task SlowMove(double from, double to) { await Task.Delay(30); await obs.NativeMove(from, to); }
-            var desk = ConnectionDesk(new BridgeConfig(), Slow, SlowMove, left.Token, stop.Token);
+            var desk = ConnectionDesk(new BridgeConfig(), Slow, SlowMove, conn);
             await desk.TbarTo(0.4); // the throw is at 40 %
             Check(obs.Cursor is > 0 and < 1 && obs.Origin != null, "the throw is part-way when the stop comes (" + obs.Cursor + ")");
             var throwing = desk.TbarTo(0.6); // the trigger's next step is under way
             await Task.Delay(15);
-            await Stop(desk, stop, left, throwing);
+            await Stop(desk, stop, conn, throwing);
             Check(obs.Cursor == 0 && obs.Origin == null && obs.Releases >= 1 && obs.Program == "a",
                 $"Quit during a T-bar throw: the T-bar is released and OBS's Transition button is free (cursor {obs.Cursor}, releases {obs.Releases}, Program {obs.Program})");
         }
         // Quit during a take that lends the transition its tempo duration (no tempo here: the fallback duration, 1200 ms).
         {
             var obs = new StudioFaderSelfTests.Obs { Duration = 300 };
-            using var stop = new CancellationTokenSource(); using var left = new CancellationTokenSource();
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
             async Task<JsonObject> Slow(string name, JsonObject? data) { await Task.Delay(30); return await obs.Call(name, data); }
-            var desk = ConnectionDesk(new BridgeConfig { TakeBeats = 4, TakeFallbackMs = 1200 }, Slow, obs.NativeMove, left.Token, stop.Token);
+            var desk = ConnectionDesk(new BridgeConfig { TakeBeats = 4, TakeFallbackMs = 1200 }, Slow, obs.NativeMove, conn);
             var taking = desk.Dispatch("take");
             for (int i = 0; i < 200 && obs.Duration != 1200; i++) await Task.Delay(10);
             Check(obs.Duration == 1200, "the take has lent the transition its tempo duration when the stop comes (" + obs.Duration + ")");
-            await Stop(desk, stop, left, taking);
+            await Stop(desk, stop, conn, taking);
             Check(obs.Writes.Count(w => w == "SetCurrentSceneTransitionDuration") == 2 && obs.Duration == 300 && obs.Takes == 1,
                 $"Quit during a tempo take: the take goes out and the transition duration is put back (duration {obs.Duration}, writes {string.Join(",", obs.Writes)})");
         }
         // Quit while an armed (quantized) take is firing, outside the loop: the stop waits for it, so its duration comes back.
         {
             var obs = new StudioFaderSelfTests.Obs { Duration = 300 };
-            using var stop = new CancellationTokenSource(); using var left = new CancellationTokenSource();
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
             // OBS turns slow (1.5 s a call) once the take has lent its duration, so what is left of the take outlasts the
             // stop's settle cap (3 s), which would otherwise wait for it too (the fader runs one thing at a time): only
             // the stop's own wait for the armed take can cover it.
             async Task<JsonObject> Slow(string name, JsonObject? data) { await Task.Delay(obs.Duration == 1200 ? 1500 : 20); return await obs.Call(name, data); }
-            var desk = ConnectionDesk(new BridgeConfig(), Slow, obs.NativeMove, left.Token, stop.Token);
+            var desk = ConnectionDesk(new BridgeConfig(), Slow, obs.NativeMove, conn);
             desk.Arm(1200, 20);
             for (int i = 0; i < 1500 && obs.Duration != 1200; i++) await Task.Delay(10);
             Check(obs.Duration == 1200, "the armed take is firing when the stop comes (" + obs.Duration + ")");
-            await Stop(desk, stop, left, Task.CompletedTask);
+            await Stop(desk, stop, conn, Task.CompletedTask);
             Check(obs.Duration == 300 && obs.Takes == 1, $"Quit during an armed take that fires: its duration is put back (duration {obs.Duration}, takes {obs.Takes})");
         }
         // A second press arms nothing while the first armed take is going out; the stop then waits for that first one.
         {
             var obs = new StudioFaderSelfTests.Obs { Duration = 300 };
-            using var stop = new CancellationTokenSource(); using var left = new CancellationTokenSource();
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
             async Task<JsonObject> Slow(string name, JsonObject? data) { await Task.Delay(obs.Duration == 1200 ? 1500 : 20); return await obs.Call(name, data); }
-            var desk = ConnectionDesk(new BridgeConfig(), Slow, obs.NativeMove, left.Token, stop.Token);
+            var desk = ConnectionDesk(new BridgeConfig(), Slow, obs.NativeMove, conn);
             desk.Arm(1200, 20);
             for (int i = 0; i < 1500 && obs.Duration != 1200; i++) await Task.Delay(10);
             Check(obs.Duration == 1200, "the first armed take is going out (" + obs.Duration + ")");
             string again = desk.Arm(1200, 3000);
             Check(again.Contains("ignored"), "a second press while the armed take goes out arms nothing: " + again);
-            await Stop(desk, stop, left, Task.CompletedTask);
+            await Stop(desk, stop, conn, Task.CompletedTask);
             Check(obs.Duration == 300 && obs.Takes == 1, $"Quit after a second press: the first armed take's duration is put back (duration {obs.Duration}, takes {obs.Takes})");
+        }
+        // Quit while the loop is inside an action and a take is armed (agy QA round 2, finding 1): from the moment of the
+        // stop the mixer link takes nothing more and the armed take never fires, though the loop's action runs on.
+        {
+            var obs = new StudioFaderSelfTests.Obs { Duration = 300 };
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, conn);
+            bool linkStopped = false;
+            using var onStop = OnStop(stop.Token, conn, desk, () => linkStopped = true);
+            desk.Arm(1200, 1500);                     // fires 1.5 s from now
+            var inline = Task.Delay(2500);            // the action the loop is inside (a slow Layer action, say)
+            await Task.Delay(500);
+            stop.Cancel();                            // Quit, 0.5 s in
+            Check(linkStopped, "the mixer link stops taking requests at the stop, not after the action under way");
+            await inline;                             // Listen awaits its action, then leaves
+            await StopConnectionAsync(Task.CompletedTask, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add);
+            Check(obs.Takes == 0, "a take armed before the stop does not fire while the loop finishes its action (takes " + obs.Takes + ")");
+        }
+        // One deadline from the stop: the time the loop spent in its action counts against InFlightMs.
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, conn);
+            using var onStop = OnStop(stop.Token, conn, desk, () => { }, 1500);
+            stop.Cancel();
+            await Task.Delay(1000);                   // the loop's own action took 1 s of the 1.5 s
+            var still = new TaskCompletionSource();   // something that does not end
+            var took = Stopwatch.StartNew(); said.Clear();
+            await StopConnectionAsync(still.Task, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, 1500);
+            Check(took.ElapsedMilliseconds < 2000 && said.Any(l => l.StartsWith("An action under way did not end within 1.5 s of the stop", StringComparison.Ordinal)),
+                $"the wait ends 1.5 s after the stop, not 1.5 s after the loop's action ({took.ElapsedMilliseconds} ms): " + string.Join(" | ", said));
+            still.SetResult();
         }
         // Quit while a take is armed and has not fired: it never fires (nothing new starts).
         {
             var obs = new StudioFaderSelfTests.Obs { Duration = 300 };
-            using var stop = new CancellationTokenSource(); using var left = new CancellationTokenSource();
-            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, left.Token, stop.Token);
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, conn);
             desk.Arm(1200, 3000);
-            await Stop(desk, stop, left, Task.CompletedTask);
+            await Stop(desk, stop, conn, Task.CompletedTask);
             await Task.Delay(100);
             Check(obs.Takes == 0 && obs.Duration == 300 && desk.ArmedTakeRun.IsCompleted, "a take armed but not fired when the stop comes never fires");
         }
@@ -391,12 +481,12 @@ internal static class Program
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
         var obs = new StudioFaderSelfTests.Obs();
-        using var left = new CancellationTokenSource(); using var stop = new CancellationTokenSource();
+        using var conn = new ConnectionStop();
         var silent = new TaskCompletionSource<JsonObject>();
         bool obsSilent = false;
         Task<JsonObject> Rpc(string name, JsonObject? data) => obsSilent ? silent.Task : obs.Call(name, data);
         Task Move(double from, double to) => obsSilent ? silent.Task : obs.NativeMove(from, to);
-        var desk = ConnectionDesk(new BridgeConfig(), Rpc, Move, left.Token, stop.Token);
+        var desk = ConnectionDesk(new BridgeConfig(), Rpc, Move, conn);
         await desk.TbarTo(0.4);
         Check(obs.Cursor is > 0 and < 1, "the throw is part-way (" + obs.Cursor + ")");
         obsSilent = true; // OBS stops answering
@@ -411,14 +501,63 @@ internal static class Program
         Check(memory.Fader.Sweep != null && memory.Fader.Position > 0, "the open sweep stays in the desk's memory for the next connection");
         // Putting Studio Mode back on goes through from a step that ran out of its cap.
         var sent = new List<string>();
-        var rpc = GatedRpc((name, data) => { lock (sent) sent.Add(name + " " + data?["studioModeEnabled"]); return Task.FromResult(new JsonObject()); }, left.Token);
+        var rpc = GatedRpc((name, data) => { lock (sent) sent.Add(name + " " + data?["studioModeEnabled"]); return Task.FromResult(new JsonObject()); }, conn.Left.Token);
         await LeaveAsync(() => { }, () => false, async () => { await Task.Delay(400); await rpc("SetStudioModeEnabled", new JsonObject { ["studioModeEnabled"] = true }); },
             () => Task.CompletedTask, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 200, 100, 100);
-        left.Cancel();
+        conn.Left.Cancel();
         await Task.Delay(400);
         await rpc("SetStudioModeEnabled", new JsonObject { ["studioModeEnabled"] = true });
         lock (sent) Check(sent.Count(l => l == "SetStudioModeEnabled true") == 2, "putting Studio Mode back on is never refused: " + string.Join(",", sent));
         silent.TrySetResult(new JsonObject());
+    }
+
+    /**
+     * agy QA round 2, finding 2: an action still running when the stop's deadline passes holds the fader's lock; it is
+     * given up (its waits end), so the stop's cancel gets the lock and closes the open throw, also when the fader had
+     * lost track of it (a remembered sweep, Position 0). And a stop step cut at its cap during the ownership reads of an
+     * open throw leaves the throw as it was (Position kept), so a later cancel can still close it.
+     */
+    private static async Task CheckGivenUpAction()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Given-up action self-test: " + message); }
+        var said = new List<string>();
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
+            var silent = new TaskCompletionSource();
+            bool stall = false;
+            Task Move(double from, double to) => stall ? silent.Task : obs.NativeMove(from, to);
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, Move, conn);
+            await desk.TbarTo(0.4);
+            Check(obs.Cursor is > 0 and < 1, "the throw is part-way (" + obs.Cursor + ")");
+            stall = true;
+            var underWay = desk.TbarTo(0.6);          // its slider move never answers: it holds the fader's lock
+            await Task.Delay(100);
+            stall = false;                            // OBS answers again for the stop's own steps
+            using var onStop = OnStop(stop.Token, conn, desk, () => { }, 400);
+            stop.Cancel();
+            await StopConnectionAsync(underWay, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, 400);
+            Check(said.Any(l => l.StartsWith("An action under way did not end", StringComparison.Ordinal)), "the action is given up at the deadline: " + string.Join(" | ", said));
+            Check(obs.Cursor == 0 && obs.Origin == null && obs.Releases >= 1,
+                $"the stop's cancel gets the lock and releases the T-bar (cursor {obs.Cursor}, releases {obs.Releases}): " + string.Join(" | ", said));
+            silent.TrySetResult();
+        }
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            using var conn = new ConnectionStop();
+            var silent = new TaskCompletionSource<JsonObject>();
+            bool stall = false;
+            Task<JsonObject> Rpc(string name, JsonObject? data) => stall ? silent.Task : obs.Call(name, data);
+            var desk = ConnectionDesk(new BridgeConfig(), Rpc, obs.NativeMove, conn);
+            await desk.TbarTo(0.4);
+            stall = true; // the cancel's ownership reads get no answer
+            await LeaveAsync(() => { }, () => false, desk.CancelOwnedAsync, () => Task.CompletedTask, () => Task.CompletedTask, () => Task.CompletedTask, said.Add, 300, 100, 100);
+            Check(desk.TbarPosition > 0, "an ownership check cut before any answer leaves the throw as it was (position " + desk.TbarPosition + ")");
+            stall = false;
+            await desk.CancelOwnedAsync();
+            Check(obs.Cursor == 0 && obs.Releases >= 1, "a later cancel still closes it (cursor " + obs.Cursor + ")");
+            silent.TrySetResult(new JsonObject());
+        }
     }
 
     /**
@@ -713,20 +852,21 @@ internal static class Program
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;
                     Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc = obs.Call;
                     if (trace != null) { obs.TransitionEvent += trace.OnEvent; rpc = trace.Call; }
-                    // This connection's gate (LeaveAsync): closed once it is left, so nothing of this desk reaches OBS after.
-                    using var left = new CancellationTokenSource();
-                    // Closed on the way out in any case, also when the setup below throws before the leave runs.
-                    using var closeGate = new GateCloser(left);
+                    // This connection's gate and stop state (LeaveAsync, StopConnectionAsync): the gate closes once it is left,
+                    // so nothing of this desk reaches OBS after, and on the way out in any case, also when the setup throws.
+                    using var conn = new ConnectionStop();
                     using var vsMonitor = new VisualSidechainMonitor(obs.Call, panelOwned ? Console.WriteLine : null);
                     vsMonitor.Attach(obs);
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
-                    var desk = ConnectionDesk(cfg, rpc, native.MoveAsync, left.Token, stop.Token, memory, vsMonitor, Console.WriteLine,
+                    var desk = ConnectionDesk(cfg, rpc, native.MoveAsync, conn, memory, vsMonitor, Console.WriteLine,
                         (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source))); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     desk.StartMixMonitor();
                     var protocol = new MixProtocolServer(obs, desk, providerId: providerId);
+                    // From the moment of a Quit, even while the loop is still inside an action: nothing new starts.
+                    using var onStop = OnStop(stop.Token, conn, desk, protocol.StopTaking);
                     Console.WriteLine($"Connected to OBS at {cfg.Host}:{cfg.Port}."); // the panel reads this line for its status line
                     await vsMonitor.StartAsync(stop.Token);
                     if (trace != null) await trace.StartAsync();
@@ -831,7 +971,7 @@ internal static class Program
                         Volatile.Write(ref current, 0);
                         tbarMail.Fail();
                         await StopConnectionAsync(Task.CompletedTask, desk, protocol.StopTaking, () => protocol.DisposeAsync().AsTask(),
-                            () => obs.Disconnected.IsCompleted, left, Console.WriteLine);
+                            () => obs.Disconnected.IsCompleted, conn, Console.WriteLine);
                         memory = desk.Leave();
                     }
                 }

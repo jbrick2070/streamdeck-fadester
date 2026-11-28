@@ -285,6 +285,37 @@ public sealed class StudioFader
 
     public Task CancelAsync() => DispatchAsync("fader.cancel");
 
+    /** A sweep this connection lost track of after an unconfirmed write (Position 0, the sweep remembered for the next connection). */
+    public bool HasRememberedSweep => sweep == null && disconnectedSweep != null;
+
+    /**
+     * The stop's cancel when the fader lost track of its sweep but still remembers it (disconnectedSweep, after a write
+     * that was not confirmed or a close-out that was cut short): it is taken up again and cancelled back to Program, as
+     * ResumeAsync does on a new connection. If OBS will not confirm, it stays remembered for the next connection.
+     */
+    public async Task CloseRememberedAsync()
+    {
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
+        try
+        {
+            if (sweep != null || disconnectedSweep is not { } remembered) return;
+            double at = disconnectedPosition;
+            sweep = remembered; Position = at; needsReset = false;
+            try
+            {
+                await CancelSweepAsync();
+                disconnectedSweep = null; disconnectedPosition = 0;
+            }
+            catch (Exception)
+            {
+                sweep = null; Position = 0;
+                disconnectedSweep = remembered; disconnectedPosition = at;
+                throw;
+            }
+        }
+        finally { serial.Release(); }
+    }
+
     /// <summary>
     /// Run when a connection ends while OBS is still there: puts back a transition still owed (a lent Fade a failed
     /// sweep left behind, or a cut's), latch or not, so the debt does not end with this fader.
@@ -636,6 +667,10 @@ public sealed class StudioFader
                 (activePos > 0 && cursor is not (> 0 and < 1)))
                 throw new InvalidOperationException("Program, Preview or transition changed. Fader stopped without taking the new target.");
         }
+        // Only reads, cut short (a stop step past its cap, or an action given up at the stop's deadline) before any of
+        // them answered: nothing changed in OBS or here, so the sweep stays as it was and the stop's cancel still closes
+        // it (agy QA round 2, finding 2).
+        catch (OperationCanceledException) when (!rpcCompleted) { throw; }
         catch
         {
             if (!rpcCompleted && activePos > 0)

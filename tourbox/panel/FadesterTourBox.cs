@@ -59,7 +59,7 @@ namespace Fadester.TourBox {
     }
     /** Set by a second launch: the window that is already open shows itself (PanelWindow.ListenForShow). */
     internal const string ShowName = @"Local\FadesterTourBoxPanelShow";
-    /** How long --quit waits for the panel to end: above the panel's own bound for the stop (PanelWindow.QuitWaitMs + EndWaitMs, 78 s). */
+    /** How long --quit waits for the panel to end: above the panel's own bound for the stop (PanelWindow.QuitWaitMs + EndWaitMs, 79 s). */
     internal const int QuitHelperWaitMs = 100000;
     /**
      * Set by --quit: the panel running from that folder stops the controls, ends the bridge if it does not stop, and ends
@@ -849,12 +849,12 @@ namespace Fadester.TourBox {
     /**
      * How long Quit waits for the bridge's own stop, then how long for it to end once ended. The bridge cancels a T-bar
      * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync). A desk action under way is
-     * let finish first, cleanup included. With OBS slow the stop is done at most 73 s after it was asked for
-     * (Program.StopWorstMs: the longest action under way 60 s, then LeaveAsync's 13 s of caps; Program.StopBoundMs's
-     * comment), so the panel waits 75 s before it ends the bridge; the bridge's own bound (85 s) comes after that. With OBS
+     * let finish first, cleanup included. With OBS slow the stop is done at most 74 s after it was asked for
+     * (Program.StopWorstMs: the longest action under way 60 s from the stop, 1 s to give it up, then LeaveAsync's 13 s
+     * of caps; Program.StopBoundMs's comment), so the panel waits 76 s before it ends the bridge; the bridge's own bound (85 s) comes after that. With OBS
      * answering normally a Quit ends in well under a second. tests/companion-stop-budget.test.ts keeps these in step.
      */
-    internal const int QuitWaitMs=75000, EndWaitMs=3000;
+    internal const int QuitWaitMs=76000, EndWaitMs=3000;
     /** Windows shutting down or signing out: how long the bridge gets to stop (up to 1.5.2: 1 s). */
     internal const int ShutdownWaitMs=4000;
     /** Quit and every close that does not hide: the bridge is asked to stop, waited for, and ended if it has not stopped. */
@@ -1444,7 +1444,8 @@ namespace Fadester.TourBox {
         bool again=stopTimedOut==p, ended=false;
         AskToStop(p);
         bool done=await Task.Run(()=>WaitForBridge(p,again?3000:8000));
-        if(!done && again){ ended=true; ending=p; done=await Task.Run(()=>EndBridge(p,3000)); }
+        if(quitting) return; // Quit came meanwhile: its own stop and its status line stand (agy QA round 2, note 4)
+        if(!done && again){ ended=true; ending=p; done=await Task.Run(()=>EndBridge(p,3000)); if(quitting) return; }
         if(!done){ stopTimedOut=p; Note(text.Get("finishing")); }
         else if(worker==p){worker=null; stopTimedOut=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); Note(text.Get(ended?"bridgeEnded":"stopped"));}
       }catch(InvalidOperationException){}finally{if(!IsDisposed && !quitting)start.Enabled=true;}

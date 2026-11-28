@@ -67,7 +67,13 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     private static string Bound(string? value, string field) => !string.IsNullOrWhiteSpace(value) ? value : throw new InvalidOperationException($"Choose {field} on the Assignments tab first.");
     private Task<JsonObject> Get(string name) => rpc(name, null);
     private static string Str(JsonObject obj, string field) => obj[field]?.GetValue<string>() ?? throw new InvalidDataException($"OBS did not return {field}.");
-    public async Task CancelOwnedAsync() { CancelArmedTake(); if (fader.Position > 0) await fader.CancelAsync(); }
+    /** A sweep the desk owns is cancelled; one the fader lost track of but remembers is too (agy QA round 2, finding 2). */
+    public async Task CancelOwnedAsync()
+    {
+        CancelArmedTake();
+        if (fader.Position > 0) await fader.CancelAsync();
+        else if (fader.HasRememberedSweep) await fader.CloseRememberedAsync();
+    }
     /** Where the companion's own T-bar move has the T-bar (0 at rest). */
     public double TbarPosition => fader.Position;
     public Task SettleAsync() => fader.SettleAsync();

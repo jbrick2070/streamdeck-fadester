@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Fadester Companion's stop has one time budget across the bridge, the panel and the installer (hand test 2026-11-27,
+// finding 18, and its QA): the panel must wait longer than the bridge's worst case for a stop, the bridge's own bound
+// must come after the panel has ended it, and --quit must wait longer than the panel. Read from the sources, so the
+// numbers cannot drift apart again.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string): string => readFileSync(path, "utf8");
+const bridge = read("tourbox/bridge/Program.cs");
+const panel = read("tourbox/panel/FadesterTourBox.cs");
+const obs = read("tourbox/bridge/ObsConnection.cs");
+
+/** An integer constant `Name = 1_000` (or `Name=1000`) from a C# source. */
+function constant(source: string, name: string): number {
+  const match = new RegExp(`\\b${name}\\s*=\\s*([0-9_]+)\\b`).exec(source);
+  expect(match, name).not.toBeNull();
+  return Number(match![1].replace(/_/g, ""));
+}
+
+describe("Fadester Companion's stop budget", () => {
+  const cancel = constant(bridge, "CancelCapMs");
+  const settle = constant(bridge, "SettleCapMs");
+  const link = constant(bridge, "LinkCapMs");
+  const inFlight = constant(bridge, "InFlightMs");
+  const bound = constant(bridge, "StopBoundMs");
+  const quitWait = constant(panel, "QuitWaitMs");
+  const endWait = constant(panel, "EndWaitMs");
+  const helperWait = constant(panel, "QuitHelperWaitMs");
+  const worst = inFlight + cancel + settle + 2 * link;
+
+  it("defines the leave and the worst case from the caps", () => {
+    expect(bridge).toMatch(/LeaveCapMs = CancelCapMs \+ SettleCapMs \+ 2 \* LinkCapMs/);
+    expect(bridge).toMatch(/StopWorstMs = InFlightMs \+ LeaveCapMs/);
+  });
+
+  it("allows the one OBS call under way its full request timeout", () => {
+    // The timeout inside Call (each request), not the one Connect uses for the sign-in.
+    const call = obs.slice(obs.indexOf("public async Task<JsonObject> Call("));
+    const timeout = /timeout\.CancelAfter\(TimeSpan\.FromSeconds\((\d+)\)\)/.exec(call);
+    expect(timeout).not.toBeNull();
+    expect(inFlight).toBeGreaterThanOrEqual(Number(timeout![1]) * 1000);
+  });
+
+  it("has the panel wait longer than the bridge's worst case, with a margin", () => {
+    expect(quitWait).toBeGreaterThanOrEqual(worst + 2000);
+  });
+
+  it("lets the panel end the bridge before the bridge's own bound", () => {
+    expect(bound).toBeGreaterThan(quitWait + endWait);
+  });
+
+  it("has --quit wait longer than the panel's whole quit", () => {
+    expect(helperWait).toBeGreaterThan(quitWait + endWait);
+  });
+});

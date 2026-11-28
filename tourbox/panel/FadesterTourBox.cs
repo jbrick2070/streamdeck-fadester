@@ -806,10 +806,10 @@ namespace Fadester.TourBox {
     }
     /**
      * How long Quit waits for the bridge's own stop, then how long for it to end once ended. The bridge cancels a T-bar
-     * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync). With OBS stalled that is safe
-     * at most 18 s after the stop (one 5 s OBS call under way, then LeaveAsync's 13 s of caps: the cancel 8 s, the
-     * settle 3 s, the mixer link and the fades 1 s each; Program.StopBoundMs's comment), so the panel waits 20 s before
-     * it ends the bridge; the bridge's own bound (30 s) comes after that.
+     * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync). With OBS stalled the stop is
+     * done at most 18 s after it was asked for (Program.StopWorstMs: an action under way ends after its one call, 5 s,
+     * then LeaveAsync's 13 s of caps; Program.StopBoundMs's comment), so the panel waits 20 s before it ends the bridge;
+     * the bridge's own bound (30 s) comes after that. tests/companion-stop-budget.test.ts keeps these in step.
      */
     internal const int QuitWaitMs=20000, EndWaitMs=3000;
     /** Quit and every close that does not hide: the bridge is asked to stop, waited for, and ended if it has not stopped. */

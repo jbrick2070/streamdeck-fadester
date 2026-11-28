@@ -103,6 +103,9 @@ public sealed class StudioFader
      * released again, only waited for or closed out), and the target of a write that may still land late (only a
      * slider exactly there is the fader's own; anywhere else it is the operator's). Leave() hands it on whole.
      */
+    /** What the last cancel close-out of a held sweep knows of its Studio Mode off (see Held.CancelOff). */
+    internal enum CancelOff { None, Landed, Unknown }
+
     internal sealed record Held(Sweep Sweep, double Position, bool Released, double? LateTarget, double? EarlierTarget = null)
     {
         /** Every position the fader's own slider may show at: where it was, and each write that may have landed late
@@ -113,10 +116,12 @@ public sealed class StudioFader
         /** Every other position this sweep's memory had (a retry from another spot, the spots before a release): kept, so
          *  a slider OBS still shows at any of them is the fader's own (found by the fuzz self-test). */
         public IReadOnlyList<double> Also { get; init; } = [];
-        /** A cancel's close-out over the WebSocket turned Studio Mode off for this sweep: OBS at 1 with the destination as
-         *  both is that close-out cut short before Program was put back, not a rest to cue (agy QA round 14, finding 3).
-         *  Set only once that off is known to have landed: OBS then shows its cursor at 1, never 0 (Sonnet QA round 23). */
-        public bool CancelCloseOut { get; init; }
+        /** A cancel's close-out over the WebSocket turned Studio Mode off for this sweep (Landed: answered, or read back
+         *  as off), or sent that off and cannot tell whether it landed (Unknown: its answer lost and the read-back failed
+         *  or gave no value; only a read of Studio Mode on means it did not land). With the destination as both,
+         *  that is the close-out cut short before Program was put back, not a rest to cue (agy QA round 14, finding 3;
+         *  Sonnet QA rounds 23 and 24). It describes the last close-out started. */
+        public CancelOff CancelOff { get; init; }
     }
 
     /**
@@ -485,7 +490,7 @@ public sealed class StudioFader
         }
         if (cursor is 0 or 1)
         {
-            await CloseAtRailAsync(h.Sweep, cursor, h.Position, h.Spots(), h.CancelCloseOut);
+            await CloseAtRailAsync(h.Sweep, cursor, h.Position, h.Spots(), h.CancelOff);
             held = null; needsReset = false;
             return true;
         }
@@ -510,7 +515,7 @@ public sealed class StudioFader
             var own = await SliderOnOwnSpotAsync(h.Spots(), cursor);
             if (own.Rail is double rail)
             {
-                await CloseAtRailAsync(h.Sweep, rail, from, h.Spots(), h.CancelCloseOut);
+                await CloseAtRailAsync(h.Sweep, rail, from, h.Spots(), h.CancelOff);
                 held = null; needsReset = false;
                 return true;
             }
@@ -535,7 +540,8 @@ public sealed class StudioFader
         sweep = null; Position = 0;
         // Whatever the attempt recorded stands (a release it got accepted, a move that may land at 0); only an attempt
         // that recorded nothing gives the memory back as it was (agy QA round 6, finding 2).
-        if (held == null || ReferenceEquals(held, attempt)) held = h;
+        // Without the cancel mark: the attempt was a new close-out (Sonnet QA round 24, finding 6).
+        if (held == null || ReferenceEquals(held, attempt)) held = h with { CancelOff = CancelOff.None };
         needsReset = wasLatched || needsReset;
         if (failure is NativeRefusal operators && IsOperatorMovedSlider(operators)) throw LeaveToOperator(operators);
         throw failure;
@@ -573,7 +579,7 @@ public sealed class StudioFader
      * gets the throw's one release there, which cancels (tick 0, contract section 3). A slider the helper cannot reach:
      * said, nothing written. Throws when it cannot close; the caller keeps the memory then.
      */
-    private async Task CloseAtRailAsync(Sweep s, double cursor, double from, IEnumerable<double>? spots = null, bool cancelCloseOut = false)
+    private async Task CloseAtRailAsync(Sweep s, double cursor, double from, IEnumerable<double>? spots = null, CancelOff cancelOff = CancelOff.None)
     {
         var mine = (spots ?? [from]).ToList();
         bool? parked = await SliderAtAsync(0);
@@ -635,13 +641,18 @@ public sealed class StudioFader
             // The slider back at 0 at 1: a close-out cut short after Studio Mode closed the transition. Preview is cued;
             // nothing is taken live (agy QA round 8, finding 4). Not after a cancel's own close-out: that was cut short
             // before Program was put back, so it is not closed; the memory stays and Fadester Companion says so (agy QA
-            // round 14, finding 3; as for a released cancel, Sonnet QA round 21).
-            if (cancelCloseOut) throw new InvalidOperationException(CancelCutShort);
+            // round 14, finding 3; as for a released cancel, Sonnet QA round 21). An off that may have landed counts too:
+            // the safe side, the operator's way back is one click (Sonnet QA round 24, finding 1).
+            if (cancelOff != CancelOff.None) throw new InvalidOperationException(CancelCutShort);
             await CueOtherSceneAsync(s, now.Program);
             return;
         }
         // At 0, the slider at 0, OBS still holding this sweep's transition: open at 0, and the throw's one release goes out
         // there, which cancels (tick 0, contract section 3).
+        // Not into a transition the fader's own off closed (an OBS that shows 0 after Studio Mode off): that is the cancel's
+        // close-out cut short (Sonnet QA round 24, finding 2). An off that may have landed is released here as one that did
+        // not: OBS 33 shows 1 after Studio Mode off, never 0, so at 0 its transition is still open (Sonnet QA round 23).
+        if (cancelOff == CancelOff.Landed) throw new InvalidOperationException(CancelCutShort);
         held = new(s, 0, true, null, from) { Also = SpotsOf(s) }; // sent at most once: from here on it is a released sweep
         await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
         await ConfirmReleaseRestAsync(s, s.Scenes.Program);
@@ -770,7 +781,7 @@ public sealed class StudioFader
     private async Task<Exception?> TryCloseHeld(Held h, double from, bool finish, Action<Held> started)
     {
         sweep = h.Sweep; Position = from; needsReset = false;
-        held = h with { Position = from, Also = [.. h.Spots()], CancelCloseOut = false }; // a new close-out (agy QA round 15, finding 2)
+        held = h with { Position = from, Also = [.. h.Spots()], CancelOff = CancelOff.None }; // a new close-out (agy QA round 15, finding 2)
         started(held);
         try
         {
@@ -1251,8 +1262,8 @@ public sealed class StudioFader
         {
             // A release the close-out sent meanwhile (CloseAtRailAsync, the WebSocket-only cancel) stays recorded: the
             // memory from before it would let a later Cancel release a second time (found by the fuzz self-test).
-            bool cancelCloseOut = held is { CancelCloseOut: true } marked && ReferenceEquals(marked.Sweep, broken);
-            if (held is not { Released: true } sent || !ReferenceEquals(sent.Sweep, broken)) held = keep with { CancelCloseOut = cancelCloseOut };
+            var cancelOff = held is { } marked && ReferenceEquals(marked.Sweep, broken) ? marked.CancelOff : CancelOff.None;
+            if (held is not { Released: true } sent || !ReferenceEquals(sent.Sweep, broken)) held = keep with { CancelOff = cancelOff };
             Disarm();
             throw;
         }
@@ -1301,7 +1312,7 @@ public sealed class StudioFader
     {
         // The cancel mark describes the last close-out started: a new one (a finish, or a cancel whose off has not landed
         // yet) clears it (agy QA round 15, finding 2).
-        if (held is { CancelCloseOut: true } stale && ReferenceEquals(stale.Sweep, broken)) held = stale with { CancelCloseOut = false };
+        if (held is { CancelOff: not CancelOff.None } stale && ReferenceEquals(stale.Sweep, broken)) held = stale with { CancelOff = CancelOff.None };
         var current = await ReadScenesAsync();
         bool programOurs = current.Program == broken.Scenes.Program || current.Program == broken.Scenes.Preview;
         if (!programOurs || (current.Preview != broken.Scenes.Preview && current.Preview != broken.Scenes.Program))
@@ -1344,26 +1355,32 @@ public sealed class StudioFader
                 }
                 if (await ReadCursorAsync() is > 0 and < 1 || sliderOpen)
                 {
-                    // Recorded once Studio Mode is known off (the request answered, or OBS reads it off after a failed
-                    // answer), before turning it back on: cut short after that, OBS shows the destination as both, which is
-                    // then not a rest to cue (agy QA round 14, finding 3). An off that never landed is not recorded: the
-                    // transition is still open, and an end OBS reports later goes by the rail rule (Sonnet QA round 23,
-                    // finding 1).
-                    bool offLanded = false;
+                    // Recorded before turning Studio Mode back on: Landed once Studio Mode is known off (the request
+                    // answered, or OBS reads it off after a failed answer); Unknown when the answer is lost and the read
+                    // fails or gives no value (it fails safe: agy QA round 16, finding 1). Cut short after that, OBS shows
+                    // the destination as both, which is then not a rest to cue (agy QA round 14, finding 3). Only a read of
+                    // Studio Mode on means the off did not land: nothing is recorded (the transition is still open, and an
+                    // end OBS reports later goes by the rail rule: Sonnet QA rounds 23 and 24), and Studio Mode is not
+                    // turned on again, nor owed, since the fader never turned it off (agy QA round 16, finding 2).
+                    var off = CancelOff.None;
+                    bool restore = true;
                     try
                     {
-                        try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); offLanded = true; }
+                        try { await rpc("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }); off = CancelOff.Landed; }
                         catch
                         {
-                            try { offLanded = (await rpc("GetStudioModeEnabled", null))["studioModeEnabled"]?.GetValue<bool>() == false; }
-                            catch (Exception) { } // unknown: not recorded
+                            bool? on = null;
+                            try { on = (await rpc("GetStudioModeEnabled", null))["studioModeEnabled"]?.GetValue<bool>(); }
+                            catch (Exception) { } // unknown
+                            off = on switch { false => CancelOff.Landed, true => CancelOff.None, null => CancelOff.Unknown };
+                            if (on == true) { restore = false; studioOwed = false; }
                             throw;
                         }
                     }
                     finally
                     {
-                        if (offLanded && held is { } mark && ReferenceEquals(mark.Sweep, broken)) held = mark with { CancelCloseOut = true };
-                        await RestoreStudioAsync();
+                        if (off != CancelOff.None && held is { } mark && ReferenceEquals(mark.Sweep, broken)) held = mark with { CancelOff = off };
+                        if (restore) await RestoreStudioAsync();
                     }
                 }
             }

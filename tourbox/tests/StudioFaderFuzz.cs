@@ -54,8 +54,10 @@ namespace Fadester.TourBox;
  * close-out cut short before Program was put back, with the Quit itself saying CancelCutShort, nothing written since and
  * the memory kept (Sonnet QA round 22; agy QA round 14: the destination is recorded when the throw opens, so it may be
  * the third scene). The fader cannot tell that from an operator's own transition with "swap scenes" off, so it does not
- * switch Program itself. During the run: Preview is never cued to the origin over a cancel's close-out whose write of
- * the origin to Program was lost after Studio Mode off and on (agy QA round 14, finding 3).
+ * switch Program itself. During the run: Preview is never cued to the origin over a cancel's close-out cut short after
+ * its Studio Mode off landed, however it was cut short; the rig judges a cancel itself by the half-way rule (agy QA
+ * rounds 14 and 16). The fader's off also lands with only its answer lost, and with the read after it lost too (Sonnet
+ * QA round 24); the summary counts both.
  * Not asserted: the 2 s for OBS's Transition button (section 5, acceptance); a close-out after an accepted release waits
  * up to 1.5 s for OBS and its reads take 0.45 s more, so with a busy OBS it can pass 2 s by design.
  */
@@ -86,7 +88,24 @@ internal static class StudioFaderFuzz
         public string? LastOrigin, LastDestination; // the scenes of the throw that last opened OBS's transition (agy QA round 14)
         public bool FaderStudioOffSinceOpen;       // the fader turned Studio Mode off since then
         public bool CancelCutShortOpen;            // a cancel's close-out lost its Program write after Studio Mode off and on
+        public static int OffAnswersLost, OffAnswerAndReadLost; // across the runs: the fader's off landed with its answer lost (and the read after it)
+        private bool OffAnswerJustLost;
         public StudioFader? Current;               // the fader on the connection now
+        public string Op = "";                     // the operation under way (Do)
+
+        /**
+         * Whether the fader's Studio Mode off that just landed is a cancel's close-out, by the half-way rule from what the
+         * close-out works on (agy QA round 16, finding 3): a lost-slider recovery and a released sweep close by the
+         * memory's position (a cancel below 0.5); a Cancel, Quit or stop on an unreleased memory never finishes, except
+         * through such a recovery, which has set the memory's position first. A reconnect's close-out of an unreleased
+         * memory goes by the spot nearest OBS's cursor, which the rig does not follow: not judged (not a cancel here).
+         */
+        private bool CancelCloseOutNow()
+        {
+            if (Current?.Leave().Held is not { } h) return false;
+            if (Op == "reconnect" && !h.Released) return false;
+            return h.Position < 0.5;
+        }
         public int Outage, TbarWrites, Calls;
         public long LagUntil, AutoFrom, AutoUntil;
         public double LagCursor;
@@ -211,20 +230,14 @@ internal static class StudioFaderFuzz
                 if (Now - FaderOffAt > 31 * Stopwatch.Frequency) Break("Studio Mode turned back on outside the fader's own 30 s");
             }
             if (studioOff) { OperatorStudioOff = false; FaderOffAt = Now; }
-            // A cancel whose own close-out (Studio Mode off and on) was cut short before Program was put back (its write of
-            // the origin lost): OBS with the destination as both. Preview is never cued to the origin over it (agy QA round
-            // 14, finding 3): that would call the cancel closed with the destination live. A finish's close-out writes no
-            // Program there (OBS already shows its destination), so the lost write marks a cancel.
+            // A cancel whose own close-out (Studio Mode off, landed) was cut short before Program was put back, however it was
+            // cut short (Program's write lost, the off's answer lost with or without the read after it, Studio Mode on
+            // failing, a lost scene read): OBS with the destination as both. Preview is never cued to the origin over it (agy
+            // QA rounds 14 and 16): that would call the cancel closed with the destination live. CancelCutShortOpen is the
+            // rig's own judgement, not the fader's mark (see CancelCloseOutNow).
             if (name == "SetCurrentPreviewScene" && (string?)data?["sceneUuid"] == LastOrigin && CancelCutShortOpen && !OtherSinceRest &&
                 Obs.Program == LastDestination && Obs.Preview == LastDestination)
                 Break("Preview cued to the origin over a cancel cut short with the destination live");
-            // The same for every other way a cancel's close-out is cut short once its off landed (a lost answer to the off,
-            // Studio Mode on failing, a lost scene read): the rig cannot tell those from a finish's close-out cut short at
-            // the same point (both leave the destination as both, and neither has written Program yet), so it goes by the
-            // fader's own mark; the self-tests pin when that mark is set (agy QA round 15, finding 4).
-            if (name == "SetCurrentPreviewScene" && (string?)data?["sceneUuid"] == LastOrigin &&
-                Obs.Program == LastDestination && Obs.Preview == LastDestination && Current?.Leave().Held is { CancelCloseOut: true })
-                Break("Preview cued to the origin over a cancel close-out marked cut short");
             if (name == "SetStudioModeEnabled")
             {
                 if (!Auto) Break("a Studio Mode toggle without the automatic close-out");
@@ -235,15 +248,16 @@ internal static class StudioFaderFuzz
             if (AutoRunning && (release || studioOff)) Break("a write during OBS's own transition");
             // Studio Mode turned back on (owed after a lost restore) is not a T-bar write; turning it off is.
             if (name is "SetTBarPosition" or "SetCurrentProgramScene" or "SetCurrentPreviewScene" || studioOff) TbarWrites++;
+            bool readAfterOff = name == "GetStudioModeEnabled" && OffAnswerJustLost;
+            if (name != "SetStudioModeEnabled") OffAnswerJustLost = false;
+            if (readAfterOff && Chance(0.5)) { OffAnswerAndReadLost++; if (Verbose) Log.Append(" [GetStudioModeEnabled LOST after the off]"); throw new IOException("OBS did not answer."); }
             if (Chance(write ? 0.08 : 0.03))
             {
                 if (Verbose) Log.Append($" [{name} LOST]");
-                if (name == "SetCurrentProgramScene" && (string?)data?["sceneUuid"] == LastOrigin && FaderStudioOffSinceOpen &&
-                    Obs.Program == LastDestination && Obs.Preview == LastDestination) CancelCutShortOpen = true;
                 throw new IOException("OBS did not answer.");
             }
             if (name == "SetCurrentProgramScene") CancelCutShortOpen = false;
-            if (studioOff) FaderStudioOffSinceOpen = true; // only an off that landed (Sonnet QA round 23, finding 5)
+            if (studioOff) { FaderStudioOffSinceOpen = true; CancelCutShortOpen = CancelCloseOutNow(); } // only an off that landed (Sonnet QA round 23, finding 5)
             if (name == "GetCurrentSceneTransitionCursor")
             {
                 if (HandPath.Count > 0)
@@ -289,7 +303,11 @@ internal static class StudioFaderFuzz
             }
             Opened(wasOpen);
             if (!Open && StudioFader.ToSliderTick(Obs.Slider) == 0 && !AutoRunning && HandPath.Count == 0) HandOwned = false;
-            if (write && Chance(0.08)) throw new IOException("OBS did not answer."); // landed; the reply is lost
+            if (write && Chance(0.08) || studioOff && Chance(0.15)) // landed; the reply is lost (an off more often: Sonnet QA round 24)
+            {
+                if (studioOff) { OffAnswersLost++; OffAnswerJustLost = true; }
+                throw new IOException("OBS did not answer.");
+            }
             return result;
         }
 
@@ -399,6 +417,7 @@ internal static class StudioFaderFuzz
         public async Task<string> Do(string what, Func<Task<string>> act)
         {
             Log.Append(' ').Append(what);
+            Op = what;
             string said;
             try { said = await act(); }
             catch (Exception e) when (e is InvalidOperationException or IOException or ObsError or TimeoutException) { said = e.Message; }
@@ -431,7 +450,7 @@ internal static class StudioFaderFuzz
     /** Returns a line for the self-test output; throws with the first broken run's seed and steps. */
     internal static async Task<string> RunAsync()
     {
-        int broken = 0, toldEnds = 0, handEnds = 0, restEnds = 0;
+        int broken = 0, toldEnds = 0, handEnds = 0, restEnds = 0; Rig.OffAnswersLost = 0; Rig.OffAnswerAndReadLost = 0;
         var kinds = new SortedDictionary<string, int>();
         var examples = new SortedDictionary<string, string>();
         string? first = null;
@@ -455,7 +474,7 @@ internal static class StudioFaderFuzz
             else toldEnds++;
         }
         if (first != null) throw new Exception($"T-bar fuzz self-test: {broken} of {Runs} runs broke the contract ({string.Join("; ", kinds.Select(k => k.Value + " x " + k.Key))}). First: {first}\n{string.Join("\n", examples.Select(e => e.Key + " <= " + e.Value))}");
-        return $"T-bar fuzz: {Runs} runs x {Steps} steps (half without automatic close-out, half with rails reported), no invariant broken; ended at rest {restEnds}, in the operator's hand {handEnds}, left part-way and told {toldEnds}.";
+        return $"T-bar fuzz: {Runs} runs x {Steps} steps (half without automatic close-out, half with rails reported), no invariant broken; ended at rest {restEnds}, in the operator's hand {handEnds}, left part-way and told {toldEnds}; the fader's Studio Mode off landed with its answer lost {Rig.OffAnswersLost} times, the read after it lost too {Rig.OffAnswerAndReadLost}.";
     }
 
     private static async Task OneRunAsync(Rig rig)

@@ -76,8 +76,10 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     public async Task CancelOwnedAsync(bool repay)
     {
         CancelArmedTake();
-        await fader.CancelOwnedAsync(repay: false); // decided under the fader's lock
-        if (!repay) return;
+        bool closed = await fader.CancelOwnedAsync(repay: false); // decided under the fader's lock
+        // Only after closing something, or with a lent Fade owed: a Cue right after a Cut must not wait out OBS
+        // dropping selections (DeferCutReturn's reason; Sonnet QA round 14, finding 2).
+        if (!repay || !(closed || fader.OwesLentFade)) return;
         // A lent Fade goes back; if OBS will not take it yet, that is said and the action that asked (Cue, a pad error
         // path) goes on (Sonnet QA round 13, finding 6): the debt stays for the next look.
         try { await fader.SettleAsync(); }

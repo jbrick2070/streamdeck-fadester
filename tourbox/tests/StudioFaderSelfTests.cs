@@ -16,11 +16,15 @@ internal static class StudioFaderSelfTests
         public string? Override, Origin;
         public bool Studio = true, LoseLeaveReply, RejectTrigger, IgnoreModeWrite;
         public double Cursor, Slider;
+        /** Report an unreleased slider at tick 0 or 1023 as a rail, as a real OBS 33 might (not checked). */
+        public bool ReportRails;
         public bool SliderOffscreen, LoseTriggerReply;
         // The native call (1-based) that the helper refuses, writing nothing; 0 for none.
         public int RefuseCall;
         public ObsError? TriggerRefusal;
         public List<(double From, double To)> NativeCalls = [];
+        /** Native calls that move the slider (equal ticks are only a read, as in NativeTBar.MoveAsync). */
+        public int Moves => NativeCalls.Count(c => StudioFader.ToSliderTick(c.From) != StudioFader.ToSliderTick(c.To));
         public int Commits, Releases, Takes, StaleTransitionReads;
         public string? TransitionAtTake;
         // OBS lists transitions in hash order, so the Fade is not first. A Stinger is neither a Cut nor a Fade.
@@ -34,6 +38,9 @@ internal static class StudioFaderSelfTests
             NativeCalls.Add((expected, target));
             if (NativeCalls.Count == RefuseCall) throw new NativeRefusal("native T-bar disabled or range changed");
             if (SliderOffscreen) throw new NativeRefusal("Cannot find the OBS T-bar slider.");
+            // Equal ticks are a read, as NativeTBar.MoveAsync does it: a slider elsewhere did not park.
+            if (StudioFader.ToSliderTick(expected) == StudioFader.ToSliderTick(target) && StudioFader.ToSliderTick(Slider) != StudioFader.ToSliderTick(target))
+                throw new InvalidOperationException("OBS did not park the native slider at the expected position.");
             // Compared in slider ticks, as NativeSlider.cpp compares them.
             if (StudioFader.ToSliderTick(Slider) != StudioFader.ToSliderTick(expected)) throw new NativeRefusal($"T-bar moved; actual {StudioFader.ToSliderTick(Slider)}, expected {StudioFader.ToSliderTick(expected)}."); // ticks, as NativeSlider.cpp
             if (expected != target)
@@ -47,7 +54,7 @@ internal static class StudioFaderSelfTests
         {
             Origin ??= Program;
             Program = Preview;
-            Cursor = Math.Clamp(target, 0.01, 0.99);
+            Cursor = ReportRails && target is 0 or 1 ? target : Math.Clamp(target, 0.01, 0.99);
         }
         public Task<JsonObject> Call(string action, JsonObject? data)
         {
@@ -236,8 +243,10 @@ internal static class StudioFaderSelfTests
             await Blocked(() => uncertainCancel.DispatchAsync("fader.cancel"));
             await Blocked(() => uncertainCancel.DispatchAsync("fader.forward"));
             await Blocked(() => uncertainCancel.DispatchAsync("take"));
-            // Explicitly clearing the latch must not replay an uncertain release.
-            await uncertainCancel.DispatchAsync("fader.cancel");
+            // Explicitly clearing the latch must not replay an uncertain release. With OBS's cursor still part-way it says
+            // so at once (Sonnet QA round 14, finding 3): the T-bar is the operator's to move.
+            try { await uncertainCancel.DispatchAsync("fader.cancel"); }
+            catch (InvalidOperationException e) when (e.Message == StudioFader.LeftPartWay) { }
             Check(uncertainCancelObs.NativeCalls.SequenceEqual([(0d, 0d), (0d, 0.05), (0.05, 0d)]) &&
                 uncertainCancelObs.Slider == 0 && uncertainCancelObs.Commits == 0 && uncertainCancelObs.Takes == 0 &&
                 uncertainCancelObs.Releases == (loseNativeZeroReply ? 0 : 1) &&

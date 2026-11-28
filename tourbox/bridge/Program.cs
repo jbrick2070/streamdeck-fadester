@@ -283,6 +283,8 @@ internal static class Program
         await CheckRound3();
         await CheckRound12();
         await CheckRound13();
+        await CheckRound14();
+        Console.WriteLine(await StudioFaderFuzz.RunAsync());
     }
 
     /**
@@ -671,14 +673,14 @@ internal static class Program
             }
             var desk = ConnectionDesk(new BridgeConfig(), obs.Call, Move, conn);
             try { await desk.TbarTo(0.4); } catch (Exception) { }
-            int movesBefore = obs.NativeCalls.Count, releasesBefore = obs.Releases;
+            int movesBefore = obs.Moves, releasesBefore = obs.Releases;
             await desk.CancelOwnedAsync();
             if (wrote)
                 Check(obs.Cursor == 0 && obs.Origin == null && obs.Releases == releasesBefore + 1,
                     $"a first write that reached OBS is remembered and closed (cursor {obs.Cursor}, releases {obs.Releases})");
             else
-                Check(obs.Cursor == 0 && obs.Releases == releasesBefore && obs.NativeCalls.Count == movesBefore && !obs.Writes.Contains("SetTBarPosition"),
-                    $"a T-bar at rest gets no write (releases {obs.Releases}, moves {obs.NativeCalls.Count - movesBefore})");
+                Check(obs.Cursor == 0 && obs.Releases == releasesBefore && obs.Moves == movesBefore && !obs.Writes.Contains("SetTBarPosition"),
+                    $"a T-bar at rest gets no write (releases {obs.Releases}, moves {obs.Moves - movesBefore})");
         }
         // 5: a take that was still planning when the stop came arms nothing afterwards.
         {
@@ -737,21 +739,22 @@ internal static class Program
         // sweep stays remembered and the latch stays, so the next move is refused (agy QA round 5, finding 8).
         {
             var (obs, fader) = await Remembered(false);
-            int moves = obs.NativeCalls.Count, writes = obs.Writes.Count;
+            int moves = obs.Moves, writes = obs.Writes.Count;
             try { await fader.CancelOwnedAsync(); } catch (Exception) { }
             string next = "";
             try { await fader.MoveToAsync(0.5); } catch (InvalidOperationException e) { next = e.Message; }
-            Check(obs.NativeCalls.Count == moves && obs.Writes.Count == writes && fader.HasRememberedSweep && next.Contains("could not be confirmed"),
-                $"without automatic close-out nothing is written and the latch stays (moves +{obs.NativeCalls.Count - moves}, writes +{obs.Writes.Count - writes}): {next}");
+            Check(obs.Moves == moves && obs.Writes.Count == writes && fader.HasRememberedSweep && next.Contains("could not be confirmed"),
+                $"without automatic close-out nothing is written and the latch stays (moves +{obs.Moves - moves}, writes +{obs.Writes.Count - writes}): {next}");
         }
-        // 2: a hand on the slider (moved to 0.7, not where the failed write would have put it): left alone.
+        // 2: a hand on the slider (moved to 0.7, not where the failed write would have put it): left alone, and the
+        // memory goes (a hand found is final; found by the fuzz self-test).
         {
             bool moved = false;
             var (obs, fader) = await Remembered(true, extra: o => { if (!moved) { moved = true; o.Slider = 0.7; o.Cursor = 0.7; } return Task.CompletedTask; });
             int releases = obs.Releases, studio = obs.Writes.Count(w => w == "SetStudioModeEnabled");
             try { await fader.CancelOwnedAsync(); } catch (Exception) { }
-            Check(obs.Releases == releases && obs.Writes.Count(w => w == "SetStudioModeEnabled") == studio && obs.Slider == 0.7 && fader.HasRememberedSweep,
-                $"an operator's slider is not closed under their hand (releases {obs.Releases - releases}, slider {obs.Slider})");
+            Check(obs.Releases == releases && obs.Writes.Count(w => w == "SetStudioModeEnabled") == studio && obs.Slider == 0.7 && !fader.HasRememberedSweep,
+                $"an operator's slider is not closed under their hand, and is theirs from then on (releases {obs.Releases - releases}, slider {obs.Slider})");
         }
         // 3: remembered at 0.8, the cancel's slider moves fail and its own close-out fails too: a take that may be
         // nearly done is never undone (Program stays), and the sweep stays remembered.
@@ -849,40 +852,64 @@ internal static class Program
             parkFails = true;
             try { await fader.CancelOwnedAsync(); } catch (Exception) { }
             Check(obs.Cursor == 0 && fader.HasRememberedSweep, "the released throw is remembered at rest (" + obs.Cursor + ")");
-            int releases = obs.Releases, moves = obs.NativeCalls.Count;
+            int releases = obs.Releases, moves = obs.Moves;
             try { await fader.CancelOwnedAsync(); } catch (Exception) { }
-            Check(obs.Releases == releases && obs.NativeCalls.Count == moves, $"a remembered throw at rest gets no write (releases +{obs.Releases - releases}, moves +{obs.NativeCalls.Count - moves})");
+            Check(obs.Releases == releases && obs.Moves == moves, $"a remembered throw at rest gets no write (releases +{obs.Releases - releases}, moves +{obs.Moves - moves})");
         }
     }
 
-    /** A fake OBS with the faults Sonnet QA round 13 and agy QA round 5 need, around StudioFaderSelfTests.Obs. */
+    /**
+     * A fake OBS with the faults Sonnet QA rounds 13 and 14 and agy QA rounds 5 and 6 need, around
+     * StudioFaderSelfTests.Obs. Its faders run on a virtual clock, so no case here waits in real time or can hang (agy QA
+     * round 6, finding 6); OBS's lagging cursor ends when Studio Mode goes off, as a transition does.
+     */
     private sealed class Rig13
     {
         public readonly StudioFaderSelfTests.Obs Obs = new();
         public double? Lag;                        // the cursor OBS reports while set (a release still finishing)
+        public double? LagAfterRelease;            // Lag from the moment a release lands (a busy UI thread)
+        public Func<double>? Moving;               // a cursor OBS moves itself, one value per read
         public Func<double, double, bool>? WriteThenFail, FailMove;
-        public bool ModeFailsOnce, ModeFailsAfterMove, ReleaseFails;
-        public StudioFader Fader(bool autoCloseout = true) => new(Rpc, nativeMove: Move, allowAutoCloseout: autoCloseout);
+        public bool ModeFailsOnce, ModeFailsAfterMove, ReleaseFails, ReleaseReplyLost, ToggleFails;
+        public int ReleaseWrites;                  // every release the fader sent, landed or not
+        public long Now = Stopwatch.Frequency * 1000L;
+        public int StudioToggles => Obs.Writes.Count(w => w == "SetStudioModeEnabled");
+        public StudioFader Fader(bool autoCloseout = true, StudioFader.Memory? resume = null) =>
+            new(Rpc, nativeMove: Move, resume: resume, allowAutoCloseout: autoCloseout) { Clock = () => Now, DelayAsync = Wait };
+        /** The WebSocket-only driver (no slider helper). */
+        public StudioFader WebSocketFader(StudioFader.Memory? resume = null) => new(Rpc, resume: resume) { Clock = () => Now, DelayAsync = Wait };
+        Task Wait(int ms) { Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }
+        /** A hand on OBS's slider at this position; OBS's manual transition follows it. */
+        public void Hand(double at) { Obs.Slider = at; Obs.Cursor = at; Obs.Origin ??= Obs.Program; Obs.Program = Obs.Preview; Lag = null; }
         async Task Move(double from, double to)
         {
             if (WriteThenFail?.Invoke(from, to) == true) { await Obs.NativeMove(from, to); throw new IOException("The slider helper did not confirm the move."); }
             if (FailMove?.Invoke(from, to) == true) { if (ModeFailsAfterMove) ModeFailsOnce = true; throw new IOException("The slider helper did not answer."); }
             await Obs.NativeMove(from, to);
         }
-        Task<JsonObject> Rpc(string name, JsonObject? data)
+        async Task<JsonObject> Rpc(string name, JsonObject? data)
         {
-            if (name == "GetCurrentSceneTransitionCursor" && Lag is double lag) return Task.FromResult(new JsonObject { ["transitionCursor"] = lag });
+            if (name == "GetCurrentSceneTransitionCursor" && Moving != null) return new JsonObject { ["transitionCursor"] = Moving() };
+            if (name == "GetCurrentSceneTransitionCursor" && Lag is double lag) return new JsonObject { ["transitionCursor"] = lag };
             if (ModeFailsOnce && name == "GetStudioModeEnabled") { ModeFailsOnce = false; throw new IOException("OBS did not answer."); }
-            if (ReleaseFails && name == "SetTBarPosition" && (bool?)data?["release"] == true) { ReleaseFails = false; throw new IOException("OBS did not answer the release."); }
-            return Obs.Call(name, data);
+            bool release = name == "SetTBarPosition" && (bool?)data?["release"] == true;
+            bool off = name == "SetStudioModeEnabled" && (bool?)data?["studioModeEnabled"] == false;
+            if (release) ReleaseWrites++;
+            if (ReleaseFails && release) { ReleaseFails = false; throw new IOException("OBS did not answer the release."); }
+            if (ToggleFails && off) { ToggleFails = false; throw new IOException("OBS did not answer."); }
+            var result = await Obs.Call(name, data);
+            if (release && LagAfterRelease is double later) Lag = later;
+            if (off) Lag = null; // Studio Mode off ends the transition, and its cursor with it
+            if (release && ReleaseReplyLost) { ReleaseReplyLost = false; throw new IOException("OBS did not answer the release."); }
+            return result;
         }
     }
 
     /**
-     * Sonnet QA round 13 and agy QA round 5. Tried against 1511b87: the released, hand, operator's-slider, finish and
-     * full-throw cases fail there; the never-settles case fails there only on its message (nothing was written either);
-     * the one-tick case and the unconfirmed-release case pass there too (the helper's own tick check refused the retry,
-     * and the release left the slider at 0), and stay as guards.
+     * Sonnet QA round 13 and agy QA round 5, on the virtual clock since agy QA round 6. Tried against 1511b87: the
+     * released, hand, operator's-slider, finish and full-throw cases fail there; the never-settles case fails there only
+     * on its message (nothing was written either); the one-tick case and the unconfirmed-release case pass there too (the
+     * helper's own tick check refused the retry, and the release left the slider at 0), and stay as guards.
      */
     private static async Task CheckRound13()
     {
@@ -900,34 +927,36 @@ internal static class Program
         }
         // Sonnet 1 / agy 1: the held sweep's cancel had its release accepted, then its parking check and its close-out
         // failed: it is held as released at 0. With OBS's cursor still finishing (part-way), the next cancel waits and
-        // closes out towards Program, never towards Preview, and writes no second release.
+        // closes out towards Program, never towards Preview, and writes no second release (agy QA round 6, finding 6:
+        // nothing swallowed, and the close-out is checked).
         {
             var (rig, fader) = await HeldAt(0.8);
             rig.FailMove = (f, t) => f == 0 && t == 0; rig.ModeFailsAfterMove = true;
             try { await fader.CancelOwnedAsync(); } catch (Exception) { }
             rig.FailMove = null;
             Check(fader.HasRememberedSweep, "the accepted release is held after its close-out failed");
-            int releases = rig.Obs.Releases;
+            int releases = rig.ReleaseWrites;
             rig.Lag = 0.5;
-            _ = Task.Delay(2500).ContinueWith(_ => rig.Lag = null, TaskScheduler.Default);
-            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
-            Check(rig.Obs.Program == "a" && rig.Obs.Releases == releases,
-                $"a cancelled throw stays cancelled and gets no second release (Program {rig.Obs.Program}, releases +{rig.Obs.Releases - releases})");
+            await fader.CancelOwnedAsync();
+            Check(rig.Obs.Program == "a" && rig.ReleaseWrites == releases && !fader.HasRememberedSweep && rig.Obs.Origin == null,
+                $"a cancelled throw stays cancelled and gets no second release (Program {rig.Obs.Program}, releases +{rig.ReleaseWrites - releases})");
         }
-        // Sonnet 2: the same, but the operator has OBS's slider (at 0.6, not where a release leaves it): left alone.
+        // Sonnet 2 (Sonnet 14 / agy 6, finding 1: the fake now answers as the helper does, "OBS did not park"): the same,
+        // but the operator has OBS's slider (at 0.6, not where a release leaves it): left alone.
         {
             var (rig, fader) = await HeldAt(0.8);
             rig.FailMove = (f, t) => f == 0 && t == 0; rig.ModeFailsAfterMove = true;
             try { await fader.CancelOwnedAsync(); } catch (Exception) { }
             rig.FailMove = null;
             rig.Obs.Slider = 0.6; rig.Lag = 0.6;
-            int studio = rig.Obs.Writes.Count(w => w == "SetStudioModeEnabled");
+            int studio = rig.StudioToggles, releases = rig.ReleaseWrites;
             string said = "";
             try { await fader.CancelOwnedAsync(); } catch (InvalidOperationException e) { said = e.Message; }
-            Check(rig.Obs.Writes.Count(w => w == "SetStudioModeEnabled") == studio && said == StudioFader.LeftPartWay,
+            Check(rig.StudioToggles == studio && rig.ReleaseWrites == releases && said == StudioFader.LeftPartWay,
                 "a released throw under the operator's hand is left alone and the operator is told: " + said);
         }
-        // Sonnet 4 / 5: a late landing is the fader's own only at exactly its target tick; one tick off is the operator's.
+        // Sonnet 4 / 5: a late landing is the fader's own only at exactly its target tick; one tick off is the operator's,
+        // and then forgotten (a hand found is final).
         foreach (int off in new[] { 0, 1 })
         {
             var rig = new Rig13();
@@ -940,38 +969,37 @@ internal static class Program
             Check(fader.HasRememberedSweep, "held with a late target");
             double landed = (StudioFader.ToSliderTick(0.6) + off) / (double)StudioFader.SliderMax;
             rig.Obs.Slider = landed; rig.Obs.Cursor = landed;
-            int releases = rig.Obs.Releases;
-            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
-            if (off == 0) Check(rig.Obs.Cursor == 0 && rig.Obs.Releases == releases + 1, "a late landing at its exact tick is closed (cursor " + rig.Obs.Cursor + ")");
-            else Check(rig.Obs.Releases == releases && fader.HasRememberedSweep, "one tick off is the operator's and is left alone (releases +" + (rig.Obs.Releases - releases) + ")");
+            int releases = rig.ReleaseWrites;
+            string said = "";
+            try { await fader.CancelOwnedAsync(); } catch (InvalidOperationException e) { said = e.Message; }
+            if (off == 0) Check(rig.Obs.Cursor == 0 && rig.ReleaseWrites == releases + 1, "a late landing at its exact tick is closed (cursor " + rig.Obs.Cursor + "): " + said);
+            else Check(rig.ReleaseWrites == releases && !fader.HasRememberedSweep && said == StudioFader.LeftPartWay,
+                "one tick off is the operator's and is left alone (releases +" + (rig.ReleaseWrites - releases) + "): " + said);
         }
         // Sonnet 3 / agy 2: the operator's slider at 0.7 after a held sweep: neither the stop's cancel nor any number of
         // Cancel presses releases it; each says what to do.
         {
             var (rig, fader) = await HeldAt(0.4);
             rig.Obs.Slider = 0.7; rig.Obs.Cursor = 0.7;
-            int releases = rig.Obs.Releases;
+            int releases = rig.ReleaseWrites;
             var said = new List<string>();
             try { await fader.CancelOwnedAsync(); } catch (InvalidOperationException e) { said.Add(e.Message); }
             for (int i = 0; i < 2; i++) { try { await fader.CancelAsync(); } catch (InvalidOperationException e) { said.Add(e.Message); } }
-            Check(rig.Obs.Releases == releases && rig.Obs.Slider == 0.7 && said.Count == 3 && said.All(l => l == StudioFader.LeftPartWay),
-                $"an operator's slider is never released (releases +{rig.Obs.Releases - releases}): " + string.Join(" | ", said));
+            Check(rig.ReleaseWrites == releases && rig.Obs.Slider == 0.7 && said.Count == 3 && said.All(l => l == StudioFader.LeftPartWay),
+                $"an operator's slider is never released (releases +{rig.ReleaseWrites - releases}): " + string.Join(" | ", said));
         }
         // Never settles (a transition OBS runs itself): nothing is written; the operator is told.
         {
             var (rig, fader) = await HeldAt(0.4);
             double v = 0.4;
-            rig.Lag = v;
-            using var moving = new CancellationTokenSource();
-            _ = Task.Run(async () => { while (!moving.IsCancellationRequested) { v += 0.01; rig.Lag = v; await Task.Delay(40); } });
-            int writes = rig.Obs.Writes.Count, moves = rig.Obs.NativeCalls.Count;
+            rig.Moving = () => v = Math.Min(0.98, v + 0.01);
+            int writes = rig.Obs.Writes.Count, moves = rig.Obs.Moves;
             string said = "";
             try { await fader.CancelOwnedAsync(); } catch (InvalidOperationException e) { said = e.Message; }
-            moving.Cancel();
-            Check(rig.Obs.Writes.Count == writes && rig.Obs.NativeCalls.Count == moves && said == StudioFader.LeftPartWay, "a moving T-bar is left alone: " + said);
+            Check(rig.Obs.Writes.Count == writes && rig.Obs.Moves == moves && said == StudioFader.LeftPartWay, "a moving T-bar is left alone: " + said);
         }
-        // agy 3: an open throw's finish whose slider move reached OBS (1023) and whose release then failed: the late
-        // landing is recognised (its target 1.0), and the stop's cancel closes the T-bar.
+        // agy 3: an open throw's finish whose slider move reached OBS (1023) and whose release then failed: held as
+        // released (it may have been accepted), and the stop's cancel closes the T-bar at its finish rail.
         {
             var rig = new Rig13();
             var fader = rig.Fader();
@@ -979,8 +1007,10 @@ internal static class Program
             rig.ReleaseFails = true;
             try { await fader.MoveToAsync(1.0); } catch (Exception) { }
             Check(fader.HasRememberedSweep, "a finish whose release failed is held");
+            int releases = rig.ReleaseWrites;
             try { await fader.CancelOwnedAsync(); } catch (Exception e) { Check(false, "closing it: " + e.Message); }
-            Check(rig.Obs.Cursor is 0 or 1 && rig.Obs.Origin == null, "and closed (cursor " + rig.Obs.Cursor + ")");
+            Check(rig.Obs.Cursor is 0 or 1 && rig.Obs.Origin == null && rig.ReleaseWrites == releases && rig.Obs.Program == "b",
+                $"and closed at its finish rail without a second release (cursor {rig.Obs.Cursor}, Program {rig.Obs.Program}, releases +{rig.ReleaseWrites - releases})");
         }
         // agy 4: a one-step full throw from rest whose release was accepted and whose parking check failed is closed
         // out as any lost slider (no latch left behind): the next move works.
@@ -995,18 +1025,274 @@ internal static class Program
             try { await fader.MoveToAsync(0.3); } catch (InvalidOperationException e) { next = e.Message; }
             Check(program == "b" && next == "", $"the full throw is closed out (Program {program}) and the next move works: " + next);
         }
-        // agy 1b: a held sweep's cancel whose release was written but not confirmed (OBS slow to show it) is held as
-        // released: the next cancel writes no second release.
+        // agy 1b, rewritten for agy QA round 6, finding 6: a held sweep's cancel whose release went out and could not be
+        // confirmed (OBS slow to show it) is held as released; the next cancel, with OBS still slow, writes no second
+        // release and closes it. Without CancelSweepAsync holding the release, the second cancel takes the slider at 0
+        // for a hand.
         {
             var (rig, fader) = await HeldAt(0.4);
-            int releases = rig.Obs.Releases;
-            rig.Lag = 0.3;
-            _ = Task.Delay(400).ContinueWith(_ => { }, TaskScheduler.Default);
-            var lagOff = Task.Run(async () => { while (rig.Obs.Releases == releases) await Task.Delay(5); await Task.Delay(50); rig.Lag = 0.3; await Task.Delay(3500); rig.Lag = null; });
+            int releases = rig.ReleaseWrites;
+            rig.LagAfterRelease = 0.4; // OBS still shows the throw where it was
+            string first = "";
+            try { await fader.CancelOwnedAsync(); } catch (InvalidOperationException e) { first = e.Message; }
+            Check(rig.ReleaseWrites == releases + 1 && fader.HasRememberedSweep, "the cancel's release went out and is held unconfirmed: " + first);
+            await fader.CancelOwnedAsync();
+            Check(rig.ReleaseWrites == releases + 1 && !fader.HasRememberedSweep && rig.Obs.Program == "a" && rig.Obs.Origin == null,
+                $"one release for the throw, and it is closed (releases +{rig.ReleaseWrites - releases}, Program {rig.Obs.Program})");
+        }
+    }
+
+    /**
+     * Sonnet QA round 14 and agy QA round 6, and what the T-bar fuzz self-test (StudioFaderFuzz) found, case by case.
+     * Each case was tried with its fix undone; where it still passed, the case says which other guard stops the same
+     * write (no case here hides a failing guard).
+     */
+    private static async Task CheckRound14()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Round 14 self-test: " + message); }
+        static async Task<string> Said(Func<Task> act)
+        {
+            try { await act(); return ""; }
+            catch (Exception e) when (e is InvalidOperationException or IOException) { return e.Message; }
+        }
+        // A held cancel whose release went out and is not confirmed: held as released, OBS still showing 0.4.
+        static async Task<(Rig13 Rig, StudioFader Fader)> ReleasedHeld()
+        {
+            var rig = new Rig13();
+            bool once = true;
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.4) { once = false; return true; } return false; };
+            var fader = rig.Fader();
+            try { await fader.MoveToAsync(0.4); } catch (Exception) { }
+            rig.LagAfterRelease = 0.4;
             try { await fader.CancelOwnedAsync(); } catch (Exception) { }
-            await lagOff;
-            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
-            Check(rig.Obs.Releases == releases + 1, $"one release for the throw (releases +{rig.Obs.Releases - releases})");
+            Check(fader.HasRememberedSweep && rig.ReleaseWrites == 1, "a released, unconfirmed cancel is held");
+            return (rig, fader);
+        }
+        // agy 6, finding 1 (1b): the slider helper unreachable (OBS minimised: "Cannot find", or the helper gone) on a
+        // released sweep: OBS accepted the release, so the close-out goes ahead (OBS's cursor where the throw was, the
+        // fader's own), with no second release.
+        foreach (bool offscreen in new[] { true, false })
+        {
+            var (rig, fader) = await ReleasedHeld();
+            if (offscreen) rig.Obs.SliderOffscreen = true; else rig.FailMove = (_, _) => true;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            Check(said == "" && rig.ReleaseWrites == 1 && !fader.HasRememberedSweep && rig.Obs.Program == "a" && rig.Obs.Origin == null,
+                $"a helper that cannot be reached does not keep a released T-bar open ({(offscreen ? "Cannot find" : "no answer")}; releases {rig.ReleaseWrites}): " + said);
+        }
+        // Sonnet 14, finding 2: a Cue (the desk's cancel) right after a Cut, with nothing to close and no lent Fade owed,
+        // does not put the transition back now (OBS drops selections then; the Cut's own recheck does it).
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            using var conn = new ConnectionStop();
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, conn);
+            await desk.Dispatch("take.cut");
+            int selections = obs.Writes.Count(w => w == "SetCurrentSceneTransition");
+            await desk.CancelOwnedAsync();
+            Check(obs.Writes.Count(w => w == "SetCurrentSceneTransition") == selections, "a Cue right after a Cut leaves the transition to the Cut's recheck");
+        }
+        // Sonnet 14, finding 3: the Mac host's first Cancel on a T-bar it leaves part-way says so, and writes nothing.
+        {
+            var rig = new Rig13();
+            bool once = true;
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.4) { once = false; return true; } return false; };
+            var fader = rig.Fader(autoCloseout: false);
+            try { await fader.MoveToAsync(0.4); } catch (Exception) { }
+            int writes = rig.Obs.Writes.Count, moves = rig.Obs.Moves;
+            string said = await Said(() => fader.CancelAsync());
+            Check(said == StudioFader.LeftPartWay && rig.Obs.Writes.Count == writes && rig.Obs.Moves == moves, "the Mac host's first Cancel tells the operator: " + said);
+        }
+        // Sonnet 14, finding 4 and agy 6 / round 5, finding 8: a finish whose release OBS accepted while its cursor is
+        // still finishing (0.6 shown): held as released at 1; the stop's cancel, and a reconnect, close it with Preview on
+        // Program and no second release.
+        foreach (bool reconnect in new[] { false, true })
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.6);
+            rig.LagAfterRelease = 0.6;
+            try { await fader.MoveToAsync(1.0); } catch (Exception) { }
+            Check(fader.HasRememberedSweep && rig.ReleaseWrites == 1 && rig.Obs.Program == "b", "a lagging finish is held as released");
+            string said;
+            if (reconnect) { fader = rig.Fader(resume: fader.Leave()); said = await fader.ResumeAsync(); }
+            else said = await Said(() => fader.CancelOwnedAsync());
+            Check(said == "" && rig.ReleaseWrites == 1 && rig.Obs.Program == "b" && rig.Obs.Preview == "a" && rig.Obs.Origin == null && !fader.HasRememberedSweep,
+                $"{(reconnect ? "the reconnect" : "the stop's cancel")} finishes it (Program {rig.Obs.Program}, releases {rig.ReleaseWrites}): " + said);
+        }
+        // Sonnet 14, finding 5 and agy 6, finding 7: a held sweep goes to the next connection whole, its late target
+        // too: a late landing exactly there is the fader's own and is closed on reconnect.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            bool once = true;
+            rig.FailMove = (f, t) => { if (once && f == 0.4 && t == 0.6) { once = false; return true; } return false; };
+            rig.ModeFailsAfterMove = true;
+            try { await fader.MoveToAsync(0.6); } catch (Exception) { }
+            rig.Obs.Slider = 0.6; rig.Obs.Cursor = 0.6; // the write landed late
+            var next = rig.Fader(resume: fader.Leave());
+            string said = await next.ResumeAsync();
+            Check(said == "" && rig.Obs.Cursor == 0 && rig.Obs.Origin == null && !next.HasRememberedSweep, "the late target crosses the reconnect: " + said);
+        }
+        // Sonnet 14, finding 7 (not checked against a real OBS 33): an unreleased slider at tick 1023 that OBS reports as
+        // a rail is not taken as at rest: the memory stays, nothing is released, and the open transition is kept.
+        {
+            var rig = new Rig13();
+            rig.Obs.ReportRails = true;
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.6);
+            rig.WriteThenFail = (f, t) => f == 0.6 && t == 1;
+            // The recovery's own close-out does not call it closed ...
+            string first = await Said(() => fader.MoveToAsync(1.0));
+            rig.WriteThenFail = null;
+            Check(first == StudioFader.RailNotParked && fader.HasRememberedSweep && rig.Obs.Origin != null, "a lost slider at a rail is not called closed: " + first);
+            // ... and the stop's cancel does not drop it.
+            int releases = rig.ReleaseWrites;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            Check(fader.HasRememberedSweep && rig.ReleaseWrites == releases && rig.Obs.Origin != null, "a rail with the slider not back at 0 is not dropped: " + said);
+        }
+        // agy 6, finding 2: the cancel's own move landed (tick 0) and its close-out then failed: what that attempt
+        // recorded (a possible landing at 0) stands, so the next cancel finds its slider there and closes it.
+        {
+            var rig = new Rig13();
+            bool once = true;
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.4) { once = false; return true; } return false; };
+            var fader = rig.Fader();
+            try { await fader.MoveToAsync(0.4); } catch (Exception) { }
+            bool twice = true;
+            rig.WriteThenFail = (f, t) => { if (twice && f == 0.4 && t == 0) { twice = false; rig.ToggleFails = true; return true; } return false; };
+            string first = await Said(() => fader.CancelOwnedAsync());
+            Check(fader.HasRememberedSweep, "the cancel whose close-out failed is still held: " + first);
+            rig.WriteThenFail = null;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            Check(said == "" && rig.Obs.Origin == null && rig.Obs.Cursor == 0 && !fader.HasRememberedSweep, "a cancel that landed at 0 is closed, not left to a hand: " + said);
+        }
+        // agy 6, finding 4: a reconnect whose live sweep finds the operator's hand reports it (no exception) and writes
+        // nothing, and no later Cancel releases it.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.Hand(0.7);
+            var next = rig.Fader(resume: fader.Leave());
+            int studio = rig.StudioToggles, releases = rig.ReleaseWrites;
+            string said = await next.ResumeAsync();
+            string cancel = await Said(() => next.CancelAsync());
+            Check(said == "T-bar: " + StudioFader.LeftPartWay && cancel == StudioFader.LeftPartWay && rig.StudioToggles == studio && rig.ReleaseWrites == releases,
+                "a hand found on reconnect is left alone: " + said + " | " + cancel);
+        }
+        // agy 6, finding 4b: the WebSocket-only driver's reconnect whose cancel release OBS accepted but could not confirm
+        // closes it by the one rule, never with a second release.
+        {
+            var rig = new Rig13();
+            var fader = rig.WebSocketFader();
+            await fader.MoveToAsync(0.4);
+            rig.LagAfterRelease = 0.4;
+            var next = rig.WebSocketFader(fader.Leave());
+            string said = await next.ResumeAsync();
+            Check(rig.ReleaseWrites == 1 && rig.Obs.Program == "a" && rig.Obs.Origin == null, $"one release on reconnect (releases {rig.ReleaseWrites}): " + said);
+        }
+        // agy 6, finding 5: a hand found mid-throw: no later Cancel releases it. (The stalled-release check the fuzz found,
+        // below, stops the same release: this case also passes with either guard alone.)
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.Hand(0.7);
+            string moved = await Said(() => fader.MoveToAsync(0.5));
+            string cancel = await Said(() => fader.CancelAsync());
+            Check(rig.ReleaseWrites == 0 && cancel == StudioFader.LeftPartWay, "a hand found mid-throw is never released: " + moved + " | " + cancel);
+        }
+        // Fuzz: Cancel with no throw of the fader's own and a hand holding OBS's slider part-way: no release (OBS's
+        // release reads that slider, contract section 3.3).
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            rig.Hand(0.6);
+            string said = await Said(() => fader.CancelAsync());
+            Check(rig.ReleaseWrites == 0 && said == StudioFader.LeftPartWay, "a stalled-looking T-bar in a hand is not released: " + said);
+        }
+        // Fuzz: a release that went out and lost its reply (OBS slow to show it) is held as released: never sent again.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.ReleaseReplyLost = true; rig.LagAfterRelease = 0.4;
+            await Said(() => fader.MoveToAsync(0));
+            string said = await Said(() => fader.CancelOwnedAsync());
+            Check(rig.ReleaseWrites == 1 && rig.Obs.Origin == null && !fader.HasRememberedSweep, $"an unanswered release is not sent again (releases {rig.ReleaseWrites}): " + said);
+        }
+        // Fuzz: a T-bar left to the operator stays theirs on the next connection (Mac host, OBS still showing a release
+        // it accepted): that connection's Cancel writes no second release.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader(autoCloseout: false);
+            await fader.MoveToAsync(0.4);
+            rig.LagAfterRelease = 0.4;
+            await Said(() => fader.MoveToAsync(0));
+            string first = await Said(() => fader.CancelAsync());
+            var next = rig.Fader(autoCloseout: false, resume: fader.Leave());
+            string said = await Said(() => next.CancelAsync());
+            Check(rig.ReleaseWrites == 1 && first == StudioFader.LeftPartWay && said == StudioFader.LeftPartWay, $"left to the operator across a reconnect (releases {rig.ReleaseWrites}): " + first + " | " + said);
+        }
+        // Fuzz: once a hand is found on a held sweep the memory goes: a later Cancel, on a helper that then fails, cannot
+        // close it out from under the hand. (The cursor check below stops the same Studio Mode toggle.)
+        {
+            var rig = new Rig13();
+            bool once = true;
+            rig.WriteThenFail = (f, t) => { if (once && f == 0 && t == 0.4) { once = false; return true; } return false; };
+            var fader = rig.Fader();
+            try { await fader.MoveToAsync(0.4); } catch (Exception) { }
+            rig.Hand(0.7);
+            string first = await Said(() => fader.CancelOwnedAsync());
+            Check(first == StudioFader.LeftPartWay && !fader.HasRememberedSweep, "a hand found is final: " + first);
+            rig.FailMove = (_, _) => true;
+            int studio = rig.StudioToggles;
+            await Said(() => fader.CancelAsync());
+            Check(rig.StudioToggles == studio, "no Studio Mode toggle under the hand");
+        }
+        // Fuzz: the helper fails on the cancel's own move while a hand holds the slider well away from anywhere the fader
+        // wrote: OBS's cursor shows the hand, and nothing is closed out under it.
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.35);
+            rig.Hand(0.7);
+            rig.FailMove = (f, t) => f == 0.35 && t == 0;
+            int studio = rig.StudioToggles;
+            string said = await Said(() => fader.CancelAsync());
+            Check(rig.StudioToggles == studio && rig.ReleaseWrites == 0 && said == StudioFader.LeftPartWay, "a hand the failed helper could not report is left alone: " + said);
+        }
+        // Fuzz: a write that landed late (0.6) and then a cancel the helper refused outright ("Cannot find"): the late
+        // target stays, so OBS's cursor at 0.6 is the fader's own and the close-out goes ahead.
+        // Fuzz: the same with a cancel move lost before it landed: the earlier late target (0.6) stays beside the new
+        // one (0), so the cursor at 0.6 is still the fader's own.
+        foreach (bool refused in new[] { true, false })
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.WriteThenFail = (f, t) => { if (f == 0.4 && t == 0.6) { rig.ModeFailsOnce = true; return true; } return false; };
+            await Said(() => fader.MoveToAsync(0.6));
+            rig.WriteThenFail = null;
+            Check(fader.HasRememberedSweep && StudioFader.ToSliderTick(rig.Obs.Slider) == StudioFader.ToSliderTick(0.6), "a late landing at 0.6 is held");
+            bool once = true;
+            if (refused) rig.Obs.SliderOffscreen = true;
+            else rig.FailMove = (f, t) => { if (once && t == 0) { once = false; return true; } return false; };
+            string said = await Said(() => fader.CancelOwnedAsync());
+            Check(said != StudioFader.LeftPartWay && rig.Obs.Origin == null && !fader.HasRememberedSweep,
+                $"the fader's own late landing is closed ({(refused ? "refused" : "lost")} cancel): " + said);
+        }
+        // Fuzz: a reconnect whose cancel's own lost-slider close-out already closed the T-bar does not close it a second
+        // time (its fallback then took the slider at 0 for a hand).
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            bool once = true;
+            rig.FailMove = (f, t) => { if (once && f == 0.4 && t == 0) { once = false; return true; } return false; };
+            var next = rig.Fader(resume: fader.Leave());
+            string said = await next.ResumeAsync();
+            Check(said == "T-bar: back to Program after the reconnect." && rig.Obs.Origin == null, "one close-out on reconnect: " + said);
         }
     }
 

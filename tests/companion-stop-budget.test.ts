@@ -62,9 +62,9 @@ describe("Fadester Companion's stop budget", () => {
     // Per action: one allowance for its own selections and one for the put-backs of the operator's transition (a cut
     // waits up to three times), each reset when an action takes the fader's lock, and the default allowance is SelectWaitMs.
     // At least one look, then only while the allowance lasts.
-    expect(fader).toMatch(/attempt < SelectPolls && \(attempt == 0 \|\| spent \+ waited\.ElapsedMilliseconds < SelectBudgetMs\)/);
+    expect(fader).toMatch(/attempt < SelectPolls && \(attempt == 0 \|\| spent \+ \(long\)ElapsedMs\(waitedFrom\) < SelectBudgetMs\)/);
     expect(fader).toMatch(/long spent = putBack \? returnSpentMs : selectSpentMs;/);
-    expect(fader).toMatch(/finally \{ if \(putBack\) returnSpentMs \+= waited\.ElapsedMilliseconds; else selectSpentMs \+= waited\.ElapsedMilliseconds; \}/);
+    expect(fader).toMatch(/finally \{ if \(putBack\) returnSpentMs \+= \(long\)ElapsedMs\(waitedFrom\); else selectSpentMs \+= \(long\)ElapsedMs\(waitedFrom\); \}/);
     expect(fader).toMatch(/internal int SelectBudgetMs \{ get; init; \} = SelectWaitMs;/);
     const locks = (fader.match(/await serial\.WaitAsync\(\);/g) ?? []).length;
     expect(locks).toBeGreaterThan(0);

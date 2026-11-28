@@ -57,7 +57,14 @@ async function warmUp(): Promise<number> {
     let out = "";
     child.stdout?.on("data", (d: Buffer) => (out += d.toString()));
     child.stderr?.on("data", (d: Buffer) => (out += d.toString()));
-    const timer = setTimeout(() => reject(new Error(`the bridge's --help did not end within 60 s; got:\n${out}`)), 60000);
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error(`the bridge's --help did not end within 60 s; got:\n${out}`));
+    }, 60000);
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
     child.on("exit", (code) => {
       clearTimeout(timer);
       if (code === 0) resolve();
@@ -96,6 +103,7 @@ async function startBridge(port: number, warmMs?: number): Promise<{ child: Chil
     for (const line of d.toString().split(/\r?\n/)) {
       if (!line) continue;
       lines.push(line);
+      // Fails the waiters registered now (the start waits on one); a later wait finds the line in `lines` if it asks for it.
       if (line.includes("is left to Stream Deck or OpenDeck")) failAll("the bridge left the VJster port to a deck app, and none runs here");
       for (const w of waiters.splice(0)) {
         if (line.includes(w.needle)) w.resolve(line);
@@ -217,5 +225,5 @@ describe.skipIf(!available)("Fadester Companion hosts the VJster link for the re
     await bridge.waitFor("the Chrome extension disconnected");
     bridge.child.stdin!.write("quit\n");
     await bridge.waitFor("Bridge stopped.");
-  }, 120000);
+  }, 150000); // above the warm-up's 60 s and the start's 15 s, so their own messages come first
 });

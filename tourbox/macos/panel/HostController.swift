@@ -181,7 +181,7 @@ struct RuntimePaths {
             try? output.fileHandleForReading.close()
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self, weak child] in
-            guard let self, let child, self.process === child, child.isRunning, !self.reachedReady else { return }
+            guard let self, let child, self.process === child, child.isRunning, !self.reachedReady, !self.stopping else { return }
             self.line?(L("macHostTimeout"))
             self.stop()
         }
@@ -194,14 +194,24 @@ struct RuntimePaths {
 
     /// How long a stop waits for the host's own stop before it ends it, then how long after that before SIGKILL: the
     /// Windows panel's numbers (PanelWindow.QuitWaitMs, EndWaitMs; tests/companion-stop-budget.test.ts keeps them equal).
-    /// The host finishes an action under way and puts OBS's T-bar and transition back first, which with OBS slow can take
-    /// that long; with OBS answering normally it stops in well under a second. Not built or run on a Mac yet.
+    /// The numbers match Windows so the two panels behave alike; the Mac host itself (FadesterMacHost) still stops at once
+    /// on "quit" and does not run the Windows stop steps (no action is waited for, no T-bar or transition is put back),
+    /// so with it the wait normally ends in well under a second. Not built or run on a Mac yet.
     static let quitWaitSeconds: Double = 76
     static let endWaitSeconds: Double = 3
+
+    /// Whether a stop is under way (the panel keeps Stop unavailable meanwhile).
+    var isStopping: Bool { stopping }
 
     /// quitting: the app is quitting (its status line says so).
     func stop(quitting: Bool = false) {
         guard let owned = process else { return }
+        // One stop at a time: a second call (Stop while Quit waits, the start timeout) schedules nothing more, and the
+        // quitting text stays (agy QA round 3, finding 6).
+        if stopping {
+            if quitting { changed?(L("quitting"), true) }
+            return
+        }
         stopping = true
         changed?(L(quitting ? "quitting" : "macHostStopping"), true)
         try? input?.fileHandleForWriting.write(contentsOf: Data("quit\n".utf8))

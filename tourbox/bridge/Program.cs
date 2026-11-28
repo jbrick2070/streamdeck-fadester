@@ -183,9 +183,10 @@ internal static class Program
         try { stopTaking(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
         desk.DropArmedTake();
         int remaining = conn.RemainingMs(inFlightMs);
-        conn.Abandon.CancelAfter(remaining);
         var running = Task.WhenAll(Quietly(underWay), Quietly(desk.ArmedTakeRun), Quietly(drainLink()));
-        if (await Task.WhenAny(running, Task.Delay(remaining)) != running)
+        // Given up when the deadline passed with something still running, or when OnStop's own timer gave it up first
+        // and the unwinding ended it (Sonnet QA round 11, finding 5: the two expired together).
+        if (await Task.WhenAny(running, Task.Delay(remaining)) != running || conn.Abandon.IsCancellationRequested)
         {
             log(string.Create(CultureInfo.InvariantCulture, $"An action under way did not end within {inFlightMs / 1000.0:0.#} s of the stop; it is given up and the controls stop."));
             conn.Abandon.Cancel();
@@ -279,6 +280,7 @@ internal static class Program
         await CheckLateCut();
         await CheckGivenUpAction();
         await CheckPutBackCatch();
+        await CheckRound3();
     }
 
     /**
@@ -596,6 +598,107 @@ internal static class Program
         Check(obs.Transition == "Fondu", "the debt was kept and the settle gives the Fade back (OBS is on " + obs.Transition + "; " + said + ")");
     }
 
+    /** agy QA round 3: findings 1, 2, 5 and 7, each against a real fader or desk. */
+    private static async Task CheckRound3()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Round 3 self-test: " + message); }
+        var said = new List<string>();
+        // 1: a throw's first move lends the Fade, then its ownership check is cut by the stop's deadline before any
+        // answer: the stop's settle still gives the Cut back.
+        {
+            var obs = new StudioFaderSelfTests.Obs { Transition = "Coupe" };
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
+            var silent = new TaskCompletionSource<JsonObject>();
+            int modeReads = 0;
+            Task<JsonObject> Rpc(string name, JsonObject? data)
+            {
+                if (name == "GetStudioModeEnabled" && obs.Transition == "Fondu" && ++modeReads == 2) return silent.Task; // the ownership check
+                return obs.Call(name, data);
+            }
+            var desk = ConnectionDesk(new BridgeConfig(), Rpc, obs.NativeMove, conn);
+            var throwing = desk.TbarTo(0.4);
+            for (int i = 0; i < 300 && modeReads < 2; i++) await Task.Delay(10);
+            Check(modeReads >= 2 && obs.Transition == "Fondu", "the Fade is lent and the ownership check is waiting (" + obs.Transition + ")");
+            using var onStop = OnStop(stop.Token, conn, desk, () => { }, 300);
+            stop.Cancel();
+            await StopConnectionAsync(throwing, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, 300);
+            Check(obs.Transition == "Coupe", "after a first move cut short, the stop gives the operator's Cut back (OBS is on " + obs.Transition + ")");
+            silent.TrySetResult(new JsonObject());
+        }
+        // 2: the action given up at the deadline moved OBS's slider late (to 0.6) after the fader remembered 0.4: the
+        // stop's cancel finds the slider moved and closes the throw over the WebSocket instead.
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            using var stop = new CancellationTokenSource(); using var conn = new ConnectionStop();
+            var silent = new TaskCompletionSource();
+            bool stall = false, late = false;
+            async Task Move(double from, double to)
+            {
+                if (stall) { stall = false; late = true; await silent.Task; return; }
+                if (late) { late = false; await obs.NativeMove(0.4, 0.6); } // the abandoned move lands just before the cancel's
+                await obs.NativeMove(from, to);
+            }
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, Move, conn);
+            await desk.TbarTo(0.4);
+            stall = true;
+            var underWay = desk.TbarTo(0.6);
+            await Task.Delay(100);
+            using var onStop = OnStop(stop.Token, conn, desk, () => { }, 300);
+            stop.Cancel();
+            await StopConnectionAsync(underWay, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, 300);
+            Check(obs.Cursor == 0 && obs.Origin == null, $"a slider moved late is still closed (cursor {obs.Cursor}): " + string.Join(" | ", said));
+            silent.TrySetResult();
+        }
+        // Sonnet QA round 11, findings 1 and 4: a sweep's first write fails unconfirmed. If the helper wrote it, the
+        // T-bar sits part-way: the sweep is remembered there and the stop's cancel closes it. If it did not, the T-bar is
+        // at rest: the cancel reads the cursor and writes nothing (one release per throw, nothing while parked).
+        foreach (bool wrote in new[] { true, false })
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            using var conn = new ConnectionStop();
+            bool failNext = true;
+            async Task Move(double from, double to)
+            {
+                if (failNext && from == 0 && to > 0)
+                {
+                    failNext = false;
+                    if (wrote) await obs.NativeMove(from, to);
+                    throw new IOException("The slider helper did not confirm the move.");
+                }
+                await obs.NativeMove(from, to);
+            }
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, Move, conn);
+            try { await desk.TbarTo(0.4); } catch (Exception) { }
+            int movesBefore = obs.NativeCalls.Count, releasesBefore = obs.Releases;
+            await desk.CancelOwnedAsync();
+            if (wrote)
+                Check(obs.Cursor == 0 && obs.Origin == null && obs.Releases == releasesBefore + 1,
+                    $"a first write that reached OBS is remembered and closed (cursor {obs.Cursor}, releases {obs.Releases})");
+            else
+                Check(obs.Cursor == 0 && obs.Releases == releasesBefore && obs.NativeCalls.Count == movesBefore && !obs.Writes.Contains("SetTBarPosition"),
+                    $"a T-bar at rest gets no write (releases {obs.Releases}, moves {obs.NativeCalls.Count - movesBefore})");
+        }
+        // 5: a take that was still planning when the stop came arms nothing afterwards.
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            using var conn = new ConnectionStop();
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, conn);
+            desk.DropArmedTake(); // the stop
+            string armed = desk.Arm(null, 11);
+            await Task.Delay(200);
+            Check(armed.Contains("ignored") && obs.Takes == 0, "nothing arms after the stop: " + armed);
+        }
+        // 7: with no allowance left, a selection OBS already shows is still a success: the cut goes out and the
+        // operator's transition is back, without an error.
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { SelectBudgetMs = 0 };
+            string error = "";
+            try { await fader.DispatchAsync("take.cut"); } catch (InvalidOperationException e) { error = e.Message; }
+            Check(error == "" && obs.Takes == 1 && obs.Transition == "Fondu", $"a selection OBS shows at the one look counts (takes {obs.Takes}, {obs.Transition}): {error}");
+        }
+    }
+
     /**
      * Sequence A (Sonnet QA round 9): a Cut is pressed while OBS still counts a long Fade as running. OBS holds the Cut
      * back past the forward wait, which runs out; the put-back of the operator's Fade must still get its own wait, and
@@ -903,19 +1006,21 @@ internal static class Program
                     var protocol = new MixProtocolServer(obs, desk, providerId: providerId);
                     // From the moment of a Quit, even while the loop is still inside an action: nothing new starts.
                     using var onStop = OnStop(stop.Token, conn, desk, protocol.StopTaking);
-                    Console.WriteLine($"Connected to OBS at {cfg.Host}:{cfg.Port}."); // the panel reads this line for its status line
-                    await vsMonitor.StartAsync(stop.Token);
-                    if (trace != null) await trace.StartAsync();
-                    // Before any input is accepted: finish what the last connection left behind.
-                    try { var said = await desk.ResumeAsync(); if (said.Length > 0) Console.WriteLine(said); }
-                    catch (Exception e) when (!stop.IsCancellationRequested) { Console.WriteLine("After reconnecting: " + e.Message); }
-                    finally { memory = desk.Leave(); } // what could not be finished now is tried again on the next connection
-                    Volatile.Write(ref current, mine);
-                    tbarMail.Fail(); // a trigger held across a reconnect must return to rest before it can throw on the new connection
+                    // From here on every way out leaves through StopConnectionAsync (the finally below), also a Quit while
+                    // the resume of the last connection's sweep is still under way (agy QA round 3, finding 3).
                     try
                     {
-                        // LT let go while OBS was away: its release runs now, after the duck it ends was carried over.
-                        await RunReleaseAsync(desk, obs);
+                        Console.WriteLine($"Connected to OBS at {cfg.Host}:{cfg.Port}."); // the panel reads this line for its status line
+                        await vsMonitor.StartAsync(stop.Token);
+                        if (trace != null) await trace.StartAsync();
+                        // Before any input is accepted: finish what the last connection left behind.
+                        try { var said = await desk.ResumeAsync(); if (said.Length > 0) Console.WriteLine(said); }
+                        catch (Exception e) when (!stop.IsCancellationRequested) { Console.WriteLine("After reconnecting: " + e.Message); }
+                        finally { memory = desk.Leave(); } // what could not be finished now is tried again on the next connection
+                        Volatile.Write(ref current, mine);
+                        tbarMail.Fail(); // a trigger held across a reconnect must return to rest before it can throw on the new connection
+                        // LT let go while OBS was away: its release runs now, after the duck it ends was carried over; not after a Quit.
+                        if (!stop.IsCancellationRequested) await RunReleaseAsync(desk, obs);
                         using var wait = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                         long lastHeldTurn = 0, ordinaryPressedAt = 0;
                         while (!stop.IsCancellationRequested && !obs.Disconnected.IsCompleted)

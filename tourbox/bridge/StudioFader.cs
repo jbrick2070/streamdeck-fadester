@@ -299,24 +299,57 @@ public sealed class StudioFader
     public async Task CloseRememberedAsync()
     {
         await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
+        try { await CloseRememberedCoreAsync(); }
+        finally { serial.Release(); }
+    }
+
+    /**
+     * The stop's T-bar cancel, decided under the fader's lock (Sonnet QA round 11, finding 6): an open sweep is cancelled
+     * back to Program; a sweep the fader lost track of but remembers is closed as CloseRememberedAsync does; nothing else
+     * is written (a T-bar at rest stays untouched, contract section 3).
+     */
+    public async Task CancelOwnedAsync()
+    {
+        await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try
+        {
+            if (sweep != null && Position > 0) { await CancelSweepAsync(); needsReset = false; }
+            else if (sweep == null && disconnectedSweep != null) await CloseRememberedCoreAsync();
+        }
+        finally { serial.Release(); }
+    }
+
+    private async Task CloseRememberedCoreAsync()
+    {
         {
             if (sweep != null || disconnectedSweep is not { } remembered) return;
             double at = disconnectedPosition;
+            // Already closed (released at a rail, or put back by someone): nothing is open in OBS any more.
+            // Read first, write nothing at rest: a throw already released (remembered at 0 after its parking check was
+            // cut short) gets no second release (contract section 3; Sonnet QA round 11, finding 1).
+            double cursor = await ReadCursorAsync();
+            if (cursor is 0 or 1) { disconnectedSweep = null; disconnectedPosition = 0; return; }
+            // Where OBS's T-bar really is, when the fader only knows it was released.
+            if (at <= 0) at = cursor;
             sweep = remembered; Position = at; needsReset = false;
             try
             {
                 await CancelSweepAsync();
                 disconnectedSweep = null; disconnectedPosition = 0;
             }
+            catch (Exception) when (disconnectedSweep == null && sweep == null)
+            {
+                // RecoverLostNativeThrowAsync closed it over the WebSocket and said so: it is closed.
+            }
             catch (Exception)
             {
-                sweep = null; Position = 0;
-                disconnectedSweep = remembered; disconnectedPosition = at;
-                throw;
+                // The slider is not where the fader left it (a late move of the abandoned action) or will not answer:
+                // close it over the WebSocket as ResumeAsync does (agy QA round 3, finding 2). Still open: remembered.
+                sweep = null; Position = 0; needsReset = false;
+                try { await CloseSweepOverWebSocketAsync(remembered, false); disconnectedSweep = null; disconnectedPosition = 0; }
+                catch (Exception) { disconnectedSweep = remembered; disconnectedPosition = at; throw; }
             }
         }
-        finally { serial.Release(); }
     }
 
     /// <summary>
@@ -673,7 +706,9 @@ public sealed class StudioFader
         // Only reads, cut short (a stop step past its cap, or an action given up at the stop's deadline) before any of
         // them answered: nothing changed in OBS or here, so the sweep stays as it was and the stop's cancel still closes
         // it (agy QA round 2, finding 2).
-        catch (OperationCanceledException) when (!rpcCompleted) { throw; }
+        // A sweep that has not moved yet (its first move's check) holds nothing in OBS: it is dropped, so the stop's
+        // settle can still give back a Fade it lent (agy QA round 3, finding 1).
+        catch (OperationCanceledException) when (!rpcCompleted) { if (activePos == 0) sweep = null; throw; }
         catch
         {
             if (!rpcCompleted && activePos > 0)
@@ -858,6 +893,14 @@ public sealed class StudioFader
                 disconnectedSweep = activeSweep;
                 disconnectedPosition = activePos;
             }
+            // A sweep's first write that may have reached OBS (sent, or cut short while the helper was writing): the
+            // T-bar may now sit at value, so the sweep is remembered there; a later close reads the cursor first and
+            // writes nothing if it is still at rest (Sonnet QA round 11, finding 4).
+            else if (activeSweep != null && activePos == 0 && !release && value > 0 && (sent || nativeFailed))
+            {
+                disconnectedSweep = activeSweep;
+                disconnectedPosition = value;
+            }
             Disarm();
             throw;
         } // An unanswered or unconfirmed write might have reached OBS; never replay it.
@@ -981,7 +1024,8 @@ public sealed class StudioFader
         try
         {
             long spent = putBack ? returnSpentMs : selectSpentMs;
-            for (int attempt = 0; attempt < SelectPolls && spent + waited.ElapsedMilliseconds < SelectBudgetMs; attempt++)
+            // At least one look, whatever is left of the allowance: a selection OBS has already shown is never a failure.
+            for (int attempt = 0; attempt < SelectPolls && (attempt == 0 || spent + waited.ElapsedMilliseconds < SelectBudgetMs); attempt++)
             {
                 var selected = await ReadTransitionNameAsync();
                 if (selected == to) return;
@@ -1120,6 +1164,8 @@ public sealed class StudioFader
                 // the stop's settle checks again within OwedForMs. Only a third transition is the operator's own.
                 // The prefix says whether the cut went out ("No cut sent: ", "Cut sent, but "), so nobody presses again to
                 // retry; a lent Fade passes none.
+                // Confirmed and OBS shows the original: the put-back took (only the wait ran out). A cut keeps its watch.
+                if (confirmed && now == original) { if (lent) owed = resume; return; }
                 if (!confirmed && now == original) throw new InvalidOperationException(failurePrefix + e.Message, e);
                 if (now != borrowed) { owed = null; throw new InvalidOperationException(failurePrefix + e.Message, e); }
                 throw new InvalidOperationException(failurePrefix +

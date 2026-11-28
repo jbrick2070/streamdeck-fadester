@@ -431,6 +431,13 @@ namespace Fadester.TourBox {
         bool ended=StopOrEnd(deaf,500,3000,said.Add,()=>{ forced=true; });
         if (!ended || !forced || !deaf.HasExited || took.ElapsedMilliseconds>3500 || said.Count!=3 || !said[2].Contains("were ended")) { try{deaf.Kill();}catch(Exception){} throw new Exception("quit: a bridge that does not stop is ended ("+String.Join(" | ",said)+")"); }
       }
+      // A bridge that exited and was disposed as Quit began (agy QA round 3, finding 4): Quit's stop says it stopped, nothing throws.
+      {
+        var gone = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c exit 0") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true});
+        gone.WaitForExit(); gone.Dispose();
+        var said=new List<string>();
+        if (!StopOrEnd(gone,500,500,said.Add,()=>{})) throw new Exception("quit: a bridge disposed as Quit began counts as stopped ("+String.Join(" | ",said)+")");
+      }
       // ...and one that stops when asked is not ended.
       using (var polite = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c \"set /p line=\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
         var said=new List<string>(); bool forced=false;
@@ -716,7 +723,11 @@ namespace Fadester.TourBox {
         }
         // Quit, or a close that does not hide: one bounded stop, then the app ends whatever the bridge did. Up to 1.5.2 a
         // bridge that missed the 8 s wait kept the app open with the window back (hand test 2026-11-27, finding 18).
-        e.Cancel=true; if(closing)return; closing=true; quitting=true; await ShutDownBridge(); closing=false;
+        // Whatever ShutDownBridge meets (a bridge that exited and was disposed as Quit began), the app still ends.
+        e.Cancel=true; if(closing)return; closing=true; quitting=true;
+        try { await ShutDownBridge(); }
+        catch(Exception ex) { Entry.Log("quit: "+ex.Message); worker=null; }
+        finally { closing=false; }
         Close();
       };
     }
@@ -876,7 +887,7 @@ namespace Fadester.TourBox {
       log("quit: asking the controls to stop");
       AskToStop(p);
       // Its input ends too: a bridge the panel started also stops when that input ends (Program.cs, FADESTER_PANEL).
-      try { p.StandardInput.Close(); } catch(IOException) {} catch(InvalidOperationException) {}
+      try { p.StandardInput.Close(); } catch(IOException) {} catch(InvalidOperationException) {} // ObjectDisposedException is one too
       if(WaitForBridge(p,waitMs)){ log("quit: the controls stopped"); return true; }
       log("quit: the controls did not stop in "+(waitMs/1000.0).ToString("0.#",CultureInfo.InvariantCulture)+" s: ending them");
       forcing();
@@ -1646,8 +1657,9 @@ namespace Fadester.TourBox {
       } catch(Exception e) { Entry.Log("light button: "+e); Note(e.Message); }
     }
     /** The bridge's own clean stop. A bridge that has just exited by itself has closed its input: the wait that follows then finds it stopped. */
-    static void AskToStop(Process p) { try { p.StandardInput.WriteLine("quit"); p.StandardInput.Flush(); } catch(IOException) {} catch(ObjectDisposedException) {} }
-    static bool WaitForBridge(Process p,int ms) { try{return p.WaitForExit(ms);}catch(InvalidOperationException){return true;} }
+    /** A bridge that has exited may already be disposed (its Exited handler): every call on it here is safe then. */
+    static void AskToStop(Process p) { try { p.StandardInput.WriteLine("quit"); p.StandardInput.Flush(); } catch(IOException) {} catch(ObjectDisposedException) {} catch(InvalidOperationException) {} }
+    static bool WaitForBridge(Process p,int ms) { try{return p.WaitForExit(ms);}catch(InvalidOperationException){return true;} /* disposed too */ }
     /** The bridge did not stop when asked: end it, so its shortcuts and its OBS port are free for the next start. */
     static bool EndBridge(Process p,int waitMs) {
       try { if(!p.HasExited) p.Kill(); }

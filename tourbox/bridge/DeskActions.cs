@@ -28,8 +28,10 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     private Task armedRun = Task.CompletedTask;
     /** The armed take's run: done at once when none is armed or firing. */
     public Task ArmedTakeRun { get { lock (armGate) return armedRun; } }
+    // Set by a stop: nothing arms any more, also a take whose planning reads were under way when the stop came.
+    private bool armStopped;
     /** A stop: an armed take that has not fired yet never will (nothing new starts); one that is firing goes on. */
-    public void DropArmedTake() => CancelArmedTake();
+    public void DropArmedTake() { lock (armGate) armStopped = true; CancelArmedTake(); }
     private readonly Func<long> nowMs = clockMs ?? (() => Stopwatch.GetTimestamp() * 1000L / Stopwatch.Frequency);
     private readonly Func<int, CancellationToken, Task> waitDelay = delayAsync ?? Task.Delay;
 
@@ -71,8 +73,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     public async Task CancelOwnedAsync()
     {
         CancelArmedTake();
-        if (fader.Position > 0) await fader.CancelAsync();
-        else if (fader.HasRememberedSweep) await fader.CloseRememberedAsync();
+        await fader.CancelOwnedAsync(); // decided under the fader's lock
     }
     /** Where the companion's own T-bar move has the T-bar (0 at rest). */
     public double TbarPosition => fader.Position;
@@ -331,6 +332,12 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource());
         lock (armGate)
         {
+            // After a stop nothing arms (agy QA round 3, finding 5): the take that was planning when Quit came does not go out.
+            if (armStopped)
+            {
+                entry.Cts.Dispose();
+                return $"{ActionNames.Of("take")} ignored: the controls are stopping";
+            }
             // One armed take going out at a time: a press while it fires is a double press (its 0.45 s guard counts
             // only from when it went out), and a stop must wait for the one that is going out (Sonnet QA round 8).
             if (armedTake == null && !armedRun.IsCompleted)

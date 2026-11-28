@@ -1295,7 +1295,7 @@ private final class PillActionButton: NSControl {
         guard !previewMode else { return }
         switch action {
         case "start": rememberControls("on"); start()
-        case "stop": rememberControls("off"); stop()
+        case "stop": if terminating || host.isStopping { return }; rememberControls("off"); stop()
         case "tryAgain":
             rememberControls("on")
             if host.running { return }
@@ -1392,13 +1392,15 @@ private final class PillActionButton: NSControl {
         if host.running {
             primaryButton?.title = L("stop")
             primaryButton?.bezelColor = NSColor(srgbRed: 184 / 255, green: 58 / 255, blue: 52 / 255, alpha: 1)
-            primaryButton?.isEnabled = !previewMode
+            // Unavailable while a stop or Quit is under way: a second Stop must not replace Quit's own (agy QA round 3, finding 6).
+            primaryButton?.isEnabled = !previewMode && !terminating && !host.isStopping
         } else {
             primaryButton?.title = L("saveStart")
             primaryButton?.bezelColor = accentColor
             primaryButton?.isEnabled = editable && !invalidSettings && !previewMode
         }
         statusToggle?.title = primaryButton?.title ?? L("saveStart")
+        statusToggle?.isEnabled = !(host.running && (terminating || host.isStopping))
         refreshIndicators()
     }
 
@@ -1489,7 +1491,7 @@ private final class PillActionButton: NSControl {
         } catch { failure(error); updateEnabled() }
     }
 
-    @objc private func stop() { host.stop(); updateEnabled() }
+    @objc private func stop() { guard !terminating, !host.isStopping else { return }; host.stop(); updateEnabled() }
 
     @objc private func copyObsUrl() {
         guard !previewMode else { return }
@@ -1744,7 +1746,7 @@ private final class PillActionButton: NSControl {
         importGuideWindow?.close(); importGuideWindow = nil
         showMeWindow?.close(); showMeWindow = nil
         scanTask?.cancel()
-        if host.running { terminating = true; host.stop(quitting: true); return .terminateLater }
+        if host.running { terminating = true; host.stop(quitting: true); updateEnabled(); return .terminateLater }
         return .terminateNow
     }
 

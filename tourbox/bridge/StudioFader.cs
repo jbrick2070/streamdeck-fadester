@@ -443,7 +443,12 @@ public sealed class StudioFader
             // Mode off closes that. At 1 with one of the sweep's scenes as both and the slider out of reach: cannot tell
             // (agy QA round 11, findings 1 and 3). Otherwise OBS is at rest and its scenes are the operator's: the memory
             // goes, nothing is written, unless a close-out cut short left one scene as both (OBS at 1, the slider at 0).
-            double lastCursor = await ReadCursorAsync();
+            // A steady look, with hand detection: a cursor still moving, or a hand that came after the slider read, is left
+            // alone (Sonnet QA round 20, finding 1).
+            var lastLook = await LookAsync(h.Spots());
+            if (lastLook.Hand) throw LeaveToOperator(null);
+            if (!lastLook.Steady) throw new InvalidOperationException(LeftPartWay);
+            double lastCursor = lastLook.Cursor;
             if (lastCursor is 0 or 1)
             {
                 var last = await ReadScenesAsync();
@@ -453,6 +458,11 @@ public sealed class StudioFader
                 if (!sliderOpen && lastCursor == 1 && oneOfOurs && parked == null) throw new InvalidOperationException(SliderUnreachable);
                 if (!sliderOpen)
                 {
+                    // OBS at 1 with the slider read at 0 and one of the sweep's scenes as both: the mark of a close-out cut
+                    // short between turning Studio Mode off and on and cueing Preview, after a finish or a cancel alike (a
+                    // cancel's close-out puts Program back, then cues Preview): Preview is cued. Anything else with one
+                    // scene as both (at 0, the slider not read) may be the operator's guard and is left (Sonnet QA round 20,
+                    // finding 2).
                     if (last.Program == last.Preview && lastCursor == 1 && parked == true) await CueOtherSceneAsync(h.Sweep, last.Program);
                     held = null; needsReset = false;
                     return true;
@@ -526,7 +536,8 @@ public sealed class StudioFader
      * With OBS's "swap scenes after a transition" off, Preview stays on Program after a finish: after a finish (the target
      * is the sweep's Preview), with OBS's cursor at 1 and the slider read at 0, that is rest too, and Preview is cued to
      * the sweep's other scene, as ConfirmNativeReleaseAsync does (Sonnet QA rounds 17 and 18). Anything else with Preview
-     * on Program (after a cancel, without that evidence) is not rest, and nothing is cued: it may be the operator's guard.
+     * on Program is not rest by this rule, and nothing is cued here; the caller's last check cues Preview only on the mark
+     * of a close-out cut short (OBS at 1, the slider read at 0), after a finish or a cancel alike (Sonnet QA round 20).
      */
     private async Task<bool> ReleasedAtRestAsync(Sweep s, string target, double cursor)
     {

@@ -180,11 +180,12 @@ internal static class Program
      * Studio Mode's restore still goes through), then LeaveAsync, then the gate closes.
      */
     internal static async Task StopConnectionAsync(Task underWay, DeskActions desk, Action stopTaking, Func<Task> drainLink, Func<bool> obsGone,
-        ConnectionStop conn, Action<string> log, int inFlightMs = InFlightMs)
+        ConnectionStop conn, Action<string> log, int inFlightMs = InFlightMs, Action<int>? waiting = null)
     {
         try { stopTaking(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
         desk.DropArmedTake();
         int remaining = conn.RemainingMs(inFlightMs);
+        waiting?.Invoke(remaining); // the self-test's seam: the wait asked for, whatever the machine's speed
         var running = Task.WhenAll(Quietly(underWay), Quietly(desk.ArmedTakeRun), Quietly(drainLink()));
         // Given up when the deadline passed with something still running, or when OnStop's own timer gave it up first
         // and the unwinding ended it (Sonnet QA round 11, finding 5: the two expired together).
@@ -349,8 +350,7 @@ internal static class Program
         // OBS slow is 0.6 s a call: the ten-call cancel and the settle fit their caps by these numbers (checked here), and
         // the run below uses 60 ms a call against the real caps, so a loaded machine cannot make it race (Sonnet QA round
         // 18, finding 2).
-        const int SlowCallMs = 600, CancelCalls = 10; // CancelCalls: the calls Cancel() below makes (checked after the run)
-        Check(CancelCalls * SlowCallMs + SlowCallMs < CancelCapMs && SlowCallMs < SettleCapMs, "OBS at 0.6 s a call fits the cancel and the settle caps");
+        const int SlowCallMs = 600;
         var rpc = GatedRpc(async (name, data) => { await Task.Delay(SlowCallMs / 10); lock (sent) sent.Add(name); return new JsonObject(); }, connection.Token);
         var move = GatedMove(async (from, to) => { await Task.Delay(SlowCallMs / 10); lock (sent) sent.Add("slider"); }, connection.Token);
         async Task Cancel()
@@ -365,8 +365,11 @@ internal static class Program
         await LeaveAsync(() => { }, () => false, Cancel, () => rpc("SetCurrentSceneTransition", null), () => Task.CompletedTask, () => Task.CompletedTask, said.Add);
         connection.Cancel();
         List<string> order; lock (sent) order = sent.ToList();
+        // The cancel's calls and where its release is, counted from what Cancel() sent (no literals to keep in step).
+        int cancelCalls = order.Count - 1, releaseAt = order.IndexOf("SetTBarPosition");
+        Check(cancelCalls * SlowCallMs + SlowCallMs < CancelCapMs && SlowCallMs < SettleCapMs, $"OBS at 0.6 s a call fits the cancel ({cancelCalls} calls) and the settle caps");
         Check(said.Count == 0, "with OBS slow, no stop step runs out of time: " + string.Join(" | ", said));
-        Check(order.Count == CancelCalls + 1 && order[6] == "SetTBarPosition" && order[^1] == "SetCurrentSceneTransition",
+        Check(releaseAt is > 0 && releaseAt < cancelCalls && order[^1] == "SetCurrentSceneTransition",
             "the whole cancel reaches OBS, the release included, then the settle: " + string.Join(",", order));
         Check(took.ElapsedMilliseconds < CancelCapMs + SettleCapMs, "the slow stop stays within its caps (" + took.ElapsedMilliseconds + " ms)");
     }
@@ -479,10 +482,12 @@ internal static class Program
             Check(conn.RemainingMs(1500) == 100, "the stop's deadline counts from the stop: " + conn.RemainingMs(1500) + " ms left");
             var still = new TaskCompletionSource();   // something that does not end
             said.Clear();
-            await StopConnectionAsync(still.Task, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, 1500);
-            // The wait uses that remainder; no time bound here (the arithmetic above is the check).
-            Check(said.Any(l => l.StartsWith("An action under way did not end within 1.5 s of the stop", StringComparison.Ordinal)),
-                "an action still running at the stop's deadline is given up: " + string.Join(" | ", said));
+            int asked = -1;
+            await StopConnectionAsync(still.Task, desk, () => { }, () => Task.CompletedTask, () => false, conn, said.Add, 1500, ms => asked = ms);
+            // The wait asked for is that remainder, not a fresh 1.5 s (Sonnet QA round 20, finding 3), and the action is
+            // given up at it.
+            Check(asked == 100 && said.Any(l => l.StartsWith("An action under way did not end within 1.5 s of the stop", StringComparison.Ordinal)),
+                $"the stop waits only what is left of its deadline ({asked} ms asked): " + string.Join(" | ", said));
             still.SetResult();
         }
         // Quit while a take is armed and has not fired: it never fires (nothing new starts).
@@ -896,6 +901,7 @@ internal static class Program
         public int StudioOnFails;                  // Studio Mode on requests that fail before they land
         public bool ReleaseNotRunOnce;             // OBS takes the next release and does not run it (a busy UI thread)
         public Action? AfterRelease;               // runs once a release has landed
+        public Action? AfterNative;                // runs once, after the next slider call has answered
         public int ReleaseWrites;                  // every release the fader sent, landed or not
         public long Now = Stopwatch.Frequency * 1000L;
         public int StudioToggles => Obs.Writes.Count(w => w == "SetStudioModeEnabled");
@@ -911,6 +917,7 @@ internal static class Program
             if (WriteThenFail?.Invoke(from, to) == true) { await Obs.NativeMove(from, to); AfterWrite?.Invoke(); throw new IOException("The slider helper did not confirm the move."); }
             if (FailMove?.Invoke(from, to) == true) { if (ModeFailsAfterMove) ModeFailsOnce = true; throw new IOException("The slider helper did not answer."); }
             await Obs.NativeMove(from, to);
+            if (AfterNative is { } after) { AfterNative = null; after(); }
         }
         async Task<JsonObject> Rpc(string name, JsonObject? data)
         {
@@ -1648,28 +1655,105 @@ internal static class Program
             string said = await Said(() => fader.CancelOwnedAsync());
             Check(said == StudioFader.SliderUnreachable && fader.HasRememberedSweep && rig.Obs.Writes.Count == writes, "out of reach at 1 on the origin: " + said);
         }
-        // agy QA round 11, finding 1: a finish whose release OBS took and has not run (open at 1023), OBS's cursor lagging
-        // part-way at first and then at 1 by the close-out: (a) the slider read on its finish rail closes it with Studio
-        // Mode off and on; (b) with the helper out of reach by then, nothing is written and the memory stays.
+        // agy QA round 11, finding 1 (reworked for agy QA round 12): a finish whose release OBS took and has not run (open at
+        // 1023), OBS's cursor shown part-way through both looks and at 1 only from the slider read after the second one
+        // (counted reads, not time). (a) The helper misses the next read: the close-out never takes the open rail for
+        // closed: Studio Mode off and on, or "cannot reach" with the memory kept. (b) The helper out of reach from then
+        // on: "cannot reach", nothing written, the memory kept.
         foreach (bool reachable in new[] { true, false })
         {
             var rig = new Rig13();
             rig.Obs.ReportRails = true; rig.Obs.ObsZones = true;
             var fader = rig.Fader();
             await fader.MoveToAsync(0.6);
-            int read = 0;
+            bool afterRelease = false, caught = false;
+            int reads = 0;
             rig.ReleaseNotRunOnce = true;
-            rig.AfterRelease = () => { rig.Moving = () => read++ < 3 ? 0.6 : rig.Obs.Cursor; if (!reachable) rig.Obs.SliderOffscreen = true; };
+            rig.AfterRelease = () => afterRelease = true;
+            rig.Moving = () => caught ? rig.Obs.Cursor : 0.6;
+            rig.FailMove = (f, t) =>
+            {
+                if (!afterRelease || StudioFader.ToSliderTick(f) != StudioFader.ToSliderTick(t)) return false;
+                reads++;
+                if (reads == 2) { caught = true; if (!reachable) rig.Obs.SliderOffscreen = true; } // OBS catches up here
+                return reachable && reads == 3; // (a) one read the helper misses
+            };
             int studio = rig.StudioToggles;
             string said = await Said(() => fader.MoveToAsync(1.0));
-            rig.AfterRelease = null;
-            if (reachable)
-                Check(rig.Obs.Origin == null && rig.StudioToggles > studio && rig.ReleaseWrites == 1 && !fader.HasRememberedSweep,
-                    $"an open rail found after a lagging cursor is closed (toggles +{rig.StudioToggles - studio}, releases {rig.ReleaseWrites}): " + said);
-            else
-                Check(said == StudioFader.SliderUnreachable && rig.Obs.Origin != null && rig.ReleaseWrites == 1 && fader.HasRememberedSweep && rig.StudioToggles == studio,
-                    "an open-looking rail with the helper out of reach is not called closed: " + said);
-            rig.Moving = null;
+            rig.FailMove = null; rig.Moving = null; rig.AfterRelease = null;
+            bool closedForReal = rig.Obs.Origin == null && rig.StudioToggles > studio && !fader.HasRememberedSweep;
+            bool keptAndSaid = said == StudioFader.SliderUnreachable && rig.Obs.Origin != null && fader.HasRememberedSweep && rig.StudioToggles == studio;
+            Check(rig.ReleaseWrites == 1 && (reachable ? closedForReal || keptAndSaid : keptAndSaid),
+                $"an open rail after a lagging cursor is never taken for closed ({(reachable ? "a missed read" : "out of reach")}; Origin {rig.Obs.Origin}, toggles +{rig.StudioToggles - studio}, held {fader.HasRememberedSweep}): " + said);
+        }
+        // agy QA round 12: the same for a cancel whose release OBS took and has not run (open at 0, the destination as both
+        // scenes, the cursor shown part-way until the one check's slider read): closed with Studio Mode off and on, Program
+        // back, not a scene switch over an open transition.
+        {
+            var rig = new Rig13();
+            rig.Obs.ReportRails = true; rig.Obs.ObsZones = true;
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            bool afterRelease = false, caught = false;
+            int reads = 0;
+            rig.ReleaseNotRunOnce = true;
+            rig.AfterRelease = () => afterRelease = true;
+            rig.Moving = () => caught ? rig.Obs.Cursor : 0.4;
+            rig.FailMove = (f, t) =>
+            {
+                if (!afterRelease || StudioFader.ToSliderTick(f) != StudioFader.ToSliderTick(t)) return false;
+                if (++reads == 2) caught = true; // OBS catches up at the one check's slider read
+                return false;
+            };
+            await Said(() => fader.MoveToAsync(0)); // the release is not run; its confirmation runs out: held as released
+            Check(fader.HasRememberedSweep, "a cancel whose release OBS has not run is held");
+            int studio = rig.StudioToggles;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            rig.FailMove = null; rig.Moving = null; rig.AfterRelease = null;
+            Check(said == "" && rig.Obs.Origin == null && rig.StudioToggles > studio && rig.Obs.Program == "a" && rig.ReleaseWrites == 1 && !fader.HasRememberedSweep,
+                $"an open cancel at 0 after a lagging cursor is closed (Origin {rig.Obs.Origin}, toggles +{rig.StudioToggles - studio}, Program {rig.Obs.Program}): " + said);
+        }
+        // Sonnet QA round 20, finding 1: the one check's last look at OBS's cursor is a steady look with hand detection: a
+        // hand that comes right after the slider read (OBS's cursor at 0.7) gets no Studio Mode toggle under it.
+        {
+            var rig = new Rig13();
+            rig.Obs.ReportRails = true; rig.Obs.ObsZones = true;
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.6);
+            bool afterRelease = false, hand = false;
+            rig.ReleaseNotRunOnce = true;
+            rig.AfterRelease = () => afterRelease = true;
+            rig.Moving = () => hand ? 0.7 : rig.Obs.Cursor;
+            int railReads = 0;
+            rig.FailMove = (f, t) =>
+            {
+                // The one check's read of the finish rail (the only one: the release's own check reads 0): the hand comes
+                // right after it.
+                if (afterRelease && f == 1 && t == 1 && ++railReads == 1) rig.AfterNative = () => hand = true;
+                return false;
+            };
+            int studio = rig.StudioToggles;
+            string said = await Said(() => fader.MoveToAsync(1.0));
+            if (fader.HasRememberedSweep) said += " | " + await Said(() => fader.CancelOwnedAsync());
+            rig.FailMove = null; rig.Moving = null; rig.AfterRelease = null; rig.AfterNative = null;
+            Check(rig.StudioToggles == studio && said.Contains(StudioFader.LeftPartWay), $"no Studio Mode toggle under a hand seen on the last look (toggles +{rig.StudioToggles - studio}): " + said);
+        }
+        // Sonnet QA round 20, finding 2: the same mark with the slider read at 0 (a released cancel's close-out cut short at
+        // 1, the origin as both): Preview is cued, after a cancel as after a finish; at 0 it is left (the operator's guard).
+        foreach (double at in new[] { 1d, 0d })
+        {
+            var rig = new Rig13();
+            var fader = rig.Fader();
+            await fader.MoveToAsync(0.4);
+            rig.ReleaseReplyLost = true;
+            await Said(() => fader.MoveToAsync(0));
+            rig.Obs.Cursor = at; rig.Obs.Program = "a"; rig.Obs.Preview = "a";
+            int writes = rig.Obs.Writes.Count;
+            string said = await Said(() => fader.CancelOwnedAsync());
+            var after = rig.Obs.Writes.Skip(writes).ToList();
+            Check(said == "" && !fader.HasRememberedSweep && !after.Contains("SetCurrentProgramScene") &&
+                (at == 1 ? rig.Obs.Preview == "b" : !after.Contains("SetCurrentPreviewScene")),
+                $"a cut-short mark at {at}: Preview {(at == 1 ? "cued" : "left")} ({string.Join(",", after)}): " + said);
         }
         // agy QA round 11, finding 3: a released cancel whose close-out was cut short between putting Program back and
         // cueing Preview (OBS at 1, the origin as both scenes), the slider out of reach: said, the memory kept.

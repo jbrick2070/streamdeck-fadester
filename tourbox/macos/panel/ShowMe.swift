@@ -897,6 +897,8 @@ private final class SheetBackground: NSView {
         var vjsterPortBusy = false
         var controlsLamp: Lamp = .grey
         var controlsRunning = false
+        /// A stop or Quit is under way: the Stop pill is unavailable.
+        var controlsStopping = false
         var controlsArmed = false
         var axTrusted = true
         var canStart = true
@@ -1126,7 +1128,7 @@ private final class SheetBackground: NSView {
             title: ctlTitle,
             rect: NSRect(x: box2.minX + 10, y: box2.maxY - 31, width: ctl.width, height: 22),
             fill: ctlFill,
-            enabled: state.controlsRunning || !state.axTrusted || state.canStart,
+            enabled: !state.controlsStopping && (state.controlsRunning || !state.axTrusted || state.canStart),
             fontSize: ctl.size,
             fits: ctl.fits
         ))

@@ -376,6 +376,9 @@ private final class PillActionButton: NSControl {
         }
         item.button?.toolTip = window.title
         let menu = NSMenu()
+        // Items keep the state updateEnabled gives them (Stop unavailable while a stop or Quit waits); AppKit would
+        // otherwise enable every item that has a target (Sonnet QA round 12, finding 7).
+        menu.autoenablesItems = false
         let open = NSMenuItem(title: L("trayOpen"), action: #selector(showWindow), keyEquivalent: "")
         open.target = self; menu.addItem(open)
         let toggle = NSMenuItem(title: L("saveStart"), action: #selector(toggleControls), keyEquivalent: "")
@@ -1076,7 +1079,9 @@ private final class PillActionButton: NSControl {
         obsLight.display(obsState, enabled: !scanning)
         tourboxLight.display(tbState, enabled: true)
         vjsterLight.display(vjState, enabled: true)
-        controlsLight.display(ctlState, enabled: controlsOn || !axReady || canAct)
+        // Its Stop is unavailable while a stop or Quit waits (agy QA round 4, finding 5).
+        let stopping = controlsOn && (terminating || host.isStopping)
+        controlsLight.display(ctlState, enabled: !stopping && (controlsOn || !axReady || canAct))
         mixOnly.isEnabled = mix.state == .on && !controlsOn && !scanning
         mixFold?.summary.stringValue = Readiness.mixSummary(on: mix.state == .on, only: onlyMix)
         vjFold?.summary.stringValue = Readiness.vjsterSummary(on: vjEnabled, target: vjsterTarget.titleOfSelectedItem ?? "",
@@ -1109,6 +1114,7 @@ private final class PillActionButton: NSControl {
             vjsterPortBusy: vjsterPortBusy,
             controlsLamp: ctlState.lamp,
             controlsRunning: controlsOn,
+            controlsStopping: controlsOn && (terminating || host.isStopping),
             controlsArmed: host.isArmed,
             axTrusted: axReady,
             canStart: canAct
@@ -1436,6 +1442,8 @@ private final class PillActionButton: NSControl {
     }
 
     @objc private func toggleControls() {
+        // While a stop or Quit waits nothing is remembered or started: Quit must not save the controls as off.
+        if terminating || host.isStopping { return }
         if host.running { rememberControls("off"); stop() } else { rememberControls("on"); start() }
     }
 

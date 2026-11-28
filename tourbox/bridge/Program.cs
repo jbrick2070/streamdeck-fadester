@@ -192,7 +192,7 @@ internal static class Program
             conn.Abandon.Cancel();
             await Task.WhenAny(running, Task.Delay(GiveUpMs)); // it lets go of the fader's lock at its next wait
         }
-        await LeaveAsync(() => { }, obsGone, desk.CancelOwnedAsync, desk.SettleAsync, () => Task.CompletedTask, desk.StopAudioAsync, log);
+        await LeaveAsync(() => { }, obsGone, () => desk.CancelOwnedAsync(repay: false), desk.SettleAsync, () => Task.CompletedTask, desk.StopAudioAsync, log);
         conn.Left.Cancel();
     }
 
@@ -281,6 +281,7 @@ internal static class Program
         await CheckGivenUpAction();
         await CheckPutBackCatch();
         await CheckRound3();
+        await CheckRound12();
     }
 
     /**
@@ -696,6 +697,158 @@ internal static class Program
             string error = "";
             try { await fader.DispatchAsync("take.cut"); } catch (InvalidOperationException e) { error = e.Message; }
             Check(error == "" && obs.Takes == 1 && obs.Transition == "Fondu", $"a selection OBS shows at the one look counts (takes {obs.Takes}, {obs.Transition}): {error}");
+        }
+    }
+
+    /**
+     * Sonnet QA round 12: the stop's close of a remembered sweep acts only on a T-bar that is part-way and at rest, and
+     * only the way the throw path would. Each case fails against e40a095's close (tried).
+     */
+    private static async Task CheckRound12()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Round 12 self-test: " + message); }
+        // A sweep remembered after an unconfirmed second write (0.4 -> 0.6, not written) whose own close-out also failed
+        // once (OBS did not answer): remembered at 0.4, its late target 0.6. extra runs before each later native move (a
+        // hand on the slider, say); failMoves makes them fail.
+        static async Task<(StudioFaderSelfTests.Obs Obs, StudioFader Fader)> Remembered(bool autoCloseout, Func<StudioFaderSelfTests.Obs, Task>? extra = null, Func<bool>? failMoves = null)
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            bool failSecond = true, modeFailsOnce = false;
+            async Task Move(double from, double to)
+            {
+                if (failSecond && from == 0.4 && to == 0.6) { failSecond = false; modeFailsOnce = true; throw new IOException("The slider helper did not confirm the move."); }
+                if (!failSecond && extra != null) await extra(obs);
+                if (failMoves?.Invoke() == true && from != to) throw new IOException("The slider helper does not answer.");
+                await obs.NativeMove(from, to);
+            }
+            Task<JsonObject> Rpc(string name, JsonObject? data)
+            {
+                if (modeFailsOnce && name == "GetStudioModeEnabled") { modeFailsOnce = false; throw new IOException("OBS did not answer."); }
+                return obs.Call(name, data);
+            }
+            var fader = new StudioFader(Rpc, nativeMove: Move, allowAutoCloseout: autoCloseout);
+            await fader.MoveToAsync(0.4);
+            try { await fader.MoveToAsync(0.6); } catch (Exception) { }
+            Check(fader.HasRememberedSweep && obs.Cursor is > 0.39 and < 0.41, "the sweep is remembered at 0.4 (" + obs.Cursor + ")");
+            return (obs, fader);
+        }
+        // 1: the Mac host (no automatic close-out): a cancel whose slider move fails toggles nothing in OBS.
+        {
+            bool fail = false;
+            var (obs, fader) = await Remembered(false, failMoves: () => fail);
+            fail = true; int studioWrites = obs.Writes.Count(w => w == "SetStudioModeEnabled");
+            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
+            Check(obs.Writes.Count(w => w == "SetStudioModeEnabled") == studioWrites && fader.HasRememberedSweep,
+                "without automatic close-out, Studio Mode is never toggled and the sweep stays remembered");
+        }
+        // 2: a hand on the slider (moved to 0.7, not where the failed write would have put it): left alone.
+        {
+            bool moved = false;
+            var (obs, fader) = await Remembered(true, extra: o => { if (!moved) { moved = true; o.Slider = 0.7; o.Cursor = 0.7; } return Task.CompletedTask; });
+            int releases = obs.Releases, studio = obs.Writes.Count(w => w == "SetStudioModeEnabled");
+            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
+            Check(obs.Releases == releases && obs.Writes.Count(w => w == "SetStudioModeEnabled") == studio && obs.Slider == 0.7 && fader.HasRememberedSweep,
+                $"an operator's slider is not closed under their hand (releases {obs.Releases - releases}, slider {obs.Slider})");
+        }
+        // 3: remembered at 0.8, the cancel's slider moves fail and its own close-out fails too: a take that may be
+        // nearly done is never undone (Program stays), and the sweep stays remembered.
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            bool failFirst = true, failAll = false, modeFailsOnce = false;
+            async Task Move(double from, double to)
+            {
+                if (failFirst && from == 0 && to == 0.8) { failFirst = false; await obs.NativeMove(from, to); throw new IOException("unconfirmed"); }
+                if (failAll && from != to) { modeFailsOnce = true; throw new IOException("The slider helper does not answer."); }
+                await obs.NativeMove(from, to);
+            }
+            Task<JsonObject> Rpc(string name, JsonObject? data)
+            {
+                if (modeFailsOnce && name == "GetStudioModeEnabled") { modeFailsOnce = false; throw new IOException("OBS did not answer."); }
+                return obs.Call(name, data);
+            }
+            var fader = new StudioFader(Rpc, nativeMove: Move);
+            try { await fader.MoveToAsync(0.8); } catch (Exception) { }
+            string program = obs.Program;
+            failAll = true;
+            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
+            Check(obs.Program == program && obs.Cursor is > 0.79 and < 0.81, $"a take at 0.8 is not undone (Program {obs.Program}, cursor {obs.Cursor})");
+        }
+        // 4: Cue (CancelOwnedAsync) during a throw that lent the Fade: the operator's Cut comes back at once.
+        {
+            var obs = new StudioFaderSelfTests.Obs { Transition = "Coupe" };
+            using var conn = new ConnectionStop();
+            var desk = ConnectionDesk(new BridgeConfig(), obs.Call, obs.NativeMove, conn);
+            await desk.TbarTo(0.4);
+            Check(obs.Transition == "Fondu", "the throw lent the Fade");
+            await desk.CancelOwnedAsync();
+            Check(obs.Cursor == 0 && obs.Transition == "Coupe", "the cancel gives the operator's Cut back (" + obs.Transition + ")");
+        }
+        // 5 and 6: a first write that failed unconfirmed and lands 50 ms later: the close does not take the first
+        // read (at rest) as the answer, reads again, and closes it; with nothing landing, the latch goes too and the
+        // next move works.
+        foreach (bool lands in new[] { true, false })
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            bool failFirst = true;
+            Task Move(double from, double to)
+            {
+                if (failFirst && from == 0 && to == 0.4)
+                {
+                    failFirst = false;
+                    if (lands) _ = Task.Delay(50).ContinueWith(_ => obs.NativeMove(0, 0.4), TaskScheduler.Default);
+                    throw new IOException("unconfirmed");
+                }
+                return obs.NativeMove(from, to);
+            }
+            var fader = new StudioFader(obs.Call, nativeMove: Move);
+            try { await fader.MoveToAsync(0.4); } catch (Exception) { }
+            await fader.CancelOwnedAsync();
+            await Task.Delay(100);
+            Check(obs.Cursor == 0 && !fader.HasRememberedSweep, $"the late first write is closed (lands {lands}, cursor {obs.Cursor})");
+            string next = "";
+            try { await fader.MoveToAsync(0.3); } catch (Exception e) { next = e.Message; }
+            Check(next == "" && obs.Cursor is > 0.29 and < 0.31, "after a close at rest the latch is cleared and the next move works: " + next);
+            await fader.CancelAsync();
+        }
+        // agy QA round 4, finding 2: a one-step full throw from rest (one write with its release) whose slider move
+        // reached OBS and then failed unconfirmed is remembered, so the stop's cancel closes it.
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            bool failFirst = true;
+            async Task Move(double from, double to)
+            {
+                if (failFirst && from == 0 && to == 1) { failFirst = false; await obs.NativeMove(from, to); throw new IOException("unconfirmed"); }
+                await obs.NativeMove(from, to);
+            }
+            var fader = new StudioFader(obs.Call, nativeMove: Move);
+            try { await fader.MoveToAsync(1.0); } catch (Exception) { }
+            Check(fader.HasRememberedSweep, "a full throw's unconfirmed first write is remembered (cursor " + obs.Cursor + ")");
+            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
+            Check(obs.Cursor is 0 or 1 && obs.Origin == null, "and closed (cursor " + obs.Cursor + ")");
+        }
+        // 8 (Sonnet's case): the cancel's release was accepted, its parking check failed and so did its close-out
+        // over the WebSocket: remembered at 0 with OBS at rest. The next cancel writes nothing.
+        {
+            var obs = new StudioFaderSelfTests.Obs();
+            bool parkFails = false, modeFailsOnce = false;
+            Task Move(double from, double to)
+            {
+                if (parkFails && from == 0 && to == 0) { parkFails = false; modeFailsOnce = true; throw new IOException("The slider helper did not answer."); }
+                return obs.NativeMove(from, to);
+            }
+            Task<JsonObject> Rpc(string name, JsonObject? data)
+            {
+                if (modeFailsOnce && name == "GetStudioModeEnabled") { modeFailsOnce = false; throw new IOException("OBS did not answer."); }
+                return obs.Call(name, data);
+            }
+            var fader = new StudioFader(Rpc, nativeMove: Move);
+            await fader.MoveToAsync(0.4);
+            parkFails = true;
+            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
+            Check(obs.Cursor == 0 && fader.HasRememberedSweep, "the released throw is remembered at rest (" + obs.Cursor + ")");
+            int releases = obs.Releases, moves = obs.NativeCalls.Count;
+            try { await fader.CancelOwnedAsync(); } catch (Exception) { }
+            Check(obs.Releases == releases && obs.NativeCalls.Count == moves, $"a remembered throw at rest gets no write (releases +{obs.Releases - releases}, moves +{obs.NativeCalls.Count - moves})");
         }
     }
 

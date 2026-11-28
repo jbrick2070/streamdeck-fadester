@@ -70,10 +70,13 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     private Task<JsonObject> Get(string name) => rpc(name, null);
     private static string Str(JsonObject obj, string field) => obj[field]?.GetValue<string>() ?? throw new InvalidDataException($"OBS did not return {field}.");
     /** A sweep the desk owns is cancelled; one the fader lost track of but remembers is too (agy QA round 2, finding 2). */
-    public async Task CancelOwnedAsync()
+    public Task CancelOwnedAsync() => CancelOwnedAsync(repay: true);
+
+    /// <param name="repay">false on the stop path, whose settle gives a lent Fade back next.</param>
+    public async Task CancelOwnedAsync(bool repay)
     {
         CancelArmedTake();
-        await fader.CancelOwnedAsync(); // decided under the fader's lock
+        await fader.CancelOwnedAsync(repay); // decided under the fader's lock
     }
     /** Where the companion's own T-bar move has the T-bar (0 at rest). */
     public double TbarPosition => fader.Position;

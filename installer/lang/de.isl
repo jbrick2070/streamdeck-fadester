@@ -44,3 +44,4 @@ DoneExtKept=In %1 liegt bereits eine neuere VJster-Erweiterung; sie wurde beibeh
 DoneExtLoad=VJster-Erweiterung: Öffnen Sie in Chrome chrome://extensions, schalten Sie den Entwicklermodus ein, klicken Sie auf „Entpackte Erweiterung laden“ und wählen Sie %1.
 IconGuide=Fadester Companion – Kurzanleitung
 ClosingCompanion=Fadester Companion ist geöffnet. Es wird jetzt geschlossen: Die Steuerung stoppt und die App wird beendet.
+CompanionStillRunning=Fadester Companion konnte nicht geschlossen werden, daher wurde nichts entfernt. Klicken Sie im Infobereich neben der Uhr mit der rechten Maustaste auf das Fadester Companion-Symbol, wählen Sie „Fadester Companion beenden“ und deinstallieren Sie dann erneut.

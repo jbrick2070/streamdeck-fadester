@@ -29,6 +29,46 @@ internal static class Program
             ? Math.Min(previous < RetryRefusedMs ? RetryRefusedMs : previous * 2, RetryLongestMs)
             : RetryMs;
 
+    /**
+     * Leaving a connection (a stop, a reconnect): the T-bar comes first (docs/TBAR-SAFETY-CONTRACT.md section 1). The mixer
+     * link stops taking requests, then a sweep this bridge owns is cancelled and a transition it still owes goes back
+     * while OBS can take them, and only then do the mixer link close and the fades stop. Up to the 2026-11-27 hand test
+     * the mixer link and the fades came first, so a stop cut short (Quit ends the bridge after its wait) could leave a
+     * sweep open with OBS's Transition button locked. Each step on its own: one that fails skips none of the others.
+     */
+    internal static async Task LeaveAsync(Action stopTaking, Func<bool> obsGone, Func<Task> cancelTbar, Func<Task> settle,
+        Func<Task> closeLink, Func<Task> stopAudio, Action<string> log)
+    {
+        try { stopTaking(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
+        if (!obsGone()) { try { await cancelTbar(); } catch (Exception e) { log("Could not cancel T-bar: " + e.Message); } }
+        // A transition still owed (a Fade the T-bar lent, a cut's) goes back while OBS can still take it.
+        if (!obsGone()) { try { await settle(); } catch (Exception e) { log("Could not put the transition back: " + e.Message); } }
+        try { await closeLink(); } catch (Exception e) { log("Closing the mixer link: " + e.Message); }
+        try { await stopAudio(); } catch (Exception e) { log("Stopping fades: " + e.Message); }
+    }
+
+    private static async Task CheckLeaveOrder()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
+        var order = new List<string>(); var said = new List<string>();
+        Task Step(string name) { order.Add(name); return Task.CompletedTask; }
+        await LeaveAsync(() => order.Add("stop-taking"), () => false, () => Step("cancel"), () => Step("settle"), () => Step("close"), () => Step("audio"), said.Add);
+        Check(string.Join(",", order) == "stop-taking,cancel,settle,close,audio", "the T-bar cancel and the settle come before the mixer link and the fades: " + string.Join(",", order));
+        // A slow mixer link or fade stop cannot hold up the T-bar: it is already safe when they start.
+        order.Clear();
+        var slow = new TaskCompletionSource();
+        var leaving = LeaveAsync(() => { }, () => false, () => Step("cancel"), () => Step("settle"), () => { order.Add("close"); return slow.Task; }, () => Step("audio"), said.Add);
+        Check(string.Join(",", order) == "cancel,settle,close" && !leaving.IsCompleted, "the T-bar is settled while the mixer link is still closing");
+        slow.SetResult(); await leaving;
+        // A cancel that fails skips nothing; with OBS gone there is nothing to cancel or settle.
+        order.Clear(); said.Clear();
+        await LeaveAsync(() => { }, () => false, () => throw new IOException("lost"), () => Step("settle"), () => Step("close"), () => Step("audio"), said.Add);
+        Check(string.Join(",", order) == "settle,close,audio" && said.SequenceEqual(new[] { "Could not cancel T-bar: lost" }), "a failed cancel skips no other step");
+        order.Clear();
+        await LeaveAsync(() => { }, () => true, () => Step("cancel"), () => Step("settle"), () => Step("close"), () => Step("audio"), said.Add);
+        Check(string.Join(",", order) == "close,audio", "with OBS gone, no T-bar call is made");
+    }
+
     private static void CheckRetryWaits()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Retry self-test: " + message); }
@@ -80,7 +120,7 @@ internal static class Program
             if (command == "--self-test")
             {
                 var bindings = Binding.Load(map); await BridgeSelfTests.RunAsync(); await StudioFaderSelfTests.RunAsync(); GamepadSelfTests.Run();
-                await TransitionTraceSelfTests.RunAsync(); ConsoleQueue.SelfTest(); CheckRetryWaits();
+                await TransitionTraceSelfTests.RunAsync(); ConsoleQueue.SelfTest(); CheckRetryWaits(); await CheckLeaveOrder();
                 // The packaged panel reads the controller map from here; a source checkout without it skips the check.
                 var padFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(map))!, "gamepad.json");
                 if (File.Exists(padFile)) GamepadSelfTests.CheckPresetFile(padFile);
@@ -398,12 +438,8 @@ internal static class Program
                     {
                         Volatile.Write(ref current, 0);
                         tbarMail.Fail();
-                        // Each step on its own: a failure in one must not skip the T-bar cancel or lose the memory.
-                        try { await protocol.DisposeAsync(); } catch (Exception e) { Console.WriteLine("Closing the mixer link: " + e.Message); }
-                        try { await desk.StopAudioAsync(); } catch (Exception e) { Console.WriteLine("Stopping fades: " + e.Message); }
-                        if (!obs.Disconnected.IsCompleted) { try { await desk.CancelOwnedAsync(); } catch (Exception e) { Console.WriteLine("Could not cancel T-bar: " + e.Message); } }
-                        // A transition still owed (a Fade the T-bar lent, a cut's) goes back while OBS can still take it.
-                        if (!obs.Disconnected.IsCompleted) { try { await desk.SettleAsync(); } catch (Exception e) { Console.WriteLine("Could not put the transition back: " + e.Message); } }
+                        await LeaveAsync(protocol.StopTaking, () => obs.Disconnected.IsCompleted, desk.CancelOwnedAsync, desk.SettleAsync,
+                            () => protocol.DisposeAsync().AsTask(), desk.StopAudioAsync, Console.WriteLine);
                         memory = desk.Leave();
                     }
                 }

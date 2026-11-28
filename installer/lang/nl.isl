@@ -44,3 +44,4 @@ DoneExtKept=In %1 staat al een nieuwere VJster-extensie; die is behouden. Laad d
 DoneExtLoad=VJster-extensie: open in Chrome chrome://extensions, zet de Ontwikkelaarsmodus aan, klik op ‘Uitgepakte extensie laden’ en kies %1.
 IconGuide=Snelgids van Fadester Companion
 ClosingCompanion=Fadester Companion is geopend. Het wordt nu gesloten: de bediening stopt en de app wordt afgesloten.
+CompanionStillRunning=Fadester Companion kon niet worden gesloten, dus er is niets verwijderd. Klik met de rechtermuisknop op het pictogram van Fadester Companion in het systeemvak naast de klok, kies ‘Fadester Companion afsluiten’ en verwijder het daarna opnieuw.

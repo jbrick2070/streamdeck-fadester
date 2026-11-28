@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Fadester.TourBox {
   /**
    * The bridge (and the OBS slider helper it starts) in a Windows job that ends with the panel: however the panel goes,
-   * by Quit, a crash or an installer ending it, Windows ends what is left in the job. Before 1.5.3 a bridge could outlive
+   * by Quit, a crash or an installer ending it, Windows ends what is left in the job. Before this a bridge could outlive
    * the panel (hand test 2026-11-27, finding 18). Nothing else is put in the job: OBS and TourBox Console, which the
    * panel may open, are not its children here and stay open.
    */
@@ -37,6 +37,8 @@ namespace Fadester.TourBox {
     static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimits info, uint length);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool CloseHandle(IntPtr handle);
 
     static readonly object gate = new object();
     // Never closed by the panel: Windows closes it as the process ends, and that ends the job's processes.
@@ -51,7 +53,9 @@ namespace Fadester.TourBox {
         var info = new ExtendedLimits();
         info.Basic.LimitFlags = KillOnJobClose;
         if (!SetInformationJobObject(made, JobObjectExtendedLimitInformation, ref info, (uint)Marshal.SizeOf(typeof(ExtendedLimits)))) {
-          Entry.Log("child job limits: " + new Win32Exception(Marshal.GetLastWin32Error()).Message); return IntPtr.Zero;
+          Entry.Log("child job limits: " + new Win32Exception(Marshal.GetLastWin32Error()).Message);
+          CloseHandle(made); // a job without its limit would not end anything: not kept
+          return IntPtr.Zero;
         }
         job = made;
         return job;

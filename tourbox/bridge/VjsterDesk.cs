@@ -514,15 +514,18 @@ internal sealed class VjsterHost : IAsyncDisposable
  * R-LNK-6: whether the Companion leaves the VJster port to a Stream Deck or OpenDeck app. Each look lists the deck apps
  * that run now. One that started less than Grace ago at the first look, or that was not there at the look before, holds
  * the port for the deck until Grace after it was first seen, as long as a deck app still runs and a plugin that hosts
- * VJster (Fadester for OBS, or the standalone VJster) is installed for it. The deck's VJster actions open the port at
+ * VJster (Fadester for OBS, or the standalone VJster) is installed in that app's own plugin folder (Stream Deck's for
+ * Stream Deck, OpenDeck's for OpenDeck). The app names and folders on the Mac are read from the apps' documentation,
+ * not checked on a Mac yet. The deck's VJster actions open the port at
  * their first appearance and retry every 30 s (D-11), well inside Grace; a deck with no VJster action leaves it free,
  * and the Companion takes it once Grace is over.
  */
-internal sealed class DeckWatch(Func<IReadOnlyList<DeckWatch.App>> apps, Func<bool> pluginInstalled, Func<DateTime> utcNow, TimeSpan grace)
+internal sealed class DeckWatch(Func<IReadOnlyList<DeckWatch.App>> apps, Func<DeckWatch.Deck, bool> pluginInstalled, Func<DateTime> utcNow, TimeSpan grace)
 {
-    public readonly record struct App(int Pid, DateTime? StartedUtc);
+    public enum Deck { StreamDeck, OpenDeck }
+    public readonly record struct App(int Pid, DateTime? StartedUtc, Deck Deck);
     public static readonly TimeSpan DefaultGrace = TimeSpan.FromSeconds(60), LookEvery = TimeSpan.FromSeconds(3);
-    static readonly string[] AppNames = ["StreamDeck", "Stream Deck", "opendeck"];
+    static readonly (string Name, Deck Deck)[] AppNames = [("StreamDeck", Deck.StreamDeck), ("Stream Deck", Deck.StreamDeck), ("opendeck", Deck.OpenDeck)];
     static readonly string[] PluginFolders = ["io.github.jbrick2070.fadester-for-obs.sdPlugin", "com.jbrick2070.fadester-for-obs.sdPlugin", "com.jbrick2070.vjster.sdPlugin"];
     HashSet<int>? seen;
     DateTime holdUntil = DateTime.MinValue;
@@ -543,13 +546,13 @@ internal sealed class DeckWatch(Func<IReadOnlyList<DeckWatch.App>> apps, Func<bo
             DateTime? from = first
                 ? (app.StartedUtc is { } started && now - started < grace ? started : null)
                 : (seen!.Contains(app.Pid) ? null : now);
-            if (from is { } f && f + grace > holdUntil && SafeInstalled()) holdUntil = f + grace;
+            if (from is { } f && f + grace > holdUntil && SafeInstalled(app.Deck)) holdUntil = f + grace;
         }
         seen = list.Select(a => a.Pid).ToHashSet();
         return list.Count > 0 && now < holdUntil;
     }
 
-    bool SafeInstalled() { try { return pluginInstalled(); } catch (Exception) { return false; } }
+    bool SafeInstalled(Deck deck) { try { return pluginInstalled(deck); } catch (Exception) { return false; } }
 
     static IReadOnlyList<App> RunningApps()
     {
@@ -560,31 +563,24 @@ internal sealed class DeckWatch(Func<IReadOnlyList<DeckWatch.App>> apps, Func<bo
             {
                 string name;
                 try { name = p.ProcessName; } catch (Exception) { continue; }
-                if (!AppNames.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
+                int known = Array.FindIndex(AppNames, a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (known < 0) continue;
                 DateTime? started = null;
                 try { started = p.StartTime.ToUniversalTime(); } catch (Exception) { }
-                found.Add(new App(p.Id, started));
+                found.Add(new App(p.Id, started, AppNames[known].Deck));
             }
         }
         return found;
     }
 
-    /** A plugin that hosts VJster in Stream Deck's or OpenDeck's plugin folder, on Windows or on the Mac. */
-    static bool PluginInstalled()
+    /** A plugin that hosts VJster in that deck app's own plugin folder, on Windows or on the Mac. */
+    static bool PluginInstalled(Deck deck)
     {
-        var roots = new List<string>();
-        if (OperatingSystem.IsMacOS())
-        {
-            string support = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support");
-            roots.Add(Path.Combine(support, "com.elgato.StreamDeck", "Plugins"));
-            roots.Add(Path.Combine(support, "opendeck", "plugins"));
-        }
-        else
-        {
-            string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            roots.Add(Path.Combine(appData, "Elgato", "StreamDeck", "Plugins"));
-            roots.Add(Path.Combine(appData, "opendeck", "plugins"));
-        }
-        return roots.Any(root => PluginFolders.Any(id => Directory.Exists(Path.Combine(root, id))));
+        string root = OperatingSystem.IsMacOS()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support",
+                deck == Deck.StreamDeck ? Path.Combine("com.elgato.StreamDeck", "Plugins") : Path.Combine("opendeck", "plugins"))
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                deck == Deck.StreamDeck ? Path.Combine("Elgato", "StreamDeck", "Plugins") : Path.Combine("opendeck", "plugins"));
+        return PluginFolders.Any(id => Directory.Exists(Path.Combine(root, id)));
     }
 }

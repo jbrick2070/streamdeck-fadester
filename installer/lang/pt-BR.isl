@@ -44,3 +44,4 @@ DoneExtKept=Já existe uma extensão VJster mais nova em %1; ela foi mantida. Ca
 DoneExtLoad=Extensão VJster: no Chrome, abra chrome://extensions, ative o Modo do desenvolvedor, clique em “Carregar sem compactação” e escolha %1.
 IconGuide=Guia rápido do Fadester Companion
 ClosingCompanion=O Fadester Companion está aberto. Ele será fechado agora: os controles param e o app é encerrado.
+CompanionStillRunning=Não foi possível fechar o Fadester Companion, então nada foi removido. Clique com o botão direito no ícone do Fadester Companion na área de notificação, ao lado do relógio, escolha “Sair do Fadester Companion” e desinstale de novo.

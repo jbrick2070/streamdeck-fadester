@@ -53,6 +53,7 @@ OpenCompanion=Open Fadester Companion
 IconGuide=Fadester Companion quick guide
 StopCompanionRunning=Fadester Companion is running. Click Stop in Fadester Companion and close its window (or choose Quit from its icon beside the clock), then run setup again.
 ClosingCompanion=Fadester Companion is open. It is closed now: its controls stop and the app quits.
+CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
 
 [Files]
 Source: "{#CompanionSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -137,15 +138,21 @@ begin
   end;
 end;
 
-{ Closes the Companion running from Dir (hand test 2026-11-27, findings 15 and 18). Helper is a panel of 1.5.3 or later:
-  "--quit Dir" asks the panel there to quit as Quit in its icon's menu does (it stops the controls, ends the engine if it
-  does not stop, and ends) and waits for it. A panel from before 1.5.3 does not hear that; whatever still runs from Dir is
-  then ended. An interactive run says so first; a silent run asks nothing. True when nothing is left running there. }
+{ Closes the Companion running from Dir (hand test 2026-11-27, findings 15 and 18). Helper is a panel that knows
+  "--quit Dir": it asks the panel there to quit as Quit in its icon's menu does (it stops the controls, ends the engine
+  if it does not stop, and ends) and waits for it. A panel from before this change (1.5.2 and earlier) does not hear
+  that; whatever still runs from Dir is then ended, without the engine's own stop, so a T-bar sweep that engine owned at
+  that moment is not cancelled (installer/README.md). An interactive run says so first; a silent run asks nothing.
+  True when nothing is left running there. BREAK_CLOSE_GUARD (CI's mutation run) closes nothing and says all is well. }
 function CloseCompanion(const Dir, Helper: String; Silent, AsOriginalUser: Boolean): Boolean;
 var
   Code: Integer;
   Started: Boolean;
 begin
+#ifdef BREAK_CLOSE_GUARD
+  Result := True;
+  Exit;
+#endif
   Result := CompanionProcessesIn(Dir, False) = 0;
   if Result then Exit;
   Log('CLOSE-COMPANION: Fadester Companion is running from ' + Dir);
@@ -205,8 +212,15 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  { After the confirmation, before any file goes: the app in this folder is closed, so nothing is left behind in use. }
+  { After the confirmation, before any file goes: the app in this folder is closed, so nothing is left behind in use.
+    If it cannot be closed, nothing is removed and the uninstall fails (a non-zero exit code; a message when not
+    silent), rather than reporting success with its files still in use. Abort ends the uninstall from this step. }
   if CurUninstallStep = usUninstall then
-    CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), UninstallSilent, False);
+    if not CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), UninstallSilent, False) then
+    begin
+      Log('CLOSE-COMPANION: uninstall stopped, nothing removed');
+      if not UninstallSilent then MsgBox(CustomMessage('CompanionStillRunning'), mbError, MB_OK);
+      Abort;
+    end;
   if CurUninstallStep = usPostUninstall then RemoveSignInStart();
 end;

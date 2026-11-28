@@ -44,3 +44,4 @@ DoneExtKept=%1 中已有較新的 VJster 擴充功能，已予保留。請在 Ch
 DoneExtLoad=VJster 擴充功能：在 Chrome 中開啟 chrome://extensions，開啟開發人員模式，按一下「載入未封裝項目」，然後選擇 %1。
 IconGuide=Fadester Companion 快速指南
 ClosingCompanion=Fadester Companion 已開啟。現在將關閉它：控制會停止，應用程式會結束。
+CompanionStillRunning=無法關閉 Fadester Companion，因此未移除任何內容。請在時鐘旁的通知區域中以滑鼠右鍵按一下 Fadester Companion 圖示，選擇「結束 Fadester Companion」，然後重新解除安裝。

@@ -83,7 +83,7 @@ namespace Fadester.TourBox {
     /**
      * Asks the panel running from folder to quit and waits up to waitMs for it to end. 0: none was running there, or it
      * ended. 2: it is still running after waitMs. 4: it runs, but under another account this one may not signal (the
-     * installer then ends it by its path). A panel from before 1.5.3 has no quit signal and counts as not running here.
+     * installer then ends it by its path). A panel from before this signal existed counts as not running here.
      */
     internal static int QuitRunning(string folder, int waitMs) {
       string name = QuitName(folder);
@@ -253,8 +253,9 @@ namespace Fadester.TourBox {
     HashSet<string> vjPeers=new HashSet<string>(); bool vjPortBusy, vjOnDeck;
     TableLayoutPanel reminderBar; Button bringObs;
     // A bridge that a Stop or Close already waited for in vain: the next Stop or Close ends it if it still does not exit.
-    // Ending: the bridge the panel is ending, so whichever sees it exit first says so in the same words.
-    Process stopTimedOut, ending;
+    // Ending: the bridge the panel is ending by force, so whichever sees it exit first says so in the same words. Set
+    // from Quit's wait on another thread, read when the bridge's exit is handled here.
+    Process stopTimedOut; volatile Process ending;
     CheckBox enableMix, mixOnly, enableVjster, enableGamepad, easyMode;
     // "Open when I sign in": off until ticked; the box shows what Windows reports (SignIn.cs).
     CheckBox signIn; bool settingSignIn;
@@ -423,14 +424,15 @@ namespace Fadester.TourBox {
       }
       // Quit always ends the bridge: one that ignores "quit" is ended after the wait, the first time (finding 18).
       using (var deaf = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"ping.exe"),"-n 60 127.0.0.1") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
-        var said=new List<string>(); var took=Stopwatch.StartNew();
-        bool ended=StopOrEnd(deaf,500,3000,said.Add);
-        if (!ended || !deaf.HasExited || took.ElapsedMilliseconds>3500 || said.Count!=3 || !said[2].Contains("were ended")) { try{deaf.Kill();}catch(Exception){} throw new Exception("quit: a bridge that does not stop is ended ("+String.Join(" | ",said)+")"); }
+        var said=new List<string>(); var took=Stopwatch.StartNew(); bool forced=false;
+        bool ended=StopOrEnd(deaf,500,3000,said.Add,()=>{ forced=true; });
+        if (!ended || !forced || !deaf.HasExited || took.ElapsedMilliseconds>3500 || said.Count!=3 || !said[2].Contains("were ended")) { try{deaf.Kill();}catch(Exception){} throw new Exception("quit: a bridge that does not stop is ended ("+String.Join(" | ",said)+")"); }
       }
       // ...and one that stops when asked is not ended.
       using (var polite = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c \"set /p line=\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
-        var said=new List<string>();
-        if (!StopOrEnd(polite,3000,3000,said.Add) || said.Count!=2 || !said[1].Contains("stopped")) throw new Exception("quit: a bridge that stops is left to stop ("+String.Join(" | ",said)+")");
+        var said=new List<string>(); bool forced=false;
+        // Not reported as ended: no "did not stop in time" for a bridge that stopped (QA S1).
+        if (!StopOrEnd(polite,3000,3000,said.Add,()=>{ forced=true; }) || forced || said.Count!=2 || !said[1].Contains("stopped")) throw new Exception("quit: a bridge that stops is left to stop ("+String.Join(" | ",said)+")");
       }
       // The quit signal is the folder's own: the same folder however written, another folder never.
       if (Entry.FolderKey(@"C:\Program Files\Fadester Companion")!=Entry.FolderKey(@"c:\program files\FADESTER COMPANION\") ||
@@ -802,27 +804,33 @@ namespace Fadester.TourBox {
       Entry.Log("quit: "+why+(worker==null?"":", controls running"));
       quitting=true; Close();
     }
-    /** How long Quit waits for the bridge's own stop, then how long for it to end once ended. */
-    internal const int QuitWaitMs=5000, EndWaitMs=3000;
+    /**
+     * How long Quit waits for the bridge's own stop, then how long for it to end once ended. The bridge cancels a T-bar
+     * sweep it owns and puts the transition back first when it stops (Program.LeaveAsync), so the wait is long enough
+     * for that (8 s, as Stop's own wait) and still below the bridge's own 10 s bound (Program.StopBoundMs).
+     */
+    internal const int QuitWaitMs=8000, EndWaitMs=3000;
     /** Quit and every close that does not hide: the bridge is asked to stop, waited for, and ended if it has not stopped. */
     async Task ShutDownBridge() {
       var p=worker; if(p==null) return; start.Enabled=false;
-      ending=p;
-      bool done=await Task.Run(()=>StopOrEnd(p,QuitWaitMs,EndWaitMs,Entry.Log));
+      // Only a bridge that is really ended is reported as ended ("did not stop in time"); one that stopped is not.
+      bool done=await Task.Run(()=>StopOrEnd(p,QuitWaitMs,EndWaitMs,Entry.Log,()=>{ ending=p; }));
       worker=null; stopTimedOut=null;
       if(!done) Entry.Log("quit: the controls did not end; Windows ends them with the app (ChildJob)");
     }
     /**
      * Asks the bridge to stop, waits up to waitMs, then ends it and waits up to endMs. True once it has exited. A bridge
      * that has exited by itself already counts as stopped. log gets one line per stage, so a stall shows in panel.log.
+     * forcing runs just before the bridge is ended, and only then.
      */
-    internal static bool StopOrEnd(Process p,int waitMs,int endMs,Action<string> log) {
+    internal static bool StopOrEnd(Process p,int waitMs,int endMs,Action<string> log,Action forcing) {
       log("quit: asking the controls to stop");
       AskToStop(p);
       // Its input ends too: a bridge the panel started also stops when that input ends (Program.cs, FADESTER_PANEL).
       try { p.StandardInput.Close(); } catch(IOException) {} catch(InvalidOperationException) {}
       if(WaitForBridge(p,waitMs)){ log("quit: the controls stopped"); return true; }
       log("quit: the controls did not stop in "+(waitMs/1000.0).ToString("0.#",CultureInfo.InvariantCulture)+" s: ending them");
+      forcing();
       bool ended=EndBridge(p,endMs);
       log(ended ? "quit: the controls were ended" : "quit: the controls could not be ended in "+(endMs/1000.0).ToString("0.#",CultureInfo.InvariantCulture)+" s");
       return ended;
@@ -1367,7 +1375,8 @@ namespace Fadester.TourBox {
       if(Readiness.AutoStart(File.Exists(settings),!invalidConfig,Remembered(),obsConnected,worker!=null,mixOnly.Checked,enableVjster.Checked)){ StartControls(); if(worker!=null) Note(text.Get("autoStarted")); }
     }
     void StartControls() {
-      if(PortsClash())return;
+      // Quitting: nothing starts again (a scan or a light's button that finishes meanwhile).
+      if(quitting || PortsClash())return;
       try{
         WriteConfig(); startedWith=RestartSettings(); obsPageStartedWith=ObsPageServed(config); var p=new Process {StartInfo=Command(mixOnly.Checked?"--mix-only":"--listen"),EnableRaisingEvents=true};
         p.OutputDataReceived+=(s,e)=>BridgeLine(p,e.Data); p.ErrorDataReceived+=(s,e)=>BridgeLine(p,e.Data);

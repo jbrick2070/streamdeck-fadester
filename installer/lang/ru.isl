@@ -44,3 +44,4 @@ DoneExtKept=В %1 уже лежит более новое расширение V
 DoneExtLoad=Расширение VJster: в Chrome откройте chrome://extensions, включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и выберите %1.
 IconGuide=Краткое руководство Fadester Companion
 ClosingCompanion=Fadester Companion открыт. Сейчас он будет закрыт: управление остановится, и приложение завершит работу.
+CompanionStillRunning=Не удалось закрыть Fadester Companion, поэтому ничего не удалено. Щёлкните правой кнопкой значок Fadester Companion в области уведомлений рядом с часами, выберите «Завершить Fadester Companion» и повторите удаление.

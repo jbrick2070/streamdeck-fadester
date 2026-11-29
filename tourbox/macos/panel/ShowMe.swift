@@ -1090,35 +1090,38 @@ private final class SheetBackground: NSView {
         let b2Action = state.consoleRunning ? "guide" : (state.consoleInstalled ? "openConsole" : "downloadConsole")
         let inner1 = box1.width - 20
         let rowY = box1.maxY - 31
+        // The top of box 1's highest button: box 1's text ends above it (box1TextBottom), on both paths below.
+        let firstY: CGFloat
         if !state.tourBoxUsed {
             // TourBox not used here (agy QA, step 2, finding 8): no Save .tb or Download demand, as the TourBox light above
             // says "not in use". One quiet Guide button keeps the TourBox steps one click away.
             let pg = Self.pill(L("dgGuide"), limit: inner1)
+            firstY = rowY
             buttons.append(ButtonSpec(id: "guide", title: L("dgGuide"), rect: NSRect(x: box1.minX + 10, y: rowY, width: pg.width, height: 22),
                                       fill: Self.slatePill, enabled: true, fontSize: pg.size, fits: pg.fits))
         } else {
-        let p1 = Self.pill(b1Title, limit: inner1)
-        let p2 = Self.pill(b2Title, limit: inner1)
-        let sideBySide = p1.width + 6 + p2.width <= inner1
-        let firstY = sideBySide ? rowY : rowY - 28
-        buttons.append(ButtonSpec(
-            id: "savePreset",
-            title: b1Title,
-            rect: NSRect(x: box1.minX + 10, y: firstY, width: p1.width, height: 22),
-            fill: b1Fill,
-            enabled: true,
-            fontSize: p1.size,
-            fits: p1.fits
-        ))
-        buttons.append(ButtonSpec(
-            id: b2Action,
-            title: b2Title,
-            rect: NSRect(x: sideBySide ? box1.minX + 16 + p1.width : box1.minX + 10, y: rowY, width: p2.width, height: 22),
-            fill: state.presetSync == .current && !state.consoleRunning ? Self.accent : Self.slatePill,
-            enabled: true,
-            fontSize: p2.size,
-            fits: p2.fits
-        ))
+            let p1 = Self.pill(b1Title, limit: inner1)
+            let p2 = Self.pill(b2Title, limit: inner1)
+            let sideBySide = p1.width + 6 + p2.width <= inner1
+            firstY = sideBySide ? rowY : rowY - 28
+            buttons.append(ButtonSpec(
+                id: "savePreset",
+                title: b1Title,
+                rect: NSRect(x: box1.minX + 10, y: firstY, width: p1.width, height: 22),
+                fill: b1Fill,
+                enabled: true,
+                fontSize: p1.size,
+                fits: p1.fits
+            ))
+            buttons.append(ButtonSpec(
+                id: b2Action,
+                title: b2Title,
+                rect: NSRect(x: sideBySide ? box1.minX + 16 + p1.width : box1.minX + 10, y: rowY, width: p2.width, height: 22),
+                fill: state.presetSync == .current && !state.consoleRunning ? Self.accent : Self.slatePill,
+                enabled: true,
+                fontSize: p2.size,
+                fits: p2.fits
+            ))
         }
 
         // Box 2 button: Start / Stop / Grant Accessibility
@@ -1223,7 +1226,7 @@ private final class SheetBackground: NSView {
                                 rect: NSRect(x: g.box1.minX + 24, y: g.box1.minY + 5, width: g.box1.width - 32, height: titleHeight)))
         let tbLine1 = !state.tourBoxUsed ? L("liTbNotUsed") : state.consoleRunning ? L("dgConsoleOpen") : (state.consoleInstalled ? L("dgConsoleClosed") : L("dgConsoleGet"))
         // Not used here: only the neutral line, no "get the app" or "import" steps (agy QA, step 2, finding 8).
-        let box1Lines = state.tourBoxUsed ? [
+        let box1Lines: [TextLine] = state.tourBoxUsed ? [
             TextLine(text: tbLine1, size: 10.5, bold: true, color: Self.lightInk),
             TextLine(text: L("dgImportOnce"), size: 9.8, bold: false, color: Self.mutedLight),
             TextLine(text: L("dgAutoSwitch"), size: 9.8, bold: false, color: Self.mutedLight)

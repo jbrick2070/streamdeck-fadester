@@ -344,7 +344,7 @@ enum Readiness {
     }
 
     /// Whether the header shows the OBS sentence now: it is new, or the header shows something else and that has had its time.
-    static func headlineDue(key: String?, shownKey: String?, headerShowsIt: Bool, secondsSinceNote: TimeInterval, hold: TimeInterval = headlineHoldSeconds) -> Bool {
+    static func headlineDue(key: String?, shownKey: String?, headerShowsIt: Bool, secondsSinceNote: TimeInterval, hold: TimeInterval = Readiness.headlineHoldSeconds) -> Bool {
         guard let key = key else { return false }
         if key != shownKey { return true }
         return !headerShowsIt && secondsSinceNote >= hold

@@ -584,6 +584,13 @@ $null = $active.Add((P 100 0 'setup.exe' 10))
 Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 200 100 'setup.tmp' 11), (P 300 200 'chrome.exe' 12), (P 400 1 'chrome.exe' 13), (P 500 1 'other.exe' 14))
 $out.normal = "$(Ids $active)|$(Ids $browsers)"
 
+# the list names a grandchild before its parent, and that before its own parent: 400, then 300, then 200; it takes
+# more than one pass over the list to find them all
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 400 300 'msedge.exe' 13), (P 300 200 'cmd.exe' 12), (P 200 100 'setup.tmp' 11), (P 100 1 'setup.exe' 10))
+$out.childFirst = "$(Ids $active)|$(Ids $browsers)"
+
 # a reused ID: a browser whose parent ID is the setup's but that started BEFORE the setup did is not the run's
 $active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
 $null = $active.Add((P 100 0 'setup.exe' 10))
@@ -619,6 +626,7 @@ $out | ConvertTo-Json -Compress
     expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
     expect(JSON.parse(run.stdout.trim().split(/\r?\n/).pop()!)).toEqual({
       normal: "100,200,300|300",
+      childFirst: "100,200,300,400|400",
       olderChild: "100|",
       reusedParent: "100|",
       orphan: "100,300|300",

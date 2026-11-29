@@ -131,9 +131,12 @@ function readWorkflow(text: string, file: string): Job[] {
   }
   return jobs;
 }
-// `npm test` or `npm run test` as a command in a run: script (not in a comment line of it)
+// `npm test` or `npm run test` as a command in a run: script: each line's comment (a " #" outside quotes, or a
+// whole comment line) is cut first, as the shell would; the command may sit in a subshell, braces, backticks or a
+// quoted bash -c "...".
 const runsFullSuite = (run: string | undefined): boolean =>
-  (run ?? "").split("\n").some((line) => !line.trim().startsWith("#") && /(^|[\s;&|(])npm (run )?test(\s|$|;|&|\||\))/.test(line.trim()));
+  (run ?? "").split("\n").some((line) =>
+    /(^|[\s;&|({`'"])npm (run )?test(\s|$|[;&|)}`'"])/.test(splitComment(line.trim())[0]));
 
 describe("demo-kit build-kit.py media", () => {
   it.skipIf(!pythonReady && !ON_CI)("passes its Python unit tests", () => {
@@ -214,6 +217,15 @@ describe("demo-kit build-kit.py media", () => {
     expect(runsFullSuite("(cd sub && npm test)")).toBe(true);
     expect(runsFullSuite("npm test && echo ok")).toBe(true);
     expect(runsFullSuite("npm testing")).toBe(false);
+    expect(runsFullSuite("bash -c \"npm test\"")).toBe(true);
+    expect(runsFullSuite("bash -c 'npm run test'")).toBe(true);
+    expect(runsFullSuite("out=`npm test`")).toBe(true);
+    expect(runsFullSuite("{ npm test; }")).toBe(true);
+    // a comment tail inside a run: | block is not a command, but a "#" inside quotes does not start one
+    expect(runsFullSuite("set -e\nnpm ci # npm test")).toBe(false);
+    expect(runsFullSuite("echo \"# not a comment\" && npm test")).toBe(true);
+    const block = readWorkflow("jobs:\n  a:\n    steps:\n      - run: |\n          npm ci # npm test\n          echo done\n", "t.yml");
+    expect(runsFullSuite(block[0].steps[0].run)).toBe(false);
     const quoted = readWorkflow("jobs:\n  a:\n    steps:\n      - run: \"npm test\" # quoted\n      - run: echo ok # npm test\n", "t.yml");
     expect(quoted[0].steps.map((st) => runsFullSuite(st.run))).toEqual([true, false]);
     expect(() => readWorkflow("jobs:\n  a:\n    steps:\n      - run: x\n     bad: y\n", "t.yml")).toThrow(/cannot place/);

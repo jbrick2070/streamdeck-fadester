@@ -539,7 +539,12 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     // a list that cannot be read before the run is said, and a browser that started before the run is still not blamed
     expect(bounded).toContain("if ($null -eq $before) {");
     expect(bounded).toContain("Write-Warning \"${name}: the process list could not be read before the run ($beforeError)");
-    expect(bounded).toContain("$_.Start -ge $launched -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start)");
+    expect(bounded).toContain("$_.Start -ge $since -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start)");
+    // "since the run" is measured on the creation-time clock too: the earlier of the launch moment and the root's own
+    // creation time, less 50 ms (Get-RunFloor; run on made-up times in the tree test)
+    expect(bounded).toContain("$since = Get-RunFloor $launched $rootStart");
+    expect(bounded).toContain("if ($cim -and $cim.CreationDate) { $rootStart = ConvertTo-UtcTicks $cim.CreationDate }");
+    expect(tests).toContain("$script:launchSlack = [long]500000");
     // a browser of the run that is gone already is a failure, by ID and start time, never one that ran before
     expect(bounded).toContain("$gone = @($browsers | Where-Object { -not (Find-ProcRecord $final $_.Id $_.Start) -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) })");
   });
@@ -570,9 +575,14 @@ $ErrorActionPreference = 'Stop'
 $e = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile('${file}', [ref]$null, [ref]$e)
 foreach ($f in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
-  if ($f.Name -in 'New-ProcRecord', 'Find-ProcRecord', 'Update-RunTree') { . ([scriptblock]::Create($f.Extent.Text)) }
+  if ($f.Name -in 'New-ProcRecord', 'Find-ProcRecord', 'Update-RunTree', 'Get-RunFloor') { . ([scriptblock]::Create($f.Extent.Text)) }
 }
-$script:sameStart = [long]10000
+# the script's own $script:sameStart and $script:launchSlack, as it sets them
+foreach ($a in $ast.EndBlock.Statements) {
+  if ($a -is [System.Management.Automation.Language.AssignmentStatementAst] -and $a.Left.Extent.Text -in '$script:sameStart', '$script:launchSlack') {
+    . ([scriptblock]::Create($a.Extent.Text))
+  }
+}
 $s = [long]10000000
 function P([int]$id, [int]$parent, [string]$n, [long]$at) { New-ProcRecord $id $parent $n ($at * $s) }
 function Ids($list) { @($list | ForEach-Object { $_.Id } | Sort-Object) -join ',' }
@@ -620,6 +630,22 @@ $out.unreadable = "$(Ids $active)|$(Ids $browsers)"
 
 # Find-ProcRecord needs the ID and the start time
 $out.find = "$([bool](Find-ProcRecord @((P 300 1 'x' 12)) 300 (12 * $s)))/$([bool](Find-ProcRecord @((P 300 1 'x' 12)) 300 (13 * $s)))"
+
+# the clocks: the run is launched at a precise 10 s (UtcNow); Windows stamps the setup's creation from its coarse
+# clock, 3 ms earlier, and a browser the setup starts at once carries the same coarse stamp. It is the run's (in the
+# tree, and since the run); a browser created 1 s before the launch is not since the run.
+$ms = [long]10000
+$launched = 10 * $s
+$root = $launched - 3 * $ms
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((New-ProcRecord 100 0 'setup.exe' $root))
+Update-RunTree $active $browsers @((New-ProcRecord 100 1 'setup.exe' $root), (New-ProcRecord 300 100 'chrome.exe' $root))
+$since = Get-RunFloor $launched $root
+$out.sameTick = "$(Ids $browsers)|$($root -ge $since)|$(($launched - 1000 * $ms) -ge $since)"
+# when the setup's own creation time could not be read (the precise launch time stands in), a child stamped 10 ms
+# before the launch is still since the run
+$since = Get-RunFloor $launched $launched
+$out.fallback = "$(($launched - 10 * $ms) -ge $since)|$(($launched - 1000 * $ms) -ge $since)"
 $out | ConvertTo-Json -Compress
 `;
     const run = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { encoding: "utf8", timeout: 60_000 });
@@ -632,7 +658,9 @@ $out | ConvertTo-Json -Compress
       orphan: "100,300|300",
       exited: "100|300",
       unreadable: "100|300",
-      find: "True/False"
+      find: "True/False",
+      sameTick: "300|True|False",
+      fallback: "True|False"
     });
   });
 });

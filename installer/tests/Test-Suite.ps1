@@ -39,6 +39,15 @@ function Check([bool]$ok, [string]$what) {
 # hands the ID of a process that exited to the next one, so an ID alone could name an unrelated program, and a browser
 # whose parent was given an ID the run once used would be blamed. $script:sameStart (1 ms) only absorbs rounding.
 $script:sameStart = [long]10000
+# Windows stamps a process's creation time from its coarse clock (one tick is about 15.6 ms), while
+# [DateTime]::UtcNow is precise: a process the run started can carry a creation time a few ms BEFORE the precise moment
+# the run was launched. So "started since the run" is measured from the earlier of the two, less $script:launchSlack
+# (50 ms, a little over three ticks). A browser that was already running is older than that, and is also on the list
+# read before the run.
+$script:launchSlack = [long]500000
+function Get-RunFloor([long]$launched, [long]$rootStart) {
+  return [Math]::Min($launched, $rootStart) - $script:launchSlack
+}
 function New-ProcRecord([int]$id, [int]$parent, [string]$procName, [long]$start) {
   return [pscustomobject]@{ Id = $id; Parent = $parent; Name = $procName; Start = $start }
 }
@@ -120,8 +129,9 @@ function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$lo
   try { $rootStart = $p.StartTime.ToUniversalTime().Ticks } catch { }
   try {
     $cim = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)" -Property CreationDate -ErrorAction Stop
-    if ($cim) { $rootStart = ConvertTo-UtcTicks $cim.CreationDate }
+    if ($cim -and $cim.CreationDate) { $rootStart = ConvertTo-UtcTicks $cim.CreationDate }
   } catch { }
+  $since = Get-RunFloor $launched $rootStart
   $null = $active.Add((New-ProcRecord ([int]$p.Id) 0 ([IO.Path]::GetFileName($exe)) $rootStart))
   $deadline = (Get-Date).AddMinutes($minutes)
   $code = -1
@@ -158,7 +168,7 @@ function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$lo
   }
   Update-RunTree $active $browsers $final
   $ours = @($final | Where-Object {
-      $_.Name -match '^(chrome|msedge)\.exe$' -and $_.Start -ge $launched -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) -and
+      $_.Name -match '^(chrome|msedge)\.exe$' -and $_.Start -ge $since -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) -and
       ((Find-ProcRecord $browsers $_.Id $_.Start) -or ($_.CommandLine -match 'chromewebstore\.google\.com|daohboebokfmamkblejcpbblfnaijgnb'))
     })
   $gone = @($browsers | Where-Object { -not (Find-ProcRecord $final $_.Id $_.Start) -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) })

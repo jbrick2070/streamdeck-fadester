@@ -33,6 +33,12 @@
     "mfChangeController": "Cambia controller",
     "mfStrips": "Strisce",
     "mfAdvanced": "Avanzate",
+    "mfGeneric": "MIDI generico",
+    "mfSetUp": "Configura",
+    "mfCrossfader": "Crossfader",
+    "mfSwitchScenes": "Cambia scena",
+    "mfNext": "Avanti",
+    "mfDone": "Fine",
     "deskOnAir": "IN ONDA",
     "deskPreview": "ANTEPRIMA",
     "deskFade": "Sfuma",
@@ -94,7 +100,7 @@
     },
     "deckStarter": {
       "title": "Apri {starter}",
-      "text": "Stream Deck aggiunge **{starter}** quando il plugin viene installato: sceglilo nell'elenco dei profili in alto nell'app Stream Deck. Non c'è? Fai clic su un tasto Fadester qualsiasi, fai clic sulla riga **Fadester for OBS** in fondo alle sue impostazioni, apri **{{pi:layoutsSummary}}** e premi **{{pi:layoutOpen}}**.",
+      "text": "Stream Deck aggiunge **{starter}** quando il plugin viene installato: sceglilo nell'elenco dei profili in alto nell'app Stream Deck. Non c'è? Trascina **{{action:scene-transition}}** dall'elenco delle azioni, a destra nella finestra di Stream Deck, su un tasto vuoto. Fai clic su quel tasto, fai clic sulla riga **Fadester for OBS** in fondo alle sue impostazioni, apri **{{pi:layoutsSummary}}** e premi **{{pi:layoutOpen}}**.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +118,8 @@
       "steps": {
         "get": {
           "title": "Scarica OBS Studio",
-          "text": "Scarica **OBS Studio** 33 o successivo da [obsproject.com](ext:obs), installalo e aprilo. La prima volta OBS si offre di configurarsi da solo: puoi rifiutare.",
-          "callout": "OBS Studio 33 o successivo"
+          "text": "Scarica **OBS Studio** 33 da [obsproject.com](ext:obs), installalo e aprilo. I comandi che muovono la T-bar di OBS funzionano solo con OBS 33, finché una versione più recente non sarà stata provata. La prima volta OBS si offre di configurarsi da solo: puoi rifiutare.",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "Crea due scene",
@@ -147,7 +153,7 @@
         },
         "plug": {
           "title": "Collega il controller",
-          "text": "Collegalo con il suo cavo USB. Alcuni controller si configurano da soli. Per tutti gli altri, fai clic su **{{ui:obsTools}} → Midi Fadester** nella barra dei menu di OBS, poi su **{{ui:mfChangeController}}** nella scheda **{{ui:mfStrips}}**, e scegli il tuo.",
+          "text": "Collegalo con il suo cavo USB. Alcuni controller si configurano da soli. Per tutti gli altri, fai clic su **{{ui:obsTools}} → Midi Fadester** nella barra dei menu di OBS, poi su **{{ui:mfChangeController}}** nella scheda **{{ui:mfStrips}}**, e scegli il tuo. Non è nell'elenco? Scegli **{{ui:mfGeneric}}**, che parte senza nulla di assegnato: fai clic su **{{ui:mfSetUp}}** nella striscia **{{ui:mfCrossfader}}**, fai clic su **{{ui:mfSwitchScenes}}**, poi su **{{ui:mfNext}}**, muovi il fader che vuoi usare e fai clic su **{{ui:mfDone}}**.",
           "callout": "{{ui:mfChangeController}}"
         },
         "try": {
@@ -201,7 +207,7 @@
       "steps": {
         "try": {
           "title": "Premi {{plugin:layerOpShowHide}}",
-          "text": "Premi **{{plugin:layerOpNextSource}}**, il secondo tasto della fila in alto, per scegliere una fonte. Poi premi **{{plugin:layerOpShowHide}}**, il terzo tasto.",
+          "text": "Una scena nuova può essere vuota: se il riquadro **{{ui:obsSources}}** di OBS non contiene nulla, fai clic su **+** in fondo al riquadro e aggiungi qualcosa da mostrare, ad esempio un'immagine. Poi premi **{{plugin:layerOpNextSource}}**, il secondo tasto della fila in alto, per scegliere una fonte, e premi **{{plugin:layerOpShowHide}}**, il terzo tasto.",
           "see": "La fonte che hai scelto sparisce dall'immagine di OBS. Premi di nuovo **{{plugin:layerOpShowHide}}** per farla tornare.",
           "callout": "Premi questo tasto"
         }
@@ -240,7 +246,7 @@
         },
         "try": {
           "title": "Premi {{plugin:sceneTargetNext}}",
-          "text": "Crea due scene in OBS. Premi **{{plugin:sceneTargetNext}}**, il secondo tasto della fila in alto. Su un Mini, premi **{{plugin:layerOpNextSource}}**, il secondo tasto, poi **{{plugin:layerOpShowHide}}**, il terzo.",
+          "text": "Crea due scene in OBS. Premi **{{plugin:sceneTargetNext}}**, il secondo tasto della fila in alto. Su un Mini, la scena deve mostrare qualcosa: se il riquadro **{{ui:obsSources}}** di OBS è vuoto, fai clic su **+** in fondo al riquadro e aggiungi una fonte. Poi premi **{{plugin:layerOpNextSource}}**, il secondo tasto, e **{{plugin:layerOpShowHide}}**, il terzo.",
           "see": "OBS passa alla scena successiva e i tasti mostrano i nomi delle tue scene. Su un Mini, la fonte scelta scompare dall'immagine di OBS; premi di nuovo **{{plugin:layerOpShowHide}}** per farla tornare.",
           "callout": "Premi questo tasto"
         }

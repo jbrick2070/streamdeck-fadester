@@ -35,9 +35,11 @@
 ; starts if the store page was skipped. Not written when VJster is already in one of the signed-in person's Chrome
 ; profiles (Chrome would make that copy depend on the entry: an entry outranks a store install, and removing an entry
 ; uninstalls what it installed or took over, Chromium's ExternalProviderManager::CheckExternalUninstall), when a
-; Chrome policy blocks external extensions (setup never writes policy keys), or when an entry is there already (not
-; this setup's). The ownership record says whether setup wrote it; the uninstaller offers "Also remove VJster from
-; Chrome", unticked, only then, and says plainly what it does. No Edge entry. The same tick decides both in the wizard;
+; Chrome policy blocks external extensions (setup never writes policy keys), when Chrome's UserDataDir policy moves its
+; profiles where setup does not look, or when an entry is there already (not this setup's). The ownership record says
+; whether setup wrote it; the uninstaller then always offers "Also remove VJster from Chrome", unticked, and says
+; plainly what it does; it never removes the entry because no VJster was found (a --user-data-dir profile is unseen).
+; A quiet uninstall keeps it unless /REMOVEVJSTERCHROME. No Edge entry. The same tick decides both in the wizard;
 ; a silent run has the "vjsterchrome" task, on by default (/MERGETASKS="!vjsterchrome" skips it; /TASKS= replaces
 ; the list, so name it there to keep it). The old unpacked extension is not installed any more: "vjsterext" (or
 ; "vjster") on a command line is ignored with a log line.
@@ -1276,14 +1278,15 @@ begin
 end;
 
 { VJster in ANY local person's Chrome. Chrome's entry is machine-wide (HKLM): every person's Chrome reads it, so it is
-  written only when nobody has VJster yet, and the uninstaller removes it without asking only when nobody has it. The
+  written only when nobody has VJster yet (the uninstaller never removes it without being asked). The
   people are the ones in the system's own profile list (HKLM ProfileList, only an administrator can change it): local
   and Microsoft accounts (S-1-5-21-..., S-1-12-1-...), not the system's own accounts; a profile folder that is gone is
   passed over. A profile's AppData\Local, its Google folder or a Chrome User Data folder that is there but cannot be
   listed counts as VJster being there. The signed-in person and the person the record names are looked at too.
   Limits: Chrome is looked for where it keeps its data by default (<profile>\AppData\Local\Google\Chrome*\User Data);
   a User Data folder moved elsewhere (--user-data-dir, the UserDataDir policy) is not looked at, and neither are
-  Chrome's Preferences files. }
+  Chrome's Preferences files. So the UserDataDir policy stops the entry being written (PolicyMovesChromeData), and the
+  uninstaller never takes "not found here" as "nobody has it". }
 function VjsterInAnyChrome(const AlsoLocalAppData: String): Boolean;
 var
   Names: TArrayOfString;
@@ -1642,6 +1645,28 @@ begin
   FindSignedInUser();
   Result := PolicyBlocksUnder(HKLM64, '') or PolicyBlocksUnder(HKCU, '');
   if not Result and (SignedInSid <> '') then Result := PolicyBlocksUnder(HKEY_USERS, SignedInSid + '\');
+end;
+
+{ Chrome's UserDataDir policy, for the machine, for whoever runs setup, for the signed-in person, or for AlsoSid (the
+  person the ownership record names, at uninstall): Chrome then keeps its profiles in a folder setup does not look in,
+  so VJster may be there unseen. Then the entry is not written (it could tie that copy to it), and at uninstall VJster
+  counts as possibly in Chrome. Setup only reads policy. A folder moved with Chrome's --user-data-dir switch leaves no
+  trace setup can read; that is why the uninstaller never removes the entry without being asked. }
+function PolicyMovesChromeData(const AlsoSid: String): Boolean;
+var
+  Where: String;
+begin
+  FindSignedInUser();
+  Result := RegQueryStringValue(HKLM64, ChromePolicyKey, 'UserDataDir', Where) or
+            RegQueryStringValue(HKCU, ChromePolicyKey, 'UserDataDir', Where);
+  if not Result and (SignedInSid <> '') then
+    Result := RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + ChromePolicyKey, 'UserDataDir', Where);
+  if not Result and (AlsoSid <> '') then
+    Result := RegQueryStringValue(HKEY_USERS, AlsoSid + '\' + ChromePolicyKey, 'UserDataDir', Where);
+#ifdef BREAK_USERDATADIR_GUARD
+  Result := False;
+#endif
+  if Result then Log('CHROME-ENTRY: Chrome''s UserDataDir policy moves its profiles to ' + Where + '; VJster may be there, so it counts as possibly in Chrome.');
 end;
 
 { The entry is there and says what this setup writes. }
@@ -2162,7 +2187,8 @@ end;
 
 { What happens to Chrome's entry for VJster in this run: 0 write it, 1 keep the one an earlier run of this setup wrote,
   2 Chrome is not installed, 3 VJster is already in Chrome, 4 a Chrome policy blocks it, 5 an entry that is not this
-  setup's is there (left as it is), 6 no signed-in person to check (the system account). Why says it for the log. Writes nothing. }
+  setup's is there (left as it is), 6 no signed-in person to check (the system account), 7 Chrome's UserDataDir policy
+  moves its profiles where setup does not look. Why says it for the log. Writes nothing. }
 function ChromeEntryPlan(var Why: String): Integer;
 begin
   if RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs() then
@@ -2184,6 +2210,11 @@ begin
   begin
     Result := 3;
     Why := 'VJster is already in Chrome for someone on this PC (the entry is for every person''s Chrome); nothing written, so that copy never depends on this setup.';
+  end
+  else if PolicyMovesChromeData('') then
+  begin
+    Result := 7;
+    Why := 'Chrome''s UserDataDir policy keeps its profiles where setup does not look, so VJster may be there already; nothing written, so that copy never depends on this setup.';
   end
   else if ChromePolicyBlocks() then
   begin
@@ -3262,25 +3293,23 @@ begin
   Log('UNINSTALL-PLAN: OpenDeck copy ' + YesNo(UOpenDeckSelected) + ' ' + UOpenDeck);
   { Chrome's entry for VJster: only the one this setup wrote (the record says so, and it still says what setup wrote).
     It stays unless asked: removing it makes Chrome remove VJster at its next start, also a copy added from the store
-    after the entry was written (Chrome ties that copy to the entry). The window's line starts unticked; a quiet
-    uninstall removes it only with /REMOVEVJSTERCHROME. }
+    after the entry was written (Chrome ties that copy to the entry). The window's line starts unticked and is shown
+    whenever this setup wrote the entry; a quiet uninstall removes it only with /REMOVEVJSTERCHROME. Never removed
+    because no VJster was found: Chrome's profiles can be elsewhere (--user-data-dir, the UserDataDir policy), where
+    setup does not look (Codex QA 2026-11-29). }
   UChromeOwned := RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs();
 #ifdef BREAK_CHROMEOWNER_GUARD
   UChromeOwned := RegKeyExists(HKLM32, ChromeExtKey);
 #endif
   UChromeSelected := UChromeOwned and not UninstallInteractive() and SwitchGiven('/REMOVEVJSTERCHROME');
   UChromeRemoved := False;
-  { VJster in nobody's Chrome on this PC (Chrome's offer skipped, or VJster removed): nothing depends on the entry, so
-    it goes without asking, and Chrome will not offer VJster again after the suite is gone. Anyone has it (or a Chrome
-    folder cannot be read): the entry stays unless the person ticks the box. }
-  UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData);
+  { Whether VJster is (or may be) in someone's Chrome only decides what the last message says; it never removes the
+    entry on its own. }
+  UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData) or PolicyMovesChromeData(URecordSid);
   UChromeMade := '';
   RegQueryStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', UChromeMade);
-  if UChromeOwned and not UChromeInChrome then
-  begin
-    UChromeSelected := True;
-    Log('UNINSTALL-PLAN: VJster is not in Chrome, so nothing depends on Chrome''s entry; it goes.');
-  end;
+  if UChromeOwned and not UChromeSelected and not UninstallInteractive() then
+    Log('UNINSTALL-PLAN: a quiet uninstall keeps Chrome''s entry for VJster unless /REMOVEVJSTERCHROME is given (VJster can be in a Chrome profile setup does not look in).');
   Log('UNINSTALL-PLAN: Chrome entry for VJster this setup''s ' + YesNo(UChromeOwned) + ', remove ' + YesNo(UChromeSelected) + ', VJster in Chrome ' + YesNo(UChromeInChrome));
   { Fadester Companion's settings: offered only with the window on screen, only for the recorded person, only when
     the Companion goes (or is gone) and no Store edition of it uses them. }
@@ -3369,11 +3398,12 @@ begin
     end;
     if Rows = 0 then UList.Visible := False else Y := UList.Top + UList.Height + ScaleY(8);
     UList.OnClickCheck := @UninstallListClick;
-    { "Also remove VJster from Chrome", unticked, only when this setup wrote Chrome's entry; what it does wraps
-      under it, so it never surprises anyone. }
+    { "Also remove VJster from Chrome", unticked, whenever this setup wrote Chrome's entry (also when no VJster was
+      found: it may be in a Chrome profile setup does not look in); what it does wraps under it, so it never surprises
+      anyone. }
     UChromeBox := nil;
     ChromeLabel := nil;
-    if UChromeOwned and UChromeInChrome then
+    if UChromeOwned then
     begin
       UChromeBox := TNewCheckBox.Create(Form);
       UChromeBox.Parent := Form;

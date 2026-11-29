@@ -33,6 +33,12 @@
     "mfChangeController": "變更控制器",
     "mfStrips": "控制條",
     "mfAdvanced": "進階",
+    "mfGeneric": "通用 MIDI",
+    "mfSetUp": "設定",
+    "mfCrossfader": "交叉推桿",
+    "mfSwitchScenes": "切換場景",
+    "mfNext": "下一步",
+    "mfDone": "完成",
     "deskOnAir": "目前展示",
     "deskPreview": "預覽",
     "deskFade": "淡變",
@@ -94,7 +100,7 @@
     },
     "deckStarter": {
       "title": "開啟 {starter}",
-      "text": "安裝外掛程式時，Stream Deck 會加入 **{starter}**：在 Stream Deck 應用程式頂端的設定檔清單中選擇它。找不到嗎？按一下任一個 Fadester 按鍵，按一下其設定底部的 **Fadester for OBS** 那一行，開啟 **{{pi:layoutsSummary}}**，然後按 **{{pi:layoutOpen}}**。",
+      "text": "安裝外掛程式時，Stream Deck 會加入 **{starter}**：在 Stream Deck 應用程式頂端的設定檔清單中選擇它。找不到嗎？從 Stream Deck 視窗右側的動作清單把 **{{action:scene-transition}}** 拖到一個空按鍵上。按一下這個按鍵，按一下其設定底部的 **Fadester for OBS** 那一行，開啟 **{{pi:layoutsSummary}}**，然後按 **{{pi:layoutOpen}}**。",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +118,8 @@
       "steps": {
         "get": {
           "title": "取得 OBS Studio",
-          "text": "從 [obsproject.com](ext:obs) 下載 **OBS Studio** 33 或更新版本，安裝後開啟。第一次開啟時，OBS 會提議自動設定：可以選擇不要。",
-          "callout": "OBS Studio 33 或更新版本"
+          "text": "從 [obsproject.com](ext:obs) 下載 **OBS Studio** 33，安裝後開啟。移動 OBS T 型推桿的控制只適用於 OBS 33，直到較新的版本經過測試。第一次開啟時，OBS 會提議自動設定：可以選擇不要。",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "建立兩個場景",
@@ -147,7 +153,7 @@
         },
         "plug": {
           "title": "連接控制器",
-          "text": "用 USB 線連接。有些控制器會自動完成設定。其他控制器請在 OBS 選單列中按一下 **{{ui:obsTools}} → Midi Fadester**，再按一下 **{{ui:mfStrips}}** 分頁上的 **{{ui:mfChangeController}}**，選擇你的型號。",
+          "text": "用 USB 線連接。有些控制器會自動完成設定。其他控制器請在 OBS 選單列中按一下 **{{ui:obsTools}} → Midi Fadester**，再按一下 **{{ui:mfStrips}}** 分頁上的 **{{ui:mfChangeController}}**，選擇你的型號。清單裡沒有？選擇 **{{ui:mfGeneric}}**，它一開始什麼都沒有指定：在 **{{ui:mfCrossfader}}** 推桿條上按一下 **{{ui:mfSetUp}}**，依序按一下 **{{ui:mfSwitchScenes}}** 和 **{{ui:mfNext}}**，推動你想用的推桿，然後按一下 **{{ui:mfDone}}**。",
           "callout": "{{ui:mfChangeController}}"
         },
         "try": {
@@ -201,7 +207,7 @@
       "steps": {
         "try": {
           "title": "按 {{plugin:layerOpShowHide}}",
-          "text": "按最上排第二個按鍵 **{{plugin:layerOpNextSource}}** 選擇一個來源。然後按第三個按鍵 **{{plugin:layerOpShowHide}}**。",
+          "text": "新場景可能是空的：如果 OBS 的 **{{ui:obsSources}}** 方塊中什麼都沒有，按一下方塊底部的 **+**，加入要顯示的內容，例如一張圖片。然後按最上排第二個按鍵 **{{plugin:layerOpNextSource}}** 選擇一個來源，再按第三個按鍵 **{{plugin:layerOpShowHide}}**。",
           "see": "你選的來源會從 OBS 畫面中消失。再按一次 **{{plugin:layerOpShowHide}}** 就能讓它回來。",
           "callout": "按這個鍵"
         }
@@ -240,7 +246,7 @@
         },
         "try": {
           "title": "按 {{plugin:sceneTargetNext}}",
-          "text": "在 OBS 中準備兩個場景。按最上排第二個按鍵 **{{plugin:sceneTargetNext}}**。如果是 Mini，請先按第二個按鍵 **{{plugin:layerOpNextSource}}**，再按第三個按鍵 **{{plugin:layerOpShowHide}}**。",
+          "text": "在 OBS 中準備兩個場景。按最上排第二個按鍵 **{{plugin:sceneTargetNext}}**。如果是 Mini，場景裡需要有要顯示的內容：如果 OBS 的 **{{ui:obsSources}}** 方塊是空的，按一下方塊底部的 **+** 加入一個來源。然後先按第二個按鍵 **{{plugin:layerOpNextSource}}**，再按第三個按鍵 **{{plugin:layerOpShowHide}}**。",
           "see": "OBS 切換到下一個場景，按鍵上會顯示你自己的場景名稱。如果是 Mini，你選取的來源會從 OBS 畫面中消失；再按一次 **{{plugin:layerOpShowHide}}** 即可恢復。",
           "callout": "按這個鍵"
         }

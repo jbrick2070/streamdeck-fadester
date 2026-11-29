@@ -38,6 +38,35 @@ describe("the help home's source and builds", () => {
       .toEqual(["ON AIR", "Show video speed controls on the dock", "在停靠窗口中显示"]);
   });
 
+  // Codex QA 2026-11-29, findings 3, 4, 5 and 7: each first step works from a fresh start, in all 13 languages.
+  it("sets up an unrecognised MIDI controller, gives a new scene a source, places a first key, and names OBS 33", () => {
+    for (const lang of LANGUAGES) {
+      const words = loadLocale(lang) as any;
+      // 3. Midi Fadester's Generic profile starts unassigned: Set up on the Crossfader strip, Switch scenes, Next, Done,
+      //    in that order, before the first fade (the MIDI page keeps its 4 steps).
+      const plug = words.pages.midi.steps.plug.text as string;
+      const order = ["{{ui:mfChangeController}}", "{{ui:mfGeneric}}", "{{ui:mfCrossfader}}", "{{ui:mfSetUp}}", "{{ui:mfSwitchScenes}}", "{{ui:mfNext}}", "{{ui:mfDone}}"];
+      for (const key of order) expect(plug, `${lang}: ${key}`).toContain(key);
+      for (const [a, b] of [["{{ui:mfGeneric}}", "{{ui:mfSetUp}}"], ["{{ui:mfSetUp}}", "{{ui:mfSwitchScenes}}"], ["{{ui:mfSwitchScenes}}", "{{ui:mfNext}}"], ["{{ui:mfNext}}", "{{ui:mfDone}}"]] as const)
+        expect(plug.indexOf(a), `${lang}: ${a} before ${b}`).toBeLessThan(plug.indexOf(b));
+      // 4. The Mini's first step needs a visible source: OBS's Sources box and its + come first.
+      for (const text of [words.pages["stream-deck-mini"].steps.try.text, words.pages.opendeck.steps.try.text] as string[]) {
+        expect(text, lang).toContain("**{{ui:obsSources}}**");
+        expect(text.indexOf("**+**"), lang).toBeLessThan(text.indexOf("{{plugin:layerOpNextSource}}"));
+      }
+      // 5. No Starter and no Fadester key yet: drag an action from Stream Deck's action list onto a key first.
+      const starter = words.shared.deckStarter.text as string;
+      expect(starter.indexOf("{{action:scene-transition}}"), lang).toBeGreaterThan(-1);
+      expect(starter.indexOf("{{action:scene-transition}}"), lang).toBeLessThan(starter.indexOf("{{pi:layoutsSummary}}"));
+      // 7. The T-bar safety gate accepts OBS 33 only (docs/TBAR-SAFETY-CONTRACT.md section 8): no "33 or newer".
+      expect(words.pages.obs.steps.get.callout, lang).toBe("OBS Studio 33");
+      expect(words.pages.obs.steps.get.text, lang).toMatch(/OBS 33/);
+    }
+    expect(loadLocale("en").pages.obs.steps.get.text).not.toMatch(/or newer/);
+    expect(loadLocale("en").shared.deckStarter.text).toContain("action list on the right of the Stream Deck window onto an empty key");
+    expect(config.pages.midi.steps).toHaveLength(4);
+  });
+
   it("is in the suite's 13 languages, with the folder names Midi Fadester's ? already uses", () => {
     expect(config.languages).toEqual(LANGUAGES);
     const site = buildHelp("web", "1.5.2");

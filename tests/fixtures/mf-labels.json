@@ -1,7 +1,8 @@
 {
   "_about": "Midi Fadester's own on-screen words for the parts of its window and of the Fadester Desk dock that the help names (ui.mf* and ui.desk*), in the suite's 13 languages. The help's check (scripts/help/build-help.ts, mfLabelDrift) holds those help words to these, so this repository's CI does not need the Midi Fadester repository. Refresh it from Midi Fadester's data/locale/<lang>.ini when a label there changes.",
   "_source": {
-    "Midi Fadester": "data/locale/<lang>.ini at jbrick2070/midi-fadester c31c34efdb5e43dc30674bdf9156dfc7da38d741"
+    "Midi Fadester": "data/locale/<lang>.ini at jbrick2070/midi-fadester c31c34efdb5e43dc30674bdf9156dfc7da38d741",
+    "Midi Fadester (Set up and Generic MIDI labels)": "data/locale/<lang>.ini at jbrick2070/midi-fadester 9da8244 (Profile.Generic.Name, Strip.SetUp, StripTitle.Crossfader, Setup.Card.Tbar, Setup.Next, Setup.Done)"
   },
   "labels": {
     "Dialog.ChangeController": {
@@ -213,6 +214,96 @@
       "tr": "Stüdyo Modunu Aç",
       "zh-CN": "开启工作室模式",
       "zh-TW": "開啟工作室模式"
+    },
+    "Profile.Generic.Name": {
+      "en": "Generic MIDI (Custom)",
+      "de": "Generisches MIDI (benutzerdefiniert)",
+      "es": "MIDI genérico (personalizado)",
+      "fr": "MIDI générique (personnalisé)",
+      "it": "MIDI generico (personalizzato)",
+      "ja": "汎用 MIDI (カスタム)",
+      "ko": "일반 MIDI (사용자 지정)",
+      "nl": "Generieke MIDI (aangepast)",
+      "pt-BR": "MIDI genérico (personalizado)",
+      "ru": "Универсальный MIDI (свой)",
+      "tr": "Genel MIDI (Özel)",
+      "zh-CN": "通用 MIDI（自定义）",
+      "zh-TW": "通用 MIDI（自訂）"
+    },
+    "Strip.SetUp": {
+      "en": "Set up",
+      "de": "Einrichten",
+      "es": "Configurar",
+      "fr": "Configurer",
+      "it": "Configura",
+      "ja": "セットアップ",
+      "ko": "설정",
+      "nl": "Instellen",
+      "pt-BR": "Configurar",
+      "ru": "Настроить",
+      "tr": "Ayarla",
+      "zh-CN": "配置",
+      "zh-TW": "設定"
+    },
+    "StripTitle.Crossfader": {
+      "en": "Crossfader",
+      "de": "Crossfader",
+      "es": "Crossfader",
+      "fr": "Crossfader",
+      "it": "Crossfader",
+      "ja": "クロスフェーダー",
+      "ko": "크로스페이더",
+      "nl": "Crossfader",
+      "pt-BR": "Crossfader",
+      "ru": "Кроссфейдер",
+      "tr": "Crossfader",
+      "zh-CN": "交叉推子",
+      "zh-TW": "交叉推桿"
+    },
+    "Setup.Card.Tbar": {
+      "en": "Switch scenes",
+      "de": "Szenen wechseln",
+      "es": "Cambiar de escena",
+      "fr": "Changer de scène",
+      "it": "Cambia scena",
+      "ja": "シーンを切り替え",
+      "ko": "장면 전환",
+      "nl": "Scènes wisselen",
+      "pt-BR": "Alternar cenas",
+      "ru": "Переключение сцен",
+      "tr": "Sahne değiştir",
+      "zh-CN": "切换场景",
+      "zh-TW": "切換場景"
+    },
+    "Setup.Next": {
+      "en": "Next",
+      "de": "Weiter",
+      "es": "Siguiente",
+      "fr": "Suivant",
+      "it": "Avanti",
+      "ja": "次へ",
+      "ko": "다음",
+      "nl": "Volgende",
+      "pt-BR": "Próximo",
+      "ru": "Далее",
+      "tr": "Sonraki",
+      "zh-CN": "下一步",
+      "zh-TW": "下一步"
+    },
+    "Setup.Done": {
+      "en": "Done",
+      "de": "Fertig",
+      "es": "Listo",
+      "fr": "Terminé",
+      "it": "Fine",
+      "ja": "完了",
+      "ko": "완료",
+      "nl": "Klaar",
+      "pt-BR": "Concluir",
+      "ru": "Готово",
+      "tr": "Tamam",
+      "zh-CN": "完成",
+      "zh-TW": "完成"
     }
   }
 }

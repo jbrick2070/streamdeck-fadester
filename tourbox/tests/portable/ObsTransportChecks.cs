@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Security.Cryptography;
@@ -357,6 +358,155 @@ internal static class ObsTransportChecks
             listener.Stop();
             try { await server; }
             catch (OperationCanceledException) when (deadline.IsCancellationRequested) { }
+        }
+        await PresenceStallDuringThrowAsync();
+    }
+
+    /** The connection's own stream, as .NET's HTTP stack hands it to the WebSocket: once armed, the next write sends
+     *  half its bytes (a frame cut mid-way on the wire) and then stalls, as a socket whose peer has stopped reading
+     *  does, until the write is cancelled or the stream is closed. */
+    sealed class StallingStream(Stream inner) : Stream
+    {
+        readonly CancellationTokenSource closed = new();
+        public volatile bool Armed;
+        public readonly TaskCompletionSource Stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override bool CanRead => true;
+        public override bool CanWrite => true;
+        public override bool CanSeek => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => inner.Flush();
+        public override Task FlushAsync(CancellationToken token) => inner.FlushAsync(token);
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken token = default) => inner.ReadAsync(buffer, token);
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken token) => inner.ReadAsync(buffer, offset, count, token);
+        public override void Write(byte[] buffer, int offset, int count) => WriteAsync(buffer.AsMemory(offset, count)).AsTask().GetAwaiter().GetResult();
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken token) => WriteAsync(buffer.AsMemory(offset, count), token).AsTask();
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken token = default)
+        {
+            if (!Armed) { await inner.WriteAsync(buffer, token); return; }
+            Armed = false;
+            int half = Math.Max(1, buffer.Length / 2);
+            await inner.WriteAsync(buffer[..half], token);
+            await inner.FlushAsync(token);
+            Stalled.TrySetResult();
+            using var either = CancellationTokenSource.CreateLinkedTokenSource(token, closed.Token);
+            await Task.Delay(Timeout.Infinite, either.Token);
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) { closed.Cancel(); inner.Dispose(); }
+            base.Dispose(disposing);
+        }
+    }
+
+    /**
+     * A presence hello whose write stalls mid-frame while a T-bar throw is open (Codex QA 2026-11-29): the stall holds
+     * the send lock for at most ObsConnection.WriteWaitMs, then closes the connection as a stalled control write would
+     * (a frame cut short leaves the socket broken). The T-bar step asked for meanwhile does not wait out its own 5 s:
+     * it fails as disconnected, is never written (no write replayed), and the next connection carries the reconnect
+     * closeout (contract section 6: below half-way, back to Program, released).
+     */
+    public static async Task PresenceStallDuringThrowAsync()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var stop = deadline.Token;
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        string password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        string salt = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        string challenge = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        var first = new List<string>();
+        var second = new List<string>();
+        static string Seen(JsonObject request) => (string)request["requestType"]! +
+            (request["requestData"]?["position"] is JsonNode p ? $"({(double)p}{((bool?)request["requestData"]?["release"] == true ? ",release" : "")})" : "");
+        async Task Serve(List<string> seen, bool last)
+        {
+            using var tcp = await listener.AcceptTcpClientAsync(stop);
+            using var stream = tcp.GetStream();
+            using var socket = await Upgrade(stream, stop);
+            await Send(socket, new() { ["op"] = 0, ["d"] = new JsonObject { ["rpcVersion"] = 1,
+                ["authentication"] = new JsonObject { ["salt"] = salt, ["challenge"] = challenge } } }, stop);
+            var identify = await Receive(socket, stop);
+            Check((string?)identify["d"]?["authentication"] == Hash(Hash(password + salt) + challenge), "stall fixture: authentication proof differs");
+            await Send(socket, new() { ["op"] = 2, ["d"] = new JsonObject { ["negotiatedRpcVersion"] = 1 } }, stop);
+            try
+            {
+                while (true)
+                {
+                    var request = Request(await Receive(socket, stop));
+                    lock (seen) seen.Add(Seen(request));
+                    if (last && (string?)request["requestType"] == "GetStreamStatus")
+                    {
+                        await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Fixture complete", stop);
+                        return;
+                    }
+                    await Reply(socket, request, new(), stop);
+                }
+            }
+            // The first connection ends with a frame cut short and the socket aborted: that is the point.
+            catch (Exception e) when (!last && e is WebSocketException or IOException or InvalidOperationException or System.Text.Json.JsonException) { }
+        }
+        var server = Task.Run(async () => { await Serve(first, last: false); await Serve(second, last: true); }, stop);
+
+        string? previous = Environment.GetEnvironmentVariable("FADESTER_OBS_PASSWORD");
+        Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", password);
+        StallingStream? wire = null;
+        try
+        {
+            var cfg = new BridgeConfig { Host = "127.0.0.1", Port = port };
+            using var handler = new SocketsHttpHandler
+            {
+                ConnectCallback = async (context, token) =>
+                {
+                    var tcp = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                    try { await tcp.ConnectAsync(context.DnsEndPoint, token); }
+                    catch { tcp.Dispose(); throw; }
+                    return wire = new StallingStream(new NetworkStream(tcp, ownsSocket: true));
+                }
+            };
+            using var invoker = new HttpMessageInvoker(handler);
+            using var obs = await ObsConnection.Connect(cfg, stop, invoker: invoker);
+            Check(wire is not null, "the stall fixture's stream was not used");
+            // A throw under way: OBS's T-bar part-way, not released.
+            await obs.Call("SetTBarPosition", new() { ["position"] = 0.4, ["release"] = false }).WaitAsync(stop);
+            wire!.Armed = true;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var hello = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.5.2"), PresenceSender.AnswerWaitMs);
+            await wire.Stalled.Task.WaitAsync(stop);
+            // The throw's next step, asked for while the hello's write holds the socket.
+            var step = obs.Call("SetTBarPosition", new() { ["position"] = 0.6, ["release"] = false });
+            try { await step.WaitAsync(stop); throw new InvalidOperationException("A T-bar step went through a stalled socket."); }
+            catch (IOException) { }
+            long stepMs = clock.ElapsedMilliseconds;
+            try { await hello.WaitAsync(stop); throw new InvalidOperationException("A stalled hello succeeded."); }
+            catch (IOException e) { Check(e.Message.Contains("could not be written"), "the stalled hello did not say it could not be written: " + e.Message); }
+            Check(obs.Disconnected.IsCompleted, "a stalled hello's write left the connection open");
+            Check(stepMs >= ObsConnection.WriteWaitMs - 100, $"the stall was given up before its own bound: {stepMs} ms");
+            Check(stepMs < ObsConnection.WriteWaitMs + 1500 && stepMs < 5000,
+                $"the T-bar step waited behind the stalled hello for {stepMs} ms (its own timeout is 5 s; the hello's write bound is {ObsConnection.WriteWaitMs} ms)");
+
+            // Recovery: the next connection (as the Companion's loop makes it) carries the reconnect closeout.
+            using var again = await ObsConnection.Connect(cfg, stop);
+            await again.Call("SetTBarPosition", new() { ["position"] = 0.0, ["release"] = true }).WaitAsync(stop);
+            try { await again.Call("GetStreamStatus").WaitAsync(stop); } catch (IOException) { }
+            await again.Disconnected.WaitAsync(stop);
+            await server.WaitAsync(stop);
+            lock (first) Check(string.Join(" ", first) == "SetTBarPosition(0.4)",
+                "on the stalled connection OBS got exactly the throw's first step (no cut-short hello, no step written after the stall): " + string.Join(" ", first));
+            lock (second) Check(string.Join(" ", second) == "SetTBarPosition(0,release) GetStreamStatus",
+                "the next connection did not carry the closeout: " + string.Join(" ", second));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", previous);
+            deadline.Cancel();
+            listener.Stop();
+            try { await server; }
+            catch (Exception) when (deadline.IsCancellationRequested) { }
         }
     }
 }

@@ -4,6 +4,16 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Codex full QA fixes (2026-11-29)
+
+#### Fixed
+- **Fadester Suite uninstall never removes Chrome's entry for VJster without being asked.** Before, it removed the entry by itself when it found VJster in nobody's Chrome; but Chrome started with `--user-data-dir`, or under the `UserDataDir` policy, keeps its profiles where setup does not look, and removing the entry then makes Chrome remove that VJster. Now the uninstall window shows the unticked **Also remove VJster from Chrome**, with its explanation, whenever setup wrote the entry, and a quiet uninstall keeps it unless `/REMOVEVJSTERCHROME` is given (log: `UNINSTALL-PLAN: a quiet uninstall keeps Chrome's entry`). Setup no longer writes the entry while Chrome's `UserDataDir` policy is set (machine, whoever runs setup, or the signed-in person; read only). CI: `chrome-entry` checks a quiet uninstall keeps the entry with no VJster found, and that the policy stops it (new guard `BREAK_USERDATADIR_GUARD`, mutation run in `suite-installer.yml`). The window with no VJster found is compiled, not yet run.
+- **Fadester Companion: a stalled presence hello can no longer hold up T-bar requests.** The hello to Midi Fadester holds the shared OBS send lock for at most 1 s (`ObsConnection.WriteWaitMs`); a write that has not gone by then closes the connection, as a stalled control write does (a frame cut short leaves the socket broken), so a T-bar step asked for meanwhile fails at once as disconnected instead of waiting out its 5 s, and the next connection closes the open throw by the reconnect rule. New check `ObsTransportChecks.PresenceStallDuringThrowAsync` stalls the real WebSocket write mid-frame during a throw and checks the step is not written, fails within the bound, and the next connection carries the closeout (Windows, Mac and portable self-tests).
+- **Fadester Help, MIDI page:** for a controller Midi Fadester does not recognise, it now says to pick **Generic MIDI**, which starts with nothing assigned, and then click **Set up** on the **Crossfader** strip, **Switch scenes**, **Next**, move the fader and click **Done**, before the first fade; in Midi Fadester's own words in all 13 languages (`tests/fixtures/mf-labels.json` gains those six labels).
+- **Fadester Help, Stream Deck Mini and OpenDeck Mini:** the first try says a new scene can be empty and to click **+** at the bottom of OBS's **Sources** box first, in OBS's words, 13 languages.
+- **Fadester Help, Stream Deck:** when Fadester Starter is missing, it first says to drag the **Scene** action from the action list on the right of the Stream Deck window onto an empty key, then open the layouts from that key, 13 languages.
+- **Fadester Help, OBS first steps:** says **OBS Studio 33** instead of "33 or newer": the controls that move OBS's T-bar work with OBS 33 only until a newer version has been tested (the T-bar safety contract's version gate), 13 languages.
+
 ### Whole-suite QA fixes (agy full QA and the owner's run)
 
 #### Fixed

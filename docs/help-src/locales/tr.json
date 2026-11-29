@@ -33,6 +33,12 @@
     "mfChangeController": "Kontrolcüyü değiştir",
     "mfStrips": "Şeritler",
     "mfAdvanced": "Gelişmiş",
+    "mfGeneric": "Genel MIDI",
+    "mfSetUp": "Ayarla",
+    "mfCrossfader": "Crossfader",
+    "mfSwitchScenes": "Sahne değiştir",
+    "mfNext": "Sonraki",
+    "mfDone": "Tamam",
     "deskOnAir": "YAYINDA",
     "deskPreview": "ÖNİZLEME",
     "deskFade": "Geçiş",
@@ -94,7 +100,7 @@
     },
     "deckStarter": {
       "title": "{starter} profilini açın",
-      "text": "Eklenti yüklendiğinde Stream Deck **{starter}** profilini ekler: Stream Deck uygulamasının üstündeki profil listesinden seçin. Orada değil mi? Herhangi bir Fadester tuşuna tıklayın, ayarlarının altındaki **Fadester for OBS** satırına tıklayın, **{{pi:layoutsSummary}}** bölümünü açın ve **{{pi:layoutOpen}}** düğmesine basın.",
+      "text": "Eklenti yüklendiğinde Stream Deck **{starter}** profilini ekler: Stream Deck uygulamasının üstündeki profil listesinden seçin. Orada değil mi? Stream Deck penceresinin sağındaki eylem listesinden **{{action:scene-transition}}** öğesini boş bir tuşa sürükleyin. O tuşa tıklayın, ayarlarının altındaki **Fadester for OBS** satırına tıklayın, **{{pi:layoutsSummary}}** bölümünü açın ve **{{pi:layoutOpen}}** düğmesine basın.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +118,8 @@
       "steps": {
         "get": {
           "title": "OBS Studio'yu indirin",
-          "text": "**OBS Studio** 33 veya daha yeni bir sürümü [obsproject.com](ext:obs) adresinden indirin, yükleyin ve açın. İlk seferde OBS kendini otomatik ayarlamayı önerir: hayır diyebilirsiniz.",
-          "callout": "OBS Studio 33 veya daha yeni"
+          "text": "**OBS Studio** 33'ü [obsproject.com](ext:obs) adresinden indirin, yükleyin ve açın. OBS'nin T çubuğunu hareket ettiren kontroller, daha yeni bir sürüm test edilene kadar yalnızca OBS 33 ile çalışır. İlk seferde OBS kendini otomatik ayarlamayı önerir: hayır diyebilirsiniz.",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "İki sahne oluşturun",
@@ -147,7 +153,7 @@
         },
         "plug": {
           "title": "Kontrolcünüzü takın",
-          "text": "USB kablosuyla bağlayın. Bazı kontrolcüler kendini otomatik ayarlar. Diğerleri için OBS'nin menü çubuğunda **{{ui:obsTools}} → Midi Fadester** öğesine, ardından **{{ui:mfStrips}}** sekmesindeki **{{ui:mfChangeController}}** düğmesine tıklayın ve kendi kontrolcünüzü seçin.",
+          "text": "USB kablosuyla bağlayın. Bazı kontrolcüler kendini otomatik ayarlar. Diğerleri için OBS'nin menü çubuğunda **{{ui:obsTools}} → Midi Fadester** öğesine, ardından **{{ui:mfStrips}}** sekmesindeki **{{ui:mfChangeController}}** düğmesine tıklayın ve kendi kontrolcünüzü seçin. Listede yok mu? Başlangıçta hiçbir şey atanmamış olan **{{ui:mfGeneric}}** seçeneğini seçin: **{{ui:mfCrossfader}}** şeridindeki **{{ui:mfSetUp}}** düğmesine, ardından **{{ui:mfSwitchScenes}}** ve **{{ui:mfNext}}** düğmelerine tıklayın, kullanmak istediğiniz fader'ı oynatın ve **{{ui:mfDone}}** düğmesine tıklayın.",
           "callout": "{{ui:mfChangeController}}"
         },
         "try": {
@@ -201,7 +207,7 @@
       "steps": {
         "try": {
           "title": "{{plugin:layerOpShowHide}} tuşuna basın",
-          "text": "Bir kaynak seçmek için üst sıradaki ikinci tuş olan **{{plugin:layerOpNextSource}}** tuşuna basın. Ardından üçüncü tuş olan **{{plugin:layerOpShowHide}}** tuşuna basın.",
+          "text": "Yeni bir sahne boş olabilir: OBS'nin **{{ui:obsSources}}** kutusunda hiçbir şey yoksa kutunun altındaki **+** düğmesine tıklayın ve resim gibi gösterecek bir şey ekleyin. Ardından bir kaynak seçmek için üst sıradaki ikinci tuş olan **{{plugin:layerOpNextSource}}** tuşuna, sonra üçüncü tuş olan **{{plugin:layerOpShowHide}}** tuşuna basın.",
           "see": "Seçtiğiniz kaynak OBS görüntüsünden kaybolur. Geri getirmek için **{{plugin:layerOpShowHide}}** tuşuna tekrar basın.",
           "callout": "Bu tuşa basın"
         }
@@ -240,7 +246,7 @@
         },
         "try": {
           "title": "{{plugin:sceneTargetNext}} tuşuna basın",
-          "text": "OBS'de iki sahneniz olsun. Üst sıradaki ikinci tuş olan **{{plugin:sceneTargetNext}}** tuşuna basın. Mini'de ikinci tuş olan **{{plugin:layerOpNextSource}}** tuşuna, ardından üçüncü tuş olan **{{plugin:layerOpShowHide}}** tuşuna basın.",
+          "text": "OBS'de iki sahneniz olsun. Üst sıradaki ikinci tuş olan **{{plugin:sceneTargetNext}}** tuşuna basın. Mini'de sahnenin gösterecek bir şeyi olmalı: OBS'nin **{{ui:obsSources}}** kutusu boşsa kutunun altındaki **+** düğmesine tıklayın ve bir kaynak ekleyin. Ardından ikinci tuş olan **{{plugin:layerOpNextSource}}** tuşuna, sonra üçüncü tuş olan **{{plugin:layerOpShowHide}}** tuşuna basın.",
           "see": "OBS sonraki sahneye geçer ve tuşlarda kendi sahnelerinizin adları görünür. Mini'de seçtiğiniz kaynak OBS görüntüsünden kaybolur; geri getirmek için **{{plugin:layerOpShowHide}}** tuşuna tekrar basın.",
           "callout": "Bu tuşa basın"
         }

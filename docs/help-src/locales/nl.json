@@ -33,6 +33,12 @@
     "mfChangeController": "Controller wijzigen",
     "mfStrips": "Strips",
     "mfAdvanced": "Geavanceerd",
+    "mfGeneric": "Generieke MIDI",
+    "mfSetUp": "Instellen",
+    "mfCrossfader": "Crossfader",
+    "mfSwitchScenes": "Scènes wisselen",
+    "mfNext": "Volgende",
+    "mfDone": "Klaar",
     "deskOnAir": "LIVE",
     "deskPreview": "VOORVERTONING",
     "deskFade": "Fade",
@@ -94,7 +100,7 @@
     },
     "deckStarter": {
       "title": "Open {starter}",
-      "text": "Stream Deck voegt **{starter}** toe zodra de plug-in is geïnstalleerd: kies het in de profiellijst bovenaan de Stream Deck-app. Staat het er niet? Klik op een Fadester-toets, klik op de regel **Fadester for OBS** onderaan de instellingen, open **{{pi:layoutsSummary}}** en druk op **{{pi:layoutOpen}}**.",
+      "text": "Stream Deck voegt **{starter}** toe zodra de plug-in is geïnstalleerd: kies het in de profiellijst bovenaan de Stream Deck-app. Staat het er niet? Sleep **{{action:scene-transition}}** uit de lijst met acties rechts in het Stream Deck-venster naar een lege toets. Klik op die toets, klik op de regel **Fadester for OBS** onderaan de instellingen, open **{{pi:layoutsSummary}}** en druk op **{{pi:layoutOpen}}**.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +118,8 @@
       "steps": {
         "get": {
           "title": "Download OBS Studio",
-          "text": "Download **OBS Studio** 33 of nieuwer van [obsproject.com](ext:obs), installeer het en open het. De eerste keer biedt OBS aan om zichzelf in te stellen: je mag nee zeggen.",
-          "callout": "OBS Studio 33 of nieuwer"
+          "text": "Download **OBS Studio** 33 van [obsproject.com](ext:obs), installeer het en open het. De bediening die de T-balk van OBS beweegt, werkt alleen met OBS 33, totdat een nieuwere versie is getest. De eerste keer biedt OBS aan om zichzelf in te stellen: je mag nee zeggen.",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "Maak twee scènes",
@@ -147,7 +153,7 @@
         },
         "plug": {
           "title": "Sluit je controller aan",
-          "text": "Sluit hem aan met de USB-kabel. Sommige controllers stellen zichzelf in. Voor andere klik je in de menubalk van OBS op **{{ui:obsTools}} → Midi Fadester**, dan op **{{ui:mfChangeController}}** op het tabblad **{{ui:mfStrips}}**, en kies je de jouwe.",
+          "text": "Sluit hem aan met de USB-kabel. Sommige controllers stellen zichzelf in. Voor andere klik je in de menubalk van OBS op **{{ui:obsTools}} → Midi Fadester**, dan op **{{ui:mfChangeController}}** op het tabblad **{{ui:mfStrips}}**, en kies je de jouwe. Staat hij er niet bij? Kies **{{ui:mfGeneric}}**, dat begint zonder toewijzingen: klik op **{{ui:mfSetUp}}** bij de strip **{{ui:mfCrossfader}}**, klik op **{{ui:mfSwitchScenes}}** en dan op **{{ui:mfNext}}**, beweeg de fader die je wilt gebruiken en klik op **{{ui:mfDone}}**.",
           "callout": "{{ui:mfChangeController}}"
         },
         "try": {
@@ -201,7 +207,7 @@
       "steps": {
         "try": {
           "title": "Druk op {{plugin:layerOpShowHide}}",
-          "text": "Druk op **{{plugin:layerOpNextSource}}**, de tweede toets op de bovenste rij, om een bron te kiezen. Druk dan op **{{plugin:layerOpShowHide}}**, de derde toets.",
+          "text": "Een nieuwe scène kan leeg zijn: staat er niets in het vak **{{ui:obsSources}}** van OBS, klik dan onderaan dat vak op **+** en voeg iets toe om te tonen, zoals een afbeelding. Druk daarna op **{{plugin:layerOpNextSource}}**, de tweede toets op de bovenste rij, om een bron te kiezen, en druk op **{{plugin:layerOpShowHide}}**, de derde toets.",
           "see": "De bron die je koos verdwijnt uit het beeld van OBS. Druk nog eens op **{{plugin:layerOpShowHide}}** om hem terug te halen.",
           "callout": "Druk op deze toets"
         }
@@ -240,7 +246,7 @@
         },
         "try": {
           "title": "Druk op {{plugin:sceneTargetNext}}",
-          "text": "Zorg voor twee scènes in OBS. Druk op **{{plugin:sceneTargetNext}}**, de tweede toets op de bovenste rij. Op een Mini druk je op **{{plugin:layerOpNextSource}}**, de tweede toets, en dan op **{{plugin:layerOpShowHide}}**, de derde.",
+          "text": "Zorg voor twee scènes in OBS. Druk op **{{plugin:sceneTargetNext}}**, de tweede toets op de bovenste rij. Op een Mini moet de scène iets tonen: is het vak **{{ui:obsSources}}** van OBS leeg, klik dan onderaan dat vak op **+** en voeg een bron toe. Druk daarna op **{{plugin:layerOpNextSource}}**, de tweede toets, en op **{{plugin:layerOpShowHide}}**, de derde.",
           "see": "OBS gaat naar de volgende scène en de toetsen tonen de namen van je eigen scènes. Op een Mini verdwijnt de gekozen bron uit het beeld van OBS; druk nog eens op **{{plugin:layerOpShowHide}}** om hem terug te halen.",
           "callout": "Druk op deze toets"
         }

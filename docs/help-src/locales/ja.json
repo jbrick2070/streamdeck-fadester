@@ -33,6 +33,12 @@
     "mfChangeController": "コントローラーを変更",
     "mfStrips": "ストリップ",
     "mfAdvanced": "詳細",
+    "mfGeneric": "汎用 MIDI",
+    "mfSetUp": "セットアップ",
+    "mfCrossfader": "クロスフェーダー",
+    "mfSwitchScenes": "シーンを切り替え",
+    "mfNext": "次へ",
+    "mfDone": "完了",
     "deskOnAir": "出力中",
     "deskPreview": "プレビュー",
     "deskFade": "フェード",
@@ -94,7 +100,7 @@
     },
     "deckStarter": {
       "title": "{starter} を開く",
-      "text": "プラグインをインストールすると、Stream Deck に **{starter}** が追加されます。Stream Deck アプリ上部のプロファイル一覧から選んでください。見つからない場合は、Fadester のキーをどれかクリックし、設定の一番下にある **Fadester for OBS** の行をクリックして、**{{pi:layoutsSummary}}** を開き **{{pi:layoutOpen}}** を押します。",
+      "text": "プラグインをインストールすると、Stream Deck に **{starter}** が追加されます。Stream Deck アプリ上部のプロファイル一覧から選んでください。見つからない場合は、Stream Deck ウィンドウ右側のアクション一覧から **{{action:scene-transition}}** を空いているキーにドラッグします。そのキーをクリックし、設定の一番下にある **Fadester for OBS** の行をクリックして、**{{pi:layoutsSummary}}** を開き **{{pi:layoutOpen}}** を押します。",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +118,8 @@
       "steps": {
         "get": {
           "title": "OBS Studio を入手する",
-          "text": "[obsproject.com](ext:obs) から **OBS Studio** 33 以降をダウンロードし、インストールして開きます。初回は OBS が自動設定を勧めてきますが、断ってもかまいません。",
-          "callout": "OBS Studio 33 以降"
+          "text": "[obsproject.com](ext:obs) から **OBS Studio** 33 をダウンロードし、インストールして開きます。OBS の T バーを動かす操作は、新しいバージョンでのテストが済むまで OBS 33 でのみ動作します。初回は OBS が自動設定を勧めてきますが、断ってもかまいません。",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "シーンを 2 つ作る",
@@ -147,7 +153,7 @@
         },
         "plug": {
           "title": "コントローラーをつなぐ",
-          "text": "USB ケーブルで接続します。自動で設定されるコントローラーもあります。それ以外の場合は、OBS のメニューバーで **{{ui:obsTools}} → Midi Fadester** をクリックし、**{{ui:mfStrips}}** タブの **{{ui:mfChangeController}}** をクリックして、お使いの機種を選びます。",
+          "text": "USB ケーブルで接続します。自動で設定されるコントローラーもあります。それ以外の場合は、OBS のメニューバーで **{{ui:obsTools}} → Midi Fadester** をクリックし、**{{ui:mfStrips}}** タブの **{{ui:mfChangeController}}** をクリックして、お使いの機種を選びます。一覧にない場合は **{{ui:mfGeneric}}** を選びます。最初は何も割り当てられていないので、**{{ui:mfCrossfader}}** ストリップの **{{ui:mfSetUp}}** をクリックし、**{{ui:mfSwitchScenes}}**、**{{ui:mfNext}}** の順にクリックして、使いたいフェーダーを動かし、**{{ui:mfDone}}** をクリックします。",
           "callout": "{{ui:mfChangeController}}"
         },
         "try": {
@@ -201,7 +207,7 @@
       "steps": {
         "try": {
           "title": "{{plugin:layerOpShowHide}} を押す",
-          "text": "上の列の 2 番目のキー **{{plugin:layerOpNextSource}}** を押して、ソースを選びます。次に、3 番目のキー **{{plugin:layerOpShowHide}}** を押します。",
+          "text": "新しいシーンは空のことがあります。OBS の **{{ui:obsSources}}** ボックスに何もなければ、その下にある **+** をクリックして、画像など映すものを追加します。次に、上の列の 2 番目のキー **{{plugin:layerOpNextSource}}** を押してソースを選び、3 番目のキー **{{plugin:layerOpShowHide}}** を押します。",
           "see": "選んだソースが OBS の画面から消えます。もう一度 **{{plugin:layerOpShowHide}}** を押すと元に戻ります。",
           "callout": "このキーを押す"
         }
@@ -240,7 +246,7 @@
         },
         "try": {
           "title": "{{plugin:sceneTargetNext}} を押す",
-          "text": "OBS にシーンを 2 つ用意します。上の列の 2 番目のキー **{{plugin:sceneTargetNext}}** を押します。Mini の場合は、2 番目のキー **{{plugin:layerOpNextSource}}** を押してから、3 番目のキー **{{plugin:layerOpShowHide}}** を押します。",
+          "text": "OBS にシーンを 2 つ用意します。上の列の 2 番目のキー **{{plugin:sceneTargetNext}}** を押します。Mini の場合は、シーンに映すものが必要です。OBS の **{{ui:obsSources}}** ボックスが空なら、その下にある **+** をクリックしてソースを追加します。次に、2 番目のキー **{{plugin:layerOpNextSource}}** を押してから、3 番目のキー **{{plugin:layerOpShowHide}}** を押します。",
           "see": "OBS が次のシーンに切り替わり、キーにはあなたのシーン名が表示されます。Mini の場合は、選んだソースが OBS の映像から消えます。もう一度 **{{plugin:layerOpShowHide}}** を押すと元に戻ります。",
           "callout": "このキーを押す"
         }

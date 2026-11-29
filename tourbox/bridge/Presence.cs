@@ -60,7 +60,8 @@ internal sealed class ObsTraffic(Func<long>? clock = null)
  *
  * TTL: the hello declares 20 s while one is due every 5 s. Two hellos in a row may go unanswered: the starts are at
  * most IntervalMs + HardWaitMs = 6 s apart, so the third after the last one heard starts within 18 s, plus at most
- * ObsConnection.SendWaitMs to be written: inside the 20 s, and the dock keeps the line.
+ * ObsConnection.SendWaitMs to start its write and ObsConnection.WriteWaitMs to finish it (a write that takes longer
+ * closes the connection, and the next connection starts afresh): inside the 20 s, and the dock keeps the line.
  */
 internal sealed class PresenceSender : IDisposable
 {
@@ -349,7 +350,9 @@ internal static class PresenceSelfTests
         long w1 = await worst.Hello(1), w2 = await worst.Hello(2), w3 = await worst.Hello(3), w4 = await worst.Hello(4);
         Check(w2 - w1 <= PresenceSender.IntervalMs + PresenceSender.HardWaitMs && w3 - w2 <= 6000 && w4 - w3 <= 6000,
             $"worst case: starts at most 6 s apart: {w2 - w1} {w3 - w2} {w4 - w3}");
-        Check(w4 - w1 + ObsConnection.SendWaitMs < PresenceSender.TtlMs, $"worst case: the third hello after the last heard is inside the TTL: {w4 - w1} ms");
+        Check(w4 - w1 + ObsConnection.SendWaitMs + ObsConnection.WriteWaitMs < PresenceSender.TtlMs, $"worst case: the third hello after the last heard is inside the TTL: {w4 - w1} ms");
+        // A stalled hello must give the send lock back long before a desk request's own 5 s timeout (ObsConnection.Call).
+        Check(ObsConnection.SendWaitMs + ObsConnection.WriteWaitMs < 5_000, "a stalled hello holds the send lock for less than a request's own timeout");
         stubborn.Dispose(); await stubborn.Running.WaitAsync(TimeSpan.FromSeconds(4));
 
         // The traffic count: busy while a desk request or move is under way and for QuietMs after, and nothing reordered.

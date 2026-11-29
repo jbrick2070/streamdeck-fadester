@@ -294,14 +294,15 @@ internal static class PresenceSelfTests
         // answer over the socket). That wait ends, the loop looks again and waits out the rest of the minute.
         foreach (int code in new[] { 600, 604 })
         {
-            var answer = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // Without RunContinuationsAsynchronously: the sender's ExecuteSynchronously continuation then runs inside
+            // SetException, on this thread, before it returns, so no timing is involved.
+            var answer = new TaskCompletionSource<JsonObject>();
             var later = new Rig { Answer = () => answer.Task };
             var pausedLater = later.Sender(); pausedLater.Start();
             long l1 = await later.Hello(1);
             var (firstMs, firstGo) = await later.Asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(4));
             Check(firstMs == 5000, $"{code}: the next hello was due in 5 s before the answer, asked {firstMs}");
             answer.SetException(new ObsError("CallVendorRequest", code, "No vendor was found by that name."));
-            await Task.Delay(30); // the refusal's continuation has run
             later.Answer = () => Task.FromResult(new JsonObject { ["ok"] = true });
             Interlocked.Add(ref later.Now, firstMs); firstGo.SetResult();
             int rest = await later.Pass();

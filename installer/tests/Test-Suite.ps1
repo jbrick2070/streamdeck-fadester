@@ -35,52 +35,151 @@ $script:passes = 0
 function Check([bool]$ok, [string]$what) {
   if ($ok) { Write-Host "  ok   $what"; $script:passes++ } else { Write-Host "  FAIL $what"; $script:failures += $what }
 }
+# Processes Start-Bounded follows. A process is its ID AND its start time (UTC ticks): Windows hands the ID of a process
+# that exited to the next one, so an ID alone could name an unrelated program (and a browser whose parent was given an
+# ID the run once used would be blamed). Event times and Win32_Process start times differ by a few milliseconds:
+# $script:startSlack (0.5 s) allows for that.
+$script:startSlack = [long]5000000
+function New-ProcRecord([int]$id, [int]$parent, [string]$procName, [long]$start) {
+  return [pscustomobject]@{ Id = $id; Parent = $parent; Name = $procName; Start = $start; End = [long]::MaxValue }
+}
+function ConvertTo-UtcTicks($when) {
+  if ($null -eq $when) { return [long]0 }
+  return ([datetime]$when).ToUniversalTime().Ticks
+}
+# The record with this ID that started at this time, or $null.
+function Find-ProcRecord([object[]]$records, [int]$id, [long]$start) {
+  foreach ($r in $records) { if ($r.Id -eq $id -and [Math]::Abs($r.Start - $start) -le $script:startSlack) { return $r } }
+  return $null
+}
+# A process is the run's when its parent ID is one of the run's processes AND it started while that process ran
+# (not before it started, not after it was seen gone): a parent ID that was reused is never followed.
+function Test-RunChild([object[]]$mine, [int]$parent, [long]$start) {
+  foreach ($r in $mine) {
+    if ($r.Id -ne $parent -or $start -lt ($r.Start - $script:startSlack)) { continue }
+    if ($r.End -eq [long]::MaxValue -or $start -le ($r.End + $script:startSlack)) { return $true }
+  }
+  return $false
+}
+# One look at the processes: drains the process-start and -stop events (they see a child that lives a few
+# milliseconds, between two polls), takes a Win32_Process snapshot, marks the run's processes that exited, and adds
+# every process the run's processes started.
+function Update-RunProcesses([System.Collections.ArrayList]$mine, [System.Collections.ArrayList]$started, [string[]]$sources) {
+  foreach ($s in $sources) {
+    foreach ($e in @(Get-Event -SourceIdentifier $s -ErrorAction SilentlyContinue)) {
+      $ev = $e.SourceEventArgs.NewEvent
+      # TIME_CREATED: when it started (or stopped), as a UTC FILETIME; the time the event is read when it has none
+      $at = if ([long]$ev.TIME_CREATED -gt 0) { [DateTime]::FromFileTimeUtc([long]$ev.TIME_CREATED).Ticks } else { $e.TimeGenerated.ToUniversalTime().Ticks }
+      if ($ev.CimSystemProperties.ClassName -eq 'Win32_ProcessStopTrace') {
+        foreach ($r in @($mine) + @($started)) {
+          if ($r.Id -eq [int]$ev.ProcessID -and $r.End -eq [long]::MaxValue -and $r.Start -le ($at + $script:startSlack)) { $r.End = $at }
+        }
+      } else {
+        $null = $started.Add((New-ProcRecord ([int]$ev.ProcessID) ([int]$ev.ParentProcessID) ([string]$ev.ProcessName) $at))
+      }
+      Remove-Event -EventIdentifier $e.EventIdentifier -ErrorAction SilentlyContinue
+    }
+  }
+  $live = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, CreationDate -ErrorAction SilentlyContinue | ForEach-Object {
+      New-ProcRecord ([int]$_.ProcessId) ([int]$_.ParentProcessId) ([string]$_.Name) (ConvertTo-UtcTicks $_.CreationDate)
+    })
+  $now = [DateTime]::UtcNow.Ticks
+  if ($live.Count) {
+    # Not listed under its ID and start time any more: it has exited (its ID may already be another process's).
+    $liveStart = @{}
+    foreach ($q in $live) { $liveStart[$q.Id] = $q.Start }
+    foreach ($r in $mine) {
+      if ($r.End -ne [long]::MaxValue) { continue }
+      if (-not $liveStart.ContainsKey($r.Id) -or [Math]::Abs($liveStart[$r.Id] - $r.Start) -gt $script:startSlack) { $r.End = $now }
+    }
+  }
+  $candidates = @($live) + @($started)
+  do {
+    $added = $false
+    foreach ($q in $candidates) {
+      if ((Find-ProcRecord $mine $q.Id $q.Start) -or -not (Test-RunChild $mine $q.Parent $q.Start)) { continue }
+      $null = $mine.Add($q)
+      $added = $true
+    }
+  } while ($added)
+}
 # Runs a setup or uninstaller and waits for THAT process only (Start-Process -Wait also waits for every process it
 # starts, so a browser a scripted run opened kept a CI job waiting for 30 minutes: 2026-11-29). Never longer than
 # $minutes: then its process tree is ended, the run fails loudly with the last lines of its log, and the test goes on.
-# While it runs, the processes it starts (setup.exe starts its .tmp, which starts the rest) are noted. Afterwards a
-# chrome.exe or msedge.exe that one of them started, or whose command line names VJster's store page or ID, is a
-# failure and is ended; any other browser on the runner is left alone and never blamed.
+# While it runs, the processes it starts (setup.exe starts its .tmp, which starts the rest) are followed by ID and
+# start time, from process-start events (Win32_ProcessStartTrace, which needs an administrator: CI runners are) and
+# a poll; without the events the poll runs four times a second and the output says so. Afterwards a chrome.exe or
+# msedge.exe that one of them started (still running, or gone already: one that handed its page to an open browser),
+# or whose command line names VJster's store page or ID, is a failure and is ended; any other browser on the runner
+# is left alone and never blamed. The setup's log (Run-Setup) is the first check; this is the second.
 function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$log = '', [int]$minutes = 5) {
-  $browsersBefore = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
-  $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru
-  $null = $p.Handle
-  $mine = @{ [int]$p.Id = $true }
-  $deadline = (Get-Date).AddMinutes($minutes)
-  $code = -1
-  $finished = $false
-  while (-not $finished -and (Get-Date) -lt $deadline) {
-    $finished = $p.WaitForExit(1000)
-    # Note what the run started, while those processes are still there to be seen.
-    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -ErrorAction SilentlyContinue)
-    do {
-      $added = $false
-      foreach ($q in $all) {
-        if (-not $mine.ContainsKey([int]$q.ProcessId) -and $mine.ContainsKey([int]$q.ParentProcessId)) { $mine[[int]$q.ProcessId] = $true; $added = $true }
-      }
-    } while ($added)
+  $browsersBefore = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+      New-ProcRecord ([int]$_.ProcessId) ([int]$_.ParentProcessId) ([string]$_.Name) (ConvertTo-UtcTicks $_.CreationDate)
+    })
+  $sources = @()
+  $tag = [Guid]::NewGuid().ToString('N')
+  try {
+    foreach ($class in 'Win32_ProcessStartTrace', 'Win32_ProcessStopTrace') {
+      $id = "start-bounded-$class-$tag"
+      $null = Register-CimIndicationEvent -ClassName $class -SourceIdentifier $id -ErrorAction Stop
+      $sources += $id
+    }
+    $pollMs = 1000
+  } catch {
+    foreach ($s in $sources) { Unregister-Event -SourceIdentifier $s -ErrorAction SilentlyContinue }
+    $sources = @()
+    $pollMs = 250
+    Write-Host "  note ${name}: no process-start events ($($_.Exception.Message)); polling every $pollMs ms instead"
   }
-  if ($finished) {
-    $p.WaitForExit()
-    $code = $p.ExitCode
-  } else {
-    & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
-    Check $false "${name}: finished within $minutes minutes (it hung; its process tree was ended)"
-    if ($log -and (Test-Path -LiteralPath $log)) {
-      Write-Host "  last lines of $log :"
-      Get-Content -LiteralPath $log -Tail 25 | ForEach-Object { Write-Host "    $_" }
+  $mine = New-Object System.Collections.ArrayList
+  $started = New-Object System.Collections.ArrayList
+  try {
+    $launched = [DateTime]::UtcNow.Ticks
+    $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru
+    $null = $p.Handle
+    $rootStart = $launched
+    try { $rootStart = $p.StartTime.ToUniversalTime().Ticks } catch { }
+    $null = $mine.Add((New-ProcRecord ([int]$p.Id) 0 ([IO.Path]::GetFileName($exe)) $rootStart))
+    $deadline = (Get-Date).AddMinutes($minutes)
+    $code = -1
+    $finished = $false
+    while (-not $finished -and (Get-Date) -lt $deadline) {
+      $finished = $p.WaitForExit($pollMs)
+      # Note what the run started, while those processes are still there to be seen.
+      Update-RunProcesses $mine $started $sources
+    }
+    if ($finished) {
+      $p.WaitForExit()
+      $code = $p.ExitCode
+    } else {
+      & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
+      Check $false "${name}: finished within $minutes minutes (it hung; its process tree was ended)"
+      if ($log -and (Test-Path -LiteralPath $log)) {
+        Write-Host "  last lines of $log :"
+        Get-Content -LiteralPath $log -Tail 25 | ForEach-Object { Write-Host "    $_" }
+      }
+    }
+    Update-RunProcesses $mine $started $sources
+    $ours = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" -ErrorAction SilentlyContinue | Where-Object {
+        $bStart = ConvertTo-UtcTicks $_.CreationDate
+        (-not (Find-ProcRecord $browsersBefore ([int]$_.ProcessId) $bStart)) -and
+        ((Find-ProcRecord $mine ([int]$_.ProcessId) $bStart) -or (Test-RunChild $mine ([int]$_.ParentProcessId) $bStart) -or
+         ([string]$_.CommandLine -match 'chromewebstore\.google\.com|daohboebokfmamkblejcpbblfnaijgnb'))
+      })
+    $oursIds = @($ours | ForEach-Object { [int]$_.ProcessId })
+    $gone = @($mine | Where-Object { $_.Name -match '^(chrome|msedge)\.exe$' -and $oursIds -notcontains $_.Id })
+    if ($ours.Count -or $gone.Count) {
+      $seen = @($ours | ForEach-Object { "$($_.Name) $($_.ProcessId)" }) + @($gone | ForEach-Object { "$($_.Name) $($_.Id) (exited)" })
+      Check $false "${name}: a scripted run started no browser ($($seen -join ', '))"
+      foreach ($b in $ours) { Stop-Process -Id $b.ProcessId -Force -ErrorAction SilentlyContinue }
+    }
+    return [pscustomobject]@{ ExitCode = $code }
+  } finally {
+    foreach ($s in $sources) {
+      Unregister-Event -SourceIdentifier $s -ErrorAction SilentlyContinue
+      Get-Event -SourceIdentifier $s -ErrorAction SilentlyContinue | Remove-Event -ErrorAction SilentlyContinue
     }
   }
-  $ours = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" -ErrorAction SilentlyContinue | Where-Object {
-      ($browsersBefore -notcontains [int]$_.ProcessId) -and
-      ($mine.ContainsKey([int]$_.ParentProcessId) -or $mine.ContainsKey([int]$_.ProcessId) -or
-       ([string]$_.CommandLine -match 'chromewebstore\.google\.com|daohboebokfmamkblejcpbblfnaijgnb'))
-    })
-  if ($ours.Count) {
-    Check $false "${name}: a scripted run started no browser ($(@($ours | ForEach-Object { "$($_.Name) $($_.ProcessId)" }) -join ', '))"
-    foreach ($b in $ours) { Stop-Process -Id $b.ProcessId -Force -ErrorAction SilentlyContinue }
-  }
-  return [pscustomobject]@{ ExitCode = $code }
 }
 # A silent run of Suite Setup, with its log. The full install (all three parts' installers) may take longer than
 # the others: 10 minutes for it, 5 for the rest. A run that got to the end must say in its log that it opened no

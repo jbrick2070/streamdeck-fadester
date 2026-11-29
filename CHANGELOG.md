@@ -4,6 +4,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Test hardening (CI only)
+
+#### For developers
+- The demo-kit media test (`tests/demo-kit-media.test.ts`, `demo-kit/build-kit.py`) now runs on CI: every job that runs `npm test` (`streamdeck-cross-platform.yml`, `release.yml`) sets up Python 3.12 and installs numpy 2.2.6 and Pillow 12.2.0, pinned, and with `CI=true` a missing or broken numpy / Pillow fails the test instead of skipping it. The message says whether they are not installed or installed but fail to import (with Python's own last line). Suite Setup's test helper (`installer/tests/Test-Suite.ps1`, `Start-Bounded`) follows the run's processes by ID and start time, so a browser whose parent got a reused process ID is never blamed, and from process-start and -stop events (`Win32_ProcessStartTrace`, `Win32_ProcessStopTrace`; administrator, as on CI), so a child that lives between two polls is seen too; without the events it polls every 250 ms and says so. A browser the run started that has exited already also fails the run. The setup log check stays the first check.
+
 ### Fadester for OBS and Fadester Companion say hello to Midi Fadester (onboarding design v2, step 6)
 
 Checked with the test suite, the Windows Companion's self-tests and the Mac host's self-tests against fake OBS connections. Not yet seen with a real Midi Fadester and its Fadester Desk dock.

@@ -16,7 +16,7 @@ Sie haben eine TourBox? Die steuert derselbe Companion auch: Das Dial ist Ihr T-
 
 Er arbeitet weiter, während OBS im Vordergrund ist, spricht nur mit OBS und der VJster-Erweiterung auf Ihrem eigenen Computer und sendet nichts ins Internet.
 
-Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSocket-Servereinstellungen). Der T-Bar benötigt OBS Studio 33 im Studiomodus. Kostenlos und quelloffen (GPL-2.0-or-later).
+Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSocket-Servereinstellungen). Der T-Bar benötigt OBS Studio 33 im Studio-Modus. Kostenlos und quelloffen (GPL-2.0-or-later).
 
 **Short description:** Ihr Gamecontroller als Bildmischer für OBS Studio: ein echter T-Bar am rechten Trigger, Szenen auf dem Steuerkreuz, Musik am linken Trigger.
 
@@ -30,7 +30,7 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 
 **Product features**
 
-- Der rechte Trigger ist ein echter T-Bar für den Studiomodus von OBS
+- Der rechte Trigger ist ein echter T-Bar für den Studio-Modus von OBS
 - A halten, um die Überblendung zu schieben; Loslassen lässt sie halb stehen
 - Steuerkreuz hoch und runter geht Ihre Szenenliste durch
 - Der linke Trigger senkt die Musik, solange Sie ihn halten
@@ -54,7 +54,7 @@ Aprieta el gatillo derecho de un mando de Xbox u otro mando XInput como si fuera
 
 Sigue funcionando con OBS en primer plano, solo se comunica con OBS y con la extensión VJster en tu propio ordenador y no envía nada a internet.
 
-Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket). El T-bar necesita OBS Studio 33 en modo Estudio. Gratuito y de código abierto (GPL-2.0-or-later).
+Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket). El T-bar necesita OBS Studio 33 en Modo Estudio. Gratuito y de código abierto (GPL-2.0-or-later).
 
 **Short description:** Tu mando de juego, ahora un mezclador de vídeo para OBS Studio: un T-bar de verdad en el gatillo derecho, escenas en la cruceta y música en el gatillo izquierdo.
 
@@ -68,7 +68,7 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **Product features**
 
-- El gatillo derecho es un T-bar de verdad para el modo Estudio de OBS
+- El gatillo derecho es un T-bar de verdad para el Modo Estudio de OBS
 - Mantén A para avanzar la mezcla; suéltalo para dejarla a medio camino
 - Arriba y abajo en la cruceta recorren tu lista de escenas
 - El gatillo izquierdo baja la música mientras lo mantienes
@@ -92,7 +92,7 @@ Vous avez une TourBox ? Le même companion la pilote aussi : le Dial est votre T
 
 Il continue de fonctionner quand OBS est au premier plan, ne communique qu’avec OBS et l’extension VJster sur votre propre ordinateur, et n’envoie rien sur Internet.
 
-Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres du serveur WebSocket). Le T-bar nécessite OBS Studio 33 en mode Studio. Gratuit et open source (GPL-2.0-or-later).
+Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres du serveur WebSocket). Le T-bar nécessite OBS Studio 33 en mode studio. Gratuit et open source (GPL-2.0-or-later).
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
 
@@ -106,7 +106,7 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **Product features**
 
-- La gâchette droite est un vrai T-bar pour le mode Studio d’OBS
+- La gâchette droite est un vrai T-bar pour le mode studio d’OBS
 - Maintenez A pour pousser le mélange ; relâchez pour le laisser à mi-chemin
 - Le haut et le bas du pavé directionnel parcourent votre liste de scènes
 - La gâchette gauche baisse la musique tant que vous la tenez
@@ -130,7 +130,7 @@ Hai una TourBox? Lo stesso companion la controlla: il Dial è il tuo T-bar, Scro
 
 Continua a funzionare con OBS in primo piano, comunica solo con OBS e con l’estensione VJster sul tuo computer e non invia nulla su Internet.
 
-Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni del server WebSocket). Il T-bar richiede OBS Studio 33 in Modalità studio. Gratuito e open source (GPL-2.0-or-later).
+Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni server WebSocket). Il T-bar richiede OBS Studio 33 in Modalità studio. Gratuito e open source (GPL-2.0-or-later).
 
 **Short description:** Il tuo controller di gioco diventa un mixer video per OBS Studio: un vero T-bar sul grilletto destro, le scene sul D-pad, la musica sul grilletto sinistro.
 
@@ -358,7 +358,7 @@ Heb je een TourBox? Dezelfde Companion bedient die ook: de Dial is je T-bar, met
 
 De app blijft werken terwijl OBS op de voorgrond staat, praat alleen met OBS en de VJster-extensie op je eigen computer en stuurt niets naar internet.
 
-Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket-serverinstellingen). De T-bar heeft OBS Studio 33 in de Studiomodus nodig. Gratis en open source (GPL-2.0-or-later).
+Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Server Instellingen). De T-bar heeft OBS Studio 33 in de Studiomodus nodig. Gratis en open source (GPL-2.0-or-later).
 
 **Short description:** Je gamecontroller als beeldmixer voor OBS Studio: een echte T-bar op de rechtertrigger, scènes op de D-pad, muziek op de linkertrigger.
 
@@ -396,7 +396,7 @@ Tem um TourBox? O mesmo Companion também o opera: o Dial é o seu T-bar, o Scro
 
 Ele continua funcionando com o OBS na frente, conversa apenas com o OBS e com a extensão VJster no seu próprio computador e não envia nada para a internet.
 
-Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket). O T-bar precisa do OBS Studio 33 no Modo Estúdio. Gratuito e de código aberto (GPL-2.0-or-later).
+Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket). O T-bar precisa do OBS Studio 33 no Modo estúdio. Gratuito e de código aberto (GPL-2.0-or-later).
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
 
@@ -410,7 +410,7 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **Product features**
 
-- O gatilho direito é um T-bar de verdade para o Modo Estúdio do OBS
+- O gatilho direito é um T-bar de verdade para o Modo estúdio do OBS
 - Segure A para empurrar a mixagem; solte para deixá-la no meio
 - O direcional para cima e para baixo percorre a sua lista de cenas
 - O gatilho esquerdo abaixa a música enquanto você o segura
@@ -434,7 +434,7 @@ TourBox'ınız mı var? Aynı Companion onu da çalıştırır: Dial sizin T-bar
 
 OBS öndeyken de çalışmaya devam eder, yalnızca kendi bilgisayarınızdaki OBS ve VJster uzantısıyla konuşur ve internete hiçbir şey göndermez.
 
-WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Sunucu Ayarları). T-bar için Stüdyo Modu'nda OBS Studio 33 gerekir. Ücretsiz ve açık kaynak (GPL-2.0-or-later).
+WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Ayarları). T-bar için Stüdyo Modu'nda OBS Studio 33 gerekir. Ücretsiz ve açık kaynak (GPL-2.0-or-later).
 
 **Short description:** Oyun kumandanız artık OBS Studio için bir görüntü mikseri: sağ tetikte gerçek bir T-bar, D-pad'de sahneler, sol tetikte müzik.
 

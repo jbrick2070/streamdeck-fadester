@@ -8,12 +8,12 @@
 
 ## Fadester Companion: um controle de jogo ou um TourBox para o OBS Studio
 
-O Fadester Companion permite mixar cenas do OBS Studio no Windows com um controle Xbox ou outro controle XInput, um TourBox de tamanho normal, ou os dois. O gatilho direito do controle, ou o Dial plano do TourBox, move o T-bar do Modo Estúdio do OBS.
+O Fadester Companion permite mixar cenas do OBS Studio no Windows com um controle Xbox ou outro controle XInput, um TourBox de tamanho normal, ou os dois. O gatilho direito do controle, ou o Dial plano do TourBox, move o T-bar do Modo estúdio do OBS.
 
 <img src="../../../tourbox/companion-steps.svg" alt="Fadester Companion em três passos: 1, instale e abra; 2, no OBS ative o servidor WebSocket, e a luz OBS do Fadester Companion fica verde; 3, coloque a próxima cena na pré-visualização e puxe o gatilho direito ou gire o Dial do TourBox: o T-bar do OBS acompanha." width="900">
 
 1. **Instale e abra.** Baixe o **Fadester Companion** na [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) e abra-o pelo menu Iniciar. (Pelo ZIP: extraia tudo numa pasta que você vai manter e abra **Fadester Companion.exe**.)
-2. **Conecte ao OBS.** No OBS, abra **Ferramentas → Configurações do servidor WebSocket**, marque **Ativar servidor WebSocket**, mantenha **Ativar autenticação** ligado e clique em **OK**. A luz **OBS** no alto do Fadester Companion fica verde. Âmbar? Clique no botão ao lado: **Ativar** liga o Modo Estúdio, **Mostre-me** mostra os cliques no OBS.
+2. **Conecte ao OBS.** No OBS, abra **Ferramentas → Configurações do servidor WebSocket**, marque **Ativar servidor WebSocket**, mantenha **Habilitar autenticação** ligado e clique em **OK**. A luz **OBS** no alto do Fadester Companion fica verde. Âmbar? Clique no botão ao lado: **Ativar** liga o Modo estúdio, **Mostre-me** mostra os cliques no OBS.
 3. **Escolha seu controle e faça a transição.** Na aba **Configuração**, em **2 Escolha seu controle**, marque **Usar um controle de jogo Xbox ou XInput** (mantenha o **Modo fácil**) e clique em **Parar** e depois em **Iniciar**, no canto inferior esquerdo. Com um TourBox, siga em vez disso [Conectar um TourBox](../../../tourbox/README.md#connect-a-tourbox) (em inglês). Pressione o direcional para baixo (TourBox: gire o **Scroll**) para colocar a próxima cena na Pré-visualização e puxe o gatilho direito (TourBox: gire o **Dial** plano): o T-bar do OBS acompanha e, ao chegar ao fim, a Pré-visualização vai para o Programa.
 
 Pronto.
@@ -28,9 +28,9 @@ Controle o OBS com um controle Xbox (ou qualquer controle compatível com XInput
 
 <img src="../../gamepad/controller-map.svg" alt="Os comandos padrão de um controle XInput: o gatilho direito é o T-bar, A manda a Pré-visualização para o Programa, B corta, o direcional para cima e para baixo coloca a cena acima ou abaixo na Pré-visualização, esquerda e direita ajustam a música, o gatilho esquerdo abaixa a música, View cancela um fade manual e Menu coloca a cena do Programa na Pré-visualização." width="900">
 
-1. **Conecte o controle e ative a conexão do OBS.** Conecte o controle (USB ou Xbox Wireless; o Windows não precisa de outro driver). No OBS, abra **Ferramentas → Configurações do servidor WebSocket**, marque **Ativar servidor WebSocket**, deixe **Ativar autenticação** marcado e clique em **OK**.
+1. **Conecte o controle e ative a conexão do OBS.** Conecte o controle (USB ou Xbox Wireless; o Windows não precisa de outro driver). No OBS, abra **Ferramentas → Configurações do servidor WebSocket**, marque **Ativar servidor WebSocket**, deixe **Habilitar autenticação** marcado e clique em **OK**.
 2. **Abra o Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), depois o menu Iniciar; [guia de configuração (em inglês)](../../../tourbox/README.md)). A luz **OBS** no alto fica verde (âmbar: clique em **Mostre-me** ao lado). Se a luz **Controle** disser que ele está conectado, sem uso, clique em **Usar**. Senão, na aba **Configuração**, em **2 Escolha seu controle**, marque **Usar um controle de jogo Xbox ou XInput**, deixe o **Modo fácil** marcado e clique em **Iniciar** se a luz **Controles** não estiver verde.
-3. **Faça a transição.** No OBS 33, ative o **Modo Estúdio**, escolha a transição **Esmaecer** (Fade) e pressione o direcional para baixo para colocar a próxima cena na Pré-visualização. Puxe o gatilho direito até a metade: o T-bar do OBS acompanha. Solte: ele volta. Puxe até o fim: a Pré-visualização vai para o Programa.
+3. **Faça a transição.** No OBS 33, ative o **Modo estúdio**, escolha a transição **Esmaecer** e pressione o direcional para baixo para colocar a próxima cena na Pré-visualização. Puxe o gatilho direito até a metade: o T-bar do OBS acompanha. Solte: ele volta. Puxe até o fim: a Pré-visualização vai para o Programa.
 
 Pronto. As luzes no alto mostram *Controle: conectado* e *Controles: ligados*.
 

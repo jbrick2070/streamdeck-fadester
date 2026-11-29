@@ -9,10 +9,10 @@
 
 Fadester for OBS met OBS Studio sur votre Stream Deck : scènes, transitions, sources, filtres et audio sur des touches et des molettes.
 
-<img src="../../docs/images/first-key-steps.svg" alt="La première touche en trois étapes : 1, double-cliquez sur le fichier .streamDeckPlugin et installez-le ; 2, dans OBS, Outils → Paramètres du serveur WebSocket, activez le serveur ; 3, faites glisser Scène sur une touche dans Stream Deck et appuyez : OBS passe à la scène suivante." width="900">
+<img src="../../docs/images/first-key-steps.svg" alt="La première touche en trois étapes : 1, double-cliquez sur le fichier .streamDeckPlugin et installez-le ; 2, dans OBS, Outils → Paramètres du serveur WebSocket, cochez Activer le serveur WebSocket ; 3, faites glisser Scène sur une touche dans Stream Deck et appuyez : OBS passe à la scène suivante." width="900">
 
 1. **Installez le plugin.** Sur la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), téléchargez le fichier qui se termine par `.streamDeckPlugin` et double-cliquez dessus. Confirmez l’installation dans Stream Deck.
-2. **Activez le serveur WebSocket d’OBS.** Dans OBS : **Outils → Paramètres du serveur WebSocket**, activez le serveur, cliquez sur **OK**. Laissez l’authentification telle quelle : il n’y a rien à copier.
+2. **Activez le serveur WebSocket d’OBS.** Dans OBS : **Outils → Paramètres du serveur WebSocket**, cochez **Activer le serveur WebSocket**, cliquez sur **OK**. Laissez **Utiliser l’authentification** tel quel : il n’y a rien à copier.
 3. **Faites glisser Scène sur une touche.** Dans la liste des actions de Stream Deck, catégorie *Fadester for OBS*, faites glisser **Scène** sur une touche. Elle commence en **Scène suivante** : appuyez, et OBS passe à la scène suivante.
 
 C’est tout. Avec OBS sur le même ordinateur, le plugin se connecte tout seul. Tant qu’OBS n’est pas connecté, la touche indique quoi faire, par exemple **Activer WebSocket OBS** ou **Lancez OBS**.
@@ -27,7 +27,7 @@ Quelles parties de la Fadester Suite installer pour votre matériel, et comment 
 <img src="../../docs/images/first-key-steps.svg" alt="La première touche en trois étapes : installer le plugin, activer le serveur WebSocket dans OBS, faire glisser Scène sur une touche." width="900">
 
 1. **Installez Fadester for OBS.** Téléchargez le fichier `.streamDeckPlugin` sur la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), double-cliquez dessus et installez-le dans Stream Deck.
-2. **Activez le serveur WebSocket d’OBS.** Dans OBS Studio 33 : **Outils → Paramètres du serveur WebSocket**, activez le serveur, **OK**. Le plugin lit le port et le mot de passe enregistrés par OBS.
+2. **Activez le serveur WebSocket d’OBS.** Dans OBS Studio 33 : **Outils → Paramètres du serveur WebSocket**, cochez **Activer le serveur WebSocket**, **OK**. Le plugin lit le port et le mot de passe enregistrés par OBS.
 3. **Faites glisser Scène sur une touche** et appuyez : OBS passe à la scène suivante. Pour remplir le deck, cliquez sur la touche, puis sur la ligne au bas de sa page de réglages, et ouvrez **Dispositions prêtes à l’emploi**.
 
 C’est tout. Un autre contrôleur, ou d’autres éléments ? Le tableau est dans le guide complet.

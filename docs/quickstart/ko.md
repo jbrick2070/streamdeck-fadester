@@ -7,12 +7,12 @@
 <a id="fadester-for-obs"></a>
 ## Fadester for OBS
 
-Fadester for OBS는 OBS Studio를 Stream Deck에 올려 줍니다. 장면, 전환, 소스, 필터, 오디오를 키와 다이얼로 조작하세요.
+Fadester for OBS는 OBS Studio를 Stream Deck에 올려 줍니다. 장면, 화면 전환, 소스, 필터, 오디오를 키와 다이얼로 조작하세요.
 
-<img src="../../docs/images/first-key-steps.svg" alt="첫 키까지 세 단계: 1, .streamDeckPlugin 파일을 더블클릭해 설치; 2, OBS의 도구 → WebSocket 서버 설정에서 서버 켜기; 3, Stream Deck에서 장면을 키로 끌어다 놓고 누르면 OBS가 다음 장면으로 넘어감." width="900">
+<img src="../../docs/images/first-key-steps.svg" alt="첫 키까지 세 단계: 1, .streamDeckPlugin 파일을 더블클릭해 설치; 2, OBS의 도구 → WebSocket 서버 설정에서 'WebSocket 서버 사용' 선택; 3, Stream Deck에서 장면을 키로 끌어다 놓고 누르면 OBS가 다음 장면으로 넘어감." width="900">
 
 1. **플러그인을 설치하세요.** [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)에서 이름이 `.streamDeckPlugin`으로 끝나는 파일을 내려받아 더블클릭하세요. Stream Deck에서 설치를 확인하세요.
-2. **OBS의 WebSocket 서버를 켜세요.** OBS에서 **도구 → WebSocket 서버 설정**을 열고 서버를 켠 뒤 **확인**을 누르세요. 인증은 그대로 두세요. 복사할 것은 없습니다.
+2. **OBS의 WebSocket 서버를 켜세요.** OBS에서 **도구 → WebSocket 서버 설정**을 열고 **WebSocket 서버 사용**을 선택한 뒤 **확인**을 누르세요. **인증 기능 사용**은 그대로 두세요. 복사할 것은 없습니다.
 3. **장면을 키로 끌어다 놓으세요.** Stream Deck의 동작 목록에서 *Fadester for OBS* 범주의 **장면**을 키로 끌어다 놓으세요. 처음에는 **다음 장면**입니다. 누르면 OBS가 다음 장면으로 넘어갑니다.
 
 끝입니다. OBS가 같은 컴퓨터에 있으면 플러그인이 스스로 로그인합니다. OBS에 연결되지 않은 동안에는 키가 **OBS WebSocket 켜기**, **OBS 시작**처럼 해야 할 일을 알려 줍니다.
@@ -27,7 +27,7 @@ Fadester for OBS는 OBS Studio를 Stream Deck에 올려 줍니다. 장면, 전�
 <img src="../../docs/images/first-key-steps.svg" alt="첫 키까지 세 단계: 플러그인 설치, OBS에서 WebSocket 서버 켜기, 장면을 키로 끌어다 놓기." width="900">
 
 1. **Fadester for OBS를 설치하세요.** [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)에서 `.streamDeckPlugin` 파일을 내려받아 더블클릭하고 Stream Deck에 설치하세요.
-2. **OBS의 WebSocket 서버를 켜세요.** OBS Studio 33에서 **도구 → WebSocket 서버 설정**, 서버 켜기, **확인**. 포트와 비밀번호는 플러그인이 OBS에 저장된 값을 읽습니다.
+2. **OBS의 WebSocket 서버를 켜세요.** OBS Studio 33에서 **도구 → WebSocket 서버 설정**, **WebSocket 서버 사용** 선택, **확인**. 포트와 비밀번호는 플러그인이 OBS에 저장된 값을 읽습니다.
 3. **장면을 키로 끌어다 놓고** 누르세요. OBS가 다음 장면으로 넘어갑니다. 덱을 채우려면 키를 클릭하고, 설정 페이지 아래쪽 줄을 클릭한 뒤 **준비된 레이아웃**을 여세요.
 
 끝입니다. 다른 컨트롤러나 더 많은 구성 요소는 전체 안내서의 표를 보세요.

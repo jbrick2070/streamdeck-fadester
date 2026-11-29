@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "Mostra il Fadester Desk",
-          "text": "Il Desk è incluso in Midi Fadester. In OBS, fai clic su **{{ui:obsDocks}}** (Docks) nella barra dei menu in alto, poi su **Fadester Desk**.",
+          "text": "Il Desk è incluso in Midi Fadester. In OBS, fai clic su **{{ui:obsDocks}}** nella barra dei menu in alto, poi su **Fadester Desk**.",
           "callout": "Fai clic su Fadester Desk"
         },
         "place": {

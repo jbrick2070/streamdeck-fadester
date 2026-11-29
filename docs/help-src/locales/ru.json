@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "Покажите Fadester Desk",
-          "text": "Пульт входит в Midi Fadester. В OBS нажмите **{{ui:obsDocks}}** (Docks) в строке меню вверху, затем **Fadester Desk**.",
+          "text": "Пульт входит в Midi Fadester. В OBS нажмите **{{ui:obsDocks}}** в строке меню вверху, затем **Fadester Desk**.",
           "callout": "Нажмите Fadester Desk"
         },
         "place": {

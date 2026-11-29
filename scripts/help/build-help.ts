@@ -1113,6 +1113,43 @@ export function literalObsLabels(english: Json): string[] {
   return found;
 }
 
+/** Each {{ui:obs…}} word of the help, and OBS's own key for it in tests/fixtures/obs-labels.json (the apps' check reads it too). */
+export const HELP_OBS_LABELS: Record<string, string> = {
+  obsTools: "Basic.MainMenu.Tools",
+  obsWebsocket: "OBSWebSocket.Settings.DialogTitle",
+  obsEnableWs: "OBSWebSocket.Settings.ServerEnable",
+  obsDocks: "Basic.MainMenu.Docks",
+  obsStudioMode: "Basic.TogglePreviewProgramMode",
+  obsTransition: "Transition",
+  obsScenes: "Basic.Main.Scenes",
+  obsSources: "Basic.Main.Sources",
+  obsSettings: "Settings",
+  obsHotkeys: "Basic.Settings.Hotkeys",
+  obsFile: "Basic.MainMenu.File",
+  obsPreview: "StudioMode.Preview",
+  obsProgram: "StudioMode.Program",
+  obsAudioMixer: "Mixer"
+};
+
+/** OBS's own words for its labels, by OBS key and language: the snapshot in tests/fixtures/obs-labels.json. */
+export function obsLabelSnapshot(): Record<string, Record<string, string>> {
+  return (JSON.parse(read(join(ROOT, "tests", "fixtures", "obs-labels.json"))) as { labels: Record<string, Record<string, string>> }).labels;
+}
+
+/** A language's ui.obs… words that are not OBS's own words for that label in that language. */
+export function obsLabelDrift(language: string, ui: Record<string, unknown>, snapshot = obsLabelSnapshot()): string[] {
+  const found: string[] = [];
+  for (const [key, value] of Object.entries(ui)) {
+    if (!key.startsWith("obs") || typeof value !== "string") continue;
+    const obsKey = HELP_OBS_LABELS[key];
+    if (!obsKey) { found.push(`${language}: ui.${key} has no OBS key in HELP_OBS_LABELS`); continue; }
+    const words = snapshot[obsKey]?.[language];
+    if (words === undefined) found.push(`${language}: tests/fixtures/obs-labels.json has no ${obsKey}`);
+    else if (value !== words) found.push(`${language}: ui.${key} is "${value}", but OBS says "${words}" (${obsKey})`);
+  }
+  return found;
+}
+
 /** Korean particle pairs: [after a final consonant, after a vowel]. 으로/로: 로 also after ㄹ. */
 const KOREAN_PARTICLES: Array<[string, string]> = [["이라고", "라고"], ["으로", "로"], ["을", "를"], ["은", "는"], ["과", "와"], ["이", "가"]];
 
@@ -1123,7 +1160,7 @@ const KOREAN_PARTICLES: Array<[string, string]> = [["이라고", "라고"], ["�
 export function koreanParticles(text: string, label: (kind: string, key: string) => string): string[] {
   const found: string[] = [];
   const all = KOREAN_PARTICLES.flat().sort((a, b) => b.length - a.length).join("|");
-  // A gloss in brackets between the words and the particle, **독**(Docks)을, does not change it: it follows the words.
+  // A gloss in brackets between the words and the particle, **페이드**(Fade)를, would not change it: it follows the words.
   for (const match of text.matchAll(new RegExp(`\\{\\{([a-z]+):([A-Za-z0-9_.-]+)\\}\\}(\\*\\*)?(?:\\s?\\([^)]*\\))?(${all})(?![가-힣])`, "g"))) {
     let words: string;
     try { words = label(match[1]!, match[2]!); } catch { continue; }
@@ -1155,6 +1192,7 @@ export function checkHelp(version = "0.0.0"): string[] {
   const english = loadLocale("en");
   const englishStrings = new Map(strings(english));
   problems.push(...literalObsLabels(english));
+  const snapshot = obsLabelSnapshot();
   const folder = readdirSync(join(SOURCE, "locales")).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -5)).sort();
   if (JSON.stringify(folder) !== JSON.stringify([...config.languages].sort())) problems.push(`locales/ must hold exactly ${config.languages.join(", ")}; it holds ${folder.join(", ")}`);
   if (config.languages.length !== 13) problems.push("the help must be in the suite's 13 languages");
@@ -1168,6 +1206,8 @@ export function checkHelp(version = "0.0.0"): string[] {
       if (placeholders(translated) !== placeholders(text)) problems.push(`${language}: ${path} must keep ${placeholders(text) || "no placeholders"}`);
     }
     for (const path of own.keys()) if (!englishStrings.has(path)) problems.push(`${language}: ${path} is not in en.json`);
+    // OBS's labels in OBS's own words (the snapshot the apps' texts are held to as well).
+    problems.push(...obsLabelDrift(language, (loadLocale(language).ui ?? {}) as Record<string, unknown>, snapshot));
     // Product and menu names stay as they are; a language whose texts are mostly English was not translated.
     const same = [...own].filter(([path, text]) => text.length > 12 && text === englishStrings.get(path)).length;
     if (language !== "en" && same > englishStrings.size * 0.15) problems.push(`${language}: ${same} texts are the same as in English; is it translated?`);

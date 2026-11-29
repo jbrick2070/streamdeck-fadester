@@ -394,7 +394,7 @@ describe("P1-5 Guided Setup Pass", () => {
       expect(byId(failingObsReport.items, "studio_mode")).toMatchObject({
         state: "note",
         code: "studio_off",
-        fix: "Only for the T-bar dial and Preview keys: turn on Studio Mode in OBS (View > Studio Mode)."
+        fix: "Only for the T-bar dial and Preview keys: turn on Studio Mode in OBS (the Studio Mode button under Controls, at the bottom right)."
       });
       expect(byId(failingObsReport.items, "fade_selected")).toMatchObject({
         state: "note",

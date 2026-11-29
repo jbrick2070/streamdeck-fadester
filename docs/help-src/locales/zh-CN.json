@@ -199,8 +199,8 @@
       "steps": {
         "try": {
           "title": "按 {{plugin:layerOpShowHide}}",
-          "text": "按顶行第二个按键 **{{plugin:layerOpNextSource}}** 选择一个来源。然后按第三个按键 **{{plugin:layerOpShowHide}}**。",
-          "see": "你选择的来源会从 OBS 画面中消失。再按一次 **{{plugin:layerOpShowHide}}** 即可让它回来。",
+          "text": "按顶行第二个按键 **{{plugin:layerOpNextSource}}** 选择一个源。然后按第三个按键 **{{plugin:layerOpShowHide}}**。",
+          "see": "你选择的源会从 OBS 画面中消失。再按一次 **{{plugin:layerOpShowHide}}** 即可让它回来。",
           "callout": "按这个键"
         }
       }
@@ -239,7 +239,7 @@
         "try": {
           "title": "按 {{plugin:sceneTargetNext}}",
           "text": "在 OBS 中准备两个场景。按顶行第二个按键 **{{plugin:sceneTargetNext}}**。如果是 Mini，先按第二个按键 **{{plugin:layerOpNextSource}}**，再按第三个按键 **{{plugin:layerOpShowHide}}**。",
-          "see": "OBS 切换到下一个场景，按键上会显示你自己的场景名称。如果是 Mini，你选中的来源会从 OBS 画面中消失；再按一次 **{{plugin:layerOpShowHide}}** 即可恢复。",
+          "see": "OBS 切换到下一个场景，按键上会显示你自己的场景名称。如果是 Mini，你选中的源会从 OBS 画面中消失；再按一次 **{{plugin:layerOpShowHide}}** 即可恢复。",
           "callout": "按这个键"
         }
       }
@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "显示 Fadester Desk",
-          "text": "控制台随 Midi Fadester 一起提供。在 OBS 中，点按顶部菜单栏的 **{{ui:obsDocks}}**（Docks），再点按 **Fadester Desk**。",
+          "text": "控制台随 Midi Fadester 一起提供。在 OBS 中，点按顶部菜单栏的 **{{ui:obsDocks}}**，再点按 **Fadester Desk**。",
           "callout": "点按 Fadester Desk"
         },
         "place": {

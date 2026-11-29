@@ -4,7 +4,7 @@
   "Category": "Fadester for OBS",
   "io.github.jbrick2070.fadester-for-obs.obs-neo-infobar": {
     "Name": "場景資訊欄",
-    "Tooltip": "在 Stream Deck Neo 資訊欄上顯示 OBS 連線、輸出場景，以及工作室模式下的預覽場景。"
+    "Tooltip": "在 Stream Deck Neo 資訊欄上顯示 OBS 連線、展示場景，以及工作室模式下的預覽場景。"
   },
   "io.github.jbrick2070.fadester-for-obs.layer-control": {
     "Name": "來源與圖層",
@@ -19,10 +19,10 @@
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fader": {
     "Name": "音量與 T 桿",
-    "Tooltip": "調整音效來源的音量，或用 T 桿將預覽淡入輸出。",
+    "Tooltip": "調整音效來源的音量，或用 T 桿將預覽淡入展示。",
     "Encoder": {
       "TriggerDescription": {
-        "Rotate": "調整音量，或將預覽淡入輸出",
+        "Rotate": "調整音量，或將預覽淡入展示",
         "Push": "執行設定中選擇的按下動作"
       }
     }
@@ -605,7 +605,7 @@
       "sliderUnsupportedOs": "OBS 視窗中的 T-bar 僅在 Windows 與 macOS 上隨此旋鈕移動。旋鈕混合仍可使用。",
       "sliderRemote": "僅當 OBS 在這台電腦上執行時，OBS 視窗中的 T-bar 才會隨此旋鈕移動。旋鈕混合仍可使用。",
       "sliderVersion": "僅在 OBS 33 中，OBS 視窗中的 T-bar 才會隨此旋鈕移動。旋鈕混合仍可使用。",
-      "sliderTransition": "請在 OBS 中選擇「淡出」轉場，才能看到 T-bar 移動。旋鈕混合仍可使用。",
+      "sliderTransition": "請在 OBS 中選擇「淡入淡出」轉場，才能看到 T-bar 移動。旋鈕混合仍可使用。",
       "sliderPermission": "若要看到 OBS 視窗中的 T-bar 移動，請在「系統設定 → 隱私權與安全性 → 輔助使用」中允許 Stream Deck（或 OpenDeck）。旋鈕混合仍可使用。",
       "sliderUnreachable": "若要看到 OBS 視窗中的 T-bar 移動，請保持 OBS 主視窗開啟且不要最小化（在 Windows 上請以一般方式而非系統管理員身分執行 OBS）。旋鈕混合仍可使用。",
       "sliderUnavailable": "Fadester for OBS 的 T-bar 助手無法啟動，因此 OBS 視窗中的 T-bar 不會移動。重新安裝 Fadester for OBS 可能會有幫助。旋鈕混合仍可使用。",
@@ -614,7 +614,7 @@
       "layerIntro": "瀏覽場景中既有的來源。整個 Stream Deck 上每個場景共用一個選取的來源。瀏覽不會改變圖層順序。",
       "layerStatusConnect": "連線 OBS 以列出來源。",
       "scopeAuto": "工作室模式下跟隨預覽，否則跟隨展示",
-      "scopeProgram": "一律跟隨展示",
+      "scopeProgram": "一律跟隨「展示」",
       "scopeFixed": "特定場景",
       "whichScene": "哪個場景",
       "buttonDoes": "按鍵執行",
@@ -638,7 +638,7 @@
       "fixedNote": "若要在重新啟動後仍為控制保存來源，請選擇非瀏覽類動作，並在上方選擇「固定來源」。",
       "reordering": "圖層排序",
       "reorderHint": "允許此控制變更圖層順序",
-      "liveNote": "這會立即改變展示的畫面。",
+      "liveNote": "這會立即改變「展示」的畫面。",
       "groupsNote": "清單顯示最上層的來源與群組；群組會作為一個圖層控制。",
       "refreshSources": "重新整理來源",
       "itemShown": "{source} · 顯示",
@@ -738,7 +738,7 @@
       "layerHasAudio": "{layer}（含音效）",
       "unassignedNote": "在重新設定之前，此插槽不會執行任何動作。",
       "tbarOn": "像 OBS 的 T-bar 一樣從展示淡入淡出到預覽。不需要選擇。",
-      "tbarOff": "工作室模式已關閉。請在 OBS 中開啟（檢視 > 工作室模式）以使其運作。",
+      "tbarOff": "工作室模式已關閉。請在 OBS 中開啟（右下角「控制項」中的「工作室模式」按鈕）以使其運作。",
       "leftLayer": "左側圖層",
       "layer": "圖層",
       "left": "左",
@@ -923,7 +923,7 @@
       "chkItemPassword": "密碼已接受",
       "chkItemObsVersion": "OBS 版本",
       "chkItemStudioMode": "工作室模式",
-      "chkItemFade": "淡出轉場",
+      "chkItemFade": "淡入淡出轉場",
       "chkItemNotElevated": "OBS 的執行權限",
       "chkItemNotMinimised": "OBS 視窗",
       "chkItemMacAx": "macOS 輔助使用",
@@ -955,7 +955,7 @@
       "chkFixReachable": "啟動 OBS，然後勾選 工具 > WebSocket 伺服器設定 > 啟用 WebSocket 伺服器。",
       "chkFixPassword": "在「OBS 連線」下輸入 OBS 的 WebSocket 密碼，或在那裡按「使用 OBS 自己的密碼」。",
       "chkFixObsVersion": "已在 OBS 33 上測試。其他版本通常也能用；T 桿旋鈕只有在 OBS 33 上才會移動 OBS 自己的滑桿。",
-      "chkFixStudioMode": "僅 T 桿旋鈕和預覽按鍵需要：在 OBS 中開啟工作室模式（檢視 > 工作室模式）。",
+      "chkFixStudioMode": "僅 T 桿旋鈕和預覽按鍵需要：在 OBS 中開啟工作室模式（右下角「控制項」中的「工作室模式」按鈕）。",
       "chkFixFade": "僅 T 桿旋鈕需要：在 OBS 的「轉場特效」停駐視窗中選擇淡入淡出。",
       "chkFixElevated": "請關閉 OBS 並以一般方式重新啟動，不要勾選「以系統管理員身分執行」。",
       "chkFixMinimised": "請從工作列還原 OBS 主視窗，以便原生 T 形推桿能夠操作它。",

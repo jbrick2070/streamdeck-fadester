@@ -104,7 +104,7 @@ export const NOTES: Readonly<Record<string, Partial<Notes>>> = {
     noVideo: "VJster: 请在此地址后添加 ?v= 和一个 YouTube 视频 ID。",
     playerMissing: "VJster: YouTube 播放器未加载。",
     retry: "VJster: 无法加载 YouTube 播放器；将在 {s} 秒后重试。",
-    standby: "VJster: 另一个 VJster 页面正在使用连接。本页面待命；请为每个 OBS 来源使用各自的地址。"
+    standby: "VJster: 另一个 VJster 页面正在使用连接。本页面待命；请为每个 OBS 源使用各自的地址。"
   },
   zh_TW: {
     noToken: "VJster: 此位址沒有金鑰。請從 Stream Deck 中的 VJster 設定複製 OBS 頁面位址。",

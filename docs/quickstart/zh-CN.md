@@ -7,12 +7,12 @@
 <a id="fadester-for-obs"></a>
 ## Fadester for OBS
 
-Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场、来源、滤镜和音频都在按键和旋钮上。
+Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场、源、滤镜和音频都在按键和旋钮上。
 
-<img src="../../docs/images/first-key-steps.svg" alt="三步做出第一个按键：1，双击 .streamDeckPlugin 文件并安装；2，在 OBS 的工具 → WebSocket 服务器设置中启用服务器；3，在 Stream Deck 中把场景拖到一个按键上并按下：OBS 切换到下一场景。" width="900">
+<img src="../../docs/images/first-key-steps.svg" alt="三步做出第一个按键：1，双击 .streamDeckPlugin 文件并安装；2，在 OBS 的工具 → WebSocket 服务器设置中勾选“开启 WebSocket 服务器”；3，在 Stream Deck 中把场景拖到一个按键上并按下：OBS 切换到下一场景。" width="900">
 
 1. **安装插件。** 在[发布页面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)下载名称以 `.streamDeckPlugin` 结尾的文件并双击它。在 Stream Deck 中确认安装。
-2. **开启 OBS 的 WebSocket 服务器。** 在 OBS 中：**工具 → WebSocket 服务器设置**，启用服务器，点击 **确定**。身份验证保持原样即可：无需复制任何内容。
+2. **开启 OBS 的 WebSocket 服务器。** 在 OBS 中：**工具 → WebSocket 服务器设置**，勾选 **开启 WebSocket 服务器**，点击 **确定**。**开启身份认证** 保持原样即可：无需复制任何内容。
 3. **把场景拖到按键上。** 在 Stream Deck 的操作列表中，从 *Fadester for OBS* 类别把 **场景** 拖到一个按键上。它默认是 **下一场景**：按下它，OBS 就切换到下一场景。
 
 完成。OBS 在同一台电脑上时，插件会自动登录。OBS 未连接时，按键会提示该做什么，例如 **开启 OBS WebSocket** 或 **启动 OBS**。
@@ -27,7 +27,7 @@ Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场�
 <img src="../../docs/images/first-key-steps.svg" alt="三步做出第一个按键：安装插件，在 OBS 中开启 WebSocket 服务器，把场景拖到按键上。" width="900">
 
 1. **安装 Fadester for OBS。** 从[发布页面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)下载 `.streamDeckPlugin` 文件，双击后在 Stream Deck 中安装。
-2. **开启 OBS 的 WebSocket 服务器。** 在 OBS Studio 33 中：**工具 → WebSocket 服务器设置**，启用服务器，**确定**。插件会读取 OBS 保存的端口和密码。
+2. **开启 OBS 的 WebSocket 服务器。** 在 OBS Studio 33 中：**工具 → WebSocket 服务器设置**，勾选 **开启 WebSocket 服务器**，**确定**。插件会读取 OBS 保存的端口和密码。
 3. **把场景拖到按键上** 并按下：OBS 切换到下一场景。要填满整个 Deck，点击该按键，再点击其设置页面底部的那一行，打开 **现成布局**。
 
 完成。其他控制器或更多组件？请查看完整指南中的表格。

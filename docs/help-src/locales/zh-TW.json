@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "顯示 Fadester Desk",
-          "text": "控制台隨 Midi Fadester 一起提供。在 OBS 中，按一下頂端選單列的 **{{ui:obsDocks}}**（Docks），再按一下 **Fadester Desk**。",
+          "text": "控制台隨 Midi Fadester 一起提供。在 OBS 中，按一下頂端選單列的 **{{ui:obsDocks}}**，再按一下 **Fadester Desk**。",
           "callout": "按一下 Fadester Desk"
         },
         "place": {

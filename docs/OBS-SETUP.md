@@ -14,7 +14,7 @@ Open OBS Studio 33.x, click **Tools > WebSocket Server Settings**, tick **Enable
 
 ## 2. Turn on Studio Mode
 
-In OBS click **Studio Mode** (or **View > Studio Mode**) so **Preview** sits on the left and **Program** on the right. T-bar and Preview controls need it.
+In OBS click **Studio Mode** under **Controls**, at the bottom right of the main window, so **Preview** sits on the left and **Program** on the right. T-bar and Preview controls need it.
 
 ## 3. Select the Fade transition
 

@@ -4,6 +4,19 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion and Fadester for OBS name OBS's buttons and menus in OBS's own words
+
+#### Changed
+- **Wherever Fadester Companion or Fadester for OBS tells you what to click in OBS, it now uses the exact words OBS shows in your language**, as the help already does: for example *WebSocket 서버 사용* in Korean, *Studio-Modus* in German, *Передача* (Program) in Russian, *展示* in Traditional Chinese and *输出* in Simplified Chinese, *Tools* and *WebSocket Server Instellingen* in Dutch. That includes OBS's transition names (*Überblende*, *서서히 사라지기*, *淡入淡出*, *Knippen*), without an English "(Fade)" after them, and the quick starts and the Microsoft Store listing in every language. Short key, dial and Info Bar labels keep their shortened words.
+- **The TourBox labels** (TourBox Console, the Control Map, the help's list of TourBox controls) name Preview and Program in OBS's words too, for example *プレビューをプログラムへ移行* instead of *番組*.
+- **The Fadester for OBS quick starts** in every language name OBS's own *Enable WebSocket server* and *Enable Authentication* boxes, and Fadester's own *Ready-made layouts* as the plugin's settings page does.
+- **The Windows installer** names OBS's *File > Exit* in OBS's words (Italian *Archivio > Esci*, Portuguese *Arquivo > Encerrar OBS*, Turkish *Dosya > Çıkış*) and OBS's Sources dock as 源 in Simplified Chinese, as does the VJster OBS page.
+- **Turning on Studio Mode now points at the right place**: the **Studio Mode** button under **Controls**, at the bottom right of OBS's main window. Fadester for OBS used to say *View > Studio Mode*, a menu entry OBS 33 does not have.
+- Smoother sentences where an OBS checkbox already starts with "Enable" (no more *aktivieren Sie „… aktivieren“*), OBS's capitalisation (*Mode studio*, *Modo Estudio* everywhere in Spanish, *Modo estúdio*), and the help's *Docks* menu without an English "(Docks)" after it.
+
+#### For developers
+- `tests/fixtures/obs-labels.json` is a snapshot of OBS 33.0.1's, obs-websocket's and obs-browser's own words (sources, commits and OBS's own oddities inside). `tests/obs-labels.test.ts` fails when a Companion (TourBox labels included), Fadester for OBS or VJster text whose English names an OBS label (or that the test lists) says it differently, or in another case, in any of the 13 languages (labels in capitals too; Russian case-checked like the rest; the installers', the VJster page's and the help's own texts too; OBS's Fade and Cut wherever the English names them as transitions; Program in Chinese, Japanese, Korean and Turkish only where it stands as the label; each shortened key label checked to be a real shortening that the full words would not fit, by the deck's own text measure), and holds `docs/quickstart/**` and `tourbox/store/LISTING-translations.md` to OBS's menu path, options and spelling; the help check (`npm run check:help`) holds the help's `ui.obs…` words to the same snapshot.
+
 ### Test hardening (CI only)
 
 #### For developers

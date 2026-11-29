@@ -11,10 +11,10 @@ O Stream Deck não tem português: a lista de ações dele mostra os nomes em in
 
 O Fadester for OBS coloca o OBS Studio no seu Stream Deck: cenas, transições, fontes, filtros e áudio em teclas e dials.
 
-<img src="../../docs/images/first-key-steps.svg" alt="A primeira tecla em três passos: 1, clique duas vezes no arquivo .streamDeckPlugin e instale; 2, no OBS, Ferramentas → Configurações do servidor WebSocket, ative o servidor; 3, arraste Scene para uma tecla no Stream Deck e pressione: o OBS vai para a próxima cena." width="900">
+<img src="../../docs/images/first-key-steps.svg" alt="A primeira tecla em três passos: 1, clique duas vezes no arquivo .streamDeckPlugin e instale; 2, no OBS, Ferramentas → Configurações do servidor WebSocket, marque Ativar servidor WebSocket; 3, arraste Scene para uma tecla no Stream Deck e pressione: o OBS vai para a próxima cena." width="900">
 
 1. **Instale o plugin.** Na [página de versões](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), baixe o arquivo que termina em `.streamDeckPlugin` e clique duas vezes nele. Confirme a instalação no Stream Deck.
-2. **Ative o servidor WebSocket do OBS.** No OBS: **Ferramentas → Configurações do servidor WebSocket**, ative o servidor e clique em **OK**. Deixe a autenticação como está: não há nada para copiar.
+2. **Ative o servidor WebSocket do OBS.** No OBS: **Ferramentas → Configurações do servidor WebSocket**, marque **Ativar servidor WebSocket** e clique em **OK**. Deixe **Habilitar autenticação** como está: não há nada para copiar.
 3. **Arraste Scene para uma tecla.** Na lista de ações do Stream Deck, categoria *Fadester for OBS*, arraste **Scene** para uma tecla. Ela começa como **Próxima cena**: pressione e o OBS vai para a próxima cena.
 
 Pronto. Com o OBS no mesmo computador, o plugin se conecta sozinho. Enquanto o OBS não estiver conectado, a tecla diz o que fazer, por exemplo **Ative WebSocket no OBS** ou **Abra o OBS**.
@@ -29,7 +29,7 @@ Quais partes da Fadester Suite instalar para o seu hardware e como configurar o 
 <img src="../../docs/images/first-key-steps.svg" alt="A primeira tecla em três passos: instale o plugin, ative o servidor WebSocket no OBS, arraste Scene para uma tecla." width="900">
 
 1. **Instale o Fadester for OBS.** Baixe o arquivo `.streamDeckPlugin` da [página de versões](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), clique duas vezes e instale no Stream Deck.
-2. **Ative o servidor WebSocket do OBS.** No OBS Studio 33: **Ferramentas → Configurações do servidor WebSocket**, ative o servidor, **OK**. O plugin lê a porta e a senha que o OBS salvou.
+2. **Ative o servidor WebSocket do OBS.** No OBS Studio 33: **Ferramentas → Configurações do servidor WebSocket**, marque **Ativar servidor WebSocket**, **OK**. O plugin lê a porta e a senha que o OBS salvou.
 3. **Arraste Scene para uma tecla** e pressione: o OBS vai para a próxima cena. Para encher o deck, clique na tecla, depois na linha no rodapé da página de configurações dela, e abra **Layouts prontos**.
 
 Pronto. Outro controle ou mais partes? A tabela está no guia completo.

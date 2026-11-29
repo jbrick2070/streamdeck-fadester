@@ -170,7 +170,7 @@ struct RuntimePaths {
                                 self.obsLive = withObs
                                 self.reachedReady = true
                                 self.lastError = nil
-                                self.changed?(L(withObs ? "macHostArmed" : "liCtlWaiting"), true)
+                                self.changed?(L(withObs ? "controlsOnObs" : "liCtlWaiting"), true)
                             } else if disarmed {
                                 self.armed = false
                                 if !self.stopping {

@@ -446,8 +446,13 @@ namespace Fadester.TourBox {
       if (!enText.HelpTarget(@"C:\X").EndsWith("START-HERE.html") || new PanelText("de").Get("help")!="Hilfe" || new PanelText("es").Get("help")!="Ayuda") throw new Exception("help target");
       if (!Readiness.IsHelpKey(Keys.F1) || Readiness.IsHelpKey(Keys.F1|Keys.Shift) || Readiness.IsHelpKey(Keys.F2)) throw new Exception("help key");
       // obsNoAnswer shows only with OBS running: it never tells the person to start OBS.
-      foreach (var locale in PanelText.AllLocales) if (new PanelText(locale).Get("obsNoAnswer").Contains(new PanelText(locale).Get("btnOpenObs"))) throw new Exception("obsNoAnswer: "+locale);
-      if (enText.Get("obsNoAnswer").Contains("Start OBS")) throw new Exception("obsNoAnswer asks to start OBS");
+      var startObs=new Dictionary<string,string> { {"en","Start OBS"}, {"es","Inicia OBS"}, {"fr","Démarrez OBS"}, {"zh-CN","请启动 OBS"}, {"de","Starten Sie OBS"},
+        {"it","Avvia OBS"}, {"ja","OBS を起動して"}, {"ko","OBS를 실행하세요"}, {"ru","Запустите OBS"}, {"zh-TW","請啟動 OBS"}, {"nl","Start OBS"}, {"pt-BR","Inicie o OBS"}, {"tr","OBS'i başlatın"} };
+      if (startObs.Count!=PanelText.AllLocales.Count()) throw new Exception("obsNoAnswer: a language without its start-OBS words");
+      foreach (var locale in PanelText.AllLocales) {
+        string steps=new PanelText(locale).Get("obsNoAnswer");
+        if (steps.Contains(startObs[locale]) || steps.Contains(new PanelText(locale).Get("btnOpenObs"))) throw new Exception("obsNoAnswer asks to start OBS: "+locale);
+      }
       // One status rule for the header and the OBS light, on every update (hand test 2026-11-27, finding 22).
       using (var w = new PanelWindow(enText, true)) {
         string closedText=enText.Get("obsClosedHead",enText.Get("btnOpenObs")), webSocket=enText.Get("obsNoAnswer");
@@ -463,7 +468,10 @@ namespace Fadester.TourBox {
         w.desktopRead=true; w.obsRunning=false; w.ShowStatus();
         if (w.state.Text!=closedText || w.obsLight.ActionId!="openObs") throw new Exception("status rule: OBS closed");
         w.Chatter(enText.Get("starting")); w.ShowStatus(); w.Chatter(enText.Get("autoStarted")); w.ShowStatus();
-        w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32."); w.BridgeLine(null,"VJster link listening on 127.0.0.1:48150"); w.ShowStatus();
+        w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32."); w.BridgeLine(null,"VJster link listening on 127.0.0.1:48150");
+        w.BridgeLine(null,"VJster port 48150 is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in 60 s.");
+        if (w.state.Text!=closedText) throw new Exception("status rule: the deck-first VJster line took the header");
+        w.BridgeLine(null,"VJster link listening on 127.0.0.1:48150"); w.ShowStatus();
         if (w.state.Text!=closedText || !lastLine().Contains("VJster link listening")) throw new Exception("status rule: start-up chatter took the header ("+w.state.Text+")");
         // The startup scan's failure with OBS closed (agy's first path): the header still says to open OBS; the bridge's line goes to Activity.
         w.obsProblem="obs-no-answer"; w.ObsNote(webSocket,"Offline: OBS is not answering on port 4455. (obs-no-answer)");
@@ -482,6 +490,8 @@ namespace Fadester.TourBox {
         // Quitting: "Stopping the controls…" stays while a slow stop waits.
         w.quitting=true; w.Note(enText.Get("quitting")); w.noteAt=DateTime.MinValue; w.ShowStatus();
         if (w.state.Text!=enText.Get("quitting")) throw new Exception("status rule: quitting");
+        w.BridgeLine(null,"VJster link stopped");
+        if (w.state.Text!=enText.Get("quitting") || !lastLine().Contains("VJster link stopped")) throw new Exception("status rule: the controls' stop lines while quitting");
         w.quitting=false;
         // OBS opened moments ago and does not answer yet: starting up, not a WebSocket setting, in the header and in Activity.
         w.obsRunning=true; w.obsStartedAt=DateTime.Now; w.ShowStatus();
@@ -503,7 +513,7 @@ namespace Fadester.TourBox {
         w.obsConnected=true; w.obsProblem=null; w.Note("Music up"); w.ShowStatus();
         if (w.state.Text!="Music up" || w.shownHeadline!=null || w.obsLight.Lamp!=Lamp.Green) throw new Exception("status rule: connected");
         w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32.");
-        if (w.state.Text!=enText.Get("liCtlOn") || !lastLine().Contains("TourBox shortcuts")) throw new Exception("status rule: the controls' start in the header");
+        if (w.state.Text!=enText.Get("controlsOnObs") || !lastLine().Contains("TourBox shortcuts")) throw new Exception("status rule: the controls' start in the header");
         // OBS closes: the header says so at once.
         w.obsConnected=false; w.obsRunning=false; w.Note("Music up"); w.ShowStatus();
         if (w.state.Text!=closedText) throw new Exception("status rule: OBS closed while a message was shown");
@@ -1521,6 +1531,8 @@ namespace Fadester.TourBox {
       if(IsDisposed || Disposing || String.IsNullOrWhiteSpace(msg))return;
       if(InvokeRequired){try{BeginInvoke((Action)(()=>Chatter(msg,header)));}catch(InvalidOperationException){}return;}
       msg=msg.Trim();
+      // Quitting: "Stopping the controls…" stays; what the controls say as they stop ("VJster link stopped") is Activity only.
+      if(quitting){ AddActivity(msg); return; }
       if(Headline()!=null){ ApplyHeadline(); AddActivity(msg); return; }
       SetHeader(header ?? msg); noteAt=DateTime.Now; noteHold=Readiness.HeadlineHoldSeconds; AddActivity(msg);
     }
@@ -1762,7 +1774,7 @@ namespace Fadester.TourBox {
       // the same as the OBS light, not the WebSocket steps Explain gives (finding 22, agy's second overwrite path).
       if(line.StartsWith("Offline:",StringComparison.OrdinalIgnoreCase)){ lastOffline=shown; ObsNote(shown,line); return; }
       // The controls saying they started: Activity only while OBS's sentence is up; in the header, words that assume no TourBox.
-      if(Readiness.IsChatter(line)){ Chatter(line,line.StartsWith("The controls are on",StringComparison.Ordinal) ? text.Get("liCtlOn") : null); return; }
+      if(Readiness.IsChatter(line)){ Chatter(line,line.StartsWith("The controls are on",StringComparison.Ordinal) ? text.Get("controlsOnObs") : null); return; }
       Note(shown);
     }
     /** The last "Offline:" line as the window showed it, for the retry note that follows it. */

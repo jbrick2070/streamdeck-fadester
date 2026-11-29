@@ -163,6 +163,7 @@ namespace Fadester.TourBox {
       { "liPadIdle", new[] { "Controller: plugged in, not in use", "Mando: conectado, sin usar", "Manette : branchée, non utilisée", "手柄：已插入，未启用" } },
       { "liPadOff", new[] { "Controller: off", "Mando: desactivado", "Manette : désactivée", "手柄：已关闭" } },
       { "liCtlOn", new[] { "Controls: on", "Controles: activos", "Commandes : actives", "控制：已开启" } },
+      { "controlsOnObs", new[] { "Connected to OBS. The controls are on.", "Conectado a OBS. Los controles están activos.", "Connecté à OBS. Les commandes sont actives.", "已连接 OBS。控制已开启。" } },
       { "liCtlOff", new[] { "Controls: off", "Controles: detenidos", "Commandes : arrêtées", "控制：已关闭" } },
       { "btnShowMe", new[] { "Show me", "Muéstramelo", "Montrez-moi", "演示给我看" } },
       { "btnUseIt", new[] { "Use it", "Usarlo", "L’utiliser", "启用" } },

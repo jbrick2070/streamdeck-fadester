@@ -1153,6 +1153,9 @@ private final class SheetBackground: NSView {
             obsBtnTitle = L("btnOpenObs"); obsBtnAction = "openObs"
         } else if state.obsConnected && state.studioOff {
             obsBtnTitle = L("btnTurnOn"); obsBtnAction = "studioOn"
+        } else if !state.obsConnected && state.obsLamp == .grey {
+            // OBS opened moments ago (the light is grey, "connecting…"): nothing to set up yet, as the header says it is waiting.
+            obsBtnTitle = L("dgReadObs"); obsBtnAction = "scan"
         } else if !state.obsConnected {
             obsBtnTitle = L("btnShowMe"); obsBtnAction = state.obsAction
         } else if state.controlsRunning && !state.frontIsObs {
@@ -1249,6 +1252,7 @@ private final class SheetBackground: NSView {
                                 rect: NSRect(x: g.box3a.minX + 24, y: g.box3a.minY + 5, width: g.box3a.width - 32, height: titleHeight)))
         let obsNote: String
         if !state.obsRunning { obsNote = L("dgObsNotRunning") }
+        else if !state.obsConnected && state.obsLamp == .grey { obsNote = L("liObsLooking") } // starting: not a setup step yet
         else if !state.obsConnected { obsNote = L("dgObsSetup") }
         else if state.studioOff { obsNote = L("dgObsStudio") }
         else if state.controlsRunning && !state.frontIsObs { obsNote = L("dgObsFront") }
@@ -1374,7 +1378,8 @@ private final class SheetBackground: NSView {
         let topY = g.box3a.midY
         let botY = g.box3b.midY
 
-        let obsLinkColor = state.obsConnected ? Self.green : (state.obsRunning ? Self.amber : Self.grey)
+        // Grey while OBS is starting (its light is grey): amber only for a link that needs setting up.
+        let obsLinkColor = state.obsConnected ? Self.green : (state.obsRunning && state.obsLamp != .grey ? Self.amber : Self.grey)
         let pTop = NSBezierPath()
         pTop.lineWidth = 2.0
         if !state.obsConnected { pTop.setLineDash([4, 3], count: 2, phase: 0) }
@@ -1476,6 +1481,7 @@ private final class SheetBackground: NSView {
             }
         }
         var unused = State(); unused.tourBoxUsed = false; unused.consoleInstalled = false; states.append(unused)
+        var server = State(); server.obsRunning = true; server.obsLamp = .amber; server.obsAction = "server"; states.append(server)
         var off = State(); off.vjsterEnabled = false; states.append(off)
         var setup = State(); setup.axTrusted = false; setup.obsRunning = true; setup.vjsterPortBusy = true; states.append(setup)
         var studio = State(); studio.obsRunning = true; studio.obsConnected = true; studio.studioOff = true; states.append(studio)

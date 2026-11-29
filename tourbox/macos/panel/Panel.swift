@@ -257,10 +257,10 @@ private final class PillActionButton: NSControl {
     private var obsConnected = false, obsRunning = false, obsHidden = false, studioOff = false, tourboxConsoleRunning = false, tourboxConsoleInstalled = true, frontIsObs = false, frontIsChrome = false, vjsterPortBusy = false, vjsterOnDeck = false, axTrusted = true
     private var bannerActionId = "openObs"
     private var obsProblem: String?
-    /// The header's OBS sentence (Readiness.obsHeadline) last shown, when another message last took the header and for how
-    /// long it keeps it, when OBS was last seen opening, and whether the desktop has been read once (as on Windows).
-    private var shownHeadline: String?, headlineLogged: String?
-    private var noteAt = Date.distantPast, noteHold = Readiness.headlineHoldSeconds, obsStartedAt = Date.distantPast, desktopRead = false
+    /// The header's OBS rule (Readiness.HeaderRule: the sentence last shown, the message holding the header and for how long),
+    /// when OBS was last seen opening, and whether the desktop has been read once (as on Windows).
+    private var rule = Readiness.HeaderRule()
+    private var obsStartedAt = Date.distantPast, desktopRead = false
     private var vjsterPeers: Set<String> = []
     private var lastSavedPreset: URL?
     private var bundledPresetHash = ""
@@ -635,9 +635,11 @@ private final class PillActionButton: NSControl {
             }
             // Connecting, waiting for OBS, disarmed: the host saying what it does by itself stays out of the header while OBS's
             // sentence is there. A host that ended with an error keeps its reason in the header a while.
-            if Readiness.isChatter(text) { self.chatter(text) }
-            else if text == L("stopped") || text == L("macHostStopping") || text == L("quitting") { self.setStatus(text) }
-            else { self.setStatus(text, hold: Readiness.failureHoldSeconds) }
+            switch Readiness.hostText(text) {
+            case .chatter: self.chatter(text)
+            case .plain: self.setStatus(text)
+            case .failure: self.setStatus(text, hold: Readiness.failureHoldSeconds)
+            }
             self.updateEnabled()
         }
         host.exited = { [weak self] in
@@ -662,8 +664,8 @@ private final class PillActionButton: NSControl {
     /// A message for the header. hold: how long it keeps the header before OBS's sentence comes back while OBS is not
     /// connected (a change of OBS's state takes it at once); a click that did not work passes Readiness.failureHoldSeconds.
     private func setStatus(_ text: String, hold: TimeInterval = Readiness.headlineHoldSeconds) {
+        rule.message(text, hold: hold)
         showHeader(text)
-        noteAt = Date(); noteHold = hold
     }
 
     /// The header line itself (and the feedback window and the tooltip).
@@ -675,7 +677,10 @@ private final class PillActionButton: NSControl {
 
     /// What the panel and the host say by themselves (Readiness.isChatter): Activity only while OBS's sentence is up.
     private func chatter(_ text: String) {
-        if headline() != nil { applyHeadline(); note(text) } else { setStatus(text) }
+        let key = headline()
+        let lines = rule.chatter(text, key: key, keyText: key.map { headlineText($0) } ?? "")
+        if status.stringValue != rule.header { showHeader(rule.header) }
+        for line in lines { note(line) }
     }
 
     /// The OBS problem the header, the OBS light and the port and password fields show (Readiness.obsProblemShown).
@@ -701,24 +706,20 @@ private final class PillActionButton: NSControl {
     /// The header follows OBS's state on every update (refreshIndicators), as on Windows: a new state shows its sentence at
     /// once (and once in Activity); another message keeps the header for its hold, then OBS's sentence comes back.
     private func applyHeadline() {
-        guard let key = headline() else { shownHeadline = nil; return }
-        let said = headlineText(key)
-        guard Readiness.headlineDue(key: key, shownKey: shownHeadline, headerShowsIt: status.stringValue == said,
-                                    secondsSinceNote: Date().timeIntervalSince(noteAt), hold: noteHold) else { return }
-        let isNew = key != shownHeadline
-        shownHeadline = key
-        if status.stringValue != said { showHeader(said) }
-        if isNew { note(said); headlineLogged = said }
+        let key = headline()
+        let lines = rule.apply(key: key, text: key.map { headlineText($0) } ?? "")
+        if key != nil && status.stringValue != rule.header { showHeader(rule.header) }
+        for line in lines { note(line) }
     }
 
     /// A line about OBS's connection (a scan that failed): Activity keeps it once, and the header shows what OBS's state asks
     /// for, the same state as the OBS light. With OBS closed or starting, the WebSocket steps are not the advice: Activity
     /// gets `raw` (the plain fact) then, when given.
     private func obsNote(_ text: String, raw: String? = nil) {
-        guard let key = headline() else { setStatus(text); note(text); return }
-        applyHeadline()
-        let kept = (key == "obsClosedHead" || key == "obsWaiting") ? (raw ?? headlineText(key)) : text
-        if kept != headlineLogged { note(kept) }
+        let key = headline()
+        let lines = rule.obsNote(text, raw: raw, key: key, keyText: key.map { headlineText($0) } ?? "")
+        if status.stringValue != rule.header { showHeader(rule.header) }
+        for line in lines { note(line) }
     }
 
     /// Whether OBS runs, read now (a host OFFLINE: line between two once-a-second looks at the desktop).
@@ -1411,7 +1412,8 @@ private final class PillActionButton: NSControl {
         if FileManager.default.fileExists(atPath: obsUrl.path) {
             NSWorkspace.shared.openApplication(at: obsUrl, configuration: .init(), completionHandler: nil)
         } else {
-            setStatus(L("macObsAppMissing"))
+            // The Open OBS click did not work: its reason stays, not "Click Open OBS below" after 8 s.
+            setStatus(L("macObsAppMissing"), hold: Readiness.failureHoldSeconds); note(L("macObsAppMissing"))
         }
     }
 
@@ -1548,7 +1550,7 @@ private final class PillActionButton: NSControl {
     ]
 
     private func note(_ text: String) {
-        headlineLogged = nil
+        rule.noted(text)
         let safe = redact(text, secrets: [password.stringValue, settings.vjsterObsToken])
         let repeated = safe == lastNote && lastNoteRange != nil
         lastNoteCount = repeated ? lastNoteCount + 1 : 1; lastNote = safe
@@ -1566,9 +1568,10 @@ private final class PillActionButton: NSControl {
         activity.scrollToEndOfDocument(nil)
     }
 
+    /// Something that did not work: it keeps the header Readiness.failureHoldSeconds, or until OBS's state changes (Windows Fail).
     private func failure(_ error: Error) {
         let text = (error as? PanelFailure)?.description ?? L("macErrGeneric")
-        setStatus(text); note(text)
+        setStatus(text, hold: Readiness.failureHoldSeconds); note(text)
     }
 
     @objc private func toggleControls() {
@@ -1659,12 +1662,16 @@ private final class PillActionButton: NSControl {
     private func performScan(silentIfOffline: Bool, listsOnly: Bool = false, loud: Bool = false) {
         guard (listsOnly || !host.running) && !scanning && !previewMode && !invalidSettings else { return }
         if !listsOnly { followObsPort() }
+        // A scan someone clicked (Read scenes, Try again): it says "Reading…" and ends the message in the header. The
+        // automatic looks every few seconds change nothing on screen until they find something new (agy QA, step 2, r2 finding 1).
+        let userAsked = !silentIfOffline && !listsOnly
         let targetPort: Int
         // A refresh while the controls run asks the OBS the host uses (the saved port), not an unsaved edit.
         if listsOnly { targetPort = settings.port } else if let parsed = Int(port.stringValue.trimmingCharacters(in: .whitespaces)), (1...65535).contains(parsed) {
             targetPort = parsed
         } else {
             if !silentIfOffline { failure(PanelFailure.message(L("macErrPort"))) }
+            if !listsOnly { startAfterScan = false } // nothing was read: a later scan must not start the controls for this click
             return
         }
         let secret: String
@@ -1678,16 +1685,19 @@ private final class PillActionButton: NSControl {
             obsProblem = obsRunning ? Readiness.obsProblem(from: desc) : nil
             refreshIndicators()
             if !silentIfOffline { obsNote(desc) }
+            // As after any scan (Windows AfterScan): Try again still starts the controls for VJster without OBS's password.
+            afterScan()
             return
         }
         let client: ObsDiscovery
         do { client = try ObsDiscovery(port: targetPort) }
-        catch { if !silentIfOffline { failure(error) }; return }
+        catch { if !silentIfOffline { failure(error) }; if !listsOnly { startAfterScan = false }; return }
 
         scanning = true
-        if !listsOnly { obsProblem = nil } // a list refresh changes no light
+        // The OBS problem stays until the scan succeeds or reports another one (as on Windows): clearing it first made the light,
+        // the header and the OBS Details fold flash on every automatic look while OBS's WebSocket server is off.
         updateEnabled()
-        if !listsOnly { setStatus(L("macReading")) }
+        if userAsked { setStatus(L("macReading")) }
         scanTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -1721,18 +1731,23 @@ private final class PillActionButton: NSControl {
                 // light: closed → Open OBS; starting → waiting; open and not answering → the WebSocket steps; a refused
                 // password → its steps. "Reading…" has ended. A scan that was asked for leaves its words in Activity once; the
                 // automatic looks every few seconds only update the header.
-                self.noteAt = .distantPast
+                if userAsked { self.rule.endMessage() } // "Reading…" has ended; an automatic look leaves a message alone
                 self.refreshIndicators()
                 if !silentIfOffline { self.obsNote(desc) }
             }
             self.scanning = false; self.scanTask = nil; self.updateEnabled()
-            // After the scan, OBS or not: with VJster on, the host serves Chrome's videos without OBS (FIX-8).
-            let asked = self.startAfterScan
-            self.startAfterScan = false
-            guard !self.host.running else { return }
-            if asked { if self.obsConnected || (self.vjster.state == .on && !self.mixOnlyChosen) { self.start() }; return }
-            self.autoStartIfWanted()
+            self.afterScan()
         }
+    }
+
+    /// After a scan, OBS or not (Windows AfterScan): a start Try again asked for, or the controls' own start. With VJster on,
+    /// the host serves Chrome's videos without OBS (FIX-8).
+    private func afterScan() {
+        let asked = startAfterScan
+        startAfterScan = false
+        guard !host.running else { return }
+        if asked { if obsConnected || (vjster.state == .on && !mixOnlyChosen) { start() }; return }
+        autoStartIfWanted()
     }
 
     /// Start the controls by themselves if Readiness.autoStart allows it (FIX-5, FIX-8).

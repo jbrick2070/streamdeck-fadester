@@ -38,13 +38,29 @@ function Check([bool]$ok, [string]$what) {
 # Runs a setup or uninstaller and waits for THAT process only (Start-Process -Wait also waits for every process it
 # starts, so a browser a scripted run opened kept a CI job waiting for 30 minutes: 2026-11-29). Never longer than
 # $minutes: then its process tree is ended, the run fails loudly with the last lines of its log, and the test goes on.
-# A scripted run must start no browser: any new chrome.exe or msedge.exe is a failure (and is ended).
+# While it runs, the processes it starts (setup.exe starts its .tmp, which starts the rest) are noted. Afterwards a
+# chrome.exe or msedge.exe that one of them started, or whose command line names VJster's store page or ID, is a
+# failure and is ended; any other browser on the runner is left alone and never blamed.
 function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$log = '', [int]$minutes = 5) {
-  $browsers = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+  $browsersBefore = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
   $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru
   $null = $p.Handle
+  $mine = @{ [int]$p.Id = $true }
+  $deadline = (Get-Date).AddMinutes($minutes)
   $code = -1
-  if ($p.WaitForExit($minutes * 60000)) {
+  $finished = $false
+  while (-not $finished -and (Get-Date) -lt $deadline) {
+    $finished = $p.WaitForExit(1000)
+    # Note what the run started, while those processes are still there to be seen.
+    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -ErrorAction SilentlyContinue)
+    do {
+      $added = $false
+      foreach ($q in $all) {
+        if (-not $mine.ContainsKey([int]$q.ProcessId) -and $mine.ContainsKey([int]$q.ParentProcessId)) { $mine[[int]$q.ProcessId] = $true; $added = $true }
+      }
+    } while ($added)
+  }
+  if ($finished) {
     $p.WaitForExit()
     $code = $p.ExitCode
   } else {
@@ -55,18 +71,34 @@ function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$lo
       Get-Content -LiteralPath $log -Tail 25 | ForEach-Object { Write-Host "    $_" }
     }
   }
-  $started = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue | Where-Object { $browsers -notcontains $_.Id })
-  if ($started.Count) {
-    Check $false "${name}: a scripted run started no browser ($(@($started | ForEach-Object { $_.Name }) -join ', '))"
-    $started | Stop-Process -Force -ErrorAction SilentlyContinue
+  $ours = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" -ErrorAction SilentlyContinue | Where-Object {
+      ($browsersBefore -notcontains [int]$_.ProcessId) -and
+      ($mine.ContainsKey([int]$_.ParentProcessId) -or $mine.ContainsKey([int]$_.ProcessId) -or
+       ([string]$_.CommandLine -match 'chromewebstore\.google\.com|daohboebokfmamkblejcpbblfnaijgnb'))
+    })
+  if ($ours.Count) {
+    Check $false "${name}: a scripted run started no browser ($(@($ours | ForEach-Object { "$($_.Name) $($_.ProcessId)" }) -join ', '))"
+    foreach ($b in $ours) { Stop-Process -Id $b.ProcessId -Force -ErrorAction SilentlyContinue }
   }
   return [pscustomobject]@{ ExitCode = $code }
 }
-function Run-Setup([string]$exe, [string[]]$extra, [string]$name) {
+# A silent run of Suite Setup, with its log. The full install (all three parts' installers) may take longer than
+# the others: 10 minutes for it, 5 for the rest. A run that got to the end must say in its log that it opened no
+# browser (the first check; the process check above is the second).
+function Run-Setup([string]$exe, [string[]]$extra, [string]$name, [int]$minutes = 0) {
   $log = Join-Path $work "$name.log"
   $argv = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") + $extra
-  $p = Start-Bounded $exe $argv $name $log
+  if ($minutes -le 0) {
+    $joined = $extra -join ' '
+    $full = ($joined -notmatch '/COMPONENTS') -or (($joined -match 'obs\\mf') -and ($joined -match 'companion'))
+    $minutes = if ($full) { 10 } else { 5 }
+  }
+  $p = Start-Bounded $exe $argv $name $log $minutes
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+  if ($p.ExitCode -eq 0) {
+    if ($text -cnotmatch 'VJSTER-STORE: a silent run opens no browser\.') { Check $false "${name}: the log says a silent run opens no browser" }
+    if ($text -cmatch 'VJSTER-STORE: opened') { Check $false "${name}: a silent run never opens the store page (the log says it did)" }
+  }
   return [pscustomobject]@{ Code = $p.ExitCode; Log = $text }
 }
 function Uninstall-Key([string]$appId) {

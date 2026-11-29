@@ -485,11 +485,22 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).not.toContain("-Wait -PassThru");
     const bounded = tests.slice(tests.indexOf("function Start-Bounded("), tests.indexOf("function Run-Setup("));
-    expect(bounded).toContain("if ($p.WaitForExit($minutes * 60000)) {");
+    expect(bounded).toContain("$finished = $p.WaitForExit(1000)");
+    expect(bounded).toContain("$deadline = (Get-Date).AddMinutes($minutes)");
     expect(bounded).toContain("& taskkill.exe /T /F /PID $p.Id");
     expect(bounded).toContain("Get-Content -LiteralPath $log -Tail 25");
+    // only a browser this run started, or one opened on VJster's store page, is blamed and ended; never the runner's own
+    expect(bounded).toContain("$mine.ContainsKey([int]$_.ParentProcessId)");
+    expect(bounded).toContain("chromewebstore\\.google\\.com|daohboebokfmamkblejcpbblfnaijgnb");
+    expect(bounded).toContain("($browsersBefore -notcontains [int]$_.ProcessId)");
+    expect(bounded).not.toMatch(/Get-Process -Name chrome, msedge[^\n]*\|\s*Stop-Process/);
     expect(bounded).toContain("a scripted run started no browser");
-    expect(tests).toContain("$p = Start-Bounded $exe $argv $name $log");
+    // the first check is the log: a run that got to the end says it opened no browser, and never that it opened one
+    const run = tests.slice(tests.indexOf("function Run-Setup("), tests.indexOf("function Uninstall-Key("));
+    expect(run).toContain("$p = Start-Bounded $exe $argv $name $log $minutes");
+    expect(run).toContain("if ($text -cnotmatch 'VJSTER-STORE: a silent run opens no browser\\.')");
+    expect(run).toContain("if ($text -cmatch 'VJSTER-STORE: opened')");
+    expect(run).toContain("$minutes = if ($full) { 10 } else { 5 }");
   });
 });
 

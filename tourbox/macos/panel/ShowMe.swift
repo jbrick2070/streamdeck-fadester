@@ -894,7 +894,7 @@ private final class SheetBackground: NSView {
         noteFocusRingMaskChanged()
     }
     override var acceptsFirstResponder: Bool { enabled }
-    override var canBecomeKeyView: Bool { enabled && !isHidden }
+    override var canBecomeKeyView: Bool { enabled && !isHiddenOrHasHiddenAncestor }
     override var focusRingMaskBounds: NSRect { bounds }
     override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5).fill() }
     override func keyDown(with event: NSEvent) {

@@ -252,11 +252,12 @@ internal static class ObsTransportChecks
      * Presence over the production connection (ObsConnection.CallKeepingConnection and PresenceSender.For): a hello
      * Midi Fadester never answers is given up after its own wait and the connection stays open, a late answer to it is
      * dropped without disturbing the next request's, obs-websocket's 600 comes back as an ObsError, and a sender made
-     * by For leaves the connection open past Call's own 5 s timeout (which would have closed it).
+     * by For leaves the connection open past Call's own 5 s timeout (which would have closed it), and a 600 that comes
+     * back over the socket a moment after its hello pauses that sender for the minute.
      */
     public static async Task PresenceKeepsConnectionAsync()
     {
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
         var stop = deadline.Token;
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -287,7 +288,8 @@ internal static class ObsTransportChecks
                         lock (hellos) { hellos.Add(request["requestData"]!.DeepClone().AsObject()); n = hellos.Count; }
                         if (n == 1) held = request; // answered late, after the caller gave up
                         else if (n == 2) await Reply(socket, request, new(), stop, code: 600); // Midi Fadester missing
-                        // Every later one: never answered, as a Midi Fadester holding its engine lock would.
+                        else if (n == 4) { await Task.Delay(50, stop); await Reply(socket, request, new(), stop, code: 600); } // a moment later
+                        // Every other one: never answered, as a Midi Fadester holding its engine lock would.
                         break;
                     case "GetVersion":
                         // The late answer to the first hello comes first: it must find nothing waiting.
@@ -338,6 +340,10 @@ internal static class ObsTransportChecks
                 await Task.Delay(5600, stop);
                 Check(!obs.Disconnected.IsCompleted, "a sender made by For closed the connection over an unanswered hello");
                 Check(Hellos() == 4, "the sender's next hello did not come 5 s after the last one, hellos: " + Hellos());
+                // That fourth hello was refused (600) 50 ms after it went: no hello for the minute, not one 5 s later.
+                await Task.Delay(5600, stop);
+                Check(Hellos() == 4, "a refusal over the socket did not pause the sender, hellos: " + Hellos());
+                Check(!obs.Disconnected.IsCompleted, "the connection closed");
             }
             Check((string?)(await obs.Call("GetVersion").WaitAsync(stop))["obsVersion"] == "fixture-33", "the next request did not come back after unanswered hellos");
             try { await obs.Call("GetStreamStatus").WaitAsync(stop); } catch (IOException) { }

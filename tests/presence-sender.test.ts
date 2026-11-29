@@ -357,7 +357,7 @@ describe("Presence: pauses, one hello per OBS, and the plugin's wiring", () => {
     const enhanced = new FakeConnection();
     const timers = new HandTimers();
     pluginPresenceSenders({ direct, enhanced, isOpenDeck: () => false, version: () => "1.5.2", timers });
-    // The direct client signed in and is reading its first catalog (or a scene collection is changing): no sender runs.
+    // The direct client signed in and is reading its first catalog: no sender runs.
     direct.identified = true;
     direct.status = { kind: "obs_unreachable" };
     enhanced.connect();

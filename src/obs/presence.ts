@@ -214,7 +214,7 @@ function sameObs(a: PresenceEndpoint, b: PresenceEndpoint): boolean {
  * The plugin's senders: one on the direct connection (always in use), one on the enhanced connection (in use only for
  * the optional Midi Fadester actions). Both connect to the same OBS from the same settings, so the enhanced one keeps
  * quiet while the direct sender is running on the same address: one hello per OBS, not two. While the direct
- * connection is identified but not yet "connected" (its first catalog read, a scene collection change), its sender is
+ * connection is identified but not yet "connected" (its first catalog read after signing in), its sender is
  * stopped, and the enhanced one speaks for both.
  */
 export function pluginPresenceSenders(options: {

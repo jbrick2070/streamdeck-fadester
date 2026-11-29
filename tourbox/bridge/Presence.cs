@@ -59,7 +59,7 @@ internal sealed class ObsTraffic(Func<long>? clock = null)
  * own (ObsConnection), so it cannot reorder or change them.
  *
  * TTL: the hello declares 20 s while one is due every 5 s. Two hellos in a row may go unanswered: the starts are at
- * most IntervalMs + HardWaitMs = 6.5 s apart, so the third after the last one heard starts within 19.5 s, plus at most
+ * most IntervalMs + HardWaitMs = 6 s apart, so the third after the last one heard starts within 18 s, plus at most
  * ObsConnection.SendWaitMs to be written: inside the 20 s, and the dock keeps the line.
  */
 internal sealed class PresenceSender : IDisposable
@@ -71,8 +71,8 @@ internal sealed class PresenceSender : IDisposable
     internal const int IntervalMs = 5_000;
     internal const int MissingBackoffMs = 60_000;
     internal const int BusyStepMs = 100;
-    internal const int MaxQuietWaitMs = 1_000;
-    internal const int HardWaitMs = 1_500;
+    internal const int MaxQuietWaitMs = 750;
+    internal const int HardWaitMs = 1_000;
     /** How long an answer is waited for (ObsConnection.CallKeepingConnection: no answer never closes the connection). */
     internal const int AnswerWaitMs = 4_000;
 
@@ -290,6 +290,25 @@ internal static class PresenceSelfTests
             Check(o2 - o1 == 60_000 && o3 - o2 == 5000, $"{code}: a minute's pause, then 5 s: {o2 - o1} {o3 - o2}");
             paused.Dispose(); await paused.Running.WaitAsync(TimeSpan.FromSeconds(4));
         }
+        // The real path: the refusal comes back a moment after the hello, while the 5 s wait is already under way (an
+        // answer over the socket). That wait ends, the loop looks again and waits out the rest of the minute.
+        foreach (int code in new[] { 600, 604 })
+        {
+            var answer = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var later = new Rig { Answer = () => answer.Task };
+            var pausedLater = later.Sender(); pausedLater.Start();
+            long l1 = await later.Hello(1);
+            var (firstMs, firstGo) = await later.Asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(4));
+            Check(firstMs == 5000, $"{code}: the next hello was due in 5 s before the answer, asked {firstMs}");
+            answer.SetException(new ObsError("CallVendorRequest", code, "No vendor was found by that name."));
+            await Task.Delay(30); // the refusal's continuation has run
+            later.Answer = () => Task.FromResult(new JsonObject { ["ok"] = true });
+            Interlocked.Add(ref later.Now, firstMs); firstGo.SetResult();
+            int rest = await later.Pass();
+            long l2 = await later.Hello(2);
+            Check(rest == 55_000 && l2 - l1 == 60_000, $"{code}: a refusal that arrives later still pauses a minute: {rest} {l2 - l1}");
+            pausedLater.Dispose(); await pausedLater.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        }
         // Other failures, an answer refused or a call that throws at once, keep the 5 s.
         var other = new Rig { Answer = () => Task.FromException<JsonObject>(new IOException("OBS is disconnected.")) };
         var steadyFail = other.Sender(); steadyFail.Start();
@@ -316,9 +335,9 @@ internal static class PresenceSelfTests
         var patient = ramp.Sender(() => true, () => Interlocked.Read(ref ramp.Now) < Interlocked.Read(ref freeAt));
         patient.Start();
         long r1 = await ramp.Hello(1);
-        freeAt = r1 + 5000 + 1200;
+        freeAt = r1 + 5000 + 850;
         long r2 = await ramp.Hello(2);
-        Check(r2 - r1 == 6200, "a ramp: the hello goes between two of its requests, got " + (r2 - r1));
+        Check(r2 - r1 == 5850, "a ramp: the hello goes between two of its requests, got " + (r2 - r1));
         patient.Dispose(); await patient.Running.WaitAsync(TimeSpan.FromSeconds(4));
 
         // The worst case: always busy, always a request under way, never an answer. The hellos still start at most
@@ -327,8 +346,8 @@ internal static class PresenceSelfTests
         var stubborn = worst.Sender(() => true, () => true);
         stubborn.Start();
         long w1 = await worst.Hello(1), w2 = await worst.Hello(2), w3 = await worst.Hello(3), w4 = await worst.Hello(4);
-        Check(w2 - w1 <= PresenceSender.IntervalMs + PresenceSender.HardWaitMs && w3 - w2 <= 6500 && w4 - w3 <= 6500,
-            $"worst case: starts at most 6.5 s apart: {w2 - w1} {w3 - w2} {w4 - w3}");
+        Check(w2 - w1 <= PresenceSender.IntervalMs + PresenceSender.HardWaitMs && w3 - w2 <= 6000 && w4 - w3 <= 6000,
+            $"worst case: starts at most 6 s apart: {w2 - w1} {w3 - w2} {w4 - w3}");
         Check(w4 - w1 + ObsConnection.SendWaitMs < PresenceSender.TtlMs, $"worst case: the third hello after the last heard is inside the TTL: {w4 - w1} ms");
         stubborn.Dispose(); await stubborn.Running.WaitAsync(TimeSpan.FromSeconds(4));
 

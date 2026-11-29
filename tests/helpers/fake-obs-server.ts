@@ -2258,15 +2258,17 @@ export class FakeObsServer {
         ({ ok: false, error: sentence, comment: sentence, error_code: code });
       const app = vReqData.app;
       if (app !== "streamdeck" && app !== "opendeck" && app !== "companion") {
-        return this.notePresence(refuse("invalid_app", "app must be \"streamdeck\", \"opendeck\" or \"companion\"."));
+        return this.notePresence(refuse("invalid_app", "Parameter 'app' must be \"streamdeck\", \"opendeck\" or \"companion\"."));
       }
       if ("version" in vReqData && typeof vReqData.version !== "string") {
-        return this.notePresence(refuse("invalid_version", "version must be a string."));
+        return this.notePresence(refuse("invalid_version", "Parameter 'version' must be a string."));
       }
       let ttlMs = 10000;
       if ("ttlMs" in vReqData) {
-        if (typeof vReqData.ttlMs !== "number") return this.notePresence(refuse("invalid_parameter", "ttlMs must be a number."));
-        ttlMs = Number.isFinite(vReqData.ttlMs) ? Math.min(30000, Math.max(3000, Math.round(vReqData.ttlMs))) : 10000;
+        if (typeof vReqData.ttlMs !== "number") return this.notePresence(refuse("invalid_parameter", "Parameter 'ttlMs' must be a number."));
+        // mfd_presence_clamp_ttl_ms: not finite gives the default; clamped, then truncated like C's (int).
+        const t = vReqData.ttlMs;
+        ttlMs = !Number.isFinite(t) ? 10000 : t <= 3000 ? 3000 : t >= 30000 ? 30000 : Math.trunc(t);
       }
       return this.notePresence({ ok: true, app, ttlMs });
     }

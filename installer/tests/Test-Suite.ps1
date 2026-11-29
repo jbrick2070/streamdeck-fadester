@@ -1014,7 +1014,9 @@ function Test-ChromeEntry {
       foreach ($case in @(
           @{ Name = 'every-blocked'; Json = '{"*":{"installation_mode":"blocked"}}'; Written = $false; What = 'a policy blocking every extension stops the entry' },
           @{ Name = 'vjster-allowed'; Json = "{""*"":{""installation_mode"":""blocked""},""$vjsterId"":{""installation_mode"":""allowed"",""runtime_allowed_hosts"":[""*""]}}"; Written = $true; What = 'VJster allowed by the policy is not blocked' },
-          @{ Name = 'nested-star'; Json = '{"other":{"runtime_blocked_hosts":["*"],"nested":{"*":{"installation_mode":"blocked"}}}}'; Written = $true; What = 'a "*" nested in the policy does not count as every extension' })) {
+          @{ Name = 'nested-star'; Json = '{"other":{"runtime_blocked_hosts":["*"],"nested":{"*":{"installation_mode":"blocked"}}}}'; Written = $true; What = 'a "*" nested in the policy does not count as every extension' },
+          @{ Name = 'escaped-star'; Json = '{"\u002a":{"installation_mode":"blocked"}}'; Written = $false; What = 'an escaped "*" key counts as every extension' },
+          @{ Name = 'unreadable'; Json = '{"*":{"installation_mode":"allowed"}'; Written = $false; What = 'a policy that cannot be read is treated as blocking' })) {
         Set-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -Value $case.Json
         $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') "chrome-entry-policy-$($case.Name)"
         Check ((Test-Path -LiteralPath $chromeExtKey) -eq $case.Written) $case.What
@@ -1027,15 +1029,31 @@ function Test-ChromeEntry {
       Remove-Everything 'chrome-entry-policy-cleanup'
     }
 
-    # 8. The parent keys: setup records which it created, and the uninstaller removes only those, only when empty.
-    $google = 'HKLM:\SOFTWARE\WOW6432Node\Google'
-    $hadGoogle = Test-Path -LiteralPath $google
+    # 8. The parent keys: setup records which it created, and the uninstaller removes only those, only when empty. So
+    #    that setup really creates them, leftover EMPTY Extensions and Chrome keys (32-bit view) are removed first, on
+    #    this disposable runner only; Google is removed only when it is empty too, else it stays as a parent that was
+    #    there before (and must stay after the uninstall).
+    $view = 'HKLM:\SOFTWARE\WOW6432Node\Google'
+    function Test-EmptyKey([string]$key) {
+      if (-not (Test-Path -LiteralPath $key)) { return $false }
+      $item = Get-Item -LiteralPath $key
+      return ($item.SubKeyCount -eq 0) -and ($item.ValueCount -eq 0)
+    }
+    foreach ($key in "$view\Chrome\Extensions", "$view\Chrome", $view) { if (Test-EmptyKey $key) { Remove-Item -LiteralPath $key -Force } }
+    $hadChromeKey = Test-Path -LiteralPath "$view\Chrome"
+    $hadGoogle = Test-Path -LiteralPath $view
+    Check (-not (Test-Path -LiteralPath "$view\Chrome\Extensions")) 'no Extensions key before the run (precondition)'
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-parents'
-    $made = (Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeMadeKeys
-    Check ($null -ne $made) 'the record says which parent keys setup created'
+    Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'written for the parent-key check (precondition)'
+    $made = [string](Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeMadeKeys
+    Check ($made -match 'extensions,') 'the record says setup created the Extensions key'
+    Check (($made -match 'chrome,') -eq (-not $hadChromeKey)) 'the record says setup created the Chrome key exactly when it was not there'
     Check (($made -match 'google,') -eq (-not $hadGoogle)) 'Software\Google is recorded as created only when it was not there'
     $u = Uninstall-Suite 'chrome-entry-parents-uninstall'
-    Check ((Test-Path -LiteralPath $google) -eq $hadGoogle) 'a parent key that was there before stays, one setup created and left empty goes'
+    Check ($u -and $u.Code -eq 0) "the uninstall succeeds (exit $($u.Code))"
+    Check (-not (Test-Path -LiteralPath "$view\Chrome\Extensions")) 'the Extensions key setup created is removed at uninstall'
+    Check ((Test-Path -LiteralPath "$view\Chrome") -eq $hadChromeKey) 'the Chrome key goes only when setup created it'
+    Check ((Test-Path -LiteralPath $view) -eq $hadGoogle) 'a parent key that was there before stays, one setup created and left empty goes'
 
     # 5. No Chrome: nothing written. Chrome's program is moved aside for the run and put back.
     foreach ($exe in $chrome, $chrome86) {

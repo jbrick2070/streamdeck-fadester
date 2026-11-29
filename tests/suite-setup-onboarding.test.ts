@@ -138,8 +138,8 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     const any = body("VjsterInAnyChrome");
     expect(any).toContain("RegGetSubkeyNames(HKLM64, 'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList', Names)");
     expect(any).toContain("(Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)");
-    expect(any).toContain("Result := VjsterInChromeAt(Folder + '\\AppData\\Local');");
-    expect(inChrome).toMatch(/if not Result and DirExists\(Root\) and not FindFirst\(Root \+ '\\\*', Found\) then\s+begin\s+Result := True;/);
+    expect(any).toContain("Result := VjsterInChromeAt(Folder + '\\AppData\\Local')");
+    expect(inChrome).toMatch(/if FindFirst\(Root \+ '\\\*', Found\) then[\s\S]*?finally\s+FindClose\(Found\);[\s\S]*?else\s+begin\s+Result := True;/);
     // Chrome's App Paths entry in both machine views and for the person
     const exe = body("ChromeExePath");
     for (const root of ["HKLM64, ChromeAppPath", "HKLM32, ChromeAppPath", "HKCU, ChromeAppPath", "HKEY_USERS, SignedInSid + '\\' + ChromeAppPath"]) expect(exe).toContain(root);
@@ -149,7 +149,19 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(json).toContain("if Depth = 1 then");
     expect(json).toContain("else if (Depth = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and (CompareText(TopKey, Key) = 0) then");
     expect(json).toContain("else if (Ch = '{') or (Ch = '[') then");
-    expect(json).toContain("if (Json[I] = '\\') and (I < N) then I := I + 1;");
+    // fails closed: a string that never ends, an escape that is not JSON's, a brace that closes too early or never
+    expect(json).toContain("if Depth < 0 then");
+    expect(json).toContain("if Depth <> 0 then Result := 'invalid';");
+    expect(json).toMatch(/if not Closed then\s+begin\s+Result := 'invalid';/);
+    // key names are decoded before they are compared (\uXXXX and the simple escapes); anything else is invalid
+    expect(json).toContain("Tok := Tok + Chr(Code);");
+    for (const c of ["'b': Tok := Tok + #8;", "'f': Tok := Tok + #12;", "'n': Tok := Tok + #10;", "'r': Tok := Tok + #13;", "'t': Tok := Tok + #9;"]) expect(json).toContain(c);
+    // and an unreadable policy blocks
+    expect(body("PolicyBlocksUnder")).toMatch(/if \(Mine = 'invalid'\) or \(Every = 'invalid'\) then\s+begin[\s\S]*?Result := True;/);
+    // FindFirst once, always closed, and an unlistable Chrome, Google or AppData\Local folder counts as VJster there
+    expect(body("VjsterInChromeAt").match(/FindFirst\(/g)?.length).toBe(1);
+    expect(body("VjsterInChromeAt")).toContain("not FolderListable(LocalAppData + '\\Google')");
+    expect(body("VjsterInAnyChrome")).toContain("if FolderListable(Folder + '\\AppData\\Local') then");
     const policy = body("PolicyBlocksUnder");
     expect(policy).toContain("RegQueryStringValue(Root, Prefix + ChromePolicyKey, 'ExtensionSettings', Settings)");
     expect(policy).toContain("if not Allowed and ((Every = 'blocked') or (Every = 'removed')) then Result := True;");
@@ -248,7 +260,9 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
       "/MERGETASKS=\"!vjsterchrome\" skips it", "no entry is written when another person on this PC has VJster",
       "the entry stays when another person on this PC has VJster", "a policy blocking every extension stops the entry",
       "VJster allowed by the policy is not blocked", "a \"*\" nested in the policy does not count as every extension",
-      "Software\\Google is recorded as created only when it was not there", "the last page says to restart Stream Deck and run setup again",
+      "Software\\Google is recorded as created only when it was not there", "the record says setup created the Extensions key",
+      "the Extensions key setup created is removed at uninstall", "the Chrome key goes only when setup created it",
+      "an escaped \"*\" key counts as every extension", "a policy that cannot be read is treated as blocking", "the last page says to restart Stream Deck and run setup again",
       "Stream Deck''s folder is never deleted", "nothing is said once Stream Deck has removed it"]) expect(tests, check).toContain(check);
     const workflow = read(".github/workflows/suite-installer.yml");
     expect(workflow).toContain("{ test: sd-pending, guard: PENDING, expect: 'the last page says to restart Stream Deck and run setup again' }");

@@ -899,6 +899,15 @@ begin
   end;
 end;
 
+{ True when the folder's contents can be listed (it is there and this account may read it). }
+function FolderListable(const Folder: String): Boolean;
+var
+  Found: TFindRec;
+begin
+  Result := FindFirst(Folder + '\*', Found);
+  if Result then FindClose(Found);
+end;
+
 function StreamDeckPluginsFolder(): String;
 begin
   Result := UserAppData() + '\Elgato\StreamDeck\Plugins';
@@ -1188,27 +1197,37 @@ begin
   for C := 0 to GetArrayLength(Channels) - 1 do
   begin
     Root := LocalAppData + '\Google\' + Channels[C] + '\User Data';
-    { A Chrome folder that is there but cannot be read counts as VJster being there: the safe side. }
-    if not Result and DirExists(Root) and not FindFirst(Root + '\*', Found) then
+    if not Result and DirExists(Root) then
     begin
-      Result := True;
-      Log('CHROME-ENTRY: could not read ' + Root + '; counted as VJster being in Chrome there.');
-    end
-    else if not Result and DirExists(Root) then
-    begin
-      try
-        repeat
-          if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and (Found.Name <> '.') and (Found.Name <> '..') and
-             FolderHasEntries(Root + '\' + Found.Name + '\Extensions\' + VjsterId) then
-          begin
-            Result := True;
-            Log('CHROME-ENTRY: VJster is already in Chrome: ' + Root + '\' + Found.Name + '\Extensions\' + VjsterId);
-          end;
-        until Result or not FindNext(Found);
-      finally
-        FindClose(Found);
+      { FindFirst once; a Chrome folder that is there but cannot be listed counts as VJster being there (the safe
+        side), and a listing that was opened is always closed. }
+      if FindFirst(Root + '\*', Found) then
+      begin
+        try
+          repeat
+            if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and (Found.Name <> '.') and (Found.Name <> '..') and
+               FolderHasEntries(Root + '\' + Found.Name + '\Extensions\' + VjsterId) then
+            begin
+              Result := True;
+              Log('CHROME-ENTRY: VJster is already in Chrome: ' + Root + '\' + Found.Name + '\Extensions\' + VjsterId);
+            end;
+          until Result or not FindNext(Found);
+        finally
+          FindClose(Found);
+        end;
+      end
+      else
+      begin
+        Result := True;
+        Log('CHROME-ENTRY: could not read ' + Root + '; counted as VJster being in Chrome there.');
       end;
     end;
+  end;
+  { The Google folder itself there but not listable (no access): the folders under it cannot be seen either. }
+  if not Result and DirExists(LocalAppData + '\Google') and not FolderListable(LocalAppData + '\Google') then
+  begin
+    Result := True;
+    Log('CHROME-ENTRY: could not read ' + LocalAppData + '\Google; counted as VJster being in Chrome there.');
   end;
 #ifdef BREAK_CHROME_GUARD
   Result := False;
@@ -1227,8 +1246,11 @@ end;
   written only when nobody has VJster yet, and the uninstaller removes it without asking only when nobody has it. The
   people are the ones in the system's own profile list (HKLM ProfileList, only an administrator can change it): local
   and Microsoft accounts (S-1-5-21-..., S-1-12-1-...), not the system's own accounts; a profile folder that is gone is
-  passed over, and a Chrome folder that cannot be read counts as VJster being there. The signed-in person and the
-  person the record names are looked at too. }
+  passed over. A profile's AppData\Local, its Google folder or a Chrome User Data folder that is there but cannot be
+  listed counts as VJster being there. The signed-in person and the person the record names are looked at too.
+  Limits: Chrome is looked for where it keeps its data by default (<profile>\AppData\Local\Google\Chrome*\User Data);
+  a User Data folder moved elsewhere (--user-data-dir, the UserDataDir policy) is not looked at, and neither are
+  Chrome's Preferences files. }
 function VjsterInAnyChrome(const AlsoLocalAppData: String): Boolean;
 var
   Names: TArrayOfString;
@@ -1243,7 +1265,20 @@ begin
       begin
         Folder := ProfileFolder(Names[I]);
         if (Folder <> '') and DirExists(Folder + '\AppData\Local') then
-          Result := VjsterInChromeAt(Folder + '\AppData\Local');
+        begin
+          if FolderListable(Folder + '\AppData\Local') then
+            Result := VjsterInChromeAt(Folder + '\AppData\Local')
+          else
+          begin
+            Result := True;
+            Log('CHROME-ENTRY: could not read ' + Folder + '\AppData\Local; counted as VJster being in Chrome there.');
+          end;
+        end
+        else if (Folder <> '') and not FolderListable(Folder) then
+        begin
+          Result := True;
+          Log('CHROME-ENTRY: could not read the profile folder ' + Folder + '; counted as VJster being in Chrome there.');
+        end;
       end;
 end;
 
@@ -1256,14 +1291,17 @@ begin
 end;
 
 { The installation_mode Chrome's ExtensionSettings policy (a JSON text) gives Key ("*" or an extension ID) at its top
-  level; '' when it names none. A small JSON walk: strings (with their escapes) and nesting are followed, so only a
-  top-level key (depth 1) and the "installation_mode" directly inside its object (depth 2) count; a "*" deeper down
-  (runtime_allowed_hosts: ["*"], or an object inside another) never does. }
+  level; '' when it names none; 'invalid' when the text cannot be read (a string that never ends, an escape that is
+  not JSON's, a brace or bracket that closes too early or never). A small JSON walk: strings are decoded (\" \\ \/
+  \b \f \n \r \t and \uXXXX) before they are compared, and nesting is followed, so only a top-level key (depth 1) and
+  the "installation_mode" directly inside its object (depth 2) count; a "*" deeper down (runtime_allowed_hosts: ["*"],
+  or an object inside another) never does. The caller treats 'invalid' as blocked: it fails closed. }
 function ExtensionSettingsMode(const Json, Key: String): String;
 var
-  I, J, N, Depth: Integer;
+  I, J, N, Depth, Code: Integer;
   Ch: Char;
   Tok, TopKey, InnerKey: String;
+  Closed: Boolean;
 begin
   Result := '';
   Depth := 0;
@@ -1276,14 +1314,56 @@ begin
     Ch := Json[I];
     if Ch = '"' then
     begin
-      { A string: read it to its closing quote, past escaped characters. }
+      { A string, decoded, up to its closing quote. }
       Tok := '';
+      Closed := False;
       I := I + 1;
-      while (I <= N) and (Json[I] <> '"') do
+      while (I <= N) and not Closed do
       begin
-        if (Json[I] = '\') and (I < N) then I := I + 1;
-        Tok := Tok + Json[I];
-        I := I + 1;
+        if Json[I] = '"' then
+          Closed := True
+        else if Json[I] = '\' then
+        begin
+          if I = N then
+          begin
+            Result := 'invalid';
+            Exit;
+          end;
+          I := I + 1;
+          case Json[I] of
+            '"', '\', '/': Tok := Tok + Json[I];
+            'b': Tok := Tok + #8;
+            'f': Tok := Tok + #12;
+            'n': Tok := Tok + #10;
+            'r': Tok := Tok + #13;
+            't': Tok := Tok + #9;
+            'u':
+              begin
+                Code := -1;
+                if I + 4 <= N then Code := StrToIntDef('$' + Copy(Json, I + 1, 4), -1);
+                if (Code < 0) or (Pos(' ', Copy(Json, I + 1, 4)) > 0) or (Pos('-', Copy(Json, I + 1, 4)) > 0) then
+                begin
+                  Result := 'invalid';
+                  Exit;
+                end;
+                Tok := Tok + Chr(Code);
+                I := I + 4;
+              end;
+          else
+            begin
+              Result := 'invalid';
+              Exit;
+            end;
+          end;
+        end
+        else
+          Tok := Tok + Json[I];
+        if not Closed then I := I + 1;
+      end;
+      if not Closed then
+      begin
+        Result := 'invalid';
+        Exit;
       end;
       { A key when a colon follows it. }
       J := I + 1;
@@ -1305,12 +1385,18 @@ begin
     else if (Ch = '}') or (Ch = ']') then
     begin
       Depth := Depth - 1;
+      if Depth < 0 then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
       if Depth <= 1 then InnerKey := '';
     end
     else if (Ch = ',') and (Depth = 2) then
       InnerKey := '';
     I := I + 1;
   end;
+  if Depth <> 0 then Result := 'invalid';
 end;
 
 { True when a list policy (a key whose values are extension IDs) names Id. }
@@ -1344,6 +1430,13 @@ begin
   begin
     Mine := ExtensionSettingsMode(Settings, VjsterId);
     Every := ExtensionSettingsMode(Settings, '*');
+  end;
+  { A policy text that cannot be read: treated as blocking (fails closed). }
+  if (Mine = 'invalid') or (Every = 'invalid') then
+  begin
+    Log('CHROME-ENTRY: Chrome''s ExtensionSettings policy could not be read; treated as blocking VJster.');
+    Result := True;
+    Mine := '';
   end;
   if (Mine = 'blocked') or (Mine = 'removed') then Result := True;
   Allowed := (Mine = 'allowed') or (Mine = 'normal_installed') or (Mine = 'force_installed') or

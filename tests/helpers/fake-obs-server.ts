@@ -2253,7 +2253,7 @@ export class FakeObsServer {
     }
 
     if (vReqType === "presence") {
-      // As Midi Fadester 1.5.2 validates it (src/core/presence.c).
+      // As Midi Fadester 1.6.0 validates it (src/core/presence.c).
       const refuse = (code: string, sentence: string): Record<string, unknown> =>
         ({ ok: false, error: sentence, comment: sentence, error_code: code });
       const app = vReqData.app;

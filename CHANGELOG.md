@@ -4,6 +4,18 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+## 1.6.0 - 2026-11-29
+Fadester 1.6.0: easier to start, easier to understand. Fadester Suite Setup, Fadester for OBS, Fadester Companion and Fadester Help now walk you from install to your first fade, whatever controller you use — or none — with Help one click away in 13 languages, and every label matching what OBS shows.
+
+This release ships Fadester for OBS 1.6.0, Fadester Companion 1.6.0, the VJster Chrome extension 1.6.0, the standalone VJster plugin 1.6.0 and Fadester Suite Setup 1.6.0: every product of the Fadester suite moves to 1.6.0 together, with Midi Fadester and Playlister. None of it has been through the hand tests on real hardware yet.
+
+### Versions
+
+- Fadester for OBS (`package.json`, the plugin's `manifest.json`), Fadester Suite Setup (it follows `package.json`), Fadester Companion (`installer/components.json`, the Mac app's `Info.plist`), the VJster Chrome extension and the standalone VJster plugin (with its four bundled profiles) are 1.6.0. The fourteen bundled profiles of Fadester for OBS are rebuilt with it.
+- Suite Setup still carries Midi Fadester 1.5.1 and Playlister 1.5.1, and the `fadesterForObs` pin still names the published 1.5.2 (`installer/components.json`): pins move only once those releases are published (PUBLISHING.md, step 8).
+- The Microsoft Store listing's **What's new in this version** (`tourbox/store/LISTING.md`, `LISTING-translations.md`) is still the one written for 1.5.2; it is written again for 1.6.0, in all 13 languages, before the Store submission.
+- `API-CONTRACT.md` says the `presence` request came with Midi Fadester 1.6.0 (it said 1.5.2, a version Midi Fadester never had).
+
 ### Codex full QA fixes (2026-11-29, with review round 1)
 
 #### Fixed

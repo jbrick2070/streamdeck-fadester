@@ -9,10 +9,10 @@
 
 Fadester for OBS lleva OBS Studio a tu Stream Deck: escenas, transiciones, fuentes, filtros y audio en teclas y diales.
 
-<img src="../../docs/images/first-key-steps.svg" alt="La primera tecla en tres pasos: 1, haz doble clic en el archivo .streamDeckPlugin e instálalo; 2, en OBS, Herramientas → Ajustes del servidor WebSocket, activa el servidor; 3, arrastra Escena a una tecla en Stream Deck y púlsala: OBS pasa a la escena siguiente." width="900">
+<img src="../../docs/images/first-key-steps.svg" alt="La primera tecla en tres pasos: 1, haz doble clic en el archivo .streamDeckPlugin e instálalo; 2, en OBS, Herramientas → Ajustes del servidor WebSocket, marca Habilitar servidor WebSocket; 3, arrastra Escena a una tecla en Stream Deck y púlsala: OBS pasa a la escena siguiente." width="900">
 
 1. **Instala el plugin.** En la [página de versiones](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), descarga el archivo que termina en `.streamDeckPlugin` y haz doble clic en él. Confirma la instalación en Stream Deck.
-2. **Activa el servidor WebSocket de OBS.** En OBS: **Herramientas → Ajustes del servidor WebSocket**, activa el servidor y pulsa **Aceptar**. Deja la autenticación como está: no hay nada que copiar.
+2. **Activa el servidor WebSocket de OBS.** En OBS: **Herramientas → Ajustes del servidor WebSocket**, marca **Habilitar servidor WebSocket** y pulsa **Aceptar**. Deja **Habilitar autenticación** como está: no hay nada que copiar.
 3. **Arrastra Escena a una tecla.** En la lista de acciones de Stream Deck, categoría *Fadester for OBS*, arrastra **Escena** a una tecla. Empieza como **Escena siguiente**: púlsala y OBS pasa a la escena siguiente.
 
 Eso es todo. Con OBS en el mismo ordenador, el plugin se conecta solo. Mientras OBS no esté conectado, la tecla dice qué hacer, por ejemplo **Activa WebSocket en OBS** o **Abre OBS**.
@@ -27,8 +27,8 @@ Qué partes de Fadester Suite instalar para tu hardware y cómo configurar OBS u
 <img src="../../docs/images/first-key-steps.svg" alt="La primera tecla en tres pasos: instala el plugin, activa el servidor WebSocket en OBS, arrastra Escena a una tecla." width="900">
 
 1. **Instala Fadester for OBS.** Descarga el archivo `.streamDeckPlugin` de la [página de versiones](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), haz doble clic e instálalo en Stream Deck.
-2. **Activa el servidor WebSocket de OBS.** En OBS Studio 33: **Herramientas → Ajustes del servidor WebSocket**, activa el servidor, **Aceptar**. El plugin lee el puerto y la contraseña que OBS guardó.
-3. **Arrastra Escena a una tecla** y púlsala: OBS pasa a la escena siguiente. Para llenar el deck, haz clic en la tecla, luego en la línea al pie de su página de ajustes, y abre **Disposiciones listas para usar**.
+2. **Activa el servidor WebSocket de OBS.** En OBS Studio 33: **Herramientas → Ajustes del servidor WebSocket**, marca **Habilitar servidor WebSocket**, **Aceptar**. El plugin lee el puerto y la contraseña que OBS guardó.
+3. **Arrastra Escena a una tecla** y púlsala: OBS pasa a la escena siguiente. Para llenar el deck, haz clic en la tecla, luego en la línea al pie de su página de ajustes, y abre **Diseños listos para usar**.
 
 Eso es todo. ¿Otro controlador o más partes? La tabla está en la guía completa.
 
@@ -39,10 +39,10 @@ Eso es todo. ¿Otro controlador o más partes? La tabla está en la guía comple
 
 Catorce disposiciones para Stream Deck +, el Stream Deck de 15 teclas y Stream Deck Mini. Cada una se abre como un perfil que puedes editar.
 
-<img src="../../docs/images/open-layout-steps.svg" alt="Una disposición lista en tres pasos: 1, haz clic en una tecla de Fadester for OBS; 2, haz clic en la línea al pie de la página y luego en Disposiciones listas para usar; 3, elige una y pulsa Abrir este diseño." width="900">
+<img src="../../docs/images/open-layout-steps.svg" alt="Una disposición lista en tres pasos: 1, haz clic en una tecla de Fadester for OBS; 2, haz clic en la línea al pie de la página y luego en Diseños listos para usar; 3, elige una y pulsa Abrir este diseño." width="900">
 
 1. **Haz clic en una tecla de Fadester for OBS** en Stream Deck: se abren sus ajustes.
-2. **Haz clic en la línea al pie de la página** (muestra la versión y la conexión) y abre **Disposiciones listas para usar**.
+2. **Haz clic en la línea al pie de la página** (muestra la versión y la conexión) y abre **Diseños listos para usar**.
 3. **Elige una disposición y pulsa Abrir este diseño.** Tu deck cambia a ella.
 
 Eso es todo. Con OBS en el mismo ordenador y su servidor WebSocket activo, el plugin se conecta solo; todas las disposiciones usan esa conexión.
@@ -80,7 +80,7 @@ Eso es todo. Ten VJster activo en un solo programa: este plugin, el plugin VJste
 <a id="profiles"></a>
 ## La biblioteca de disposiciones de Fadester: importar un archivo a mano
 
-Lo más fácil es abrir una disposición desde **Disposiciones listas para usar** (ver arriba). Para importar un archivo a mano:
+Lo más fácil es abrir una disposición desde **Diseños listos para usar** (ver arriba). Para importar un archivo a mano:
 
 1. **Haz doble clic en el archivo.** Elige el `.streamDeckProfile` de tu deck; Stream Deck lo importa como un perfil nuevo.
 2. **Conecta OBS (normalmente no hay nada que hacer).** Con OBS en el mismo ordenador, Fadester se conecta solo. Si no, abre los ajustes de una tecla de Fadester, haz clic en la línea al pie de la página, abre **OBS en otro ordenador o en otro puerto**, escribe el host, el puerto y la contraseña y pulsa **Guardar para todos los controles y probar**.

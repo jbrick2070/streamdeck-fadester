@@ -188,6 +188,8 @@ const ABBREVIATED: Record<string, { shorts: Record<string, string>; where: Where
   // OBS's full words do not fit beside the scene on the Neo Info Bar in these three (tests/deck-fit.test.ts).
   "plugin:Localization.infobarStudioOff:it": { shorts: { "Basic.TogglePreviewProgramMode": "Studio" }, where: "Neo Info Bar" },
   "plugin:Localization.infobarStudioOff:ru": { shorts: { "Basic.TogglePreviewProgramMode": "Студия" }, where: "Neo Info Bar" },
+  // tr overflows by only 0.2 px ("ÖNİZLEME  Stüdyo Modu kapalı" measures 220.2 px against 220): a change to text-fit.ts's
+  // width table may flip it, and then this test asks for OBS's full "Stüdyo Modu kapalı".
   "plugin:Localization.infobarStudioOff:tr": { shorts: { "Basic.TogglePreviewProgramMode": "Stüdyo" }, where: "Neo Info Bar" }
 };
 
@@ -234,15 +236,15 @@ const NOT_IN_WORD = "\\p{Script=Latin}\\p{Script=Cyrillic}";
 const COMPOUND_START = LANGUAGES.map((lang) => LABELS.BrowserSource![lang]!);
 
 /** Russian case endings a label's word may take in a sentence (Передача → Передачу, Передачей; Режим → Режиме). */
-function russian(label: string, anyCase = false): RegExp {
+function russian(label: string, lang: Language = "ru", anyCase = false): RegExp {
   const parts = quotes(label).split(/\s+/);
   const words = parts.map((word, i) => {
-    // Only Cyrillic words decline; WebSocket stays WebSocket.
-    if (!/[\p{Script=Cyrillic}]$/u.test(word)) return escape(word);
+    // Only Cyrillic words of three letters or more decline; WebSocket stays WebSocket, and so do в, о, с, к.
+    if (!/[\p{Script=Cyrillic}]$/u.test(word) || [...word].length < 3) return escape(word);
     const stem = word.replace(/[аяоеыийь]$/u, "");
     const endings = /[ая]$/u.test(word) ? "(?:а|я|ы|и|е|у|ю|ой|ей|ою|ею)" : /и$/u.test(word) ? "(?:и|я|ю|ей|ям|ями|ях|ам|ами|ах)" : "(?:|а|я|у|ю|е|ом|ем|ы|и|ов|ей)";
     // A sentence may lower the label's first letter, as in holds(), when no later letter is a capital.
-    const lowerFirst = i === 0 && !anyCase && lowerable(label);
+    const lowerFirst = i === 0 && !anyCase && lowerable(label, lang);
     const head = lowerFirst ? `[${stem[0]!.toLowerCase()}${stem[0]!.toUpperCase()}]${escape(stem.slice(1))}` : escape(stem);
     return head + endings;
   });
@@ -250,7 +252,9 @@ function russian(label: string, anyCase = false): RegExp {
 }
 
 /** A label whose first letter a sentence may lower: no later capital (Mode studio, Режим студии; not Modo Estudio, Studio-Modus). */
-function lowerable(label: string): boolean {
+function lowerable(label: string, lang: Language): boolean {
+  // German capitalises every noun, and OBS's German labels start with one (Vorschau, Quellen, Authentifizierung aktivieren).
+  if (lang === "de") return false;
   const rest = label.slice(1);
   return rest === rest.toLowerCase();
 }
@@ -264,12 +268,12 @@ function holds(text: string, label: string, lang: Language, anyCase = false): bo
     if (upper.test(quotes(text).toLocaleUpperCase(locale))) return true;
   }
   const first = label[0]!, rest = label.slice(1);
-  const firstLetter = first.toLowerCase() !== first.toUpperCase() && lowerable(label) ? `[${escape(first.toLowerCase())}${escape(first.toUpperCase())}]` : escape(first);
+  const firstLetter = first.toLowerCase() !== first.toUpperCase() && lowerable(label, lang) ? `[${escape(first.toLowerCase())}${escape(first.toUpperCase())}]` : escape(first);
   // A source type may start a compound word: Browserquelle, browserbron (OBS's Browser).
   const end = COMPOUND_START.includes(label) ? "" : `(?![${NOT_IN_WORD}])`;
   const words = new RegExp(`(?<![${NOT_IN_WORD}])${firstLetter}${escape(quotes(rest))}${end}`, anyCase ? "iu" : "u");
   if (words.test(quotes(text))) return true;
-  return lang === "ru" && russian(label, anyCase).test(quotes(text));
+  return lang === "ru" && russian(label, lang, anyCase).test(quotes(text));
 }
 
 /** `short` shortens `label`: its start cut with a full stop (at least 3 letters), or one of its words (in Russian, with any ending). */
@@ -277,7 +281,7 @@ function shortens(short: string, label: string, lang: Language): boolean {
   const cut = /\.$/.test(short) ? normal(short.slice(0, -1)) : "";
   if (cut.length >= 3 && normal(label).startsWith(cut) && cut !== normal(label)) return true;
   if (cut) return false;
-  return quotes(label).split(/\s+/).some((word) => normal(word) === normal(short) || (lang === "ru" && russian(word, true).test(short)));
+  return quotes(label).split(/\s+/).some((word) => normal(word) === normal(short) || (lang === "ru" && russian(word, lang, true).test(short)));
 }
 
 /**
@@ -506,6 +510,12 @@ describe("OBS's on-screen labels in the apps' texts", () => {
     expect(holds("WebSocketов", "WebSocket", "ru")).toBe(false);
     expect(holds("activa el modo Estudio", "Modo Estudio", "es")).toBe(false);
     expect(holds("activa el Modo Estudio", "Modo Estudio", "es")).toBe(true);
+    expect(holds("Показать сведения  подключении", "Показать сведения о подключении", "ru")).toBe(false);
+    expect(holds("Показать сведения а подключении", "Показать сведения о подключении", "ru")).toBe(false);
+    expect(holds("нажмите «Показать сведения о подключении»", "Показать сведения о подключении", "ru")).toBe(true);
+    expect(holds("Включить вход вом аккаунт", "Включить вход в аккаунт", "ru")).toBe(false);
+    expect(holds("in der vorschau", "Vorschau", "de")).toBe(false);
+    expect(holds("in der Vorschau", "Vorschau", "de")).toBe(true);
     expect(inContext("始终跟随输出", "StudioMode.Program", "zh-CN")).toBe(false);
     expect(inContext("（始终跟随输出）", "StudioMode.Program", "zh-CN")).toBe(false);
     expect(inContext("始终跟随“输出”", "StudioMode.Program", "zh-CN")).toBe(true);
@@ -563,6 +573,24 @@ describe("OBS's on-screen labels in the quick starts and the store listing", () 
       if (!paths) wrong.push(`${where}: names no path to OBS's ${dialog}`);
     }
     expect(wrong.join("\n")).toBe("");
+  });
+
+  it("names OBS's checkboxes in the plugin quick starts, and Fadester's own Ready-made layouts as the plugin does", () => {
+    const counts = new Set<number>();
+    for (const { where, lang, text } of docs.filter((doc) => doc.kind === "plugin")) {
+      const path = `**${label("Basic.MainMenu.Tools", lang)} → ${label("OBSWebSocket.Settings.DialogTitle", lang)}**`;
+      // Each numbered step that opens the WebSocket settings ticks Enable WebSocket server; the first leaves Enable Authentication as it is.
+      const steps = text.split(/\n/).filter((line) => /^\d+\. /.test(line) && count(line, path) > 0);
+      expect(steps.length, where).toBeGreaterThan(0);
+      for (const step of steps) expect(count(step, `**${label("OBSWebSocket.Settings.ServerEnable", lang)}**`), `${where}: ${label("OBSWebSocket.Settings.ServerEnable", lang)} in: ${step}`).toBe(1);
+      expect(count(text, `**${label("OBSWebSocket.Settings.AuthRequired", lang)}**`), `${where}: ${label("OBSWebSocket.Settings.AuthRequired", lang)}`).toBeGreaterThan(0);
+      const layouts = (CATALOGS.plugin!.get("Localization.pi.layoutsSummary")!)[lang]!;
+      const named = count(text, `**${layouts}**`);
+      expect(named, `${where}: Fadester's own "${layouts}"`).toBeGreaterThan(0);
+      counts.add(named);
+    }
+    // Every language names the section as often as the others do: no other name stands in for it.
+    expect(counts.size, "the quick starts name Ready-made layouts a different number of times").toBe(1);
   });
 
   it("names each OBS option and pane the Companion quick start asks for, in OBS's words and case", () => {

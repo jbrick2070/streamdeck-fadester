@@ -151,7 +151,7 @@
         "try": {
           "title": "クロスフェーダーを動かす",
           "text": "クロスフェーダー（またはシーンを割り当てたフェーダー）を端から端まで動かします。",
-          "see": "OBS が、出力中の映像から**{{ui:obsPreview}}**の映像へフェードします。",
+          "see": "OBS が、出力中の映像から **{{ui:obsPreview}}** の映像へフェードします。",
           "callout": "端まで動かす"
         }
       }
@@ -262,22 +262,22 @@
         "studio": {
           "title": "{{ui:obsStudioMode}}をオンにする",
           "text": {
-            "windows": "**{{ui:obsStudioMode}}**がオフのときは、Fadester Companion 上部の **OBS** ランプにそう表示されます。その横の **{{companion:btnTurnOn}}** をクリックしてください。または、OBS の右下にある **{{ui:obsStudioMode}}** をクリックします。",
-            "mac": "**{{ui:obsStudioMode}}**がオフのときは、Fadester Companion 上部の **OBS** ランプにそう表示されます。その横の **{{companion:btnTurnOn}}** をクリックしてください。または、OBS の右下にある **{{ui:obsStudioMode}}** をクリックします。上部のランプに **{{companion:macLiAxNeeded}}** と表示されたら、その横の **{{companion:macBtnGrant}}** をクリックし、**システム設定 → プライバシーとセキュリティ → アクセシビリティ** で **Fadester Companion** をオンにします。"
+            "windows": "**{{ui:obsStudioMode}}** がオフのときは、Fadester Companion 上部の **OBS** ランプにそう表示されます。その横の **{{companion:btnTurnOn}}** をクリックしてください。または、OBS の右下にある **{{ui:obsStudioMode}}** をクリックします。",
+            "mac": "**{{ui:obsStudioMode}}** がオフのときは、Fadester Companion 上部の **OBS** ランプにそう表示されます。その横の **{{companion:btnTurnOn}}** をクリックしてください。または、OBS の右下にある **{{ui:obsStudioMode}}** をクリックします。上部のランプに **{{companion:macLiAxNeeded}}** と表示されたら、その横の **{{companion:macBtnGrant}}** をクリックし、**システム設定 → プライバシーとセキュリティ → アクセシビリティ** で **Fadester Companion** をオンにします。"
           },
           "callout": "{{companion:btnTurnOn}}"
         },
         "try": {
           "title": "スクロールしてからダイヤルを回す",
           "text": "**{{ui:tbScroll}}** を 1 段階回してから、**{{ui:tbDial}}** を時計回りにゆっくり回します。",
-          "see": "**{{ui:obsPreview}}**が次のシーンに変わり、OBS の T バーが動いて映像がフェードで切り替わります。",
+          "see": "**{{ui:obsPreview}}** が次のシーンに変わり、OBS の T バーが動いて映像がフェードで切り替わります。",
           "callout": "時計回りに回す"
         }
       }
     },
     "tourbox-controls": {
       "title": "TourBox のすべての操作部",
-      "lead": "OBS Fadester for TourBox プリセットで、各操作部が何をするかの一覧です。プリセット本体や、Fadester Companion の**{{companion:controlMap}}**タブと同じ内容です。"
+      "lead": "OBS Fadester for TourBox プリセットで、各操作部が何をするかの一覧です。プリセット本体や、Fadester Companion の **{{companion:controlMap}}** タブと同じ内容です。"
     },
     "xbox": {
       "tile": "Xbox コントローラー",
@@ -292,12 +292,12 @@
         },
         "studio": {
           "title": "{{ui:obsStudioMode}}をオンにする",
-          "text": "**{{ui:obsStudioMode}}**がオフのときは、Fadester Companion 上部の **OBS** ランプにそう表示されます。その横の **{{companion:btnTurnOn}}** をクリックしてください。または、OBS の右下にある **{{ui:obsStudioMode}}** をクリックします。",
+          "text": "**{{ui:obsStudioMode}}** がオフのときは、Fadester Companion 上部の **OBS** ランプにそう表示されます。その横の **{{companion:btnTurnOn}}** をクリックしてください。または、OBS の右下にある **{{ui:obsStudioMode}}** をクリックします。",
           "callout": "{{companion:btnTurnOn}}"
         },
         "try": {
           "title": "右トリガーを引く",
-          "text": "**十字キーの下** を押して、次のシーンを**{{ui:obsPreview}}**に入れます。次に、**右トリガー** を奥までゆっくり引きます。",
+          "text": "**十字キーの下** を押して、次のシーンを **{{ui:obsPreview}}** に入れます。次に、**右トリガー** を奥までゆっくり引きます。",
           "see": "OBS の T バーがトリガーに合わせて動き、引ききると新しいシーンが出力されます。",
           "callout": "ゆっくり引く"
         }
@@ -381,8 +381,8 @@
           "callout": "",
           "parts": {
             "onair": "**{{ui:deskOnAir}}** と **{{ui:deskPreview}}**: 視聴者が見ているシーンと、次に出すシーンです。",
-            "scenes": "**シーンボタン**: クリックするとそのシーンが**{{ui:obsPreview}}**に入ります。点は出力中のシーン、輪はプレビュー中のシーンを示します。",
-            "fade": "**{{ui:deskFade}}**: 設定したトランジションで、**{{ui:obsPreview}}**を**{{ui:obsProgram}}**にフェードします。",
+            "scenes": "**シーンボタン**: クリックするとそのシーンが **{{ui:obsPreview}}** に入ります。点は出力中のシーン、輪はプレビュー中のシーンを示します。",
+            "fade": "**{{ui:deskFade}}**: 設定したトランジションで、**{{ui:obsPreview}}** を **{{ui:obsProgram}}** にフェードします。",
             "blackout": "**{{ui:deskBlackout}}**: 視聴者の画面が黒になります。**{{ui:deskEndBlackout}}** をクリックすると映像が戻ります。",
             "bpm": "**BPM**、**{{ui:deskTap}}**、**{{ui:deskHoldBpm}}**: ビートに合わせるエフェクトが従うテンポです。",
             "speed": "**{{ui:deskSpeed}}**（オプション）: VJster 動画の速度です。表示するには、**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れます。"
@@ -391,7 +391,7 @@
         "try": {
           "title": "シーンをクリックしてからフェード",
           "text": "デスクのシーンボタンをクリックしてから、**{{ui:deskFade}}** をクリックします。",
-          "see": "そのシーンが**{{ui:obsProgram}}**にフェードし、**{{ui:deskOnAir}}** にシーン名が表示されます。",
+          "see": "そのシーンが **{{ui:obsProgram}}** にフェードし、**{{ui:deskOnAir}}** にシーン名が表示されます。",
           "callout": "{{ui:deskFade}}をクリック"
         }
       }

@@ -9,10 +9,10 @@
 
 Fadester for OBS は OBS Studio を Stream Deck に載せます。シーン、トランジション、ソース、フィルター、音声をキーとダイヤルで操作できます。
 
-<img src="../../docs/images/first-key-steps.svg" alt="最初のキーまで 3 ステップ：1、.streamDeckPlugin ファイルをダブルクリックしてインストール。2、OBS のツール → WebSocket サーバー設定でサーバーをオンにする。3、Stream Deck でシーンをキーにドラッグして押すと、OBS が次のシーンに切り替わる。" width="900">
+<img src="../../docs/images/first-key-steps.svg" alt="最初のキーまで 3 ステップ：1、.streamDeckPlugin ファイルをダブルクリックしてインストール。2、OBS のツール → WebSocket サーバー設定で「WebSocketサーバーを有効にする」にチェックを入れる。3、Stream Deck でシーンをキーにドラッグして押すと、OBS が次のシーンに切り替わる。" width="900">
 
 1. **プラグインをインストールします。** [リリースページ](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)から `.streamDeckPlugin` で終わるファイルをダウンロードし、ダブルクリックします。Stream Deck でインストールを確定します。
-2. **OBS の WebSocket サーバーをオンにします。** OBS で **ツール → WebSocket サーバー設定** を開き、サーバーをオンにして **OK** を押します。認証の設定はそのままで構いません。コピーするものはありません。
+2. **OBS の WebSocket サーバーをオンにします。** OBS で **ツール → WebSocket サーバー設定** を開き、**WebSocketサーバーを有効にする** にチェックを入れて **OK** を押します。**認証を有効にする** はそのままで構いません。コピーするものはありません。
 3. **シーンをキーにドラッグします。** Stream Deck のアクション一覧のカテゴリ *Fadester for OBS* から **シーン** をキーにドラッグします。最初は **次のシーン** です。押すと OBS が次のシーンに切り替わります。
 
 これで完了です。OBS が同じコンピューターにあれば、プラグインは自動でサインインします。OBS に接続していない間は、キーが **OBS WebSocket をオンに** や **OBS を起動** のように対処方法を表示します。
@@ -27,7 +27,7 @@ Fadester for OBS は OBS Studio を Stream Deck に載せます。シーン、�
 <img src="../../docs/images/first-key-steps.svg" alt="最初のキーまで 3 ステップ：プラグインをインストール、OBS で WebSocket サーバーをオン、シーンをキーにドラッグ。" width="900">
 
 1. **Fadester for OBS をインストールします。** [リリースページ](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)から `.streamDeckPlugin` ファイルをダウンロードし、ダブルクリックして Stream Deck にインストールします。
-2. **OBS の WebSocket サーバーをオンにします。** OBS Studio 33 で **ツール → WebSocket サーバー設定** を開き、サーバーをオンにして **OK**。ポートとパスワードはプラグインが OBS の保存内容から読み取ります。
+2. **OBS の WebSocket サーバーをオンにします。** OBS Studio 33 で **ツール → WebSocket サーバー設定** を開き、**WebSocketサーバーを有効にする** にチェックを入れて **OK**。ポートとパスワードはプラグインが OBS の保存内容から読み取ります。
 3. **シーンをキーにドラッグ** して押すと、OBS が次のシーンに切り替わります。デッキ全体を埋めるには、キーをクリックし、設定ページ下部の行をクリックして **既製のレイアウト** を開きます。
 
 これで完了です。ほかのコントローラーや追加の構成は、完全なガイドの表をご覧ください。

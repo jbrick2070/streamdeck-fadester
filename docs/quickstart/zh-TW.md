@@ -9,10 +9,10 @@
 
 Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：場景、轉場、來源、濾鏡與音訊都在按鍵和旋鈕上。
 
-<img src="../../docs/images/first-key-steps.svg" alt="三步做出第一個按鍵：1，按兩下 .streamDeckPlugin 檔案並安裝；2，在 OBS 的工具 → WebSocket 伺服器設定中啟用伺服器；3，在 Stream Deck 中把場景拖到一個按鍵上並按下：OBS 切換到下一場景。" width="900">
+<img src="../../docs/images/first-key-steps.svg" alt="三步做出第一個按鍵：1，按兩下 .streamDeckPlugin 檔案並安裝；2，在 OBS 的工具 → WebSocket 伺服器設定中勾選「啟用 WebSocket 伺服器」；3，在 Stream Deck 中把場景拖到一個按鍵上並按下：OBS 切換到下一場景。" width="900">
 
 1. **安裝外掛。** 在[發行頁面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)下載名稱以 `.streamDeckPlugin` 結尾的檔案，然後按兩下。在 Stream Deck 中確認安裝。
-2. **開啟 OBS 的 WebSocket 伺服器。** 在 OBS 中：**工具 → WebSocket 伺服器設定**，啟用伺服器，按 **確定**。驗證保持原樣即可：不需要複製任何內容。
+2. **開啟 OBS 的 WebSocket 伺服器。** 在 OBS 中：**工具 → WebSocket 伺服器設定**，勾選 **啟用 WebSocket 伺服器**，按 **確定**。**啟用認證** 保持原樣即可：不需要複製任何內容。
 3. **把場景拖到按鍵上。** 在 Stream Deck 的動作清單中，從 *Fadester for OBS* 類別把 **場景** 拖到一個按鍵上。它預設是 **下一場景**：按下它，OBS 就切換到下一場景。
 
 完成。OBS 在同一台電腦上時，外掛會自動登入。OBS 未連線時，按鍵會提示該怎麼做，例如 **開啟 OBS WebSocket** 或 **啟動 OBS**。
@@ -27,7 +27,7 @@ Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：場景、轉場�
 <img src="../../docs/images/first-key-steps.svg" alt="三步做出第一個按鍵：安裝外掛，在 OBS 開啟 WebSocket 伺服器，把場景拖到按鍵上。" width="900">
 
 1. **安裝 Fadester for OBS。** 從[發行頁面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)下載 `.streamDeckPlugin` 檔案，按兩下後在 Stream Deck 中安裝。
-2. **開啟 OBS 的 WebSocket 伺服器。** 在 OBS Studio 33 中：**工具 → WebSocket 伺服器設定**，啟用伺服器，**確定**。外掛會讀取 OBS 儲存的連接埠與密碼。
+2. **開啟 OBS 的 WebSocket 伺服器。** 在 OBS Studio 33 中：**工具 → WebSocket 伺服器設定**，勾選 **啟用 WebSocket 伺服器**，**確定**。外掛會讀取 OBS 儲存的連接埠與密碼。
 3. **把場景拖到按鍵上** 並按下：OBS 切換到下一場景。要填滿整個 Deck，按一下該按鍵，再按一下其設定頁面底部那一行，開啟 **現成版面**。
 
 完成。其他控制器或更多元件？請查看完整指南中的表格。

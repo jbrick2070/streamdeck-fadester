@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Fadester Companion for Mac: the offline help and presets it bundles, and the helper names macOS shows
 // in System Settings → Privacy & Security → Accessibility.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildHelp } from "../scripts/help/build-help.js";
+
+// These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
+// over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
+vi.setConfig({ testTimeout: 120_000 });
 
 const repo = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(repo, path), "utf8");

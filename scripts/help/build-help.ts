@@ -63,7 +63,26 @@ export interface HelpConfig {
   pages: Record<string, PageDef>;
 }
 
-const read = (path: string): string => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+// The sources do not change during a run: each file is read (and looked for) once, not once per picture and language.
+const readCache = new Map<string, string>();
+const read = (path: string): string => {
+  let text = readCache.get(path);
+  if (text === undefined) { text = readFileSync(path, "utf8").replace(/\r\n/g, "\n"); readCache.set(path, text); }
+  return text;
+};
+const existsCache = new Map<string, boolean>();
+const exists = (path: string): boolean => {
+  let found = existsCache.get(path);
+  if (found === undefined) { found = existsSync(path); existsCache.set(path, found); }
+  return found;
+};
+/** One compiled pattern per attribute pattern, not one per lookup (the picture checks look up attributes a lot). */
+const patternCache = new Map<string, RegExp>();
+const pattern = (source: string): RegExp => {
+  let compiled = patternCache.get(source);
+  if (!compiled) { compiled = new RegExp(source); patternCache.set(source, compiled); }
+  return compiled;
+};
 export const loadConfig = (): HelpConfig => JSON.parse(read(join(SOURCE, "pages.json"))) as HelpConfig;
 export const loadLocale = (language: string): Json => JSON.parse(read(join(SOURCE, "locales", `${language}.json`))) as Json;
 
@@ -198,7 +217,7 @@ export function textWidth(text: string, size: number): number {
  * with a line to the control at tx,ty. The pill fits the label in every language.
  */
 function callout(attributes: string, text: string, where: string): string {
-  const attr = (name: string, fallback = ""): string => new RegExp(`${name}="([^"]*)"`).exec(attributes)?.[1] ?? fallback;
+  const attr = (name: string, fallback = ""): string => pattern(`${name}="([^"]*)"`).exec(attributes)?.[1] ?? fallback;
   if (!text) return "";
   const x = Number(attr("x")), y = Number(attr("y"));
   const size = 17;
@@ -223,7 +242,7 @@ function callout(attributes: string, text: string, where: string): string {
 function picturePart(name: string, seen: string[] = []): string {
   if (seen.includes(name)) throw new Error(`picture part ${name} includes itself`);
   const path = join(SOURCE, "pictures", "parts", `${name}.svg`);
-  if (!existsSync(path)) throw new Error(`missing picture part ${name}`);
+  if (!exists(path)) throw new Error(`missing picture part ${name}`);
   return read(path).replace(/<\?include ([a-z0-9-]+)\?>/g, (_whole, part: string) => picturePart(part, [...seen, name]));
 }
 
@@ -252,7 +271,7 @@ function labelWidth(attributes: string, content: string): number {
  */
 export function checkHighlights(svg: string, where: string): void {
   const flat = untransformed(svg);
-  const number = (attributes: string, name: string): number => Number(new RegExp(`\\s${name}="([-\\d.]+)"`).exec(attributes)?.[1] ?? NaN);
+  const number = (attributes: string, name: string): number => Number(pattern(`\\s${name}="([-\\d.]+)"`).exec(attributes)?.[1] ?? NaN);
   const labels = [...flat.matchAll(/<text([^>]*\sdata-fit="\d+"[^>]*)>([^<]*)<\/text>/g)].map((match) => {
     const a = match[1]!, width = labelWidth(a, match[2]!), x = number(a, "x");
     const anchor = /text-anchor="(middle|end)"/.exec(a)?.[1];
@@ -286,13 +305,13 @@ interface Drawn {
 }
 
 const attributeNumber = (attributes: string, name: string): number =>
-  Number(new RegExp(`\\s${name}="([-\\d.]+)"`).exec(attributes)?.[1] ?? NaN);
+  Number(pattern(`\\s${name}="([-\\d.]+)"`).exec(attributes)?.[1] ?? NaN);
 /**
  * A position as SVG draws it: 0 when the attribute is missing, its number when it is a plain one, and NaN (not
  * measured: the checks skip it) when it is a percentage or anything else.
  */
 const position = (attributes: string, name: string): number => {
-  const raw = new RegExp(`\\s${name}="([^"]*)"`).exec(attributes)?.[1];
+  const raw = pattern(`\\s${name}="([^"]*)"`).exec(attributes)?.[1];
   if (raw === undefined) return 0;
   return /^\s*-?[\d.]+\s*$/.test(raw) ? Number(raw) : NaN;
 };
@@ -300,8 +319,17 @@ const classesOf = (attributes: string): string[] => /class="([^"]*)"/.exec(attri
 const moved = (box: Box, [dx, dy]: [number, number]): Box => [box[0] + dx, box[1] + dy, box[2], box[3]];
 /** Whether two drawn things meet at any moment: moved together, step by step; else at any pair of their positions. */
 function meet(a: Box, at: Offsets, b: Box, bt: Offsets): boolean {
-  if (JSON.stringify(at) === JSON.stringify(bt)) return at.some((offset) => overlaps(moved(a, offset), moved(b, offset)));
+  // Still, both of them (the common case): one comparison.
+  if (at.length === 1 && bt.length === 1) return overlaps(moved(a, at[0]!), moved(b, bt[0]!));
+  if (sameOffsets(at, bt)) return at.some((offset) => overlaps(moved(a, offset), moved(b, offset)));
   return at.some((ao) => bt.some((bo) => overlaps(moved(a, ao), moved(b, bo))));
+}
+/** Whether two things move together: the same positions, compared by a key made once per list. */
+const offsetKeys = new WeakMap<Offsets, string>();
+function sameOffsets(a: Offsets, b: Offsets): boolean {
+  if (a === b) return true;
+  const key = (list: Offsets): string => { let k = offsetKeys.get(list); if (k === undefined) { k = list.join(";"); offsetKeys.set(list, k); } return k; };
+  return key(a) === key(b);
 }
 
 /**
@@ -338,7 +366,19 @@ function pathBox(d: string): Box {
  * <clipPath> or <mask> is drawn; a <g opacity="…"> dims what it holds; help.css's drag, slide and slide-y move a group
  * or the shape itself.
  */
+// Each picture (as one language fills it) is read once and shared by every check that looks at it.
+const drawnCache = new Map<string, Drawn[]>();
 function drawn(svg: string): Drawn[] {
+  let found = drawnCache.get(svg);
+  if (!found) {
+    if (drawnCache.size > 256) drawnCache.clear();
+    found = readDrawn(svg);
+    drawnCache.set(svg, found);
+  }
+  return found;
+}
+
+function readDrawn(svg: string): Drawn[] {
   const flat = untransformed(svg);
   const found: Drawn[] = [];
   const groups: Array<{ at: Offsets; dimmed: boolean; classes: string[]; ids: number[] }> = [];
@@ -441,7 +481,7 @@ export function checkStacked(svg: string, where: string): void {
   // The earlier words hidden whole by a filled shape drawn after them (still, and wherever both move): not a smudge.
   const hidden = (text: Drawn, before: Drawn): boolean =>
     items.slice(items.indexOf(text) + 1, items.indexOf(before)).some((shape) => (shape.kind === "rect" || shape.kind === "circle") && fills(shape) &&
-      JSON.stringify(shape.at) === JSON.stringify(text.at) && inside(shape.box, text.box));
+      sameOffsets(shape.at, text.at) && inside(shape.box, text.box));
   for (let i = 0; i < texts.length; i += 1) {
     for (let j = i + 1; j < texts.length; j += 1) {
       const a = texts[i]!, b = texts[j]!;
@@ -637,7 +677,7 @@ export function checkCallout(svg: string, where: string): void {
   const pill = /<rect class="co-pill" x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(flat);
   if (!pill) return;
   const box: Box = [Number(pill[1]), Number(pill[2]), Number(pill[3]), Number(pill[4])];
-  const number = (attributes: string, name: string): number => Number(new RegExp(`\\s${name}="([-\\d.]+)"`).exec(attributes)?.[1] ?? NaN);
+  const number = (attributes: string, name: string): number => Number(pattern(`\\s${name}="([-\\d.]+)"`).exec(attributes)?.[1] ?? NaN);
   for (const ring of flat.matchAll(/<(rect|circle)\b([^>]*class="hl-ring[^"]*"[^>]*)\/>/g)) {
     const a = ring[2]!;
     const shape: Box = ring[1] === "rect"
@@ -665,7 +705,7 @@ export function checkCallout(svg: string, where: string): void {
 /** Where an animation moves a group or a shape (help.css @keyframes drag, slide, slide-y), sampled from start to end. */
 function groupOffsets(attributes: string): Array<[number, number]> {
   const kind = /class="([^"]*)"/.exec(attributes)?.[1]?.split(/\s+/) ?? [];
-  const value = (name: string, fallback: number): number => Number(new RegExp(`--${name}:\\s*(-?[\\d.]+)px`).exec(attributes)?.[1] ?? fallback);
+  const value = (name: string, fallback: number): number => Number(pattern(`--${name}:\\s*(-?[\\d.]+)px`).exec(attributes)?.[1] ?? fallback);
   let end: [number, number] | null = null;
   if (kind.includes("drag")) end = [value("dx", 160), value("dy", 0)];
   else if (kind.includes("slide")) end = [value("slide", 120), 0];
@@ -703,7 +743,7 @@ export function picture(words: Words, id: string, calloutText: string, label: st
       : deckPicture(slug!, null, false);
   } else {
     const path = join(SOURCE, "pictures", `${id}.svg`);
-    if (!existsSync(path)) throw new Error(`missing picture ${id}`);
+    if (!exists(path)) throw new Error(`missing picture ${id}`);
     svg = read(path).replace(/<\?include ([a-z0-9-]+)\?>/g, (_whole, part: string) => picturePart(part));
   }
   svg = svg

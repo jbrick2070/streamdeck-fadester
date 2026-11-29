@@ -35,6 +35,7 @@ DoneSdReady=Fadester for OBS staat klaar in %1. Open het zodra Stream Deck is ge
 DoneOpenDeckKept=OpenDeck heeft al een nieuwere Fadester for OBS; die is behouden.
 DoneOpenDeckAdded=Fadester for OBS is aan OpenDeck toegevoegd. Start OpenDeck om het te gebruiken.
 IconGuide=Snelgids van Fadester Companion
+IconHelp=Help bij Fadester Companion
 ClosingCompanion=Fadester Companion is geopend. Klik op ‘OK’ om het te sluiten en door te gaan: de bediening stopt en de app wordt afgesloten. Klik op ‘Annuleren’ om het open te laten; er verandert niets.
 CompanionCheckFailed=Windows kon niet zeggen of Fadester Companion nog actief is, dus er is niets gewijzigd. Klik met de rechtermuisknop op het pictogram van Fadester Companion in het systeemvak naast de klok, kies ‘Fadester Companion afsluiten’ en probeer het opnieuw.
 CompanionLeftOpen=Setup is gestopt omdat je Fadester Companion open wilde laten. Er is niets gewijzigd. Voer setup opnieuw uit wanneer je het wilt sluiten.

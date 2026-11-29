@@ -35,6 +35,7 @@ DoneSdReady=Fadester for OBS가 다음 위치에 준비되어 있습니다: %1. 
 DoneOpenDeckKept=OpenDeck에 이미 더 새로운 Fadester for OBS가 있어 그대로 두었습니다.
 DoneOpenDeckAdded=Fadester for OBS를 OpenDeck에 추가했습니다. OpenDeck을 시작하면 사용할 수 있습니다.
 IconGuide=Fadester Companion 빠른 안내
+IconHelp=Fadester Companion 도움말
 ClosingCompanion=Fadester Companion이 열려 있습니다. 닫고 계속하려면 ‘확인’을 클릭하세요. 컨트롤이 중지되고 앱이 종료됩니다. 열어 두려면 ‘취소’를 클릭하세요. 아무것도 변경되지 않습니다.
 CompanionCheckFailed=Windows가 Fadester Companion이 아직 실행 중인지 확인하지 못해 아무것도 변경되지 않았습니다. 시계 옆 알림 영역의 Fadester Companion 아이콘을 마우스 오른쪽 단추로 클릭하고 ‘Fadester Companion 종료’를 선택한 다음 다시 시도하세요.
 CompanionLeftOpen=Fadester Companion을 열어 두기로 선택하여 설치를 중단했습니다. 아무것도 변경되지 않았습니다. 닫아도 될 때 설치 프로그램을 다시 실행하세요.

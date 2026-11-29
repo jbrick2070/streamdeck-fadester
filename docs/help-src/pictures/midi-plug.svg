@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Plug in any MIDI controller; for one that does not set itself up: Tools → Midi Fadester → Change controller. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<g transform="translate(26 150) scale(.62)"><?include midi-controller?></g>
+<path d="M262 220 C 300 220 300 300 340 300" stroke="var(--dev-key-line)" stroke-width="6" fill="none" stroke-linecap="round"/>
+<rect class="win" x="300" y="40" width="316" height="300" rx="14"/>
+<path class="win-bar" d="M300 54a14 14 0 0 1 14-14h288a14 14 0 0 1 14 14v12H300z"/>
+<text class="tx-m" x="458" y="58" text-anchor="middle">Midi Fadester</text>
+<rect x="316" y="76" width="110" height="26" rx="8" fill="var(--purple)" opacity=".38"/>
+<text class="tx-b" x="371" y="94" text-anchor="middle" style="font-size:13px" data-fit="106">{{ui:mfStrips}}</text>
+<rect class="win-btn" x="440" y="84" width="60" height="10" rx="5"/><rect class="win-btn" x="514" y="84" width="60" height="10" rx="5"/>
+<g>
+<rect class="win-panel" x="316" y="116" width="30" height="130" rx="6"/><rect class="win-panel" x="352" y="116" width="30" height="130" rx="6"/><rect class="win-panel" x="388" y="116" width="30" height="130" rx="6"/><rect class="win-panel" x="424" y="116" width="30" height="130" rx="6"/><rect class="win-panel" x="460" y="116" width="30" height="130" rx="6"/><rect class="win-panel" x="496" y="116" width="30" height="130" rx="6"/><rect class="win-panel" x="532" y="116" width="30" height="130" rx="6"/><rect class="win-panel" x="568" y="116" width="32" height="130" rx="6"/>
+<rect class="ac2" x="322" y="190" width="18" height="8" rx="3"/><rect class="ac2" x="358" y="160" width="18" height="8" rx="3"/><rect class="ac2" x="394" y="206" width="18" height="8" rx="3"/><rect class="ac2" x="430" y="176" width="18" height="8" rx="3"/><rect class="ac2" x="466" y="150" width="18" height="8" rx="3"/><rect class="ac2" x="502" y="198" width="18" height="8" rx="3"/><rect class="ac2" x="538" y="170" width="18" height="8" rx="3"/><rect class="hl" x="575" y="184" width="18" height="8" rx="3"/>
+</g>
+<rect class="hl" x="316" y="270" width="200" height="34" rx="10"/>
+<text class="tx-on" x="416" y="292" text-anchor="middle" style="font-size:14px" data-fit="192">{{ui:mfChangeController}}</text>
+<rect class="hl-ring pulse" x="309" y="263" width="214" height="48" rx="13"/>
+<callout x="290" y="352" anchor="middle" tx="400" ty="312"/>
+</svg>

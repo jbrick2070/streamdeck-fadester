@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<path d="M22 20 Q26 8 44 8 L118 8 Q140 8 146 26 L150 70 Q150 92 128 92 L40 92 Q14 92 12 66 Z" class="dev-face" stroke="var(--dev-key-line)" stroke-width="2.5"/>
+<circle class="dev-dial" cx="46" cy="64" r="20"/><circle cx="46" cy="64" r="13" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="3 3"/>
+<circle class="hl" cx="92" cy="44" r="12"/>
+<rect class="dev-key" x="30" y="16" width="12" height="26" rx="6"/><rect class="ac2" x="33" y="21" width="6" height="16" rx="3"/>
+<rect class="dev-key" x="112" y="20" width="22" height="10" rx="4"/><rect class="dev-key" x="118" y="38" width="20" height="16" rx="5"/><rect class="dev-key" x="118" y="60" width="20" height="10" rx="4"/>
+<path d="M86 74 h6 v-6 h6 v6 h6 v6 h-6 v6 h-6 v-6 h-6 z" class="ac"/>
+</svg>

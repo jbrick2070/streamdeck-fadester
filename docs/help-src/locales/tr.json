@@ -1,0 +1,400 @@
+{
+  "ui": {
+    "siteName": "Fadester Yardım",
+    "allHelp": "Tüm yardım",
+    "skip": "Adımlara geç",
+    "language": "Dil",
+    "stepOf": "Adım {n} / {total}",
+    "back": "Geri",
+    "next": "İleri",
+    "steps": "Adımlar",
+    "youShouldSee": "Göreceğiniz:",
+    "optionalTag": "İsteğe bağlı — ileri düzey kullanıcılar için",
+    "windows": "Windows",
+    "mac": "Mac",
+    "offline": "Çevrimdışı kopya",
+    "footer": "Fadester Yardım {version}. Jeffrey Brick'in topluluk projesi.",
+    "moreHeading": "Daha fazla yardım",
+    "obsTools": "Araçlar",
+    "obsWebsocket": "WebSocket Suncusu Ayarları",
+    "obsEnableWs": "WebSocket sunucuyu etkinleştir",
+    "obsDocks": "Paneller",
+    "obsStudioMode": "Stüdyo Modu",
+    "obsTransition": "Geçiş",
+    "obsScenes": "Sahneler",
+    "obsSources": "Kaynaklar",
+    "obsSettings": "Ayarlar",
+    "obsHotkeys": "Kısayollar",
+    "obsFile": "Dosya",
+    "obsPreview": "Önizleme",
+    "obsProgram": "Program",
+    "obsAudioMixer": "Ses Karıştırıcı",
+    "addToChrome": "Chrome'a ekle",
+    "mfChangeController": "Kontrolcüyü değiştir",
+    "mfStrips": "Şeritler",
+    "mfAdvanced": "Gelişmiş",
+    "deskOnAir": "YAYINDA",
+    "deskPreview": "ÖNİZLEME",
+    "deskFade": "Geçiş",
+    "deskBlackout": "Karartma",
+    "deskEndBlackout": "Karartmayı bitir",
+    "deskTap": "Tap",
+    "deskHoldBpm": "BPM sabitle",
+    "deskSpeed": "Video hızı",
+    "deskShowSpeed": "Video hızı denetimlerini panelde göster",
+    "tbKnob": "Yüksek düğme",
+    "tbDial": "Düz kadran",
+    "tbScroll": "Kaydırma tekerleği",
+    "tbUp": "Yön tuşu yukarı",
+    "tbRight": "Yön tuşu sağ",
+    "tbDown": "Yön tuşu aşağı",
+    "tbLeft": "Yön tuşu sol",
+    "tbPressTurn": "{control} öğesine basıp çevirin",
+    "tbHoldTurn": "{held} öğesini basılı tutun + {control} öğesini çevirin",
+    "tbHoldPress": "{held} öğesini basılı tutun + {control} öğesine basın",
+    "tbOnRelease": "(bırakınca)",
+    "tbTurnHeading": "Çevirme",
+    "tbPressHeading": "Basma",
+    "tbHeldHeading": "Bir düğmeyi basılı tutup basın",
+    "tbControl": "Denetim",
+    "tbFirstWay": "Saat yönünün tersine",
+    "tbOtherWay": "Saat yönünde",
+    "tbResult": "Ne yapar",
+    "tbMenuHeading": "Tour menüsü",
+    "tbMenuNote": "Bu menüyü işaretçinin yanında açmak için Tour'a basın. Scroll'u bir seçeneğe çevirin ve çalıştırmak için Tall'a basın. Short menüyü kapatır."
+  },
+  "shared": {
+    "websocket": {
+      "title": "Fadester'ı OBS'ye bağlayın",
+      "text": "OBS'de üstteki menü çubuğunda **{{ui:obsTools}}** menüsüne, ardından **{{ui:obsWebsocket}}** öğesine tıklayın. **{{ui:obsEnableWs}}** kutusunu işaretleyin ve **{{companion:obsUiOk}}** düğmesine tıklayın. Fadester parolayı OBS'den kendisi okur.",
+      "callout": "Bu kutuyu işaretleyin"
+    },
+    "studioMode": {
+      "title": "{{ui:obsStudioMode}}'nu açın",
+      "text": "OBS'nin sağ altındaki **{{ui:obsStudioMode}}** düğmesine tıklayın. OBS artık iki görüntü gösterir: soldaki **{{ui:obsPreview}}** sırada gelecek olan, sağdaki **{{ui:obsProgram}}** izleyicilerin gördüğüdür.",
+      "callout": "{{ui:obsStudioMode}} düğmesine tıklayın"
+    },
+    "companionInstall": {
+      "title": "Fadester Companion'ı yükleyin",
+      "text": {
+        "windows": "**Fadester Companion**'ı Microsoft Store'dan indirin veya [Fadester Suite Setup](ext:suiteReleases)'ta işaretleyin. Başlat menüsünden açın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir.",
+        "mac": "Mac için [**Fadester Companion**](ext:suiteReleases)'ın zip dosyasını açın ve uygulamayı Uygulamalar klasörüne taşıyın. İlk seferde macOS onu durdurur: **Sistem Ayarları → Gizlilik ve Güvenlik**'i açın ve **Yine de Aç**'a tıklayın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir."
+      },
+      "callout": "{{companion:help}} burada"
+    },
+    "deckInstall": {
+      "title": "Fadester for OBS'yi yükleyin",
+      "text": {
+        "windows": "[Fadester Suite Setup](ext:suiteReleases)'ta **Fadester for OBS**'yi işaretleyin veya Stream Deck uygulamasındaki Elgato Marketplace'ten indirin. Ücretsizdir.",
+        "mac": "Stream Deck uygulamasında Elgato Marketplace'i açın ve **Fadester for OBS**'yi indirin. Ücretsizdir."
+      },
+      "callout": "Fadester for OBS"
+    },
+    "deckStarter": {
+      "title": "{starter} profilini açın",
+      "text": "Eklenti yüklendiğinde Stream Deck **{starter}** profilini ekler: Stream Deck uygulamasının üstündeki profil listesinden seçin. Orada değil mi? Herhangi bir Fadester tuşuna tıklayın, ayarlarının altındaki **Fadester for OBS** satırına tıklayın, **{{pi:layoutsSummary}}** bölümünü açın ve **{{pi:layoutOpen}}** düğmesine basın.",
+      "callout": "{{pi:layoutStartHere}}"
+    }
+  },
+  "pages": {
+    "index": {
+      "title": "Elinizde ne var?",
+      "lead": "Elinizde olanı seçin. Her rehber birkaç kısa adımdan oluşur, adımlar tek tek gelir. Kontrolcünüz yok mu? **Fare veya klavye**'yi seçin.",
+      "alsoHeading": "Burada ayrıca"
+    },
+    "obs": {
+      "tile": "OBS'de ilk adımlar",
+      "tileNote": "OBS'de yeni misiniz? Buradan başlayın",
+      "title": "OBS'de ilk adımlar",
+      "lead": "Fadester, canlı video için ücretsiz uygulama olan OBS Studio'nun içinde çalışır. Beş kısa adımda bir kez kurun.",
+      "steps": {
+        "get": {
+          "title": "OBS Studio'yu indirin",
+          "text": "**OBS Studio** 33 veya daha yeni bir sürümü [obsproject.com](ext:obs) adresinden indirin, yükleyin ve açın. İlk seferde OBS kendini otomatik ayarlamayı önerir: hayır diyebilirsiniz.",
+          "callout": "OBS Studio 33 veya daha yeni"
+        },
+        "scenes": {
+          "title": "İki sahne oluşturun",
+          "text": "Sol alttaki **{{ui:obsScenes}}** kutusunda iki sahne oluşturmak için **+** düğmesine iki kez tıklayın. Her birine gösterecek bir şey ekleyin: sahneye, ardından yanındaki **{{ui:obsSources}}** kutusunda **+** düğmesine tıklayın.",
+          "callout": "Buradaki +'ya tıklayın"
+        },
+        "try": {
+          "title": "{{ui:obsTransition}}'e tıklayın",
+          "text": "**{{ui:obsScenes}}** içindeki diğer sahneye tıklayın: soldaki **{{ui:obsPreview}}** alanına gider. Ardından ortadaki **{{ui:obsTransition}}** düğmesine tıklayın.",
+          "see": "Sağdaki görüntü yavaşça seçtiğiniz görüntüye geçer.",
+          "callout": "{{ui:obsTransition}} düğmesine tıklayın"
+        }
+      }
+    },
+    "midi": {
+      "tile": "MIDI kontrolcü",
+      "tileNote": "Fader'lar, düğmeler veya pad'ler",
+      "title": "MIDI kontrolcü",
+      "lead": "OBS'nin içindeki ücretsiz eklenti Midi Fadester, bir MIDI kontrolcüyü görüntü mikserine dönüştürür: fader'lar yavaş geçiş yapar, pad'ler sahne değiştirir.",
+      "steps": {
+        "install": {
+          "title": "Midi Fadester'ı yükleyin",
+          "text": {
+            "windows": "[Fadester Suite Setup](ext:suiteReleases)'ta **Midi Fadester**'ı işaretleyin veya [Midi Fadester indirme sayfasındaki](ext:mfReleases) kendi yükleyicisini çalıştırın. Ardından OBS'yi açın.",
+            "mac": "[Midi Fadester indirme sayfasından](ext:mfReleases) Mac yükleyicisini (adı **.pkg** ile biten dosya) indirin, açın ve adımlarını izleyin. Ardından OBS'yi açın."
+          },
+          "callout": {
+            "windows": "Midi Fadester'ı işaretleyin",
+            "mac": "Yükle düğmesine tıklayın"
+          }
+        },
+        "plug": {
+          "title": "Kontrolcünüzü takın",
+          "text": "USB kablosuyla bağlayın. Bazı kontrolcüler kendini otomatik ayarlar. Diğerleri için OBS'nin menü çubuğunda **{{ui:obsTools}} → Midi Fadester** öğesine, ardından **{{ui:mfStrips}}** sekmesindeki **{{ui:mfChangeController}}** düğmesine tıklayın ve kendi kontrolcünüzü seçin.",
+          "callout": "{{ui:mfChangeController}}"
+        },
+        "try": {
+          "title": "Crossfader'ı kaydırın",
+          "text": "Crossfader'ı (veya sahnelere atadığınız fader'ı) bir uçtan diğer uca kaydırın.",
+          "see": "OBS yayındaki görüntüden **{{ui:obsPreview}}**'deki görüntüye yavaşça geçer.",
+          "callout": "Sonuna kadar kaydırın"
+        }
+      }
+    },
+    "stream-deck": {
+      "tile": "Stream Deck",
+      "tileNote": "Stream Deck +, 15 tuşlu veya Mini",
+      "title": "Stream Deck",
+      "lead": "Hangi Stream Deck elinizde? Her birinin kendi hazır düzeni, Fadester Starter, ve birkaç kısa adımı var.",
+      "otherDecks": "Stream Deck XL, Neo veya başka bir model mi? Fadester for OBS onlarda da çalışır: başlamak için eylem listesinden **{{action:scene-transition}}** öğesini bir tuşa sürükleyin."
+    },
+    "stream-deck-plus": {
+      "tile": "Stream Deck +",
+      "tileNote": "8 tuş ve 4 kadran",
+      "title": "Stream Deck +",
+      "lead": "Fadester Starter + ile yeni bir Stream Deck +'tan sahne değiştirmeye beş dakikada geçin.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} tuşuna basın",
+          "text": "OBS'de iki sahneniz olsun. Üst sıradaki ikinci tuş olan **{{plugin:sceneTargetNext}}** tuşuna basın.",
+          "see": "OBS sonraki sahneye geçer ve tuşlarda kendi sahnelerinizin adları görünür.",
+          "callout": "Bu tuşa basın"
+        }
+      }
+    },
+    "stream-deck-15": {
+      "tile": "Stream Deck (15 tuşlu)",
+      "tileNote": "Klasik 15 tuşlu model",
+      "title": "Stream Deck (15 tuşlu)",
+      "lead": "Fadester Starter 15 Keys ile yeni bir Stream Deck'ten sahne değiştirmeye beş dakikada geçin.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} tuşuna basın",
+          "text": "OBS'de iki sahneniz olsun. Üst sıradaki ikinci tuş olan **{{plugin:sceneTargetNext}}** tuşuna basın.",
+          "see": "OBS sonraki sahneye geçer ve tuşlarda kendi sahnelerinizin adları görünür.",
+          "callout": "Bu tuşa basın"
+        }
+      }
+    },
+    "stream-deck-mini": {
+      "tile": "Stream Deck Mini",
+      "tileNote": "Altı tuş",
+      "title": "Stream Deck Mini",
+      "lead": "Fadester Starter Mini ile yeni bir Stream Deck Mini'den ekrandakileri gösterip gizlemeye beş dakikada geçin.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:layerOpShowHide}} tuşuna basın",
+          "text": "Bir kaynak seçmek için üst sıradaki ikinci tuş olan **{{plugin:layerOpNextSource}}** tuşuna basın. Ardından üçüncü tuş olan **{{plugin:layerOpShowHide}}** tuşuna basın.",
+          "see": "Seçtiğiniz kaynak OBS görüntüsünden kaybolur. Geri getirmek için **{{plugin:layerOpShowHide}}** tuşuna tekrar basın.",
+          "callout": "Bu tuşa basın"
+        }
+      }
+    },
+    "deck": {
+      "layoutsHeading": "Her düzen ne yapar",
+      "layoutsIntro": "Bu cihaz için tüm hazır düzenler. Değiştirmek için herhangi bir Fadester tuşuna tıklayın, ayarlarının altındaki **{{pi:layoutsSummary}}** bölümünü açın, birini seçin ve **{{pi:layoutOpen}}** düğmesine basın. Sonra her tuşu değiştirebilirsiniz."
+    },
+    "opendeck": {
+      "tile": "OpenDeck",
+      "tileNote": "Elgato uygulaması olmadan Stream Deck tuşları",
+      "title": "OpenDeck",
+      "lead": "OpenDeck, Stream Deck eklentilerini çalıştıran ücretsiz bir uygulamadır. Fadester for OBS onda olduğu gibi çalışır.",
+      "steps": {
+        "start": {
+          "title": "OpenDeck'i başlatın",
+          "text": {
+            "windows": "Cihazı bağlayın, Stream Deck uygulamasından çıkın (saatin yanındaki simgesine sağ tıklayıp çıkışı seçin) ve [OpenDeck](ext:opendeck)'i başlatın. İki uygulama aynı cihazı birlikte kullanamaz.",
+            "mac": "Cihazı bağlayın, Stream Deck uygulamasından çıkın (ekranın üstündeki menü çubuğunda simgesine tıklayıp çıkışı seçin) ve [OpenDeck](ext:opendeck)'i başlatın. İki uygulama aynı cihazı birlikte kullanamaz."
+          },
+          "callout": "Önce Stream Deck uygulamasından çıkın"
+        },
+        "install": {
+          "title": "Fadester for OBS'yi yükleyin",
+          "text": {
+            "windows": "OpenDeck'te **Plugins**'e tıklayın ve listeden **Fadester for OBS**'yi yükleyin. Veya önce OpenDeck'ten çıkın, ardından [Fadester Suite Setup](ext:suiteReleases)'ta listenin altındaki **Fadester for OBS'yi OpenDeck'e ekle** seçeneğini işaretleyin.",
+            "mac": "OpenDeck'te **Plugins**'e tıklayın ve listeden **Fadester for OBS**'yi yükleyin."
+          },
+          "callout": "Fadester for OBS"
+        },
+        "profile": {
+          "title": "Fadester Starter'ı seçin",
+          "text": "Cihazın adının altındaki profil listesinde cihazınıza uyanı seçin: **Fadester Starter +**, **Fadester Starter 15 Keys** veya **Fadester Starter Mini**.",
+          "callout": "Fadester Starter"
+        },
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} tuşuna basın",
+          "text": "OBS'de iki sahneniz olsun. Üst sıradaki ikinci tuş olan **{{plugin:sceneTargetNext}}** tuşuna basın. Mini'de ikinci tuş olan **{{plugin:layerOpNextSource}}** tuşuna, ardından üçüncü tuş olan **{{plugin:layerOpShowHide}}** tuşuna basın.",
+          "see": "OBS sonraki sahneye geçer ve tuşlarda kendi sahnelerinizin adları görünür. Mini'de seçtiğiniz kaynak OBS görüntüsünden kaybolur; geri getirmek için **{{plugin:layerOpShowHide}}** tuşuna tekrar basın.",
+          "callout": "Bu tuşa basın"
+        }
+      }
+    },
+    "tourbox": {
+      "tile": "TourBox",
+      "tileNote": "Elite, Neo, Elite Plus",
+      "title": "TourBox",
+      "lead": "Fadester Companion bir TourBox'ı görüntü mikserine dönüştürür: kaydırma tekerleği sonraki sahneyi seçer, düz kadran onu yavaşça getirir.",
+      "reference": "Tüm TourBox denetimleri ve ne yaptıkları",
+      "steps": {
+        "import": {
+          "title": "Fadester ön ayarını ekleyin",
+          "text": {
+            "windows": "Fadester Companion'ın **{{companion:setup}}** sekmesinde **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin üstündeki **Import**'a tıklayın, Ctrl+V'ye ve ardından Enter'a basın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin.",
+            "mac": "Fadester Companion'da **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin yanındaki **Import**'a tıklayın, ⌘⇧G'ye, ardından ⌘V'ye ve Return'e basın ve dosyayı açın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin."
+          },
+          "callout": "Buraya tıklayın"
+        },
+        "studio": {
+          "title": "{{ui:obsStudioMode}}'nu açın",
+          "text": {
+            "windows": "**{{ui:obsStudioMode}}** kapalıyken Fadester Companion'ın üstündeki **OBS** ışığı bunu belirtir: yanındaki **{{companion:btnTurnOn}}** düğmesine tıklayın. Veya OBS'nin sağ altındaki **{{ui:obsStudioMode}}** düğmesine tıklayın.",
+            "mac": "**{{ui:obsStudioMode}}** kapalıyken Fadester Companion'ın üstündeki **OBS** ışığı bunu belirtir: yanındaki **{{companion:btnTurnOn}}** düğmesine tıklayın. Veya OBS'nin sağ altındaki **{{ui:obsStudioMode}}** düğmesine tıklayın. Üstteki bir ışık **{{companion:macLiAxNeeded}}** diyorsa yanındaki **{{companion:macBtnGrant}}** düğmesine tıklayın, ardından **Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik** bölümünde **Fadester Companion**'ı açın."
+          },
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "Önce kaydırma tekerleğini, sonra kadranı çevirin",
+          "text": "**{{ui:tbScroll}}** öğesini bir adım çevirin, ardından **{{ui:tbDial}}** öğesini saat yönünde yavaşça çevirin.",
+          "see": "**{{ui:obsPreview}}** sonraki sahneye geçer, ardından OBS'nin T çubuğu hareket eder ve görüntü yavaşça geçer.",
+          "callout": "Saat yönünde çevirin"
+        }
+      }
+    },
+    "tourbox-controls": {
+      "title": "Tüm TourBox denetimleri",
+      "lead": "OBS Fadester for TourBox ön ayarındaki her denetimin ne yaptığı. Ön ayarın kendisindeki ve Fadester Companion'daki **{{companion:controlMap}}** sekmesindeki listeyle aynıdır."
+    },
+    "xbox": {
+      "tile": "Xbox kontrolcü",
+      "tileNote": "Windows, her XInput kontrolcü",
+      "title": "Xbox kontrolcü",
+      "lead": "Windows'ta Fadester Companion bir Xbox veya başka bir XInput kontrolcüyü görüntü mikserine dönüştürür: sağ tetik T çubuğu olur.",
+      "steps": {
+        "tick": {
+          "title": "Kontrolcüyü açın",
+          "text": "Fadester Companion'ın **{{companion:setup}}** sekmesinde **{{companion:enableGamepad}}** kutusunu işaretleyin. Ardından pencerenin sol altındaki tek düğmeyi kullanın: **{{companion:stop}}** düğmesine tıklayın, düğmede **{{companion:saveStart}}** yazınca bir kez daha tıklayın. Düğmede zaten **{{companion:saveStart}}** yazıyorsa bir kez tıklayın.",
+          "callout": "Bu kutuyu işaretleyin"
+        },
+        "studio": {
+          "title": "{{ui:obsStudioMode}}'nu açın",
+          "text": "**{{ui:obsStudioMode}}** kapalıyken Fadester Companion'ın üstündeki **OBS** ışığı bunu belirtir: yanındaki **{{companion:btnTurnOn}}** düğmesine tıklayın. Veya OBS'nin sağ altındaki **{{ui:obsStudioMode}}** düğmesine tıklayın.",
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "Sağ tetiği çekin",
+          "text": "Sonraki sahneyi **{{ui:obsPreview}}**'ye koymak için **yön tuşu aşağı**'ya basın. Ardından **sağ tetiği** yavaşça sonuna kadar çekin.",
+          "see": "OBS'nin T çubuğu tetiği izler ve sonunda yeni sahne yayındadır.",
+          "callout": "Yavaşça çekin"
+        }
+      }
+    },
+    "mouse": {
+      "tile": "Fare veya klavye",
+      "tileNote": "Kontrolcü gerekmez",
+      "title": "Fare veya klavye — kontrolcü gerekmez",
+      "lead": "OBS'de bütün bir gösteriyi fareyle yapabilir, en sevdiğiniz hareketlere birer tuş atayabilirsiniz.",
+      "steps": {
+        "pick": {
+          "title": "Sonraki sahneyi seçin",
+          "text": "Sol alttaki **{{ui:obsScenes}}** kutusunda bir sahneye tıklayın. Sahne soldaki **{{ui:obsPreview}}** alanına gider; izleyicilerin sağda gördüğü henüz değişmez.",
+          "callout": "Bir sahneye tıklayın"
+        },
+        "keys": {
+          "title": "Bir tuş atayın (isteğe bağlı)",
+          "text": {
+            "windows": "OBS'de üstteki menü çubuğunda **{{ui:obsFile}} → {{ui:obsSettings}}** menüsünü açın, **{{ui:obsHotkeys}}** öğesine tıklayın ve **{{ui:obsTransition}}** yanına bir tuş yazın. **{{companion:obsUiOk}}** düğmesine tıklayın.",
+            "mac": "OBS'de ekranın üstündeki menü çubuğunda **OBS → {{ui:obsSettings}}** menüsünü açın, **{{ui:obsHotkeys}}** öğesine tıklayın ve **{{ui:obsTransition}}** yanına bir tuş yazın. **{{companion:obsUiOk}}** düğmesine tıklayın."
+          },
+          "callout": "Tuşu buraya yazın"
+        },
+        "try": {
+          "title": "{{ui:obsTransition}}'e tıklayın",
+          "text": "İki görüntünün arasındaki **{{ui:obsTransition}}** düğmesine tıklayın veya tuşunuza basın.",
+          "see": "Sağdaki görüntü yavaşça seçtiğiniz sahneye geçer.",
+          "callout": "{{ui:obsTransition}} düğmesine tıklayın"
+        }
+      }
+    },
+    "vjster": {
+      "tile": "VJster",
+      "tileNote": "Denetimlerinizden YouTube hızı",
+      "title": "VJster",
+      "lead": "VJster ücretsiz bir Chrome uzantısıdır: bir YouTube videosunun hızını ve kalitesini Stream Deck, TourBox veya Fadester Desk'ten değiştirin.",
+      "steps": {
+        "add": {
+          "title": "VJster'ı Chrome'a ekleyin",
+          "text": "[Chrome Web Mağazası'nda VJster](ext:vjsterStore) sayfasını açın ve **{{ui:addToChrome}}** düğmesine tıklayın. Microsoft Edge'de de çalışır.",
+          "callout": "{{ui:addToChrome}}"
+        },
+        "controls": {
+          "title": "Denetimler",
+          "text": "VJster'ın tuşları ve kadranları Stream Deck'te Fadester for OBS ile birlikte gelir. TourBox'ta Fadester Companion **{{ui:tbKnob}}** öğesini kullanır. OBS'de Fadester Desk'te video hızı düğmeleri vardır.",
+          "callout": "Hız"
+        },
+        "play": {
+          "title": "Bir YouTube videosu oynatın",
+          "text": "Chrome'da bir YouTube videosu açın ve oynat'a basın. O sekmeyi açık tutun.",
+          "callout": "Oynat"
+        },
+        "try": {
+          "title": "Hızı değiştirin",
+          "text": "Kullanıyorsanız Stream Deck'inizdeki bir VJster hız kadranını veya TourBox'taki **{{ui:tbKnob}}** öğesini çevirin.",
+          "see": "Video daha hızlı veya daha yavaş oynar. Stream Deck'te yeni hız tuşta veya kadranın üstünde görünür.",
+          "callout": "Hızı değiştirmek için çevirin"
+        }
+      }
+    },
+    "fadester-desk": {
+      "tile": "OBS'de Fadester Desk",
+      "tileNote": "OBS'nin içinde tam bir masa",
+      "title": "OBS'de Fadester Desk",
+      "lead": "Başlamak için ona ihtiyacınız yok. OBS'nin içine tam bir masa ekler: yayında olan, sahneleriniz, Geçiş ve Karartma ile tempo. Her kontrolcüyle veya yalnızca fareyle çalışır.",
+      "steps": {
+        "show": {
+          "title": "Fadester Desk'i gösterin",
+          "text": "Masa Midi Fadester ile birlikte gelir. OBS'de üstteki menü çubuğunda **{{ui:obsDocks}}** (Docks) menüsüne, ardından **Fadester Desk**'e tıklayın.",
+          "callout": "Fadester Desk'e tıklayın"
+        },
+        "place": {
+          "title": "İstediğiniz yere koyun",
+          "text": "Masayı **{{ui:obsScenes}}** yanına yerleştirmek için başlık çubuğunu sürükleyin veya serbest bırakın. OBS onu nereye koyduğunuzu hatırlar.",
+          "callout": "Başlık çubuğunu sürükleyin"
+        },
+        "parts": {
+          "title": "Her bölüm ne yapar",
+          "text": "Yukarıdan aşağıya:",
+          "callout": "",
+          "parts": {
+            "onair": "**{{ui:deskOnAir}}** ve **{{ui:deskPreview}}**: izleyicilerin gördüğü sahne ve sırada gelecek olan.",
+            "scenes": "**Sahne düğmeleri**: sahneyi **{{ui:obsPreview}}**'ye koymak için birine tıklayın. Nokta yayındaki sahneyi, halka önizlemedekini gösterir.",
+            "fade": "**{{ui:deskFade}}**: **{{ui:obsPreview}}**'yi geçişinizle yavaşça **{{ui:obsProgram}}**'a aktarır.",
+            "blackout": "**{{ui:deskBlackout}}**: izleyiciler siyah ekran görür. Görüntüyü geri getirmek için **{{ui:deskEndBlackout}}** düğmesine tıklayın.",
+            "bpm": "**BPM**, **{{ui:deskTap}}** ve **{{ui:deskHoldBpm}}**: ritim efektlerinin izlediği tempo.",
+            "speed": "**{{ui:deskSpeed}}** (isteğe bağlı): bir VJster videosunun hızı. Göstermek için **{{ui:obsTools}} → Midi Fadester** içindeki **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin."
+          }
+        },
+        "try": {
+          "title": "Bir sahneye, sonra Geçiş'e tıklayın",
+          "text": "Masadaki bir sahne düğmesine, ardından **{{ui:deskFade}}** düğmesine tıklayın.",
+          "see": "O sahne yavaşça **{{ui:obsProgram}}**'a geçer ve **{{ui:deskOnAir}}** adını gösterir.",
+          "callout": "{{ui:deskFade}}'e tıklayın"
+        }
+      }
+    }
+  }
+}

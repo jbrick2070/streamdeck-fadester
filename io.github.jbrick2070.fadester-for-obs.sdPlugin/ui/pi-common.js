@@ -1191,6 +1191,14 @@
       uuid = inPropertyInspectorUUID;
       actionInfo = JSON.parse(inActionInfo || "{}");
       currentSettings = (actionInfo.payload && actionInfo.payload.settings) || {};
+      // Help, at the top of the page: this deck's page of the help home, in the page's language (ui/help-link.js).
+      if (window.FadesterHelp) {
+        window.FadesterHelp.mount({
+          info: inInfo, actionInfo: inActionInfo, send: send,
+          language: function () { return window.FadesterI18n.language(); },
+          label: function () { return window.FadesterI18n.t("helpLink"); }
+        });
+      }
 
       ws = new WebSocket("ws://127.0.0.1:" + inPort);
       function saveAndRefresh(partial) {
@@ -1235,6 +1243,11 @@
               bindControlsFn(currentSettings, saveAndRefresh);
             }
             if (typeof language === "string" && language === window.FadesterI18n.language()) rememberLanguage(language);
+            // Help follows the page's language, and opens the OpenDeck page when the plugin runs in OpenDeck.
+            if (window.FadesterHelp) {
+              window.FadesterHelp.setOpenDeck(p.isOpenDeck === true);
+              window.FadesterHelp.refresh();
+            }
             applyState(p);
             if (typeof window.showFadesterPluginVersion === "function") window.showFadesterPluginVersion(p.pluginVersion);
           } else if (p.event === "slotValueChanged") {

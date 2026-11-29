@@ -1,0 +1,76 @@
+name: Fadester help home (GitHub Pages)
+
+# Builds the help home from docs/help-src (scripts/help/build-help.ts) and publishes it to
+# https://jbrick2070.github.io/streamdeck-fadester/help/<language>/<page>.html.
+# Needs Settings → Pages → Build and deployment → Source: "GitHub Actions" (set once by the owner).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/help-pages.yml
+      - docs/help-src/**
+      - scripts/help/**
+      - googledacb894b1ef146e0.html
+      - profiles/layouts.json
+      - src/types/layouts.ts
+      - src/types/layout-guide.generated.ts
+      - src/gfx/layout-picture.ts
+      - packages/streamdeck-fadester-shared/src/palette.ts
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
+      - tourbox/panel/PanelText.cs
+      - tourbox/panel/PanelExtraText.cs
+      - tourbox/macos/panel/mac-strings.json
+      - tourbox/macos/panel/make-strings.cjs
+      - tourbox/presets/map.json
+      - tourbox/presets/locales.json
+      - tests/helpers/take-verbs.ts
+      - package.json
+      - package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: help-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the help site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Check every language, page, link and picture
+        run: node --import tsx scripts/help/build-help.ts --check
+      - name: Build the site
+        run: node --import tsx scripts/help/build-help.ts --site "$RUNNER_TEMP/help-site"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/help-site
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    # Only main publishes (a manual run from another branch builds and checks, nothing more).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}help/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

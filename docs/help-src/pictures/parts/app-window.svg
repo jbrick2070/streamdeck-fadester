@@ -1,0 +1,7 @@
+<!-- A plain app window with a sidebar, for the Stream Deck app and OpenDeck (no one maker's look). -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="30" y="26" width="580" height="348" rx="16"/>
+<path class="win-bar" d="M30 42a16 16 0 0 1 16-16h548a16 16 0 0 1 16 16v14H30z"/>
+<circle class="win-dot" cx="50" cy="41" r="5"/><circle class="win-dot" cx="66" cy="41" r="5"/><circle class="win-dot" cx="82" cy="41" r="5"/>
+<path class="win-panel" d="M30 56h140v318H46a16 16 0 0 1-16-16z"/>
+<rect class="win-btn" x="46" y="76" width="92" height="10" rx="5"/><rect class="win-btn" x="46" y="100" width="70" height="10" rx="5"/><rect class="win-btn" x="46" y="124" width="84" height="10" rx="5"/>

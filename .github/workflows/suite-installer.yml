@@ -27,6 +27,17 @@ on:
       - tourbox/panel/**
       - tourbox/native/**
       - tourbox/presets/**
+      - docs/help-src/**
+      - scripts/help/**
+      - tourbox/macos/panel/make-strings.cjs
+      - tourbox/macos/panel/mac-strings.json
+      - profiles/layouts.json
+      - src/types/layouts.ts
+      - src/types/layout-guide.generated.ts
+      - src/gfx/layout-picture.ts
+      - packages/streamdeck-fadester-shared/src/palette.ts
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
+      - tests/helpers/take-verbs.ts
       - package.json
       - package-lock.json
       - .github/workflows/suite-installer.yml

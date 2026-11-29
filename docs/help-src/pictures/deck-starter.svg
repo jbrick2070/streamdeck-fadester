@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- The profile list at the top of the Stream Deck app, Fadester Starter in it. -->
+<?include app-window?>
+<rect class="win-panel" x="190" y="70" width="250" height="30" rx="9"/>
+<rect class="win-btn" x="204" y="81" width="120" height="8" rx="4"/>
+<path d="M418 82l6 6 6-6" stroke="var(--win-muted)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<rect class="win" x="190" y="104" width="250" height="140" rx="12" style="filter:drop-shadow(0 12px 22px rgba(0,0,0,.4))"/>
+<rect class="win-btn" x="206" y="122" width="110" height="10" rx="5"/>
+<rect class="hl-soft" x="198" y="144" width="234" height="36" rx="9"/>
+<text class="tx-b" x="212" y="168">Fadester Starter</text>
+<rect class="hl-ring pulse" x="192" y="138" width="246" height="48" rx="12"/>
+<rect class="win-btn" x="206" y="198" width="86" height="10" rx="5"/><rect class="win-btn" x="206" y="220" width="130" height="10" rx="5"/>
+<g opacity=".6">
+<rect class="dev-body" x="200" y="262" width="390" height="96" rx="14"/>
+<rect class="dev-key" x="214" y="274" width="60" height="32" rx="7"/><rect class="dev-key" x="282" y="274" width="60" height="32" rx="7"/><rect class="dev-key" x="350" y="274" width="60" height="32" rx="7"/><rect class="dev-key" x="418" y="274" width="60" height="32" rx="7"/><rect class="dev-key" x="486" y="274" width="60" height="32" rx="7"/>
+<rect class="dev-key" x="214" y="314" width="60" height="32" rx="7"/><rect class="dev-key" x="282" y="314" width="60" height="32" rx="7"/><rect class="dev-key" x="350" y="314" width="60" height="32" rx="7"/><rect class="dev-key" x="418" y="314" width="60" height="32" rx="7"/><rect class="dev-key" x="486" y="314" width="60" height="32" rx="7"/>
+<rect class="ac" x="224" y="296" width="40" height="5" rx="2.5"/><rect class="ac" x="292" y="296" width="40" height="5" rx="2.5"/><rect class="ac" x="360" y="296" width="40" height="5" rx="2.5"/><rect class="ac" x="428" y="296" width="40" height="5" rx="2.5"/><rect class="ac" x="496" y="296" width="40" height="5" rx="2.5"/>
+<rect class="hl" x="224" y="336" width="40" height="5" rx="2.5"/><rect class="hl" x="292" y="336" width="40" height="5" rx="2.5"/>
+</g>
+<callout x="450" y="90" tx="440" ty="162"/>
+</svg>

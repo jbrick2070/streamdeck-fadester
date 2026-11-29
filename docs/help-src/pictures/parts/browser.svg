@@ -1,0 +1,7 @@
+<!-- A plain browser window (no one browser's look). -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="30" y="26" width="580" height="348" rx="16"/>
+<path class="win-bar" d="M30 42a16 16 0 0 1 16-16h548a16 16 0 0 1 16 16v38H30z"/>
+<circle class="win-dot" cx="50" cy="42" r="5"/><circle class="win-dot" cx="66" cy="42" r="5"/><circle class="win-dot" cx="82" cy="42" r="5"/>
+<rect class="win-panel" x="104" y="33" width="150" height="20" rx="7"/>
+<rect class="win-panel" x="46" y="58" width="548" height="16" rx="8"/>

@@ -1,0 +1,9 @@
+<!-- Fadester Companion: the header (name, version; Help is drawn by each picture), the tabs. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="36" y="30" width="568" height="340" rx="16"/>
+<text class="tx-h" x="60" y="72">Fadester Companion</text>
+<line class="win-line" x1="36" y1="122" x2="604" y2="122"/>
+<rect class="win-panel" x="52" y="132" width="536" height="34" rx="10"/>
+<rect x="60" y="137" width="130" height="24" rx="8" fill="var(--purple)" opacity=".38"/>
+<text class="tx-b" x="125" y="154" text-anchor="middle" style="font-size:13px" data-fit="120">{{companion:setup}}</text>
+<text class="tx" x="250" y="154" text-anchor="middle" style="font-size:13px" data-fit="110">{{companion:assignments}}</text>

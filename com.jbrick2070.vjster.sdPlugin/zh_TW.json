@@ -71,6 +71,7 @@
     "captionObs": "OBS {word}",
     "captionSync": "同步 {word}",
     "pi": {
+      "help": "說明",
       "thisAction": "此動作",
       "fieldLabel": "標籤",
       "fieldStep": "旋轉級距",

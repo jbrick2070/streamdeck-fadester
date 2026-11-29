@@ -95,7 +95,7 @@ More cases, and how to trace who changed OBS's transition: [REFERENCE.md](REFERE
 
 ## Languages
 
-The window, the native preset labels and the quick guides come in 13 languages: English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian Portuguese, Russian, Turkish, Simplified Chinese and Traditional Chinese. The window follows the Windows display language, and **Quick guide** opens the offline guide in yours. Choosing a language or theme by hand: [REFERENCE.md](REFERENCE.md#languages-and-theme).
+The window, the native preset labels and the help come in 13 languages: English, German, Spanish, French, Italian, Japanese, Korean, Dutch, Brazilian Portuguese, Russian, Turkish, Simplified Chinese and Traditional Chinese. The window follows the Windows display language, and **Help** (top right) opens the offline help home in yours (its source is in the repository, [docs/help-src](https://github.com/jbrick2070/streamdeck-fadester/tree/main/docs/help-src), built by `scripts/help/build-help.ts`). Choosing a language or theme by hand: [REFERENCE.md](REFERENCE.md#languages-and-theme).
 
 ## Good to know
 

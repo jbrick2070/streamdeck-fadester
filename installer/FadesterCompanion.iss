@@ -75,7 +75,9 @@ SignTool=fadester
 ; English. The other 12 languages are in installer\lang\<code>.isl, shared with FadesterSuite.iss.
 ; Every English entry is en.-prefixed: an entry without a prefix applies to every language and hides the translations.
 en.OpenCompanion=Open Fadester Companion
+; The shortcut before the help home (up to 1.5.2): its old name, so an update removes it.
 en.IconGuide=Fadester Companion quick guide
+en.IconHelp=Fadester Companion Help
 en.StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
 en.ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
 en.CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
@@ -92,7 +94,7 @@ Source: "{#CompanionSource}\Fadester Companion.exe"; DestDir: "{tmp}"; DestName:
 
 [Icons]
 Name: "{group}\Fadester Companion"; Filename: "{app}\Fadester Companion.exe"
-Name: "{group}\{cm:IconGuide}"; Filename: "{app}\START-HERE.html"
+Name: "{group}\{cm:IconHelp}"; Filename: "{app}\START-HERE.html"
 
 [Run]
 Filename: "{app}\Fadester Companion.exe"; Description: "{cm:OpenCompanion}"; Flags: nowait postinstall skipifsilent runasoriginaluser
@@ -101,8 +103,42 @@ Filename: "{app}\Fadester Companion.exe"; Description: "{cm:OpenCompanion}"; Fla
 ; Files of an install made before the rename (0.1.3 and earlier).
 Type: files; Name: "{app}\Fadester for TourBox.exe"
 Type: files; Name: "{app}\FadesterTourBoxBridge.exe"
-; The guide's shortcut had its English name in every language up to 0.1.17.
-Type: files; Name: "{group}\Fadester Companion quick guide.lnk"; Check: GuideNameTranslated
+; The quick guide's shortcut, now Help (1.5.3): its English name (every language up to 0.1.17) and its translated one.
+Type: files; Name: "{group}\Fadester Companion quick guide.lnk"
+Type: files; Name: "{group}\{cm:IconGuide}.lnk"
+; Its translated names, also when this install runs in another language than the last one (UTF-8, so in an .isl).
+#include "lang\old-guide-shortcuts.isl"
+; The offline quick guides up to 1.5.2 and their generator, replaced by {app}\help and START-HERE.html (1.5.3):
+; exactly the files those versions put there (tourbox\guide in every release tag), then the folders if empty.
+Type: files; Name: "{app}\guide\de.html"
+Type: files; Name: "{app}\guide\es.html"
+Type: files; Name: "{app}\guide\fr.html"
+Type: files; Name: "{app}\guide\it.html"
+Type: files; Name: "{app}\guide\ja.html"
+Type: files; Name: "{app}\guide\ko.html"
+Type: files; Name: "{app}\guide\nl.html"
+Type: files; Name: "{app}\guide\pt-BR.html"
+Type: files; Name: "{app}\guide\ru.html"
+Type: files; Name: "{app}\guide\tr.html"
+Type: files; Name: "{app}\guide\zh-CN.html"
+Type: files; Name: "{app}\guide\zh-TW.html"
+Type: files; Name: "{app}\guide\quickstart.css"
+Type: dirifempty; Name: "{app}\guide"
+Type: files; Name: "{app}\source\tourbox\guide\de.html"
+Type: files; Name: "{app}\source\tourbox\guide\es.html"
+Type: files; Name: "{app}\source\tourbox\guide\fr.html"
+Type: files; Name: "{app}\source\tourbox\guide\it.html"
+Type: files; Name: "{app}\source\tourbox\guide\ja.html"
+Type: files; Name: "{app}\source\tourbox\guide\ko.html"
+Type: files; Name: "{app}\source\tourbox\guide\nl.html"
+Type: files; Name: "{app}\source\tourbox\guide\pt-BR.html"
+Type: files; Name: "{app}\source\tourbox\guide\ru.html"
+Type: files; Name: "{app}\source\tourbox\guide\tr.html"
+Type: files; Name: "{app}\source\tourbox\guide\zh-CN.html"
+Type: files; Name: "{app}\source\tourbox\guide\zh-TW.html"
+Type: files; Name: "{app}\source\tourbox\guide\quickstart.css"
+Type: dirifempty; Name: "{app}\source\tourbox\guide"
+Type: files; Name: "{app}\source\tourbox\make-guide.cjs"
 
 [UninstallDelete]
 ; Only files the app itself may leave in its own folder. %LOCALAPPDATA%\FadesterTourBox (settings, logs) is kept.
@@ -119,11 +155,6 @@ begin
     WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish)
   else
     WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
-end;
-
-function GuideNameTranslated(): Boolean;
-begin
-  Result := CustomMessage('IconGuide') <> 'Fadester Companion quick guide';
 end;
 
 { The Companion's processes whose program is in Dir (the app, its engine, the T-bar helper, and the names used up to

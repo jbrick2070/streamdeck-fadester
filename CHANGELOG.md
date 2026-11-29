@@ -4,9 +4,28 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Help: one help home, one click away (onboarding design v2, step 3)
+
+Built, checked and tested on Windows (the help check, the panel's `--self-test`, the test suite). The web copy goes live on GitHub Pages when this is merged. Every new picture needs the owner's look before release.
+
+#### Added
+- **Fadester Help**, in 13 languages, on the web (`https://jbrick2070.github.io/streamdeck-fadester/help/`) and as an offline copy beside Fadester Companion on Windows and the Mac. It starts with **What do you have?**: MIDI controller, Stream Deck, OpenDeck, TourBox, Xbox controller (Windows), **Mouse or keyboard — no controller needed**, plus **OBS first steps** and **VJster**. Each guide is three to five steps, one per screen: the numbered steps on the left, a drawing of the real window or device with the one thing to click, and a big caption ("Step 2 of 4 — …"). The last step is one thing to do and what you should see.
+- **The Stream Deck pages explain every layout** for the deck (from `profiles/layouts.json`): its picture, one line on what it does, **Needs Studio Mode**, **You choose after loading**, with **Fadester Starter** first and marked **Start here**.
+- **Fadester Desk in OBS**, tagged **Optional — for power users** wherever it is linked: how to show it (**Docks → Fadester Desk**), where to put it and what each part does. Every guide links it.
+- **Help at the top of every Fadester for OBS settings page**, the VJster ones too. It opens the page for the deck the key or dial is on (Stream Deck +, 15 keys or Mini; the Stream Deck page for any other deck), in the page's language.
+- The pictures are new: purple and orange on dark (light when the system is light), sharp at any size, with short loops only where something moves (none for people who ask for less motion).
+
+#### Changed
+- **Help in Fadester Companion** (the header, the tray or menu bar icon, F1) opens the help home's start page in the window's language, from the offline copy; English when that language is missing; the web when the offline copy is.
+- `START-HERE.html` beside Fadester Companion opens the help in your browser's language; the Start menu's shortcut to it is now called **Fadester Companion Help** (an update removes the old "quick guide" shortcut). The full TourBox control list is now the help's **Every TourBox control** page, in 13 languages.
+- The Microsoft Store build's Help copies the offline help, once per version, into the app's own storage under your user folder and opens it from there, so any browser can read it; if that fails it opens the web page. Not yet tried from an installed Store package.
+- The Mac's offline help has Mac steps and pictures only (the Mac installer, the menu bar, OBS → Settings), never Fadester Suite Setup.
+- Help in the VJster settings opens the VJster page; Help on a deck in OpenDeck opens the OpenDeck page; the link follows a Language change at once.
+- For developers: one source, `docs/help-src/` (pages, page frame, pictures, 13 locale files), built by `scripts/help/build-help.ts` (`npm run build:help`; `npm run check:help` is the CI gate). It replaces `tourbox/make-guide.cjs`, `tourbox/macos/panel/make-guide.py` and the hand-kept `tourbox/guide/*.html` and `tourbox/macos/panel/guide/*.html`. The new workflow `help-pages.yml` publishes the site from `main`.
+
 ### Fadester Suite Setup: plain choose page, VJster in Chrome both ways, a short last page (onboarding design v2, step 4)
 
-Compiled with Inno Setup 6.7.3 (and every broken-guard variant) and seen in a preview build that installs nothing; the CI scenarios are new and have not run yet. Not hand-tested on the owner's PC, and Chrome's own prompt has not been seen in a real Chrome.
+Compiled with Inno Setup 6.7.3 (and every broken-guard variant) and seen in a preview build that installs nothing; its install, guard and uninstall tests pass on a fresh CI runner (PR #70). Not hand-tested on the owner's PC, and Chrome's own prompt has not been seen in a real Chrome.
 
 #### Changed
 - **The choose page says only what it can know.** One plain line over the list: "Setup ticked what this PC needs. No controller is required — tick anything else you want, then click Install." Fadester for OBS says **Stream Deck app found** (never a device model), and Midi Fadester is "for any MIDI controller (includes Visual Sidechain)", in all 13 languages.

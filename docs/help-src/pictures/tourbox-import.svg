@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Import into TourBox Console in Fadester Companion; TourBox Console's preset list with its Import button. -->
+<?include companion-window?>
+<rect class="win-btn" x="476" y="50" width="108" height="32" rx="10"/>
+<text class="tx-b" x="530" y="71" text-anchor="middle" style="font-size:14px" data-fit="100">{{companion:help}}</text>
+<rect class="win-btn" x="66" y="190" width="290" height="10" rx="5"/><rect class="win-btn" x="66" y="210" width="240" height="10" rx="5"/>
+<rect class="hl" x="66" y="234" width="300" height="38" rx="10"/>
+<text class="tx-on" x="216" y="258" text-anchor="middle" style="font-size:14px" data-fit="290">{{companion:openPreset}}</text>
+<rect class="hl-ring pulse" x="59" y="227" width="314" height="52" rx="13"/>
+<rect class="win" x="392" y="176" width="200" height="176" rx="12" style="filter:drop-shadow(0 12px 22px rgba(0,0,0,.4))"/>
+<text class="tx-m" x="408" y="198">TourBox Console</text>
+<rect class="win-panel" x="404" y="210" width="176" height="28" rx="8"/>
+<text class="tx-b" x="414" y="229" style="font-size:13px">Preset List</text>
+<rect class="hl-soft" x="544" y="214" width="28" height="20" rx="6"/>
+<path d="M558 218v10m-5-5 5 5 5-5" stroke="var(--orange)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="win-btn" x="414" y="252" width="140" height="10" rx="5"/><rect class="win-btn" x="414" y="274" width="110" height="10" rx="5"/>
+<rect class="win-panel" x="404" y="296" width="176" height="26" rx="8"/><text class="tx" x="414" y="314" style="font-size:12px">Auto Switch</text>
+<rect class="win-btn" x="540" y="302" width="30" height="14" rx="7"/><circle class="ink" cx="548" cy="309" r="5"/>
+<callout x="66" y="300" tx="160" ty="280"/>
+</svg>

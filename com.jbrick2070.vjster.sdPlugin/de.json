@@ -71,6 +71,7 @@
     "captionObs": "OBS {word}",
     "captionSync": "SYNC {word}",
     "pi": {
+      "help": "Hilfe",
       "thisAction": "Diese Aktion",
       "fieldLabel": "Beschriftung",
       "fieldStep": "Schritt beim Drehen",

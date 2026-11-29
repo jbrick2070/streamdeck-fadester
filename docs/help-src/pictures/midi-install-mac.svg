@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- The Mac installer (.pkg) for Midi Fadester: its last button installs. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="90" y="40" width="460" height="320" rx="16"/>
+<path class="win-bar" d="M90 56a16 16 0 0 1 16-16h428a16 16 0 0 1 16 16v14H90z"/>
+<circle class="win-dot" cx="110" cy="56" r="5"/><circle class="win-dot" cx="126" cy="56" r="5"/><circle class="win-dot" cx="142" cy="56" r="5"/>
+<text class="tx-m" x="320" y="61" text-anchor="middle">Midi Fadester</text>
+<rect class="win-panel" x="106" y="86" width="130" height="220" rx="10"/>
+<circle class="ac" cx="124" cy="112" r="6"/><rect class="win-btn" x="138" y="108" width="80" height="8" rx="4"/>
+<circle class="ac" cx="124" cy="140" r="6"/><rect class="win-btn" x="138" y="136" width="70" height="8" rx="4"/>
+<circle class="ac" cx="124" cy="168" r="6"/><rect class="win-btn" x="138" y="164" width="84" height="8" rx="4"/>
+<circle class="hl" cx="124" cy="196" r="6"/><rect class="win-btn" x="138" y="192" width="60" height="8" rx="4"/>
+<rect x="258" y="96" width="70" height="70" rx="16" class="dev-body"/>
+<rect x="270" y="108" width="6" height="46" rx="3" class="dev-key"/><rect x="290" y="108" width="6" height="46" rx="3" class="dev-key"/><rect x="310" y="108" width="6" height="46" rx="3" class="dev-key"/>
+<rect class="ac" x="264" y="128" width="18" height="9" rx="3"/><rect class="hl" x="284" y="116" width="18" height="9" rx="3"/><rect class="ac" x="304" y="138" width="18" height="9" rx="3"/>
+<text class="tx-b" x="344" y="124">Midi Fadester</text>
+<rect class="win-btn" x="344" y="138" width="170" height="8" rx="4"/>
+<rect class="win-btn" x="258" y="190" width="256" height="8" rx="4"/><rect class="win-btn" x="258" y="208" width="220" height="8" rx="4"/>
+<rect class="win-btn" x="330" y="314" width="96" height="30" rx="9"/>
+<rect class="hl" x="436" y="314" width="98" height="30" rx="9"/>
+<path d="M478 321v14m-7-7 7 7 7-7" stroke="var(--on-orange)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="429" y="307" width="112" height="44" rx="12"/>
+<callout x="300" y="250" tx="470" ty="306"/>
+</svg>

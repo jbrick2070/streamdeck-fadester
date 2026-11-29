@@ -50,7 +50,7 @@ OBS media play/pause is in the Tour menu. The generated reference lists every as
 
 **Tour** and **Side + Tour** open the same menu at the pointer. Scroll to an entry, then press **Tall** or click it; **Short** closes the menu. It has scene and fade readouts, soundcheck, Preview sync, duck/restore, whole-mix fades, undo of the last audio change, transition and duration, media transport, overlay visibility, mic mute, screenshot, recording status, chapters, replay and reconnect. **Mute microphone** mutes the assigned mic; unmute it in OBS. The full list, in order: [presets/README.md](https://github.com/jbrick2070/streamdeck-fadester/blob/main/tourbox/presets/README.md#tour-menu-and-assignment-hud).
 
-For a compact card, open **General HUD** at the top right of Console (it starts hidden). The **Control map** tab and the offline guide have every assignment and menu entry.
+For a compact card, open **General HUD** at the top right of Console (it starts hidden). The **Control map** tab and the offline help have every assignment and menu entry.
 
 ## Auto Switch and preset updates
 
@@ -144,7 +144,7 @@ When the selected transition changes and you did not change it: click **Stop**, 
 
 - The window follows the Windows display language; to choose one, start **Fadester Companion.exe** with `--language` and a locale code, for example `--language fr`.
 - The window is dark when Windows uses dark app mode (Settings → Personalization → Colors), light otherwise; `--theme dark` or `--theme light` picks one.
-- **Help**, top right of the window (also in the menu of the icon beside the clock), opens the matching offline guide (**START-HERE.html** in English, with an illustrated control layout, a first-minute rehearsal, the complete preset reference and recovery steps).
+- **Help**, top right of the window (also in the menu of the icon beside the clock), opens the help home in the window's language from the offline copy beside the app (`help/<language>/index.html`; without it, the same page on the web): a guide for each controller, or none, one step at a time, and every TourBox control (**Every TourBox control** on the TourBox page).
 - The full operator reference and most **Activity** messages are in English; OBS connection problems show in your language.
 
 ## Settings
@@ -156,5 +156,5 @@ When the selected transition changes and you did not change it: click **Stop**, 
 
 - **This package:** Windows x64. The native preset needs TourBox Console and a full-size desktop TourBox with three pushable rotaries, Side, Tour, C1/C2 and a D-pad. The mixer companion includes its runtime, runs on the OBS computer, and with **Use only Stream Deck, OpenDeck or MIDI** ticked needs neither TourBox Console nor TourBox hardware. Hardware and software checks: the rehearsal notes.
 - **Mac:** Fadester Companion for Mac (Apple silicon and Intel) ships as its own ZIP in each release; see [MACOS.md](MACOS.md) and [macos/panel/README.md](macos/panel/README.md).
-- **Source:** the native preset generator and validator, the controls' engine, the Fadester Companion window, the C++ slider helper, icons and the guide generator. Rebuilding on Windows needs an 8.x .NET SDK, Node.js, Python 3, PowerShell, Visual Studio 2022 or later C++ build tools with the Windows SDK, and the stock .NET Framework C# compiler. Run `./build.ps1` from the TourBox source folder (`-DotNet C:\path\to\dotnet.exe` picks an SDK). The optional transport integration test uses the Node package `ws`. The distribution includes the source license and separate notices for the .NET runtime.
+- **Source:** the native preset generator and validator, the controls' engine, the Fadester Companion window, the C++ slider helper and icons (the offline help is built from docs/help-src by scripts/help/build-help.ts and is not in `source`). Rebuilding on Windows needs an 8.x .NET SDK, Node.js, Python 3, PowerShell, Visual Studio 2022 or later C++ build tools with the Windows SDK, and the stock .NET Framework C# compiler. Run `./build.ps1` from the TourBox source folder (`-DotNet C:\path\to\dotnet.exe` picks an SDK). The optional transport integration test uses the Node package `ws`. The distribution includes the source license and separate notices for the .NET runtime.
 - **TourBox Console’s own help:** [preset manual](https://www.tourboxtech.com/en/manual/how-to-customize-presets/) and [TourMenu guide](https://www.tourboxtech.com/en/manual/tourmenu/).

@@ -2,6 +2,8 @@
 
 Which pieces of the Fadester Suite to install for your hardware, and how to set up OBS Studio once. Everything runs on your own computer (`127.0.0.1` loopback only, no cloud accounts, no analytics).
 
+**Step by step, in 13 languages:** [Fadester Help](https://jbrick2070.github.io/streamdeck-fadester/help/) starts with "What do you have?" and walks you through your controller, or none, one step at a time. Its source is [docs/help-src](help-src) (built by `scripts/help/build-help.ts`).
+
 ## Most people: a Stream Deck
 
 <img src="images/first-key-steps.svg" alt="The first working key in three steps: 1, double-click the .streamDeckPlugin file and press Install; 2, in OBS, Tools, WebSocket Server Settings, tick Enable WebSocket server; 3, drag Scene onto a key in Stream Deck and press it: OBS goes to the next scene." width="900">

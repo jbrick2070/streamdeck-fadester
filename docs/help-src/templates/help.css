@@ -1,0 +1,326 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Fadester Help: dark first (purple and orange on dark, like the suite's fader artwork), light when the system is light. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0912;
+  --bg2: #120c1c;
+  --surface: #191223;
+  --surface2: #22182f;
+  --line: #3a2a50;
+  --ink: #f6f1ff;
+  --muted: #c7b8de;
+  --soft: #9d8bb8;
+  --purple: #9146ff;
+  --violet: #c084fc;
+  --orange: #f97316;
+  --orange-soft: #fdba74;
+  --on-orange: #1d0c00;
+  --focus: #fdba74;
+  /* pictures */
+  --pic-bg: #150e20;
+  --win: #221830;
+  --win-bar: #2d2140;
+  --win-panel: #1a1226;
+  --win-line: #46345f;
+  --win-btn: #3a2b52;
+  --win-ink: #efe7fc;
+  --win-muted: #a996c6;
+  --scene-a: #6d32d9;
+  --scene-b: #c2570f;
+  --dev-body: #0e0a14;
+  --dev-face: #19121f;
+  --dev-key: #2a2036;
+  --dev-key-line: #3d2f4f;
+  --dev-dial: #2f2440;
+  --dev-dial-top: #45355c;
+  /* On the device's dark strip in both themes (.dev-strip keeps its fill): a light orange that does not invert. */
+  --dev-strip-accent: #fdba74;
+  --radius: 22px;
+  --font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei UI", "Microsoft JhengHei UI", "Noto Sans", sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f7f3fd;
+    --bg2: #efe7fb;
+    --surface: #ffffff;
+    --surface2: #f4eefc;
+    --line: #dccdf2;
+    --ink: #1b1328;
+    --muted: #54456b;
+    --soft: #6f5f88;
+    --purple: #7c3aed;
+    --violet: #6d28d9;
+    --orange: #c2410c;
+    --orange-soft: #9a3412;
+    --on-orange: #ffffff;
+    --focus: #9a3412;
+    --pic-bg: #efe6fb;
+    --win: #ffffff;
+    --win-bar: #ece3f8;
+    --win-panel: #f7f2fd;
+    --win-line: #d4c4ec;
+    --win-btn: #e6dbf6;
+    --win-ink: #1f1630;
+    --win-muted: #6f5f88;
+    --scene-a: #8b5cf6;
+    --scene-b: #f97316;
+    --dev-body: #2a2138;
+    --dev-face: #362b47;
+    --dev-key: #4a3d5f;
+    --dev-key-line: #5d4e74;
+    --dev-dial: #4c3e62;
+    --dev-dial-top: #625179;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink); font: 17px/1.55 var(--font);
+  background: radial-gradient(1200px 600px at 85% -10%, color-mix(in srgb, var(--purple) 22%, transparent), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, color-mix(in srgb, var(--orange) 12%, transparent), transparent 60%), var(--bg);
+  background-attachment: fixed;
+}
+a { color: var(--violet); text-underline-offset: .18em; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
+b { color: var(--ink); font-weight: 700; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 12px; top: 12px; z-index: 10; background: var(--surface); padding: 8px 12px; border-radius: 10px; }
+
+/* Top bar */
+.bar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 10px max(16px, calc((100vw - 1120px) / 2 + 24px)); backdrop-filter: blur(12px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line);
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 750; letter-spacing: -.01em; }
+.brand-mark { width: 30px; height: 30px; }
+.bm-bg { fill: var(--surface2); stroke: var(--line); }
+.bm-track { fill: var(--line); }
+.bm-cap { fill: var(--purple); }
+.bm-cap2 { fill: var(--orange); }
+.lang { position: relative; }
+.lang summary {
+  list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: .95rem;
+}
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.lang .lang-list { position: absolute; right: 0; top: calc(100% + 8px); width: 240px; max-height: 70vh; overflow: auto; }
+.lang-list {
+  list-style: none; margin: 0; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+}
+.lang-list a { display: block; padding: 8px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; }
+.lang-list a:hover { background: var(--surface2); }
+.lang-list a[aria-current] { background: color-mix(in srgb, var(--purple) 25%, transparent); font-weight: 700; }
+.page-redirect .lang-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px; box-shadow: none; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 0 24px 40px; }
+.crumbs { margin: 22px 0 0; font-size: .95rem; color: var(--soft); }
+.crumbs a { color: var(--muted); }
+.hero { padding: 28px 0 8px; }
+.hero h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.06; letter-spacing: -.035em; margin: 0 0 12px; }
+.lead { font-size: clamp(1.06rem, 2vw, 1.22rem); color: var(--muted); max-width: 62ch; margin: 0; }
+.section-title { font-size: 1.35rem; letter-spacing: -.02em; margin: 40px 0 14px; }
+.note { color: var(--muted); max-width: 75ch; }
+.tag-line { margin: 0 0 12px; }
+.tag {
+  display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: .82rem; font-weight: 700; letter-spacing: .01em;
+  color: var(--orange-soft); border: 1.5px solid color-mix(in srgb, var(--orange) 70%, transparent);
+  background: color-mix(in srgb, var(--orange) 10%, transparent);
+}
+
+/* Tiles: the start page, the Stream Deck page and the Fadester Desk card */
+.tiles { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.tiles li { display: flex; }
+.tile {
+  flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--radius); text-decoration: none; color: var(--ink);
+  background: linear-gradient(180deg, var(--surface2), var(--surface)); border: 1px solid var(--line);
+}
+.tile:hover { border-color: var(--purple); box-shadow: 0 14px 34px color-mix(in srgb, var(--purple) 25%, transparent); }
+.tile-icon { display: block; border-radius: 16px; background: var(--pic-bg); padding: 10px; }
+.tile-icon svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; }
+.tile-deck svg { aspect-ratio: 16 / 10; }
+.tile-text { display: flex; flex-direction: column; gap: 4px; }
+.tile-name { font-weight: 750; font-size: 1.12rem; letter-spacing: -.01em; }
+.tile-note { color: var(--muted); font-size: .95rem; }
+.tiles-also { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); margin-top: 0; }
+.tiles-also .tile, .tiles-desk .tile { flex-direction: row; align-items: center; }
+.tiles-also .tile-icon, .tiles-desk .tile-icon { width: 120px; flex: none; padding: 6px; }
+.tiles-desk { grid-template-columns: 1fr; margin-top: 16px; }
+.tile-desk { border: 1.5px solid transparent; background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(120deg, var(--purple), var(--orange)) border-box; }
+.tile-desk .tag { align-self: flex-start; margin: 2px 0; }
+.tiles-devices { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+
+/* One step per screen: the numbered list on the left, the picture on the right, the caption under it */
+.tutorial { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 28px; margin-top: 24px; align-items: start; }
+.step-list { position: sticky; top: 76px; }
+.step-list ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.step-list a {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; color: var(--muted); text-decoration: none;
+  border: 1px solid transparent;
+}
+.step-list a:hover { background: var(--surface); color: var(--ink); }
+.num {
+  flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-weight: 800;
+  border: 2px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.list-title { font-size: 1rem; line-height: 1.3; }
+.step-list a.current { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.step-list a.current .num { width: 44px; height: 44px; font-size: 1.2rem; background: var(--orange); border-color: var(--orange); color: var(--on-orange); }
+.step-list a.current .list-title { font-size: 1.12rem; font-weight: 750; }
+.step-list a.done .num { background: color-mix(in srgb, var(--purple) 35%, transparent); border-color: var(--purple); color: var(--ink); }
+.stage { min-width: 0; }
+.step { margin-bottom: 40px; scroll-margin-top: 80px; }
+.pic-frame { border-radius: 26px; overflow: hidden; border: 1px solid var(--line); background: var(--pic-bg); box-shadow: 0 24px 60px rgba(0, 0, 0, .28); }
+.pic { display: block; width: 100%; height: auto; }
+.caption { padding: 18px 4px 0; }
+.step-title { font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.2; letter-spacing: -.025em; margin: 0 0 10px; }
+.step-of { color: var(--orange-soft); }
+.step-text { font-size: 1.1rem; margin: 0; max-width: 66ch; }
+.os { display: block; margin-top: 6px; }
+.os-name { display: inline-block; min-width: 4.6em; font-weight: 750; color: var(--violet); }
+.see {
+  margin: 16px 0 0; padding: 14px 18px; border-radius: 16px; max-width: 66ch; font-size: 1.08rem;
+  background: color-mix(in srgb, var(--orange) 12%, var(--surface)); border-left: 5px solid var(--orange);
+}
+.see-label { font-weight: 800; color: var(--orange-soft); }
+.parts { margin: 12px 0 0; padding-left: 0; list-style: none; counter-reset: part; display: grid; gap: 8px; max-width: 70ch; }
+.parts li { counter-increment: part; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+.parts li::before {
+  content: counter(part); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--purple); color: #fff; font-weight: 800; font-size: .9rem;
+}
+.step-nav { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.btn {
+  font: inherit; font-weight: 700; padding: 10px 20px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer;
+  background: var(--surface); color: var(--ink);
+}
+.btn-next { background: var(--orange); border-color: var(--orange); color: var(--on-orange); }
+.btn[disabled] { opacity: .4; cursor: default; }
+.progress { flex: 1; height: 6px; border-radius: 6px; background: var(--surface2); overflow: hidden; }
+.progress-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--purple), var(--orange)); }
+/* With the script: one step at a time. */
+.js .tutorial .step { display: none; margin-bottom: 18px; }
+.js .tutorial .step.current { display: block; }
+.js .step-nav[hidden] { display: flex; }
+.step-nav[hidden] { display: none; }
+@keyframes show { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Layout list (Stream Deck pages) */
+.layouts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.layout { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.layout-starter { border: 2px solid var(--orange); background: linear-gradient(180deg, color-mix(in srgb, var(--orange) 10%, var(--surface)), var(--surface)); }
+.layout-pic svg { display: block; width: 132px; height: auto; }
+.layout-text { display: flex; flex-direction: column; gap: 4px; }
+.layout-name { font-weight: 750; }
+.badge { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: var(--orange); color: var(--on-orange); font-size: .8rem; font-weight: 800; }
+.layout-line { color: var(--ink); }
+.layout-note { color: var(--orange-soft); font-size: .92rem; }
+.more-link { font-weight: 700; }
+
+/* TourBox control list */
+.table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: .96rem; background: var(--surface); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+thead th { background: var(--surface2); color: var(--muted); font-size: .86rem; }
+tbody th { font-weight: 650; }
+.menu-list { columns: 2; column-gap: 32px; color: var(--muted); }
+
+.foot { max-width: 1120px; margin: 0 auto; padding: 22px 24px 36px; color: var(--soft); font-size: .88rem; border-top: 1px solid var(--line); }
+.foot p { margin: 0; }
+.foot-off { padding-left: 6px; }
+
+@media (max-width: 860px) {
+  .tutorial { grid-template-columns: 1fr; gap: 14px; }
+  .step-list { position: static; }
+  .step-list ol { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .step-list a { padding: 4px; }
+  .step-list .list-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .step-list a.current .list-title { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; white-space: normal; }
+  .menu-list { columns: 1; }
+  .layouts { grid-template-columns: 1fr; }
+  .tiles-also .tile-icon, .tiles-desk .tile-icon { width: 96px; }
+}
+@media (max-width: 480px) {
+  main { padding: 0 16px 32px; }
+  .bar { padding: 10px 16px; }
+  .brand span { font-size: .95rem; }
+}
+
+/* ---- Pictures (inline SVG): the same colours as the page, so they follow light and dark ---- */
+.pic text, .tile-icon text { font-family: var(--font); }
+.pic-bg { fill: var(--pic-bg); }
+.win { fill: var(--win); stroke: var(--win-line); stroke-width: 1.5; }
+.win-bar { fill: var(--win-bar); }
+.win-panel { fill: var(--win-panel); stroke: var(--win-line); stroke-width: 1.2; }
+.win-line { stroke: var(--win-line); stroke-width: 1.5; fill: none; }
+.win-btn { fill: var(--win-btn); }
+.win-dot { fill: var(--win-line); }
+.tx { fill: var(--win-ink); font-size: 15px; }
+.tx-b { fill: var(--win-ink); font-size: 15px; font-weight: 700; }
+.tx-m { fill: var(--win-muted); font-size: 13px; }
+.tx-h { fill: var(--win-ink); font-size: 20px; font-weight: 800; }
+.tx-on { fill: var(--on-orange); font-size: 15px; font-weight: 800; }
+.tx-w { fill: #fff; font-size: 15px; font-weight: 800; }
+.hl { fill: var(--orange); }
+.hl-soft { fill: color-mix(in srgb, var(--orange) 22%, transparent); stroke: var(--orange); stroke-width: 2; }
+.hl-ring { fill: none; stroke: var(--orange); stroke-width: 4; }
+.ac { fill: var(--purple); }
+.ac2 { fill: var(--violet); }
+.ac-line { stroke: var(--purple); stroke-width: 3; fill: none; stroke-linecap: round; }
+.scene-a { fill: var(--scene-a); }
+.scene-b { fill: var(--scene-b); }
+.ink { fill: var(--win-ink); }
+.dev-body { fill: var(--dev-body); }
+.dev-face { fill: var(--dev-face); }
+.dev-key { fill: var(--dev-key); stroke: var(--dev-key-line); stroke-width: 1.5; }
+.dev-strip { fill: #1f1630; stroke: var(--dev-key-line); }
+.dev-dial { fill: var(--dev-dial); }
+.dev-dial-top { fill: var(--dev-dial-top); }
+.dev-line { stroke: var(--dev-key-line); stroke-width: 3; fill: none; stroke-linecap: round; }
+.co-pill { fill: var(--orange); }
+.co-text { fill: var(--on-orange); font-size: 17px; font-weight: 800; }
+.co-line { stroke: var(--orange); stroke-width: 3; fill: none; stroke-linecap: round; }
+.co-dot { fill: var(--orange); }
+.pin { fill: var(--purple); }
+.pin-text { fill: #fff; font-size: 14px; font-weight: 800; }
+.cursor { fill: #fff; stroke: #120c1c; stroke-width: 1.6; stroke-linejoin: round; }
+
+/* For people who ask for less motion, a picture shows its end: what fades out is not drawn (the loop below sets
+   its opacity while it runs). */
+.fade-down { opacity: 0; }
+/* Short loops where movement matters; nothing moves for people who ask for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .tile { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+  .tile:hover { transform: translateY(-3px); }
+  .step-list a { transition: background .2s ease, color .2s ease; }
+  .num { transition: all .2s ease; }
+  .progress-fill { transition: width .3s ease; }
+  .js .tutorial .step.current { animation: show .28s ease; }
+  .pulse { animation: pulse 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .press { animation: press 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .turn { animation: turn 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .slide { animation: slide 3.2s ease-in-out infinite; }
+  .slide-y { animation: slide-y 3.2s ease-in-out infinite; }
+  .fade-up { animation: fade-up 3.2s ease-in-out infinite; }
+  .fade-down { animation: fade-down 3.2s ease-in-out infinite; }
+  .tap { animation: tap 2.4s ease-in-out infinite; }
+  .drag { animation: drag 3.6s ease-in-out infinite; }
+}
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(1.05); } }
+@keyframes press { 0%, 30%, 100% { transform: scale(1); } 40%, 55% { transform: scale(.9); } }
+@keyframes turn { 0%, 15% { transform: rotate(0deg); } 60%, 85% { transform: rotate(var(--turn, 70deg)); } 100% { transform: rotate(0deg); } }
+@keyframes slide { 0%, 15% { transform: translateX(0); } 60%, 85% { transform: translateX(var(--slide, 120px)); } 100% { transform: translateX(0); } }
+@keyframes slide-y { 0%, 15% { transform: translateY(0); } 60%, 85% { transform: translateY(var(--slide, -90px)); } 100% { transform: translateY(0); } }
+@keyframes fade-up { 0%, 15% { opacity: 0; } 60%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fade-down { 0%, 15% { opacity: 1; } 60%, 85% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes tap { 0%, 25%, 100% { transform: translate(0, 0); } 35%, 50% { transform: translate(0, 4px); } }
+@keyframes drag { 0%, 10% { transform: translate(0, 0); } 60%, 80% { transform: translate(var(--dx, 160px), var(--dy, 0px)); } 100% { transform: translate(0, 0); } }
+@media print {
+  .bar, .step-nav, .foot { display: none; }
+  .js .tutorial .step { display: block; }
+  body { background: #fff; color: #000; }
+}

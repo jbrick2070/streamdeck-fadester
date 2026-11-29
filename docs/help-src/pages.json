@@ -1,0 +1,142 @@
+{
+  "comment": "The Fadester help home: which pages exist, their steps and pictures. Texts are in locales/<language>.json, pictures in pictures/, the page frame in templates/. Built by scripts/help/build-help.ts (npm run build:help; --check is the CI gate). A step's text is pages.<page>.steps.<step> in each locale, or shared.<name> when the step names it in \"shared\".",
+  "site": "https://jbrick2070.github.io/streamdeck-fadester/help/",
+  "languages": ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"],
+  "languageNames": {
+    "en": "English", "de": "Deutsch", "es": "Español", "fr": "Français", "it": "Italiano", "ja": "日本語", "ko": "한국어",
+    "nl": "Nederlands", "pt-BR": "Português (Brasil)", "ru": "Русский", "tr": "Türkçe", "zh-CN": "简体中文", "zh-TW": "繁體中文"
+  },
+  "external": {
+    "obs": "https://obsproject.com/",
+    "mfReleases": "https://github.com/jbrick2070/midi-fadester/releases/latest",
+    "suiteReleases": "https://github.com/jbrick2070/streamdeck-fadester/releases/latest",
+    "opendeck": "https://github.com/nekename/OpenDeck/releases",
+    "vjsterStore": "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb",
+    "tourboxConsole": "https://www.tourboxtech.com/en/downloads/"
+  },
+  "tiles": [
+    { "page": "midi", "icon": "tile-midi" },
+    { "page": "stream-deck", "icon": "tile-stream-deck" },
+    { "page": "opendeck", "icon": "tile-opendeck" },
+    { "page": "tourbox", "icon": "tile-tourbox" },
+    { "page": "xbox", "icon": "tile-xbox", "platforms": ["windows"] },
+    { "page": "mouse", "icon": "tile-mouse" }
+  ],
+  "also": [
+    { "page": "obs", "icon": "tile-obs" },
+    { "page": "vjster", "icon": "tile-vjster" }
+  ],
+  "desk": { "page": "fadester-desk", "icon": "tile-desk" },
+  "pages": {
+    "index": { "kind": "start" },
+    "obs": {
+      "kind": "steps",
+      "steps": [
+        { "id": "get", "picture": "obs-get" },
+        { "id": "websocket", "shared": "websocket", "picture": "obs-websocket" },
+        { "id": "scenes", "picture": "obs-scenes" },
+        { "id": "studio", "shared": "studioMode", "picture": "obs-studio-mode" },
+        { "id": "try", "picture": "obs-transition", "try": true }
+      ]
+    },
+    "midi": {
+      "kind": "steps",
+      "steps": [
+        { "id": "install", "picture": { "windows": "midi-install", "mac": "midi-install-mac" } },
+        { "id": "plug", "picture": "midi-plug" },
+        { "id": "studio", "shared": "studioMode", "picture": "obs-studio-mode" },
+        { "id": "try", "picture": "midi-try", "try": true }
+      ]
+    },
+    "stream-deck": {
+      "kind": "devices",
+      "devices": ["stream-deck-plus", "stream-deck-15", "stream-deck-mini"]
+    },
+    "stream-deck-plus": {
+      "kind": "steps", "parent": "stream-deck", "deviceType": 7, "starter": "plus-scene-regular", "layouts": true,
+      "steps": [
+        { "id": "install", "shared": "deckInstall", "picture": "deck-install" },
+        { "id": "websocket", "shared": "websocket", "picture": "obs-websocket" },
+        { "id": "starter", "shared": "deckStarter", "picture": "deck-starter" },
+        { "id": "try", "picture": "gen:deck:plus-scene-regular:K:1:0", "try": true }
+      ]
+    },
+    "stream-deck-15": {
+      "kind": "steps", "parent": "stream-deck", "deviceType": 0, "starter": "buttons-scene-regular", "layouts": true,
+      "steps": [
+        { "id": "install", "shared": "deckInstall", "picture": "deck-install" },
+        { "id": "websocket", "shared": "websocket", "picture": "obs-websocket" },
+        { "id": "starter", "shared": "deckStarter", "picture": "deck-starter" },
+        { "id": "try", "picture": "gen:deck:buttons-scene-regular:K:1:0", "try": true }
+      ]
+    },
+    "stream-deck-mini": {
+      "kind": "steps", "parent": "stream-deck", "deviceType": 1, "starter": "mini-source-desk", "layouts": true,
+      "steps": [
+        { "id": "install", "shared": "deckInstall", "picture": "deck-install" },
+        { "id": "websocket", "shared": "websocket", "picture": "obs-websocket" },
+        { "id": "starter", "shared": "deckStarter", "picture": "deck-starter" },
+        { "id": "try", "picture": "gen:deck:mini-source-desk:K:2:0", "try": true }
+      ]
+    },
+    "opendeck": {
+      "kind": "steps",
+      "steps": [
+        { "id": "start", "picture": { "windows": "opendeck-start", "mac": "opendeck-start-mac" } },
+        { "id": "install", "picture": "opendeck-install" },
+        { "id": "websocket", "shared": "websocket", "picture": "obs-websocket" },
+        { "id": "profile", "picture": "opendeck-profile" },
+        { "id": "try", "picture": "gen:deck:buttons-scene-regular:K:1:0", "try": true }
+      ]
+    },
+    "tourbox": {
+      "kind": "steps",
+      "steps": [
+        { "id": "install", "shared": "companionInstall", "picture": "companion-help" },
+        { "id": "websocket", "shared": "websocket", "picture": "obs-websocket" },
+        { "id": "import", "picture": "tourbox-import" },
+        { "id": "studio", "picture": "companion-studio" },
+        { "id": "try", "picture": "tourbox-try", "try": true }
+      ],
+      "reference": "tourbox-controls"
+    },
+    "xbox": {
+      "kind": "steps", "platforms": ["windows"],
+      "steps": [
+        { "id": "install", "shared": "companionInstall", "picture": "companion-help" },
+        { "id": "websocket", "shared": "websocket", "picture": "obs-websocket" },
+        { "id": "tick", "picture": "xbox-tick" },
+        { "id": "studio", "picture": "companion-studio" },
+        { "id": "try", "picture": "xbox-try", "try": true }
+      ]
+    },
+    "mouse": {
+      "kind": "steps",
+      "steps": [
+        { "id": "studio", "shared": "studioMode", "picture": "obs-studio-mode" },
+        { "id": "pick", "picture": "mouse-pick" },
+        { "id": "keys", "picture": "mouse-hotkeys" },
+        { "id": "try", "picture": "obs-transition", "try": true }
+      ]
+    },
+    "vjster": {
+      "kind": "steps",
+      "steps": [
+        { "id": "add", "picture": "vjster-add" },
+        { "id": "controls", "picture": "vjster-controls" },
+        { "id": "play", "picture": "vjster-play" },
+        { "id": "try", "picture": "vjster-try", "try": true }
+      ]
+    },
+    "fadester-desk": {
+      "kind": "steps", "optional": true,
+      "steps": [
+        { "id": "show", "picture": "desk-show" },
+        { "id": "place", "picture": "desk-place" },
+        { "id": "parts", "picture": "desk-parts", "parts": ["onair", "scenes", "fade", "blackout", "bpm", "speed"] },
+        { "id": "try", "picture": "desk-try", "try": true }
+      ]
+    },
+    "tourbox-controls": { "kind": "tourbox-reference", "parent": "tourbox" }
+  }
+}

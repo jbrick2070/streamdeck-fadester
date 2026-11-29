@@ -78,6 +78,18 @@
 
   /** The VJster extension's page in the Chrome Web Store. */
   var EXTENSION_URL = "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb";
+  /**
+   * The Fadester help home (docs/help-src, built by scripts/help/build-help.ts): Help opens its VJster page in the
+   * page's language, on the web (tests/help-home.test.ts keeps the address and the languages the help home's).
+   */
+  var HELP_SITE = "https://jbrick2070.github.io/streamdeck-fadester/help/";
+  var HELP_LANGUAGES = ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"];
+
+  function helpUrl() {
+    var code = lang.replace("_", "-");
+    if (HELP_LANGUAGES.indexOf(code) === -1) code = "en";
+    return HELP_SITE + code + "/vjster.html";
+  }
   /** The OBS page section opens by itself when this control drives the OBS page; after that it is the user's. */
   var obsSectionFor = null;
 
@@ -346,6 +358,14 @@
     send({ event: "openUrl", payload: { url: EXTENSION_URL } });
   });
 
+  // Help: Stream Deck opens the help page in the browser; openUrl does not open file:// pages, so it is the web copy.
+  document.getElementById("help").addEventListener("click", function (event) {
+    if (event && event.preventDefault) event.preventDefault();
+    var address = helpUrl();
+    document.getElementById("help").setAttribute("href", address);
+    send({ event: "openUrl", payload: { url: address } });
+  });
+
   document.getElementById("obs-always").addEventListener("change", function (event) {
     global.obsAlwaysOn = event.target.checked;
     writeGlobal();
@@ -374,6 +394,7 @@
     if (typeof m.resolved !== "string" || PLUGIN_LANGUAGES.indexOf(m.resolved) === -1 || m.resolved === lang) return;
     lang = m.resolved;
     translatePage();
+    document.getElementById("help").setAttribute("href", helpUrl());
     relabels.forEach(function (relabel) {
       relabel();
     });
@@ -445,6 +466,7 @@
     } catch (e) {
       info = {};
     }
+    document.getElementById("help").setAttribute("href", helpUrl());
     var action = typeof info.action === "string" ? info.action : "";
     kind = action.indexOf(PREFIX) === 0 ? action.slice(PREFIX.length) : "";
     settings = (info.payload && info.payload.settings) || {};

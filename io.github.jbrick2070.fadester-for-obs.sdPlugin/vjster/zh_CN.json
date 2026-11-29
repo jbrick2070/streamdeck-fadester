@@ -71,6 +71,7 @@
     "captionObs": "OBS {word}",
     "captionSync": "同步 {word}",
     "pi": {
+      "help": "帮助",
       "thisAction": "此操作",
       "fieldLabel": "标签",
       "fieldStep": "旋转步长",

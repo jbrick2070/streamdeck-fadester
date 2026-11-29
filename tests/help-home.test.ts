@@ -1,0 +1,514 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The Fadester help home (onboarding design v2, decision 3): one source (docs/help-src), built by
+// scripts/help/build-help.ts into the GitHub Pages site and Fadester Companion's offline copy, and the Help links of the
+// Stream Deck settings pages that open it.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+import { buildHelp, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
+
+const repo = join(__dirname, "..");
+const read = (path: string): string => readFileSync(join(repo, path), "utf8");
+const config = loadConfig();
+const LANGUAGES = ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"];
+
+describe("the help home's source and builds", () => {
+  it("passes its own check: 13 languages, every page, link and picture (the CI gate)", () => {
+    expect(checkHelp("1.5.2")).toEqual([]);
+  });
+
+  it("is in the suite's 13 languages, with the folder names Midi Fadester's ? already uses", () => {
+    expect(config.languages).toEqual(LANGUAGES);
+    const site = buildHelp("web", "1.5.2");
+    // Midi Fadester's Fadester Desk ? opens help/<language>/fadester-desk.html: that address is fixed.
+    for (const language of LANGUAGES) expect(site.has(`help/${language}/fadester-desk.html`), language).toBe(true);
+    expect(config.site).toBe("https://jbrick2070.github.io/streamdeck-fadester/help/");
+  });
+
+  it("starts with \"What do you have?\": every controller, no controller, OBS first steps and VJster", () => {
+    const start = buildHelp("web", "1.5.2").get("help/en/index.html")!;
+    expect(start).toContain("What do you have?");
+    for (const page of ["midi", "stream-deck", "opendeck", "tourbox", "xbox", "mouse", "obs", "vjster", "fadester-desk"]) {
+      expect(start, page).toContain(`href="${page}.html"`);
+    }
+    expect(start).toContain("Mouse or keyboard");
+  });
+
+  it("links the Fadester Desk topic, tagged Optional — for power users, from every guide", () => {
+    const site = buildHelp("web", "1.5.2");
+    for (const language of LANGUAGES) {
+      const tag = loadLocale(language).ui as Record<string, string>;
+      for (const id of pageIds(config, "web").filter((id) => !["fadester-desk", "tourbox-controls"].includes(id))) {
+        const page = site.get(`help/${language}/${id}.html`)!;
+        expect(page, `${language}/${id}`).toContain('href="fadester-desk.html"');
+        expect(page, `${language}/${id}`).toContain(tag.optionalTag.replace(/'/g, "&#39;"));
+      }
+      expect(site.get(`help/${language}/fadester-desk.html`), language).toContain(tag.optionalTag.replace(/'/g, "&#39;"));
+    }
+  });
+
+  it("gives every guide 3 to 5 steps, one picture each, ending with one action and what you should see", () => {
+    for (const [id, page] of Object.entries(config.pages)) {
+      if (page.kind !== "steps") continue;
+      const steps = page.steps ?? [];
+      expect(steps.length, id).toBeGreaterThanOrEqual(3);
+      expect(steps.length, id).toBeLessThanOrEqual(5);
+      expect(steps.at(-1)!.try, id).toBe(true);
+      expect(steps.filter((step) => step.try).length, id).toBe(1);
+    }
+    const page = buildHelp("web", "1.5.2").get("help/en/stream-deck-plus.html")!;
+    const tutorial = page.slice(page.indexOf('class="tutorial"'), page.indexOf('class="layouts"'));
+    expect(tutorial.match(/<svg[^>]* class="pic" role="img"/g)?.length).toBe(4);
+    expect(page).toContain("Step 4 of 4 — ");
+    expect(page).toContain("You should see:");
+  });
+
+  it("explains each Stream Deck layout from profiles/layouts.json, Fadester Starter first with Start here", () => {
+    const page = buildHelp("web", "1.5.2").get("help/en/stream-deck-plus.html")!;
+    const layouts = page.slice(page.indexOf('class="layouts"'));
+    expect(layouts.indexOf("Fadester Starter +")).toBeLessThan(layouts.indexOf("Source Desk +"));
+    expect(layouts).toContain("Start here");
+    expect(layouts).toContain("Needs Studio Mode");
+    expect(layouts).toContain("You choose after loading");
+    const plus = (JSON.parse(read("profiles/layouts.json")) as Array<{ deviceType: number }>).filter((layout) => layout.deviceType === 7);
+    expect(layouts.match(/<li class="layout/g)?.length).toBe(plus.length);
+  });
+
+  it("has a language switch on every page", () => {
+    for (const [path, page] of buildHelp("web", "1.5.2")) {
+      if (!/^help\/[^/]+\/[^/]+\.html$/.test(path)) continue;
+      for (const language of LANGUAGES) expect(page, path).toContain(`hreflang="${language}"`);
+    }
+  });
+
+  it("moves only where movement matters, and not for people who ask for less motion", () => {
+    const css = read("docs/help-src/templates/help.css");
+    const animated = css.indexOf("@media (prefers-reduced-motion: no-preference)");
+    expect(animated).toBeGreaterThan(0);
+    expect(css.slice(0, animated)).not.toMatch(/\banimation:\s*(pulse|press|turn|slide|fade|tap|drag)/);
+    // Dark first, a light variant when the system is light.
+    expect(css).toContain("@media (prefers-color-scheme: light)");
+    // Nothing from another server: no web fonts, no scripts, no frameworks.
+    for (const file of readdirSync(join(repo, "docs/help-src/templates"))) {
+      expect(read(`docs/help-src/templates/${file}`), file).not.toMatch(/https?:\/\/(?!jbrick2070\.github\.io)/);
+    }
+  });
+
+  it("replaces the hand-kept guides and their generators", () => {
+    for (const gone of ["tourbox/make-guide.cjs", "tourbox/macos/panel/make-guide.py", "tourbox/guide", "tourbox/macos/panel/guide"]) {
+      expect(existsSync(join(repo, gone)), gone).toBe(false);
+    }
+    expect(read("tourbox/build.ps1")).toContain("scripts/help/build-help.ts --offline $bundle --platform windows");
+    expect(read(".github/workflows/help-pages.yml")).toContain("actions/deploy-pages@");
+    expect(read(".github/workflows/streamdeck-cross-platform.yml")).toContain("scripts/help/build-help.ts --check");
+  });
+});
+
+describe("the OpenDeck page's install step on Windows", () => {
+  it("puts OpenDeck's own Plugins first, then Suite Setup's real checkbox label, with OpenDeck quit first", () => {
+    for (const language of LANGUAGES) {
+      const text = (loadLocale(language) as any).pages.opendeck.steps.install.text.windows as string;
+      const label = language === "en"
+        ? /^en\.TaskOpenDeck=(.*)$/m.exec(read("installer/FadesterSuite.iss"))![1]!.trim()
+        : /^TaskOpenDeck=(.*)$/m.exec(read(`installer/lang/${language}.isl`))![1]!.trim();
+      expect(text, language).toContain(`**${label}**`);
+      expect(text.indexOf("**Plugins**"), language).toBeLessThan(text.indexOf(`**${label}**`));
+      expect(text, language).not.toContain("**OpenDeck**");
+    }
+  });
+});
+
+describe("the redirect pages pick the person's language", () => {
+  it("takes the first language the help has, English included, and English when none", () => {
+    expect(pickLanguage(["en-US", "de-DE"], LANGUAGES)).toBe("en");
+    expect(pickLanguage(["zh-Hant-TW", "en"], LANGUAGES)).toBe("zh-TW");
+    expect(pickLanguage(["zh-Hans-CN"], LANGUAGES)).toBe("zh-CN");
+    // The script decides; the region only when there is no script.
+    expect(pickLanguage(["zh-Hans-HK"], LANGUAGES)).toBe("zh-CN");
+    expect(pickLanguage(["zh-Hant"], LANGUAGES)).toBe("zh-TW");
+    expect(pickLanguage(["zh-HK"], LANGUAGES)).toBe("zh-TW");
+    expect(pickLanguage(["zh_TW"], LANGUAGES)).toBe("zh-TW");
+    expect(pickLanguage(["zh"], LANGUAGES)).toBe("zh-CN");
+    expect(pickLanguage(["pt-PT", "fr"], LANGUAGES)).toBe("pt-BR");
+    expect(pickLanguage(["sv-SE", "fr-CA"], LANGUAGES)).toBe("fr");
+    expect(pickLanguage(["sv-SE", "fi"], LANGUAGES)).toBe("en");
+    expect(pickLanguage([], LANGUAGES)).toBe("en");
+    // The pages run the same function.
+    for (const page of ["index.html", "help/index.html"]) expect(buildHelp("web", "1.5.2").get(page)).toContain("function(wanted,have)");
+    expect(buildHelp("mac", "1.5.2").get("START-HERE.html")).toContain("function(wanted,have)");
+  });
+});
+
+describe("the TourBox control list", () => {
+  it("names the Tour button's own menu in every language (native.tourMenu)", () => {
+    const labels = JSON.parse(read("tourbox/presets/locales.json")) as Record<string, Record<string, string>>;
+    const site = buildHelp("web", "1.5.2");
+    for (const language of LANGUAGES.filter((code) => code !== "en")) {
+      const page = site.get(`help/${language}/tourbox-controls.html`)!;
+      expect(page, language).toContain(labels[language]!["native.tourMenu"]!.replace(/'/g, "&#39;"));
+      expect(page, language).not.toContain("Open OBS Fadester for TourBox");
+    }
+  });
+});
+
+describe("Help on the Stream Deck settings pages", () => {
+  const ui = join(repo, "io.github.jbrick2070.fadester-for-obs.sdPlugin", "ui");
+  const helpLink = read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/help-link.js");
+
+  it("is on every page of Fadester for OBS's two inspector families", () => {
+    for (const page of readdirSync(ui).filter((name) => name.endsWith(".html"))) {
+      const html = readFileSync(join(ui, page), "utf8");
+      const family = html.includes('src="direct-pi.js"') ? "direct-pi.js" : "pi-common.js";
+      expect(html.indexOf('src="help-link.js"'), page).toBeGreaterThan(0);
+      expect(html.indexOf('src="help-link.js"'), page).toBeLessThan(html.indexOf(`src="${family}"`));
+    }
+    for (const runtime of ["direct-pi.js", "pi-common.js"]) expect(read(`io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/${runtime}`)).toContain("window.FadesterHelp.mount(");
+  });
+
+  it("opens the help home's pages that exist: the deck's own, OpenDeck's, the Stream Deck page; VJster's for VJster", () => {
+    const site = buildHelp("web", "1.5.2");
+    expect(helpLink).toContain(`var SITE = "${config.site}";`);
+    expect(helpLink).toContain('{ 0: "stream-deck-15", 1: "stream-deck-mini", 7: "stream-deck-plus" }');
+    expect(helpLink).toContain('var OPENDECK = "opendeck";');
+    const vjster = read("com.jbrick2070.vjster.sdPlugin/ui/vjster.js");
+    expect(vjster).toContain(`var HELP_SITE = "${config.site}";`);
+    expect(vjster).toContain('return HELP_SITE + code + "/vjster.html";');
+    for (const source of [helpLink, vjster]) expect(source).toContain(JSON.stringify(LANGUAGES).replace(/,/g, ", "));
+    for (const page of ["stream-deck-15", "stream-deck-mini", "stream-deck-plus", "stream-deck", "opendeck", "vjster"]) {
+      for (const language of LANGUAGES) expect(site.has(`help/${language}/${page}.html`), `${language}/${page}`).toBe(true);
+    }
+    // The suite's copy of the VJster page is the same script.
+    expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/vjster/vjster.js")).toBe(vjster);
+    expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/vjster/vjster.html")).toContain('id="help"');
+  });
+
+  it("opens the deck's page in the page's language through Stream Deck's openUrl", () => {
+    const window: Record<string, any> = {};
+    runInNewContext(helpLink, { window, document: undefined });
+    const help = window.FadesterHelp;
+    const info = JSON.stringify({ devices: [{ id: "A", type: 7 }, { id: "B", type: 1 }, { id: "C", type: 2 }] });
+    expect(help.url("zh_CN", help.deviceType(info, JSON.stringify({ device: "A" })))).toBe(`${config.site}zh-CN/stream-deck-plus.html`);
+    expect(help.url("pt_BR", help.deviceType(info, JSON.stringify({ device: "B" })))).toBe(`${config.site}pt-BR/stream-deck-mini.html`);
+    expect(help.url("de", help.deviceType(info, JSON.stringify({ device: "C" })))).toBe(`${config.site}de/stream-deck.html`);
+    expect(help.url("xx", undefined)).toBe(`${config.site}en/stream-deck.html`);
+    expect(help.url("ko", 7, true)).toBe(`${config.site}ko/opendeck.html`);
+
+    // mount: a bar at the top of the page; a click sends openUrl with the address in the language of that moment.
+    const listeners: Record<string, (event: unknown) => void> = {};
+    const made: any[] = [];
+    const element = (tag: string) => {
+      const node: any = { tag, attributes: {} as Record<string, string>, children: [] as any[], textContent: "",
+        setAttribute(name: string, value: string) { this.attributes[name] = value; },
+        appendChild(child: any) { this.children.push(child); return child; },
+        addEventListener(type: string, fn: (event: unknown) => void) { listeners[type] = fn; } };
+      made.push(node);
+      return node;
+    };
+    const body = element("body");
+    body.insertBefore = (child: any) => { body.children.unshift(child); return child; };
+    body.firstChild = element("p");
+    const sent: unknown[] = [];
+    let language = "fr";
+    const page: Record<string, any> = {};
+    runInNewContext(helpLink, { window: page, document: { body, createElement: element, getElementById: () => null } });
+    const link = page.FadesterHelp.mount({ info, actionInfo: JSON.stringify({ device: "A" }), send: (m: unknown) => sent.push(m), language: () => language, label: () => "Aide" });
+    expect(body.children[0].attributes.class).toBe("pi-topbar");
+    expect(link.textContent).toBe("Aide");
+    expect(link.attributes["data-i18n"]).toBe("helpLink");
+    language = "ja";
+    let prevented = false;
+    listeners.click({ preventDefault: () => { prevented = true; } });
+    expect(prevented).toBe(true);
+    expect(sent).toEqual([{ event: "openUrl", payload: { url: `${config.site}ja/stream-deck-plus.html` } }]);
+    // A Language change: the address follows at once (hover and copy show it); the plugin says OpenDeck: its page.
+    language = "de";
+    page.FadesterHelp.refresh();
+    expect(link.attributes.href).toBe(`${config.site}de/stream-deck-plus.html`);
+    page.FadesterHelp.setOpenDeck(true);
+    expect(link.attributes.href).toBe(`${config.site}de/opendeck.html`);
+
+    // Stream Deck's info names OpenDeck: the plugin's "no" does not undo it.
+    const second: Record<string, any> = {};
+    const body2 = element("body");
+    runInNewContext(helpLink, { window: second, document: { body: body2, createElement: element, getElementById: () => null } });
+    const link2 = second.FadesterHelp.mount({ info: JSON.stringify({ application: { platform: "OpenDeck" }, devices: [] }), actionInfo: "{}", send: () => undefined, language: () => "en" });
+    second.FadesterHelp.setOpenDeck(false);
+    expect(link2.attributes.href).toBe(`${config.site}en/opendeck.html`);
+    // The Midi Fadester pages hear it from the plugin too (PropertyInspectorBridge: isOpenDeck).
+    expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/pi-common.js")).toContain("window.FadesterHelp.setOpenDeck(p.isOpenDeck === true);");
+    expect(read("src/pi/pi-bridge.ts")).toContain("isOpenDeck: this.transport.isOpenDeck?.() === true");
+    expect(read("src/plugin.ts")).toContain("isOpenDeck: () => isOpenDeckInstall(pluginDir)");
+    // And the other pages (direct-pi.js) from the same flag, through DirectObsPropertyInspectorBridge.
+    expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/direct-pi.js")).toContain("window.FadesterHelp.setOpenDeck(currentState.isOpenDeck === true ||");
+    expect(read("src/pi/direct-obs-bridge.ts")).toContain("isOpenDeck: this.transport.isOpenDeck?.() === true");
+    expect(read("src/plugin.ts").match(/isOpenDeck: \(\) => isOpenDeckInstall\(pluginDir\)/g)).toHaveLength(2);
+  });
+
+  it("says Help in the runtime texts the pages load (ui/i18n.js, both VJster copies)", () => {
+    const expected = ["Help", "Hilfe", "Ayuda", "Aide", "Aiuto", "ヘルプ", "도움말", "Help", "Ajuda", "Справка", "Yardım", "帮助", "說明"];
+    const fadester: Record<string, any> = {};
+    runInNewContext(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/i18n.js"), { window: fadester, document: undefined, navigator: { language: "en" } });
+    expect(LANGUAGES.map((language) => { fadester.FadesterI18n.setResolved(language.replace("-", "_")); return fadester.FadesterI18n.t("helpLink"); })).toEqual(expected);
+    for (const file of ["com.jbrick2070.vjster.sdPlugin/ui/i18n.js", "io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/vjster/i18n.js"]) {
+      const vj: Record<string, any> = {};
+      runInNewContext(read(file), { window: vj });
+      expect(LANGUAGES.map((language) => vj.VJSTER_PI_STRINGS[language.replace("-", "_")].pi.help), file).toEqual(expected);
+    }
+    // The VJster page keeps Help in the page's language when the Language changes.
+    expect(read("com.jbrick2070.vjster.sdPlugin/ui/vjster.js")).toMatch(/lang = m\.resolved;\s+translatePage\(\);\s+document\.getElementById\("help"\)\.setAttribute\("href", helpUrl\(\)\);/);
+    expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/direct-pi.js")).toContain("window.FadesterHelp.refresh();");
+    expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/pi-common.js")).toContain("window.FadesterHelp.refresh();");
+  });
+
+  it("says Help in all 13 languages, as Fadester Companion does", () => {
+    for (const [plugin, key] of [["io.github.jbrick2070.fadester-for-obs.sdPlugin", "helpLink"], ["com.jbrick2070.vjster.sdPlugin", "help"]] as const) {
+      const words = LANGUAGES.map((language) => {
+        const file = JSON.parse(read(`${plugin}/${language.replace("-", "_")}.json`)) as { Localization: { pi: Record<string, string> } };
+        return file.Localization.pi[key];
+      });
+      expect(words, plugin).toEqual(["Help", "Hilfe", "Ayuda", "Aide", "Aiuto", "ヘルプ", "도움말", "Help", "Ajuda", "Справка", "Yardım", "帮助", "說明"]);
+    }
+  });
+});
+
+describe("the picture check's own coordinates", () => {
+  it("leaves out transformed groups, and a self-closing <g/> opens none", () => {
+    expect(untransformed('<g transform="scale(2)"><rect id="a"/></g><rect id="b"/>')).toBe('<rect id="b"/>');
+    expect(untransformed('<g class="x"/><rect id="a"/><g transform="scale(2)"><rect id="b"/></g><rect id="c"/>'))
+      .toBe('<g class="x"/><rect id="a"/><rect id="c"/>');
+    expect(untransformed('<g transform="scale(2)"/><rect id="a"/>')).toBe('<rect id="a"/>');
+    expect(untransformed('<g transform="scale(2)"><g/><rect id="a"/></g><rect id="b"/>')).toBe('<rect id="b"/>');
+  });
+
+  it("finds a callout that covers a highlighted control or its own dot, also after a self-closing <g/>", () => {
+    const pill = '<rect class="co-pill" x="100" y="100" width="200" height="34" rx="17"/>';
+    const check = (svg: string): boolean => { pictureProblems.clear(); checkCallout(svg, "t"); const found = pictureProblems.size > 0; pictureProblems.clear(); return found; };
+    expect(check(`<svg>${pill}<circle class="co-dot" cx="400" cy="300" r="5"/></svg>`)).toBe(false);
+    expect(check(`<svg><g transform="scale(2)"/>${pill}<circle class="co-dot" cx="150" cy="110" r="5"/></svg>`)).toBe(true);
+    expect(check(`<svg><g class="x"/>${pill}<rect class="hl-ring pulse" x="120" y="90" width="40" height="40" rx="8"/></svg>`)).toBe(true);
+    expect(check(`<svg>${pill}<g transform="translate(5 5)"><circle class="co-dot" cx="150" cy="110" r="5"/></g></svg>`)).toBe(false);
+  });
+
+  it("finds a label that runs past the highlight behind it", () => {
+    const problems = (svg: string): number => { pictureProblems.clear(); checkHighlights(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const soft = (width: number) => `<svg viewBox="0 0 640 400"><rect class="hl-soft" x="284" y="56" width="${width}" height="22" rx="6"/>`;
+    expect(problems(`${soft(104)}<text class="tx" x="292" y="71" data-fit="104">Herramientas</text></svg>`)).toBe(1);
+    expect(problems(`${soft(114)}<text class="tx" x="292" y="71" data-fit="104">Herramientas</text></svg>`)).toBe(0);
+    // A label outside the highlight is not its business.
+    expect(problems(`${soft(40)}<text class="tx" x="400" y="71" data-fit="104">Herramientas</text></svg>`)).toBe(0);
+  });
+
+  it("finds a label under a filled shape drawn after it, but not a dimmed backdrop or a label drawn again on top", () => {
+    const problems = (svg: string): number => { pictureProblems.clear(); checkCovered(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const label = (fit: number) => `<text class="tx-on" x="176" y="84" style="font-size:12px" data-fit="${fit}">AUF SENDUNG</text>`;
+    // desk-try before: the scene bar at 252 lay over the on-air label's box (176..310).
+    expect(problems(`<svg>${label(134)}<rect class="fade-up" x="252" y="72" width="56" height="14" rx="4" fill="#fff"/></svg>`)).toBe(1);
+    expect(problems(`<svg>${label(92)}<rect class="fade-up" x="274" y="72" width="34" height="14" rx="4" fill="#fff"/></svg>`)).toBe(0);
+    // Unfilled shapes cover nothing.
+    expect(problems(`<svg>${label(134)}<rect class="hl-ring" x="170" y="66" width="150" height="26"/><rect x="200" y="70" width="20" height="10" fill="none"/></svg>`)).toBe(0);
+    // A dimmed backdrop under a dialog, and a label shown highlighted on top of the part's copy.
+    expect(problems(`<svg><g opacity=".35">${label(134)}</g><rect class="win" x="150" y="60" width="200" height="40"/></svg>`)).toBe(0);
+    expect(problems(`<svg>${label(134)}<rect class="hl" x="170" y="70" width="150" height="20"/>${label(134)}</svg>`)).toBe(0);
+  });
+
+  it("finds a callout over any words, also over words an animation carries under it", () => {
+    const problems = (svg: string): number => { pictureProblems.clear(); checkCallout(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const pill = '<g class="co"><rect class="co-pill" x="60" y="110" width="300" height="34" rx="17"/><text class="co-text" x="210" y="133">Drag</text></g>';
+    // Plain words (no data-fit) under the pill.
+    expect(problems(`<svg>${pill}<text class="tx-h" x="168" y="134" style="font-size:18px">128 BPM</text></svg>`)).toBe(1);
+    expect(problems(`<svg>${pill}<text class="tx-h" x="168" y="200" style="font-size:18px">128 BPM</text></svg>`)).toBe(0);
+    // A title that starts clear of the pill but is dragged across it (desk-place before), and one that never meets it.
+    const drag = (y: number) => `<g class="drag" style="--dx:178px;--dy:-24px"><text class="tx-on" x="288" y="${y}" style="font-size:12px">Fadester Desk</text></g>`;
+    expect(problems(`<svg>${pill}${drag(158)}</svg>`)).toBe(1);
+    expect(problems(`<svg>${pill.replace('y="110"', 'y="40"')}${drag(158)}</svg>`)).toBe(0);
+  });
+
+  it("finds words drawn over each other, unless they are a fade-down / fade-up pair (only the fade-up shows still)", () => {
+    const problems = (svg: string): number => { pictureProblems.clear(); checkStacked(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const at = (words: string, classes = "tx-h") => `<text class="${classes}" x="123" y="154" text-anchor="middle">${words}</text>`;
+    expect(problems(`<svg>${at("1x")}${at("1.5x")}</svg>`)).toBe(1);
+    expect(problems(`<svg>${at("1x", "tx-h fade-down")}${at("1.5x", "tx-h fade-up")}</svg>`)).toBe(0);
+    // The same words twice ghost each other (obs-get's title before); drawn again over a solid highlight, they do not.
+    expect(problems(`<svg>${at("1x")}${at("1x")}</svg>`)).toBe(1);
+    expect(problems(`<svg>${at("1x")}<rect class="hl-soft" x="90" y="120" width="70" height="50"/>${at("1x")}</svg>`)).toBe(1);
+    expect(problems(`<svg>${at("1x")}<rect class="hl" x="90" y="120" width="70" height="50"/>${at("1x")}</svg>`)).toBe(0);
+    // Still (reduced motion), help.css hides the fade-down: it sets that outside the media query that runs the loops.
+    const css = read("docs/help-src/templates/help.css");
+    expect(css.indexOf(".fade-down { opacity: 0; }")).toBeGreaterThan(-1);
+    expect(css.indexOf(".fade-down { opacity: 0; }")).toBeLessThan(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  });
+
+  it("finds a shape poking out of its window, also where a slide carries it", () => {
+    const problems = (svg: string): number => { pictureProblems.clear(); checkFramed(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const win = '<rect class="win" x="420" y="60" width="196" height="280" rx="14"/>';
+    expect(problems(`<svg>${win}<rect class="ink slide-y" x="598" y="270" width="20" height="10" style="--slide:-150px"/></svg>`)).toBe(1);
+    expect(problems(`<svg>${win}<rect class="ink slide-y" x="594" y="270" width="16" height="10" style="--slide:-150px"/></svg>`)).toBe(0);
+    // Inside at rest, slid out of the top.
+    expect(problems(`<svg>${win}<rect class="ink slide-y" x="594" y="100" width="16" height="10" style="--slide:-150px"/></svg>`)).toBe(1);
+    // Callouts, rings and another window are not the window's own.
+    expect(problems(`<svg>${win}<rect class="co-pill" x="500" y="40" width="200" height="34"/><rect class="hl-ring" x="410" y="50" width="40" height="40"/></svg>`)).toBe(0);
+  });
+
+  it("judges a label under a shape where animations carry them, and skips what is never drawn or unfilled", () => {
+    const problems = (svg: string): number => { pictureProblems.clear(); checkCovered(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const label = '<text class="tx-m" x="436" y="212" data-fit="152">Program</text>';
+    expect(problems(`<svg>${label}<rect class="ink slide-y" x="594" y="270" width="16" height="10" style="--slide:-150px"/></svg>`)).toBe(0);
+    expect(problems(`<svg>${label}<rect class="ink slide-y" x="560" y="270" width="16" height="10" style="--slide:-150px"/></svg>`)).toBe(1);
+    expect(problems(`<svg>${label}<g class="drag" style="--dx:-200px;--dy:0px"><rect x="700" y="195" width="20" height="20"/></g></svg>`)).toBe(1);
+    expect(problems(`<svg>${label}<defs><clipPath id="c"><rect x="436" y="195" width="50" height="20"/></clipPath></defs></svg>`)).toBe(0);
+    expect(problems(`<svg>${label}<rect x="436" y="195" width="50" height="20" style="fill:none;stroke:red"/></svg>`)).toBe(0);
+  });
+
+  it("measures words in both themes against what they are drawn on (WCAG contrast)", () => {
+    const problems = (svg: string): string[] => { pictureProblems.clear(); checkContrast(svg, "t"); const found = [...pictureProblems]; pictureProblems.clear(); return found; };
+    expect(contrast([255, 255, 255], [0, 0, 0])).toBeCloseTo(21, 0);
+    const strip = '<rect class="dev-strip" x="48" y="118" width="150" height="56" rx="10"/>';
+    // vjster-try before: --orange-soft turns dark brown in the light theme, on the strip that stays dark.
+    const before = problems(`<svg>${strip}<text class="tx-h fade-up" x="123" y="154" text-anchor="middle" style="fill:var(--orange-soft)">1.5x</text></svg>`);
+    expect(before).toHaveLength(1);
+    expect(before[0]).toContain("light theme");
+    expect(problems(`<svg>${strip}<text class="tx-h fade-up" x="123" y="154" text-anchor="middle" style="fill:var(--dev-strip-accent)">1.5x</text></svg>`)).toEqual([]);
+    // A title bar drawn as a path is the backdrop of its title.
+    expect(problems('<svg><rect class="win" x="276" y="140" width="138" height="200"/><path class="hl" d="M276 152a12 12 0 0 1 12-12h114a12 12 0 0 1 12 12v12H276z"/><text class="tx-on" x="288" y="158" style="font-size:12px">Fadester Desk</text></svg>')).toEqual([]);
+  });
+
+  it("puts the Korean particle that fits how an app's words end", () => {
+    const labels: Record<string, string> = { a: "손쉬운 사용: 필요", b: "허용…", c: "Fade", d: "설정", e: "파일" };
+    const check = (text: string) => koreanParticles(text, (_kind, key) => labels[key]!);
+    expect(check("**{{companion:a}}**이라고 나오면 **{{companion:b}}**를 클릭")).toHaveLength(2);
+    expect(check("**{{companion:a}}**라고 나오면 **{{companion:b}}**을 클릭")).toEqual([]);
+    // Words that end in no Hangul are left alone.
+    expect(check("**{{ui:c}}**를 클릭")).toEqual([]);
+    // 으로 after a final consonant, 로 after a vowel or ㄹ.
+    expect(check("**{{ui:d}}**으로 이동")).toEqual([]);
+    expect(check("**{{ui:d}}**로 이동")).toHaveLength(1);
+    expect(check("**{{ui:e}}**로 이동")).toEqual([]);
+  });
+
+  it("leaves a dragged window's own shapes and words hidden under a shape alone", () => {
+    const framed = (svg: string): number => { pictureProblems.clear(); checkFramed(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const obs = '<rect class="win" x="24" y="24" width="592" height="352"/>';
+    expect(framed(`<svg>${obs}<g class="drag" style="--dx:178px;--dy:-24px"><rect class="win" x="276" y="140" width="138" height="200"/><rect class="hl" x="288" y="176" width="54" height="16"/></g></svg>`)).toBe(0);
+    expect(framed(`<svg>${obs}<g class="drag" style="--dx:300px;--dy:0px"><rect class="hl" x="288" y="176" width="54" height="16"/></g></svg>`)).toBe(1);
+    const stacked = (svg: string): number => { pictureProblems.clear(); checkStacked(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const text = (words: string) => `<text class="tx" x="100" y="100">${words}</text>`;
+    expect(stacked(`<svg>${text("Old")}<rect class="win" x="90" y="80" width="120" height="40"/>${text("New")}</svg>`)).toBe(0);
+    expect(stacked(`<svg>${text("Old")}${text("New")}</svg>`)).toBe(1);
+  });
+
+  it("sizes a label by the first of its classes that has a size, and counts accented capitals as capitals", () => {
+    expect(textWidth("À", 10)).toBeCloseTo(textWidth("A", 10));
+    expect(textWidth("É", 10)).toBeGreaterThan(textWidth("é", 10));
+    const problems = (svg: string): number => { pictureProblems.clear(); checkStacked(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    // At tx-h's 20 px the two meet; measured at 15 px they would not.
+    expect(problems('<svg><text class="tx-h fade-up" x="100" y="100">WIDE WORDS</text><text class="tx-h" x="100" y="117">Under</text></svg>')).toBe(1);
+  });
+
+  it("counts a see-through highlight as hiding nothing, and says which words it could not test for contrast", () => {
+    const covered = (svg: string): number => { pictureProblems.clear(); checkCovered(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const label = '<text class="tx-m" x="100" y="100" data-fit="80">Tools</text>';
+    expect(covered(`<svg>${label}<rect class="hl-soft" x="90" y="80" width="100" height="30"/></svg>`)).toBe(0);
+    expect(covered(`<svg>${label}<rect class="win-btn" x="90" y="80" width="100" height="30"/></svg>`)).toBe(1);
+    contrastUntested.clear();
+    pictureProblems.clear();
+    checkContrast('<svg><rect class="pic-bg" width="640" height="400"/><rect class="hl-soft" x="90" y="80" width="100" height="30"/><text class="tx" x="100" y="100">Tools</text></svg>', "t");
+    expect([...contrastUntested]).toEqual(['t: "Tools" (see-through backdrop)']);
+    expect(pictureProblems.size).toBe(0);
+    contrastUntested.clear();
+  });
+
+  it("does not measure a shape or words placed by percentage", () => {
+    const covered = (svg: string): number => { pictureProblems.clear(); checkCovered(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const label = '<text class="tx-m" x="100" y="100" data-fit="80">Tools</text>';
+    expect(covered(`<svg>${label}<rect x="10%" y="80" width="100" height="30"/></svg>`)).toBe(0);
+    // A missing position is 0, as SVG draws it.
+    expect(covered(`<svg>${label}<rect width="200" height="200"/></svg>`)).toBe(1);
+  });
+
+  it("names OBS's own words for what the help points at in OBS", () => {
+    // From OBS Studio's own locale files (frontend/data/locale, obs-websocket data/locale), checked on 29 November 2026.
+    const ui = (language: string) => (loadLocale(language) as any).ui;
+    expect(ui("zh-TW").obsProgram).toBe("展示");
+    expect(ui("ko").obsEnableWs).toBe("WebSocket 서버 사용");
+    expect(ui("zh-CN").obsEnableWs).toBe("开启 WebSocket 服务器");
+    expect(ui("it").obsWebsocket).toBe("Impostazioni server WebSocket");
+  });
+
+  it("keeps shapes inside the picture as the other checks read them", () => {
+    const problems = (body: string): number => { pictureProblems.clear(); checkBounds(`<svg viewBox="0 0 640 400">${body}</svg>`, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    // A percentage position is not measured; a missing one is 0 (a circle without cx pokes out of the left).
+    expect(problems('<rect x="80%" y="10" width="300" height="100"/>')).toBe(0);
+    expect(problems('<circle cy="50" r="20"/>')).toBe(1);
+    expect(problems('<circle cx="30" cy="50" r="20"/>')).toBe(0);
+    // Nothing in <defs>, <clipPath> or <mask> is drawn.
+    expect(problems('<defs><clipPath id="c"><rect x="-50" y="0" width="100" height="100"/></clipPath></defs>')).toBe(0);
+    // Wherever an animation carries it.
+    expect(problems('<g class="drag" style="--dx:200px;--dy:0px"><rect x="500" y="10" width="100" height="50"/></g>')).toBe(1);
+  });
+
+  it("counts a fading shape as solid for part of its loop, whatever its opacity attribute says", () => {
+    const problems = (svg: string): number => { pictureProblems.clear(); checkCovered(svg, "t"); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    const label = '<text class="tx-on" x="176" y="84" style="font-size:12px" data-fit="134">AUF SENDUNG</text>';
+    expect(problems(`<svg>${label}<rect class="fade-down" x="252" y="72" width="56" height="14" fill="#fff" opacity=".55"/></svg>`)).toBe(1);
+    expect(problems(`<svg>${label}<rect x="252" y="72" width="56" height="14" fill="#fff" opacity=".55"/></svg>`)).toBe(0);
+  });
+
+  it("puts a Korean particle after a bracketed gloss by the words before it", () => {
+    expect(koreanParticles("**{{ui:obsDocks}}**(Docks)를 클릭", () => "독")).toHaveLength(1);
+    expect(koreanParticles("**{{ui:obsDocks}}**(Docks)을 클릭", () => "독")).toEqual([]);
+  });
+
+  it("names OBS's on-screen words in English through their placeholders", () => {
+    expect(literalObsLabels({ ui: { obsPreview: "Preview" }, pages: { a: "Put it in Preview." } })).toHaveLength(1);
+    expect(literalObsLabels({ ui: { obsPreview: "Preview" }, pages: { a: "Put it in **{{ui:obsPreview}}**." } })).toEqual([]);
+    // macOS's System Settings is not OBS's Settings.
+    expect(literalObsLabels({ ui: { obsSettings: "Settings" }, pages: { a: "Open **System Settings → Privacy & Security**." } })).toEqual([]);
+    expect(literalObsLabels(loadLocale("en"))).toEqual([]);
+  });
+
+  it("finds an OBS label in any case where it is used as the label, and leaves ordinary words alone", () => {
+    const named = (text: string, ui: Record<string, string> = { obsStudioMode: "Studio Mode", obsPreview: "Preview", obsScenes: "Scenes", obsFile: "File" }) =>
+      literalObsLabels({ ui, pages: { a: text } }).length;
+    // Lowercase, but plainly the label: after turn on / click, before pane / menu, in bold, in quotes.
+    expect(named("Turn on studio mode in OBS.")).toBe(1);
+    expect(named("Then click preview.")).toBe(1);
+    expect(named("Look at the preview pane.")).toBe(1);
+    expect(named("Open the file menu.")).toBe(1);
+    expect(named("Put it in **preview**.")).toBe(1);
+    expect(named("Put it in “Preview”.")).toBe(1);
+    // Title Case in the middle of a sentence.
+    expect(named("Put the next scene in Preview.")).toBe(1);
+    // Ordinary words: a capital that only starts a sentence, lowercase prose, and the allow-list.
+    expect(named("Preview changes to the next scene.")).toBe(0);
+    expect(named("It works. Scenes are what OBS switches between.")).toBe(0);
+    expect(named("Make two scenes, then press the key.")).toBe(0);
+    expect(named("Press ⌘V and Return, and open the file.")).toBe(0);
+    expect(named("It fades with your transition.", { obsTransition: "Transition" })).toBe(0);
+  });
+
+  it("links every external address from some text", () => {
+    const english = JSON.stringify(loadLocale("en"));
+    for (const name of Object.keys(config.external)) expect(english, name).toContain(`](ext:${name})`);
+  });
+
+  it("counts a highlight ring's stroke and pulse, and keeps every shape inside the picture", () => {
+    const pill = '<rect class="co-pill" x="100" y="100" width="200" height="34" rx="17"/>';
+    const problems = (run: () => void): number => { pictureProblems.clear(); run(); const n = pictureProblems.size; pictureProblems.clear(); return n; };
+    // 3 px below the pill: clear as a shape, but its stroke and pulse reach the pill.
+    expect(problems(() => checkCallout(`<svg>${pill}<rect class="hl-ring" x="120" y="137" width="40" height="40"/></svg>`, "t"))).toBe(1);
+    expect(problems(() => checkCallout(`<svg>${pill}<rect class="hl-ring" x="120" y="150" width="40" height="40"/></svg>`, "t"))).toBe(0);
+    expect(problems(() => checkCallout(`<svg>${pill}<rect class="hl-ring pulse" x="120" y="142" width="240" height="40"/></svg>`, "t"))).toBe(1);
+    const view = (body: string) => `<svg viewBox="0 0 640 400">${body}</svg>`;
+    expect(problems(() => checkBounds(view('<rect x="10" y="17" width="100" height="398"/>'), "t"))).toBe(1);
+    expect(problems(() => checkBounds(view('<circle cx="320" cy="200" r="40"/><rect width="640" height="400"/>'), "t"))).toBe(0);
+    // Every deck drawing, with and without its callout, fits.
+    for (const [slug, spot] of [["plus-scene-regular", "K:1:0"], ["plus-scene-regular", "E:2:0"], ["buttons-scene-regular", "K:1:0"], ["mini-source-desk", "K:2:0"]] as const) {
+      const [controller, column, row] = spot.split(":");
+      const drawn = deckPicture(slug, { controller: controller as "K" | "E", column: Number(column), row: Number(row) }, true)
+        .replace(/<callout ([^>]*)\/>/, (_w, a: string) => `<rect class="co-pill" x="${/x="([\d.]+)"/.exec(a)![1]}" y="${/y="([\d.]+)"/.exec(a)![1]}" width="150" height="34"/>`);
+      expect(problems(() => { checkBounds(drawn, slug); checkCallout(drawn, slug); }), `${slug} ${spot}`).toBe(0);
+      expect(problems(() => checkBounds(deckPicture(slug, null, false), slug)), slug).toBe(0);
+    }
+  });
+});

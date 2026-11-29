@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- OBS Studio's window, the version in its title bar: the highlight frames obs-frame's own title (not a second copy). -->
+<?include obs-frame?>
+<rect class="hl-soft pulse" x="268" y="28" width="104" height="20" rx="8"/>
+<?include obs-menu?>
+<?include obs-canvas?>
+<?include obs-docks?>
+<callout x="300" y="196" tx="320" ty="50"/>
+</svg>

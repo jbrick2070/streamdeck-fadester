@@ -1,0 +1,26 @@
+<!-- The Fadester Desk dock (Midi Fadester) at x 150..490, y 24..392: on air and Preview, five scenes, Fade and Blackout, tempo,
+     video speed. Between Fade (to 198) and the tempo row (from 262) is free: desk-try puts its callout there.
+     The on-air label keeps 176..268 (data-fit 92): desk-try draws the scene name beside it at 274..308. -->
+<rect class="win" x="150" y="24" width="340" height="368" rx="16"/>
+<path class="win-bar" d="M150 40a16 16 0 0 1 16-16h308a16 16 0 0 1 16 16v12H150z"/>
+<text class="tx-b" x="168" y="44" style="font-size:13px">Fadester Desk</text>
+<rect class="hl" x="166" y="64" width="150" height="30" rx="8"/>
+<text class="tx-on" x="176" y="84" style="font-size:12px" data-fit="92">{{ui:deskOnAir}}</text>
+<rect class="ac" x="324" y="64" width="150" height="30" rx="8"/>
+<text class="tx-w" x="334" y="84" style="font-size:12px" data-fit="134">{{ui:deskPreview}}</text>
+<rect class="win-btn" x="166" y="110" width="56" height="34" rx="8"/><rect class="win-btn" x="228" y="110" width="56" height="34" rx="8"/><rect class="win-btn" x="290" y="110" width="56" height="34" rx="8"/><rect class="win-btn" x="352" y="110" width="56" height="34" rx="8"/><rect class="win-btn" x="414" y="110" width="60" height="34" rx="8"/>
+<circle class="hl" cx="194" cy="127" r="6"/><circle cx="256" cy="127" r="6" fill="none" stroke="var(--violet)" stroke-width="2.5"/>
+<rect class="ac" x="166" y="160" width="150" height="38" rx="10"/>
+<text class="tx-w" x="241" y="184" text-anchor="middle" data-fit="138">{{ui:deskFade}}</text>
+<rect class="win-btn" x="324" y="160" width="150" height="38" rx="10"/>
+<text class="tx-b" x="399" y="184" text-anchor="middle" data-fit="138">{{ui:deskBlackout}}</text>
+<text class="tx-h" x="168" y="284" style="font-size:18px">128 BPM</text>
+<rect class="win-btn" x="290" y="262" width="58" height="30" rx="8"/><text class="tx" x="319" y="282" text-anchor="middle" style="font-size:12px" data-fit="52">{{ui:deskTap}}</text>
+<rect class="win-btn" x="354" y="262" width="120" height="30" rx="8"/><text class="tx" x="414" y="282" text-anchor="middle" style="font-size:12px" data-fit="112">{{ui:deskHoldBpm}}</text>
+<line class="win-line" x1="166" y1="302" x2="474" y2="302"/>
+<text class="tx-m" x="168" y="324" data-fit="300">{{ui:deskSpeed}}</text>
+<rect class="win-btn" x="166" y="332" width="70" height="30" rx="8"/><text class="tx" x="201" y="352" text-anchor="middle" style="font-size:13px">0.5x</text>
+<rect class="hl-soft" x="242" y="332" width="70" height="30" rx="8"/><text class="tx-b" x="277" y="352" text-anchor="middle" style="font-size:13px">1x</text>
+<rect class="win-btn" x="318" y="332" width="70" height="30" rx="8"/><text class="tx" x="353" y="352" text-anchor="middle" style="font-size:13px">1.5x</text>
+<rect class="win-btn" x="394" y="332" width="80" height="30" rx="8"/><text class="tx" x="434" y="352" text-anchor="middle" style="font-size:13px">2x</text>
+<rect class="win-btn" x="166" y="372" width="308" height="12" rx="6"/>

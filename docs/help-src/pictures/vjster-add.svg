@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- VJster's page in the extension store, with its add button. -->
+<?include browser?>
+<rect x="70" y="110" width="96" height="96" rx="24" class="dev-body"/>
+<circle cx="118" cy="158" r="30" class="ac"/>
+<path d="M108 142v32l26-16z" fill="#fff"/>
+<path d="M88 190a40 40 0 0 1 60 0" stroke="var(--orange)" stroke-width="5" fill="none" stroke-linecap="round"/>
+<text class="tx-h" x="190" y="140" style="font-size:28px">VJster</text>
+<rect class="win-btn" x="190" y="156" width="200" height="10" rx="5"/>
+<rect class="win-btn" x="190" y="176" width="150" height="10" rx="5"/>
+<rect class="hl" x="436" y="122" width="150" height="40" rx="12"/>
+<path d="M511 131v22m-11-11h22" stroke="var(--on-orange)" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+<rect class="hl-ring pulse" x="428" y="114" width="166" height="56" rx="16"/>
+<path class="cursor tap" d="M556 148 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+<line class="win-line" x1="70" y1="232" x2="586" y2="232"/>
+<rect class="win-panel" x="70" y="250" width="160" height="96" rx="12"/><rect class="win-panel" x="248" y="250" width="160" height="96" rx="12"/><rect class="win-panel" x="426" y="250" width="160" height="96" rx="12"/>
+<callout x="586" y="186" anchor="end" tx="511" ty="170"/>
+</svg>

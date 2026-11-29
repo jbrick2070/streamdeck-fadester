@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- D-pad down puts the next scene in Preview; the right trigger is OBS's T-bar. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<g transform="translate(-6 40) scale(.86)"><?include gamepad?>
+<rect class="hl slide-y" x="312" y="38" width="66" height="22" rx="11" style="--slide:14px"/>
+<rect class="hl-ring pulse" x="304" y="30" width="82" height="38" rx="16"/>
+<rect class="hl" x="198" y="174" width="18" height="18" rx="2"/>
+<rect class="hl-ring" x="190" y="166" width="34" height="34" rx="8"/>
+</g>
+<rect class="win" x="430" y="60" width="186" height="280" rx="14"/>
+<text class="tx-m" x="446" y="84" data-fit="142">{{ui:obsPreview}}</text>
+<rect class="scene-b" x="446" y="92" width="142" height="86" rx="8"/>
+<text class="tx-m" x="446" y="212" data-fit="142">{{ui:obsProgram}}</text>
+<rect class="scene-a" x="446" y="220" width="142" height="86" rx="8"/>
+<rect class="scene-b fade-up" x="446" y="220" width="142" height="86" rx="8"/>
+<rect class="win-btn" x="600" y="110" width="4" height="180" rx="2"/>
+<rect class="ink slide-y" x="594" y="270" width="16" height="10" rx="5" style="--slide:-150px"/>
+<callout x="240" y="16" tx="296" ty="66"/>
+</svg>

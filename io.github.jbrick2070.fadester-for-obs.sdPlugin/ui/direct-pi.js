@@ -844,6 +844,14 @@
       }
       uuid = inPropertyInspectorUUID;
       actionInfo = JSON.parse(inActionInfo || "{}");
+      // Help, at the top of the page: this deck's page of the help home, in the page's language (ui/help-link.js).
+      if (window.FadesterHelp) {
+        window.FadesterHelp.mount({
+          info: inInfo, actionInfo: inActionInfo, send: send,
+          language: function () { return window.FadesterI18n.language(); },
+          label: function () { return T("helpLink"); }
+        });
+      }
       window.directObsController = actionInfo.payload && actionInfo.payload.controller || "Keypad";
       currentSettings = (actionInfo.payload && actionInfo.payload.settings) || {};
       ws = new WebSocket("ws://127.0.0.1:" + inPort);
@@ -868,6 +876,12 @@
           currentState = message.payload;
           if (typeof window.showFadesterPluginVersion === "function") window.showFadesterPluginVersion(currentState.pluginVersion);
           updateLanguage(currentState.language);
+          // Help follows the page's language, and opens the OpenDeck page when the deck is in OpenDeck.
+          if (window.FadesterHelp) {
+            // The plugin's own flag, as on the Midi Fadester pages (pi-common.js); a starter also means OpenDeck.
+            window.FadesterHelp.setOpenDeck(currentState.isOpenDeck === true || Boolean(currentState.openDeckStarter));
+            window.FadesterHelp.refresh();
+          }
           updateConnection(currentState);
           refreshControls();
         }

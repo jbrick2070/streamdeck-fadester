@@ -305,6 +305,7 @@
     "mfNeedsUpdateSentence": "Обновите Midi Fadester в OBS, чтобы пользоваться '{request}'.",
     "vsNeedsUpdateSentence": "Обновите Midi Fadester в OBS (в него входит Visual Sidechain), чтобы пользоваться '{request}'.",
     "pi": {
+      "helpLink": "Справка",
       "scopeThisKey": "эта клавиша",
       "scopeThisDial": "эта ручка",
       "scopeThisControl": "этот элемент",

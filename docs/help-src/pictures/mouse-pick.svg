@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Click a scene in Scenes: it goes to Preview, on the left. -->
+<?include obs-frame?>
+<?include obs-menu?>
+<?include obs-studio?>
+<rect class="win-btn" x="266" y="118" width="108" height="28" rx="8"/>
+<text class="tx" x="320" y="137" text-anchor="middle" style="font-size:13px" data-fit="104">{{ui:obsTransition}}</text>
+<rect class="ink" x="306" y="206" width="28" height="10" rx="5"/>
+<?include obs-docks?>
+<rect class="hl-soft" x="52" y="312" width="110" height="18" rx="5"/>
+<rect class="scene-b" x="58" y="317" width="14" height="8" rx="2"/>
+<rect class="hl-ring pulse" x="46" y="306" width="122" height="30" rx="8"/>
+<rect class="hl-ring" x="38" y="100" width="232" height="130" rx="12" opacity=".6"/>
+<path class="cursor tap" d="M120 318 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+<callout x="190" y="236" tx="168" ty="318"/>
+</svg>

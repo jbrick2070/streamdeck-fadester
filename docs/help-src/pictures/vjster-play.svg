@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- A YouTube video in a browser tab, ready to play. -->
+<?include browser?>
+<rect class="scene-a" x="70" y="96" width="500" height="230" rx="14"/>
+<circle cx="200" cy="200" r="54" fill="#fff" opacity=".12"/><rect x="300" y="160" width="200" height="14" rx="7" fill="#fff" opacity=".22"/><rect x="300" y="186" width="140" height="12" rx="6" fill="#fff" opacity=".16"/>
+<circle class="hl" cx="320" cy="211" r="38"/>
+<path d="M309 192v38l30-19z" fill="var(--on-orange)"/>
+<circle class="hl-ring pulse" cx="320" cy="211" r="48"/>
+<rect x="86" y="300" width="468" height="6" rx="3" fill="#fff" opacity=".3"/><rect class="hl" x="86" y="300" width="120" height="6" rx="3"/>
+<callout x="400" y="244" tx="360" ty="230"/>
+</svg>

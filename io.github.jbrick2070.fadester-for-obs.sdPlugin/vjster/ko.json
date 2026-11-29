@@ -71,6 +71,7 @@
     "captionObs": "OBS {word}",
     "captionSync": "동기화 {word}",
     "pi": {
+      "help": "도움말",
       "thisAction": "이 동작",
       "fieldLabel": "레이블",
       "fieldStep": "돌릴 때 조절 단위",

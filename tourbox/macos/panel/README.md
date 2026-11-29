@@ -4,14 +4,14 @@
 
 ## Install
 
-1. Download the ZIP for your Mac (Apple silicon: `arm64`; Intel: `x64`; Apple menu → **About This Mac** shows which) and unzip it. The `Fadester Companion` folder holds the app, the TourBox preset `OBS Fadester for TourBox.tb` (English labels; `presets/<language>/` holds the same preset with translated labels), the full guide `START-HERE.html`, translated quick starts in `guide/<language>.html`, a short read-me for users (`USER-README.md` here, shipped as `README.md`) and the license.
+1. Download the ZIP for your Mac (Apple silicon: `arm64`; Intel: `x64`; Apple menu → **About This Mac** shows which) and unzip it. The `Fadester Companion` folder holds the app, the TourBox preset `OBS Fadester for TourBox.tb` (English labels; `presets/<language>/` holds the same preset with translated labels), the offline help home in 13 languages (`help/<language>/`, opened by `START-HERE.html`), a short read-me for users (`USER-README.md` here, shipped as `README.md`) and the license.
 2. Move **Fadester Companion.app** to Applications.
 3. The app is not signed or notarized by Apple, so macOS will refuse to open it the first time. Try to open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On macOS 14 and older you can instead Control-click the app and choose **Open**, then **Open** again; newer macOS no longer offers that.)
 4. Grant Accessibility when Setup asks (see below). TourBox Console needs its own permissions.
 
 Not yet checked on a real Mac: opening a downloaded copy past Gatekeeper, the window on screen, the Accessibility prompt for the bundled helper, and control of OBS from a physical TourBox. CI checks the build and the self-tests only. Please report what you find, with your Mac (Apple silicon or Intel) and macOS version.
 
-Use **Import into TourBox Console** to save the embedded `OBS Fadester for TourBox.tb`, with labels in the panel's language, to `Downloads` without a save window (the path is copied, and TourBox Console opens; a different file of that name already there is never replaced, the preset is then saved as `OBS Fadester for TourBox 2.tb` and every text and the animation name that file; when Downloads cannot be written, a save window asks where). **Show me where to click** is the floating animated 3-step visual guide: click the middle **Import [↙]** icon beside Preset List, press ⌘⇧G, ⌘V and Return in the file window (or pick the file in Downloads by hand if the window does not accept that), open the `.tb`, turn **Auto Switch** off and select **OBS Fadester for TourBox** (one preset then works whichever app is in front; only with Auto Switch on, click **Not Linked → pick OBS (not Fadester) → Save**, and link Google Chrome too to control videos with Chrome in front). Setup also provides direct **Download TourBox Console…** and **TourBox Preset Square…** links and tracks the saved `.tb` SHA-256 (`saved-preset.sha256`) so future app updates flag newer presets automatically. **Help** (top right of the window) opens the quick start in the panel's language (`guide/<language>.html`, made from `tourbox/macos/panel/guide/`), or the full English `START-HERE.html` with the map and rehearsal. Use **Read scenes and inputs from OBS** for bounded, authenticated, read-only discovery. Unavailable saved targets remain visible; they are never silently rebound. Save while the controls run applies assignments, inputs, anchors and steps at once; the port, VJster, mixer mode and fade step still need Stop and Start.
+Use **Import into TourBox Console** to save the embedded `OBS Fadester for TourBox.tb`, with labels in the panel's language, to `Downloads` without a save window (the path is copied, and TourBox Console opens; a different file of that name already there is never replaced, the preset is then saved as `OBS Fadester for TourBox 2.tb` and every text and the animation name that file; when Downloads cannot be written, a save window asks where). **Show me where to click** is the floating animated 3-step visual guide: click the middle **Import [↙]** icon beside Preset List, press ⌘⇧G, ⌘V and Return in the file window (or pick the file in Downloads by hand if the window does not accept that), open the `.tb`, turn **Auto Switch** off and select **OBS Fadester for TourBox** (one preset then works whichever app is in front; only with Auto Switch on, click **Not Linked → pick OBS (not Fadester) → Save**, and link Google Chrome too to control videos with Chrome in front). Setup also provides direct **Download TourBox Console…** and **TourBox Preset Square…** links and tracks the saved `.tb` SHA-256 (`saved-preset.sha256`) so future app updates flag newer presets automatically. **Help** (top right of the window) opens the help home in the panel's language from the copy in the app (`help/<language>/index.html`, built from `docs/help-src` by `scripts/help/build-help.ts --offline --platform mac`; English when that language is missing, the web page when the copy is). Use **Read scenes and inputs from OBS** for bounded, authenticated, read-only discovery. Unavailable saved targets remain visible; they are never silently rebound. Save while the controls run applies assignments, inputs, anchors and steps at once; the port, VJster, mixer mode and fade step still need Stop and Start.
 
 The panel uses authenticated loopback OBS only. A blank password field reads the
 matching local OBS settings; a typed password stays in process memory and the
@@ -42,7 +42,7 @@ bash tourbox/macos/panel/build.sh
 ```
 
 The build embeds the self-contained action host, native/input helper apps, Mac
-preset, map, offline guide, license and .NET notices. It uses only ad-hoc signing;
+preset, map, offline help, license and .NET notices. It uses only ad-hoc signing;
 it is not notarized and does not install or launch the GUI. `DOTNET=/path/to/dotnet`
 selects the existing SDK, and `PYTHON=/path/to/python3` selects Python.
 `--ui-only` omits the runtime and creates the separate **Fadester Companion
@@ -78,10 +78,11 @@ language, or `--language CODE`). Its strings come from `tourbox/panel/PanelText.
 `PanelStrings.swift` by `node tourbox/macos/panel/make-strings.cjs` (build.sh and
 `tests/companion-mac-strings.test.ts` refuse a stale file). TourBox Console's own
 labels (Preset List, Import, Auto Switch) stay as Console shows them.
-The panel saves the TourBox preset and opens the quick start in its own language:
+The panel saves the TourBox preset and opens the help in its own language:
 build.sh writes each language's Mac preset with `tourbox/presets/build_macos.py
 --localized-out` (the same shortcuts, translated labels, as `build.py` makes the Windows
-ones) and copies `guide/<language>.html`. `--self-test` checks that every language has
+ones) and the offline help home with `scripts/help/build-help.ts --offline --platform mac`
+(it needs Node and `npm ci`). `--self-test` checks that every language has
 both in the built app, and measures every Setup-diagram label and button in all 13
 languages at the narrowest diagram width, failing if any would need text smaller than
 8 points or leave its box.

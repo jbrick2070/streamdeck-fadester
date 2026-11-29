@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Drag the desk by its title bar into the place for it at the right of OBS. -->
+<?include obs-frame?>
+<?include obs-menu?>
+<rect class="scene-a" x="44" y="92" width="396" height="160" rx="10"/>
+<circle cx="150" cy="172" r="40" fill="#fff" opacity=".16"/><rect x="230" y="136" width="150" height="14" rx="7" fill="#fff" opacity=".26"/>
+<rect class="hl-soft" x="452" y="92" width="144" height="274" rx="12" style="stroke-dasharray:8 6;fill-opacity:.5"/>
+<rect class="win-panel" x="44" y="262" width="126" height="104" rx="8"/><text class="tx-b" x="54" y="281" style="font-size:13px" data-fit="110">{{ui:obsScenes}}</text>
+<rect class="win-btn" x="58" y="296" width="80" height="6" rx="3"/><rect class="win-btn" x="58" y="318" width="64" height="6" rx="3"/>
+<rect class="win-panel" x="178" y="262" width="126" height="104" rx="8"/><text class="tx-b" x="188" y="281" style="font-size:13px" data-fit="84">{{ui:obsSources}}</text>
+<rect class="win-panel" x="312" y="262" width="128" height="104" rx="8"/>
+<g class="drag" style="--dx:178px;--dy:-24px">
+<rect class="win" x="276" y="140" width="138" height="200" rx="12" style="filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))"/>
+<path class="hl" d="M276 152a12 12 0 0 1 12-12h114a12 12 0 0 1 12 12v12H276z"/>
+<text class="tx-on" x="288" y="158" style="font-size:12px">Fadester Desk</text>
+<rect class="hl" x="288" y="176" width="54" height="16" rx="5"/><rect class="ac" x="348" y="176" width="54" height="16" rx="5"/>
+<rect class="win-btn" x="288" y="202" width="22" height="18" rx="5"/><rect class="win-btn" x="314" y="202" width="22" height="18" rx="5"/><rect class="win-btn" x="340" y="202" width="22" height="18" rx="5"/><rect class="win-btn" x="366" y="202" width="36" height="18" rx="5"/>
+<rect class="ac" x="288" y="230" width="54" height="20" rx="6"/><rect class="win-btn" x="348" y="230" width="54" height="20" rx="6"/>
+<rect class="win-btn" x="288" y="262" width="114" height="10" rx="5"/><rect class="win-btn" x="288" y="284" width="90" height="10" rx="5"/>
+<path class="cursor" d="M340 150 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+</g>
+<callout x="60" y="82" tx="276" ty="152"/>
+</svg>

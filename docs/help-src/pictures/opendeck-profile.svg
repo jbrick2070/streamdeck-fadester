@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- OpenDeck: the profile list under the deck's name, Fadester Starter in it. -->
+<?include app-window?>
+<text class="tx-m" x="320" y="46" text-anchor="middle">OpenDeck</text>
+<text class="tx-b" x="190" y="90">Stream Deck</text>
+<rect class="win-panel" x="190" y="102" width="250" height="30" rx="9"/>
+<rect class="win-btn" x="204" y="113" width="100" height="8" rx="4"/>
+<path d="M418 114l6 6 6-6" stroke="var(--win-muted)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<rect class="win" x="190" y="136" width="250" height="118" rx="12" style="filter:drop-shadow(0 12px 22px rgba(0,0,0,.4))"/>
+<rect class="win-btn" x="206" y="154" width="90" height="10" rx="5"/>
+<rect class="hl-soft" x="198" y="176" width="234" height="36" rx="9"/>
+<text class="tx-b" x="212" y="200">Fadester Starter</text>
+<rect class="hl-ring pulse" x="192" y="170" width="246" height="48" rx="12"/>
+<rect class="win-btn" x="206" y="230" width="120" height="10" rx="5"/>
+<g opacity=".55"><rect class="dev-body" x="200" y="272" width="390" height="86" rx="14"/>
+<rect class="dev-key" x="214" y="284" width="60" height="28" rx="7"/><rect class="dev-key" x="282" y="284" width="60" height="28" rx="7"/><rect class="dev-key" x="350" y="284" width="60" height="28" rx="7"/><rect class="dev-key" x="418" y="284" width="60" height="28" rx="7"/><rect class="dev-key" x="486" y="284" width="60" height="28" rx="7"/>
+<rect class="dev-key" x="214" y="320" width="60" height="28" rx="7"/><rect class="dev-key" x="282" y="320" width="60" height="28" rx="7"/><rect class="dev-key" x="350" y="320" width="60" height="28" rx="7"/><rect class="dev-key" x="418" y="320" width="60" height="28" rx="7"/><rect class="dev-key" x="486" y="320" width="60" height="28" rx="7"/></g>
+<callout x="450" y="120" tx="440" ty="194"/>
+</svg>

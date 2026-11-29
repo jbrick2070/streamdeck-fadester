@@ -1,0 +1,7 @@
+<!-- The OBS window: title bar. Pictures draw a highlight, then include obs-menu. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="24" y="22" width="592" height="356" rx="16"/>
+<path class="win-bar" d="M24 38a16 16 0 0 1 16-16h560a16 16 0 0 1 16 16v14H24z"/>
+<circle class="win-dot" cx="44" cy="37" r="5"/><circle class="win-dot" cx="60" cy="37" r="5"/><circle class="win-dot" cx="76" cy="37" r="5"/>
+<text class="tx-m" x="320" y="42" text-anchor="middle">OBS Studio</text>
+<line class="win-line" x1="24" y1="52" x2="616" y2="52"/>

@@ -1,0 +1,22 @@
+<!-- OBS's bottom docks: Scenes, Sources, Audio Mixer and the Controls with Studio Mode. -->
+<rect class="win-panel" x="44" y="262" width="126" height="104" rx="8"/>
+<text class="tx-b" x="54" y="281" style="font-size:13px" data-fit="110">{{ui:obsScenes}}</text>
+<rect x="52" y="290" width="110" height="18" rx="5" fill="var(--purple)" opacity=".35"/>
+<rect class="scene-a" x="58" y="295" width="14" height="8" rx="2"/><rect class="win-btn" x="78" y="296" width="60" height="6" rx="3"/>
+<rect class="scene-b" x="58" y="317" width="14" height="8" rx="2"/><rect class="win-btn" x="78" y="318" width="48" height="6" rx="3"/>
+<rect class="win-btn" x="52" y="344" width="20" height="16" rx="4"/><text class="tx-b" x="62" y="357" text-anchor="middle" style="font-size:14px">+</text>
+<rect class="win-btn" x="76" y="344" width="20" height="16" rx="4"/>
+<rect class="win-panel" x="178" y="262" width="126" height="104" rx="8"/>
+<text class="tx-b" x="188" y="281" style="font-size:13px" data-fit="110">{{ui:obsSources}}</text>
+<rect class="win-btn" x="188" y="296" width="80" height="6" rx="3"/><rect class="win-btn" x="188" y="318" width="64" height="6" rx="3"/>
+<rect class="win-btn" x="186" y="344" width="20" height="16" rx="4"/><text class="tx-b" x="196" y="357" text-anchor="middle" style="font-size:14px">+</text>
+<rect class="win-panel" x="312" y="262" width="146" height="104" rx="8"/>
+<text class="tx-b" x="322" y="281" style="font-size:13px" data-fit="136">{{ui:obsAudioMixer}}</text>
+<rect class="win-btn" x="322" y="298" width="126" height="8" rx="4"/><rect class="ac" x="322" y="298" width="84" height="8" rx="4"/>
+<rect class="win-btn" x="322" y="326" width="126" height="8" rx="4"/><rect class="hl" x="322" y="326" width="58" height="8" rx="4"/>
+<rect class="win-panel" x="466" y="262" width="130" height="104" rx="8"/>
+<rect class="win-btn" x="474" y="272" width="114" height="16" rx="4"/>
+<rect class="win-btn" x="474" y="294" width="114" height="16" rx="4"/>
+<rect class="win-btn" x="474" y="316" width="114" height="20" rx="5"/>
+<text class="tx" x="531" y="330" text-anchor="middle" style="font-size:12px" data-fit="110">{{ui:obsStudioMode}}</text>
+<rect class="win-btn" x="474" y="342" width="114" height="16" rx="4"/>

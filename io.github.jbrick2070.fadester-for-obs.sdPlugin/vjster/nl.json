@@ -26,6 +26,7 @@
     "captionObs": "OBS {word}",
     "captionSync": "SYNC {word}",
     "pi": {
+      "help": "Help",
       "thisAction": "Deze actie",
       "fieldLabel": "Label",
       "fieldStep": "Stap bij draaien",

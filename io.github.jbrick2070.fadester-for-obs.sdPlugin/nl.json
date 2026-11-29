@@ -305,6 +305,7 @@
     "mfNeedsUpdateSentence": "Werk Midi Fadester in OBS bij om '{request}' te gebruiken.",
     "vsNeedsUpdateSentence": "Werk Midi Fadester in OBS bij (bevat Visual Sidechain) om '{request}' te gebruiken.",
     "pi": {
+      "helpLink": "Help",
       "scopeThisKey": "deze toets",
       "scopeThisDial": "deze draaiknop",
       "scopeThisControl": "deze toets of draaiknop",

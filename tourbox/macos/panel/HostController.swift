@@ -14,11 +14,18 @@ struct RuntimePaths {
     var vjsterObsScript: URL { resources.appendingPathComponent("vjster/obs/player.js") }
     /// The TourBox preset in the panel's language (translated labels, the same shortcuts); English when that language has none.
     var localizedPreset: URL { localized("presets/\(PanelText.locale)/OBS Fadester for TourBox.tb", fallback: preset) }
-    /// The Mac quick start in the panel's language; the full English guide (START-HERE.html) for English or a missing translation.
-    var guide: URL { localized("guide/\(PanelText.locale).html", fallback: resources.appendingPathComponent("START-HERE.html")) }
-    /// What Help opens (the header's Help button and the menu bar icon's Help): the one place that names it. For now the quick
-    /// start in the panel's language; the help home (onboarding design v2, step 3) replaces this target here and nowhere else.
-    var help: URL { guide }
+    /// The help home on the web (GitHub Pages, built from docs/help-src): what Help opens when the offline copy is missing.
+    static let helpSite = "https://jbrick2070.github.io/streamdeck-fadester/help/"
+    /// What Help opens (the header's Help button, the menu bar icon's Help and Help → Help): the one place that names it.
+    /// The help home's start page ("What do you have?") from the offline copy in the app (help/<language>/index.html, written
+    /// by scripts/help/build-help.ts) in the panel's language, else its English page, else the same page on the web.
+    var help: URL {
+        for language in [PanelText.locale, "en"] {
+            let page = resources.appendingPathComponent("help/\(language)/index.html")
+            if FileManager.default.fileExists(atPath: page.path) { return page }
+        }
+        return URL(string: RuntimePaths.helpSite + PanelText.locale + "/index.html")!
+    }
     private func localized(_ path: String, fallback: URL) -> URL {
         let url = resources.appendingPathComponent(path)
         return PanelText.locale != "en" && FileManager.default.fileExists(atPath: url.path) ? url : fallback
@@ -39,10 +46,9 @@ struct RuntimePaths {
         for locale in PanelStrings.locales {
             PanelText.use(locale)
             let presetOk = locale == "en" ? paths.localizedPreset == paths.preset : paths.localizedPreset.path.hasSuffix("/presets/\(locale)/OBS Fadester for TourBox.tb")
-            let guideOk = paths.guide.lastPathComponent == (locale == "en" ? "START-HERE.html" : "\(locale).html")
-            // Help (the header's button, the menu bar icon's menu and the Help menu) opens a page that is in the app.
-            let helpOk = FileManager.default.fileExists(atPath: paths.help.path) && paths.help.lastPathComponent == (locale == "en" ? "START-HERE.html" : "\(locale).html")
-            guard presetOk && guideOk && helpOk else { throw PanelFailure.message("Self-test: the \(locale) TourBox preset, quick guide or Help page is missing from the app.") }
+            // Help (the header's button, the menu bar icon's menu and the Help menu) opens this language's page in the app.
+            let helpOk = paths.help.isFileURL && FileManager.default.fileExists(atPath: paths.help.path) && paths.help.path.hasSuffix("/help/\(locale)/index.html")
+            guard presetOk && helpOk else { throw PanelFailure.message("Self-test: the \(locale) TourBox preset or Help page is missing from the app.") }
         }
     }
     func validate() throws {

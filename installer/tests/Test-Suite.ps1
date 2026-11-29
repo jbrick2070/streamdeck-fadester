@@ -972,6 +972,71 @@ function Test-ChromeEntry {
     Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'nothing is written when it is skipped'
     Uninstall-Suite 'chrome-entry-skipped-cleanup' | Out-Null
 
+    # 6. Another person on this PC has VJster in their Chrome (the entry is for every person's Chrome): not written;
+    #    and an entry setup wrote stays at a quiet uninstall while anyone has VJster. A pretend second profile in the
+    #    system's profile list, pointing at a folder of the test's own.
+    $otherSid = 'S-1-5-21-1111111111-2222222222-3333333333-1999'
+    $otherKey = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$otherSid"
+    $otherHome = Join-Path $work 'other-person'
+    $otherExt = Join-Path $otherHome "AppData\Local\Google\Chrome\User Data\Profile 1\Extensions\$vjsterId\1.0.0_0"
+    try {
+      $null = New-Item -ItemType Directory -Force -Path $otherExt
+      Set-Content -LiteralPath (Join-Path $otherExt 'manifest.json') -Value '{ "name": "VJster" }' -Encoding ascii
+      $null = New-Item -Path $otherKey -Force
+      Set-ItemProperty -LiteralPath $otherKey -Name ProfileImagePath -Value $otherHome
+      $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-other-person'
+      Check ($r.Log -cmatch 'CHROME-ENTRY: VJster is already in Chrome: .*other-person') 'the log names the other person''s Chrome'
+      Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written when another person on this PC has VJster'
+      Uninstall-Suite 'chrome-entry-other-person-cleanup' | Out-Null
+      # Written while nobody has it; then the other person adds VJster: a quiet uninstall keeps the entry.
+      Remove-Item -LiteralPath (Join-Path $otherHome 'AppData\Local\Google') -Recurse -Force
+      $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-other-later'
+      Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'written while nobody has VJster (precondition)'
+      $null = New-Item -ItemType Directory -Force -Path $otherExt
+      Set-Content -LiteralPath (Join-Path $otherExt 'manifest.json') -Value '{ "name": "VJster" }' -Encoding ascii
+      $u = Uninstall-Suite 'chrome-entry-other-keep'
+      Check ($u.Log -cmatch 'UNINSTALL-PLAN: Chrome entry for VJster this setup''s yes, remove no, VJster in Chrome yes') 'the entry stays when another person on this PC has VJster'
+      Check (Test-Path -LiteralPath $chromeExtKey) 'the other person''s VJster keeps its entry'
+    } finally {
+      Remove-Item -LiteralPath $otherKey -Recurse -Force -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath $otherHome -Recurse -Force -ErrorAction SilentlyContinue
+      Remove-Everything 'chrome-entry-other-cleanup'
+    }
+
+    # 7. Chrome's ExtensionSettings policy: every extension blocked stops it; VJster allowed there does not; a "*" deeper
+    #    in the JSON (runtime_allowed_hosts, a nested object) is not "every extension".
+    $policyKey = 'HKLM:\SOFTWARE\Policies\Google\Chrome'
+    $hadPolicyKey = Test-Path -LiteralPath $policyKey
+    $hadSettings = $hadPolicyKey -and ($null -ne (Get-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -ErrorAction SilentlyContinue))
+    if ($hadSettings) { Check $false 'this runner must have no ExtensionSettings policy of its own'; return }
+    try {
+      $null = New-Item -Path $policyKey -Force
+      foreach ($case in @(
+          @{ Name = 'every-blocked'; Json = '{"*":{"installation_mode":"blocked"}}'; Written = $false; What = 'a policy blocking every extension stops the entry' },
+          @{ Name = 'vjster-allowed'; Json = "{""*"":{""installation_mode"":""blocked""},""$vjsterId"":{""installation_mode"":""allowed"",""runtime_allowed_hosts"":[""*""]}}"; Written = $true; What = 'VJster allowed by the policy is not blocked' },
+          @{ Name = 'nested-star'; Json = '{"other":{"runtime_blocked_hosts":["*"],"nested":{"*":{"installation_mode":"blocked"}}}}'; Written = $true; What = 'a "*" nested in the policy does not count as every extension' })) {
+        Set-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -Value $case.Json
+        $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') "chrome-entry-policy-$($case.Name)"
+        Check ((Test-Path -LiteralPath $chromeExtKey) -eq $case.Written) $case.What
+        Uninstall-Suite "chrome-entry-policy-$($case.Name)-cleanup" | Out-Null
+        Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
+      }
+    } finally {
+      if ($hadPolicyKey) { Remove-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -ErrorAction SilentlyContinue }
+      else { Remove-Item -LiteralPath $policyKey -Recurse -Force -ErrorAction SilentlyContinue }
+      Remove-Everything 'chrome-entry-policy-cleanup'
+    }
+
+    # 8. The parent keys: setup records which it created, and the uninstaller removes only those, only when empty.
+    $google = 'HKLM:\SOFTWARE\WOW6432Node\Google'
+    $hadGoogle = Test-Path -LiteralPath $google
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-parents'
+    $made = (Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeMadeKeys
+    Check ($null -ne $made) 'the record says which parent keys setup created'
+    Check (($made -match 'google,') -eq (-not $hadGoogle)) 'Software\Google is recorded as created only when it was not there'
+    $u = Uninstall-Suite 'chrome-entry-parents-uninstall'
+    Check ((Test-Path -LiteralPath $google) -eq $hadGoogle) 'a parent key that was there before stays, one setup created and left empty goes'
+
     # 5. No Chrome: nothing written. Chrome's program is moved aside for the run and put back.
     foreach ($exe in $chrome, $chrome86) {
       if (Test-Path -LiteralPath $exe) { Move-Item -LiteralPath $exe -Destination "$exe.suitetest" -Force; $hidden += $exe }

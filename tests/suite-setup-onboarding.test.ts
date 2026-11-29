@@ -120,7 +120,8 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
 
   it("writes it only with Chrome installed, VJster not in Chrome yet, no blocking policy and no entry that is not its own", () => {
     const plan = body("ChromeEntryPlan");
-    const order = ["RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs()", "not ChromePresent()", "VjsterInChrome()", "ChromePolicyBlocks()", "RegKeyExists(HKLM32, ChromeExtKey)", "Result := 0;"];
+    // the entry is machine-wide: VJster in ANY local person's Chrome stops it
+    const order = ["RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs()", "not ChromePresent()", "VjsterInAnyChrome('')", "ChromePolicyBlocks()", "RegKeyExists(HKLM32, ChromeExtKey)", "Result := 0;"];
     let at = -1;
     for (const step of order) {
       const next = plan.indexOf(step);
@@ -132,8 +133,23 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(body("VjsterInChrome")).toContain("Result := VjsterInChromeAt(SignedInLocalAppData);");
     // a deployment tool running setup as the system account: nobody's Chrome to look in, so nothing is written
     expect(plan).toMatch(/else if NoPersonToCheck\(\) then\s+begin\s+Result := 6;/);
-    expect(plan.indexOf("NoPersonToCheck()")).toBeLessThan(plan.indexOf("VjsterInChrome()"));
+    expect(plan.indexOf("NoPersonToCheck()")).toBeLessThan(plan.indexOf("VjsterInAnyChrome('')"));
+    // every person in the system's profile list, not the system's own accounts; an unreadable Chrome folder counts
+    const any = body("VjsterInAnyChrome");
+    expect(any).toContain("RegGetSubkeyNames(HKLM64, 'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList', Names)");
+    expect(any).toContain("(Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)");
+    expect(any).toContain("Result := VjsterInChromeAt(Folder + '\\AppData\\Local');");
+    expect(inChrome).toMatch(/if not Result and DirExists\(Root\) and not FindFirst\(Root \+ '\\\*', Found\) then\s+begin\s+Result := True;/);
+    // Chrome's App Paths entry in both machine views and for the person
+    const exe = body("ChromeExePath");
+    for (const root of ["HKLM64, ChromeAppPath", "HKLM32, ChromeAppPath", "HKCU, ChromeAppPath", "HKEY_USERS, SignedInSid + '\\' + ChromeAppPath"]) expect(exe).toContain(root);
     // ExtensionSettings: VJster blocked, or every extension blocked and VJster not allowed
+    // ExtensionSettings: a real (small) JSON walk, only top-level keys and their own installation_mode
+    const json = body("ExtensionSettingsMode");
+    expect(json).toContain("if Depth = 1 then");
+    expect(json).toContain("else if (Depth = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and (CompareText(TopKey, Key) = 0) then");
+    expect(json).toContain("else if (Ch = '{') or (Ch = '[') then");
+    expect(json).toContain("if (Json[I] = '\\') and (I < N) then I := I + 1;");
     const policy = body("PolicyBlocksUnder");
     expect(policy).toContain("RegQueryStringValue(Root, Prefix + ChromePolicyKey, 'ExtensionSettings', Settings)");
     expect(policy).toContain("if not Allowed and ((Every = 'blocked') or (Every = 'removed')) then Result := True;");
@@ -170,6 +186,8 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
 
   it("offers to remove the entry only when this setup wrote it, unticked, and says plainly what removing does", () => {
     const plan = body("LoadUninstallPlan");
+    // any local person's Chrome, and the recorded person's
+    expect(plan).toContain("UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData);");
     expect(plan).toContain("UChromeOwned := RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs();");
     expect(plan).toMatch(/#ifdef BREAK_CHROMEOWNER_GUARD\n\s*UChromeOwned := RegKeyExists\(HKLM32, ChromeExtKey\);\n#endif/);
     expect(plan).toContain("UChromeSelected := UChromeOwned and not UninstallInteractive() and SwitchGiven('/REMOVEVJSTERCHROME');");
@@ -186,8 +204,12 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(steps).toContain("else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');");
     // a kept entry keeps its line in the record, so a reinstall and its uninstaller still know it
     expect(steps).toMatch(/RegDeleteKeyIncludingSubkeys\(HKLM64, OwnerKey\);[\s\S]*?if UChromeOwned and not UChromeRemoved and ChromeEntryIsOurs\(\) then\s+begin\s+RegWriteStringValue\(HKLM64, OwnerKey, 'ChromeEntry', 'yes'\);/);
-    // empty parents only
-    expect(steps).toContain("RegDeleteKeyIfEmpty(HKLM32, ChromeExtGrandParent);");
+    // parents only when setup created them (recorded) and they are empty
+    expect(body("ApplyChromeEntry")).toContain("if not RegKeyExists(HKLM32, ChromeExtTop) then Made := Made + 'google,';");
+    expect(body("ApplyChromeEntry")).toContain("RegWriteStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', Made);");
+    expect(steps).toContain("if Pos('chrome,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtGrandParent);");
+    expect(steps).toContain("if Pos('google,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtTop);");
+    expect(steps).not.toMatch(/^\s+RegDeleteKeyIfEmpty\(HKLM32, ChromeExt(GrandParent|Top)\);/m);
     expect(message("en", "UninstVjster")).toBe("Also remove VJster from Chrome");
     // what Chromium does: removing the entry removes the extension, also a store copy the entry took over
     expect(message("en", "UninstVjsterWhat")).toContain("also if you added it from the Chrome Web Store");
@@ -223,7 +245,10 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
     for (const check of ["a silent run writes Chrome''s entry for VJster by default", "no entry is written without Chrome",
       "no entry is written when VJster is already in Chrome", "the uninstaller removes the entry setup wrote, when asked",
       "an entry setup did not write is kept by the uninstaller", "a quiet uninstall does not remove it unless asked",
-      "/MERGETASKS=\"!vjsterchrome\" skips it", "the last page says to restart Stream Deck and run setup again",
+      "/MERGETASKS=\"!vjsterchrome\" skips it", "no entry is written when another person on this PC has VJster",
+      "the entry stays when another person on this PC has VJster", "a policy blocking every extension stops the entry",
+      "VJster allowed by the policy is not blocked", "a \"*\" nested in the policy does not count as every extension",
+      "Software\\Google is recorded as created only when it was not there", "the last page says to restart Stream Deck and run setup again",
       "Stream Deck''s folder is never deleted", "nothing is said once Stream Deck has removed it"]) expect(tests, check).toContain(check);
     const workflow = read(".github/workflows/suite-installer.yml");
     expect(workflow).toContain("{ test: sd-pending, guard: PENDING, expect: 'the last page says to restart Stream Deck and run setup again' }");

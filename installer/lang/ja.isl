@@ -87,6 +87,7 @@ ChooseLabel=この PC に必要なものには、セットアップがチェッ�
 VjsterTick=VJster を Chrome に追加
 VjsterTickNote=VJster は、YouTube の再生速度と画質を手元のコントロールで操作します。「%1」をクリックすると Chrome ウェブストアのページが開くので、「Chrome に追加」をクリックしてください。
 VjsterChromeNote=そのページを飛ばしても、次に Chrome を起動したときに VJster の追加を確認されます。
+; 「Stream Deckを終了」 is written as Stream Deck 7.6.1's own Japanese file (Translations\ja.qm) has it, with no space.
 SdPending=Stream Deck がまだ古い Fadester for OBS を削除しています。Stream Deck を終了し（時計の横にあるアイコンを右クリック →「Stream Deckを終了」）、もう一度起動してから「再確認」をクリックしてください。または、Fadester for OBS のチェックを外すと、残りをインストールできます。
 SdPendingAgain=再確認
 DoneSdPending=Stream Deck がまだ古い Fadester for OBS を削除しているため、今回のものが追加されないことがあります。Stream Deck を終了し（時計の横にあるアイコンを右クリック →「Stream Deckを終了」）、もう一度起動してから、このセットアップをもう一度実行してください。

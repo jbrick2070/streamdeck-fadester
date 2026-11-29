@@ -327,6 +327,7 @@ const
   ChromeExtKey = 'Software\Google\Chrome\Extensions\daohboebokfmamkblejcpbblfnaijgnb';
   ChromeUpdateUrl = 'https://clients2.google.com/service/update2/crx';
   ChromePolicyKey = 'SOFTWARE\Policies\Google\Chrome';
+  ChromeAppPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe';
   { The help home; <language>/index.html, as the help generator writes it (docs/help-src). }
   HelpSite = 'https://jbrick2070.github.io/streamdeck-fadester/help/';
   { Rows of the choose page, in [Components] order. }
@@ -404,6 +405,8 @@ var
   { Chrome's entry for VJster: this setup wrote it (the record says so and it is still the one it wrote), and whether
     it goes (the unticked "Also remove VJster from Chrome", or /REMOVEVJSTERCHROME in a quiet uninstall). }
   UChromeOwned, UChromeSelected, UChromeRemoved, UChromeInChrome: Boolean;
+  { The parent keys of Chrome's entry that setup created ("extensions,chrome,google," or part of it). }
+  UChromeMade: String;
   UChromeBox: TNewCheckBox;
   UList: TNewCheckListBox;
   USettingsBox: TNewCheckBox;
@@ -1137,7 +1140,11 @@ begin
   if not FileExists(Result) then
   begin
     Result := '';
-    if RegQueryStringValue(HKLM64, 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe', '', Path) and FileExists(RemoveQuotes(Path)) then
+    { Windows' App Paths entry: per machine (both registry views) or for the signed-in person. }
+    if RegQueryStringValue(HKLM64, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
+    else if RegQueryStringValue(HKLM32, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
+    else if RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
+    else if (SignedInSid <> '') and RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path);
   end;
 end;
@@ -1181,7 +1188,13 @@ begin
   for C := 0 to GetArrayLength(Channels) - 1 do
   begin
     Root := LocalAppData + '\Google\' + Channels[C] + '\User Data';
-    if not Result and FindFirst(Root + '\*', Found) then
+    { A Chrome folder that is there but cannot be read counts as VJster being there: the safe side. }
+    if not Result and DirExists(Root) and not FindFirst(Root + '\*', Found) then
+    begin
+      Result := True;
+      Log('CHROME-ENTRY: could not read ' + Root + '; counted as VJster being in Chrome there.');
+    end
+    else if not Result and DirExists(Root) then
     begin
       try
         repeat
@@ -1210,6 +1223,30 @@ begin
   Result := VjsterInChromeAt(SignedInLocalAppData);
 end;
 
+{ VJster in ANY local person's Chrome. Chrome's entry is machine-wide (HKLM): every person's Chrome reads it, so it is
+  written only when nobody has VJster yet, and the uninstaller removes it without asking only when nobody has it. The
+  people are the ones in the system's own profile list (HKLM ProfileList, only an administrator can change it): local
+  and Microsoft accounts (S-1-5-21-..., S-1-12-1-...), not the system's own accounts; a profile folder that is gone is
+  passed over, and a Chrome folder that cannot be read counts as VJster being there. The signed-in person and the
+  person the record names are looked at too. }
+function VjsterInAnyChrome(const AlsoLocalAppData: String): Boolean;
+var
+  Names: TArrayOfString;
+  I: Integer;
+  Folder: String;
+begin
+  Result := VjsterInChrome();
+  if not Result and (AlsoLocalAppData <> '') then Result := VjsterInChromeAt(AlsoLocalAppData);
+  if not Result and RegGetSubkeyNames(HKLM64, 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList', Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if not Result and ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) then
+      begin
+        Folder := ProfileFolder(Names[I]);
+        if (Folder <> '') and DirExists(Folder + '\AppData\Local') then
+          Result := VjsterInChromeAt(Folder + '\AppData\Local');
+      end;
+end;
+
 { No signed-in person could be found and setup runs as the system account (a deployment tool): then whose Chrome
   profiles to look in is not known, so the entry is not written (the safe side). }
 function NoPersonToCheck(): Boolean;
@@ -1218,29 +1255,62 @@ begin
   Result := (SignedInSid = '') and ((Pos('\systemprofile', Lowercase(SignedInLocalAppData)) > 0) or (CompareText(GetUserNameString(), 'SYSTEM') = 0));
 end;
 
-{ The installation_mode Chrome's ExtensionSettings policy (a JSON text) gives Key ("*" or an extension ID); '' when it
-  names none. Read plainly: the object after "Key", up to its first closing brace. }
+{ The installation_mode Chrome's ExtensionSettings policy (a JSON text) gives Key ("*" or an extension ID) at its top
+  level; '' when it names none. A small JSON walk: strings (with their escapes) and nesting are followed, so only a
+  top-level key (depth 1) and the "installation_mode" directly inside its object (depth 2) count; a "*" deeper down
+  (runtime_allowed_hosts: ["*"], or an object inside another) never does. }
 function ExtensionSettingsMode(const Json, Key: String): String;
 var
-  Text: String;
-  P, Q: Integer;
+  I, J, N, Depth: Integer;
+  Ch: Char;
+  Tok, TopKey, InnerKey: String;
 begin
   Result := '';
-  Text := Json;
-  P := Pos('"' + Lowercase(Key) + '"', Lowercase(Text));
-  if P = 0 then Exit;
-  Delete(Text, 1, P + Length(Key) + 1);
-  Q := Pos('}', Text);
-  if Q > 0 then Text := Copy(Text, 1, Q);
-  P := Pos('"installation_mode"', Lowercase(Text));
-  if P = 0 then Exit;
-  Delete(Text, 1, P + Length('"installation_mode"') - 1);
-  P := Pos('"', Text);
-  if P = 0 then Exit;
-  Delete(Text, 1, P);
-  Q := Pos('"', Text);
-  if Q = 0 then Exit;
-  Result := Lowercase(TrimText(Copy(Text, 1, Q - 1)));
+  Depth := 0;
+  TopKey := '';
+  InnerKey := '';
+  N := Length(Json);
+  I := 1;
+  while I <= N do
+  begin
+    Ch := Json[I];
+    if Ch = '"' then
+    begin
+      { A string: read it to its closing quote, past escaped characters. }
+      Tok := '';
+      I := I + 1;
+      while (I <= N) and (Json[I] <> '"') do
+      begin
+        if (Json[I] = '\') and (I < N) then I := I + 1;
+        Tok := Tok + Json[I];
+        I := I + 1;
+      end;
+      { A key when a colon follows it. }
+      J := I + 1;
+      while (J <= N) and (Json[J] <= ' ') do J := J + 1;
+      if (J <= N) and (Json[J] = ':') then
+      begin
+        if Depth = 1 then
+        begin
+          TopKey := Tok;
+          InnerKey := '';
+        end
+        else if Depth = 2 then InnerKey := Tok;
+      end
+      else if (Depth = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and (CompareText(TopKey, Key) = 0) then
+        Result := Lowercase(TrimText(Tok));
+    end
+    else if (Ch = '{') or (Ch = '[') then
+      Depth := Depth + 1
+    else if (Ch = '}') or (Ch = ']') then
+    begin
+      Depth := Depth - 1;
+      if Depth <= 1 then InnerKey := '';
+    end
+    else if (Ch = ',') and (Depth = 2) then
+      InnerKey := '';
+    I := I + 1;
+  end;
 end;
 
 { True when a list policy (a key whose values are extension IDs) names Id. }
@@ -1801,10 +1871,10 @@ begin
     Result := 6;
     Why := 'no signed-in person found (setup runs as the system account), so whose Chrome to check is not known; nothing written.';
   end
-  else if VjsterInChrome() then
+  else if VjsterInAnyChrome('') then
   begin
     Result := 3;
-    Why := 'VJster is already in Chrome; nothing written, so that copy never depends on this setup.';
+    Why := 'VJster is already in Chrome for someone on this PC (the entry is for every person''s Chrome); nothing written, so that copy never depends on this setup.';
   end
   else if ChromePolicyBlocks() then
   begin
@@ -1827,7 +1897,7 @@ end;
   (only then does the uninstaller offer to remove it). True when this setup's entry is there afterwards. }
 function ApplyChromeEntry(): Boolean;
 var
-  Why: String;
+  Why, Made: String;
   Plan: Integer;
 begin
   Plan := ChromeEntryPlan(Why);
@@ -1836,14 +1906,21 @@ begin
   begin
     { Recorded, but gone or changed since: no longer this setup's. }
     RegDeleteValue(HKLM64, OwnerKey, 'ChromeEntry');
+    RegDeleteValue(HKLM64, OwnerKey, 'ChromeMadeKeys');
     Log('CHROME-ENTRY: the recorded entry is gone or was changed; record cleared.');
   end;
   if Plan = 0 then
   begin
+    { Which of the parent keys this setup creates now: only those may go again with the entry, and only when empty. }
+    Made := '';
+    if not RegKeyExists(HKLM32, ChromeExtParent) then Made := Made + 'extensions,';
+    if not RegKeyExists(HKLM32, ChromeExtGrandParent) then Made := Made + 'chrome,';
+    if not RegKeyExists(HKLM32, ChromeExtTop) then Made := Made + 'google,';
     if RegWriteStringValue(HKLM32, ChromeExtKey, 'update_url', ChromeUpdateUrl) then
     begin
       RecordPerson();
       RegWriteStringValue(HKLM64, OwnerKey, 'ChromeEntry', 'yes');
+      RegWriteStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', Made);
       Log('OWNER: Chrome entry new');
       Result := True;
     end
@@ -2750,10 +2827,12 @@ begin
 #endif
   UChromeSelected := UChromeOwned and not UninstallInteractive() and SwitchGiven('/REMOVEVJSTERCHROME');
   UChromeRemoved := False;
-  { VJster not in the person's Chrome (they skipped Chrome's offer, or removed VJster): nothing depends on the entry,
-    so it goes without asking, and Chrome will not offer VJster again after the suite is gone. }
-  if URecordLocalAppData <> '' then UChromeInChrome := VjsterInChromeAt(URecordLocalAppData)
-  else UChromeInChrome := VjsterInChrome();
+  { VJster in nobody's Chrome on this PC (Chrome's offer skipped, or VJster removed): nothing depends on the entry, so
+    it goes without asking, and Chrome will not offer VJster again after the suite is gone. Anyone has it (or a Chrome
+    folder cannot be read): the entry stays unless the person ticks the box. }
+  UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData);
+  UChromeMade := '';
+  RegQueryStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', UChromeMade);
   if UChromeOwned and not UChromeInChrome then
   begin
     UChromeSelected := True;
@@ -3213,9 +3292,10 @@ begin
         UChromeRemoved := True;
         Log('UNINSTALLED: Chrome''s entry for VJster (Chrome removes VJster the next time it starts).');
         { Its parent only when nothing else is in it (Chrome itself does not create it). }
-        RegDeleteKeyIfEmpty(HKLM32, ChromeExtParent);
-        RegDeleteKeyIfEmpty(HKLM32, ChromeExtGrandParent);
-        RegDeleteKeyIfEmpty(HKLM32, ChromeExtTop);
+        { Its parents only when setup created them (the record says so) and nothing else is in them. }
+        if Pos('extensions,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtParent);
+        if Pos('chrome,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtGrandParent);
+        if Pos('google,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtTop);
       end
       else
         Log('UNINSTALL: could not remove Chrome''s entry for VJster.');
@@ -3236,6 +3316,7 @@ begin
     if UChromeOwned and not UChromeRemoved and ChromeEntryIsOurs() then
     begin
       RegWriteStringValue(HKLM64, OwnerKey, 'ChromeEntry', 'yes');
+      RegWriteStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', UChromeMade);
       Log('UNINSTALL: Chrome''s entry for VJster stays, and so does its line in the ownership record.');
     end;
     RegDeleteKeyIfEmpty(HKLM64, OwnerParentKey);

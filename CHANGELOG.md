@@ -4,6 +4,19 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Suite Setup: plain choose page, VJster in Chrome both ways, a short last page (onboarding design v2, step 4)
+
+Compiled with Inno Setup 6.7.3 (and every broken-guard variant) and seen in a preview build that installs nothing; the CI scenarios are new and have not run yet. Not hand-tested on the owner's PC, and Chrome's own prompt has not been seen in a real Chrome.
+
+#### Changed
+- **The choose page says only what it can know.** One plain line over the list: "Ticked: what this PC needs. No controller is required — tick anything else you want, then click Install." Fadester for OBS says **Stream Deck app found** (never a device model), and Midi Fadester is "for any MIDI controller (includes Visual Sidechain)", in all 13 languages.
+- **The last page is short and nothing important is hidden** (hand test findings 20 and 21). One short line per part that was installed or handed off; parts you did not tick are not listed. Problems that need doing something stay on the page with their next step; the tidy-ups that stop nothing (Fadester for OBS twice in Stream Deck, an older copy in OpenDeck, the old unpacked extension) are behind one **Things to tidy up (N)** button. The TourBox line shows only when TourBox Console is found, and without the preset's folder. The tick boxes and buttons sit in a fixed area well below the list, and a **Help** link opens the help home in setup's language.
+- **Titles.** The window says "Fadester Suite Setup 1.5.x" (no longer "Setup - Fadester Suite Setup"), and the uninstaller's boxes say **Remove Fadester Suite** instead of "Uninstall", in all 13 languages.
+
+#### Added
+- **VJster in Chrome, both ways, on by default** (owner decision). The last page's **Add VJster to Chrome** (ticked when Chrome or Edge is found; untick to skip) opens VJster's Chrome Web Store page when you click **Finish**, and replaces the **Get VJster** button. With Chrome installed, setup also writes Chrome's external-extension entry, so Chrome offers VJster the next time it starts if you skipped the store page. It is not written when VJster is already in your Chrome, when a Chrome policy blocks it, or when an entry is there that setup did not write; never for Edge, never a policy key. Removing Fadester Suite asks with an unticked **Also remove VJster from Chrome**, shown only when setup wrote the entry, and says plainly that Chrome then removes VJster at its next start, also a copy added from the store. A silent install writes it by default; `/MERGETASKS="!vjsterchrome"` skips it, and a quiet uninstall removes it only with `/REMOVEVJSTERCHROME`.
+- **Stream Deck still removing an older copy** (hand test finding 24). While Stream Deck has not finished removing an older Fadester for OBS, the choose page says to quit Stream Deck (right-click its icon beside the clock → **Quit Stream Deck**), start it again and click **Try again**, and Install waits while Fadester for OBS is ticked. Setup never deletes Stream Deck's folders. If it shows up only after installing, the last page says to restart Stream Deck and run setup again.
+
 ### Fadester Companion: says what is true, and Help is one click away (onboarding design v2, step 2)
 
 Built and self-tested on Windows (the panel's `--self-test`) and on the Mac (`build.sh --ui-only` and its `--self-test`, which runs the same status-rule sequence as Windows). Not hand-tested on the owner's PC yet.

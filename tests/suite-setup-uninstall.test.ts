@@ -135,7 +135,7 @@ describe("Fadester Suite uninstall", () => {
     const opens = body("UninstallOpensChecklist");
     expect(opens).toContain("TrimText(Command) + ' /SILENT /FADESTERUI'");
     // set as soon as the entry is there (before the last page shows), and checked again at the very end
-    expect(body("CurStepChanged")).toMatch(/if CurStep = ssPostInstall then\s+begin\s+RecordUntouched\(\);\s+BuildSummary\(\);\s+UninstallOpensChecklist\(\);/);
+    expect(body("CurStepChanged")).toMatch(/if CurStep = ssPostInstall then\s+begin[\s\S]*?\s+RecordUntouched\(\);\s+BuildSummary\(\);\s+UninstallOpensChecklist\(\);/);
     expect(body("CurStepChanged")).toContain("else if CurStep = ssDone then\n    UninstallOpensChecklist();");
     const interactive = body("UninstallInteractive");
     expect(interactive).toContain("(SwitchGiven('/FADESTERUI') and not SwitchGiven('/VERYSILENT') and not SwitchGiven('/SUPPRESSMSGBOXES'))");
@@ -204,7 +204,7 @@ describe("Fadester Suite uninstall", () => {
     expect(tests).toContain("if ($ExpectFailing -and -not ($script:failures | Where-Object { $_.Contains($ExpectFailing) })) {");
     const workflow = read(".github", "workflows", "suite-installer.yml");
     const rows = [...workflow.matchAll(/- \{ test: ([\w-]+), guard: (\w+), expect: '([^']+)' \}/g)];
-    expect(rows.length).toBe(11);
+    expect(rows.length).toBe(14);
     // -ExpectFailing matches a part of the check's text, so each row's text must be in a check of Test-Suite.ps1.
     for (const [, , , expectText] of rows) expect(tests, expectText).toContain(expectText);
     for (const row of ["test: suite-uninstall, guard: OWNER", "test: uninstall-obs-running, guard: OBS", "test: uninstall-opendeck-running, guard: OPENDECK", "test: companion-running, guard: CLOSE"]) {

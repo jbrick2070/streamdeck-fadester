@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Fadester Suite Setup, onboarding step 4 (release-drafts/plans/onboarding-design-v2.md, decisions 2, 4, 5, 7, 8 and
+// the owner's decisions after v2): the choose page's plain line and controller-neutral wording; VJster in Chrome both
+// ways (the last page's tick opens the store page, and Chrome's external-extension entry, written only when it is
+// safe and removed only when setup wrote it and the person asks); the last page short, with the tidy-ups behind one
+// button and Help; Stream Deck still removing an older copy (hand test finding 24); the titles. The wizard cannot run
+// here, so these checks read the scripts; installer/tests/Test-Suite.ps1 runs the setup on CI.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = join(__dirname, "..");
+const read = (rel: string): string => readFileSync(join(root, rel), "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
+const script = read("installer/FadesterSuite.iss");
+function body(name: string): string {
+  // the body, not a forward declaration
+  const start = script.search(new RegExp(`^(function|procedure) ${name}\\((?![^\\n]*forward;)`, "m"));
+  expect(start, name).toBeGreaterThan(0);
+  const end = script.indexOf("\nend;\n", start);
+  return script.slice(start, end);
+}
+const codes = ["de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"];
+/** One message of one language: English from the script's en. entries, the others from installer/lang/<code>.isl. */
+function message(code: string, key: string): string {
+  const text = code === "en" ? script : read(`installer/lang/${code}.isl`);
+  const match = new RegExp(`^${code === "en" ? "en\\." : ""}${key}=(.*)$`, "m").exec(text);
+  expect(match, `${code} ${key}`).not.toBeNull();
+  return match![1];
+}
+
+describe("Suite Setup: the choose page says only what it can know", () => {
+  it("has one plain line over the list: ticked is what this PC needs, no controller is required", () => {
+    expect(message("en", "ChooseLabel")).toBe("Ticked: what this PC needs. No controller is required — tick anything else you want, then click %1.");
+    expect(body("BuildChoosePage")).toContain("WizardForm.SelectComponentsLabel.Caption := FmtMessage(CustomMessage('ChooseLabel'), [Wanted]);");
+    // the button is named as a sentence names it, also where a language writes it "完了(&F)"
+    expect(body("ButtonName")).toContain("Pos('(&', S)");
+    expect(message("en", "ChooseHint")).toBe("Select a line to read more about it here.");
+  });
+
+  it("never names a controller model: Midi Fadester is for any MIDI controller, Stream Deck is an app found", () => {
+    expect(message("en", "CompMf")).toBe("Midi Fadester %1: for any MIDI controller (includes Visual Sidechain)");
+    expect(message("en", "RowDeck")).toBe("%1 (Stream Deck app found)");
+    for (const code of ["en", ...codes]) {
+      expect(message(code, "CompMf"), code).not.toContain("APC40");
+      expect(message(code, "CompMf"), code).toContain("MIDI");
+    }
+  });
+});
+
+describe("Suite Setup: Stream Deck still removing an older copy (hand test finding 24)", () => {
+  it("looks for Stream Deck's .uninstall folder under both IDs in the signed-in person's Stream Deck, and never deletes it", () => {
+    const folder = body("SdPendingFolder");
+    expect(folder).toContain("StreamDeckPluginsFolder() + '\\' + OwnPluginFolder + '.uninstall'");
+    expect(folder).toContain("StreamDeckPluginsFolder() + '\\' + OldPluginFolder + '.uninstall'");
+    expect(folder).toMatch(/#ifdef BREAK_PENDING_GUARD\n\s*Result := '';\n#endif/);
+    expect(body("StreamDeckPluginsFolder")).toContain("UserAppData() + '\\Elgato\\StreamDeck\\Plugins'");
+    // nothing of Stream Deck's is ever deleted
+    expect(script).not.toMatch(/DelTree\([^)]*(StreamDeckPluginsFolder|\.uninstall)/);
+    expect(script).not.toMatch(/RemoveDir\([^)]*\.uninstall/);
+  });
+
+  it("says it on the choose page with Try again, and Install waits while Fadester for OBS is ticked", () => {
+    expect(message("en", "SdPending")).toBe("Stream Deck is still removing an older copy of Fadester for OBS. Quit Stream Deck (right-click its icon beside the clock → Quit Stream Deck), start it again, then click Try again.");
+    expect(message("en", "SdPendingAgain")).toBe("Try again");
+    const page = body("BuildChoosePage");
+    expect(page).toContain("PendingButton.Caption := CustomMessage('SdPendingAgain');");
+    expect(page).toContain("PendingButton.OnClick := @PendingAgainClick;");
+    expect(body("PendingAgainClick")).toContain("LayoutPending();");
+    expect(body("LayoutPending")).toContain("Pending := SdPendingRemoval();");
+    const next = body("NextButtonClick");
+    expect(next).toMatch(/#ifndef BREAK_PENDING_GUARD\n\s*if \(CurPageID = wpSelectComponents\) and WizardIsComponentSelected\('streamdeck'\) and SdPendingRemoval\(\) then[\s\S]*?Result := False;\s+Exit;/);
+    // after installing (or in a silent run): restart Stream Deck and run setup again
+    expect(body("StreamDeckOutcome")).toMatch(/if StreamDeckOfferWanted\(\) and SdPendingRemoval\(\) then[\s\S]*SetOutcome\('SD-PENDING', CustomMessage\('DoneSdPending'\)\);/);
+  });
+
+  it("names Stream Deck's own tray item in each language (Stream Deck 7.6, English where it is not translated)", () => {
+    const tray: Record<string, string> = {
+      en: "Quit Stream Deck", de: "Stream Deck beenden", es: "Salir de Stream Deck", fr: "Quitter Stream Deck",
+      ja: "Stream Deckを終了", ko: "Stream Deck 종료", "zh-CN": "退出 Stream Deck", "zh-TW": "退出 Stream Deck",
+      it: "Quit Stream Deck", nl: "Quit Stream Deck", "pt-BR": "Quit Stream Deck", ru: "Quit Stream Deck", tr: "Quit Stream Deck",
+    };
+    for (const code of ["en", ...codes]) {
+      for (const key of ["SdPending", "DoneSdPending"]) {
+        expect(message(code, key), `${code} ${key}`).toContain(tray[code]);
+        expect(message(code, key), `${code} ${key}`).toContain("→");
+      }
+      // the button the line names is the button on the page
+      expect(message(code, "SdPending"), code).toContain(message(code, "SdPendingAgain"));
+    }
+  });
+});
+
+describe("Suite Setup: VJster in Chrome, both ways", () => {
+  it("writes Chrome's external-extension entry where Chrome's documentation puts it, with the store's update URL", () => {
+    expect(script).toContain("VjsterId = 'daohboebokfmamkblejcpbblfnaijgnb';");
+    expect(script).toContain("ChromeExtKey = 'Software\\Google\\Chrome\\Extensions\\daohboebokfmamkblejcpbblfnaijgnb';");
+    expect(script).toContain("ChromeUpdateUrl = 'https://clients2.google.com/service/update2/crx';");
+    // the 32-bit view: Software\Wow6432Node\Google\Chrome\Extensions on 64-bit Windows
+    const apply = body("ApplyChromeEntry");
+    expect(apply).toContain("RegWriteStringValue(HKLM32, ChromeExtKey, 'update_url', ChromeUpdateUrl)");
+    expect(apply).toContain("RegWriteStringValue(HKLM64, OwnerKey, 'ChromeEntry', 'yes');");
+    // no Edge entry, no policy key: ever
+    expect(script).not.toMatch(/Microsoft\\Edge\\Extensions/);
+    expect(script).not.toMatch(/RegWrite\w*\([^)]*Polic/);
+    expect(script).not.toMatch(/RegDelete\w*\([^)]*Polic/);
+  });
+
+  it("writes it only with Chrome installed, VJster not in Chrome yet, no blocking policy and no entry that is not its own", () => {
+    const plan = body("ChromeEntryPlan");
+    const order = ["RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs()", "not ChromePresent()", "VjsterInChrome()", "ChromePolicyBlocks()", "RegKeyExists(HKLM32, ChromeExtKey)", "Result := 0;"];
+    let at = -1;
+    for (const step of order) {
+      const next = plan.indexOf(step);
+      expect(next, step).toBeGreaterThan(at);
+      at = next;
+    }
+    const inChrome = body("VjsterInChrome");
+    expect(inChrome).toContain("SignedInLocalAppData + '\\Google\\' + Channels[C] + '\\User Data'");
+    expect(inChrome).toContain("FolderHasEntries(Root + '\\' + Found.Name + '\\Extensions\\' + VjsterId)");
+    expect(inChrome).toMatch(/#ifdef BREAK_CHROME_GUARD\n\s*Result := False;\n#endif/);
+    expect(body("PolicyBlocksUnder")).toContain("'BlockExternalExtensions'");
+    expect(body("PolicyBlocksUnder")).toContain("'\\ExtensionInstallBlocklist'");
+  });
+
+  it("decides it with the last page's tick in the wizard, and with the vjsterchrome task (on by default) in a silent run", () => {
+    expect(script).toMatch(/^Name: "vjsterchrome"; Description: "\{cm:VjsterTick\}"$/m);
+    const step = body("CurStepChanged");
+    expect(step).toMatch(/if WizardSilent\(\) then\s+begin\s+if WizardIsTaskSelected\('vjsterchrome'\) and VjsterHandOffWanted\(\) then ApplyChromeEntry\(\)/);
+    const finish = body("FinishVjster");
+    expect(finish).toMatch(/if VjsterBox\.Checked then\s+begin\s+ApplyChromeEntry\(\);\s+OpenVjsterStore\(\);/);
+    expect(body("NextButtonClick")).toContain("if (CurPageID = wpFinished) then FinishVjster();");
+    const page = body("ShowFinishedPage");
+    // ticked when Chrome or Edge is found (Edge installs it from the store page), untick to skip
+    expect(page).toContain("VjsterBox.Checked := (ChromePresent() or EdgePresent()) and WizardIsTaskSelected('vjsterchrome');");
+    // the Chrome sentence only when the entry will really be there
+    expect(page).toMatch(/if Plan <= 1 then NoteText := NoteText \+ ' ' \+ CustomMessage\('VjsterChromeNote'\);/);
+    expect(script).not.toMatch(/GetVjster|VjsterButton|VjsterNote=/);
+    expect(message("en", "VjsterTick")).toBe("Add VJster to Chrome");
+    // the store page as the signed-in person
+    expect(body("OpenVjsterStore")).toContain("ShellExecAsOriginalUser('open', VjsterStoreUrl,");
+  });
+
+  it("offers to remove the entry only when this setup wrote it, unticked, and says plainly what removing does", () => {
+    const plan = body("LoadUninstallPlan");
+    expect(plan).toContain("UChromeOwned := RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs();");
+    expect(plan).toMatch(/#ifdef BREAK_CHROMEOWNER_GUARD\n\s*UChromeOwned := RegKeyExists\(HKLM32, ChromeExtKey\);\n#endif/);
+    expect(plan).toContain("UChromeSelected := UChromeOwned and not UninstallInteractive() and SwitchGiven('/REMOVEVJSTERCHROME');");
+    const choices = body("ShowUninstallChoices");
+    expect(choices).toMatch(/if UChromeOwned then\s+begin\s+UChromeBox := TNewCheckBox\.Create\(Form\);/);
+    expect(choices).toContain("UChromeBox.Checked := False;");
+    expect(choices).toContain("ChromeLabel.Caption := CustomMessage('UninstVjsterWhat');");
+    const steps = body("CurUninstallStepChanged");
+    expect(steps).toMatch(/if UChromeSelected and UChromeOwned then\s+begin\s+if RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\) then/);
+    expect(steps).toContain("CustomMessage('UninstVjsterGone')");
+    expect(steps).toContain("CustomMessage('UninstVjsterKept')");
+    expect(message("en", "UninstVjster")).toBe("Also remove VJster from Chrome");
+    // what Chromium does: removing the entry removes the extension, also a store copy the entry took over
+    expect(message("en", "UninstVjsterWhat")).toContain("also if you added it from the Chrome Web Store");
+  });
+});
+
+describe("Suite Setup: the last page is short, nothing important hidden (hand test findings 20, 21)", () => {
+  it("keeps at least ScaleY(18) under the list, and the tick boxes and buttons in a fixed area", () => {
+    const page = body("ShowFinishedPage");
+    expect(page).toContain("MemoHeight := Page.Height - Top - Fixed - ScaleY(18);");
+    expect(page).toContain("Y := Top + MemoHeight + ScaleY(18);");
+    expect(page).toContain("TidyButton.Visible := GetArrayLength(TidyTexts) > 0;");
+    expect(page).toContain("HelpLabel := TNewLinkLabel.Create(WizardForm);");
+    expect(message("en", "TidyButton")).toBe("Things to tidy up (%1)");
+    expect(body("TidyButtonClick")).toContain("Form.ShowModal();");
+    // one short line per entry, no blank lines between
+    expect(body("RenderLines")).toContain("Result := Result + #13#10;");
+  });
+
+  it("opens the help home in setup's language, with the help's language codes", () => {
+    expect(script).toContain("HelpSite = 'https://jbrick2070.github.io/streamdeck-fadester/help/';");
+    const url = body("HelpUrl");
+    for (const [inno, help] of [["ptbr", "pt-BR"], ["zhcn", "zh-CN"], ["zhtw", "zh-TW"]]) expect(url).toContain(`if Code = '${inno}' then Code := '${help}'`);
+    expect(url).toContain("Result := HelpSite + Code + '/index.html';");
+    expect(body("HelpLinkClick")).toContain("ShellExecAsOriginalUser('open', HelpUrl(),");
+  });
+});
+
+describe("Suite Setup: the CI runs and the broken-guard runs", () => {
+  it("runs the Chrome entry and the pending-removal scenarios, and catches each new guard switched off", () => {
+    const tests = read("installer/tests/Test-Suite.ps1");
+    expect(tests).toContain("'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }");
+    for (const check of ["a silent run writes Chrome''s entry for VJster by default", "no entry is written without Chrome",
+      "no entry is written when VJster is already in Chrome", "the uninstaller removes the entry setup wrote, when asked",
+      "an entry setup did not write is kept by the uninstaller", "a quiet uninstall does not remove it unless asked",
+      "/MERGETASKS=\"!vjsterchrome\" skips it", "the last page says to restart Stream Deck and run setup again",
+      "Stream Deck''s folder is never deleted", "nothing is said once Stream Deck has removed it"]) expect(tests, check).toContain(check);
+    const workflow = read(".github/workflows/suite-installer.yml");
+    expect(workflow).toContain("{ test: sd-pending, guard: PENDING, expect: 'the last page says to restart Stream Deck and run setup again' }");
+    expect(workflow).toContain("{ test: chrome-entry, guard: CHROME, expect: 'no entry is written when VJster is already in Chrome' }");
+    expect(workflow).toContain("{ test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }");
+    // and the README says how a script skips it
+    expect(read("installer/README.md")).toContain('/MERGETASKS="!vjsterchrome"');
+  });
+});
+
+describe("Suite Setup: titles", () => {
+  it("says Fadester Suite Setup once in the window title, and Remove Fadester Suite on the uninstaller's boxes, in all 13", () => {
+    expect(script).toMatch(/^\[Messages\]\n(;.*\n)*#include "lang\\suite-messages\.isl"$/m);
+    const raw = readFileSync(join(root, "installer/lang/suite-messages.isl"));
+    expect([raw[0], raw[1], raw[2]]).toEqual([0xef, 0xbb, 0xbf]);
+    const messages = read("installer/lang/suite-messages.isl");
+    const inno: Record<string, string> = { en: "en", de: "de", es: "es", fr: "fr", it: "it", ja: "ja", ko: "ko", nl: "nl", "pt-BR": "ptbr", ru: "ru", tr: "tr", "zh-CN": "zhcn", "zh-TW": "zhtw" };
+    for (const [code, prefix] of Object.entries(inno)) {
+      const title = new RegExp(`^${prefix}\\.SetupWindowTitle=(.*)$`, "m").exec(messages)?.[1];
+      expect(title, code).toContain("Fadester Suite");
+      expect(title, code).toContain("{#SuiteVersion}");
+      expect(title, code).not.toMatch(/%1|Setup.*Setup/);
+      for (const key of ["UninstallAppTitle", "UninstallAppFullTitle"]) {
+        expect(new RegExp(`^${prefix}\\.${key}=(.*)$`, "m").exec(messages)?.[1], `${code} ${key}`).toBe(message(code, "UninstTitle"));
+      }
+    }
+    expect(messages).toContain("en.SetupWindowTitle=Fadester Suite Setup {#SuiteVersion}");
+  });
+});

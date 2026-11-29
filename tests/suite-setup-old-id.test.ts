@@ -156,7 +156,8 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(oldId).toBeLessThan(selected);
     expect(selected).toBeLessThan(newer);
     expect(newer).toBeLessThan(importing);
-    expect(last).toMatch(/if BothIds then\s+SetOutcome\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
+    // two copies is a tidy-up (onboarding step 4): behind the last page's "Things to tidy up (N)" button
+    expect(last).toMatch(/if BothIds then\s+SetTidy\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
   });
 
   it("keeps OpenDeck out of the Stream Deck guard, and warns about an older copy in OpenDeck", () => {
@@ -169,7 +170,7 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(body("OpenDeckCopyWanted")).not.toContain("StreamDeckOffer");
     expect(body("OldIdInOpenDeck")).toContain("FolderHasEntries(OpenDeckPlugins('') + '\\' + OldPluginFolder)");
     expect(body("InitializeWizard")).toContain("Note('OLD-ID-OPENDECK',");
-    expect(body("BuildSummary")).toContain("SetOutcome('OLD-ID-OPENDECK'");
+    expect(body("BuildSummary")).toContain("SetTidy('OLD-ID-OPENDECK'");
   });
 
   it("has a real run and a broken-guard run in the workflow", () => {
@@ -178,7 +179,7 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(tests).toContain("'old-id-plugin' = { Test-OldIdPlugin }");
     expect(tests).toContain(`'${OLD_ID}.sdPlugin'`);
     const workflow = read(".github", "workflows", "suite-installer.yml");
-    expect(workflow).toContain("'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE'");
+    expect(workflow).toContain("'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEOWNER'");
     expect(workflow).toContain("- { test: old-id-plugin, guard: OLDID,");
     // the old names are gone from the script, its tests and the workflow
     for (const text of [script, tests, workflow]) {

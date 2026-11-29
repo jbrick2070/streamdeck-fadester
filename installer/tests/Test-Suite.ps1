@@ -91,6 +91,8 @@ function Remove-Everything([string]$name) {
   try { Remove-Item -LiteralPath $ownerKey -Recurse -Force -ErrorAction Stop }
   catch [System.Management.Automation.ItemNotFoundException] { }
   catch { Write-Host "  cleanup: could not remove the ownership record: $($_.Exception.Message)" }
+  # A silent run writes Chrome's entry for VJster by default (the runner has Chrome) and a quiet uninstall keeps it.
+  Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
 }
 # The pinned Midi Fadester and Playlister installers, downloaded and checked once, for the tests that install a part
 # on its own before Suite Setup runs (a product that was there before the suite).
@@ -111,6 +113,10 @@ $openDeckRoot = Join-Path $env:APPDATA 'opendeck'
 $openDeckCopy = Join-Path $openDeckRoot 'plugins\io.github.jbrick2070.fadester-for-obs.sdPlugin'
 # A pretend OpenDeck program: an uninstall entry named OpenDeck, the way a per-user OpenDeck install registers itself.
 $openDeckKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenDeck-suitetest'
+# Chrome's external-extension entry for VJster, where Chrome's documentation puts it on 64-bit Windows.
+$vjsterId = 'daohboebokfmamkblejcpbblfnaijgnb'
+$chromeExtKey = "HKLM:\SOFTWARE\WOW6432Node\Google\Chrome\Extensions\$vjsterId"
+$chromeUpdateUrl = 'https://clients2.google.com/service/update2/crx'
 
 function Test-Checksum {
   Write-Host 'checksum: a tampered pin stops the build'
@@ -502,7 +508,8 @@ function Test-StoreGuardOnCommandLine {
 
 function Test-ExtensionIgnored {
   Write-Host 'vjsterext-ignored: an old command line naming the extension still works and says it is ignored'
-  $r = Run-Setup $Setup @('/COMPONENTS="vjsterext,streamdeck"') 'vjsterext-ignored'
+  # Chrome's entry for VJster would be something installed (and recorded): skipped here, the way a script skips it.
+  $r = Run-Setup $Setup @('/COMPONENTS="vjsterext,streamdeck"', '/MERGETASKS="!vjsterchrome"') 'vjsterext-ignored'
   Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
   Check ($r.Log -cmatch 'VJSTER-EXT-IGNORED:') 'the log says the extension is ignored'
   # Only the Stream Deck package was handled: nothing of the suite was installed, so no ownership record.
@@ -885,6 +892,125 @@ function Test-CmdLineQuoting {
   }
 }
 
+function Test-ChromeEntry {
+  Write-Host 'chrome-entry: a silent run writes Chrome''s entry for VJster by default, only with Chrome there, never when VJster is'
+  Write-Host '  already in Chrome, never over an entry that is not setup''s; the uninstaller removes only its own, and only when asked'
+  $chrome = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
+  $chrome86 = Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'
+  $fakeChrome = $false
+  $profileExt = Join-Path $env:LOCALAPPDATA "Google\Chrome\User Data\Default\Extensions\$vjsterId"
+  $hadProfileExt = Test-Path -LiteralPath $profileExt
+  $hidden = @()
+  try {
+    # Chrome is on the runner image; if it is not, a stand-in program where Chrome installs itself.
+    if (-not (Test-Path -LiteralPath $chrome) -and -not (Test-Path -LiteralPath $chrome86)) {
+      $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $chrome)
+      Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\ping.exe') -Destination $chrome
+      $fakeChrome = $true
+    }
+    Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
+    if ($hadProfileExt) { Check $false "VJster must not be in this runner's Chrome profile before the test ($profileExt)"; return }
+
+    # 1. Chrome there, VJster not: written by default, recorded; a quiet uninstall keeps it; /REMOVEVJSTERCHROME removes it.
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'a silent run writes Chrome''s entry for VJster by default'
+    Check ((Test-Path -LiteralPath $chromeExtKey) -and ((Get-ItemProperty -LiteralPath $chromeExtKey).update_url -eq $chromeUpdateUrl)) 'the entry is under Wow6432Node with the store''s update_url'
+    Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -eq 'yes') 'the ownership record says setup wrote it'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-again'
+    Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier run of this setup wrote is still there; kept\.') 'a second run keeps its own entry'
+    $u = Uninstall-Suite 'chrome-entry-keep'
+    Check ($u -and $u.Code -eq 0) "a quiet uninstall succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Chrome entry for VJster this setup''s yes, remove no') 'a quiet uninstall does not remove it unless asked'
+    Check (Test-Path -LiteralPath $chromeExtKey) 'the entry stays, so VJster stays in Chrome'
+    Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-remove'
+    Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'written again for the removal check (precondition)'
+    $u = Uninstall-Suite 'chrome-entry-removed' @('/REMOVEVJSTERCHROME')
+    Check ($u -and $u.Code -eq 0) "the uninstall with /REMOVEVJSTERCHROME succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALLED: Chrome''s entry for VJster') 'its log says the entry was removed'
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the uninstaller removes the entry setup wrote, when asked'
+
+    # 2. An entry that is not setup's (another program wrote it): setup leaves it, and the uninstaller never removes it.
+    $null = New-Item -Path $chromeExtKey -Force
+    Set-ItemProperty -LiteralPath $chromeExtKey -Name update_url -Value $chromeUpdateUrl
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-not-ours'
+    Check ($r.Log -cmatch 'CHROME-ENTRY: an entry for VJster is there already and is not this setup''s; left as it is\.') 'an entry that is there already is not taken over'
+    Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -ne 'yes') 'it is not recorded as setup''s'
+    $u = Uninstall-Suite 'chrome-entry-not-ours-uninstall' @('/REMOVEVJSTERCHROME')
+    Check ($u -and $u.Code -eq 0) "the uninstall succeeds (exit $($u.Code))"
+    Check (Test-Path -LiteralPath $chromeExtKey) 'an entry setup did not write is kept by the uninstaller'
+    Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
+
+    # 3. VJster already in the signed-in person's Chrome profile: no entry (Chrome would tie that copy to it).
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $profileExt '1.0.0_0')
+    Set-Content -LiteralPath (Join-Path $profileExt '1.0.0_0\manifest.json') -Value '{ "name": "VJster" }' -Encoding ascii
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-vjster-there'
+    Check ($r.Code -eq 0) "setup succeeds with VJster in Chrome (exit $($r.Code))"
+    Check ($r.Log -cmatch 'CHROME-ENTRY: VJster is already in Chrome') 'the log says VJster is already in Chrome'
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written when VJster is already in Chrome'
+    Uninstall-Suite 'chrome-entry-vjster-there-cleanup' | Out-Null
+    Remove-Item -LiteralPath $profileExt -Recurse -Force -ErrorAction SilentlyContinue
+
+    # 4. Skipped on the command line: nothing written.
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'chrome-entry-skipped'
+    Check ($r.Log -cmatch 'CHROME-ENTRY: not asked for in this run') '/MERGETASKS="!vjsterchrome" skips it'
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'nothing is written when it is skipped'
+    Uninstall-Suite 'chrome-entry-skipped-cleanup' | Out-Null
+
+    # 5. No Chrome: nothing written. Chrome's program is moved aside for the run and put back.
+    foreach ($exe in $chrome, $chrome86) {
+      if (Test-Path -LiteralPath $exe) { Move-Item -LiteralPath $exe -Destination "$exe.suitetest" -Force; $hidden += $exe }
+    }
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-no-chrome'
+    Check ($r.Code -eq 0) "setup succeeds without Chrome (exit $($r.Code))"
+    Check ($r.Log -cmatch 'CHROME-ENTRY: Google Chrome is not installed') 'the log says Chrome is not installed'
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written without Chrome'
+  } finally {
+    foreach ($exe in $hidden) { if (Test-Path -LiteralPath "$exe.suitetest") { Move-Item -LiteralPath "$exe.suitetest" -Destination $exe -Force } }
+    if ($fakeChrome) { Remove-Item -LiteralPath $chrome -Force -ErrorAction SilentlyContinue }
+    if (-not $hadProfileExt) { Remove-Item -LiteralPath $profileExt -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-Everything 'chrome-entry-cleanup'
+  }
+}
+
+function Test-SdPending {
+  Write-Host 'sd-pending: while Stream Deck is still removing an older copy (its .uninstall folder), setup says to restart Stream'
+  Write-Host '  Deck and run setup again, never deletes the folder, and goes on as always once Stream Deck has removed it'
+  $elgato = Join-Path $env:APPDATA 'Elgato'
+  $plugins = Join-Path $elgato 'StreamDeck\Plugins'
+  # The topmost folder that is not there yet: everything from it down is made by this test, and removed by it.
+  $made = @($elgato, (Join-Path $elgato 'StreamDeck'), $plugins) | Where-Object { -not (Test-Path -LiteralPath $_) } | Select-Object -First 1
+  $pending = Join-Path $plugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin.uninstall'
+  $pendingOld = Join-Path $plugins 'com.jbrick2070.fadester-for-obs.sdPlugin.uninstall'
+  $said = 'Summary \[SD-PENDING\]: Stream Deck is still removing an older copy of Fadester for OBS'
+  try {
+    $null = New-Item -ItemType Directory -Force -Path $pending
+    Set-Content -LiteralPath (Join-Path $pending 'manifest.json') -Value '{ "Version": "1.5.0.0" }' -Encoding ascii
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'sd-pending'
+    Check ($r.Code -eq 0) "setup succeeds; a scripted run is not stopped (exit $($r.Code))"
+    Check ($r.Log -cmatch 'SD-PENDING: Stream Deck is still removing an older copy') 'the log says Stream Deck is still removing an older copy'
+    Check ((Count $r.Log $said) -eq 1) 'the last page says to restart Stream Deck and run setup again'
+    Check (Test-Path -LiteralPath (Join-Path $pending 'manifest.json')) 'Stream Deck''s folder is never deleted'
+    # The older ID's folder counts the same.
+    Remove-Item -LiteralPath $pending -Recurse -Force
+    $null = New-Item -ItemType Directory -Force -Path $pendingOld
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'sd-pending-old-id'
+    Check ((Count $r.Log $said) -eq 1) 'the pre-0.10 ID''s .uninstall folder counts the same'
+    Check (Test-Path -LiteralPath $pendingOld) 'that folder is never deleted either'
+    # Try again, after Stream Deck restarted and removed it: as always.
+    Remove-Item -LiteralPath $pendingOld -Recurse -Force
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'sd-pending-gone'
+    Check ($r.Code -eq 0) "setup succeeds once it is gone (exit $($r.Code))"
+    Check ($r.Log -cnotmatch 'SD-PENDING:') 'nothing is said once Stream Deck has removed it'
+    Check ($r.Log -cmatch [regex]::Escape('Fadester for OBS is ready at ')) 'Fadester for OBS is handled as always'
+  } finally {
+    Remove-Item -LiteralPath $pending, $pendingOld -Recurse -Force -ErrorAction SilentlyContinue
+    if ($made) { Remove-Item -LiteralPath $made -Recurse -Force -ErrorAction SilentlyContinue }
+    Uninstall-Suite 'sd-pending-cleanup' | Out-Null
+  }
+}
+
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
   companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
@@ -895,6 +1021,7 @@ $tests = [ordered]@{
   'suite-uninstall-legacy' = { Test-SuiteUninstallLegacy }; 'opendeck-silent-default' = { Test-OpenDeckSilentDefault }
   'suite-uninstall-companion-failure' = { Test-SuiteUninstallCompanionFailure }; 'silent-default-all-parts' = { Test-SilentDefaultAllParts }
   'uninstall-companion-running' = { Test-SuiteUninstallCompanionRunning }; 'cmdline-quoting' = { Test-CmdLineQuoting }
+  'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }
 }
 # Mutation checks need their prerequisites in place first.
 $prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }

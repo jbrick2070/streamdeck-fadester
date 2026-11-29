@@ -95,7 +95,7 @@ jobs:
         run: |
           $candidate = 'release\candidates\windows-macos'
           & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\suite -Iscc $env:INNO_ISCC
-          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE') {
+          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEOWNER') {
             & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define "BREAK_$($g)_GUARD" -Iscc $env:INNO_ISCC
           }
           Get-ChildItem dist -Recurse -Filter '*.exe' | Where-Object { $_.FullName -notmatch '\\stage\\' } | ForEach-Object { $_.FullName }
@@ -165,6 +165,11 @@ jobs:
           - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
           - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }
           - { test: silent-default-all-parts, guard: SETUPTYPE, expect: 'it installs Midi Fadester although the first run left it out' }
+          # Stream Deck still removing an older copy (hand test finding 24), and Chrome's entry for VJster: never written
+          # when VJster is already in Chrome, never removed when setup did not write it.
+          - { test: sd-pending, guard: PENDING, expect: 'the last page says to restart Stream Deck and run setup again' }
+          - { test: chrome-entry, guard: CHROME, expect: 'no entry is written when VJster is already in Chrome' }
+          - { test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }
           # The Companion's own uninstaller closes the running Companion (BREAK_CLOSE_GUARD in FadesterCompanion.iss).
           # expect: the check that must be among the failures (Test-Suite.ps1 -ExpectFailing), so the run proves that
           # this guard broke, not that something else did.
@@ -246,8 +251,8 @@ jobs:
             echo "| A Stream Deck (or OpenDeck) | \`${plugin}\` | The same file |"
             echo "| A TourBox | \`${win}\` | \`${arm}\` (Apple silicon) or \`${intel}\` (Intel) |"
             echo "| An Xbox or other game controller | \`${win}\` | Not on the Mac yet |"
-            echo '| An APC40 or another MIDI controller | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases) | Midi Fadester, from that same page |'
-            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page links to it), or \`${extension}\` for all sites (Load unpacked) | The same |"
+            echo '| A MIDI controller (any) | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases) | Midi Fadester, from that same page |'
+            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page adds it, ticked by default), or \`${extension}\` for all sites (Load unpacked) | The same |"
             echo
             echo 'The suite setup installs each part with its own installer, so each keeps its own entry in Windows **Installed apps**. It is not code-signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**). The `.msix` is the Microsoft Store package and is not needed for a download from this page.'
             echo '<!-- /which-file -->'

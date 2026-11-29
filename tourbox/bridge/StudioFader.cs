@@ -185,6 +185,10 @@ public sealed class StudioFader
 
     public double Position { get; private set; }
 
+    /** A manual T-bar throw is open: a sweep under way, or one the fader lost track of that OBS may still hold. A cheap
+     *  read for presence (ObsTraffic.ThrowOpen), never a lock: a moment's lag only delays a hello. */
+    public bool ThrowOpen => Volatile.Read(ref sweep) != null || Volatile.Read(ref held) != null;
+
     /// <summary>
     /// What a fader leaves for the next connection's fader: a part-thrown sweep, the transition a Cut still owes, and
     /// the dial's direction. The "check OBS" latch and the verified OBS version are not carried: the new connection

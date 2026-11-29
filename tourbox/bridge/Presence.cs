@@ -21,6 +21,21 @@ internal sealed class ObsTraffic(Func<long>? clock = null)
     /** A desk request or move is under way now. */
     public bool InFlight => Volatile.Read(ref inFlight) > 0;
 
+    /** Whether a manual T-bar throw is open now, as the desk's fader says (set once the desk exists). Presence sends
+     *  nothing while one is, and a hello already being written is never cut short then (codexfix review round 1, 4). */
+    public Func<bool>? IsThrowOpen { get; set; }
+
+    /** A manual T-bar throw is open (a question that fails counts as open: presence then waits). */
+    public bool ThrowOpen
+    {
+        get
+        {
+            var ask = IsThrowOpen;
+            if (ask is null) return false;
+            try { return ask(); } catch (Exception) { return true; }
+        }
+    }
+
     /** Under way now, or one ended less than QuietMs ago. */
     public bool Busy =>
         InFlight || (Interlocked.Read(ref lastEnd) is long end && end != 0 && (now() - end) * 1000.0 / Stopwatch.Frequency < QuietMs);
@@ -60,7 +75,13 @@ internal sealed class ObsTraffic(Func<long>? clock = null)
  *
  * TTL: the hello declares 20 s while one is due every 5 s. Two hellos in a row may go unanswered: the starts are at
  * most IntervalMs + HardWaitMs = 6 s apart, so the third after the last one heard starts within 18 s, plus at most
- * ObsConnection.SendWaitMs to be written: inside the 20 s, and the dock keeps the line.
+ * ObsConnection.SendWaitMs to start its write and ObsConnection.WriteWaitMs to finish it (a write that takes longer
+ * closes the connection, and the next connection starts afresh): inside the 20 s, and the dock keeps the line.
+ *
+ * Never during a manual T-bar throw (ObsTraffic.ThrowOpen): no hello starts while one is open, so presence can never
+ * end a throw (a stalled hello closes the connection only outside a throw; codexfix review round 1, finding 4). The
+ * 20 s span a fade; a throw held open longer lets the dock's line lapse until it closes, and the next hello then goes
+ * at once.
  */
 internal sealed class PresenceSender : IDisposable
 {
@@ -80,6 +101,7 @@ internal sealed class PresenceSender : IDisposable
     readonly string version;
     readonly Func<bool> busy;
     readonly Func<bool> inFlight;
+    readonly Func<bool> throwOpen;
     readonly Func<int, CancellationToken, Task> delay;
     readonly Func<long> nowMs;
     readonly CancellationTokenSource lifetime = new();
@@ -91,9 +113,10 @@ internal sealed class PresenceSender : IDisposable
     int sequence;
 
     internal PresenceSender(Func<string, JsonObject?, Task<JsonObject>> call, string version, Func<bool>? busy = null,
-        Func<bool>? inFlight = null, Func<int, CancellationToken, Task>? delay = null, Func<long>? nowMs = null)
+        Func<bool>? inFlight = null, Func<int, CancellationToken, Task>? delay = null, Func<long>? nowMs = null, Func<bool>? throwOpen = null)
     {
         this.call = call; this.version = version ?? ""; this.busy = busy ?? (() => false); this.inFlight = inFlight ?? (() => false);
+        this.throwOpen = throwOpen ?? (() => false);
         this.delay = delay ?? ((ms, token) => Task.Delay(ms, token));
         this.nowMs = nowMs ?? (() => Environment.TickCount64);
     }
@@ -103,7 +126,8 @@ internal sealed class PresenceSender : IDisposable
      * never closes the connection, waiting for the desk's quiet.
      */
     internal static PresenceSender For(ObsConnection obs, ObsTraffic traffic, int answerWaitMs = AnswerWaitMs) =>
-        new((request, data) => obs.CallKeepingConnection(request, data, answerWaitMs), CompanionVersion, () => traffic.Busy, () => traffic.InFlight);
+        new((request, data) => obs.CallKeepingConnection(request, data, answerWaitMs, () => traffic.ThrowOpen), CompanionVersion,
+            () => traffic.Busy, () => traffic.InFlight, throwOpen: () => traffic.ThrowOpen);
 
     internal Task Running { get { lock (gate) return loop ?? Task.CompletedTask; } }
 
@@ -144,6 +168,8 @@ internal sealed class PresenceSender : IDisposable
                 long due = lastStart is long last ? last + Volatile.Read(ref gap) : first;
                 if (now < due) { await delay((int)Math.Min(due - now, int.MaxValue), token); continue; }
                 long late = now - due;
+                // Never during a manual T-bar throw, however late: it goes once the throw has closed.
+                if (Ask(throwOpen)) { await delay(BusyStepMs, token); continue; }
                 // A quiet gap if there is one; past MaxQuietWaitMs, any moment with no desk request under way; at HardWaitMs, now.
                 bool go = late >= HardWaitMs || (late >= MaxQuietWaitMs ? !Ask(inFlight) : !Ask(busy));
                 if (!go)
@@ -211,8 +237,8 @@ internal static class PresenceSelfTests
             lock (Times) { Times.Add(Interlocked.Read(ref Now)); Data.Add(data?.DeepClone().AsObject()); }
             return Answer();
         }
-        public PresenceSender Sender(Func<bool>? busy = null, Func<bool>? inFlight = null) =>
-            new(Call, "1.5.2", busy, inFlight, Delay, () => Interlocked.Read(ref Now));
+        public PresenceSender Sender(Func<bool>? busy = null, Func<bool>? inFlight = null, Func<bool>? throwOpen = null) =>
+            new(Call, "1.5.2", busy, inFlight, Delay, () => Interlocked.Read(ref Now), throwOpen);
         public async Task<int> Pass()
         {
             var (ms, go) = await Asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(4));
@@ -349,8 +375,28 @@ internal static class PresenceSelfTests
         long w1 = await worst.Hello(1), w2 = await worst.Hello(2), w3 = await worst.Hello(3), w4 = await worst.Hello(4);
         Check(w2 - w1 <= PresenceSender.IntervalMs + PresenceSender.HardWaitMs && w3 - w2 <= 6000 && w4 - w3 <= 6000,
             $"worst case: starts at most 6 s apart: {w2 - w1} {w3 - w2} {w4 - w3}");
-        Check(w4 - w1 + ObsConnection.SendWaitMs < PresenceSender.TtlMs, $"worst case: the third hello after the last heard is inside the TTL: {w4 - w1} ms");
+        Check(w4 - w1 + ObsConnection.SendWaitMs + ObsConnection.WriteWaitMs < PresenceSender.TtlMs, $"worst case: the third hello after the last heard is inside the TTL: {w4 - w1} ms");
+        // A stalled hello must give the send lock back long before a desk request's own 5 s timeout (ObsConnection.Call).
+        Check(ObsConnection.SendWaitMs + ObsConnection.WriteWaitMs < 5_000, "a stalled hello holds the send lock for less than a request's own timeout");
         stubborn.Dispose(); await stubborn.Running.WaitAsync(TimeSpan.FromSeconds(4));
+
+        // A manual T-bar throw open at the due moment, for 12 s (always busy, a request always under way): no hello at all
+        // while it is open, not even at HardWaitMs; the next goes the moment it closes. Outside throws the TTL test above
+        // still holds.
+        var thrown = new Rig();
+        long closesAt = 0;
+        var waiting = thrown.Sender(() => true, () => true, () => Interlocked.Read(ref thrown.Now) < Interlocked.Read(ref closesAt));
+        waiting.Start();
+        long h0 = await thrown.Hello(1);
+        closesAt = h0 + 5000 + 12_000;
+        long hOpen = await thrown.Hello(2);
+        Check(hOpen - h0 == 17_000, "an open throw holds the hello until it closes, got " + (hOpen - h0));
+        Check(thrown.Count == 2, "no hello during the throw");
+        waiting.Dispose(); await waiting.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        var asked = new ObsTraffic();
+        Check(!asked.ThrowOpen, "no fader yet: no throw");
+        asked.IsThrowOpen = () => throw new InvalidOperationException("fader gone");
+        Check(asked.ThrowOpen, "a fader that cannot answer counts as a throw open (presence waits)");
 
         // The traffic count: busy while a desk request or move is under way and for QuietMs after, and nothing reordered.
         long clock = 1;

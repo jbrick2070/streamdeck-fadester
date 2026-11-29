@@ -123,13 +123,21 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
   it("writes it only with Chrome installed, VJster not in Chrome yet, no blocking policy and no entry that is not its own", () => {
     const plan = body("ChromeEntryPlan");
     // the entry is machine-wide: VJster in ANY local person's Chrome stops it
-    const order = ["RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs()", "not ChromePresent()", "VjsterInAnyChrome('')", "ChromePolicyBlocks()", "RegKeyExists(HKLM32, ChromeExtKey)", "Result := 0;"];
+    const order = ["RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs()", "not ChromePresent()", "VjsterInAnyChrome('')", "PolicyMovesChromeData('')", "ChromePolicyBlocks()", "RegKeyExists(HKLM32, ChromeExtKey)", "Result := 0;"];
     let at = -1;
     for (const step of order) {
       const next = plan.indexOf(step);
       expect(next, step).toBeGreaterThan(at);
       at = next;
     }
+    // Chrome's UserDataDir policy keeps its profiles where setup does not look: VJster may be there, so nothing is
+    // written (Codex QA 2026-11-29). Read for the machine, whoever runs setup and the signed-in person; never written.
+    expect(plan).toMatch(/else if PolicyMovesChromeData\(''\) then\s+begin\s+Result := 7;/);
+    const moved = body("PolicyMovesChromeData");
+    expect(moved).toContain("RegQueryStringValue(HKLM64, ChromePolicyKey, 'UserDataDir', Where)");
+    expect(moved).toContain("RegQueryStringValue(HKCU, ChromePolicyKey, 'UserDataDir', Where)");
+    expect(moved).toContain("RegQueryStringValue(HKEY_USERS, SignedInSid + '\\' + ChromePolicyKey, 'UserDataDir', Where)");
+    expect(moved).toMatch(/#ifdef BREAK_USERDATADIR_GUARD\n\s*Result := False;\n#endif/);
     const inChrome = body("VjsterInChromeAt");
     expect(inChrome).toContain("VjsterInUserData(LocalAppData + '\\Google\\' + Channels[C] + '\\User Data', 'Chrome')");
     const userData = body("VjsterInUserData");
@@ -208,21 +216,28 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
 
   it("offers to remove the entry only when this setup wrote it, unticked, and says plainly what removing does", () => {
     const plan = body("LoadUninstallPlan");
-    // any local person's Chrome, and the recorded person's
-    expect(plan).toContain("UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData);");
+    // any local person's Chrome, and the recorded person's; Chrome's UserDataDir policy counts as possibly there
+    expect(plan).toContain("UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData) or PolicyMovesChromeData(URecordSid);");
     expect(plan).toContain("UChromeOwned := RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs();");
     expect(plan).toMatch(/#ifdef BREAK_CHROMEOWNER_GUARD\n\s*UChromeOwned := RegKeyExists\(HKLM32, ChromeExtKey\);\n#endif/);
     expect(plan).toContain("UChromeSelected := UChromeOwned and not UninstallInteractive() and SwitchGiven('/REMOVEVJSTERCHROME');");
     const choices = body("ShowUninstallChoices");
-    expect(choices).toMatch(/if UChromeOwned and UChromeInChrome then\s+begin\s+UChromeBox := TNewCheckBox\.Create\(Form\);/);
-    // VJster not in Chrome: nothing depends on the entry, so it goes without asking
-    expect(plan).toMatch(/if UChromeOwned and not UChromeInChrome then\s+begin\s+UChromeSelected := True;/);
+    // Shown whenever setup wrote the entry: "no VJster found" is no proof (a --user-data-dir profile is unseen; Codex QA
+    // 2026-11-29), so the entry is never removed without being asked, in the window or with /REMOVEVJSTERCHROME.
+    expect(choices).toMatch(/if UChromeOwned then\s+begin\s+UChromeBox := TNewCheckBox\.Create\(Form\);/);
+    // outside CI's mutation block (BREAK_CHROMEKEEP_GUARD puts the old silent removal back)
+    expect(plan).toMatch(/#ifdef BREAK_CHROMEKEEP_GUARD\n[^\n]*\n\s*if UChromeOwned and not UChromeInChrome then UChromeSelected := True;\n#endif/);
+    const unbroken = plan.replace(/#ifdef BREAK_\w+\n[\s\S]*?#endif/g, "");
+    expect(unbroken).not.toMatch(/UChromeSelected := True/);
+    expect(unbroken.match(/UChromeSelected :=/g)).toHaveLength(1);
     expect(choices).toContain("UChromeBox.Checked := False;");
     expect(choices).toContain("ChromeLabel.Caption := CustomMessage('UninstVjsterWhat');");
     const steps = body("CurUninstallStepChanged");
     expect(steps).toMatch(/if UChromeSelected and UChromeOwned then\s+begin\s+if RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\) then/);
     // the note claims VJster stays (or goes) only when it really is in Chrome
-    expect(steps).toContain("if UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')");
+    // removed when asked: said always (VJster can be in a profile setup does not see); kept: said when VJster was found
+    expect(steps).toContain("if UChromeRemoved then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')");
+    expect(message("en", "UninstVjsterGone")).toBe("Chrome removes VJster from every profile that has it the next time it starts.");
     expect(steps).toContain("else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');");
     // a kept entry keeps its line in the record, so a reinstall and its uninstaller still know it
     expect(steps).toMatch(/RegDeleteKeyIncludingSubkeys\(HKLM64, OwnerKey\);[\s\S]*?if UChromeOwned and not UChromeRemoved and ChromeEntryIsOurs\(\) then\s+begin\s+RegWriteStringValue\(HKLM64, OwnerKey, 'ChromeEntry', 'yes'\);/);

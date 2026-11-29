@@ -33,6 +33,15 @@
     "mfChangeController": "更换控制器",
     "mfStrips": "通道条",
     "mfAdvanced": "高级",
+    "mfGeneric": "通用 MIDI（自定义）",
+    "mfSetUp": "配置",
+    "mfCrossfader": "交叉推子",
+    "mfSwitchScenes": "切换场景",
+    "mfNext": "下一步",
+    "mfDone": "完成",
+    "mfLayout": "布局：",
+    "mfWhichHardware": "哪个硬件控件？▾",
+    "mfLearn": "学习",
     "deskOnAir": "正在输出",
     "deskPreview": "预览",
     "deskFade": "淡变",
@@ -94,7 +103,7 @@
     },
     "deckStarter": {
       "title": "打开 {starter}",
-      "text": "安装插件时，Stream Deck 会添加 **{starter}**：在 Stream Deck 应用顶部的配置文件列表中选择它。没有找到？点按任意一个 Fadester 按键，点按其设置底部的 **Fadester for OBS** 一行，打开 **{{pi:layoutsSummary}}**，然后按 **{{pi:layoutOpen}}**。",
+      "text": "安装插件时，Stream Deck 会添加 **{starter}**：在 Stream Deck 应用顶部的配置文件列表中选择它。没有找到？在 Stream Deck 窗口右侧的操作列表中，从 **Fadester for OBS** 下面把 **{{action:scene-transition}}** 拖到一个空按键上。点按这个按键，点按其设置底部的 **Fadester for OBS** 一行，打开 **{{pi:layoutsSummary}}**，然后按 **{{pi:layoutOpen}}**。",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +121,8 @@
       "steps": {
         "get": {
           "title": "获取 OBS Studio",
-          "text": "从 [obsproject.com](ext:obs) 下载 **OBS Studio** 33 或更高版本，安装并打开。第一次打开时，OBS 会提议自动配置：可以选择不用。",
-          "callout": "OBS Studio 33 或更高版本"
+          "text": "从 [obsproject.com](ext:obs) 下载 **OBS Studio** 33，安装并打开。移动 OBS T 型推杆的控制只适用于 OBS 33，直到更新的版本经过测试。第一次打开时，OBS 会提议自动配置：可以选择不用。",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "创建两个场景",
@@ -147,8 +156,23 @@
         },
         "plug": {
           "title": "连接控制器",
-          "text": "用 USB 线连接。有些控制器会自动完成设置。其他控制器请在 OBS 菜单栏中点按 **{{ui:obsTools}} → Midi Fadester**，然后在 **{{ui:mfStrips}}** 标签页上点按 **{{ui:mfChangeController}}**，选择你的型号。",
+          "text": "用 USB 线连接。Akai APC40 mkII 连接后即可使用。其他控制器请在 OBS 菜单栏中点按 **{{ui:obsTools}} → Midi Fadester**，然后在 **{{ui:mfStrips}}** 标签页上点按 **{{ui:mfChangeController}}**，在 **{{ui:mfLayout}}** 列表中选择你的型号；如果列表里没有，选择 **{{ui:mfGeneric}}**。保持这个窗口打开。",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "给场景指定一个推子",
+          "text": "Akai APC40 mkII 的交叉推子已经就绪：直接进入下一步。其他控制器请在上一步的 Midi Fadester 窗口中按你的控制器这样做：",
+          "callout": "点按 {{ui:mfSetUp}}",
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2、Akai MIDImix、Korg nanoKONTROL2 或 Novation Launch Control XL（没有交叉推子）",
+              "text": "在任意一个推子条下方点按 **{{ui:mfSetUp}}**，点按 **{{ui:mfSwitchScenes}}**，然后点按 **{{ui:mfNext}}** 和 **{{ui:mfDone}}**。"
+            },
+            "other": {
+              "heading": "其他任何控制器（已选择 {{ui:mfGeneric}}）",
+              "text": "在 **{{ui:mfCrossfader}}** 推子条下方点按 **{{ui:mfSetUp}}**，再依次点按 **{{ui:mfSwitchScenes}}** 和 **{{ui:mfNext}}**。点按 **{{ui:mfWhichHardware}}**，再点按 **{{ui:mfLearn}}**，推动你想用的推子，然后点按 **{{ui:mfDone}}**。"
+            }
+          }
         },
         "try": {
           "title": "推动交叉推子",
@@ -163,7 +187,7 @@
       "tileNote": "Stream Deck +、15 键或 Mini",
       "title": "Stream Deck",
       "lead": "你用的是哪款 Stream Deck？每款都有专属的现成布局 Fadester Starter，以及几个简短步骤。",
-      "otherDecks": "用的是 Stream Deck XL、Neo 或其他型号？Fadester for OBS 同样适用：先从操作列表中把 **{{action:scene-transition}}** 拖到一个按键上。"
+      "otherDecks": "用的是 Stream Deck XL、Neo 或其他型号？Fadester for OBS 同样适用：先在操作列表中从 **Fadester for OBS** 下面把 **{{action:scene-transition}}** 拖到一个按键上。"
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",
@@ -201,7 +225,7 @@
       "steps": {
         "try": {
           "title": "按 {{plugin:layerOpShowHide}}",
-          "text": "按顶行第二个按键 **{{plugin:layerOpNextSource}}** 选择一个源。然后按第三个按键 **{{plugin:layerOpShowHide}}**。",
+          "text": "新场景可能是空的：如果 OBS 的 **{{ui:obsSources}}** 框中什么都没有，点按框底部的 **+**，添加要显示的内容，例如一张图片。然后按顶行第二个按键 **{{plugin:layerOpNextSource}}** 选择一个源，再按第三个按键 **{{plugin:layerOpShowHide}}**。",
           "see": "你选择的源会从 OBS 画面中消失。再按一次 **{{plugin:layerOpShowHide}}** 即可让它回来。",
           "callout": "按这个键"
         }
@@ -240,7 +264,7 @@
         },
         "try": {
           "title": "按 {{plugin:sceneTargetNext}}",
-          "text": "在 OBS 中准备两个场景。按顶行第二个按键 **{{plugin:sceneTargetNext}}**。如果是 Mini，先按第二个按键 **{{plugin:layerOpNextSource}}**，再按第三个按键 **{{plugin:layerOpShowHide}}**。",
+          "text": "在 OBS 中准备两个场景。按顶行第二个按键 **{{plugin:sceneTargetNext}}**。如果是 Mini，场景里需要有要显示的内容：如果 OBS 的 **{{ui:obsSources}}** 框是空的，点按框底部的 **+** 添加一个源。然后先按第二个按键 **{{plugin:layerOpNextSource}}**，再按第三个按键 **{{plugin:layerOpShowHide}}**。",
           "see": "OBS 切换到下一个场景，按键上会显示你自己的场景名称。如果是 Mini，你选中的源会从 OBS 画面中消失；再按一次 **{{plugin:layerOpShowHide}}** 即可恢复。",
           "callout": "按这个键"
         }

@@ -28,6 +28,7 @@
     <Compile Include="../../bridge/VjsterSelfTests.cs" Link="Tests/VjsterSelfTests.cs" />
     <Compile Include="../../bridge/BridgeSelfTests.cs" Link="Tests/BridgeSelfTests.cs" />
     <Compile Include="../../bridge/MixSelfTests.cs" Link="Tests/MixSelfTests.cs" />
+    <Compile Include="../../tests/StudioFaderSelfTests.cs" Link="Tests/StudioFaderSelfTests.cs" />
     <Compile Include="../../tests/portable/ObsTransportChecks.cs" Link="Tests/ObsTransportChecks.cs" />
   </ItemGroup>
 </Project>

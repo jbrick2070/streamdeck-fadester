@@ -66,8 +66,17 @@ jobs:
       - name: ffmpeg for the demo-kit encode tests (libx264 and libopus)
         env:
           FFMPEG_CHOCO_VERSION: '7.1.1'
+        # Package servers have short outages (community.chocolatey.org answered 504 once): up to three attempts, 20 s
+        # then 60 s apart. All three failing still fails the step.
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg --version "$FFMPEG_CHOCO_VERSION" -y --no-progress; else brew install ffmpeg; fi
+          try_install() {
+            for wait in 0 20 60; do
+              if [ "$wait" -gt 0 ]; then echo "Install failed; trying again in $wait s."; sleep "$wait"; fi
+              if "$@"; then return 0; fi
+            done
+            echo "Install failed three times: $*"; return 1
+          }
+          if [ "$RUNNER_OS" = Windows ]; then try_install choco install ffmpeg --version "$FFMPEG_CHOCO_VERSION" -y --no-progress; else try_install brew install ffmpeg; fi
           # Whole outputs captured, then their first lines printed: no pipe closed early under pipefail.
           version="$(ffmpeg -hide_banner -version)"; echo "${version%%$'\n'*}"
           version="$(ffprobe -hide_banner -version)"; echo "${version%%$'\n'*}"
@@ -75,6 +84,10 @@ jobs:
           for encoder in libx264 libopus; do grep -q " $encoder " <<< "$encoders" || { echo "ffmpeg has no $encoder encoder"; exit 1; }; done
       - name: Install locked dependencies
         run: npm ci
+      # Type-checks src, packages, scripts and tests (tsconfig.json "include"): vitest strips types, so a test file
+      # with a type error would otherwise pass unseen.
+      - name: Type-check everything, tests included
+        run: npx tsc --noEmit
       - name: Check committed suite assembly
         run: node --import tsx scripts/suite/assemble.ts --check
       - name: Check the help home (13 languages, every page, link and picture)

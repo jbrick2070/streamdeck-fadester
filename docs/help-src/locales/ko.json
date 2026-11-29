@@ -33,6 +33,15 @@
     "mfChangeController": "컨트롤러 변경",
     "mfStrips": "스트립",
     "mfAdvanced": "고급",
+    "mfGeneric": "일반 MIDI (사용자 지정)",
+    "mfSetUp": "설정",
+    "mfCrossfader": "크로스페이더",
+    "mfSwitchScenes": "장면 전환",
+    "mfNext": "다음",
+    "mfDone": "완료",
+    "mfLayout": "레이아웃:",
+    "mfWhichHardware": "어떤 하드웨어 컨트롤인가요? ▾",
+    "mfLearn": "학습",
     "deskOnAir": "송출 중",
     "deskPreview": "미리보기",
     "deskFade": "페이드",
@@ -94,7 +103,7 @@
     },
     "deckStarter": {
       "title": "{starter} 열기",
-      "text": "플러그인을 설치하면 Stream Deck에 **{starter}**가 추가돼요. Stream Deck 앱 위쪽의 프로필 목록에서 고르세요. 목록에 없나요? Fadester 키를 아무거나 클릭하고, 설정 맨 아래의 **Fadester for OBS** 줄을 클릭한 다음, **{{pi:layoutsSummary}}**을 열고 **{{pi:layoutOpen}}**를 누르세요.",
+      "text": "플러그인을 설치하면 Stream Deck에 **{starter}**가 추가돼요. Stream Deck 앱 위쪽의 프로필 목록에서 고르세요. 목록에 없나요? Stream Deck 창 오른쪽의 동작 목록에서 **Fadester for OBS** 아래에 있는 **{{action:scene-transition}}**을 빈 키로 끌어다 놓으세요. 그 키를 클릭하고, 설정 맨 아래의 **Fadester for OBS** 줄을 클릭한 다음, **{{pi:layoutsSummary}}**을 열고 **{{pi:layoutOpen}}**를 누르세요.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +121,8 @@
       "steps": {
         "get": {
           "title": "OBS Studio 받기",
-          "text": "[obsproject.com](ext:obs)에서 **OBS Studio** 33 이상을 다운로드하고 설치한 다음 여세요. 처음 열면 OBS가 자동 설정을 제안하는데, 하지 않아도 괜찮아요.",
-          "callout": "OBS Studio 33 이상"
+          "text": "[obsproject.com](ext:obs)에서 **OBS Studio** 33을 다운로드하고 설치한 다음 여세요. OBS의 T바를 움직이는 컨트롤은 새 버전이 테스트될 때까지 OBS 33에서만 작동해요. 처음 열면 OBS가 자동 설정을 제안하는데, 하지 않아도 괜찮아요.",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "장면 두 개 만들기",
@@ -147,8 +156,23 @@
         },
         "plug": {
           "title": "컨트롤러 연결하기",
-          "text": "USB 케이블로 연결하세요. 자동으로 설정되는 컨트롤러도 있어요. 그 밖의 컨트롤러는 OBS 메뉴 막대에서 **{{ui:obsTools}} → Midi Fadester**를 클릭하고, **{{ui:mfStrips}}** 탭의 **{{ui:mfChangeController}}**을 클릭한 다음 사용하는 컨트롤러를 고르세요.",
+          "text": "USB 케이블로 연결하세요. Akai APC40 mkII는 그대로 준비돼 있어요. 그 밖의 컨트롤러는 OBS 메뉴 막대에서 **{{ui:obsTools}} → Midi Fadester**를 클릭하고, **{{ui:mfStrips}}** 탭의 **{{ui:mfChangeController}}**을 클릭한 다음 **{{ui:mfLayout}}** 목록에서 사용하는 컨트롤러를 고르세요. 목록에 없으면 **{{ui:mfGeneric}}**을 고르세요. 그 창은 열어 두세요.",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "장면용 페이더 정하기",
+          "text": "Akai APC40 mkII라면 크로스페이더가 이미 준비돼 있으니 다음 단계로 넘어가세요. 그 밖의 컨트롤러는 이전 단계의 Midi Fadester 창에서 컨트롤러에 맞게 하세요.",
+          "callout": "{{ui:mfSetUp}} 클릭",
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 또는 Novation Launch Control XL(크로스페이더 없음)",
+              "text": "아무 페이더 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**을 클릭한 다음 **{{ui:mfNext}}**과 **{{ui:mfDone}}**를 클릭하세요."
+            },
+            "other": {
+              "heading": "그 밖의 컨트롤러({{ui:mfGeneric}}을 고른 경우)",
+              "text": "**{{ui:mfCrossfader}}** 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**과 **{{ui:mfNext}}**을 차례로 클릭하세요. **{{ui:mfWhichHardware}}**를 클릭하고 **{{ui:mfLearn}}**을 클릭한 다음, 사용할 페이더를 움직이고 **{{ui:mfDone}}**를 클릭하세요."
+            }
+          }
         },
         "try": {
           "title": "크로스페이더 움직이기",
@@ -163,7 +187,7 @@
       "tileNote": "Stream Deck +, 15키 또는 Mini",
       "title": "Stream Deck",
       "lead": "어떤 Stream Deck을 가지고 계신가요? 기기마다 전용 레이아웃인 Fadester Starter와 짧은 단계가 준비되어 있어요.",
-      "otherDecks": "Stream Deck XL, Neo 또는 다른 모델인가요? Fadester for OBS는 그 기기에서도 작동해요. 먼저 동작 목록에서 **{{action:scene-transition}}**을 키로 끌어다 놓으세요."
+      "otherDecks": "Stream Deck XL, Neo 또는 다른 모델인가요? Fadester for OBS는 그 기기에서도 작동해요. 먼저 동작 목록에서 **Fadester for OBS** 아래에 있는 **{{action:scene-transition}}**을 키로 끌어다 놓으세요."
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",
@@ -201,7 +225,7 @@
       "steps": {
         "try": {
           "title": "{{plugin:layerOpShowHide}} 누르기",
-          "text": "맨 윗줄 두 번째 키인 **{{plugin:layerOpNextSource}}**를 눌러 소스를 고르세요. 그런 다음 세 번째 키인 **{{plugin:layerOpShowHide}}**를 누르세요.",
+          "text": "새 장면은 비어 있을 수 있어요. OBS의 **{{ui:obsSources}}** 상자에 아무것도 없으면 그 아래쪽의 **+**를 클릭해 이미지 같은 보여 줄 것을 추가하세요. 그런 다음 맨 윗줄 두 번째 키인 **{{plugin:layerOpNextSource}}**를 눌러 소스를 고르고, 세 번째 키인 **{{plugin:layerOpShowHide}}**를 누르세요.",
           "see": "고른 소스가 OBS 화면에서 사라져요. **{{plugin:layerOpShowHide}}**를 다시 누르면 다시 나타나요.",
           "callout": "이 키 누르기"
         }
@@ -240,7 +264,7 @@
         },
         "try": {
           "title": "{{plugin:sceneTargetNext}} 누르기",
-          "text": "OBS에 장면을 두 개 준비하세요. 맨 윗줄 두 번째 키인 **{{plugin:sceneTargetNext}}**을 누르세요. Mini라면 두 번째 키인 **{{plugin:layerOpNextSource}}**를 누른 다음 세 번째 키인 **{{plugin:layerOpShowHide}}**를 누르세요.",
+          "text": "OBS에 장면을 두 개 준비하세요. 맨 윗줄 두 번째 키인 **{{plugin:sceneTargetNext}}**을 누르세요. Mini라면 장면에 보여 줄 것이 있어야 해요. OBS의 **{{ui:obsSources}}** 상자가 비어 있으면 그 아래쪽의 **+**를 클릭해 소스를 추가하세요. 그런 다음 두 번째 키인 **{{plugin:layerOpNextSource}}**를 누르고 세 번째 키인 **{{plugin:layerOpShowHide}}**를 누르세요.",
           "see": "OBS가 다음 장면으로 전환되고, 키에 내 장면 이름이 표시돼요. Mini에서는 고른 소스가 OBS 화면에서 사라져요. **{{plugin:layerOpShowHide}}**를 다시 누르면 다시 나타나요.",
           "callout": "이 키 누르기"
         }

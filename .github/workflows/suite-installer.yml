@@ -120,7 +120,7 @@ jobs:
         run: |
           $candidate = 'release\candidates\windows-macos'
           & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\suite -Iscc $env:INNO_ISCC
-          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEOWNER') {
+          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEOWNER', 'USERDATADIR', 'CHROMEKEEP') {
             & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define "BREAK_$($g)_GUARD" -Iscc $env:INNO_ISCC
           }
           Get-ChildItem dist -Recurse -Filter '*.exe' | Where-Object { $_.FullName -notmatch '\\stage\\' } | ForEach-Object { $_.FullName }
@@ -195,6 +195,8 @@ jobs:
           - { test: sd-pending, guard: PENDING, expect: 'the last page says to restart Stream Deck and run setup again' }
           - { test: chrome-entry, guard: CHROME, expect: 'no entry is written when VJster is already in Chrome' }
           - { test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }
+          - { test: chrome-entry, guard: USERDATADIR, expect: 'UserDataDir policy moves its profiles' }
+          - { test: chrome-entry, guard: CHROMEKEEP, expect: 'the entry stays at a quiet uninstall even when no VJster was found' }
           # The Companion's own uninstaller closes the running Companion (BREAK_CLOSE_GUARD in FadesterCompanion.iss).
           # expect: the check that must be among the failures (Test-Suite.ps1 -ExpectFailing), so the run proves that
           # this guard broke, not that something else did.

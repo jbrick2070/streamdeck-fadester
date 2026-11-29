@@ -144,6 +144,23 @@ function ffmpegProblems(job: Job): string[] {
   const install = job.steps.findIndex((s) => /choco install ffmpeg --version\b/.test(commands(s.run)) && /brew install ffmpeg\b/.test(commands(s.run)));
   const test = job.steps.findIndex((s) => runsFullSuite(s.run));
   if (install < 0) problems.push("no step installs ffmpeg (choco, pinned, and brew)");
+  // A package server's short outage (a 504 from community.chocolatey.org) must not fail the run: both installs go
+  // through a wrapper that retries (a loop with a sleep, running "$@") and still fails after its last try (return 1).
+  else {
+    const script = commands(job.steps[install]!.run);
+    const wrapper = /^([A-Za-z_][\w-]*)\s*\(\)\s*\{\n([\s\S]*?)^\}$/m.exec(script);
+    const body = wrapper?.[2] ?? "";
+    const retries = /\b(?:for|until|while)\b[\s\S]*\bsleep\b/.test(body) && body.includes('"$@"') && /\breturn 1\b/.test(body);
+    if (!wrapper || !retries) problems.push("the ffmpeg install is not retried");
+    else {
+      for (const command of ["choco install ffmpeg --version", "brew install ffmpeg"]) {
+        const call = new RegExp(`(^|[\\s;&|])${wrapper[1]} ${command}\\b`, "m").exec(script);
+        if (!call) problems.push(`${command} does not go through ${wrapper[1]}`);
+        // bash defines a function when it reaches it: a call above the definition is "command not found", no retry.
+        else if (call.index < wrapper.index) problems.push(`${command} calls ${wrapper[1]} before it is defined`);
+      }
+    }
+  }
   if (test < 0) problems.push("no step runs npm test");
   else {
     if (install >= 0 && test < install) problems.push("npm test runs before ffmpeg is installed");
@@ -232,7 +249,10 @@ describe("demo-kit build-kit.py media", () => {
     for (const job of suite) expect(ffmpegProblems(job), `${file} ${job.name}`).toEqual([]);
     // the check sees each way it can go wrong, and leaves comments alone
     const job = (steps: string[]): Job => readWorkflow(["jobs:", "  a:", "    steps:", ...steps, ""].join("\n"), "t.yml")[0]!;
-    const install = ["      - run: |", "          choco install ffmpeg --version 7.1.1 -y", "          brew install ffmpeg"];
+    const wrapper = (last = "            return 1") => ["          try_install() {", "            for wait in 0 20 60; do sleep \"$wait\"; if \"$@\"; then return 0; fi; done", last, "          }"];
+    const direct = ["          choco install ffmpeg --version 7.1.1 -y", "          brew install ffmpeg"];
+    const wrapped = ["          if [ \"$RUNNER_OS\" = Windows ]; then try_install choco install ffmpeg --version 7.1.1 -y; else try_install brew install ffmpeg; fi"];
+    const install = ["      - run: |", ...wrapper(), ...wrapped];
     const test = ["      - env:", "          FADESTER_REQUIRE_FFMPEG: '1'", "        run: npm test"];
     expect(ffmpegProblems(job([...install, ...test]))).toEqual([]);
     expect(ffmpegProblems(job([...test, ...install]))).toEqual(["npm test runs before ffmpeg is installed"]);
@@ -242,6 +262,16 @@ describe("demo-kit build-kit.py media", () => {
     expect(ffmpegProblems(job([...install, "          ffprobe -version | head -n 1", ...test]))).toEqual(["ffmpeg or ffprobe output is piped into head"]);
     expect(ffmpegProblems(job(["      - run: |", "          # choco install ffmpeg --version 7.1.1 brew install ffmpeg", ...test]))).toContain("no step installs ffmpeg (choco, pinned, and brew)");
     expect(ffmpegProblems(job([...install, "          echo ok # ffmpeg -version | head", ...test]))).toEqual([]);
+    // no wrapper, a wrapper only in a comment, a wrapper that never fails, and one defined but not used
+    expect(ffmpegProblems(job(["      - run: |", ...direct, ...test]))).toEqual(["the ffmpeg install is not retried"]);
+    expect(ffmpegProblems(job(["      - run: |", ...wrapper().map((line) => line.replace(/^(\s*)/, "$1# ")), ...direct, ...test]))).toEqual(["the ffmpeg install is not retried"]);
+    expect(ffmpegProblems(job(["      - run: |", ...wrapper("            return 0"), ...wrapped, ...test]))).toEqual(["the ffmpeg install is not retried"]);
+    expect(ffmpegProblems(job(["      - run: |", ...wrapper(), ...direct, ...test])))
+      .toEqual(["choco install ffmpeg --version does not go through try_install", "brew install ffmpeg does not go through try_install"]);
+    expect(ffmpegProblems(job(["      - run: |", ...wrapper(), "          try_install choco install ffmpeg --version 7.1.1 -y", "          brew install ffmpeg", ...test])))
+      .toEqual(["brew install ffmpeg does not go through try_install"]);
+    expect(ffmpegProblems(job(["      - run: |", ...wrapped, ...wrapper(), ...test])))
+      .toEqual(["choco install ffmpeg --version calls try_install before it is defined", "brew install ffmpeg calls try_install before it is defined"]);
   });
 
   it("reads multi-line run: blocks and comments in a workflow as GitHub does", () => {

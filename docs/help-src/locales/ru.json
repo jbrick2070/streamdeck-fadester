@@ -33,6 +33,15 @@
     "mfChangeController": "Сменить контроллер",
     "mfStrips": "Линейки",
     "mfAdvanced": "Дополнительно",
+    "mfGeneric": "Универсальный MIDI (свой)",
+    "mfSetUp": "Настроить",
+    "mfCrossfader": "Кроссфейдер",
+    "mfSwitchScenes": "Переключение сцен",
+    "mfNext": "Далее",
+    "mfDone": "Готово",
+    "mfLayout": "Раскладка:",
+    "mfWhichHardware": "Какой физический элемент управления? ▾",
+    "mfLearn": "Обучить",
     "deskOnAir": "В ЭФИРЕ",
     "deskPreview": "ПРЕДПРОСМОТР",
     "deskFade": "Переход",
@@ -94,7 +103,7 @@
     },
     "deckStarter": {
       "title": "Откройте {starter}",
-      "text": "Stream Deck добавляет **{starter}** при установке плагина: выберите его в списке профилей вверху приложения Stream Deck. Его нет? Нажмите любую клавишу Fadester, нажмите строку **Fadester for OBS** внизу её настроек, откройте **{{pi:layoutsSummary}}** и нажмите **{{pi:layoutOpen}}**.",
+      "text": "Stream Deck добавляет **{starter}** при установке плагина: выберите его в списке профилей вверху приложения Stream Deck. Его нет? В списке действий справа в окне Stream Deck, в разделе **Fadester for OBS**, перетащите **{{action:scene-transition}}** на пустую клавишу. Нажмите эту клавишу, нажмите строку **Fadester for OBS** внизу её настроек, откройте **{{pi:layoutsSummary}}** и нажмите **{{pi:layoutOpen}}**.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +121,8 @@
       "steps": {
         "get": {
           "title": "Скачайте OBS Studio",
-          "text": "Скачайте **OBS Studio** версии 33 или новее с [obsproject.com](ext:obs), установите и откройте. В первый раз OBS предложит настроить себя автоматически: можно отказаться.",
-          "callout": "OBS Studio 33 или новее"
+          "text": "Скачайте **OBS Studio** версии 33 с [obsproject.com](ext:obs), установите и откройте. Управление, которое двигает Т-образный фейдер OBS, работает только с OBS 33, пока более новая версия не проверена. В первый раз OBS предложит настроить себя автоматически: можно отказаться.",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "Создайте две сцены",
@@ -147,8 +156,23 @@
         },
         "plug": {
           "title": "Подключите контроллер",
-          "text": "Подключите его USB-кабелем. Некоторые контроллеры настраиваются сами. Для остальных нажмите **{{ui:obsTools}} → Midi Fadester** в строке меню OBS, затем **{{ui:mfChangeController}}** на вкладке **{{ui:mfStrips}}** и выберите свой.",
+          "text": "Подключите его USB-кабелем. Akai APC40 mkII готов сразу. Для любого другого контроллера нажмите **{{ui:obsTools}} → Midi Fadester** в строке меню OBS, затем **{{ui:mfChangeController}}** на вкладке **{{ui:mfStrips}}** и выберите в списке **{{ui:mfLayout}}** свой, а если его нет — **{{ui:mfGeneric}}**. Не закрывайте это окно.",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "Назначьте фейдер для сцен",
+          "text": "У Akai APC40 mkII кроссфейдер уже готов: переходите к следующему шагу. Иначе в окне Midi Fadester из прошлого шага сделайте то, что подходит вашему контроллеру:",
+          "callout": "Нажмите {{ui:mfSetUp}}",
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 или Novation Launch Control XL (без кроссфейдера)",
+              "text": "Нажмите **{{ui:mfSetUp}}** под любым каналом фейдера, нажмите **{{ui:mfSwitchScenes}}**, затем **{{ui:mfNext}}** и **{{ui:mfDone}}**."
+            },
+            "other": {
+              "heading": "Любой другой контроллер, с выбранным {{ui:mfGeneric}}",
+              "text": "Нажмите **{{ui:mfSetUp}}** под каналом **{{ui:mfCrossfader}}**, затем **{{ui:mfSwitchScenes}}** и **{{ui:mfNext}}**. Нажмите **{{ui:mfWhichHardware}}**, затем **{{ui:mfLearn}}**, подвигайте фейдер, который хотите использовать, и нажмите **{{ui:mfDone}}**."
+            }
+          }
         },
         "try": {
           "title": "Сдвиньте кроссфейдер",
@@ -163,7 +187,7 @@
       "tileNote": "Stream Deck +, 15 клавиш или Mini",
       "title": "Stream Deck",
       "lead": "Какой у вас Stream Deck? Для каждого есть своя готовая раскладка, Fadester Starter, и несколько коротких шагов.",
-      "otherDecks": "Stream Deck XL, Neo или другая модель? Fadester for OBS работает и на них: для начала перетащите **{{action:scene-transition}}** из списка действий на клавишу."
+      "otherDecks": "Stream Deck XL, Neo или другая модель? Fadester for OBS работает и на них: для начала в списке действий, в разделе **Fadester for OBS**, перетащите **{{action:scene-transition}}** на клавишу."
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",
@@ -201,7 +225,7 @@
       "steps": {
         "try": {
           "title": "Нажмите {{plugin:layerOpShowHide}}",
-          "text": "Нажмите **{{plugin:layerOpNextSource}}** — вторую клавишу в верхнем ряду, — чтобы выбрать источник. Затем нажмите **{{plugin:layerOpShowHide}}** — третью клавишу.",
+          "text": "Новая сцена может быть пустой: если в поле **{{ui:obsSources}}** в OBS ничего нет, нажмите **+** внизу этого поля и добавьте что-нибудь для показа, например изображение. Затем нажмите **{{plugin:layerOpNextSource}}** — вторую клавишу в верхнем ряду, — чтобы выбрать источник, и нажмите **{{plugin:layerOpShowHide}}** — третью клавишу.",
           "see": "Выбранный источник исчезает с картинки OBS. Нажмите **{{plugin:layerOpShowHide}}** ещё раз, чтобы вернуть его.",
           "callout": "Нажмите эту клавишу"
         }
@@ -240,7 +264,7 @@
         },
         "try": {
           "title": "Нажмите {{plugin:sceneTargetNext}}",
-          "text": "Создайте в OBS две сцены. Нажмите **{{plugin:sceneTargetNext}}** — вторую клавишу в верхнем ряду. На Mini нажмите **{{plugin:layerOpNextSource}}** — вторую клавишу, затем **{{plugin:layerOpShowHide}}** — третью.",
+          "text": "Создайте в OBS две сцены. Нажмите **{{plugin:sceneTargetNext}}** — вторую клавишу в верхнем ряду. На Mini в сцене должно что-то быть: если поле **{{ui:obsSources}}** в OBS пустое, нажмите **+** внизу этого поля и добавьте источник. Затем нажмите **{{plugin:layerOpNextSource}}** — вторую клавишу, и **{{plugin:layerOpShowHide}}** — третью.",
           "see": "OBS переключается на следующую сцену, а на клавишах видны названия ваших сцен. На Mini выбранный источник исчезает с картинки OBS; нажмите **{{plugin:layerOpShowHide}}** ещё раз, чтобы вернуть его.",
           "callout": "Нажмите эту клавишу"
         }

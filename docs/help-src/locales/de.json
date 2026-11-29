@@ -33,6 +33,15 @@
     "mfChangeController": "Controller wechseln",
     "mfStrips": "Kanalzüge",
     "mfAdvanced": "Erweitert",
+    "mfGeneric": "Generisches MIDI (benutzerdefiniert)",
+    "mfSetUp": "Einrichten",
+    "mfCrossfader": "Crossfader",
+    "mfSwitchScenes": "Szenen wechseln",
+    "mfNext": "Weiter",
+    "mfDone": "Fertig",
+    "mfLayout": "Layout:",
+    "mfWhichHardware": "Welches Hardware-Bedienelement? ▾",
+    "mfLearn": "Lernen",
     "deskOnAir": "AUF SENDUNG",
     "deskPreview": "VORSCHAU",
     "deskFade": "Blende",
@@ -94,7 +103,7 @@
     },
     "deckStarter": {
       "title": "{starter} öffnen",
-      "text": "Stream Deck fügt **{starter}** hinzu, wenn das Plugin installiert wird: Wählen Sie es oben in der Stream Deck-App in der Profilliste. Nicht da? Klicken Sie auf eine beliebige Fadester-Taste, klicken Sie unten in ihren Einstellungen auf die Zeile **Fadester for OBS**, öffnen Sie **{{pi:layoutsSummary}}** und drücken Sie **{{pi:layoutOpen}}**.",
+      "text": "Stream Deck fügt **{starter}** hinzu, wenn das Plugin installiert wird: Wählen Sie es oben in der Stream Deck-App in der Profilliste. Nicht da? Ziehen Sie in der Aktionsliste rechts im Stream Deck-Fenster unter **Fadester for OBS** die Aktion **{{action:scene-transition}}** auf eine leere Taste. Klicken Sie auf diese Taste, klicken Sie unten in ihren Einstellungen auf die Zeile **Fadester for OBS**, öffnen Sie **{{pi:layoutsSummary}}** und drücken Sie **{{pi:layoutOpen}}**.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -112,8 +121,8 @@
       "steps": {
         "get": {
           "title": "OBS Studio herunterladen",
-          "text": "Laden Sie **OBS Studio** 33 oder neuer von [obsproject.com](ext:obs) herunter, installieren und öffnen Sie es. Beim ersten Start bietet OBS an, sich selbst einzurichten: Sie können ablehnen.",
-          "callout": "OBS Studio 33 oder neuer"
+          "text": "Laden Sie **OBS Studio** 33 von [obsproject.com](ext:obs) herunter, installieren und öffnen Sie es. Die Steuerungen, die den T-Bar von OBS bewegen, funktionieren nur mit OBS 33, bis eine neuere Version getestet ist. Beim ersten Start bietet OBS an, sich selbst einzurichten: Sie können ablehnen.",
+          "callout": "OBS Studio 33"
         },
         "scenes": {
           "title": "Zwei Szenen anlegen",
@@ -147,8 +156,23 @@
         },
         "plug": {
           "title": "Controller anschließen",
-          "text": "Schließen Sie ihn mit seinem USB-Kabel an. Manche Controller richten sich selbst ein. Bei allen anderen klicken Sie in der Menüleiste von OBS auf **{{ui:obsTools}} → Midi Fadester**, dann auf dem Tab **{{ui:mfStrips}}** auf **{{ui:mfChangeController}}**, und wählen Ihren aus.",
+          "text": "Schließen Sie ihn mit seinem USB-Kabel an. Ein Akai APC40 mkII ist so, wie er ist, bereit. Bei jedem anderen Controller klicken Sie in der Menüleiste von OBS auf **{{ui:obsTools}} → Midi Fadester**, dann auf dem Tab **{{ui:mfStrips}}** auf **{{ui:mfChangeController}}**, und wählen in der Liste **{{ui:mfLayout}}** Ihren aus, oder **{{ui:mfGeneric}}**, wenn er nicht dabei ist. Lassen Sie das Fenster offen.",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "Einen Fader für die Szenen festlegen",
+          "text": "Beim Akai APC40 mkII ist der Crossfader bereit: Gehen Sie zum nächsten Schritt. Sonst tun Sie im Midi Fadester-Fenster aus dem letzten Schritt, was zu Ihrem Controller passt:",
+          "callout": "Auf {{ui:mfSetUp}} klicken",
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 oder Novation Launch Control XL (ohne Crossfader)",
+              "text": "Klicken Sie unter einem beliebigen Fader-Kanalzug auf **{{ui:mfSetUp}}**, dann auf **{{ui:mfSwitchScenes}}**, **{{ui:mfNext}}** und **{{ui:mfDone}}**."
+            },
+            "other": {
+              "heading": "Jeder andere Controller, mit {{ui:mfGeneric}} gewählt",
+              "text": "Klicken Sie unter dem Kanalzug **{{ui:mfCrossfader}}** auf **{{ui:mfSetUp}}**, dann auf **{{ui:mfSwitchScenes}}** und **{{ui:mfNext}}**. Klicken Sie auf **{{ui:mfWhichHardware}}**, dann auf **{{ui:mfLearn}}**, bewegen Sie den Fader, den Sie nutzen möchten, und klicken Sie auf **{{ui:mfDone}}**."
+            }
+          }
         },
         "try": {
           "title": "Den Crossfader bewegen",
@@ -163,7 +187,7 @@
       "tileNote": "Stream Deck +, 15 Tasten oder Mini",
       "title": "Stream Deck",
       "lead": "Welches Stream Deck haben Sie? Jedes bekommt sein eigenes fertiges Layout, Fadester Starter, und ein paar kurze Schritte.",
-      "otherDecks": "Stream Deck XL, Neo oder ein anderes Modell? Fadester for OBS funktioniert auch damit: Ziehen Sie zum Start **{{action:scene-transition}}** aus der Aktionsliste auf eine Taste."
+      "otherDecks": "Stream Deck XL, Neo oder ein anderes Modell? Fadester for OBS funktioniert auch damit: Ziehen Sie zum Start in der Aktionsliste unter **Fadester for OBS** die Aktion **{{action:scene-transition}}** auf eine Taste."
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",
@@ -201,7 +225,7 @@
       "steps": {
         "try": {
           "title": "{{plugin:layerOpShowHide}} drücken",
-          "text": "Drücken Sie **{{plugin:layerOpNextSource}}**, die zweite Taste in der oberen Reihe, um eine Quelle zu wählen. Drücken Sie dann **{{plugin:layerOpShowHide}}**, die dritte Taste.",
+          "text": "Eine neue Szene kann leer sein: Ist das Feld **{{ui:obsSources}}** in OBS leer, klicken Sie unten darin auf **+** und fügen Sie etwas zum Zeigen hinzu, etwa ein Bild. Drücken Sie dann **{{plugin:layerOpNextSource}}**, die zweite Taste in der oberen Reihe, um eine Quelle zu wählen, und danach **{{plugin:layerOpShowHide}}**, die dritte Taste.",
           "see": "Die gewählte Quelle verschwindet aus dem Bild von OBS. Drücken Sie erneut **{{plugin:layerOpShowHide}}**, um sie zurückzuholen.",
           "callout": "Diese Taste drücken"
         }
@@ -240,7 +264,7 @@
         },
         "try": {
           "title": "{{plugin:sceneTargetNext}} drücken",
-          "text": "Legen Sie in OBS zwei Szenen an. Drücken Sie **{{plugin:sceneTargetNext}}**, die zweite Taste in der oberen Reihe. Beim Mini drücken Sie **{{plugin:layerOpNextSource}}**, die zweite Taste, und dann **{{plugin:layerOpShowHide}}**, die dritte.",
+          "text": "Legen Sie in OBS zwei Szenen an. Drücken Sie **{{plugin:sceneTargetNext}}**, die zweite Taste in der oberen Reihe. Beim Mini braucht die Szene etwas zum Zeigen: Ist das Feld **{{ui:obsSources}}** in OBS leer, klicken Sie unten darin auf **+** und fügen Sie eine Quelle hinzu. Drücken Sie dann **{{plugin:layerOpNextSource}}**, die zweite Taste, und **{{plugin:layerOpShowHide}}**, die dritte.",
           "see": "OBS wechselt zur nächsten Szene, und die Tasten zeigen Ihre eigenen Szenennamen. Beim Mini verschwindet die gewählte Quelle aus dem Bild von OBS; drücken Sie erneut **{{plugin:layerOpShowHide}}**, um sie zurückzuholen.",
           "callout": "Diese Taste drücken"
         }

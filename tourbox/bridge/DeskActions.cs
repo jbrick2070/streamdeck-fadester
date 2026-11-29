@@ -87,6 +87,8 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     }
     /** Where the companion's own T-bar move has the T-bar (0 at rest). */
     public double TbarPosition => fader.Position;
+    /** A manual T-bar throw is open (StudioFader.ThrowOpen): presence sends nothing then. */
+    public bool TbarThrowOpen => fader.ThrowOpen;
     public Task SettleAsync() => fader.SettleAsync();
     /** About 1.5 s after a cut: OBS can switch back to Cut as the cut ends (StudioFader.RecheckAsync). */
     public Task<string> RecheckTransitionAsync() => fader.RecheckAsync();

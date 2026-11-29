@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Give the scenes a fader: on Midi Fadester's Strips tab, Set up under a strip (the Crossfader strip, or any fader strip on a controller without one). -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<g transform="translate(26 150) scale(.62)"><?include midi-controller?></g>
+<path d="M262 220 C 300 220 300 300 340 300" stroke="var(--dev-key-line)" stroke-width="6" fill="none" stroke-linecap="round"/>
+<rect class="win" x="300" y="40" width="316" height="300" rx="14"/>
+<path class="win-bar" d="M300 54a14 14 0 0 1 14-14h288a14 14 0 0 1 14 14v12H300z"/>
+<text class="tx-m" x="458" y="58" text-anchor="middle">Midi Fadester</text>
+<rect x="316" y="76" width="110" height="26" rx="8" fill="var(--purple)" opacity=".38"/>
+<text class="tx-b" x="371" y="94" text-anchor="middle" style="font-size:13px" data-fit="106">{{ui:mfStrips}}</text>
+<rect class="win-btn" x="440" y="84" width="60" height="10" rx="5"/><rect class="win-btn" x="514" y="84" width="60" height="10" rx="5"/>
+<rect class="win-panel" x="316" y="112" width="284" height="212" rx="8"/>
+<text class="tx-b" x="458" y="138" text-anchor="middle" style="font-size:14px" data-fit="260">{{ui:mfCrossfader}}</text>
+<rect class="win-btn" x="346" y="186" width="224" height="10" rx="5"/>
+<rect class="ac2" x="420" y="176" width="22" height="30" rx="4"/>
+<rect class="hl" x="366" y="262" width="184" height="32" rx="9"/>
+<text class="tx-on" x="458" y="283" text-anchor="middle" style="font-size:14px" data-fit="176">{{ui:mfSetUp}}</text>
+<rect class="hl-ring pulse" x="360" y="256" width="196" height="44" rx="12"/>
+<callout x="290" y="360" anchor="end" tx="360" ty="290"/>
+</svg>

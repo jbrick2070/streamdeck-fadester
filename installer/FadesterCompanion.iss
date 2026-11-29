@@ -103,12 +103,12 @@ Filename: "{app}\Fadester Companion.exe"; Description: "{cm:OpenCompanion}"; Fla
 ; Files of an install made before the rename (0.1.3 and earlier).
 Type: files; Name: "{app}\Fadester for TourBox.exe"
 Type: files; Name: "{app}\FadesterTourBoxBridge.exe"
-; The quick guide's shortcut, now Help (1.5.3): its English name (every language up to 0.1.17) and its translated one.
+; The quick guide's shortcut, now Help (1.6.0): its English name (every language up to 0.1.17) and its translated one.
 Type: files; Name: "{group}\Fadester Companion quick guide.lnk"
 Type: files; Name: "{group}\{cm:IconGuide}.lnk"
 ; Its translated names, also when this install runs in another language than the last one (UTF-8, so in an .isl).
 #include "lang\old-guide-shortcuts.isl"
-; The offline quick guides up to 1.5.2 and their generator, replaced by {app}\help and START-HERE.html (1.5.3):
+; The offline quick guides up to 1.5.2 and their generator, replaced by {app}\help and START-HERE.html (1.6.0):
 ; exactly the files those versions put there (tourbox\guide in every release tag), then the folders if empty.
 Type: files; Name: "{app}\guide\de.html"
 Type: files; Name: "{app}\guide\es.html"

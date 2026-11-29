@@ -20,13 +20,13 @@ Your game controller, now a vision mixer for OBS Studio: a real T-bar on the rig
 
 ## What's new in this version
 
-Version 1.5.2:
+Version 1.6.0:
 
-- T-bar: when OBS accepted the end of a fade but the check of its slider failed afterwards, the app could switch back to the old scene or put Preview on air. It now keeps what OBS did, and Activity says so.
-- "Copy OBS Browser Source URL" builds the link from your saved settings and says when the controls need a stop and start.
-- VJster with both targets: speed and quality steps go only where a video can follow them, so the OBS page no longer reports an error for each quality step.
-- When the VJster actions in Stream Deck hold the VJster port, Activity and "Show me" now say what frees it: untick "Keep the link on" under "OBS page" in a VJster action's settings, then remove the actions; or quit Stream Deck.
-- The VJster page in OBS keeps working after OBS refreshes it.
+- "Help" at the top right of the window, F1 and the menu of the icon beside the clock open Fadester Help in your language (13 languages). It is installed with the app, so it works without internet.
+- The line at the top of the window says what is true: with OBS closed it reads "OBS isn't running. Click Open OBS below.", and the Open OBS button is right under it.
+- Use the controller you have, or none: the TourBox light reads "TourBox: not in use" in grey until you use a TourBox, and asks for nothing.
+- Where the app tells you what to click in OBS, it uses the words OBS shows in your language.
+- The T-bar works as before.
 
 ## Product features
 
@@ -46,7 +46,7 @@ OBS · VJ · vision mixer · game controller · Xbox controller · TourBox · li
 
 ## Additional system requirements
 
-OBS Studio with its WebSocket server on (the T-bar needs OBS Studio 33 in Studio Mode). An Xbox or XInput game controller, a TourBox, or both.
+OBS Studio with its WebSocket server on (the T-bar needs OBS Studio 33 in Studio Mode). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
 
 ## Copyright and trademark info
 
@@ -63,10 +63,10 @@ OBS Studio with its WebSocket server on (the T-bar needs OBS Studio 33 in Studio
 Fadester Companion controls OBS Studio, which must run on the same PC. To test:
 
 1. Install OBS Studio 33 (free, https://obsproject.com). In OBS open Tools → WebSocket Server Settings, tick Enable WebSocket server, keep authentication on and note the password. Turn on Studio Mode and add two scenes. (OBS's own Fade must still be in its Scene Transitions list, as it is in a new OBS; it does not have to be the selected one.)
-2. Open Fadester Companion. It connects by itself: the header says it is connected and how many scenes it found. If it does not connect, type the WebSocket password in OBS password (filled in from OBS), under Details in step 1 of the Setup tab (it opens by itself when OBS refuses the password), and click Read scenes and inputs from OBS.
+2. Open Fadester Companion. It connects by itself and, the first time, starts the controls: the header says "Connected to OBS. The controls are on." and the OBS light "OBS: connected". If it does not connect, type the WebSocket password in OBS password (filled in from OBS), under Details in step 1 of the Setup tab (it opens by itself when OBS refuses the password), and click Read scenes and inputs from OBS.
 3. On the Setup tab, tick Use an Xbox or XInput game controller, then click Stop and Start at the bottom left of the window (the controls start by themselves the first time, without the controller). With an Xbox controller connected, press D-pad down to put a scene in Preview and pull the right trigger: OBS's T-bar follows; pulled all the way, the scene goes to Program. Holding A also pushes the T-bar.
 
-Without OBS running, the app opens and says that OBS is not running or not answering (its OBS light has an Open OBS button); the controls do nothing. No account or sign-in is needed, and the app makes no internet connection.
+Without OBS running, the app opens and its header says "OBS isn't running. Click Open OBS below." (the Open OBS button is on the OBS light, just under it); the controls do nothing. No account or sign-in is needed, and the app makes no internet connection.
 
 ## Restricted capability: runFullTrust (justification, 500 characters at most)
 

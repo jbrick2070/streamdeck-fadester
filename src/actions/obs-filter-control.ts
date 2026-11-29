@@ -283,7 +283,8 @@ export class ObsFilterInstanceController {
     };
     return renderFilterDialSvg({
       connected, reason, configured,
-      title: caption || name,
+      // Unbound, the dial keeps its caption or setting's name; with neither it has no name of its own yet.
+      title: caption || (configured || s.setting ? name : ""),
       filterName: s.filterName,
       value: value !== null && state.range ? formatFilterValue(value, state.range) : "—",
       position: value !== null && state.range ? rangePosition(value, state.range) : 0,

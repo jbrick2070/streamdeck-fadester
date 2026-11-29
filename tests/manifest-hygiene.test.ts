@@ -195,16 +195,29 @@ describe("Step 1.1 — Manifest, Layout, Icons & Repository Hygiene", () => {
     ]);
   });
 
-  it("bundles compatible editable layouts only on request and keeps ordinary source desks in fixed order", () => {
+  it("installs only each deck's Fadester Starter with the plugin, every other layout on request, and keeps ordinary source desks in fixed order", () => {
     const manifest = JSON.parse(readFileSync(join(PLUGIN_DIR, "manifest.json"), "utf8"));
     const layouts = JSON.parse(readFileSync(join(ROOT, "profiles/layouts.json"), "utf8")) as Preset[];
     expect(manifest.Profiles).toHaveLength(layouts.length);
     expect(manifest.Profiles.map((profile: { Name: string }) => profile.Name).sort())
       .toEqual(READY_LAYOUTS.map((layout) => profilePathForSlug(layout.slug)).sort());
+    // Exactly three: Stream Deck + (7), 15 keys (0), Mini (1); offered, never switched to, editable. The Name paths stay
+    // as they shipped, so an update finds the same profile and adds no second copy.
+    const STARTERS: Record<string, number> = {
+      "profiles/plus-scene-regular-v3": 7, "profiles/buttons-scene-regular-v2": 0, "profiles/mini-source-desk-v2": 1
+    };
     for (const profile of manifest.Profiles) {
-      expect(profile).toMatchObject({ AutoInstall: false, DontAutoSwitchWhenInstalled: true, Readonly: false });
+      const starter = profile.Name in STARTERS;
+      expect(profile, profile.Name).toEqual({
+        Name: profile.Name, DeviceType: starter ? STARTERS[profile.Name] : profile.DeviceType,
+        Readonly: false, AutoInstall: starter, DontAutoSwitchWhenInstalled: true
+      });
       expect(statSync(join(PLUGIN_DIR, profile.Name + ".streamDeckProfile")).size).toBeGreaterThan(100);
     }
+    expect(manifest.Profiles.filter((profile: { AutoInstall: boolean }) => profile.AutoInstall).map((profile: { Name: string }) => profile.Name).sort())
+      .toEqual(Object.keys(STARTERS).sort());
+    // The manifest's list is the generator's output, entry for entry.
+    expect(manifest.Profiles).toEqual(JSON.parse(readFileSync(join(ROOT, "profiles/manifest-entries.json"), "utf8")));
     for (const layout of layouts) {
       // A rig repeats Panic, Restore and Next page on purpose, page after page: bindings are unique per page.
       for (const page of presetPages(layout)) {

@@ -58,7 +58,7 @@ Stream Deck +、15 キーの Stream Deck、Stream Deck Mini 用の 14 のレイ�
 
 1. **OpenDeck を起動します。** デッキを接続し、Stream Deck ソフトウェアを閉じて [OpenDeck](https://github.com/nekename/OpenDeck/releases) を起動します。このプラグインには [Node.js](https://nodejs.org/) 24 以降が必要です。
 2. **Fadester をインストールします。** OpenDeck のプラグインマネージャーに **Fadester for OBS** があればインストールします。なければ、ファイルからインストールするボタンで [Fadester のダウンロード](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin) を選びます。
-3. デッキ名の下のプロファイル一覧で **レイアウトを選びます**：Plus は **Scene Desk + (Regular Mode)**、15 キーは **Scene Desk 15 Keys (Regular Mode)**、Mini は **Source Desk Mini (Either Mode)**。ほかの機種では **シーン** をキーにドラッグします。
+3. デッキ名の下のプロファイル一覧で **レイアウトを選びます**：Plus は **Fadester Starter +**、15 キーは **Fadester Starter 15 Keys**、Mini は **Fadester Starter Mini**。ほかの機種では **シーン** をキーにドラッグします。
 
 OBS の WebSocket サーバー（**ツール → WebSocket サーバー設定**）がオンなら、これで完了です。OBS が同じコンピューターにあれば、Fadester は保存されたパスワードでサインインします。
 

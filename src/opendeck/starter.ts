@@ -132,7 +132,11 @@ export function provisionOpenDeckStarter(device: OpenDeckStarterDevice): OpenDec
   if (existsSync(markers) && !lstatSync(markers).isDirectory()) return { status: "skipped", reason: "store-not-ready" };
   if (existsSync(marker)) {
     const offered = lstatSync(marker).isFile() ? (json(marker) as { name?: string })?.name : undefined;
-    if ((offered === canonicalName || offered === canonicalName + " (New ID)") && hasProfile(folder, offered)) return { status: "exists", name: offered };
+    // A starter made under the layout's earlier name (before it was called Fadester Starter) is still this one.
+    const known = [preset.name, ...(preset.formerNames ?? [])]
+      .map((name) => profileNameFor({ ...preset, name }, page, 1))
+      .flatMap((name) => [name, name + " (New ID)"]);
+    if (offered !== undefined && known.includes(offered) && hasProfile(folder, offered)) return { status: "exists", name: offered };
     // Respect an owner who renamed or removed the starter.
     return { status: "skipped", reason: "already-offered" };
   }

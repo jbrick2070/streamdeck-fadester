@@ -58,7 +58,7 @@ Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场�
 
 1. **启动 OpenDeck。** 连接 Deck，关闭 Stream Deck 软件，然后启动 [OpenDeck](https://github.com/nekename/OpenDeck/releases)。本插件需要 [Node.js](https://nodejs.org/) 24 或更高版本。
 2. **安装 Fadester。** 如果 OpenDeck 的插件管理器中列有 **Fadester for OBS**，直接安装；否则用从文件安装的按钮选择 [Fadester 下载文件](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin)。
-3. 在 Deck 名称下方的配置文件列表中 **选择布局**：Plus 选 **Scene Desk + (Regular Mode)**，15 键选 **Scene Desk 15 Keys (Regular Mode)**，Mini 选 **Source Desk Mini (Either Mode)**。其他型号请把 **场景** 拖到一个按键上。
+3. 在 Deck 名称下方的配置文件列表中 **选择布局**：Plus 选 **Fadester Starter +**，15 键选 **Fadester Starter 15 Keys**，Mini 选 **Fadester Starter Mini**。其他型号请把 **场景** 拖到一个按键上。
 
 只要 OBS 的 WebSocket 服务器已开启（**工具 → WebSocket 服务器设置**），就完成了。OBS 在同一台电脑上时，Fadester 会用保存的密码登录。
 

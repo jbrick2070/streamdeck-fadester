@@ -23,29 +23,43 @@ export function profilePathForSlug(slug: string): string {
   return `profiles/${slug}-v${profileRevisionForSlug(slug)}`;
 }
 
+/** What a layout is for, in one plain line: the settings page words it (its `layoutLine…` texts). */
+export type LayoutPurpose = "scenesDials" | "scenes" | "sceneStudioTbar" | "sceneStudio" | "sources" | "sourcesHalf"
+  | "creative" | "playlister" | "vjRig";
+
 /** Titles match the bundled Profiles entries (kept as named, R-I18N-1); the
- * inspector shows them after the translated OBS mode. Only profiles for the
- * active device are offered by the inspector. */
+ * inspector shows them after the translated OBS mode, except the Fadester
+ * Starter of each deck (`starter`), which is a product name, shown first and
+ * as it is. Only profiles for the active device are offered by the inspector. */
 export const READY_LAYOUTS = [
-  { slug: "plus-source-desk", title: "Source Desk +", deviceType: 7, obsMode: "either" },
-  { slug: "plus-source-half", title: "Half Source Desk +", deviceType: 7, obsMode: "either" },
-  { slug: "plus-creative-layer-lab", title: "Creative Layer Lab +", deviceType: 7, obsMode: "either" },
-  { slug: "buttons-source-desk", title: "Source Desk · 15 keys", deviceType: 0, obsMode: "either" },
-  { slug: "buttons-source-half", title: "Half Source Desk · 15 keys", deviceType: 0, obsMode: "either" },
-  { slug: "mini-source-desk", title: "Source Desk Mini · 6 keys", deviceType: 1, obsMode: "either" },
-  { slug: "plus-scene-desk", title: "Scene Desk +", deviceType: 7, obsMode: "studio" },
-  { slug: "buttons-creative-layer-lab", title: "Creative Layer Lab · 15 keys", deviceType: 0, obsMode: "either" },
-  { slug: "buttons-scene-desk", title: "Scene Desk · 15 keys", deviceType: 0, obsMode: "studio" },
-  { slug: "plus-scene-regular", title: "Scene Desk +", deviceType: 7, obsMode: "regular" },
-  { slug: "buttons-scene-regular", title: "Scene Desk · 15 keys", deviceType: 0, obsMode: "regular" },
-  { slug: "plus-playlister-transport", title: "Playlister Transport +", deviceType: 7, obsMode: "either" },
-  { slug: "plus-vj-rig", title: "VJ Rig +", deviceType: 7, obsMode: "studio" },
-  { slug: "buttons-vj-rig", title: "VJ Rig · 15 keys", deviceType: 0, obsMode: "studio" }
-] as const;
+  { slug: "plus-source-desk", title: "Source Desk +", deviceType: 7, obsMode: "either", purpose: "sources" },
+  { slug: "plus-source-half", title: "Half Source Desk +", deviceType: 7, obsMode: "either", purpose: "sourcesHalf" },
+  { slug: "plus-creative-layer-lab", title: "Creative Layer Lab +", deviceType: 7, obsMode: "either", purpose: "creative" },
+  { slug: "buttons-source-desk", title: "Source Desk · 15 keys", deviceType: 0, obsMode: "either", purpose: "sources" },
+  { slug: "buttons-source-half", title: "Half Source Desk · 15 keys", deviceType: 0, obsMode: "either", purpose: "sourcesHalf" },
+  { slug: "mini-source-desk", title: "Fadester Starter Mini", deviceType: 1, obsMode: "either", purpose: "sources", starter: true },
+  { slug: "plus-scene-desk", title: "Scene Desk +", deviceType: 7, obsMode: "studio", purpose: "sceneStudioTbar" },
+  { slug: "buttons-creative-layer-lab", title: "Creative Layer Lab · 15 keys", deviceType: 0, obsMode: "either", purpose: "creative" },
+  { slug: "buttons-scene-desk", title: "Scene Desk · 15 keys", deviceType: 0, obsMode: "studio", purpose: "sceneStudio" },
+  { slug: "plus-scene-regular", title: "Fadester Starter +", deviceType: 7, obsMode: "regular", purpose: "scenesDials", starter: true },
+  { slug: "buttons-scene-regular", title: "Fadester Starter 15 Keys", deviceType: 0, obsMode: "regular", purpose: "scenes", starter: true },
+  { slug: "plus-playlister-transport", title: "Playlister Transport +", deviceType: 7, obsMode: "either", purpose: "playlister" },
+  { slug: "plus-vj-rig", title: "VJ Rig +", deviceType: 7, obsMode: "studio", purpose: "vjRig" },
+  { slug: "buttons-vj-rig", title: "VJ Rig · 15 keys", deviceType: 0, obsMode: "studio", purpose: "vjRig" }
+] as const satisfies ReadonlyArray<{
+  slug: string; title: string; deviceType: 0 | 1 | 7; obsMode: "either" | "studio" | "regular"; purpose: LayoutPurpose; starter?: true;
+}>;
+
+export type ReadyLayout = (typeof READY_LAYOUTS)[number];
 
 const LAYOUT_MODE_KEYS = { either: "layoutModeEither", studio: "layoutModeStudio", regular: "layoutModeRegular" } as const;
 
-/** The picker name, e.g. "[Studio Mode] Scene Desk +", in the plugin language. */
-export function readyLayoutName(layout: (typeof READY_LAYOUTS)[number]): string {
-  return t(LAYOUT_MODE_KEYS[layout.obsMode], { name: layout.title });
+/** Whether this is its deck's Fadester Starter (the one Stream Deck offers when the plugin installs). */
+export function isStarterLayout(layout: ReadyLayout): boolean {
+  return "starter" in layout && layout.starter === true;
+}
+
+/** The picker name, e.g. "[Studio Mode] Scene Desk +", in the plugin language; a Fadester Starter keeps its own name. */
+export function readyLayoutName(layout: ReadyLayout): string {
+  return isStarterLayout(layout) ? layout.title : t(LAYOUT_MODE_KEYS[layout.obsMode], { name: layout.title });
 }

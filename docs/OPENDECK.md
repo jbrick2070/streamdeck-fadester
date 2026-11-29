@@ -8,7 +8,7 @@
 
 1. **Start OpenDeck.** Connect the deck, close Elgato's Stream Deck software and start [OpenDeck](https://github.com/nekename/OpenDeck/releases). It needs [Node.js](https://nodejs.org/) 24 or later to run this plugin.
 2. **Install Fadester.** In OpenDeck's plugin manager, install **Fadester for OBS** if it is listed, or use its local-file install button with the [Fadester download](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin). No terminal or source build is needed.
-3. **Pick your layout** in the profile list beneath the deck's name: **Scene Desk + (Regular Mode)** for the Plus, **Scene Desk 15 Keys (Regular Mode)** for a 15-key deck, or **Source Desk Mini (Either Mode)** for a Mini. On other models, drag **Scene** onto one key.
+3. **Pick your layout** in the profile list beneath the deck's name: **Fadester Starter +** for the Plus, **Fadester Starter 15 Keys** for a 15-key deck, or **Fadester Starter Mini** for a Mini. On other models, drag **Scene** onto one key.
 
 That's it, once OBS's WebSocket server is on (in OBS: **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**). With OBS on the same computer, Fadester signs in with the password OBS saved; there is nothing to type.
 

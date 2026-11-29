@@ -12,7 +12,7 @@ const uuid = "io.github.jbrick2070.fadester-for-obs";
 const oldUuid = "com.jbrick2070.fadester-for-obs";
 const suite = uuid + ".sdPlugin";
 const root = join(import.meta.dirname, "..");
-const plusName = "Fadester Scene Desk + (Regular Mode)";
+const plusName = "Fadester Starter +";
 let work: string, config: string, pluginDir: string;
 
 beforeEach(() => {
@@ -41,8 +41,8 @@ function device(type = 7, keys = 8, dials = 4, selected = "Live") {
 
 it.each([
   [7, 8, 4, plusName, "__next_scene__"],
-  [0, 15, 0, "Fadester Scene Desk 15 Keys (Regular Mode)", "__next_scene__"],
-  [1, 6, 0, "Fadester Source Desk Mini (Either Mode)", undefined]
+  [0, 15, 0, "Fadester Starter 15 Keys", "__next_scene__"],
+  [1, 6, 0, "Fadester Starter Mini", undefined]
 ] as const)("publishes a correctly bound native profile from only the installed bundle for device type %s", (type, keys, dials, name, next) => {
   const {args, folder, current, metadata} = device(type, keys, dials);
   const saved = [current, metadata].map(f => readFileSync(f));
@@ -97,6 +97,20 @@ it("offers the renamed suite beside the old starter without changing its keys or
   writeFileSync(replacement, "My renamed-plugin edits");
   expect(provisionOpenDeckStarter(args)).toEqual({ status: "exists", name });
   expect(readFileSync(replacement, "utf8")).toBe("My renamed-plugin edits");
+});
+
+it("keeps a starter made under its earlier name (Scene Desk + (Regular Mode)) and adds no Fadester Starter beside it", () => {
+  for (const former of ["Fadester Scene Desk + (Regular Mode)", "Fadester Scene Desk + (Regular Mode) (New ID)"]) {
+    rmSync(join(config, "profiles"), { recursive: true, force: true });
+    rmSync(join(config, "fadester-starters"), { recursive: true, force: true });
+    mkdirSync(join(config, "profiles"));
+    const { args, folder } = device();
+    writeFileSync(join(folder, former + ".json"), '{"keys":[],"sliders":[],"custom":"operator edit"}');
+    mkdirSync(join(config, "fadester-starters"), { recursive: true });
+    writeFileSync(join(config, "fadester-starters", "sd-BENCH.json"), JSON.stringify({ name: former }));
+    expect(provisionOpenDeckStarter(args)).toEqual({ status: "exists", name: former });
+    expect(readdirSync(folder).sort()).toEqual([former + ".json", "Live.json"].sort());
+  }
 });
 
 it("respects recovery files, and never creates a competing primary profile", () => {

@@ -366,3 +366,84 @@ details.fold > summary {
   color: var(--purple-light);
   padding: 4px 0;
 }
+/* The ready-made layout list: one card per layout, its picture, what it is for, what it needs. */
+.layout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px 0;
+}
+.layout-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid #352546;
+  cursor: pointer;
+}
+.layout-card:hover {
+  background: var(--surface-hover);
+}
+.layout-card.layout-chosen {
+  border-color: var(--purple-light);
+  box-shadow: inset 0 0 0 1px var(--purple);
+}
+/* The radio stays for the keyboard and screen readers; the whole card is what is clicked. */
+.layout-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.layout-card:has(input:focus-visible) {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+}
+.layout-picture {
+  flex-shrink: 0;
+  width: 72px;
+  height: auto;
+  margin-top: 1px;
+}
+.layout-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.35;
+}
+.layout-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.layout-badge {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #F97316;
+  color: #09070D;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.layout-line {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.layout-note {
+  font-size: 11px;
+  color: #FFF49A;
+}
+.layout-more {
+  margin: 6px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

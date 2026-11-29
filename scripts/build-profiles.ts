@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { PluginManifest, Preset, buildProfile, validatePreset, zip } from "./profile-checks.js";
+import { PluginManifest, Preset, STARTER_DEVICE_TYPES, buildProfile, checkStarters, layoutGuideModule, validatePreset, zip } from "./profile-checks.js";
 
 /**
  * Builds self-contained, importable profiles from our reviewable preset list.
@@ -15,6 +15,7 @@ const pluginDirectory = join(root, "io.github.jbrick2070.fadester-for-obs.sdPlug
 const manifest = JSON.parse(readFileSync(join(pluginDirectory, "manifest.json"), "utf8")) as PluginManifest;
 const presets = JSON.parse(readFileSync(join(root, "profiles", "layouts.json"), "utf8")) as Preset[];
 
+checkStarters(presets);
 const outputDirectory = join(pluginDirectory, "profiles");
 mkdirSync(outputDirectory, { recursive: true });
 const profileManifestEntries: Array<Record<string, unknown>> = [];
@@ -30,20 +31,30 @@ for (const preset of presets) {
   console.log(`${preset.name}: ${destination}`);
 }
 
-// OpenDeck creates one editable native starter from this data on first use.
-// Keep the actions in the same source as the Elgato downloads.
-const starterSlugs = ["plus-scene-regular", "buttons-scene-regular", "mini-source-desk"];
-const starters = starterSlugs.map((slug) => {
-  const preset = presets.find((entry) => entry.slug === slug);
-  if (!preset) throw new Error(`Missing OpenDeck starter: ${slug}`);
-  return preset;
-});
+// OpenDeck creates one editable native starter from this data on first use: the same Fadester Starter per deck that
+// Stream Deck offers when the plugin installs. Keep the actions in the same source as the Elgato downloads.
+const starters = STARTER_DEVICE_TYPES.map((deviceType) =>
+  presets.find((preset) => preset.starter === true && preset.deviceType === deviceType)!);
 const openDeckOutput = join(pluginDirectory, "opendeck");
 mkdirSync(openDeckOutput, { recursive: true });
 writeFileSync(join(openDeckOutput, "starters.json"), JSON.stringify(starters, null, 2) + "\n");
 
-// Reviewable generated metadata for manifest hookup and an eventual in-app
-// preset picker. The script does not mutate the plugin manifest itself.
+// The plugin manifest's Profiles list is this output, entry for entry (AutoInstall only on the starters). Only that
+// list is rewritten, and only when it differs; `npm run suite:assemble` then refreshes the manifest's copies.
+const manifestPath = join(pluginDirectory, "manifest.json");
+const manifestText = readFileSync(manifestPath, "utf8");
+const liveManifest = JSON.parse(manifestText) as Record<string, unknown>;
+if (JSON.stringify(liveManifest.Profiles) !== JSON.stringify(profileManifestEntries)) {
+  liveManifest.Profiles = profileManifestEntries;
+  // The manifest keeps its own shape: two-space JSON with no newline at the end.
+  writeFileSync(manifestPath, JSON.stringify(liveManifest, null, 2), "utf8");
+  console.log(`Profiles updated in ${manifestPath}`);
+}
+
+// The settings pages' layout list draws each layout's picture from this (tests/layout-guide.test.ts keeps it current).
+writeFileSync(join(root, "src", "types", "layout-guide.generated.ts"), layoutGuideModule(presets), "utf8");
+
+// Reviewable generated metadata for an eventual in-app preset picker.
 for (const [filename, data] of [
   ["catalog.json", catalog],
   ["manifest-entries.json", profileManifestEntries]

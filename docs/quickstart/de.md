@@ -58,7 +58,7 @@ Das war's. Läuft OBS auf demselben Computer mit eingeschaltetem WebSocket-Serve
 
 1. **OpenDeck starten.** Deck anschließen, die Stream-Deck-Software schließen und [OpenDeck](https://github.com/nekename/OpenDeck/releases) starten. Für dieses Plugin braucht es [Node.js](https://nodejs.org/) 24 oder neuer.
 2. **Fadester installieren.** Im Plugin-Manager von OpenDeck **Fadester for OBS** installieren, falls aufgeführt, oder die Schaltfläche zum Installieren aus einer Datei mit dem [Fadester-Download](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin) verwenden.
-3. **Layout wählen** in der Profilliste unter dem Namen des Decks: **Scene Desk + (Regular Mode)** für das Plus, **Scene Desk 15 Keys (Regular Mode)** für 15 Tasten, **Source Desk Mini (Either Mode)** für das Mini. Bei anderen Modellen **Szene** auf eine Taste ziehen.
+3. **Layout wählen** in der Profilliste unter dem Namen des Decks: **Fadester Starter +** für das Plus, **Fadester Starter 15 Keys** für 15 Tasten, **Fadester Starter Mini** für das Mini. Bei anderen Modellen **Szene** auf eine Taste ziehen.
 
 Das war's, sobald der WebSocket-Server von OBS läuft (**Werkzeuge → WebSocket-Servereinstellungen**). Läuft OBS auf demselben Computer, meldet sich Fadester mit dem gespeicherten Passwort an.
 

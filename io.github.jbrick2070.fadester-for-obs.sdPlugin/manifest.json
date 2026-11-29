@@ -67,7 +67,7 @@
       "Name": "profiles/mini-source-desk-v2",
       "DeviceType": 1,
       "Readonly": false,
-      "AutoInstall": false,
+      "AutoInstall": true,
       "DontAutoSwitchWhenInstalled": true
     },
     {
@@ -95,14 +95,14 @@
       "Name": "profiles/plus-scene-regular-v3",
       "DeviceType": 7,
       "Readonly": false,
-      "AutoInstall": false,
+      "AutoInstall": true,
       "DontAutoSwitchWhenInstalled": true
     },
     {
       "Name": "profiles/buttons-scene-regular-v2",
       "DeviceType": 0,
       "Readonly": false,
-      "AutoInstall": false,
+      "AutoInstall": true,
       "DontAutoSwitchWhenInstalled": true
     },
     {

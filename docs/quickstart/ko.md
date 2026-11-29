@@ -58,7 +58,7 @@ Stream Deck +, 15키 Stream Deck, Stream Deck Mini용 레이아웃 14개입니�
 
 1. **OpenDeck을 시작하세요.** 덱을 연결하고 Stream Deck 소프트웨어를 닫은 뒤 [OpenDeck](https://github.com/nekename/OpenDeck/releases)을 시작하세요. 이 플러그인에는 [Node.js](https://nodejs.org/) 24 이상이 필요합니다.
 2. **Fadester를 설치하세요.** OpenDeck의 플러그인 관리자에 **Fadester for OBS**가 있으면 설치하고, 없으면 파일에서 설치하는 버튼으로 [Fadester 다운로드](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin)를 고르세요.
-3. 덱 이름 아래 프로필 목록에서 **레이아웃을 고르세요**: Plus는 **Scene Desk + (Regular Mode)**, 15키는 **Scene Desk 15 Keys (Regular Mode)**, Mini는 **Source Desk Mini (Either Mode)**. 다른 모델에서는 **장면**을 키로 끌어다 놓으세요.
+3. 덱 이름 아래 프로필 목록에서 **레이아웃을 고르세요**: Plus는 **Fadester Starter +**, 15키는 **Fadester Starter 15 Keys**, Mini는 **Fadester Starter Mini**. 다른 모델에서는 **장면**을 키로 끌어다 놓으세요.
 
 OBS의 WebSocket 서버(**도구 → WebSocket 서버 설정**)가 켜져 있으면 끝입니다. OBS가 같은 컴퓨터에 있으면 Fadester가 저장된 비밀번호로 로그인합니다.
 

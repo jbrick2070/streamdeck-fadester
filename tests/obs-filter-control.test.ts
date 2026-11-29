@@ -161,6 +161,15 @@ describe("OBS Filter control", () => {
     await unboundKey.waitImage((svg) => svg.includes(">Filter on/off<") && svg.includes(">Choose a filter<"));
     await unboundKey.controller.keyDown();
     expect(unboundKey.alerts()).toBe(1);
+    // The VJ rig's two unbound dials (agy 7): each keeps its own name, with "Choose a filter" under it, as a key does,
+    // never two identical "Choose OBS control" dials. Without a caption the setting's own name stands in.
+    const rigSettings = { sourceUuid: "", filterName: "", filterKind: VS_SHADER_KIND, dialPress: "drop_return" } as const;
+    const mix = control(filters, true, { ...rigSettings, setting: "vs_effect_mix_pct", labelOverride: "Effect mix" });
+    await mix.waitImage((svg) => svg.includes(">Effect mix<") && svg.includes(">Choose a filter<") && !svg.includes("Choose OBS control"));
+    const reactivity = control(filters, true, { ...rigSettings, setting: "vs_audio_reactivity_pct", labelOverride: "Reactivity" });
+    await reactivity.waitImage((svg) => svg.includes(">Reactivity<") && svg.includes(">Choose a filter<") && !svg.includes("Choose OBS control"));
+    const uncaptioned = control(filters, true, { ...rigSettings, setting: "vs_effect_mix_pct" });
+    await uncaptioned.waitImage((svg) => svg.includes(">Choose a filter<") && !svg.includes("Choose OBS control") && !svg.includes(">No setting<"));
 
     const settings: ObsFilterSettings = { sourceUuid: sceneUuid, filterName: "Aura", filterKind: VS_SHADER_KIND, setting: "vs_effect_mix_pct" };
     const dial = control(filters, true, settings);

@@ -100,3 +100,7 @@ UninstVjsterGone=O Chrome remove o VJster na próxima vez que abrir.
 VjsterTickEdge=Adicionar o VJster ao Edge
 VjsterTickNoteEdge=O VJster ajusta a velocidade e a qualidade do YouTube pelos seus controles. Clicar em “%1” abre a página dele na Chrome Web Store no Edge: adicione o VJster por lá.
 DoneNothing=Tudo já estava atualizado.
+VjsterRestartNote=O VJster ajusta a velocidade e a qualidade do YouTube pelos seus controles. Para abrir agora a página dele na Chrome Web Store, escolha “%1” acima e clique em “%2”.
+VjsterRestartEdge=O VJster ajusta a velocidade e a qualidade do YouTube pelos seus controles. Para abrir agora a página dele na Chrome Web Store no Edge, escolha “%1” acima e clique em “%2”.
+VjsterRestartChrome=O Chrome oferece o VJster depois de reiniciar.
+DoneNoneInstalled=Nada foi instalado.

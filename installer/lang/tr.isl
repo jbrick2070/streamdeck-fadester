@@ -100,3 +100,7 @@ UninstVjsterGone=Chrome, bir sonraki açılışında VJster'ı kaldırır.
 VjsterTickEdge=VJster'ı Edge'e ekle
 VjsterTickNoteEdge=VJster, YouTube'un hızını ve kalitesini kendi kontrollerinizden ayarlar. “%1” düğmesine tıklayınca Chrome Web Store sayfası Edge'de açılır: VJster'ı oradan ekleyin.
 DoneNothing=Her şey zaten günceldi.
+VjsterRestartNote=VJster, YouTube'un hızını ve kalitesini kendi kontrollerinizden ayarlar. Chrome Web Store sayfasını şimdi açmak için yukarıda “%1” seçeneğini seçin ve “%2” düğmesine tıklayın.
+VjsterRestartEdge=VJster, YouTube'un hızını ve kalitesini kendi kontrollerinizden ayarlar. Chrome Web Store sayfasını şimdi Edge'de açmak için yukarıda “%1” seçeneğini seçin ve “%2” düğmesine tıklayın.
+VjsterRestartChrome=Chrome, yeniden başlatmadan sonra VJster'ı önerir.
+DoneNoneInstalled=Hiçbir şey kurulmadı.

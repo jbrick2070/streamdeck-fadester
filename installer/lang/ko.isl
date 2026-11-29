@@ -100,3 +100,7 @@ UninstVjsterGone=Chrome이 다음에 시작할 때 VJster를 제거합니다.
 VjsterTickEdge=Edge에 VJster 추가
 VjsterTickNoteEdge=VJster는 YouTube의 속도와 화질을 내 컨트롤로 조절합니다. ‘%1’을(를) 클릭하면 Edge에서 Chrome 웹 스토어 페이지가 열립니다. 거기서 VJster를 추가하세요.
 DoneNothing=모두 이미 최신 상태였습니다.
+VjsterRestartNote=VJster는 YouTube의 속도와 화질을 내 컨트롤로 조절합니다. 지금 Chrome 웹 스토어 페이지를 열려면 위에서 ‘%1’을(를) 선택하고 ‘%2’을(를) 클릭하세요.
+VjsterRestartEdge=VJster는 YouTube의 속도와 화질을 내 컨트롤로 조절합니다. 지금 Edge에서 Chrome 웹 스토어 페이지를 열려면 위에서 ‘%1’을(를) 선택하고 ‘%2’을(를) 클릭하세요.
+VjsterRestartChrome=다시 시작한 뒤 Chrome이 VJster를 추가할지 묻습니다.
+DoneNoneInstalled=아무것도 설치되지 않았습니다.

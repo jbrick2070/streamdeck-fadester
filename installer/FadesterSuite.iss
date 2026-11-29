@@ -236,6 +236,10 @@ en.VjsterTickNote=VJster sets YouTube's speed and quality from your controls. Cl
 en.VjsterTickEdge=Add VJster to Edge
 en.VjsterTickNoteEdge=VJster sets YouTube's speed and quality from your controls. Clicking %1 opens its Chrome Web Store page in Edge: add VJster from there.
 en.DoneNothing=Everything was already up to date.
+en.VjsterRestartNote=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page now, choose %1 above and click %2.
+en.VjsterRestartEdge=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page in Edge now, choose %1 above and click %2.
+en.VjsterRestartChrome=Chrome offers VJster after the restart.
+en.DoneNoneInstalled=Nothing was installed.
 en.VjsterChromeNote=If you skip that page, Chrome offers VJster the next time it starts.
 en.SdPending=Stream Deck is still removing an older copy of Fadester for OBS. Quit Stream Deck (right-click its icon beside the clock → Quit Stream Deck), start it again, then click Try again. Or untick Fadester for OBS to install the rest.
 en.SdPendingAgain=Try again
@@ -1349,38 +1353,93 @@ begin
 end;
 
 { The installation_mode Chrome's ExtensionSettings policy (a JSON text) gives Key ("*" or an extension ID) at its top
-  level; '' when it names none; 'invalid' when the text cannot be read: not an object (its first character other than
-  a space is not "{"), a string that never ends, an escape that is not JSON's (\uXXXX takes exactly four hex digits),
-  a brace or bracket that closes too early, never, or with the other kind. A small JSON walk: strings are decoded
-  (\" \\ \/ \b \f \n \r \t and \uXXXX; a character above 255 becomes "?", which no ID, "*" or mode contains) before
-  they are compared, and nesting is followed, so only a top-level key (depth 1) and the "installation_mode" directly
-  inside its object (depth 2) count; a "*" deeper down (runtime_allowed_hosts: ["*"], or an object inside another)
-  never does. The caller treats 'invalid' as blocked: it fails closed. }
+  level; '' when it names none; 'invalid' when the text is not JSON this reader can follow. A small JSON reader with
+  the grammar's own order: an object (a byte-order mark before it is passed over), keys followed by ":", members and
+  array items separated by ",", brackets closed by their own kind, nothing after the object; strings decoded (\" \\
+  \/ \b \f \n \r \t and \uXXXX with exactly four hex digits; a character above 255 becomes "?", which no ID, "*" or
+  mode contains) before they are compared; other values (numbers, true, false, null) passed over. Only a top-level
+  key (depth 1), also one of several comma-separated IDs in it, and the "installation_mode" string directly inside
+  its object (depth 2) count; a "*" deeper down (runtime_allowed_hosts: ["*"], or an object inside another) never
+  does. The caller treats 'invalid' as blocked: it fails closed. }
 function ExtensionSettingsMode(const Json, Key: String): String;
 var
-  I, J, N, Code: Integer;
+  I, J, N, Code, Expect: Integer;
   Ch: Char;
   Tok, TopKey, InnerKey, Hex, Stack: String;
   Closed: Boolean;
 begin
   Result := '';
-  N := Length(Json);
-  I := 1;
-  while (I <= N) and (Json[I] <= ' ') do I := I + 1;
-  if (I > N) or (Json[I] <> '{') then
-  begin
-    Result := 'invalid';
-    Exit;
-  end;
-  { The brackets open now, innermost last; its length is the depth. }
+  { What may come next: 0 a value (only the top object at the start), 1 a key or a closing brace, 2 a key, 3 a colon,
+    4 a value, 5 a value or a closing bracket, 6 a comma or the end of the object or array, 7 nothing more. }
+  Expect := 0;
   Stack := '';
   TopKey := '';
   InnerKey := '';
+  N := Length(Json);
+  I := 1;
+  if (N >= 1) and (Ord(Json[1]) = $FEFF) then I := 2;
   while I <= N do
   begin
     Ch := Json[I];
-    if Ch = '"' then
+    if Ch <= ' ' then
+      { space between tokens }
+    else if Ch = '{' then
     begin
+      if not ((Expect = 0) or (Expect = 4) or (Expect = 5)) then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
+      Stack := Stack + '{';
+      Expect := 1;
+    end
+    else if Ch = '[' then
+    begin
+      if not ((Expect = 4) or (Expect = 5)) then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
+      Stack := Stack + '[';
+      Expect := 5;
+    end
+    else if (Ch = '}') or (Ch = ']') then
+    begin
+      if (Stack = '') or ((Ch = '}') and ((Stack[Length(Stack)] <> '{') or not ((Expect = 1) or (Expect = 6)))) or
+         ((Ch = ']') and ((Stack[Length(Stack)] <> '[') or not ((Expect = 5) or (Expect = 6)))) then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
+      Delete(Stack, Length(Stack), 1);
+      if Length(Stack) <= 1 then InnerKey := '';
+      if Stack = '' then Expect := 7 else Expect := 6;
+    end
+    else if Ch = ',' then
+    begin
+      if (Expect <> 6) or (Stack = '') then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
+      if Stack[Length(Stack)] = '{' then Expect := 2 else Expect := 4;
+    end
+    else if Ch = ':' then
+    begin
+      if Expect <> 3 then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
+      Expect := 4;
+    end
+    else if Ch = '"' then
+    begin
+      if not ((Expect = 1) or (Expect = 2) or (Expect = 4) or (Expect = 5)) then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
       { A string, decoded, up to its closing quote. }
       Tok := '';
       Closed := False;
@@ -1432,50 +1491,48 @@ begin
         Result := 'invalid';
         Exit;
       end;
-      { A key when a colon follows it. }
-      J := I + 1;
-      while (J <= N) and (Json[J] <= ' ') do J := J + 1;
-      if (J <= N) and (Json[J] = ':') then
+      if (Expect = 1) or (Expect = 2) then
       begin
+        { A key. }
         if Length(Stack) = 1 then
         begin
           TopKey := Tok;
           InnerKey := '';
         end
         else if Length(Stack) = 2 then InnerKey := Tok;
+        Expect := 3;
       end
-      else if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then
-        Result := Lowercase(TrimText(Tok));
+      else
+      begin
+        { A string value. }
+        if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then
+          Result := Lowercase(TrimText(Tok));
+        Expect := 6;
+      end;
     end
-    else if (Ch = '{') or (Ch = '[') then
-      Stack := Stack + Ch
-    else if (Ch = '}') or (Ch = ']') then
+    else if ((Ch >= '0') and (Ch <= '9')) or (Ch = '-') or ((Ch >= 'a') and (Ch <= 'z')) then
     begin
-      { Closes the innermost bracket, of the same kind. }
-      if (Stack = '') or ((Ch = '}') and (Stack[Length(Stack)] <> '{')) or ((Ch = ']') and (Stack[Length(Stack)] <> '[')) then
+      { A number or true, false, null: passed over. }
+      if not ((Expect = 4) or (Expect = 5)) then
       begin
         Result := 'invalid';
         Exit;
       end;
-      Delete(Stack, Length(Stack), 1);
-      if Length(Stack) <= 1 then InnerKey := '';
-      { The top-level object is closed: only spaces may follow. }
-      if Stack = '' then
-      begin
-        J := I + 1;
-        while (J <= N) and (Json[J] <= ' ') do J := J + 1;
-        if J <= N then
-        begin
-          Result := 'invalid';
-          Exit;
-        end;
-      end;
+      J := I;
+      while (J < N) and (((Json[J + 1] >= '0') and (Json[J + 1] <= '9')) or ((Json[J + 1] >= 'a') and (Json[J + 1] <= 'z')) or
+            ((Json[J + 1] >= 'A') and (Json[J + 1] <= 'Z')) or (Json[J + 1] = '.') or (Json[J + 1] = '+') or (Json[J + 1] = '-')) do
+        J := J + 1;
+      I := J;
+      Expect := 6;
     end
-    else if (Ch = ',') and (Length(Stack) = 2) then
-      InnerKey := '';
+    else
+    begin
+      Result := 'invalid';
+      Exit;
+    end;
     I := I + 1;
   end;
-  if Stack <> '' then Result := 'invalid';
+  if Expect <> 7 then Result := 'invalid';
 end;
 
 { True when a list policy (a key whose values are extension IDs) names Id. }
@@ -1689,7 +1746,7 @@ end;
 
 procedure DecideRows();
 var
-  HasObs, HasDeck, HasController, AnythingFound, Store: Boolean;
+  HasObs, HasDeck, HasController, AnythingFound, Store, DeckFound: Boolean;
   SdHave: String;
   Cmp, I: Integer;
 begin
@@ -1704,6 +1761,8 @@ begin
   end;
   HasObs := ObsPresent();
   HasDeck := StreamDeckAppPresent();
+  { What was really found, for the captions: on a clean PC everything is ticked, but no line says "found". }
+  DeckFound := HasDeck;
   HasController := TourBoxConsolePresent() or GamepadConnected();
   Store := StoreEditionInstalled();
   AnythingFound := HasObs or HasDeck or HasController or OpenDeckProgramPresent() or Store or
@@ -1751,7 +1810,10 @@ begin
     if SdHave = '' then
     begin
       if HasDeck then
-        RowCaptions[RowSd] := FmtMessage(CustomMessage('RowDeck'), ['Fadester for OBS {#SdVersion}'])
+      begin
+        if DeckFound then RowCaptions[RowSd] := FmtMessage(CustomMessage('RowDeck'), ['Fadester for OBS {#SdVersion}'])
+        else RowCaptions[RowSd] := FmtMessage(CustomMessage('RowNew'), ['Fadester for OBS {#SdVersion}']);
+      end
       else
       begin
         RowCaptions[RowSd] := FmtMessage(CustomMessage('RowNoDeck'), ['Fadester for OBS {#SdVersion}']);
@@ -1796,7 +1858,7 @@ end;
   what is on disk now, laid out from the bottom of the page up. The box over them gives up the room they need; when
   that leaves it less than ScaleY(48) (a long line, the OpenDeck tick box shown), the list gives up its empty last
   ScaleY(22) too (five lines fit in ScaleY(90)). The box never reaches into the line: at most up to ScaleY(6) above
-  it, and never less than ScaleY(24). Everything goes back when the line goes. }
+  it; when even ScaleY(24) does not fit, it is hidden. Everything goes back when the line goes. }
 procedure LayoutPending();
 var
   Pending: Boolean;
@@ -1821,12 +1883,17 @@ begin
   List.Height := ChooseListHeight - Shift;
   if OpenDeckBox <> nil then OpenDeckBox.Top := ChooseOpenDeckTop - Shift;
   DetailMemo.Top := ChooseMemoTop - Shift;
+  DetailMemo.Visible := True;
   if not Pending then
     DetailMemo.Height := ChooseBottom - DetailMemo.Top
   else if LabelTop - ScaleY(6) - DetailMemo.Top >= ScaleY(24) then
     DetailMemo.Height := LabelTop - ScaleY(6) - DetailMemo.Top
   else
-    DetailMemo.Height := ScaleY(24);
+  begin
+    { No room for it without covering the line: the box goes until the line does (never drawn over it). }
+    DetailMemo.Visible := False;
+    Log('SD-PENDING: no room for the explanation box beside the line; it is hidden until the line goes.');
+  end;
 end;
 
 procedure PendingAgainClick(Sender: TObject);
@@ -1878,12 +1945,14 @@ begin
   { Inno Setup's sentence over the list says "Click Next"; with no Ready page the button says Install. }
   Wanted := ButtonName(SetupMessage(msgButtonInstall));
   WizardForm.SelectComponentsLabel.Caption := FmtMessage(CustomMessage('ChooseLabel'), [Wanted]);
+  { Its full height, so a line that wraps (French, German, Chinese) is never cut under the list. }
+  WizardForm.SelectComponentsLabel.AdjustHeight;
 
   { Layout: the list where the Types box was, the OpenDeck tick box and the explanation box under it. }
   PageBottom := WizardForm.ComponentsDiskSpaceLabel.Top + WizardForm.ComponentsDiskSpaceLabel.Height;
   WizardForm.TypesCombo.Visible := False;
   WizardForm.ComponentsDiskSpaceLabel.Visible := False;
-  List.Top := WizardForm.TypesCombo.Top;
+  List.Top := WizardForm.SelectComponentsLabel.Top + WizardForm.SelectComponentsLabel.Height + ScaleY(8);
   List.Height := ScaleY(112);
   Y := List.Top + List.Height + ScaleY(6);
 
@@ -2500,6 +2569,33 @@ begin
             StoreEditionInstalled() or FileExists(OwnStreamDeckManifest()) or FileExists(OwnOpenDeckFolder() + '\manifest.json');
 end;
 
+{ True when nothing of the suite is due on this PC: each part installed at the version this setup carries or newer
+  (the Companion's Store edition counts), Fadester for OBS current in Stream Deck when the Stream Deck app is there,
+  and in OpenDeck when the OpenDeck program is there. }
+function EverythingUpToDate(): Boolean;
+var
+  P: Integer;
+  Have: String;
+begin
+  Result := True;
+  for P := 0 to ProductCount - 1 do
+    if not ((P = PCo) and StoreEditionInstalled()) then
+    begin
+      Have := InstalledVersion(ProductAppId(P));
+      if (Have = '') or (CompareVersions(Have, ProductVersion(P)) < 0) then Result := False;
+    end;
+  if StreamDeckAppPresent() then
+  begin
+    Have := ManifestVersion(OwnStreamDeckManifest(), 'Version');
+    if (Have = '') or (CompareVersions(Have, '{#SdVersion}') < 0) then Result := False;
+  end;
+  if OpenDeckProgramPresent() then
+  begin
+    Have := ManifestVersion(OwnOpenDeckFolder() + '\manifest.json', 'Version');
+    if (Have = '') or (CompareVersions(Have, '{#SdVersion}') < 0) then Result := False;
+  end;
+end;
+
 { The last page lists what this run did and what needs doing; a part that was not ticked is not listed (hand test
   finding 20: the list was long enough to scroll). }
 procedure BuildSummary();
@@ -2529,8 +2625,14 @@ begin
     folder: Fadester Companion's Import button finds the preset itself. }
   if TourBoxConsolePresent() and (InstalledVersion('{#CoAppId}') <> '') and DirExists(AddBackslash(CompanionFolder()) + 'presets') then
     SetOutcome('TOURBOX', CustomMessage('DoneTourBox'));
-  { Nothing to say (every part was up to date, or unticked): one short line rather than an empty box. }
-  if GetArrayLength(OutcomeTexts) = 0 then SetOutcome('NOTHING', CustomMessage('DoneNothing'));
+  { Nothing to say: one short line rather than an empty box. "Everything was already up to date." only when that is
+    true; when something was left out (unticked, or held back while Stream Deck was still removing a copy), "Nothing
+    was installed." }
+  if GetArrayLength(OutcomeTexts) = 0 then
+  begin
+    if EverythingUpToDate() then SetOutcome('NOTHING', CustomMessage('DoneNothing'))
+    else SetOutcome('NOTHING', CustomMessage('DoneNoneInstalled'));
+  end;
   SummaryText := RenderOutcomes();
   LogOutcomes('Summary');
 end;
@@ -2709,22 +2811,23 @@ end;
   when Edge is the only one) with what it does, and the row with "Things to tidy up (N)" (only when there is
   something) and the Help link. Laid out from the bottom up, so the bottom row always fits inside the page (ScaleY(10)
   above its footer rule) whatever the language and display scaling; the box gets what is left. When that is too
-  little, the line about Chrome's offer is left out first; the box never gets less than ScaleY(24). }
+  little, step by step: the line about Chrome's offer goes, then the whole VJster note (the tick box stays), then the
+  gaps get smaller; a box that still cannot have ScaleY(24) is hidden rather than drawn over anything. }
 procedure ShowFinishedPage();
 var
   Page: TNewNotebookPage;
   Gap, Top, Left, Width, MemoHeight, Y, Shift, ButtonHeight, Indent, Pass: Integer;
   Finish, NoteText, Why, Caption: String;
   Plan: Integer;
-  EdgeOnly, ChromeLine: Boolean;
+  EdgeOnly, ChromeLine, NoteShown, Restart: Boolean;
 begin
   Page := WizardForm.FinishedPage;
-  Gap := ScaleY(8);
   ButtonHeight := ScaleY(23);
   Indent := ScaleX(18);
   Left := WizardForm.FinishedLabel.Left;
   Width := WizardForm.FinishedLabel.Width;
   EdgeOnly := not ChromePresent() and EdgePresent();
+  Restart := WizardForm.YesRadio.Visible;
   if SummaryMemo = nil then
   begin
     SummaryMemo := TNewMemo.Create(WizardForm);
@@ -2756,9 +2859,10 @@ begin
     Log('VJSTER-STORE: Add VJster to Chrome starts ' + YesNo(VjsterBox.Checked) + ' (Chrome ' + YesNo(ChromePresent()) + ', Edge ' + YesNo(EdgePresent()) + ').');
   end;
   SummaryMemo.Text := SummaryText;
+  SummaryMemo.Visible := True;
   { Inno Setup's own sentence over the box, without its "Click Finish to exit Setup.", which the button says already:
     the box gets the room. Not when Windows must restart (then the sentence is Inno Setup's restart text). }
-  if not WizardForm.YesRadio.Visible then
+  if not Restart then
   begin
     Caption := SetupMessage(msgFinishedLabelNoIcons);
     StringChangeEx(Caption, '[name]', 'Fadester Suite', True);
@@ -2772,22 +2876,38 @@ begin
   { Said only when Chrome's entry will really be written (or is there from an earlier run). }
   Plan := ChromeEntryPlan(Why);
   ChromeLine := Plan <= 1;
-  VjsterNoteLabel.Visible := VjsterBox.Visible;
+  NoteShown := VjsterBox.Visible;
   VjsterNoteLabel.Enabled := VjsterBox.Checked;
   TidyButton.Visible := GetArrayLength(TidyTexts) > 0;
   TidyButton.Caption := FmtMessage(CustomMessage('TidyButton'), [IntToStr(GetArrayLength(TidyTexts))]);
   if WizardForm.RunList.Visible then
     WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(20) + ScaleY(4);
-  Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + Gap;
+  Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(8);
 
-  for Pass := 1 to 2 do
+  for Pass := 1 to 4 do
   begin
-    if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterTickNoteEdge'), [Finish])
-    else NoteText := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
-    if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
+    { Pass 1 all of it, 2 without the Chrome-offer line, 3 without the note, 4 with smaller gaps. }
+    if Pass = 2 then ChromeLine := False;
+    if Pass = 3 then NoteShown := False;
+    if Pass = 4 then Gap := ScaleY(4) else Gap := ScaleY(8);
+    { What Finish does: with Windows restarting now, it opens no browser (FinishVjster); the note says how to get the
+      page now (choose "No, I will restart later") and that Chrome offers VJster after the restart. }
+    if Restart then
+    begin
+      if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterRestartEdge'), [ButtonName(SetupMessage(msgNoRadio)), Finish])
+      else NoteText := FmtMessage(CustomMessage('VjsterRestartNote'), [ButtonName(SetupMessage(msgNoRadio)), Finish]);
+      if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterRestartChrome');
+    end
+    else
+    begin
+      if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterTickNoteEdge'), [Finish])
+      else NoteText := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
+      if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
+    end;
     VjsterNoteLabel.Caption := NoteText;
     VjsterNoteLabel.Width := Width - Indent;
     VjsterNoteLabel.AdjustHeight;
+    VjsterNoteLabel.Visible := NoteShown;
 
     { From the bottom up: the row with the tidy-up button and Help, ScaleY(10) above the footer rule. }
     Y := Page.Height - ScaleY(10) - ButtonHeight;
@@ -2801,13 +2921,19 @@ begin
     Y := Y - Gap;
     if VjsterBox.Visible then
     begin
-      VjsterNoteLabel.Left := Left + Indent;
-      VjsterNoteLabel.Top := Y - VjsterNoteLabel.Height;
-      VjsterBox.SetBounds(Left, VjsterNoteLabel.Top - ScaleY(2) - ScaleY(17), Width, ScaleY(17));
+      if NoteShown then
+      begin
+        VjsterNoteLabel.Left := Left + Indent;
+        VjsterNoteLabel.Top := Y - VjsterNoteLabel.Height;
+        Y := VjsterNoteLabel.Top - ScaleY(2);
+      end;
+      VjsterBox.SetBounds(Left, Y - ScaleY(17), Width, ScaleY(17));
       Y := VjsterBox.Top - Gap;
     end;
-    if WizardForm.YesRadio.Visible then
+    if Restart then
     begin
+      { The two answers right under each other in the last pass. }
+      if Pass = 4 then WizardForm.NoRadio.Top := WizardForm.YesRadio.Top + WizardForm.YesRadio.Height + ScaleY(2);
       Shift := Y - (WizardForm.NoRadio.Top + WizardForm.NoRadio.Height);
       WizardForm.YesRadio.Top := WizardForm.YesRadio.Top + Shift;
       WizardForm.NoRadio.Top := WizardForm.NoRadio.Top + Shift;
@@ -2815,17 +2941,23 @@ begin
     end;
     if WizardForm.RunList.Visible then
     begin
+      if Pass = 4 then WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(18) + ScaleY(2);
       WizardForm.RunList.Top := Y - WizardForm.RunList.Height;
       Y := WizardForm.RunList.Top;
     end;
-    { At least ScaleY(18) between the box and the first tick box under it. }
-    MemoHeight := Y - ScaleY(18) - Top;
-    if (MemoHeight >= ScaleY(40)) or not ChromeLine or not VjsterBox.Visible then Break;
-    Log('FINISHED-PAGE: little room; the line about Chrome''s offer is left out.');
-    ChromeLine := False;
+    { At least ScaleY(18) between the box and the first tick box under it (ScaleY(8) in the last pass). }
+    if Pass = 4 then MemoHeight := Y - ScaleY(8) - Top else MemoHeight := Y - ScaleY(18) - Top;
+    if MemoHeight >= ScaleY(40) then Break;
+    Log('FINISHED-PAGE: little room (pass ' + IntToStr(Pass) + ').');
   end;
-  if MemoHeight < ScaleY(24) then MemoHeight := ScaleY(24);
-  SummaryMemo.SetBounds(Left, Top, Width, MemoHeight);
+  if MemoHeight >= ScaleY(24) then
+    SummaryMemo.SetBounds(Left, Top, Width, MemoHeight)
+  else
+  begin
+    { Never drawn over anything: the box goes (the log has every line of it). }
+    SummaryMemo.Visible := False;
+    Log('FINISHED-PAGE: no room for the result box; it is hidden.');
+  end;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);

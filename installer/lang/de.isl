@@ -100,3 +100,7 @@ UninstVjsterGone=Chrome entfernt VJster beim nächsten Start.
 VjsterTickEdge=VJster zu Edge hinzufügen
 VjsterTickNoteEdge=VJster steuert Tempo und Qualität von YouTube mit Ihren Reglern und Tasten. Ein Klick auf „%1“ öffnet seine Seite im Chrome Web Store in Edge: Fügen Sie VJster dort hinzu.
 DoneNothing=Alles war bereits aktuell.
+VjsterRestartNote=VJster steuert Tempo und Qualität von YouTube mit Ihren Reglern und Tasten. Um seine Seite im Chrome Web Store jetzt zu öffnen, wählen Sie oben „%1“ und klicken Sie auf „%2“.
+VjsterRestartEdge=VJster steuert Tempo und Qualität von YouTube mit Ihren Reglern und Tasten. Um seine Seite im Chrome Web Store jetzt in Edge zu öffnen, wählen Sie oben „%1“ und klicken Sie auf „%2“.
+VjsterRestartChrome=Chrome bietet VJster nach dem Neustart an.
+DoneNoneInstalled=Es wurde nichts installiert.

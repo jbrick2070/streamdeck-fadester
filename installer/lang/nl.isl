@@ -100,3 +100,7 @@ UninstVjsterGone=Chrome verwijdert VJster de volgende keer dat het start.
 VjsterTickEdge=VJster aan Edge toevoegen
 VjsterTickNoteEdge=VJster regelt de snelheid en kwaliteit van YouTube vanaf je bediening. Als je op ‘%1’ klikt, opent zijn pagina in de Chrome Web Store in Edge: voeg VJster daar toe.
 DoneNothing=Alles was al bijgewerkt.
+VjsterRestartNote=VJster regelt de snelheid en kwaliteit van YouTube vanaf je bediening. Om zijn pagina in de Chrome Web Store nu te openen, kies je hierboven ‘%1’ en klik je op ‘%2’.
+VjsterRestartEdge=VJster regelt de snelheid en kwaliteit van YouTube vanaf je bediening. Om zijn pagina in de Chrome Web Store nu in Edge te openen, kies je hierboven ‘%1’ en klik je op ‘%2’.
+VjsterRestartChrome=Chrome biedt VJster aan na de herstart.
+DoneNoneInstalled=Er is niets geïnstalleerd.

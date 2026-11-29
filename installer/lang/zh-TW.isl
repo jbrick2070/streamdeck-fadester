@@ -100,3 +100,7 @@ UninstVjsterGone=Chrome 下次啟動時會移除 VJster。
 VjsterTickEdge=將 VJster 加到 Edge
 VjsterTickNoteEdge=VJster 讓你用自己的控制器調整 YouTube 的速度和畫質。按一下「%1」會在 Edge 中開啟它在 Chrome 線上應用程式商店的頁面：從那裡加入 VJster。
 DoneNothing=所有內容都已是最新。
+VjsterRestartNote=VJster 讓你用自己的控制器調整 YouTube 的速度和畫質。若要現在開啟它在 Chrome 線上應用程式商店的頁面，請在上方選擇「%1」，然後按一下「%2」。
+VjsterRestartEdge=VJster 讓你用自己的控制器調整 YouTube 的速度和畫質。若要現在在 Edge 中開啟它在 Chrome 線上應用程式商店的頁面，請在上方選擇「%1」，然後按一下「%2」。
+VjsterRestartChrome=重新啟動後，Chrome 會提示加入 VJster。
+DoneNoneInstalled=沒有安裝任何內容。

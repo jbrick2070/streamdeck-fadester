@@ -151,11 +151,11 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     // ExtensionSettings: a real (small) JSON walk, only top-level keys and their own installation_mode
     const json = body("ExtensionSettingsMode");
     expect(json).toContain("if Length(Stack) = 1 then");
-    expect(json).toContain("else if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then");
-    expect(json).toContain("else if (Ch = '{') or (Ch = '[') then");
+    expect(json).toContain("if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then");
+    expect(json).toContain("Stack := Stack + '{';");
     // fails closed: a string that never ends, an escape that is not JSON's, a brace that closes too early or never
     expect(json).toContain("if (Stack = '') or ");
-    expect(json).toContain("if Stack <> '' then Result := 'invalid';");
+    expect(json).toContain("if Expect <> 7 then Result := 'invalid';");
     expect(json).toMatch(/if not Closed then\s+begin\s+Result := 'invalid';/);
     // key names are decoded before they are compared (\uXXXX and the simple escapes); anything else is invalid
     expect(json).toContain("then Tok := Tok + Chr(Code) else Tok := Tok + '?';");
@@ -290,8 +290,16 @@ describe("Suite Setup: agy round 1 on step 4", () => {
 
   it("lays the last page out from the bottom up, so the bottom row always fits, and shortens Inno Setup's sentence", () => {
     const page = body("ShowFinishedPage");
-    expect(page).toContain("if MemoHeight < ScaleY(24) then MemoHeight := ScaleY(24);");
     expect(page).toContain("Caption := SetupMessage(msgFinishedLabelNoIcons);");
+    // never overlap: the Chrome line goes, then the note, then the gaps shrink; a box with no room is hidden
+    expect(page).toContain("if Pass = 2 then ChromeLine := False;");
+    expect(page).toContain("if Pass = 3 then NoteShown := False;");
+    expect(page).toContain("if Pass = 4 then Gap := ScaleY(4) else Gap := ScaleY(8);");
+    expect(page).toMatch(/if MemoHeight >= ScaleY\(24\) then\s+SummaryMemo\.SetBounds\(Left, Top, Width, MemoHeight\)\s+else\s+begin\s+\{[^}]*\}\s+SummaryMemo\.Visible := False;/);
+    // with Windows restarting, the note says what Finish really does
+    expect(page).toContain("NoteText := FmtMessage(CustomMessage('VjsterRestartNote'), [ButtonName(SetupMessage(msgNoRadio)), Finish]);");
+    expect(page).toContain("if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterRestartChrome');");
+    expect(message("en", "VjsterRestartChrome")).toBe("Chrome offers VJster after the restart.");
     // the bottom row is placed first (lowest), then what is above it
     expect(page.indexOf("TidyButton.Top := Y;")).toBeLessThan(page.indexOf("VjsterBox.SetBounds("));
     expect(page.indexOf("VjsterBox.SetBounds(")).toBeLessThan(page.indexOf("WizardForm.RunList.Top :="));
@@ -302,6 +310,7 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     expect(pending).toContain("if LabelTop - ScaleY(6) - ChooseMemoTop < ScaleY(48) then Shift := ScaleY(22);");
     expect(pending).toContain("List.Height := ChooseListHeight - Shift;");
     expect(pending).toContain("DetailMemo.Height := LabelTop - ScaleY(6) - DetailMemo.Top");
+    expect(pending).toMatch(/else\s+begin\s+\{[^}]*\}\s+DetailMemo\.Visible := False;/);
   });
 
   it("offers VJster for the Store edition and an OpenDeck copy that is there, and in Edge says Edge", () => {
@@ -317,8 +326,11 @@ describe("Suite Setup: agy round 1 on step 4", () => {
   });
 
   it("says something when nothing needed doing, and names the old extension's steps without 'this page'", () => {
-    expect(body("BuildSummary")).toContain("if GetArrayLength(OutcomeTexts) = 0 then SetOutcome('NOTHING', CustomMessage('DoneNothing'));");
+    expect(body("BuildSummary")).toMatch(/if EverythingUpToDate\(\) then SetOutcome\('NOTHING', CustomMessage\('DoneNothing'\)\)\s+else SetOutcome\('NOTHING', CustomMessage\('DoneNoneInstalled'\)\);/);
     expect(message("en", "DoneNothing")).toBe("Everything was already up to date.");
+    expect(message("en", "DoneNoneInstalled")).toBe("Nothing was installed.");
+    const upToDate = body("EverythingUpToDate");
+    for (const s of ["StoreEditionInstalled()", "StreamDeckAppPresent()", "OpenDeckProgramPresent()", "CompareVersions(Have, ProductVersion(P)) < 0"]) expect(upToDate).toContain(s);
     expect(body("BuildSummary")).toContain("ButtonName(SetupMessage(msgButtonFinish))]));");
     for (const code of ["en", ...codes]) {
       expect(message(code, "NoteOldExt"), code).toContain("%2");
@@ -333,10 +345,16 @@ describe("Suite Setup: agy round 1 on step 4", () => {
 
   it("reads ExtensionSettings strictly: an object only, matched brackets, four hex digits, comma-separated IDs", () => {
     const json = body("ExtensionSettingsMode");
-    expect(json).toContain("if (I > N) or (Json[I] <> '{') then");
+    // the top value must be an object (a byte-order mark before it is passed over)
+    expect(json).toContain("if (N >= 1) and (Ord(Json[1]) = $FEFF) then I := 2;");
+    expect(json).toContain("if not ((Expect = 0) or (Expect = 4) or (Expect = 5)) then");
+    // ":" after a key, "," between members, nothing after the object
+    expect(json).toContain("if Expect <> 3 then");
+    expect(json).toContain("if (Expect <> 6) or (Stack = '') then");
+    expect(json).toContain("if Stack = '' then Expect := 7 else Expect := 6;");
     expect(json).toContain("if not FourHex(Hex) then");
     expect(json).toContain("if (Code >= 0) and (Code <= 255) then Tok := Tok + Chr(Code) else Tok := Tok + '?';");
-    expect(json).toContain("((Ch = '}') and (Stack[Length(Stack)] <> '{')) or ((Ch = ']') and (Stack[Length(Stack)] <> '['))");
+    expect(json).toContain("((Ch = '}') and ((Stack[Length(Stack)] <> '{')");
     expect(json).toContain("SettingsKeyNames(TopKey, Key)");
     expect(body("SettingsKeyNames")).toContain("if Result or (Key = '*') then Exit;");
   });
@@ -346,6 +364,28 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     expect(messages).toContain("en.SetupAppTitle=Fadester Suite Setup\n");
     expect(messages).toContain("de.SetupAppTitle=Fadester Suite Setup\n");
     expect(messages).toContain("zhtw.SetupAppTitle=Fadester Suite 安裝\n");
+  });
+});
+
+describe("Suite Setup: agy round 2 on step 4", () => {
+  it("never says Stream Deck app found on a clean PC, where everything starts ticked", () => {
+    const rows = body("DecideRows");
+    expect(rows.indexOf("DeckFound := HasDeck;")).toBeGreaterThan(0);
+    expect(rows.indexOf("DeckFound := HasDeck;")).toBeLessThan(rows.indexOf("HasDeck := True;"));
+    expect(rows).toMatch(/if DeckFound then RowCaptions\[RowSd\] := FmtMessage\(CustomMessage\('RowDeck'\)[^\n]*\n\s+else RowCaptions\[RowSd\] := FmtMessage\(CustomMessage\('RowNew'\)/);
+  });
+
+  it("gives the line over the list its full height and puts the list under it", () => {
+    const page = body("BuildChoosePage");
+    const caption = page.indexOf("WizardForm.SelectComponentsLabel.Caption := FmtMessage(CustomMessage('ChooseLabel'), [Wanted]);");
+    const adjust = page.indexOf("WizardForm.SelectComponentsLabel.AdjustHeight;");
+    const top = page.indexOf("List.Top := WizardForm.SelectComponentsLabel.Top + WizardForm.SelectComponentsLabel.Height + ScaleY(8);");
+    expect(caption).toBeGreaterThan(0);
+    expect(adjust).toBeGreaterThan(caption);
+    expect(top).toBeGreaterThan(adjust);
+    expect(page).not.toContain("List.Top := WizardForm.TypesCombo.Top;");
+    // the pending layout's saved positions are taken after the list has moved
+    expect(page.indexOf("ChooseMemoTop := DetailMemo.Top;")).toBeGreaterThan(top);
   });
 });
 

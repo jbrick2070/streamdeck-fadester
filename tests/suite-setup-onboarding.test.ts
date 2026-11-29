@@ -293,8 +293,11 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     expect(page).toContain("Caption := SetupMessage(msgFinishedLabelNoIcons);");
     // never overlap: the Chrome line goes, then the note, then the gaps shrink; a box with no room is hidden
     expect(page).toContain("if Pass = 2 then ChromeLine := False;");
-    expect(page).toContain("if Pass = 3 then NoteShown := False;");
-    expect(page).toContain("if Pass = 4 then Gap := ScaleY(4) else Gap := ScaleY(8);");
+    // a one-line short note before none
+    expect(page).toMatch(/if Pass >= 3 then\s+begin\s+if Restart then NoteText := FmtMessage\(CustomMessage\('VjsterShortRestart'\)/);
+    expect(page).toContain("if Pass = 4 then NoteShown := False;");
+    expect(page).toContain("if Pass = 5 then Gap := ScaleY(4) else Gap := ScaleY(8);");
+    expect(message("en", "VjsterShortNote")).toBe("Clicking %1 opens its Chrome Web Store page.");
     expect(page).toMatch(/if MemoHeight >= ScaleY\(24\) then\s+SummaryMemo\.SetBounds\(Left, Top, Width, MemoHeight\)\s+else\s+begin\s+\{[^}]*\}\s+SummaryMemo\.Visible := False;/);
     // with Windows restarting, the note says what Finish really does
     expect(page).toContain("NoteText := FmtMessage(CustomMessage('VjsterRestartNote'), [ButtonName(SetupMessage(msgNoRadio)), Finish]);");
@@ -386,6 +389,70 @@ describe("Suite Setup: agy round 2 on step 4", () => {
     expect(page).not.toContain("List.Top := WizardForm.TypesCombo.Top;");
     // the pending layout's saved positions are taken after the list has moved
     expect(page.indexOf("ChooseMemoTop := DetailMemo.Top;")).toBeGreaterThan(top);
+  });
+});
+
+describe("Suite Setup: Sonnet round 6 on step 4", () => {
+  it("quotes the labels it names in the English restart notes", () => {
+    expect(message("en", "VjsterRestartNote")).toContain('choose "%1" above and click "%2"');
+    expect(message("en", "VjsterRestartEdge")).toContain('choose "%1" above and click "%2"');
+  });
+
+  it("with only Edge and Windows restarting now, leaves the tick off until the answer is No", () => {
+    const answer = body("RestartAnswerClick");
+    expect(answer).toContain("if (VjsterBox = nil) or not VjsterBox.Visible or not VjsterEdgeOnly then Exit;");
+    expect(answer).toMatch(/if WizardForm\.YesRadio\.Checked then\s+begin\s+VjsterBox\.Enabled := False;\s+VjsterBox\.Checked := False;/);
+    expect(answer).toMatch(/else\s+begin\s+VjsterBox\.Enabled := True;\s+VjsterBox\.Checked := VjsterWanted;/);
+    const page = body("ShowFinishedPage");
+    expect(page).toContain("WizardForm.YesRadio.OnClick := @RestartAnswerClick;");
+    expect(page).toContain("WizardForm.NoRadio.OnClick := @RestartAnswerClick;");
+    expect(body("VjsterBoxClick")).toContain("if VjsterBox.Enabled then VjsterWanted := VjsterBox.Checked;");
+  });
+
+  it("accepts only true, false, null and JSON numbers as bare values, and no control characters between tokens", () => {
+    const json = body("ExtensionSettingsMode");
+    expect(json).toContain("if not ((Tok = 'true') or (Tok = 'false') or (Tok = 'null') or JsonNumber(Tok)) then");
+    expect(json).toMatch(/else if Ch < ' ' then\s+begin\s+Result := 'invalid';/);
+    // a small mirror of JsonNumber's rules, run on the cases the Pascal function was run on locally
+    const jsonNumber = (s: string) => /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$/.test(s);
+    for (const ok of ["0", "-0.5E+3", "12.5e3", "7"]) expect(jsonNumber(ok), ok).toBe(true);
+    for (const bad of ["01", "1.", "+1", "Infinity", ".5", "1e"]) expect(jsonNumber(bad), bad).toBe(false);
+    const number = body("JsonNumber");
+    expect(number).toContain("if S[I] = '0' then I := I + 1");
+    expect(number).toContain("Result := I > N;");
+  });
+
+  it("has every Inno Setup message the script uses, and the restart page's, in both Chinese page files", () => {
+    // Inno Setup ships no Chinese file: zh-CN-pages.isl and zh-TW-pages.isl stand in for it (the other eleven languages
+    // use Inno Setup's own files, which have every message).
+    const used = [...new Set([...script.matchAll(/\bmsg([A-Z][A-Za-z]+)/g)].map((m) => m[1]))];
+    expect(used).toEqual(expect.arrayContaining(["ButtonFinish", "ButtonInstall", "NoRadio", "FinishedLabelNoIcons"]));
+    for (const code of ["zh-CN", "zh-TW"]) {
+      const pages = read(`installer/lang/${code}-pages.isl`);
+      for (const key of [...used, "YesRadio", "FinishedRestartLabel", "FinishedRestartMessage", "FinishedHeadingLabel"]) {
+        expect(pages, `${code}: ${key}`).toMatch(new RegExp(`^${key}=.*[\\u4e00-\\u9fff]`, "m"));
+      }
+    }
+  });
+
+  it("names Japanese's and Chinese's restart answer without its access key", () => {
+    // the same steps as ButtonName: drop "(&X)", then any "&"
+    const buttonName = (s: string) => {
+      const p = s.indexOf("(&");
+      if (p >= 0 && s[p + 3] === ")") s = s.slice(0, p) + s.slice(p + 4);
+      return s.replace(/&/g, "").trim();
+    };
+    expect(buttonName("後で手動で再起動(&N)")).toBe("後で手動で再起動");
+    expect(buttonName("&No, I will restart the computer later")).toBe("No, I will restart the computer later");
+    expect(buttonName("否，我稍后手动重新启动电脑(&N)")).toBe("否，我稍后手动重新启动电脑");
+    const pascal = body("ButtonName");
+    expect(pascal).toContain("if (P > 0) and (P + 3 <= Length(S)) and (S[P + 3] = ')') then Delete(S, P, 4);");
+    // Inno Setup ships no Chinese file: the two Chinese page files carry the restart answers
+    for (const code of ["zh-CN", "zh-TW"]) {
+      const pages = read(`installer/lang/${code}-pages.isl`);
+      expect(pages, code).toMatch(/^YesRadio=.*\(&Y\)$/m);
+      expect(pages, code).toMatch(/^NoRadio=.*\(&N\)$/m);
+    }
   });
 });
 

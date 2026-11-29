@@ -236,10 +236,13 @@ en.VjsterTickNote=VJster sets YouTube's speed and quality from your controls. Cl
 en.VjsterTickEdge=Add VJster to Edge
 en.VjsterTickNoteEdge=VJster sets YouTube's speed and quality from your controls. Clicking %1 opens its Chrome Web Store page in Edge: add VJster from there.
 en.DoneNothing=Everything was already up to date.
-en.VjsterRestartNote=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page now, choose %1 above and click %2.
-en.VjsterRestartEdge=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page in Edge now, choose %1 above and click %2.
+en.VjsterRestartNote=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page now, choose "%1" above and click "%2".
+en.VjsterRestartEdge=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page in Edge now, choose "%1" above and click "%2".
 en.VjsterRestartChrome=Chrome offers VJster after the restart.
 en.DoneNoneInstalled=Nothing was installed.
+en.VjsterShortNote=Clicking %1 opens its Chrome Web Store page.
+en.VjsterShortNoteEdge=Clicking %1 opens its Chrome Web Store page in Edge.
+en.VjsterShortRestart=To open its store page now, choose "%1" above.
 en.VjsterChromeNote=If you skip that page, Chrome offers VJster the next time it starts.
 en.SdPending=Stream Deck is still removing an older copy of Fadester for OBS. Quit Stream Deck (right-click its icon beside the clock → Quit Stream Deck), start it again, then click Try again. Or untick Fadester for OBS to install the rest.
 en.SdPendingAgain=Try again
@@ -390,6 +393,8 @@ var
   { The last page's fixed area under the list. }
   VjsterBox: TNewCheckBox;
   VjsterNoteLabel: TNewStaticText;
+  { Edge only (no Chrome): the tick follows the restart answer; what the person had chosen before. }
+  VjsterEdgeOnly, VjsterWanted: Boolean;
   TidyButton: TNewButton;
   HelpLabel: TNewLinkLabel;
   { Non-blocking tidy-ups (older copies, the old unpacked extension): behind the "Things to tidy up (N)" button. }
@@ -1341,6 +1346,38 @@ begin
   end;
 end;
 
+{ True when S is a JSON number: -?(0|[1-9][0-9]*)(.[0-9]+)?([eE][+-]?[0-9]+)? }
+function JsonNumber(const S: String): Boolean;
+var
+  I, N, Start: Integer;
+begin
+  Result := False;
+  N := Length(S);
+  I := 1;
+  if (I <= N) and (S[I] = '-') then I := I + 1;
+  if I > N then Exit;
+  if S[I] = '0' then I := I + 1
+  else if (S[I] >= '1') and (S[I] <= '9') then
+    while (I <= N) and (S[I] >= '0') and (S[I] <= '9') do I := I + 1
+  else Exit;
+  if (I <= N) and (S[I] = '.') then
+  begin
+    I := I + 1;
+    Start := I;
+    while (I <= N) and (S[I] >= '0') and (S[I] <= '9') do I := I + 1;
+    if I = Start then Exit;
+  end;
+  if (I <= N) and ((S[I] = 'e') or (S[I] = 'E')) then
+  begin
+    I := I + 1;
+    if (I <= N) and ((S[I] = '+') or (S[I] = '-')) then I := I + 1;
+    Start := I;
+    while (I <= N) and (S[I] >= '0') and (S[I] <= '9') do I := I + 1;
+    if I = Start then Exit;
+  end;
+  Result := I > N;
+end;
+
 { True when S is exactly four hexadecimal digits. }
 function FourHex(const S: String): Boolean;
 var
@@ -1381,8 +1418,13 @@ begin
   while I <= N do
   begin
     Ch := Json[I];
-    if Ch <= ' ' then
+    if (Ch = ' ') or (Ch = #9) or (Ch = #10) or (Ch = #13) then
       { space between tokens }
+    else if Ch < ' ' then
+    begin
+      Result := 'invalid';
+      Exit;
+    end
     else if Ch = '{' then
     begin
       if not ((Expect = 0) or (Expect = 4) or (Expect = 5)) then
@@ -1522,6 +1564,12 @@ begin
       while (J < N) and (((Json[J + 1] >= '0') and (Json[J + 1] <= '9')) or ((Json[J + 1] >= 'a') and (Json[J + 1] <= 'z')) or
             ((Json[J + 1] >= 'A') and (Json[J + 1] <= 'Z')) or (Json[J + 1] = '.') or (Json[J + 1] = '+') or (Json[J + 1] = '-')) do
         J := J + 1;
+      Tok := Copy(Json, I, J - I + 1);
+      if not ((Tok = 'true') or (Tok = 'false') or (Tok = 'null') or JsonNumber(Tok)) then
+      begin
+        Result := 'invalid';
+        Exit;
+      end;
       I := J;
       Expect := 6;
     end
@@ -2741,6 +2789,26 @@ end;
 procedure VjsterBoxClick(Sender: TObject);
 begin
   VjsterNoteLabel.Enabled := VjsterBox.Checked;
+  if VjsterBox.Enabled then VjsterWanted := VjsterBox.Checked;
+end;
+
+{ The restart question's answer, with only Edge: "Yes, restart now" leaves the VJster tick off and greyed (Finish
+  could add nothing to Edge then); "No, I will restart later" gives it back as it was. }
+procedure RestartAnswerClick(Sender: TObject);
+begin
+  if (VjsterBox = nil) or not VjsterBox.Visible or not VjsterEdgeOnly then Exit;
+  if Sender = nil then VjsterWanted := VjsterBox.Checked;
+  if WizardForm.YesRadio.Checked then
+  begin
+    VjsterBox.Enabled := False;
+    VjsterBox.Checked := False;
+  end
+  else
+  begin
+    VjsterBox.Enabled := True;
+    VjsterBox.Checked := VjsterWanted;
+  end;
+  VjsterNoteLabel.Enabled := VjsterBox.Checked or not VjsterBox.Enabled;
 end;
 
 { "Things to tidy up (N)": a small window with the tidy-ups, one per line, and OK. }
@@ -2884,12 +2952,13 @@ begin
     WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(20) + ScaleY(4);
   Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(8);
 
-  for Pass := 1 to 4 do
+  for Pass := 1 to 5 do
   begin
-    { Pass 1 all of it, 2 without the Chrome-offer line, 3 without the note, 4 with smaller gaps. }
+    { Pass 1 all of it, 2 without the Chrome-offer line, 3 a one-line short note, 4 without the note, 5 with smaller
+      gaps. }
     if Pass = 2 then ChromeLine := False;
-    if Pass = 3 then NoteShown := False;
-    if Pass = 4 then Gap := ScaleY(4) else Gap := ScaleY(8);
+    if Pass = 4 then NoteShown := False;
+    if Pass = 5 then Gap := ScaleY(4) else Gap := ScaleY(8);
     { What Finish does: with Windows restarting now, it opens no browser (FinishVjster); the note says how to get the
       page now (choose "No, I will restart later") and that Chrome offers VJster after the restart. }
     if Restart then
@@ -2903,6 +2972,12 @@ begin
       if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterTickNoteEdge'), [Finish])
       else NoteText := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
       if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
+    end;
+    if Pass >= 3 then
+    begin
+      if Restart then NoteText := FmtMessage(CustomMessage('VjsterShortRestart'), [ButtonName(SetupMessage(msgNoRadio))])
+      else if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterShortNoteEdge'), [Finish])
+      else NoteText := FmtMessage(CustomMessage('VjsterShortNote'), [Finish]);
     end;
     VjsterNoteLabel.Caption := NoteText;
     VjsterNoteLabel.Width := Width - Indent;
@@ -2933,7 +3008,7 @@ begin
     if Restart then
     begin
       { The two answers right under each other in the last pass. }
-      if Pass = 4 then WizardForm.NoRadio.Top := WizardForm.YesRadio.Top + WizardForm.YesRadio.Height + ScaleY(2);
+      if Pass = 5 then WizardForm.NoRadio.Top := WizardForm.YesRadio.Top + WizardForm.YesRadio.Height + ScaleY(2);
       Shift := Y - (WizardForm.NoRadio.Top + WizardForm.NoRadio.Height);
       WizardForm.YesRadio.Top := WizardForm.YesRadio.Top + Shift;
       WizardForm.NoRadio.Top := WizardForm.NoRadio.Top + Shift;
@@ -2941,14 +3016,23 @@ begin
     end;
     if WizardForm.RunList.Visible then
     begin
-      if Pass = 4 then WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(18) + ScaleY(2);
+      if Pass = 5 then WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(18) + ScaleY(2);
       WizardForm.RunList.Top := Y - WizardForm.RunList.Height;
       Y := WizardForm.RunList.Top;
     end;
     { At least ScaleY(18) between the box and the first tick box under it (ScaleY(8) in the last pass). }
-    if Pass = 4 then MemoHeight := Y - ScaleY(8) - Top else MemoHeight := Y - ScaleY(18) - Top;
+    if Pass = 5 then MemoHeight := Y - ScaleY(8) - Top else MemoHeight := Y - ScaleY(18) - Top;
     if MemoHeight >= ScaleY(40) then Break;
     Log('FINISHED-PAGE: little room (pass ' + IntToStr(Pass) + ').');
+  end;
+  { Edge only, and Windows restarting now: Finish would add nothing to Edge (no entry for Edge, no browser now), so
+    the tick follows the answer: off with "Yes, restart now", back as it was with "No, I will restart later". }
+  VjsterEdgeOnly := EdgeOnly;
+  if Restart then
+  begin
+    WizardForm.YesRadio.OnClick := @RestartAnswerClick;
+    WizardForm.NoRadio.OnClick := @RestartAnswerClick;
+    RestartAnswerClick(nil);
   end;
   if MemoHeight >= ScaleY(24) then
     SummaryMemo.SetBounds(Left, Top, Width, MemoHeight)

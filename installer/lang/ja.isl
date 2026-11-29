@@ -105,3 +105,6 @@ VjsterRestartNote=VJster は、YouTube の再生速度と画質を手元のコ�
 VjsterRestartEdge=VJster は、YouTube の再生速度と画質を手元のコントロールで操作します。Edge で Chrome ウェブストアのページを今すぐ開くには、上の「%1」を選んで「%2」をクリックしてください。
 VjsterRestartChrome=再起動後に、Chrome から VJster の追加を確認されます。
 DoneNoneInstalled=何もインストールされませんでした。
+VjsterShortNote=「%1」をクリックすると Chrome ウェブストアのページが開きます。
+VjsterShortNoteEdge=「%1」をクリックすると Edge で Chrome ウェブストアのページが開きます。
+VjsterShortRestart=ストアのページを今すぐ開くには、上の「%1」を選んでください。

@@ -104,3 +104,6 @@ VjsterRestartNote=VJster ajusta la velocidad y la calidad de YouTube desde tus c
 VjsterRestartEdge=VJster ajusta la velocidad y la calidad de YouTube desde tus controles. Para abrir ahora su página de Chrome Web Store en Edge, elige «%1» arriba y haz clic en «%2».
 VjsterRestartChrome=Chrome te ofrecerá VJster después del reinicio.
 DoneNoneInstalled=No se instaló nada.
+VjsterShortNote=Al hacer clic en «%1» se abre su página de Chrome Web Store.
+VjsterShortNoteEdge=Al hacer clic en «%1» se abre su página de Chrome Web Store en Edge.
+VjsterShortRestart=Para abrir ahora su página de la tienda, elige «%1» arriba.

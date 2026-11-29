@@ -104,3 +104,6 @@ VjsterRestartNote=VJster 讓你用自己的控制器調整 YouTube 的速度和�
 VjsterRestartEdge=VJster 讓你用自己的控制器調整 YouTube 的速度和畫質。若要現在在 Edge 中開啟它在 Chrome 線上應用程式商店的頁面，請在上方選擇「%1」，然後按一下「%2」。
 VjsterRestartChrome=重新啟動後，Chrome 會提示加入 VJster。
 DoneNoneInstalled=沒有安裝任何內容。
+VjsterShortNote=按一下「%1」會開啟它在 Chrome 線上應用程式商店的頁面。
+VjsterShortNoteEdge=按一下「%1」會在 Edge 中開啟它在 Chrome 線上應用程式商店的頁面。
+VjsterShortRestart=若要現在開啟商店頁面，請在上方選擇「%1」。

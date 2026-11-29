@@ -22,10 +22,10 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 
 **What's new:** Version 1.6.0:
 
-- **Hilfe** oben rechts im Fenster, F1 und das Menü des Symbols neben der Uhr öffnen die Fadester-Hilfe in Ihrer Sprache (13 Sprachen). Sie wird mit der App installiert und funktioniert daher ohne Internet.
+- „Hilfe“ oben rechts im Fenster, F1 und das Menü des Symbols neben der Uhr öffnen die Fadester-Hilfe in Ihrer Sprache (13 Sprachen). Sie wird mit der App installiert und funktioniert daher ohne Internet.
 - Die Zeile oben im Fenster sagt, was wirklich los ist: Bei geschlossenem OBS steht dort „OBS läuft nicht. Klicken Sie unten auf ‚OBS öffnen‘.“, und die Schaltfläche „OBS öffnen“ ist direkt darunter.
 - Nutzen Sie den Controller, den Sie haben, oder keinen: Die TourBox-Leuchte zeigt grau „TourBox: nicht verwendet“, bis Sie eine TourBox verwenden, und verlangt nichts.
-- Wo die App sagt, was Sie in OBS anklicken, verwendet sie die Wörter, die OBS in Ihrer Sprache zeigt.
+- Wo die App sagt, wo Sie in OBS klicken sollen, verwendet sie die Wörter, die OBS in Ihrer Sprache zeigt.
 - Der T-Bar funktioniert wie bisher.
 
 **Product features**
@@ -60,9 +60,9 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **What's new:** Versión 1.6.0:
 
-- **Ayuda**, arriba a la derecha de la ventana, F1 y el menú del icono junto al reloj abren la Ayuda de Fadester en tu idioma (13 idiomas). Se instala con la aplicación, así que funciona sin internet.
-- La línea de arriba de la ventana dice lo que es cierto: con OBS cerrado dice «OBS no está abierto. Haz clic en Abrir OBS abajo.», y el botón Abrir OBS está justo debajo.
-- Usa el mando que tengas, o ninguno: la luz de TourBox dice «TourBox: no se usa» en gris hasta que usas una TourBox, y no pide nada.
+- «Ayuda», arriba a la derecha de la ventana, F1 y el menú del icono junto al reloj abren la Ayuda de Fadester en tu idioma (13 idiomas). Se instala con la aplicación, así que funciona sin internet.
+- La línea de arriba de la ventana muestra el estado real: con OBS cerrado dice «OBS no está abierto. Haz clic en Abrir OBS abajo.», y el botón Abrir OBS está justo debajo.
+- Usa el controlador que tengas, o ninguno: la luz de TourBox dice «TourBox: no se usa» en gris hasta que usas una TourBox, y no pide nada.
 - Cuando la aplicación te indica dónde hacer clic en OBS, usa las palabras que OBS muestra en tu idioma.
 - El T-bar funciona como antes.
 
@@ -98,9 +98,9 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **What's new:** Version 1.6.0 :
 
-- **Aide**, en haut à droite de la fenêtre, F1 et le menu de l’icône près de l’horloge ouvrent l’Aide Fadester dans votre langue (13 langues). Elle est installée avec l’application et fonctionne donc sans internet.
-- La ligne en haut de la fenêtre dit ce qui est vrai : OBS fermé, elle indique « OBS n’est pas lancé. Cliquez sur Ouvrir OBS ci-dessous. », et le bouton Ouvrir OBS est juste en dessous.
-- Utilisez la manette que vous avez, ou aucune : le voyant TourBox indique « TourBox : non utilisé » en gris tant que vous n’utilisez pas de TourBox, et ne demande rien.
+- « Aide », en haut à droite de la fenêtre, F1 et le menu de l’icône près de l’horloge ouvrent l’Aide Fadester dans votre langue (13 langues). Elle est installée avec l’application et fonctionne donc sans internet.
+- La ligne en haut de la fenêtre indique l’état réel : OBS fermé, elle affiche « OBS n’est pas lancé. Cliquez sur Ouvrir OBS ci-dessous. », et le bouton Ouvrir OBS est juste en dessous.
+- Utilisez le contrôleur que vous avez, ou aucun : le voyant TourBox indique « TourBox : non utilisé » en gris tant que vous n’utilisez pas de TourBox, et ne demande rien.
 - Quand l’application vous dit où cliquer dans OBS, elle emploie les mots qu’OBS affiche dans votre langue.
 - Le T-bar fonctionne comme avant.
 
@@ -136,7 +136,7 @@ Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni s
 
 **What's new:** Versione 1.6.0:
 
-- **Aiuto**, in alto a destra nella finestra, F1 e il menu dell’icona accanto all’orologio aprono la Guida Fadester nella tua lingua (13 lingue). Viene installata con l’app, quindi funziona senza internet.
+- «Aiuto», in alto a destra nella finestra, F1 e il menu dell’icona accanto all’orologio aprono la Guida Fadester nella tua lingua (13 lingue). Viene installata con l’app, quindi funziona senza internet.
 - La riga in alto nella finestra dice come stanno le cose: con OBS chiuso dice «OBS non è avviato. Fai clic su Apri OBS qui sotto.», e il pulsante Apri OBS è subito sotto.
 - Usa il controller che hai, o nessuno: la spia TourBox dice «TourBox: non in uso» in grigio finché non usi una TourBox, e non chiede nulla.
 - Quando l’app ti dice dove fare clic in OBS, usa le parole che OBS mostra nella tua lingua.
@@ -175,7 +175,7 @@ WebSocket サーバーを有効にした OBS Studio が必要です（ツール 
 **What's new:** バージョン 1.6.0：
 
 - ウィンドウ右上の「ヘルプ」、F1、時計の横のアイコンのメニューから、Fadester ヘルプをあなたの言語で開けます（13 言語）。アプリと一緒にインストールされるので、インターネットなしで使えます。
-- ウィンドウ上部の行が実際の状態を伝えます。OBS が閉じているときは、OBS が起動していないことと、すぐ下の「OBS を開く」をクリックすることを伝えます。
+- ウィンドウ上部の行が実際の状態を伝えます。OBS が閉じているときは「OBS が起動していません。下の『OBS を開く』をクリックしてください。」と表示され、そのすぐ下に「OBS を開く」ボタンがあります。
 - 手持ちのコントローラーでも、コントローラーなしでも使えます。TourBox を使うまで、TourBox のランプは灰色で「TourBox: 未使用」と表示し、何も求めません。
 - OBS でどこをクリックするかを伝えるときは、OBS があなたの言語で表示する言葉を使います。
 - T バーの動きはこれまでと同じです。
@@ -213,7 +213,7 @@ WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket �
 **What's new:** 버전 1.6.0:
 
 - 창 오른쪽 위의 '도움말', F1, 시계 옆 아이콘의 메뉴에서 Fadester 도움말을 사용자의 언어로 엽니다(13개 언어). 앱과 함께 설치되므로 인터넷 없이도 작동합니다.
-- 창 맨 위의 줄이 실제 상태를 알려 줍니다. OBS가 닫혀 있으면 OBS가 실행 중이 아니라고 알리고, 바로 아래의 'OBS 열기' 버튼을 클릭하라고 안내합니다.
+- 창 맨 위의 줄이 실제 상태를 알려 줍니다. OBS가 닫혀 있으면 “OBS가 실행 중이 아닙니다. 아래의 'OBS 열기' 버튼을 클릭하세요.”라고 표시되고, 그 바로 아래에 'OBS 열기' 버튼이 있습니다.
 - 가진 컨트롤러로, 또는 컨트롤러 없이 사용하세요. TourBox를 사용하기 전까지 TourBox 표시등은 회색으로 'TourBox: 사용 안 함'이라고 표시하고 아무것도 요구하지 않습니다.
 - OBS에서 무엇을 클릭할지 알려 줄 때 OBS가 사용자의 언어로 표시하는 단어를 사용합니다.
 - T바는 이전과 똑같이 작동합니다.
@@ -289,7 +289,7 @@ OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 扩展通
 **What's new:** 版本 1.6.0：
 
 - 窗口右上角的「帮助」、F1 以及时钟旁图标的菜单，都会以你的语言打开 Fadester 帮助（13 种语言）。它随应用一起安装，因此无需联网也能使用。
-- 窗口顶部的一行会如实说明状态：OBS 关闭时，它会提示 OBS 未运行，并请你点击正下方的「打开 OBS」。
+- 窗口顶部的一行会如实说明状态：OBS 关闭时，它显示「OBS 未运行。请点击下方的『打开 OBS』。」，「打开 OBS」按钮就在它正下方。
 - 用你现有的控制器，或者不用控制器：在你使用 TourBox 之前，TourBox 指示灯以灰色显示「TourBox：未使用」，不会要求你做任何事。
 - 应用告诉你在 OBS 中点击哪里时，会使用 OBS 在你的语言中显示的文字。
 - T-bar 的工作方式与以前相同。
@@ -327,7 +327,7 @@ OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 擴充功
 **What's new:** 版本 1.6.0：
 
 - 視窗右上角的「說明」、F1 以及時鐘旁圖示的選單，都會以你的語言開啟 Fadester 說明（13 種語言）。它隨應用程式一起安裝，因此不必連網也能使用。
-- 視窗頂端的一行會如實說明狀態：OBS 關閉時，它會提示 OBS 未執行，並請你按一下正下方的「開啟 OBS」。
+- 視窗頂端的一行會如實說明狀態：OBS 關閉時，它顯示「OBS 未執行。請按一下下方的『開啟 OBS』。」，「開啟 OBS」按鈕就在它正下方。
 - 用你現有的控制器，或不用控制器：在你使用 TourBox 之前，TourBox 指示燈會以灰色顯示「TourBox：未使用」，不會要求你做任何事。
 - 應用程式告訴你在 OBS 中按哪裡時，會使用 OBS 在你的語言中顯示的文字。
 - T-bar 的運作方式與以前相同。
@@ -364,7 +364,7 @@ Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Ser
 
 **What's new:** Versie 1.6.0:
 
-- **Help** rechtsboven in het venster, F1 en het menu van het pictogram naast de klok openen Fadester Help in je eigen taal (13 talen). Het wordt met de app geïnstalleerd en werkt dus zonder internet.
+- "Help" rechtsboven in het venster, F1 en het menu van het pictogram naast de klok openen Fadester Help in je eigen taal (13 talen). Het wordt met de app geïnstalleerd en werkt dus zonder internet.
 - De regel bovenaan het venster zegt hoe het echt zit: met OBS dicht staat er "OBS is niet gestart. Klik hieronder op OBS openen.", en de knop OBS openen staat er direct onder.
 - Gebruik de controller die je hebt, of geen: het TourBox-lampje zegt grijs "TourBox: niet in gebruik" tot je een TourBox gebruikt, en vraagt niets.
 - Waar de app zegt waar je in OBS moet klikken, gebruikt hij de woorden die OBS in jouw taal toont.
@@ -402,8 +402,8 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **What's new:** Versão 1.6.0:
 
-- **Ajuda**, no canto superior direito da janela, F1 e o menu do ícone ao lado do relógio abrem a Ajuda do Fadester no seu idioma (13 idiomas). Ela é instalada com o app, então funciona sem internet.
-- A linha no topo da janela diz o que é verdade: com o OBS fechado, ela mostra "O OBS não está aberto. Clique em Abrir o OBS abaixo.", e o botão Abrir o OBS fica logo abaixo.
+- "Ajuda", no canto superior direito da janela, F1 e o menu do ícone ao lado do relógio abrem a Ajuda do Fadester no seu idioma (13 idiomas). Ela é instalada com o app, então funciona sem internet.
+- A linha no topo da janela mostra o estado real: com o OBS fechado, ela diz "O OBS não está aberto. Clique em Abrir o OBS abaixo.", e o botão Abrir o OBS fica logo abaixo.
 - Use o controle que você tem, ou nenhum: a luz do TourBox mostra "TourBox: sem uso" em cinza até você usar um TourBox, e não pede nada.
 - Quando o app diz onde clicar no OBS, ele usa as palavras que o OBS mostra no seu idioma.
 - O T-bar funciona como antes.
@@ -440,7 +440,7 @@ WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Aya
 
 **What's new:** Sürüm 1.6.0:
 
-- Pencerenin sağ üstündeki **Yardım**, F1 ve saatin yanındaki simgenin menüsü Fadester Yardım'ı kendi dilinizde açar (13 dil). Uygulamayla birlikte kurulur, bu yüzden internet olmadan da çalışır.
+- Pencerenin sağ üstündeki "Yardım", F1 ve saatin yanındaki simgenin menüsü Fadester Yardım'ı kendi dilinizde açar (13 dil). Uygulamayla birlikte kurulur, bu yüzden internet olmadan da çalışır.
 - Pencerenin üstündeki satır gerçek durumu söyler: OBS kapalıyken "OBS çalışmıyor. Aşağıdaki “OBS'i aç” düğmesine tıklayın." yazar ve OBS'i aç düğmesi hemen altındadır.
 - Elinizdeki kumandayı kullanın ya da hiçbirini: TourBox kullanana kadar TourBox ışığı gri renkte "TourBox: kullanılmıyor" der ve hiçbir şey istemez.
 - Uygulama OBS'te nereye tıklayacağınızı söylerken OBS'in kendi dilinizde gösterdiği sözcükleri kullanır.

@@ -59,7 +59,7 @@ The zip has no `key`: the store refuses one on a first upload and gives the exte
 
 **What changed in 1.6.0** (written on 29 November 2026; the dashboard has no release-notes field, so this is for the description or the reviewer if wanted; English only, as the listing is):
 
-> VJster 1.6.0 moves to 1.6.0 with the rest of the Fadester suite; nothing changes in how the extension works. Fadester Help now has a VJster page in 13 languages, and Fadester Suite Setup can open this page for you when it finishes.
+> VJster moves to version 1.6.0 with the rest of the Fadester suite; nothing changes in how the extension works. Fadester Help now has a VJster page in 13 languages, and Fadester Suite Setup can open this page for you when it finishes.
 
 ## 4. After it is listed
 

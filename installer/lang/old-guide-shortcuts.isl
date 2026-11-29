@@ -1,4 +1,4 @@
-﻿; The quick guide's Start menu shortcut in the 12 other languages, before it became Help (1.5.3).
+﻿; The quick guide's Start menu shortcut in the 12 other languages, before it became Help (1.6.0).
 ; Included by FadesterCompanion.iss in [InstallDelete]; UTF-8 with a BOM, as every .isl.
 Type: files; Name: "{group}\Fadester Companion – Kurzanleitung.lnk"
 Type: files; Name: "{group}\Guía rápida de Fadester Companion.lnk"

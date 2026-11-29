@@ -47,9 +47,9 @@ Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker
 
 > Fadester 1.6.0: easier to start, easier to understand.
 >
-> - Fadester Starter: when you install the plugin, Stream Deck offers one ready-to-play layout for your deck (Stream Deck +, 15 keys or Mini). Nothing to set up.
+> - Fadester Starter: when you install the plugin, Stream Deck offers one ready-to-play layout for your deck (Stream Deck +, 15 keys or Mini). Pick Fadester Starter in Stream Deck's profile list to use it.
 > - Every ready-made layout explains itself in the Ready-made layouts list: a small picture of its keys and dials, what it is for, and whether it needs Studio Mode.
-> - Help at the top of every settings page opens Fadester Help for the deck you are using, in 13 languages.
+> - Help at the top of every settings page opens Fadester Help for the deck you are using (the VJster page on VJster's settings), in 13 languages.
 > - Where Fadester for OBS tells you what to click in OBS, it uses the words OBS shows in your language. Studio Mode is the button under Controls, at the bottom right of OBS's main window.
 > - With Midi Fadester 1.6.0, its Fadester Desk dock shows that a Stream Deck or OpenDeck is connected.
 > - The T-bar works as before.

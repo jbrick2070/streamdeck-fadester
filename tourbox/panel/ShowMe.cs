@@ -61,10 +61,22 @@ namespace Fadester.TourBox {
     /** How long another message (a Save, an action) stays in the header before the OBS sentence comes back. */
     internal const int HeadlineHoldSeconds = 8;
     /** Whether the header shows the OBS sentence now: it is new, or the header shows something else and that has had its few seconds. */
-    internal static bool HeadlineDue(string key, string shownKey, bool headerShowsIt, double secondsSinceNote) {
+    internal static bool HeadlineDue(string key, string shownKey, bool headerShowsIt, double secondsSinceNote, int holdSeconds = HeadlineHoldSeconds) {
       if (key == null) return false;
       if (key != shownKey) return true;
-      return !headerShowsIt && secondsSinceNote >= HeadlineHoldSeconds;
+      return !headerShowsIt && secondsSinceNote >= holdSeconds;
+    }
+    /** F1 alone opens Help (the Windows convention). */
+    internal static bool IsHelpKey(Keys keyData) { return keyData == Keys.F1; }
+    /** How long a click that did not work (OBS not found, the controls did not start) keeps the header, unless OBS's state changes first. */
+    internal const int FailureHoldSeconds = 30;
+    /**
+     * The running controls' lines that only say they started (Program.cs, VjsterLink.cs): Activity only while OBS's
+     * sentence is in the header, so the start of controls that started by themselves does not hide "Click Open OBS below".
+     */
+    internal static bool IsChatter(string line) {
+      return line != null && (line.StartsWith("The controls are on", StringComparison.Ordinal) || line.StartsWith("VJster link listening on ", StringComparison.Ordinal) ||
+                              line == "VJster link stopped");
     }
     /** padSeen: a controller is plugged in now (read while the controls are off); padEver: one was plugged in this session. */
     internal static LightState Pad(bool enabled, bool mixOnly, bool controlsOn, string padState, bool padSeen, bool padEver = false) {
@@ -264,6 +276,12 @@ namespace Fadester.TourBox {
           HeadlineDue("obsClosedHead", "obsClosedHead", true, 99) || HeadlineDue("obsClosedHead", "obsClosedHead", false, HeadlineHoldSeconds - 1) ||
           !HeadlineDue("obsClosedHead", "obsClosedHead", false, HeadlineHoldSeconds))
         throw new InvalidOperationException("OBS headline timing");
+      if (HeadlineDue("obsClosedHead", "obsClosedHead", false, HeadlineHoldSeconds, FailureHoldSeconds) || !HeadlineDue("obsClosedHead", "obsClosedHead", false, FailureHoldSeconds, FailureHoldSeconds) ||
+          !HeadlineDue("obsNoAnswer", "obsClosedHead", false, 0, FailureHoldSeconds))
+        throw new InvalidOperationException("A failure keeps the header until OBS's state changes or its time is up");
+      if (!IsChatter("The controls are on. TourBox shortcuts: 32.") || !IsChatter("The controls are on for Stream Deck, OpenDeck and MIDI only: no TourBox shortcuts, game controller or VJster.") ||
+          !IsChatter("VJster link listening on 127.0.0.1:48150") || IsChatter("Music up") || IsChatter("Offline: OBS disconnected.") || IsChatter(null))
+        throw new InvalidOperationException("Start-up chatter");
       if (s(Vjster(false, false, true, 1, false)) != "Grey liVjOff -" || s(Vjster(true, true, true, 1, false)) != "Grey liVjOff -" ||
           s(Vjster(true, false, false, 0, false)) != "Green liVjReady -" || s(Vjster(true, false, true, 1, false)) != "Green liVjOn -" ||
           s(Vjster(true, false, true, 0, false)) != "Amber liVjWait vjsterWait" || s(Vjster(true, false, true, 2, true)) != "Red liVjPort vjsterPort" ||

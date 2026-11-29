@@ -114,7 +114,12 @@ import AppKit
         windows.addItem(withTitle: L("macMenuMinimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windows.addItem(withTitle: L("macMenuZoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         windowItem.submenu = windows; menu.addItem(windowItem)
-        app.mainMenu = menu; app.windowsMenu = windows
+        // The Mac's own Help menu, with Command-? as in every Mac app: the same page as the window's Help button.
+        let helpItem = NSMenuItem(), helpMenu = NSMenu(title: L("help"))
+        let helpEntry = helpMenu.addItem(withTitle: L("help"), action: #selector(Panel.openHelp), keyEquivalent: "?")
+        helpEntry.target = delegate
+        helpItem.submenu = helpMenu; menu.addItem(helpItem)
+        app.mainMenu = menu; app.windowsMenu = windows; app.helpMenu = helpMenu
         withExtendedLifetime(delegate) { app.run() }
     }
 }

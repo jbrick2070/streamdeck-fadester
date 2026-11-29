@@ -79,10 +79,35 @@ private final class PillActionButton: NSControl {
         let point = convert(event.locationInWindow, from: nil)
         if bounds.contains(point) { onClick?() }
     }
+    // A real button for VoiceOver and the keyboard (agy QA, step 2, note 12): "Click Open OBS below" must be reachable
+    // without a mouse. Tab reaches it when Keyboard navigation is on in System Settings; Space or Return presses it.
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { titleText }
+    override func isAccessibilityEnabled() -> Bool { isEnabled }
+    override func accessibilityPerformPress() -> Bool {
+        guard isEnabled else { return false }
+        onClick?()
+        return true
+    }
+    override var acceptsFirstResponder: Bool { isEnabled && !isHidden }
+    override var canBecomeKeyView: Bool { isEnabled && !isHidden }
+    override func becomeFirstResponder() -> Bool { needsDisplay = true; return super.becomeFirstResponder() }
+    override func resignFirstResponder() -> Bool { needsDisplay = true; return super.resignFirstResponder() }
+    override func keyDown(with event: NSEvent) {
+        // Space (49), Return (36) and keypad Enter (76) press it, as they press a standard button.
+        if isEnabled && [49, 36, 76].contains(Int(event.keyCode)) { onClick?() } else { super.keyDown(with: event) }
+    }
     override func draw(_ dirtyRect: NSRect) {
         let bg = isEnabled ? fill : NSColor(srgbRed: 180 / 255, green: 186 / 255, blue: 198 / 255, alpha: 1)
         bg.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5).fill()
+        // The keyboard focus ring, as a standard button shows it.
+        if window?.firstResponder === self {
+            NSColor.keyboardFocusIndicatorColor.setStroke()
+            let ring = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5)
+            ring.lineWidth = 2; ring.stroke()
+        }
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.boldSystemFont(ofSize: 11.5),
             .foregroundColor: NSColor.white
@@ -232,6 +257,10 @@ private final class PillActionButton: NSControl {
     private var obsConnected = false, obsRunning = false, obsHidden = false, studioOff = false, tourboxConsoleRunning = false, tourboxConsoleInstalled = true, frontIsObs = false, frontIsChrome = false, vjsterPortBusy = false, vjsterOnDeck = false, axTrusted = true
     private var bannerActionId = "openObs"
     private var obsProblem: String?
+    /// The header's OBS sentence (Readiness.obsHeadline) last shown, when another message last took the header and for how
+    /// long it keeps it, when OBS was last seen opening, and whether the desktop has been read once (as on Windows).
+    private var shownHeadline: String?, headlineLogged: String?
+    private var noteAt = Date.distantPast, noteHold = Readiness.headlineHoldSeconds, obsStartedAt = Date.distantPast, desktopRead = false
     private var vjsterPeers: Set<String> = []
     private var lastSavedPreset: URL?
     private var bundledPresetHash = ""
@@ -358,8 +387,7 @@ private final class PillActionButton: NSControl {
         if !invalidSettings && obsRunning {
             performScan(silentIfOffline: true)
         } else if !invalidSettings && !obsRunning {
-            // The same sentence as on Windows, beside the OBS light's Open OBS button just below (hand test finding 22).
-            setStatus(L("obsClosedHead", L("macBtnOpenObs")))
+            // The header already says "OBS isn't running. Click Open OBS below." (watchDesktop → applyHeadline, finding 22).
             // No OBS: VJster can still control Chrome's videos, so the controls may start now (FIX-8).
             autoStartIfWanted()
         }
@@ -605,7 +633,11 @@ private final class PillActionButton: NSControl {
                 if self.host.isObsLive { self.obsProblem = nil }
                 if self.host.isObsLive && !wasLive { self.performScan(silentIfOffline: true, listsOnly: true) }
             }
-            self.setStatus(text)
+            // Connecting, waiting for OBS, disarmed: the host saying what it does by itself stays out of the header while OBS's
+            // sentence is there. A host that ended with an error keeps its reason in the header a while.
+            if Readiness.isChatter(text) { self.chatter(text) }
+            else if text == L("stopped") || text == L("macHostStopping") || text == L("quitting") { self.setStatus(text) }
+            else { self.setStatus(text, hold: Readiness.failureHoldSeconds) }
             self.updateEnabled()
         }
         host.exited = { [weak self] in
@@ -627,10 +659,79 @@ private final class PillActionButton: NSControl {
         updateEnabled()
     }
 
-    private func setStatus(_ text: String) {
+    /// A message for the header. hold: how long it keeps the header before OBS's sentence comes back while OBS is not
+    /// connected (a change of OBS's state takes it at once); a click that did not work passes Readiness.failureHoldSeconds.
+    private func setStatus(_ text: String, hold: TimeInterval = Readiness.headlineHoldSeconds) {
+        showHeader(text)
+        noteAt = Date(); noteHold = hold
+    }
+
+    /// The header line itself (and the feedback window and the tooltip).
+    private func showHeader(_ text: String) {
         status.stringValue = text
         status.toolTip = text // wrapped to five lines, then cut; the whole message is here and in Activity
         hud?.set(text)
+    }
+
+    /// What the panel and the host say by themselves (Readiness.isChatter): Activity only while OBS's sentence is up.
+    private func chatter(_ text: String) {
+        if headline() != nil { applyHeadline(); note(text) } else { setStatus(text) }
+    }
+
+    /// The OBS problem the header, the OBS light and the port and password fields show (Readiness.obsProblemShown).
+    private func shownProblem() -> String? {
+        Readiness.obsProblemShown(running: obsRunning, problem: obsProblem, justStarted: Date().timeIntervalSince(obsStartedAt) < Readiness.obsStartSeconds)
+    }
+
+    /// The header sentence OBS's state asks for now, or nil: OBS connected, the desktop not read yet, the settings unreadable
+    /// (that message stays), quitting (its line stays while a slow stop waits), or a preview picture.
+    private func headline() -> String? {
+        guard desktopRead && !invalidSettings && !terminating && !previewMode else { return nil }
+        return Readiness.obsHeadline(connected: obsConnected, running: obsRunning, problem: shownProblem())
+    }
+
+    private func headlineText(_ key: String) -> String {
+        switch key {
+        case "obsClosedHead": return L(key, L("btnOpenObs"))
+        case "obsWaiting": return L(key, host.running ? settings.port : (Int(port.stringValue.trimmingCharacters(in: .whitespaces)) ?? settings.port))
+        default: return L(key)
+        }
+    }
+
+    /// The header follows OBS's state on every update (refreshIndicators), as on Windows: a new state shows its sentence at
+    /// once (and once in Activity); another message keeps the header for its hold, then OBS's sentence comes back.
+    private func applyHeadline() {
+        guard let key = headline() else { shownHeadline = nil; return }
+        let said = headlineText(key)
+        guard Readiness.headlineDue(key: key, shownKey: shownHeadline, headerShowsIt: status.stringValue == said,
+                                    secondsSinceNote: Date().timeIntervalSince(noteAt), hold: noteHold) else { return }
+        let isNew = key != shownHeadline
+        shownHeadline = key
+        if status.stringValue != said { showHeader(said) }
+        if isNew { note(said); headlineLogged = said }
+    }
+
+    /// A line about OBS's connection (a scan that failed): Activity keeps it once, and the header shows what OBS's state asks
+    /// for, the same state as the OBS light. With OBS closed or starting, the WebSocket steps are not the advice: Activity
+    /// gets `raw` (the plain fact) then, when given.
+    private func obsNote(_ text: String, raw: String? = nil) {
+        guard let key = headline() else { setStatus(text); note(text); return }
+        applyHeadline()
+        let kept = (key == "obsClosedHead" || key == "obsWaiting") ? (raw ?? headlineText(key)) : text
+        if kept != headlineLogged { note(kept) }
+    }
+
+    /// Whether OBS runs, read now (a host OFFLINE: line between two once-a-second looks at the desktop).
+    private func lookForObs() {
+        setObsRunning(NSWorkspace.shared.runningApplications.contains {
+            $0.bundleIdentifier == "com.obsproject.obs-studio" || $0.localizedName == "OBS" || $0.localizedName == "OBS Studio"
+        })
+    }
+
+    /// OBS running or not; seen opening (not already open when the panel started): a "no answer" in the next seconds is OBS starting up.
+    private func setObsRunning(_ running: Bool) {
+        if running && !obsRunning && desktopRead { obsStartedAt = Date() }
+        obsRunning = running
     }
 
     /// The Visual Sidechain meter line in Setup and in the feedback window ("" hides it).
@@ -1080,12 +1181,15 @@ private final class PillActionButton: NSControl {
         let consoleReady = tourboxConsoleInstalled || tourboxConsoleRunning
         let onlyMix = mixOnlyChosen
         // Stream Deck-only mode serves OBS's mixer and needs no Studio Mode: its light does not ask for it.
-        let obsState = Readiness.obs(connected: obsConnected, running: obsRunning, problem: obsProblem, studioOff: studioOff && !onlyMix, controlsOn: controlsOn)
+        // One OBS state for the light, the fields and the header (applyHeadline below), on every update (finding 22).
+        let problemShown = shownProblem()
+        let obsState = Readiness.obs(connected: obsConnected, running: obsRunning, problem: problemShown, studioOff: studioOff && !onlyMix, controlsOn: controlsOn)
         // Stream Deck-only mode needs no Accessibility: it moves no T-bar.
         let axReady = axTrusted || onlyMix
         // TourBox used on this Mac: Console found, Console holding presets, or the preset saved for import here. A key the
         // TourBox sends cannot be told from the same key typed, so keys are not a sign; nothing assumes a TourBox.
-        let tourBoxUsed = consoleReady || presetState != .unknown || savedPresetHash != nil || lastSavedPreset != nil
+        // Console's factory presets left after an uninstall do not count: only the Fadester preset in Console does.
+        let tourBoxUsed = consoleReady || presetState == .current || presetState == .old || savedPresetHash != nil || lastSavedPreset != nil
         let tbState = Readiness.tourBox(consoleRunning: tourboxConsoleRunning, consoleInstalled: consoleReady, mixOnly: onlyMix, oldPreset: presetState == .old, noPreset: presetState == .none, used: tourBoxUsed)
         let vjEnabled = vjster.state == .on
         let vjState = Readiness.vjster(enabled: vjEnabled, controlsOn: controlsOn, connectedPeers: vjsterPeers.count, portBusy: vjsterPortBusy, mixOnly: onlyMix, usedBefore: vjsterUsed, onDeck: vjsterOnDeck)
@@ -1105,7 +1209,7 @@ private final class PillActionButton: NSControl {
         vjFold?.summary.stringValue = Readiness.vjsterSummary(on: vjEnabled, target: vjsterTarget.titleOfSelectedItem ?? "",
                                                               port: Int(vjsterPort.stringValue.trimmingCharacters(in: .whitespaces)) ?? settings.vjsterPort)
         // The port and password are needed when OBS runs and refuses the sign-in or does not answer; VJster's fields when its light is amber or red.
-        call(obsFold, needed: Readiness.needsObsFields(connected: obsConnected, running: obsRunning, problem: obsProblem))
+        call(obsFold, needed: Readiness.needsObsFields(connected: obsConnected, running: obsRunning, problem: problemShown))
         call(vjFold, needed: vjState.lamp == .amber || vjState.lamp == .red)
         grantAxButton?.bezelColor = axTrusted ? nil : accentColor
         axStatusLabel.stringValue = axTrusted ? L("macAxGranted") : L("macAxNeeded")
@@ -1124,6 +1228,7 @@ private final class PillActionButton: NSControl {
             tourBoxLamp: tbState.lamp,
             consoleRunning: tourboxConsoleRunning,
             consoleInstalled: consoleReady,
+            tourBoxUsed: tourBoxUsed,
             presetSync: syncState,
             vjsterLamp: vjState.lamp,
             vjsterEnabled: vjEnabled,
@@ -1148,6 +1253,7 @@ private final class PillActionButton: NSControl {
         } else {
             reminderCard.isHidden = true
         }
+        applyHeadline()
     }
 
     /// Compare Console's stored presets with the one this Companion ships, every 5 s (Console writes them when they change), FIX-9.
@@ -1183,7 +1289,7 @@ private final class PillActionButton: NSControl {
             $0.bundleIdentifier == "com.obsproject.obs-studio" || $0.localizedName == "OBS" || $0.localizedName == "OBS Studio"
         }
         let wasObsRunning = obsRunning
-        obsRunning = obsApp != nil
+        setObsRunning(obsApp != nil)
         obsHidden = obsApp?.isHidden == true
         tourboxConsoleRunning = apps.contains {
             ($0.localizedName?.localizedCaseInsensitiveContains("TourBox Console") == true) || ($0.bundleIdentifier?.localizedCaseInsensitiveContains("tourbox") == true)
@@ -1201,8 +1307,6 @@ private final class PillActionButton: NSControl {
             autoTries = 4
             nextAutoScan = Date().addingTimeInterval(3.5)
         }
-        // OBS just closed: the header says to open it again, the same state the OBS light now shows (hand test finding 22).
-        if wasObsRunning && !obsRunning { setStatus(L("obsClosedHead", L("macBtnOpenObs"))) }
         if !obsRunning && !host.running {
             obsConnected = false; studioOff = false; obsProblem = nil; autoTries = 0
             snapshot.stringValue = L("macObsNotRunning")
@@ -1228,6 +1332,7 @@ private final class PillActionButton: NSControl {
             studioCheckAt = Date().addingTimeInterval(studioChecksLeft > 0 ? 10 : 60)
             performScan(silentIfOffline: true, listsOnly: true)
         }
+        desktopRead = true
         refreshIndicators()
     }
 
@@ -1258,8 +1363,12 @@ private final class PillActionButton: NSControl {
         } else if safeLine.hasPrefix("OFFLINE:") {
             obsConnected = false
             setMeter("")
-            let problem = Readiness.obsProblem(from: safeLine)
-            obsProblem = problem == "obs-no-answer" ? nil : problem
+            // OBS quit with the controls on: the line comes before the next look at the desktop, so look now (as on Windows).
+            lookForObs()
+            // Kept as the host says it, also "no answer": with OBS open past its first seconds that is the WebSocket steps on
+            // the light and in the header; closed or starting, the one status rule shows Open OBS or waiting instead (finding 22).
+            // A T-bar reason (said in the header just above) is not an OBS connection problem.
+            if HostController.tbarReason(safeLine) == nil { obsProblem = Readiness.obsProblem(from: safeLine) }
         } else if safeLine.hasPrefix("ERROR:") {
             let problem = Readiness.obsProblem(from: safeLine)
             if problem != "obs-no-answer" || safeLine.localizedCaseInsensitiveContains("WebSocket") {
@@ -1439,6 +1548,7 @@ private final class PillActionButton: NSControl {
     ]
 
     private func note(_ text: String) {
+        headlineLogged = nil
         let safe = redact(text, secrets: [password.stringValue, settings.vjsterObsToken])
         let repeated = safe == lastNote && lastNoteRange != nil
         lastNoteCount = repeated ? lastNoteCount + 1 : 1; lastNote = safe
@@ -1563,9 +1673,11 @@ private final class PillActionButton: NSControl {
         } catch {
             if listsOnly { if loud { failure(error) }; return } // a refresh changes no light
             obsConnected = false
-            obsProblem = Readiness.obsProblem(from: (error as? PanelFailure)?.description ?? "")
+            let desc = (error as? PanelFailure)?.description ?? L("macErrGeneric")
+            // OBS closed: no saved password is no WebSocket problem yet; the header says to open OBS (agy QA, step 2, finding 2).
+            obsProblem = obsRunning ? Readiness.obsProblem(from: desc) : nil
             refreshIndicators()
-            if !silentIfOffline { failure(error) }
+            if !silentIfOffline { obsNote(desc) }
             return
         }
         let client: ObsDiscovery
@@ -1605,17 +1717,13 @@ private final class PillActionButton: NSControl {
                 self.obsProblem = Readiness.obsProblem(from: desc)
                 self.snapshot.stringValue = ""
                 self.setMeter("")
-                if !self.obsRunning {
-                    // OBS closed: the header says to open it, as the OBS light does, never the WebSocket steps the scan's
-                    // error carries (hand test finding 22, as on Windows). A scan that was asked for says so in Activity too.
-                    let closed = L("obsClosedHead", L("macBtnOpenObs"))
-                    self.setStatus(closed)
-                    if !silentIfOffline { self.note(closed) }
-                } else if !silentIfOffline || self.obsProblem == "obs-bad-password" || self.obsProblem == "obs-auth-off" {
-                    self.failure(error)
-                } else {
-                    self.setStatus(L("obsWaiting", targetPort))
-                }
+                // One status rule, as on Windows (finding 22): the header shows what OBS's state asks for, the same as the
+                // light: closed → Open OBS; starting → waiting; open and not answering → the WebSocket steps; a refused
+                // password → its steps. "Reading…" has ended. A scan that was asked for leaves its words in Activity once; the
+                // automatic looks every few seconds only update the header.
+                self.noteAt = .distantPast
+                self.refreshIndicators()
+                if !silentIfOffline { self.obsNote(desc) }
             }
             self.scanning = false; self.scanTask = nil; self.updateEnabled()
             // After the scan, OBS or not: with VJster on, the host serves Chrome's videos without OBS (FIX-8).
@@ -1635,7 +1743,7 @@ private final class PillActionButton: NSControl {
                                remembered: rememberedControls, obsConnected: obsConnected, controlsOn: host.running, axReady: axReady,
                                vjsterOn: vjster.state == .on, mixOnly: mixOnlyChosen) {
             start()
-            if host.running { setStatus(L("autoStarted")); note(L("autoStarted")) }
+            if host.running { chatter(L("autoStarted")); if headline() == nil { note(L("autoStarted")) } }
         }
     }
 
@@ -1765,8 +1873,8 @@ private final class PillActionButton: NSControl {
         }
     }
 
-    /// Help (the header's button and the menu bar icon's menu): what Paths.help names, in the panel's language.
-    @objc private func openHelp() { if !previewMode { NSWorkspace.shared.open(paths.help) } }
+    /// Help (the header's button, the menu bar icon's menu and Help → Help, Command-?): what RuntimePaths.help names, in the panel's language.
+    @objc func openHelp() { if !previewMode { NSWorkspace.shared.open(paths.help) } }
 
     /// With the controls on, closing the window only hides it: the show goes on, and the icon in the menu bar (or the Dock
     /// icon) brings it back. Quit, in the menu bar icon's menu or the app menu, stops the controls and ends the app.

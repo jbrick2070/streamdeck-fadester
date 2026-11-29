@@ -40,7 +40,9 @@ struct RuntimePaths {
             PanelText.use(locale)
             let presetOk = locale == "en" ? paths.localizedPreset == paths.preset : paths.localizedPreset.path.hasSuffix("/presets/\(locale)/OBS Fadester for TourBox.tb")
             let guideOk = paths.guide.lastPathComponent == (locale == "en" ? "START-HERE.html" : "\(locale).html")
-            guard presetOk && guideOk else { throw PanelFailure.message("Self-test: the \(locale) TourBox preset or quick guide is missing from the app.") }
+            // Help (the header's button, the menu bar icon's menu and the Help menu) opens a page that is in the app.
+            let helpOk = FileManager.default.fileExists(atPath: paths.help.path) && paths.help.lastPathComponent == (locale == "en" ? "START-HERE.html" : "\(locale).html")
+            guard presetOk && guideOk && helpOk else { throw PanelFailure.message("Self-test: the \(locale) TourBox preset, quick guide or Help page is missing from the app.") }
         }
     }
     func validate() throws {

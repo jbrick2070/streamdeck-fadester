@@ -54,7 +54,7 @@ fi
 cp "$repo/LICENSE" "$resources/LICENSE"
 cp README.md "$resources/README.md"
 "$python" make-guide.py "$resources/START-HERE.html" "$companion_version"
-# The Mac quick start in every preset language (the Quick guide button opens the panel's language).
+# The Mac quick start in every preset language (the Help button opens the panel's language).
 mkdir -p "$resources/guide"
 for locale in $("$python" -c 'import json, sys; print(" ".join(sorted(json.load(open(sys.argv[1], encoding="utf-8")))))' "$repo/tourbox/presets/locales.json"); do
   test -f "guide/$locale.html" || { echo "Missing Mac quick start guide/$locale.html" >&2; exit 1; }

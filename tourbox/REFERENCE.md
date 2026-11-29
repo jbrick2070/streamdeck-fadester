@@ -144,7 +144,7 @@ When the selected transition changes and you did not change it: click **Stop**, 
 
 - The window follows the Windows display language; to choose one, start **Fadester Companion.exe** with `--language` and a locale code, for example `--language fr`.
 - The window is dark when Windows uses dark app mode (Settings → Personalization → Colors), light otherwise; `--theme dark` or `--theme light` picks one.
-- **Quick guide** opens the matching offline guide (**START-HERE.html** in English, with an illustrated control layout, a first-minute rehearsal, the complete preset reference and recovery steps).
+- **Help**, top right of the window (also in the menu of the icon beside the clock), opens the matching offline guide (**START-HERE.html** in English, with an illustrated control layout, a first-minute rehearsal, the complete preset reference and recovery steps).
 - The full operator reference and most **Activity** messages are in English; OBS connection problems show in your language.
 
 ## Settings

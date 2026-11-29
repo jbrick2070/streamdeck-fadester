@@ -4,6 +4,15 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion: says what is true, and Help is one click away (onboarding design v2, step 2)
+
+Not run on the owner's PC yet. The Windows changes are checked by the panel's `--self-test`; the Mac changes are written to match and still have to be built and self-tested on the Mac mini.
+
+#### Changed
+- **The top line and the OBS light say the same thing** (hand test finding 22). One rule now drives both, on every update, as on the Mac. With OBS closed the top line says **"OBS isn't running. Click Open OBS below."** (the **Open OBS** button is on the OBS light, just under the top line), also when the controls started by themselves or the first look for OBS at launch found nothing. The WebSocket steps ("open Tools → WebSocket Server Settings…") appear only when OBS is open but does not answer; for the first 20 seconds after OBS opens the line says it is waiting for OBS instead. A refused password keeps its own steps. "Still trying" and the other retry lines go to the **Activity** tab only. Another message (a save, an action) stays at the top for 8 seconds, then the OBS line comes back. At launch with OBS closed Fadester Companion no longer tries to read OBS at all.
+- **TourBox only when you use one** (Codex finding 8). The TourBox light asks you to get, open or import anything only once TourBox Console is found on this computer, Console holds presets, or you clicked **Import into TourBox Console** (Windows) or saved the preset (Mac). Until then it reads **"TourBox: not in use"** in grey, with no button; the TourBox steps stay on the **Setup** tab and in **Help**. Nothing assumes you have a TourBox, a game controller or anything else.
+- **Help, top right.** A **Help** button sits at the top right of the window, next to the version, on Windows and the Mac. It replaces the **Quick guide** button at the bottom. **Help** is also in the menu of the icon beside the clock (Windows) and of the menu bar icon (Mac). For now it opens the quick guide in your language. In all 13 languages ("Hilfe", "Ayuda", "Aide", "帮助"…).
+
 ### Fadester for OBS: Fadester Starter and layouts that explain themselves (onboarding step 1)
 
 Not yet tried in Stream Deck itself: how Stream Deck 7.6 offers the starter on install, on update and after a "no" is for the owner's hand test.

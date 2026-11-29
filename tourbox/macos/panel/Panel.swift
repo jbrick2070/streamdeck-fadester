@@ -358,7 +358,8 @@ private final class PillActionButton: NSControl {
         if !invalidSettings && obsRunning {
             performScan(silentIfOffline: true)
         } else if !invalidSettings && !obsRunning {
-            status.stringValue = L("macStartObs")
+            // The same sentence as on Windows, beside the OBS light's Open OBS button just below (hand test finding 22).
+            setStatus(L("obsClosedHead", L("macBtnOpenObs")))
             // No OBS: VJster can still control Chrome's videos, so the controls may start now (FIX-8).
             autoStartIfWanted()
         }
@@ -383,6 +384,8 @@ private final class PillActionButton: NSControl {
         open.target = self; menu.addItem(open)
         let toggle = NSMenuItem(title: L("saveStart"), action: #selector(toggleControls), keyEquivalent: "")
         toggle.target = self; menu.addItem(toggle)
+        let help = NSMenuItem(title: L("help"), action: #selector(openHelp), keyEquivalent: "")
+        help.target = self; menu.addItem(help)
         menu.addItem(.separator())
         menu.addItem(withTitle: L("macQuit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         item.menu = menu
@@ -479,6 +482,17 @@ private final class PillActionButton: NSControl {
         versionLabel.textColor = NSColor(srgbRed: 190 / 255, green: 200 / 255, blue: 220 / 255, alpha: 1)
         versionLabel.translatesAutoresizingMaskIntoConstraints = false
         headerCard.addSubview(versionLabel)
+        // Help, top right beside the version: one click from anywhere in the window (onboarding design v2, decision 3). It
+        // replaces the footer's Quick guide button, as on Windows.
+        let helpButton = NSButton(title: L("help"), target: self, action: #selector(openHelp))
+        helpButton.bezelStyle = .rounded
+        helpButton.controlSize = .small
+        helpButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+        helpButton.bezelColor = accentColor
+        helpButton.contentTintColor = .white
+        helpButton.setAccessibilityLabel(L("help"))
+        helpButton.translatesAutoresizingMaskIntoConstraints = false
+        headerCard.addSubview(helpButton)
         root.addArrangedSubview(headerCard)
         NSLayoutConstraint.activate([
             headerCard.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -36),
@@ -486,8 +500,10 @@ private final class PillActionButton: NSControl {
             headerRow.trailingAnchor.constraint(equalTo: headerCard.trailingAnchor, constant: -16),
             headerRow.topAnchor.constraint(equalTo: headerCard.topAnchor, constant: 12),
             headerRow.bottomAnchor.constraint(equalTo: headerCard.bottomAnchor, constant: -12),
-            versionLabel.topAnchor.constraint(equalTo: headerCard.topAnchor, constant: 12),
-            versionLabel.trailingAnchor.constraint(equalTo: headerCard.trailingAnchor, constant: -16),
+            helpButton.topAnchor.constraint(equalTo: headerCard.topAnchor, constant: 9),
+            helpButton.trailingAnchor.constraint(equalTo: headerCard.trailingAnchor, constant: -14),
+            versionLabel.centerYAnchor.constraint(equalTo: helpButton.centerYAnchor),
+            versionLabel.trailingAnchor.constraint(equalTo: helpButton.leadingAnchor, constant: -8),
             status.widthAnchor.constraint(lessThanOrEqualTo: headerCard.widthAnchor, constant: -100)
         ])
 
@@ -562,8 +578,7 @@ private final class PillActionButton: NSControl {
         primaryButton.keyEquivalent = ""
         saveButton = button(L("save"), #selector(save))
         let feedbackButton = button(L("feedback"), #selector(toggleFeedback))
-        let guideButton = button(L("guide"), #selector(guide))
-        root.addArrangedSubview(horizontal([primaryButton, saveButton, feedbackButton, guideButton]))
+        root.addArrangedSubview(horizontal([primaryButton, saveButton, feedbackButton]))
         // The box shows what macOS has: System Settings → General → Login Items can switch it off too.
         if #available(macOS 13.0, *) {
             openAtLogin.target = self; openAtLogin.action = #selector(openAtLoginToggled)
@@ -1068,7 +1083,10 @@ private final class PillActionButton: NSControl {
         let obsState = Readiness.obs(connected: obsConnected, running: obsRunning, problem: obsProblem, studioOff: studioOff && !onlyMix, controlsOn: controlsOn)
         // Stream Deck-only mode needs no Accessibility: it moves no T-bar.
         let axReady = axTrusted || onlyMix
-        let tbState = Readiness.tourBox(consoleRunning: tourboxConsoleRunning, consoleInstalled: consoleReady, mixOnly: onlyMix, oldPreset: presetState == .old, noPreset: presetState == .none)
+        // TourBox used on this Mac: Console found, Console holding presets, or the preset saved for import here. A key the
+        // TourBox sends cannot be told from the same key typed, so keys are not a sign; nothing assumes a TourBox.
+        let tourBoxUsed = consoleReady || presetState != .unknown || savedPresetHash != nil || lastSavedPreset != nil
+        let tbState = Readiness.tourBox(consoleRunning: tourboxConsoleRunning, consoleInstalled: consoleReady, mixOnly: onlyMix, oldPreset: presetState == .old, noPreset: presetState == .none, used: tourBoxUsed)
         let vjEnabled = vjster.state == .on
         let vjState = Readiness.vjster(enabled: vjEnabled, controlsOn: controlsOn, connectedPeers: vjsterPeers.count, portBusy: vjsterPortBusy, mixOnly: onlyMix, usedBefore: vjsterUsed, onDeck: vjsterOnDeck)
         let ctlState = Readiness.controls(running: controlsOn, armed: host.isArmed, axTrusted: axReady, obsConnected: obsConnected)
@@ -1183,6 +1201,8 @@ private final class PillActionButton: NSControl {
             autoTries = 4
             nextAutoScan = Date().addingTimeInterval(3.5)
         }
+        // OBS just closed: the header says to open it again, the same state the OBS light now shows (hand test finding 22).
+        if wasObsRunning && !obsRunning { setStatus(L("obsClosedHead", L("macBtnOpenObs"))) }
         if !obsRunning && !host.running {
             obsConnected = false; studioOff = false; obsProblem = nil; autoTries = 0
             snapshot.stringValue = L("macObsNotRunning")
@@ -1585,10 +1605,16 @@ private final class PillActionButton: NSControl {
                 self.obsProblem = Readiness.obsProblem(from: desc)
                 self.snapshot.stringValue = ""
                 self.setMeter("")
-                if !silentIfOffline || self.obsProblem == "obs-bad-password" || self.obsProblem == "obs-auth-off" {
+                if !self.obsRunning {
+                    // OBS closed: the header says to open it, as the OBS light does, never the WebSocket steps the scan's
+                    // error carries (hand test finding 22, as on Windows). A scan that was asked for says so in Activity too.
+                    let closed = L("obsClosedHead", L("macBtnOpenObs"))
+                    self.setStatus(closed)
+                    if !silentIfOffline { self.note(closed) }
+                } else if !silentIfOffline || self.obsProblem == "obs-bad-password" || self.obsProblem == "obs-auth-off" {
                     self.failure(error)
                 } else {
-                    self.setStatus(self.obsRunning ? L("macWaitingWs", targetPort) : L("macObsNotRunning"))
+                    self.setStatus(L("obsWaiting", targetPort))
                 }
             }
             self.scanning = false; self.scanTask = nil; self.updateEnabled()
@@ -1739,7 +1765,8 @@ private final class PillActionButton: NSControl {
         }
     }
 
-    @objc private func guide() { if !previewMode { NSWorkspace.shared.open(paths.guide) } }
+    /// Help (the header's button and the menu bar icon's menu): what Paths.help names, in the panel's language.
+    @objc private func openHelp() { if !previewMode { NSWorkspace.shared.open(paths.help) } }
 
     /// With the controls on, closing the window only hides it: the show goes on, and the icon in the menu bar (or the Dock
     /// icon) brings it back. Quit, in the menu bar icon's menu or the app menu, stops the controls and ends the app.

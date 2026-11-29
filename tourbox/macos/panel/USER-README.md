@@ -22,7 +22,7 @@ That's it. Turn **Scroll** one step: Preview changes and Program stays. Turn the
 ## More help
 
 - `START-HERE.html` in this folder: every control, a first rehearsal and what to do when something does not answer (English).
-- `guide/<language>.html`: the quick start in 12 more languages. The **Quick guide** button in the window opens the one for your language.
+- `guide/<language>.html`: the quick start in 12 more languages. The **Help** button, top right of the window, opens the one for your language.
 - `presets/<language>/`: the same TourBox preset with labels in that language.
 
 ## Remove

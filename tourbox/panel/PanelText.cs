@@ -119,7 +119,7 @@ namespace Fadester.TourBox {
       { "saveStart", new[] { "Start", "Iniciar", "Démarrer", "启动" } },
       { "save", new[] { "Save assignments", "Guardar asignaciones", "Enregistrer les affectations", "保存分配" } },
       { "feedback", new[] { "Show / hide feedback", "Mostrar / ocultar avisos", "Afficher / masquer l’état", "显示 / 隐藏反馈" } },
-      { "guide", new[] { "Quick guide", "Guía rápida", "Guide rapide", "快速指南" } },
+      { "help", new[] { "Help", "Ayuda", "Aide", "帮助" } },
       { "configUnreadable", new[] { "Cannot read config.json. Back up or repair the file in {0}.", "No se puede leer config.json. Haz una copia de seguridad o repara el archivo en {0}.", "Impossible de lire config.json. Sauvegardez ou réparez le fichier dans {0}.", "无法读取 config.json。请备份或修复 {0} 中的文件。" } },
       { "mapUnreadable", new[] { "Cannot read the control map. Install Fadester Companion again, or extract the whole ZIP again.", "No se puede leer el mapa de controles. Vuelve a instalar Fadester Companion o vuelve a extraer todo el archivo ZIP.", "Impossible de lire le plan des commandes. Réinstallez Fadester Companion ou extrayez à nouveau tout le fichier ZIP.", "无法读取控制映射。请重新安装 Fadester Companion，或重新解压整个 ZIP 文件。" } },
       { "cannotWrite", new[] { "Existing config could not be read.", "No se pudo leer la configuración existente.", "Impossible de lire la configuration existante.", "无法读取现有配置。" } },
@@ -193,6 +193,7 @@ namespace Fadester.TourBox {
       { "vsMeterActive", new[] { "Visual Sidechain: {0} BPM · Beat {1}/4 · {2}", "Visual Sidechain: {0} BPM · Pulso {1}/4 · {2}", "Visual Sidechain : {0} BPM · Temps {1}/4 · {2}", "Visual Sidechain：{0} BPM · 第 {1}/4 拍 · {2}" } },
       { "vsMeterLocked", new[] { "Visual Sidechain: {0} BPM [LOCK] · Beat {1}/4 · {2}", "Visual Sidechain: {0} BPM [FIJO] · Pulso {1}/4 · {2}", "Visual Sidechain : {0} BPM [FIXE] · Temps {1}/4 · {2}", "Visual Sidechain：{0} BPM [锁定] · 第 {1}/4 拍 · {2}" } },
       { "liTbReady", new[] { "TourBox: ready", "TourBox: listo", "TourBox : prêt", "TourBox：就绪" } },
+      { "liTbNotUsed", new[] { "TourBox: not in use", "TourBox: no se usa", "TourBox : non utilisé", "TourBox：未使用" } },
       { "liTbClosed", new[] { "TourBox Console: closed", "TourBox Console: cerrado", "TourBox Console : fermé", "TourBox Console：未打开" } },
       { "importAutoHint", new[] { "Turn Auto Switch off in TourBox Console and select OBS Fadester for TourBox: the TourBox then works whichever app is in front (OBS, Chrome or any other).", "Desactiva Auto Switch en TourBox Console y selecciona OBS Fadester for TourBox: así el TourBox funciona con cualquier aplicación delante (OBS, Chrome u otra).", "Désactivez Auto Switch dans TourBox Console et sélectionnez OBS Fadester for TourBox : le TourBox fonctionne alors quelle que soit l’application au premier plan (OBS, Chrome ou autre).", "在 TourBox Console 中关闭 Auto Switch 并选择 OBS Fadester for TourBox：这样无论哪个应用在前台（OBS、Chrome 或其他），TourBox 都能使用。" } },
       { "liTbOld", new[] { "TourBox: old preset", "TourBox: preajuste antiguo", "TourBox : ancien préréglage", "TourBox：预设已过时" } },
@@ -236,6 +237,8 @@ namespace Fadester.TourBox {
       { "liTbNone", new[] { "TourBox: preset not imported", "TourBox: preajuste sin importar", "TourBox : préréglage non importé", "TourBox：尚未导入预设" } },
       { "btnImport", new[] { "Import", "Importar", "Importer", "导入" } },
       { "btnOpenObs", new[] { "Open OBS", "Abrir OBS", "Ouvrir OBS", "打开 OBS" } },
+      { "obsClosedHead", new[] { "OBS isn't running. Click {0} below.", "OBS no está abierto. Haz clic en {0} abajo.", "OBS n’est pas lancé. Cliquez sur {0} ci-dessous.", "OBS 未运行。请点击下方的「{0}」。" } },
+      { "obsWaiting", new[] { "OBS is open. Waiting for its WebSocket server on port {0}…", "OBS está abierto. Esperando su servidor WebSocket en el puerto {0}…", "OBS est ouvert. En attente de son serveur WebSocket sur le port {0}…", "OBS 已打开。正在等待端口 {0} 上的 WebSocket 服务器…" } },
       { "trayOpen", new[] { "Open Fadester Companion", "Abrir Fadester Companion", "Ouvrir Fadester Companion", "打开 Fadester Companion" } },
       { "trayQuit", new[] { "Quit Fadester Companion", "Salir de Fadester Companion", "Quitter Fadester Companion", "退出 Fadester Companion" } },
       { "trayStillOn", new[] { "Fadester Companion is still running and the controls stay on. Click this icon to open the window; right-click it and choose Quit Fadester Companion to stop.", "Fadester Companion sigue abierto y los controles siguen activos. Haz clic en este icono para abrir la ventana; haz clic derecho en él y elige Salir de Fadester Companion para detenerlos.", "Fadester Companion tourne toujours et les commandes restent actives. Cliquez sur cette icône pour ouvrir la fenêtre ; faites un clic droit dessus et choisissez Quitter Fadester Companion pour arrêter.", "Fadester Companion 仍在运行，控制保持开启。点击此图标可打开窗口；要停止，请右键点击它并选择「退出 Fadester Companion」。" } },
@@ -337,6 +340,12 @@ namespace Fadester.TourBox {
       var localized = Path.Combine(PresetFolder(folder), "map.json");
       return File.Exists(localized) ? localized : Path.Combine(folder, "presets", "map.json");
     }
+
+    /**
+     * What Help opens (the header's Help button and the tray menu's Help): the one place that names it. For now the quick
+     * guide in this language; the help home (onboarding design v2, step 3) replaces this target here and nowhere else.
+     */
+    internal string HelpTarget(string folder) { return GuidePath(folder); }
 
     internal string GuidePath(string folder) {
       var localized = Path.Combine(folder, "guide", Locale + ".html");

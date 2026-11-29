@@ -316,8 +316,12 @@ enum Readiness {
     }
 
     /// The Windows panel's Readiness.TourBox has the same states (and greys a closed Console while a game controller is in use).
-    static func tourBox(consoleRunning: Bool, consoleInstalled: Bool = true, mixOnly: Bool = false, oldPreset: Bool = false, noPreset: Bool = false) -> LightState {
+    /// used: TourBox was chosen or has been used on this Mac (TourBox Console installed or running, a preset in Console, or
+    /// the preset saved for import here). Until then nothing asks to get, open or import anything: a neutral grey light with
+    /// no button; the TourBox setup stays on the Setup page and in Help (onboarding design v2, decision 6), as on Windows.
+    static func tourBox(consoleRunning: Bool, consoleInstalled: Bool = true, mixOnly: Bool = false, oldPreset: Bool = false, noPreset: Bool = false, used: Bool = true) -> LightState {
         if mixOnly { return LightState(.grey, L("liTbOff")) }
+        if !used && !consoleRunning && !consoleInstalled { return LightState(.grey, L("liTbNotUsed")) }
         // An older Fadester preset in Console: some controls do other things than the panel's map says (FIX-9).
         if consoleRunning && oldPreset { return LightState(.amber, L("liTbOld"), button: L("btnImportNew"), action: "importPreset") }
         // Console runs but holds no OBS Fadester preset (read from Console's own files, PresetAge): the TourBox does nothing
@@ -683,6 +687,11 @@ enum ModelTests {
                   Readiness.tourBox(consoleRunning: true, oldPreset: true, noPreset: true).text == "TourBox: old preset" &&
                   Readiness.tourBox(consoleRunning: false, noPreset: true).action == "openConsole" &&
                   Readiness.tourBox(consoleRunning: true, mixOnly: true, noPreset: true).action == nil, "TourBox light with no preset imported")
+        try check(Readiness.tourBox(consoleRunning: false, consoleInstalled: false, used: false) == LightState(.grey, "TourBox: not in use") &&
+                  Readiness.tourBox(consoleRunning: false, consoleInstalled: false, used: true).action == "downloadConsole" &&
+                  Readiness.tourBox(consoleRunning: false, consoleInstalled: true, used: false).action == "openConsole" &&
+                  Readiness.tourBox(consoleRunning: false, consoleInstalled: false, mixOnly: true, used: false) == LightState(.grey, "TourBox: off"), "TourBox light before TourBox is used here")
+        try check(L("obsClosedHead", L("macBtnOpenObs")) == "OBS isn't running. Click Open OBS below." && L("help") == "Help", "OBS closed sentence and Help")
         try PresetAge.check(check)
         try check(Readiness.reminder(controlsOn: true, obsHidden: false, consoleRunning: true, frontIsObs: false, autoSwitch: false, activeFadester: true) == nil &&
                   Readiness.reminder(controlsOn: true, obsHidden: false, consoleRunning: true, frontIsObs: false, autoSwitch: true, activeFadester: true) == L("remindObsFront") &&

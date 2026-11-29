@@ -47,7 +47,7 @@ try{
   assert.equal(calls.length,12);assert(calls.every(name=>name.startsWith('Get')||name==='CallVendorRequest'));
   process.stdout.write(output);console.log('PASS: 12 authenticated discovery requests, all read-only (11 Get requests and Visual Sidechain get_signals); no installed OBS accessed.');
 }finally{clearTimeout(timer);for(const socket of server.clients)socket.terminate();server.close();}
-// Before it signs in, discovery reads OBS's hello: authentication off in OBS is obs-auth-off with or without a password, and
+// Before it signs in, discovery reads the hello from OBS: authentication off in OBS is obs-auth-off with or without a password, and
 // an empty password is obs-no-password only when OBS asks for one; nothing is identified without OBS's authentication.
 async function refusal(authentication, secret){
   const fake=new WebSocketServer({host:'127.0.0.1',port:0}); await once(fake,'listening');
@@ -68,5 +68,5 @@ for(const secret of ['',password]){
 }
 const asked=await refusal(true,'');
 assert.equal(asked.said,'REFUSAL: obs-no-password'); assert.equal(asked.identified,0);
-console.log('PASS: before signing in, discovery reads OBS's hello: authentication off is obs-auth-off with or without a password; no password is obs-no-password only when OBS asks; nothing identified.');
+console.log('PASS: before signing in, discovery reads the hello from OBS: authentication off is obs-auth-off with or without a password; no password is obs-no-password only when OBS asks; nothing identified.');
 

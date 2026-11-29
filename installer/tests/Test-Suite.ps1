@@ -35,10 +35,37 @@ $script:passes = 0
 function Check([bool]$ok, [string]$what) {
   if ($ok) { Write-Host "  ok   $what"; $script:passes++ } else { Write-Host "  FAIL $what"; $script:failures += $what }
 }
+# Runs a setup or uninstaller and waits for THAT process only (Start-Process -Wait also waits for every process it
+# starts, so a browser a scripted run opened kept a CI job waiting for 30 minutes: 2026-11-29). Never longer than
+# $minutes: then its process tree is ended, the run fails loudly with the last lines of its log, and the test goes on.
+# A scripted run must start no browser: any new chrome.exe or msedge.exe is a failure (and is ended).
+function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$log = '', [int]$minutes = 5) {
+  $browsers = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+  $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru
+  $null = $p.Handle
+  $code = -1
+  if ($p.WaitForExit($minutes * 60000)) {
+    $p.WaitForExit()
+    $code = $p.ExitCode
+  } else {
+    & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
+    Check $false "${name}: finished within $minutes minutes (it hung; its process tree was ended)"
+    if ($log -and (Test-Path -LiteralPath $log)) {
+      Write-Host "  last lines of $log :"
+      Get-Content -LiteralPath $log -Tail 25 | ForEach-Object { Write-Host "    $_" }
+    }
+  }
+  $started = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue | Where-Object { $browsers -notcontains $_.Id })
+  if ($started.Count) {
+    Check $false "${name}: a scripted run started no browser ($(@($started | ForEach-Object { $_.Name }) -join ', '))"
+    $started | Stop-Process -Force -ErrorAction SilentlyContinue
+  }
+  return [pscustomobject]@{ ExitCode = $code }
+}
 function Run-Setup([string]$exe, [string[]]$extra, [string]$name) {
   $log = Join-Path $work "$name.log"
   $argv = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") + $extra
-  $p = Start-Process -FilePath $exe -ArgumentList $argv -Wait -PassThru
+  $p = Start-Bounded $exe $argv $name $log
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   return [pscustomobject]@{ Code = $p.ExitCode; Log = $text }
 }
@@ -59,7 +86,7 @@ function Uninstall([string]$appId, [string]$name = $appId, [string[]]$extra = @(
   # The program only: the suite's own entry carries arguments ("...unins000.exe" /SILENT /FADESTERUI).
   $cmd = Uninstaller-Path $appId
   $log = Join-Path $work "uninstall-$name.log"
-  $p = Start-Process -FilePath $cmd -ArgumentList (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") + $extra) -Wait -PassThru
+  $p = Start-Bounded $cmd (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") + $extra) "uninstall $name" $log
   Start-Sleep -Seconds 3
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   return [pscustomobject]@{ Code = $p.ExitCode; Log = $text }
@@ -245,7 +272,7 @@ function Test-CompanionStuckUninstall {
     Check ((Companion-Processes).Count -ge 1) 'the stand-in runs from the Companion''s folder'
     $log = Join-Path $work 'companion-stuck-uninstall.log'
     $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
-    $p = Start-Process -FilePath $cmd -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+    $p = Start-Bounded $cmd @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion uninstall' $log
     Start-Sleep -Seconds 2
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
     Check ($p.ExitCode -ne 0) "the silent uninstall fails when the Companion cannot be closed (exit $($p.ExitCode))"
@@ -292,7 +319,7 @@ function Test-CompanionRunningUninstall {
     Check (-not $standalone.HasExited) "the bridge of its own still runs before the uninstall (exit $(if ($standalone.HasExited) { $standalone.ExitCode }))"
     $log = Join-Path $work 'companion-running-uninstall.log'
     $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
-    $p = Start-Process -FilePath $cmd -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+    $p = Start-Bounded $cmd @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion uninstall' $log
     Start-Sleep -Seconds 2
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
     Check ($p.ExitCode -eq 0) "the silent uninstall succeeds while the Companion runs (exit $($p.ExitCode))"
@@ -319,7 +346,7 @@ function Test-CompanionOverRunning {
   # Installed first if an earlier test removed it, so this setup runs over an install, and so the tests after this one
   # (uninstall) find the Companion installed again.
   if (-not (Installed $c.companion.appId)) {
-    $p = Start-Process -FilePath $companionSetup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') 'Companion setup'
     Check ($p.ExitCode -eq 0) "the Companion's own setup installs it (exit $($p.ExitCode))"
   }
   try {
@@ -329,7 +356,7 @@ function Test-CompanionOverRunning {
     Start-Sleep -Seconds 3
     Check (@(Companion-Processes | Where-Object Name -eq 'Fadester Companion.exe').Count -ge 1) 'the Companion runs before setup'
     $log = Join-Path $work 'companion-over-running.log'
-    $p = Start-Process -FilePath $companionSetup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion setup over a running Companion' $log
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
     Check ($p.ExitCode -eq 0) "setup over a running Companion succeeds (exit $($p.ExitCode))"
     Check ($text -cmatch 'CLOSE-COMPANION: Fadester Companion is running from ') 'the log says the running Companion was found'
@@ -566,7 +593,7 @@ function Test-SuiteUninstall {
   # Playlister was there before Suite Setup: it must stay. Settings, an unrelated OBS plugin and another OpenDeck
   # plugin must stay too.
   $pl = Pinned-Installer 'playlister'
-  $p = Start-Process -FilePath $pl -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
+  $p = Start-Bounded $pl @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-') 'Playlister on its own'
   Check ($p.ExitCode -eq 0 -and (Installed $c.playlister.appId)) 'Playlister installed on its own first'
   $unrelated = Join-Path $pluginDir 'suitetest-unrelated-plugin\keep.txt'
   $settings = Join-Path $env:LOCALAPPDATA 'FadesterTourBox\config.json'
@@ -861,7 +888,7 @@ function Test-CmdLineQuoting {
     # "/TYPE=full" first, the runner's own switches after it: the same default as no switch, so the OpenDeck copy.
     try {
       $log = Join-Path $work 'quoted-type-full.log'
-      $p = Start-Process -FilePath $Setup -ArgumentList @('"/TYPE=full"', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") -Wait -PassThru
+      $p = Start-Bounded $Setup @('"/TYPE=full"', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") 'quoted-type-full' $log
       $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
       Check ($p.ExitCode -eq 0) "setup with ""/TYPE=full"" first succeeds (exit $($p.ExitCode))"
       Check ($text -cmatch 'OPENDECK: a silent run that names no components, other type or tasks adds') '"/TYPE=full" is the default, as /TYPE=full is'

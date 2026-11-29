@@ -2380,7 +2380,7 @@ begin
   begin
     Log('SD-PENDING: Install waits: Stream Deck is still removing an older copy: ' + SdPendingFolder());
     LayoutPending();
-    MsgBox(CustomMessage('SdPending'), mbInformation, MB_OK);
+    SuppressibleMsgBox(CustomMessage('SdPending'), mbInformation, MB_OK, IDOK);
     Result := False;
     Exit;
   end;
@@ -2724,6 +2724,8 @@ var
   Browser: String;
   Opened: Boolean;
 begin
+  { Never in a silent run, whoever calls it; never waited on (ewNoWait). }
+  if WizardSilent() then Exit;
   Opened := False;
   Browser := ChromeExePath();
   if Browser = '' then Browser := EdgeExePath();
@@ -2739,7 +2741,7 @@ begin
   else
   begin
     Log('VJSTER-STORE: could not open the browser: ' + SysErrorMessage(Code));
-    MsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStoreUrl]), mbError, MB_OK);
+    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStoreUrl]), mbError, MB_OK, IDOK);
   end;
 end;
 
@@ -2750,6 +2752,14 @@ end;
   hand test (installer\README.md, "Not verified yet"). }
 procedure FinishVjster();
 begin
+  { Only a person's Finish: a silent run never opens a browser (Inno Setup steps through the pages in a silent run
+    too, and a browser started by setup became a child that kept scripted runs waiting: CI, 2026-11-29). A silent
+    run's Chrome entry is written at ssPostInstall by the vjsterchrome task. }
+  if WizardSilent() then
+  begin
+    Log('VJSTER-STORE: a silent run opens no browser.');
+    Exit;
+  end;
   if (VjsterBox = nil) or not VjsterBox.Visible then Exit;
   if VjsterBox.Checked then
   begin
@@ -2789,7 +2799,7 @@ begin
   else
   begin
     Log('HELP: could not open the browser: ' + SysErrorMessage(Code));
-    MsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [HelpUrl()]), mbError, MB_OK);
+    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [HelpUrl()]), mbError, MB_OK, IDOK);
   end;
 end;
 
@@ -2898,6 +2908,8 @@ var
   Plan: Integer;
   EdgeOnly, ChromeLine, NoteShown, Restart: Boolean;
 begin
+  { Only with a person at the screen: a silent run shows no last page. }
+  if WizardSilent() then Exit;
   Page := WizardForm.FinishedPage;
   ButtonHeight := ScaleY(23);
   Indent := ScaleX(18);

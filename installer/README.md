@@ -165,6 +165,8 @@ The **Fadester Suite Setup (Windows)** workflow (`.github/workflows/suite-instal
 
 The tests refuse to run outside CI, because they install into `C:\ProgramData` and `Program Files`.
 
+Every setup and uninstaller a test runs is waited on by itself only, never longer than 5 minutes (`Start-Bounded`): a run that hangs has its process tree ended and fails with the last lines of its log, and a scripted run that starts a browser (`chrome.exe`, `msedge.exe`) fails. (Up to 2026-11-29 the tests used `Start-Process -Wait`, which also waits for every process the setup started: a silent run that opened the store page in Chrome kept CI jobs waiting until their 30-minute limit. A silent run opens no browser now.)
+
 ## Not verified yet
 
 - **Chrome closed at Finish (owner's hand test).** Finish writes the entry and then starts Chrome on the store page, so that one Chrome start both reads the new entry (Chrome's own "another program added an extension" prompt) and shows the store page's **Add to Chrome**. Watch whether the two collide, and what clicking **Remove from Chrome** on Chrome's prompt does to adding it from the store page in the same session.

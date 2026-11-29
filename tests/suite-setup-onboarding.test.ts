@@ -464,6 +464,35 @@ describe("Suite Setup: Sonnet round 6 on step 4", () => {
   });
 });
 
+describe("Suite Setup: a scripted run never opens a browser or waits on one (CI hang, 2026-11-29)", () => {
+  it("opens the store page only from a person's Finish, never in a silent run, and never waits on the browser", () => {
+    // Inno Setup steps through the pages in a silent run too: the last page was built and Finish's code ran, Chrome
+    // opened as a child of setup, and Start-Process -Wait in the tests waited on it until the job timed out.
+    expect(body("FinishVjster")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then\s+begin\s+Log\('VJSTER-STORE: a silent run opens no browser\.'\);\s+Exit;/);
+    expect(body("OpenVjsterStore")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;/);
+    expect(body("ShowFinishedPage")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;\s+Page := WizardForm\.FinishedPage;/);
+    for (const call of script.match(/ShellExecAsOriginalUser\([^;]*;/g) ?? []) expect(call).toContain("ewNoWait");
+  });
+
+  it("shows no message box a scripted run could wait on", () => {
+    // setup's boxes are suppressible; the uninstaller's two plain boxes are only for a person at the screen
+    const plain = [...script.matchAll(/^.*\bMsgBox\(.*$/gm)].map((m) => m[0]).filter((line) => !/SuppressibleMsgBox|function MsgBox/.test(line));
+    expect(plain.length).toBe(2);
+    for (const line of plain) expect(line).toMatch(/UninstallInteractive\(\)/);
+  });
+
+  it("runs every setup and uninstaller in the tests with a time limit, waiting on that process only, and fails on a browser", () => {
+    const tests = read("installer/tests/Test-Suite.ps1");
+    expect(tests).not.toContain("-Wait -PassThru");
+    const bounded = tests.slice(tests.indexOf("function Start-Bounded("), tests.indexOf("function Run-Setup("));
+    expect(bounded).toContain("if ($p.WaitForExit($minutes * 60000)) {");
+    expect(bounded).toContain("& taskkill.exe /T /F /PID $p.Id");
+    expect(bounded).toContain("Get-Content -LiteralPath $log -Tail 25");
+    expect(bounded).toContain("a scripted run started no browser");
+    expect(tests).toContain("$p = Start-Bounded $exe $argv $name $log");
+  });
+});
+
 describe("Suite Setup: titles", () => {
   it("says Fadester Suite Setup once in the window title, and Remove Fadester Suite on the uninstaller's boxes, in all 13", () => {
     expect(script).toMatch(/^\[Messages\]\n(;.*\n)*#include "lang\\suite-messages\.isl"$/m);

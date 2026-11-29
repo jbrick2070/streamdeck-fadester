@@ -412,6 +412,7 @@ internal static class MacDevelopmentHost
         var desk = new DeskActions(config, traffic.Wrap(obs.Call), nativeMove: (_, _) =>
             Task.FromException(new InvalidOperationException("Native T-bar control is unavailable in mix-only mode.")), allowAutoCloseout: false);
         obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
+        traffic.IsThrowOpen = () => desk.TbarThrowOpen; // presence sends nothing during a manual T-bar throw
         desk.StartMixMonitor();
         var protocol = new MixProtocolServer(obs, desk, providerId: BridgeConfig.ResolveProviderId(config.MixStateDirectory));
         using var meter = await StartMeter(obs, false, stop);
@@ -594,6 +595,9 @@ internal static class MacDevelopmentHost
             () => !obs.Disconnected.IsCompleted && (shortcuts is null || !shortcuts.Done.IsCompleted), stop, readOnly, native.ReadAsync, vjster,
             onPick: WritePick, resume: readOnly ? null : carried);
         var desk = session.Desk;
+        // Presence sends nothing during a manual T-bar throw, so a stalled hello can never disarm this host mid-throw
+        // (allowAutoCloseout false: a dropped connection leaves the throw to the operator).
+        traffic.IsThrowOpen = () => desk.TbarThrowOpen;
         // A T-bar the last session left part-way: kept for the operator's next command if OBS's still sits there, else
         // forgotten. Read-only, as everything at a session's start.
         if (!readOnly)

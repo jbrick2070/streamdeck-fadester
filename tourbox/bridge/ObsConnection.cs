@@ -165,15 +165,24 @@ internal sealed class ObsConnection : IDisposable
      * more than SendWaitMs (a peer that has stopped reading), so this call never queues behind it. Its own write holds
      * the send lock for at most WriteWaitMs: a write that has not gone by then means the socket no longer drains, and a
      * frame cut short leaves it broken anyway, so the connection is closed there, as a stalled control write closes it
-     * (Call), only sooner. So a stalled presence hello can never keep the desk's requests waiting behind the send lock
-     * for longer than WriteWaitMs (Codex QA 2026-11-29): they fail at once as disconnected, and the next connection
-     * closes out an open throw by the reconnect rule (docs/TBAR-SAFETY-CONTRACT.md section 6). A late answer finds
-     * nothing waiting and is dropped.
+     * (Call), only sooner, and the desk's requests waiting behind it fail at once as disconnected (Codex QA 2026-11-29).
+     * Except while holdOpen says a manual T-bar throw is open: then the write is never cut short by this call, and only
+     * the connection's own bounds end it (a desk request's 5 s timeout, exactly as for a stalled desk write), so presence
+     * never ends a throw itself (codexfix review round 1, finding 4; PresenceSender also sends nothing during a throw).
+     * A late answer finds nothing waiting and is dropped.
      */
     internal const int SendWaitMs = 250;
     internal const int WriteWaitMs = 1_000;
+    /** How often a write held past WriteWaitMs during a throw looks again whether the throw is still open. */
+    internal const int HoldStepMs = 50;
 
-    public async Task<JsonObject> CallKeepingConnection(string request, JsonObject? args, int timeoutMs)
+    static bool Holding(Func<bool>? holdOpen)
+    {
+        if (holdOpen is null) return false;
+        try { return holdOpen(); } catch (Exception) { return true; } // unknown: held, as for an open throw
+    }
+
+    public async Task<JsonObject> CallKeepingConnection(string request, JsonObject? args, int timeoutMs, Func<bool>? holdOpen = null)
     {
         if (Disconnected.IsCompleted) throw ObsCall.NotSent(new IOException("OBS is disconnected."));
         string id = Guid.NewGuid().ToString("N");
@@ -185,13 +194,18 @@ internal sealed class ObsConnection : IDisposable
             if (!await send.WaitAsync(SendWaitMs, lifetime.Token)) throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection is busy writing."));
             try
             {
-                // Its own timer, so the stall is told apart from the abort it causes (which also ends the listener).
-                using var stalled = new CancellationTokenSource(WriteWaitMs);
-                using var bound = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, stalled.Token);
-                try { await socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, bound.Token); }
-                catch (Exception) when (stalled.IsCancellationRequested)
+                using var bound = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+                var write = socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, bound.Token);
+                bool stalled = false;
+                if (await Task.WhenAny(write, Task.Delay(WriteWaitMs)) != write)
                 {
+                    while (!write.IsCompleted && Holding(holdOpen)) await Task.WhenAny(write, Task.Delay(HoldStepMs));
                     // Cancelling a write aborts the WebSocket (.NET's documented behaviour): the connection is gone either way.
+                    if (!write.IsCompleted) { stalled = true; bound.Cancel(); }
+                }
+                try { await write; }
+                catch (Exception) when (stalled)
+                {
                     Close();
                     throw new IOException($"{request} could not be written in {WriteWaitMs} ms; the connection is closed (a stalled write).");
                 }
@@ -218,7 +232,21 @@ internal sealed class ObsConnection : IDisposable
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            await Send(new() { ["op"] = 6, ["d"] = new JsonObject { ["requestType"] = request, ["requestId"] = id, ["requestData"] = args?.DeepClone() ?? new JsonObject() } }, timeout.Token);
+            var packet = new JsonObject { ["op"] = 6, ["d"] = new JsonObject { ["requestType"] = request, ["requestId"] = id, ["requestData"] = args?.DeepClone() ?? new JsonObject() } };
+            // Still waiting for the send lock when the timeout or a disconnect comes: nothing of it was written, and the
+            // caller is told so (ObsCall.NotSent; StudioFader's StudioOffAndBackAsync then knows Studio Mode was not
+            // touched). Codexfix review round 1, finding 4.
+            try { await send.WaitAsync(timeout.Token); }
+            catch (OperationCanceledException) { Close(); throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection timed out or closed first; command was not retried.")); }
+            try
+            {
+                // The lock can come free just as the connection closes (a stalled write closed it): nothing is started then.
+                if (lifetime.IsCancellationRequested) throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection closed first; command was not retried."));
+                try { await socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, timeout.Token); }
+                // Close aborts the socket, which disposes it: a write that finds it disposed never started.
+                catch (ObjectDisposedException) { Close(); throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection closed first; command was not retried.")); }
+            }
+            finally { send.Release(); }
             var reply = await wait.Task.WaitAsync(timeout.Token);
             var status = reply["requestStatus"]!.AsObject();
             if (!status["result"]!.GetValue<bool>()) throw new ObsError(request, status["code"]!.GetValue<int>(), status["comment"]?.GetValue<string>() ?? "request refused");

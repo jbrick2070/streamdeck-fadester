@@ -43,8 +43,9 @@
       "kind": "steps",
       "steps": [
         { "id": "install", "picture": { "windows": "midi-install", "mac": "midi-install-mac" } },
-        { "id": "plug", "picture": "midi-plug" },
         { "id": "studio", "shared": "studioMode", "picture": "obs-studio-mode" },
+        { "id": "plug", "picture": "midi-plug" },
+        { "id": "assign", "picture": "midi-assign", "parts": ["nocross", "other"] },
         { "id": "try", "picture": "midi-try", "try": true }
       ]
     },

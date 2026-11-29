@@ -403,15 +403,20 @@ internal static class ObsTransportChecks
     }
 
     /**
-     * A presence hello whose write stalls mid-frame while a T-bar throw is open (Codex QA 2026-11-29): the stall holds
-     * the send lock for at most ObsConnection.WriteWaitMs, then closes the connection as a stalled control write would
-     * (a frame cut short leaves the socket broken). The T-bar step asked for meanwhile does not wait out its own 5 s:
-     * it fails as disconnected, is never written (no write replayed), and the next connection carries the reconnect
-     * closeout (contract section 6: below half-way, back to Program, released).
+     * Presence and a stalled socket during a real T-bar throw, through the Companion's own parts (codexfix review
+     * round 1, findings 3 and 4): StudioFader on ObsConnection, PresenceSender.For with ObsTraffic, against a fake OBS
+     * that answers as StudioFaderSelfTests.Obs (OBS 33's Program, Preview, cursor and slider) over a real WebSocket.
+     *   1. While a manual throw is open no hello is written at all, past PresenceSender's interval and hard wait.
+     *   2. The throw's next step stalls mid-frame on the wire: the connection closes by the request's own 5 s bound,
+     *      the step is never completed on that connection, and on the next connection the fader's Leave / ResumeAsync
+     *      close the throw by the section 6 rule (below half-way: back to Program, released once), with no write of
+     *      the lost step replayed.
+     *   3. Outside a throw, a hello whose write stalls mid-frame closes the connection within ObsConnection.WriteWaitMs,
+     *      and the T-bar step asked for meanwhile fails at once, marked never sent (ObsCall.NotSent), with OBS untouched.
      */
     public static async Task PresenceStallDuringThrowAsync()
     {
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var stop = deadline.Token;
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -419,11 +424,15 @@ internal static class ObsTransportChecks
         string password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         string salt = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
         string challenge = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
-        var first = new List<string>();
-        var second = new List<string>();
-        static string Seen(JsonObject request) => (string)request["requestType"]! +
+        var model = new StudioFaderSelfTests.Obs();
+        var gate = new object();
+        // What OBS received on each connection, in order: request type, and position / release for SetTBarPosition.
+        var seen = new[] { new List<string>(), new List<string>(), new List<string>() };
+        int Count(int connection, Func<string, bool> which) { lock (gate) return seen[connection].Count(which); }
+        string Seen(int connection) { lock (gate) return string.Join(" ", seen[connection]); }
+        static string Describe(JsonObject request) => (string)request["requestType"]! +
             (request["requestData"]?["position"] is JsonNode p ? $"({(double)p}{((bool?)request["requestData"]?["release"] == true ? ",release" : "")})" : "");
-        async Task Serve(List<string> seen, bool last)
+        async Task Serve(int connection)
         {
             using var tcp = await listener.AcceptTcpClientAsync(stop);
             using var stream = tcp.GetStream();
@@ -438,19 +447,20 @@ internal static class ObsTransportChecks
                 while (true)
                 {
                     var request = Request(await Receive(socket, stop));
-                    lock (seen) seen.Add(Seen(request));
-                    if (last && (string?)request["requestType"] == "GetStreamStatus")
-                    {
-                        await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Fixture complete", stop);
-                        return;
-                    }
-                    await Reply(socket, request, new(), stop);
+                    string type = (string)request["requestType"]!;
+                    lock (gate) seen[connection].Add(Describe(request));
+                    if (type == "GetStreamStatus") { await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Fixture complete", stop); return; }
+                    if (type == "CallVendorRequest") { await Reply(socket, request, new() { ["ok"] = true }, stop); continue; }
+                    JsonObject data; int code = 100;
+                    try { lock (gate) data = model.Call(type, request["requestData"] as JsonObject).Result; }
+                    catch (Exception e) { data = new(); code = (e.InnerException ?? e) is ObsError refused ? refused.Code : 500; }
+                    await Reply(socket, request, data, stop, code);
                 }
             }
-            // The first connection ends with a frame cut short and the socket aborted: that is the point.
-            catch (Exception e) when (!last && e is WebSocketException or IOException or InvalidOperationException or System.Text.Json.JsonException) { }
+            // A stalled connection ends with a frame cut short and the socket aborted: that is the point.
+            catch (Exception e) when (e is WebSocketException or IOException or InvalidOperationException or System.Text.Json.JsonException) { }
         }
-        var server = Task.Run(async () => { await Serve(first, last: false); await Serve(second, last: true); }, stop);
+        var server = Task.Run(async () => { for (int c = 0; c < 3; c++) await Serve(c); }, stop);
 
         string? previous = Environment.GetEnvironmentVariable("FADESTER_OBS_PASSWORD");
         Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", password);
@@ -469,36 +479,81 @@ internal static class ObsTransportChecks
                 }
             };
             using var invoker = new HttpMessageInvoker(handler);
-            using var obs = await ObsConnection.Connect(cfg, stop, invoker: invoker);
-            Check(wire is not null, "the stall fixture's stream was not used");
-            // A throw under way: OBS's T-bar part-way, not released.
-            await obs.Call("SetTBarPosition", new() { ["position"] = 0.4, ["release"] = false }).WaitAsync(stop);
-            wire!.Armed = true;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            var hello = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.5.2"), PresenceSender.AnswerWaitMs);
-            await wire.Stalled.Task.WaitAsync(stop);
-            // The throw's next step, asked for while the hello's write holds the socket.
-            var step = obs.Call("SetTBarPosition", new() { ["position"] = 0.6, ["release"] = false });
-            try { await step.WaitAsync(stop); throw new InvalidOperationException("A T-bar step went through a stalled socket."); }
-            catch (IOException) { }
-            long stepMs = clock.ElapsedMilliseconds;
-            try { await hello.WaitAsync(stop); throw new InvalidOperationException("A stalled hello succeeded."); }
-            catch (IOException e) { Check(e.Message.Contains("could not be written"), "the stalled hello did not say it could not be written: " + e.Message); }
-            Check(obs.Disconnected.IsCompleted, "a stalled hello's write left the connection open");
-            Check(stepMs >= ObsConnection.WriteWaitMs - 100, $"the stall was given up before its own bound: {stepMs} ms");
-            Check(stepMs < ObsConnection.WriteWaitMs + 1500 && stepMs < 5000,
-                $"the T-bar step waited behind the stalled hello for {stepMs} ms (its own timeout is 5 s; the hello's write bound is {ObsConnection.WriteWaitMs} ms)");
+            Task NativeMove(double from, double to) { lock (gate) return model.NativeMove(from, to); }
+            static bool Hello(string line) => line == "CallVendorRequest";
 
-            // Recovery: the next connection (as the Companion's loop makes it) carries the reconnect closeout.
-            using var again = await ObsConnection.Connect(cfg, stop);
-            await again.Call("SetTBarPosition", new() { ["position"] = 0.0, ["release"] = true }).WaitAsync(stop);
-            try { await again.Call("GetStreamStatus").WaitAsync(stop); } catch (IOException) { }
-            await again.Disconnected.WaitAsync(stop);
+            // 1 and 2: connection 0, the Companion's parts as Program.cs puts them together.
+            StudioFader.Memory carried;
+            using (var obs = await ObsConnection.Connect(cfg, stop, invoker: invoker))
+            {
+                var traffic = new ObsTraffic();
+                var fader = new StudioFader(traffic.Wrap(obs.Call), 0.4, traffic.Wrap(NativeMove));
+                traffic.IsThrowOpen = () => fader.ThrowOpen;
+                using var presence = PresenceSender.For(obs, traffic, answerWaitMs: 250);
+                presence.Start();
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (Count(0, Hello) < 1) { Check(clock.ElapsedMilliseconds < 4000, "the sender sent no first hello"); await Task.Delay(10, stop); }
+                await fader.DispatchAsync("fader.forward").WaitAsync(stop);
+                Check(fader.ThrowOpen && fader.Position == 0.4 && model.Slider == 0.4, $"a throw is open at 0.4 (fader {fader.Position}, slider {model.Slider})");
+                // Past the next hello's due moment and its hard wait: nothing, while the throw stays open.
+                await Task.Delay(PresenceSender.IntervalMs + PresenceSender.HardWaitMs + 500, stop);
+                Check(Count(0, Hello) == 1, "a hello was written during an open T-bar throw: " + Seen(0));
+                int before;
+                lock (gate) before = seen[0].Count;
+                wire!.Armed = true;
+                clock.Restart();
+                try { await fader.DispatchAsync("fader.forward").WaitAsync(stop); throw new InvalidOperationException("A T-bar step went through a stalled socket."); }
+                catch (Exception e) when (e is IOException or InvalidOperationException && !e.Message.StartsWith("A T-bar step")) { }
+                await wire.Stalled.Task.WaitAsync(stop);
+                await obs.Disconnected.WaitAsync(TimeSpan.FromSeconds(7), stop);
+                Check(clock.ElapsedMilliseconds < 7000, $"the stalled step was not given up by its own bound: {clock.ElapsedMilliseconds} ms");
+                Check(Count(0, Hello) == 1, "a hello was written during the throw's stall: " + Seen(0));
+                lock (gate) Check(seen[0].Count == before, "the stalled step reached OBS whole on the dropped connection: " + Seen(0));
+                carried = fader.Leave();
+            }
+            // The step moved nothing: OBS still holds the throw where the connection left it.
+            Check(model.Slider == 0.4 && model.Program == "b" && model.Commits == 0, $"the lost step changed OBS (slider {model.Slider}, Program {model.Program})");
+
+            // 2: connection 1, the next connection's fader from the last one's memory.
+            using (var again = await ObsConnection.Connect(cfg, stop))
+            {
+                var fader = new StudioFader(again.Call, 0.4, NativeMove, carried);
+                string said = await fader.ResumeAsync().WaitAsync(stop);
+                // The lost step leaves the sweep as a held one (the fader lost track of it), which ResumeAsync closes by
+                // the one rule without a line; a carried live sweep would say "back to Program".
+                Check(carried.Held != null || carried.Sweep != null, "the dropped connection's fader carried no throw to close");
+                Check(said == "" || said.Contains("back to Program"), "the reconnect said: " + said);
+                Check(fader.Position == 0 && !fader.ThrowOpen && model.Program == "a" && model.Slider == 0 && model.Cursor == 0 && model.Commits == 0 && model.Releases == 1,
+                    $"the reconnect close-out (section 6, below half-way): Program {model.Program}, slider {model.Slider}, cursor {model.Cursor}, releases {model.Releases}");
+                string writes;
+                lock (gate) writes = string.Join(" ", seen[1].Where(line => !line.StartsWith("Get")));
+                Check(writes == "SetTBarPosition(0,release)", "the next connection wrote more than the close-out (a replayed write?): " + writes);
+                try { await again.Call("GetStreamStatus").WaitAsync(stop); } catch (IOException) { }
+                await again.Disconnected.WaitAsync(stop);
+            }
+
+            // 3: connection 2, a hello that stalls outside a throw.
+            using (var obs = await ObsConnection.Connect(cfg, stop, invoker: invoker))
+            {
+                var traffic = new ObsTraffic();
+                var fader = new StudioFader(traffic.Wrap(obs.Call), 0.4, traffic.Wrap(NativeMove));
+                traffic.IsThrowOpen = () => fader.ThrowOpen;
+                using var presence = PresenceSender.For(obs, traffic, answerWaitMs: 250);
+                wire!.Armed = true;
+                presence.Start(); // the first hello at once, and it stalls
+                await wire.Stalled.Task.WaitAsync(stop);
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                try { await fader.DispatchAsync("fader.forward").WaitAsync(stop); throw new InvalidOperationException("A T-bar step went through a stalled socket."); }
+                catch (IOException e) { Check(ObsCall.WasNotSent(e), "the step held up by a stalled hello was not marked never sent: " + e.Message); }
+                long stepMs = clock.ElapsedMilliseconds;
+                Check(obs.Disconnected.IsCompleted, "a stalled hello's write left the connection open outside a throw");
+                Check(stepMs < ObsConnection.WriteWaitMs + 1500 && stepMs < 5000,
+                    $"the T-bar step waited behind the stalled hello for {stepMs} ms (its own timeout is 5 s; the hello's write bound is {ObsConnection.WriteWaitMs} ms)");
+                Check(Seen(2) == "", "OBS got something on the stalled connection: " + Seen(2));
+                Check(model.Slider == 0 && model.Program == "a" && model.Releases == 1, "a step held up by a stalled hello changed OBS");
+            }
+            listener.Stop();
             await server.WaitAsync(stop);
-            lock (first) Check(string.Join(" ", first) == "SetTBarPosition(0.4)",
-                "on the stalled connection OBS got exactly the throw's first step (no cut-short hello, no step written after the stall): " + string.Join(" ", first));
-            lock (second) Check(string.Join(" ", second) == "SetTBarPosition(0,release) GetStreamStatus",
-                "the next connection did not carry the closeout: " + string.Join(" ", second));
         }
         finally
         {

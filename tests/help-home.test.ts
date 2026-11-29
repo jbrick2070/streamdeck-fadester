@@ -34,37 +34,54 @@ describe("the help home's source and builds", () => {
       expect(Object.keys(words).sort(), key).toEqual([...LANGUAGES].sort());
       for (const text of Object.values(words)) expect(text, key).not.toMatch(/&/);
     }
-    expect([mfShownWords("ON AIR  %1"), mfShownWords("Show video speed controls on the dock (needs VJster)"), mfShownWords("在停靠窗口中显示（需要 VJster）")])
+    expect([mfShownWords("ON AIR  %1"), mfShownWords("Show video speed controls on the dock (needs VJster)", "Dialog.DeskVideo"), mfShownWords("在停靠窗口中显示（需要 VJster）", "Dialog.DeskVideo")])
       .toEqual(["ON AIR", "Show video speed controls on the dock", "在停靠窗口中显示"]);
+    // Only the dock's video box drops its bracket: every other label is named whole, as its list shows it.
+    expect(mfShownWords("Generic MIDI (Custom)", "Profile.Generic.Name")).toBe("Generic MIDI (Custom)");
+    expect(mfLabelDrift("en", { mfGeneric: "Generic MIDI" })).toEqual([`en: ui.mfGeneric is "Generic MIDI", but Midi Fadester says "Generic MIDI (Custom)" (Profile.Generic.Name)`]);
   });
 
   // Codex QA 2026-11-29, findings 3, 4, 5 and 7: each first step works from a fresh start, in all 13 languages.
   it("sets up an unrecognised MIDI controller, gives a new scene a source, places a first key, and names OBS 33", () => {
     for (const lang of LANGUAGES) {
       const words = loadLocale(lang) as any;
-      // 3. Midi Fadester's Generic profile starts unassigned: Set up on the Crossfader strip, Switch scenes, Next, Done,
-      //    in that order, before the first fade (the MIDI page keeps its 4 steps).
-      const plug = words.pages.midi.steps.plug.text as string;
-      const order = ["{{ui:mfChangeController}}", "{{ui:mfGeneric}}", "{{ui:mfCrossfader}}", "{{ui:mfSetUp}}", "{{ui:mfSwitchScenes}}", "{{ui:mfNext}}", "{{ui:mfDone}}"];
-      for (const key of order) expect(plug, `${lang}: ${key}`).toContain(key);
-      for (const [a, b] of [["{{ui:mfGeneric}}", "{{ui:mfSetUp}}"], ["{{ui:mfSetUp}}", "{{ui:mfSwitchScenes}}"], ["{{ui:mfSwitchScenes}}", "{{ui:mfNext}}"], ["{{ui:mfNext}}", "{{ui:mfDone}}"]] as const)
-        expect(plug.indexOf(a), `${lang}: ${a} before ${b}`).toBeLessThan(plug.indexOf(b));
+      // 3. The controller list is Change controller's Layout: list. A controller without a crossfader: Set up under a
+      //    fader strip, Switch scenes, Next, Done. Any other: Generic MIDI (Custom) keeps the APC40's binding, so Set up
+      //    on the Crossfader strip, Switch scenes, Next, then Which hardware control? and Learn, move it, Done
+      //    (Midi Fadester's mfd-setup-sheet.cpp: Learn starts by itself only on a strip with no control).
+      const midi = words.pages.midi.steps;
+      expect(midi.plug.text, lang).toContain("**{{ui:mfLayout}}**");
+      const inOrder = (text: string, keys: string[]): void => {
+        let at = -1;
+        for (const key of keys) { const next = text.indexOf(key, at + 1); expect(next, `${lang}: ${key}`).toBeGreaterThan(at); at = next; }
+      };
+      inOrder(midi.assign.parts.nocross, ["Akai APC mini mk2", "Akai MIDImix", "Korg nanoKONTROL2", "Novation Launch Control XL", "{{ui:mfSetUp}}", "{{ui:mfSwitchScenes}}", "{{ui:mfNext}}", "{{ui:mfDone}}"]);
+      expect(midi.assign.parts.other, lang).toContain("**{{ui:mfLayout}}**");
+      inOrder(midi.assign.parts.other, ["{{ui:mfSetUp}}", "{{ui:mfSwitchScenes}}", "{{ui:mfNext}}", "{{ui:mfWhichHardware}}", "{{ui:mfLearn}}", "{{ui:mfDone}}"]);
+      expect(midi.assign.parts.other.indexOf("{{ui:mfGeneric}}"), lang).toBeLessThan(midi.assign.parts.other.indexOf("{{ui:mfSetUp}}"));
       // 4. The Mini's first step needs a visible source: OBS's Sources box and its + come first.
       for (const text of [words.pages["stream-deck-mini"].steps.try.text, words.pages.opendeck.steps.try.text] as string[]) {
         expect(text, lang).toContain("**{{ui:obsSources}}**");
         expect(text.indexOf("**+**"), lang).toBeLessThan(text.indexOf("{{plugin:layerOpNextSource}}"));
       }
-      // 5. No Starter and no Fadester key yet: drag an action from Stream Deck's action list onto a key first.
+      // 5. No Starter and no Fadester key yet: drag an action from under Fadester for OBS in Stream Deck's action list
+      //    onto a key first (Elgato's own OBS plugin has a Scene action too).
       const starter = words.shared.deckStarter.text as string;
+      for (const text of [starter, words.pages["stream-deck"].otherDecks as string])
+        expect(text.indexOf("**Fadester for OBS**"), lang).toBeLessThan(text.indexOf("{{action:scene-transition}}"));
       expect(starter.indexOf("{{action:scene-transition}}"), lang).toBeGreaterThan(-1);
       expect(starter.indexOf("{{action:scene-transition}}"), lang).toBeLessThan(starter.indexOf("{{pi:layoutsSummary}}"));
       // 7. The T-bar safety gate accepts OBS 33 only (docs/TBAR-SAFETY-CONTRACT.md section 8): no "33 or newer".
       expect(words.pages.obs.steps.get.callout, lang).toBe("OBS Studio 33");
       expect(words.pages.obs.steps.get.text, lang).toMatch(/OBS 33/);
     }
-    expect(loadLocale("en").pages.obs.steps.get.text).not.toMatch(/or newer/);
-    expect(loadLocale("en").shared.deckStarter.text).toContain("action list on the right of the Stream Deck window onto an empty key");
-    expect(config.pages.midi.steps).toHaveLength(4);
+    const english = loadLocale("en") as any;
+    expect(english.pages.obs.steps.get.text).not.toMatch(/or newer/);
+    expect(english.shared.deckStarter.text).toContain("Under **Fadester for OBS** in the action list on the right of the Stream Deck window");
+    expect(english.ui.mfGeneric).toBe("Generic MIDI (Custom)");
+    // Studio Mode on before a strip is set up (a Switch scenes strip shows Turn on Studio Mode instead of Set up, and
+    // Next waits for it), within the 5-step limit.
+    expect(config.pages.midi.steps!.map((step) => step.id)).toEqual(["install", "studio", "plug", "assign", "try"]);
   });
 
   it("is in the suite's 13 languages, with the folder names Midi Fadester's ? already uses", () => {

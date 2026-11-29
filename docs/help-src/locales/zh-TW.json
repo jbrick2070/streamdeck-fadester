@@ -33,12 +33,15 @@
     "mfChangeController": "變更控制器",
     "mfStrips": "控制條",
     "mfAdvanced": "進階",
-    "mfGeneric": "通用 MIDI",
+    "mfGeneric": "通用 MIDI（自訂）",
     "mfSetUp": "設定",
     "mfCrossfader": "交叉推桿",
     "mfSwitchScenes": "切換場景",
     "mfNext": "下一步",
     "mfDone": "完成",
+    "mfLayout": "配置：",
+    "mfWhichHardware": "哪個硬體控制項？ ▾",
+    "mfLearn": "學習",
     "deskOnAir": "目前展示",
     "deskPreview": "預覽",
     "deskFade": "淡變",
@@ -100,7 +103,7 @@
     },
     "deckStarter": {
       "title": "開啟 {starter}",
-      "text": "安裝外掛程式時，Stream Deck 會加入 **{starter}**：在 Stream Deck 應用程式頂端的設定檔清單中選擇它。找不到嗎？從 Stream Deck 視窗右側的動作清單把 **{{action:scene-transition}}** 拖到一個空按鍵上。按一下這個按鍵，按一下其設定底部的 **Fadester for OBS** 那一行，開啟 **{{pi:layoutsSummary}}**，然後按 **{{pi:layoutOpen}}**。",
+      "text": "安裝外掛程式時，Stream Deck 會加入 **{starter}**：在 Stream Deck 應用程式頂端的設定檔清單中選擇它。找不到嗎？在 Stream Deck 視窗右側的動作清單中，從 **Fadester for OBS** 底下把 **{{action:scene-transition}}** 拖到一個空按鍵上。按一下這個按鍵，按一下其設定底部的 **Fadester for OBS** 那一行，開啟 **{{pi:layoutsSummary}}**，然後按 **{{pi:layoutOpen}}**。",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -153,8 +156,17 @@
         },
         "plug": {
           "title": "連接控制器",
-          "text": "用 USB 線連接。有些控制器會自動完成設定。其他控制器請在 OBS 選單列中按一下 **{{ui:obsTools}} → Midi Fadester**，再按一下 **{{ui:mfStrips}}** 分頁上的 **{{ui:mfChangeController}}**，選擇你的型號。清單裡沒有？選擇 **{{ui:mfGeneric}}**，它一開始什麼都沒有指定：在 **{{ui:mfCrossfader}}** 推桿條上按一下 **{{ui:mfSetUp}}**，依序按一下 **{{ui:mfSwitchScenes}}** 和 **{{ui:mfNext}}**，推動你想用的推桿，然後按一下 **{{ui:mfDone}}**。",
+          "text": "用 USB 線連接。有些控制器會自動完成設定。其他控制器請在 OBS 選單列中按一下 **{{ui:obsTools}} → Midi Fadester**，再按一下 **{{ui:mfStrips}}** 分頁上的 **{{ui:mfChangeController}}**，在 **{{ui:mfLayout}}** 清單中選擇你的型號。",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "為場景指定一個推桿",
+          "text": "Akai APC40 mkII 的交叉推桿已經就緒：直接進入下一步。其他控制器請在同一個視窗中這樣做：",
+          "callout": "按一下 {{ui:mfSetUp}}",
+          "parts": {
+            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 或 Novation Launch Control XL（沒有交叉推桿）：在任一個推桿條下方按一下 **{{ui:mfSetUp}}**，按一下 **{{ui:mfSwitchScenes}}**，再按一下 **{{ui:mfNext}}** 和 **{{ui:mfDone}}**。",
+            "other": "其他任何控制器：在 **{{ui:mfLayout}}** 清單中選擇 **{{ui:mfGeneric}}**。在 **{{ui:mfCrossfader}}** 推桿條下方按一下 **{{ui:mfSetUp}}**，再依序按一下 **{{ui:mfSwitchScenes}}** 和 **{{ui:mfNext}}**。按一下 **{{ui:mfWhichHardware}}**，再按一下 **{{ui:mfLearn}}**，推動你想用的推桿，然後按一下 **{{ui:mfDone}}**。"
+          }
         },
         "try": {
           "title": "推動交叉推桿",
@@ -169,7 +181,7 @@
       "tileNote": "Stream Deck +、15 鍵或 Mini",
       "title": "Stream Deck",
       "lead": "你用的是哪一款 Stream Deck？每一款都有專屬的現成版面 Fadester Starter，以及幾個簡短步驟。",
-      "otherDecks": "用的是 Stream Deck XL、Neo 或其他型號？Fadester for OBS 一樣適用：先從動作清單把 **{{action:scene-transition}}** 拖到一個按鍵上。"
+      "otherDecks": "用的是 Stream Deck XL、Neo 或其他型號？Fadester for OBS 一樣適用：先在動作清單中從 **Fadester for OBS** 底下把 **{{action:scene-transition}}** 拖到一個按鍵上。"
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",

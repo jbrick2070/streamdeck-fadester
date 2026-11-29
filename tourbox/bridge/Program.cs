@@ -2490,6 +2490,8 @@ internal static class Program
                         (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source))); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
+                    // Presence sends nothing while a manual T-bar throw is open, so it can never end one.
+                    traffic.IsThrowOpen = () => desk.TbarThrowOpen;
                     desk.StartMixMonitor();
                     var protocol = new MixProtocolServer(obs, desk, providerId: providerId);
                     // From the moment of a Quit, even while the loop is still inside an action: nothing new starts.

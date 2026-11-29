@@ -1165,6 +1165,9 @@ export const HELP_MF_LABELS: Record<string, string> = {
   mfSwitchScenes: "Setup.Card.Tbar",
   mfNext: "Setup.Next",
   mfDone: "Setup.Done",
+  mfLayout: "Dialog.Layout",
+  mfWhichHardware: "Setup.WhichHardware",
+  mfLearn: "Learn.Button",
   deskOnAir: "Desk.OnAirChip",
   deskPreview: "Desk.PreviewChip",
   deskFade: "Desk.SessionShort",
@@ -1183,8 +1186,18 @@ export function mfLabelSnapshot(): Record<string, Record<string, string>> {
   return (JSON.parse(read(join(ROOT, "tests", "fixtures", "mf-labels.json"))) as { labels: Record<string, Record<string, string>> }).labels;
 }
 
-/** The words Midi Fadester shows for an .ini string: no %1 placeholder, nothing from a bracket on. */
-export const mfShownWords = (text: string): string => text.replace(/%\d/g, "").replace(/\s*[(（].*$/, "").trim();
+/** The .ini string whose bracket the help leaves out: the dock's video speed box, named by the words before it. */
+const MF_BRACKET_DROPPED = new Set(["Dialog.DeskVideo"]);
+
+/**
+ * The words Midi Fadester shows for an .ini string: no %1 placeholder. Everything else exactly as shown, brackets too
+ * ("Generic MIDI (Custom)" is the whole name in its Layout list), except for Dialog.DeskVideo, named by the words
+ * before its bracket (codexfix review round 1, finding 2).
+ */
+export const mfShownWords = (text: string, mfKey = ""): string => {
+  const words = text.replace(/%\d/g, "").trim();
+  return MF_BRACKET_DROPPED.has(mfKey) ? words.replace(/\s*[(（].*$/, "").trim() : words;
+};
 
 /** A language's ui.mf… and ui.desk… words that are not Midi Fadester's own words for that label (agy owner QA, 2). */
 export function mfLabelDrift(language: string, ui: Record<string, unknown>, snapshot = mfLabelSnapshot()): string[] {
@@ -1195,7 +1208,7 @@ export function mfLabelDrift(language: string, ui: Record<string, unknown>, snap
     if (!mfKey) { found.push(`${language}: ui.${key} has no Midi Fadester key in HELP_MF_LABELS`); continue; }
     const raw = snapshot[mfKey]?.[language];
     if (raw === undefined) found.push(`${language}: tests/fixtures/mf-labels.json has no ${mfKey}`);
-    else if (value !== mfShownWords(raw)) found.push(`${language}: ui.${key} is "${value}", but Midi Fadester says "${mfShownWords(raw)}" (${mfKey})`);
+    else if (value !== mfShownWords(raw, mfKey)) found.push(`${language}: ui.${key} is "${value}", but Midi Fadester says "${mfShownWords(raw, mfKey)}" (${mfKey})`);
   }
   return found;
 }
@@ -1267,7 +1280,8 @@ export function checkHelp(version = "0.0.0"): string[] {
     for (const [path, text] of own) if (take?.test(text)) problems.push(`${language}: ${path} names an action with "take" (owner rule): ${text}`);
     // Chinese and Japanese put no space after a full-width full stop, exclamation or question mark.
     if (/^(ja|zh-CN|zh-TW)$/.test(language)) {
-      for (const [path, text] of own) if (/[。！？] /.test(text)) problems.push(`${language}: ${path} has a space after 。, ！ or ？`);
+      // Midi Fadester's own words (ui.mf…, ui.desk…) are held to its .ini strings instead (zh-TW "哪個硬體控制項？ ▾").
+      for (const [path, text] of own) if (/[。！？] /.test(text) && !/^ui\.(mf|desk)[A-Z]/.test(path)) problems.push(`${language}: ${path} has a space after 。, ！ or ？`);
     }
     if (language === "ko") {
       const words = new Words(language, loadLocale(language), english);

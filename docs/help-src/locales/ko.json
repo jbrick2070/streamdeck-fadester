@@ -33,12 +33,15 @@
     "mfChangeController": "컨트롤러 변경",
     "mfStrips": "스트립",
     "mfAdvanced": "고급",
-    "mfGeneric": "일반 MIDI",
+    "mfGeneric": "일반 MIDI (사용자 지정)",
     "mfSetUp": "설정",
     "mfCrossfader": "크로스페이더",
     "mfSwitchScenes": "장면 전환",
     "mfNext": "다음",
     "mfDone": "완료",
+    "mfLayout": "레이아웃:",
+    "mfWhichHardware": "어떤 하드웨어 컨트롤인가요? ▾",
+    "mfLearn": "학습",
     "deskOnAir": "송출 중",
     "deskPreview": "미리보기",
     "deskFade": "페이드",
@@ -100,7 +103,7 @@
     },
     "deckStarter": {
       "title": "{starter} 열기",
-      "text": "플러그인을 설치하면 Stream Deck에 **{starter}**가 추가돼요. Stream Deck 앱 위쪽의 프로필 목록에서 고르세요. 목록에 없나요? Stream Deck 창 오른쪽의 동작 목록에서 **{{action:scene-transition}}**을 빈 키로 끌어다 놓으세요. 그 키를 클릭하고, 설정 맨 아래의 **Fadester for OBS** 줄을 클릭한 다음, **{{pi:layoutsSummary}}**을 열고 **{{pi:layoutOpen}}**를 누르세요.",
+      "text": "플러그인을 설치하면 Stream Deck에 **{starter}**가 추가돼요. Stream Deck 앱 위쪽의 프로필 목록에서 고르세요. 목록에 없나요? Stream Deck 창 오른쪽의 동작 목록에서 **Fadester for OBS** 아래에 있는 **{{action:scene-transition}}**을 빈 키로 끌어다 놓으세요. 그 키를 클릭하고, 설정 맨 아래의 **Fadester for OBS** 줄을 클릭한 다음, **{{pi:layoutsSummary}}**을 열고 **{{pi:layoutOpen}}**를 누르세요.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -153,8 +156,17 @@
         },
         "plug": {
           "title": "컨트롤러 연결하기",
-          "text": "USB 케이블로 연결하세요. 자동으로 설정되는 컨트롤러도 있어요. 그 밖의 컨트롤러는 OBS 메뉴 막대에서 **{{ui:obsTools}} → Midi Fadester**를 클릭하고, **{{ui:mfStrips}}** 탭의 **{{ui:mfChangeController}}**을 클릭한 다음 사용하는 컨트롤러를 고르세요. 목록에 없나요? 처음에 아무것도 할당되지 않은 **{{ui:mfGeneric}}**를 고르세요. 그런 다음 **{{ui:mfCrossfader}}** 스트립에서 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**과 **{{ui:mfNext}}**을 차례로 클릭한 뒤, 사용할 페이더를 움직이고 **{{ui:mfDone}}**를 클릭하세요.",
+          "text": "USB 케이블로 연결하세요. 자동으로 설정되는 컨트롤러도 있어요. 그 밖의 컨트롤러는 OBS 메뉴 막대에서 **{{ui:obsTools}} → Midi Fadester**를 클릭하고, **{{ui:mfStrips}}** 탭의 **{{ui:mfChangeController}}**을 클릭한 다음 **{{ui:mfLayout}}** 목록에서 사용하는 컨트롤러를 고르세요.",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "장면용 페이더 정하기",
+          "text": "Akai APC40 mkII라면 크로스페이더가 이미 준비돼 있으니 다음 단계로 넘어가세요. 그 밖의 컨트롤러는 같은 창에서 이렇게 하세요.",
+          "callout": "{{ui:mfSetUp}} 클릭",
+          "parts": {
+            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 또는 Novation Launch Control XL(크로스페이더 없음): 아무 페이더 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**을 클릭한 다음 **{{ui:mfNext}}**과 **{{ui:mfDone}}**를 클릭하세요.",
+            "other": "그 밖의 컨트롤러: **{{ui:mfLayout}}** 목록에서 **{{ui:mfGeneric}}**을 고르세요. **{{ui:mfCrossfader}}** 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**과 **{{ui:mfNext}}**을 차례로 클릭하세요. **{{ui:mfWhichHardware}}**를 클릭하고 **{{ui:mfLearn}}**을 클릭한 다음, 사용할 페이더를 움직이고 **{{ui:mfDone}}**를 클릭하세요."
+          }
         },
         "try": {
           "title": "크로스페이더 움직이기",
@@ -169,7 +181,7 @@
       "tileNote": "Stream Deck +, 15키 또는 Mini",
       "title": "Stream Deck",
       "lead": "어떤 Stream Deck을 가지고 계신가요? 기기마다 전용 레이아웃인 Fadester Starter와 짧은 단계가 준비되어 있어요.",
-      "otherDecks": "Stream Deck XL, Neo 또는 다른 모델인가요? Fadester for OBS는 그 기기에서도 작동해요. 먼저 동작 목록에서 **{{action:scene-transition}}**을 키로 끌어다 놓으세요."
+      "otherDecks": "Stream Deck XL, Neo 또는 다른 모델인가요? Fadester for OBS는 그 기기에서도 작동해요. 먼저 동작 목록에서 **Fadester for OBS** 아래에 있는 **{{action:scene-transition}}**을 키로 끌어다 놓으세요."
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",

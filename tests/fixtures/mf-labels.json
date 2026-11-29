@@ -2,7 +2,7 @@
   "_about": "Midi Fadester's own on-screen words for the parts of its window and of the Fadester Desk dock that the help names (ui.mf* and ui.desk*), in the suite's 13 languages. The help's check (scripts/help/build-help.ts, mfLabelDrift) holds those help words to these, so this repository's CI does not need the Midi Fadester repository. Refresh it from Midi Fadester's data/locale/<lang>.ini when a label there changes.",
   "_source": {
     "Midi Fadester": "data/locale/<lang>.ini at jbrick2070/midi-fadester c31c34efdb5e43dc30674bdf9156dfc7da38d741",
-    "Midi Fadester (Set up and Generic MIDI labels)": "data/locale/<lang>.ini at jbrick2070/midi-fadester 9da8244 (Profile.Generic.Name, Strip.SetUp, StripTitle.Crossfader, Setup.Card.Tbar, Setup.Next, Setup.Done)"
+    "Midi Fadester (Set up, Layout and Generic MIDI labels)": "data/locale/<lang>.ini at jbrick2070/midi-fadester 9da8244 (Profile.Generic.Name, Strip.SetUp, StripTitle.Crossfader, Setup.Card.Tbar, Setup.Next, Setup.Done, Dialog.Layout, Setup.WhichHardware, Learn.Button)"
   },
   "labels": {
     "Dialog.ChangeController": {
@@ -304,6 +304,51 @@
       "tr": "Tamam",
       "zh-CN": "完成",
       "zh-TW": "完成"
+    },
+    "Dialog.Layout": {
+      "en": "Layout:",
+      "de": "Layout:",
+      "es": "Disposición:",
+      "fr": "Disposition :",
+      "it": "Layout:",
+      "ja": "レイアウト:",
+      "ko": "레이아웃:",
+      "nl": "Indeling:",
+      "pt-BR": "Layout:",
+      "ru": "Раскладка:",
+      "tr": "Düzen:",
+      "zh-CN": "布局：",
+      "zh-TW": "配置："
+    },
+    "Setup.WhichHardware": {
+      "en": "Which hardware control? ▾",
+      "de": "Welches Hardware-Bedienelement? ▾",
+      "es": "¿Qué control físico? ▾",
+      "fr": "Quelle commande matérielle ? ▾",
+      "it": "Quale controllo hardware? ▾",
+      "ja": "どのハードウェアコントロール? ▾",
+      "ko": "어떤 하드웨어 컨트롤인가요? ▾",
+      "nl": "Welke hardwareregelaar? ▾",
+      "pt-BR": "Qual controle físico? ▾",
+      "ru": "Какой физический элемент управления? ▾",
+      "tr": "Hangi donanım kontrolü? ▾",
+      "zh-CN": "哪个硬件控件？▾",
+      "zh-TW": "哪個硬體控制項？ ▾"
+    },
+    "Learn.Button": {
+      "en": "Learn",
+      "de": "Lernen",
+      "es": "Aprender",
+      "fr": "Apprendre",
+      "it": "Rileva",
+      "ja": "学習",
+      "ko": "학습",
+      "nl": "Leren",
+      "pt-BR": "Aprender",
+      "ru": "Обучить",
+      "tr": "Öğren",
+      "zh-CN": "学习",
+      "zh-TW": "學習"
     }
   }
 }

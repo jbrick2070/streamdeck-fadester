@@ -33,12 +33,15 @@
     "mfChangeController": "Kontrolcüyü değiştir",
     "mfStrips": "Şeritler",
     "mfAdvanced": "Gelişmiş",
-    "mfGeneric": "Genel MIDI",
+    "mfGeneric": "Genel MIDI (Özel)",
     "mfSetUp": "Ayarla",
     "mfCrossfader": "Crossfader",
     "mfSwitchScenes": "Sahne değiştir",
     "mfNext": "Sonraki",
     "mfDone": "Tamam",
+    "mfLayout": "Düzen:",
+    "mfWhichHardware": "Hangi donanım kontrolü? ▾",
+    "mfLearn": "Öğren",
     "deskOnAir": "YAYINDA",
     "deskPreview": "ÖNİZLEME",
     "deskFade": "Geçiş",
@@ -100,7 +103,7 @@
     },
     "deckStarter": {
       "title": "{starter} profilini açın",
-      "text": "Eklenti yüklendiğinde Stream Deck **{starter}** profilini ekler: Stream Deck uygulamasının üstündeki profil listesinden seçin. Orada değil mi? Stream Deck penceresinin sağındaki eylem listesinden **{{action:scene-transition}}** öğesini boş bir tuşa sürükleyin. O tuşa tıklayın, ayarlarının altındaki **Fadester for OBS** satırına tıklayın, **{{pi:layoutsSummary}}** bölümünü açın ve **{{pi:layoutOpen}}** düğmesine basın.",
+      "text": "Eklenti yüklendiğinde Stream Deck **{starter}** profilini ekler: Stream Deck uygulamasının üstündeki profil listesinden seçin. Orada değil mi? Stream Deck penceresinin sağındaki eylem listesinde **Fadester for OBS** altındaki **{{action:scene-transition}}** öğesini boş bir tuşa sürükleyin. O tuşa tıklayın, ayarlarının altındaki **Fadester for OBS** satırına tıklayın, **{{pi:layoutsSummary}}** bölümünü açın ve **{{pi:layoutOpen}}** düğmesine basın.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -153,8 +156,17 @@
         },
         "plug": {
           "title": "Kontrolcünüzü takın",
-          "text": "USB kablosuyla bağlayın. Bazı kontrolcüler kendini otomatik ayarlar. Diğerleri için OBS'nin menü çubuğunda **{{ui:obsTools}} → Midi Fadester** öğesine, ardından **{{ui:mfStrips}}** sekmesindeki **{{ui:mfChangeController}}** düğmesine tıklayın ve kendi kontrolcünüzü seçin. Listede yok mu? Başlangıçta hiçbir şey atanmamış olan **{{ui:mfGeneric}}** seçeneğini seçin: **{{ui:mfCrossfader}}** şeridindeki **{{ui:mfSetUp}}** düğmesine, ardından **{{ui:mfSwitchScenes}}** ve **{{ui:mfNext}}** düğmelerine tıklayın, kullanmak istediğiniz fader'ı oynatın ve **{{ui:mfDone}}** düğmesine tıklayın.",
+          "text": "USB kablosuyla bağlayın. Bazı kontrolcüler kendini otomatik ayarlar. Diğerleri için OBS'nin menü çubuğunda **{{ui:obsTools}} → Midi Fadester** öğesine, ardından **{{ui:mfStrips}}** sekmesindeki **{{ui:mfChangeController}}** düğmesine tıklayın ve **{{ui:mfLayout}}** listesinden kendi kontrolcünüzü seçin.",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "Sahneler için bir fader belirleyin",
+          "text": "Akai APC40 mkII'de crossfader hazırdır: sonraki adıma geçin. Diğer tüm kontrolcüler için aynı pencerede:",
+          "callout": "{{ui:mfSetUp}} düğmesine tıklayın",
+          "parts": {
+            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 veya Novation Launch Control XL (crossfader yok): herhangi bir fader şeridinin altındaki **{{ui:mfSetUp}}** düğmesine, ardından **{{ui:mfSwitchScenes}}**, **{{ui:mfNext}}** ve **{{ui:mfDone}}** düğmelerine tıklayın.",
+            "other": "Diğer tüm kontrolcüler: **{{ui:mfLayout}}** listesinden **{{ui:mfGeneric}}** seçeneğini seçin. **{{ui:mfCrossfader}}** şeridinin altındaki **{{ui:mfSetUp}}** düğmesine, ardından **{{ui:mfSwitchScenes}}** ve **{{ui:mfNext}}** düğmelerine tıklayın. **{{ui:mfWhichHardware}}** ve ardından **{{ui:mfLearn}}** düğmesine tıklayın, kullanmak istediğiniz fader'ı oynatın ve **{{ui:mfDone}}** düğmesine tıklayın."
+          }
         },
         "try": {
           "title": "Crossfader'ı kaydırın",
@@ -169,7 +181,7 @@
       "tileNote": "Stream Deck +, 15 tuşlu veya Mini",
       "title": "Stream Deck",
       "lead": "Hangi Stream Deck elinizde? Her birinin kendi hazır düzeni, Fadester Starter, ve birkaç kısa adımı var.",
-      "otherDecks": "Stream Deck XL, Neo veya başka bir model mi? Fadester for OBS onlarda da çalışır: başlamak için eylem listesinden **{{action:scene-transition}}** öğesini bir tuşa sürükleyin."
+      "otherDecks": "Stream Deck XL, Neo veya başka bir model mi? Fadester for OBS onlarda da çalışır: başlamak için eylem listesinde **Fadester for OBS** altındaki **{{action:scene-transition}}** öğesini bir tuşa sürükleyin."
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",

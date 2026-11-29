@@ -225,14 +225,19 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     // Shown whenever setup wrote the entry: "no VJster found" is no proof (a --user-data-dir profile is unseen; Codex QA
     // 2026-11-29), so the entry is never removed without being asked, in the window or with /REMOVEVJSTERCHROME.
     expect(choices).toMatch(/if UChromeOwned then\s+begin\s+UChromeBox := TNewCheckBox\.Create\(Form\);/);
-    expect(plan).not.toMatch(/UChromeSelected := True/);
-    expect(plan.match(/UChromeSelected :=/g)).toHaveLength(1);
+    // outside CI's mutation block (BREAK_CHROMEKEEP_GUARD puts the old silent removal back)
+    expect(plan).toMatch(/#ifdef BREAK_CHROMEKEEP_GUARD\n[^\n]*\n\s*if UChromeOwned and not UChromeInChrome then UChromeSelected := True;\n#endif/);
+    const unbroken = plan.replace(/#ifdef BREAK_\w+\n[\s\S]*?#endif/g, "");
+    expect(unbroken).not.toMatch(/UChromeSelected := True/);
+    expect(unbroken.match(/UChromeSelected :=/g)).toHaveLength(1);
     expect(choices).toContain("UChromeBox.Checked := False;");
     expect(choices).toContain("ChromeLabel.Caption := CustomMessage('UninstVjsterWhat');");
     const steps = body("CurUninstallStepChanged");
     expect(steps).toMatch(/if UChromeSelected and UChromeOwned then\s+begin\s+if RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\) then/);
     // the note claims VJster stays (or goes) only when it really is in Chrome
-    expect(steps).toContain("if UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')");
+    // removed when asked: said always (VJster can be in a profile setup does not see); kept: said when VJster was found
+    expect(steps).toContain("if UChromeRemoved then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')");
+    expect(message("en", "UninstVjsterGone")).toBe("Chrome removes VJster from every profile that has it the next time it starts.");
     expect(steps).toContain("else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');");
     // a kept entry keeps its line in the record, so a reinstall and its uninstaller still know it
     expect(steps).toMatch(/RegDeleteKeyIncludingSubkeys\(HKLM64, OwnerKey\);[\s\S]*?if UChromeOwned and not UChromeRemoved and ChromeEntryIsOurs\(\) then\s+begin\s+RegWriteStringValue\(HKLM64, OwnerKey, 'ChromeEntry', 'yes'\);/);

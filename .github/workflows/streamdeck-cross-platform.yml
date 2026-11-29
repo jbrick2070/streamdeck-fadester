@@ -75,6 +75,10 @@ jobs:
           for encoder in libx264 libopus; do grep -q " $encoder " <<< "$encoders" || { echo "ffmpeg has no $encoder encoder"; exit 1; }; done
       - name: Install locked dependencies
         run: npm ci
+      # Type-checks src, packages, scripts and tests (tsconfig.json "include"): vitest strips types, so a test file
+      # with a type error would otherwise pass unseen.
+      - name: Type-check everything, tests included
+        run: npx tsc --noEmit
       - name: Check committed suite assembly
         run: node --import tsx scripts/suite/assemble.ts --check
       - name: Check the help home (13 languages, every page, link and picture)

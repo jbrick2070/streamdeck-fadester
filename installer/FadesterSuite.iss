@@ -276,7 +276,7 @@ en.UninstRestartNote=Restart Windows to finish removing what was removed.
 en.UninstVjster=Also remove VJster from Chrome
 en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster. Ticked, that request goes, and Chrome then removes VJster the next time it starts, even if you added it from the Chrome Web Store. Unticked, VJster stays in Chrome.
 en.UninstVjsterKept=VJster stays in Chrome. To remove it later, open chrome://extensions in Chrome and click Remove under VJster.
-en.UninstVjsterGone=Chrome removes VJster the next time it starts.
+en.UninstVjsterGone=Chrome removes VJster from every profile that has it the next time it starts.
 en.ChooseLabel=Setup ticked what this PC needs. No controller is required — tick anything else you want, then click %1.
 
 [Types]
@@ -1647,14 +1647,16 @@ begin
   if not Result and (SignedInSid <> '') then Result := PolicyBlocksUnder(HKEY_USERS, SignedInSid + '\');
 end;
 
-{ Chrome's UserDataDir policy, for the machine, for whoever runs setup, for the signed-in person, or for AlsoSid (the
-  person the ownership record names, at uninstall): Chrome then keeps its profiles in a folder setup does not look in,
+{ Chrome's UserDataDir policy, for the machine, for whoever runs setup, for the signed-in person, for AlsoSid (the
+  person the ownership record names, at uninstall), or for anyone else whose registry is loaded now: Chrome then keeps its profiles in a folder setup does not look in,
   so VJster may be there unseen. Then the entry is not written (it could tie that copy to it), and at uninstall VJster
   counts as possibly in Chrome. Setup only reads policy. A folder moved with Chrome's --user-data-dir switch leaves no
   trace setup can read; that is why the uninstaller never removes the entry without being asked. }
 function PolicyMovesChromeData(const AlsoSid: String): Boolean;
 var
   Where: String;
+  Hives: TArrayOfString;
+  I: Integer;
 begin
   FindSignedInUser();
   Result := RegQueryStringValue(HKLM64, ChromePolicyKey, 'UserDataDir', Where) or
@@ -1663,6 +1665,12 @@ begin
     Result := RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + ChromePolicyKey, 'UserDataDir', Where);
   if not Result and (AlsoSid <> '') then
     Result := RegQueryStringValue(HKEY_USERS, AlsoSid + '\' + ChromePolicyKey, 'UserDataDir', Where);
+  { Best effort: every other person whose registry is loaded now (signed in, or a service running as them). The
+    policy of someone whose registry is not loaded cannot be read without loading it, which setup never does. }
+  if not Result and RegGetSubkeyNames(HKEY_USERS, '', Hives) then
+    for I := 0 to GetArrayLength(Hives) - 1 do
+      if not Result and ((Pos('S-1-5-21-', Hives[I]) = 1) or (Pos('S-1-12-1-', Hives[I]) = 1)) and (Pos('_Classes', Hives[I]) = 0) then
+        Result := RegQueryStringValue(HKEY_USERS, Hives[I] + '\' + ChromePolicyKey, 'UserDataDir', Where);
 #ifdef BREAK_USERDATADIR_GUARD
   Result := False;
 #endif
@@ -3308,6 +3316,10 @@ begin
   UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData) or PolicyMovesChromeData(URecordSid);
   UChromeMade := '';
   RegQueryStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', UChromeMade);
+#ifdef BREAK_CHROMEKEEP_GUARD
+  { CI's mutation run: the old silent removal when no VJster was found. }
+  if UChromeOwned and not UChromeInChrome then UChromeSelected := True;
+#endif
   if UChromeOwned and not UChromeSelected and not UninstallInteractive() then
     Log('UNINSTALL-PLAN: a quiet uninstall keeps Chrome''s entry for VJster unless /REMOVEVJSTERCHROME is given (VJster can be in a Chrome profile setup does not look in).');
   Log('UNINSTALL-PLAN: Chrome entry for VJster this setup''s ' + YesNo(UChromeOwned) + ', remove ' + YesNo(UChromeSelected) + ', VJster in Chrome ' + YesNo(UChromeInChrome));
@@ -3806,9 +3818,10 @@ begin
     Final := '';
     if StreamDeckHoldsPlugin() then Final := CustomMessage('UninstDoneNote');
     if Kept <> '' then Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstKept'), [Kept]);
-    { Said plainly either way: what happens to VJster in Chrome. }
-    { Said only when VJster is really in Chrome: an entry removed while VJster was not there removes nothing. }
-    if UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')
+    { Said plainly either way: what happens to VJster in Chrome. Removed when asked: said always, since VJster can be
+      in a Chrome profile setup does not look in (--user-data-dir). Kept: said only when VJster was found (or may be,
+      the UserDataDir policy). }
+    if UChromeRemoved then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')
     else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');
     Final := Final + Orphans;
     if (USettingsFolder <> '') and DirExists(USettingsFolder) then

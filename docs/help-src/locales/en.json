@@ -33,12 +33,15 @@
     "mfChangeController": "Change controller",
     "mfStrips": "Strips",
     "mfAdvanced": "Advanced",
-    "mfGeneric": "Generic MIDI",
+    "mfGeneric": "Generic MIDI (Custom)",
     "mfSetUp": "Set up",
     "mfCrossfader": "Crossfader",
     "mfSwitchScenes": "Switch scenes",
     "mfNext": "Next",
     "mfDone": "Done",
+    "mfLayout": "Layout:",
+    "mfWhichHardware": "Which hardware control? ▾",
+    "mfLearn": "Learn",
     "deskOnAir": "ON AIR",
     "deskPreview": "PREVIEW",
     "deskFade": "Fade",
@@ -100,7 +103,7 @@
     },
     "deckStarter": {
       "title": "Open {starter}",
-      "text": "Stream Deck adds **{starter}** when the plugin installs: pick it in the profile list at the top of the Stream Deck app. Not there? Drag **{{action:scene-transition}}** from the action list on the right of the Stream Deck window onto an empty key. Click that key, click the **Fadester for OBS** line at the foot of its settings, open **{{pi:layoutsSummary}}** and press **{{pi:layoutOpen}}**.",
+      "text": "Stream Deck adds **{starter}** when the plugin installs: pick it in the profile list at the top of the Stream Deck app. Not there? Under **Fadester for OBS** in the action list on the right of the Stream Deck window, drag **{{action:scene-transition}}** onto an empty key. Click that key, click the **Fadester for OBS** line at the foot of its settings, open **{{pi:layoutsSummary}}** and press **{{pi:layoutOpen}}**.",
       "callout": "{{pi:layoutStartHere}}"
     }
   },
@@ -153,8 +156,17 @@
         },
         "plug": {
           "title": "Plug in your controller",
-          "text": "Connect it with its USB cable. Some controllers set themselves up. For any other, click **{{ui:obsTools}} → Midi Fadester** in OBS's menu bar, then **{{ui:mfChangeController}}** on the **{{ui:mfStrips}}** tab, and pick yours. Not in the list? Pick **{{ui:mfGeneric}}**, which starts with nothing assigned: click **{{ui:mfSetUp}}** on the **{{ui:mfCrossfader}}** strip, click **{{ui:mfSwitchScenes}}**, then **{{ui:mfNext}}**, move the fader you want to use, and click **{{ui:mfDone}}**.",
+          "text": "Connect it with its USB cable. Some controllers set themselves up. For any other, click **{{ui:obsTools}} → Midi Fadester** in OBS's menu bar, then **{{ui:mfChangeController}}** on the **{{ui:mfStrips}}** tab, and pick yours in the **{{ui:mfLayout}}** list.",
           "callout": "{{ui:mfChangeController}}"
+        },
+        "assign": {
+          "title": "Give the scenes a fader",
+          "text": "On an Akai APC40 mkII the crossfader is ready: go on to the next step. For any other controller, in the same window:",
+          "callout": "Click {{ui:mfSetUp}}",
+          "parts": {
+            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 or Novation Launch Control XL (no crossfader): click **{{ui:mfSetUp}}** under any fader strip, click **{{ui:mfSwitchScenes}}**, then **{{ui:mfNext}}** and **{{ui:mfDone}}**.",
+            "other": "Any other controller: pick **{{ui:mfGeneric}}** in the **{{ui:mfLayout}}** list. Click **{{ui:mfSetUp}}** under the **{{ui:mfCrossfader}}** strip, then **{{ui:mfSwitchScenes}}** and **{{ui:mfNext}}**. Click **{{ui:mfWhichHardware}}**, then **{{ui:mfLearn}}**, move the fader you want to use, and click **{{ui:mfDone}}**."
+          }
         },
         "try": {
           "title": "Move the crossfader",
@@ -169,7 +181,7 @@
       "tileNote": "Stream Deck +, 15 keys or Mini",
       "title": "Stream Deck",
       "lead": "Which Stream Deck do you have? Each one gets its own ready-made layout, Fadester Starter, and a few short steps.",
-      "otherDecks": "Stream Deck XL, Neo or another model? Fadester for OBS works on it too: drag **{{action:scene-transition}}** from the action list onto a key to begin."
+      "otherDecks": "Stream Deck XL, Neo or another model? Fadester for OBS works on it too: under **Fadester for OBS** in the action list, drag **{{action:scene-transition}}** onto a key to begin."
     },
     "stream-deck-plus": {
       "tile": "Stream Deck +",

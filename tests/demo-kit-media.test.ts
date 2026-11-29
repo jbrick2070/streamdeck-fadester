@@ -154,7 +154,10 @@ function ffmpegProblems(job: Job): string[] {
     if (!wrapper || !retries) problems.push("the ffmpeg install is not retried");
     else {
       for (const command of ["choco install ffmpeg --version", "brew install ffmpeg"]) {
-        if (!new RegExp(`(^|[\\s;&|])${wrapper[1]} ${command}\\b`, "m").test(script)) problems.push(`${command} does not go through ${wrapper[1]}`);
+        const call = new RegExp(`(^|[\\s;&|])${wrapper[1]} ${command}\\b`, "m").exec(script);
+        if (!call) problems.push(`${command} does not go through ${wrapper[1]}`);
+        // bash defines a function when it reaches it: a call above the definition is "command not found", no retry.
+        else if (call.index < wrapper.index) problems.push(`${command} calls ${wrapper[1]} before it is defined`);
       }
     }
   }
@@ -267,6 +270,8 @@ describe("demo-kit build-kit.py media", () => {
       .toEqual(["choco install ffmpeg --version does not go through try_install", "brew install ffmpeg does not go through try_install"]);
     expect(ffmpegProblems(job(["      - run: |", ...wrapper(), "          try_install choco install ffmpeg --version 7.1.1 -y", "          brew install ffmpeg", ...test])))
       .toEqual(["brew install ffmpeg does not go through try_install"]);
+    expect(ffmpegProblems(job(["      - run: |", ...wrapped, ...wrapper(), ...test])))
+      .toEqual(["choco install ffmpeg --version calls try_install before it is defined", "brew install ffmpeg calls try_install before it is defined"]);
   });
 
   it("reads multi-line run: blocks and comments in a workflow as GitHub does", () => {

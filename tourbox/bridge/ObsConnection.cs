@@ -195,9 +195,17 @@ internal sealed class ObsConnection : IDisposable
             try
             {
                 using var bound = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-                var write = socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, bound.Token);
+                Task write;
+                // A socket already disposed (closed just now) refuses before anything is written.
+                try { write = socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, bound.Token); }
+                catch (ObjectDisposedException) { Close(); throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection closed first.")); }
                 bool stalled = false;
-                if (await Task.WhenAny(write, Task.Delay(WriteWaitMs)) != write)
+                // The bound's timer goes as soon as the write is done (no timer left running behind every hello).
+                using var timer = new CancellationTokenSource();
+                var bounded = Task.Delay(WriteWaitMs, timer.Token);
+                var first = await Task.WhenAny(write, bounded);
+                timer.Cancel();
+                if (first != write)
                 {
                     while (!write.IsCompleted && Holding(holdOpen)) await Task.WhenAny(write, Task.Delay(HoldStepMs));
                     // Cancelling a write aborts the WebSocket (.NET's documented behaviour): the connection is gone either way.
@@ -242,9 +250,13 @@ internal sealed class ObsConnection : IDisposable
             {
                 // The lock can come free just as the connection closes (a stalled write closed it): nothing is started then.
                 if (lifetime.IsCancellationRequested) throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection closed first; command was not retried."));
-                try { await socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, timeout.Token); }
-                // Close aborts the socket, which disposes it: a write that finds it disposed never started.
+                Task write;
+                // Close aborts the socket, which disposes it: ClientWebSocket refuses at once, before anything is written.
+                try { write = socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, timeout.Token); }
                 catch (ObjectDisposedException) { Close(); throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection closed first; command was not retried.")); }
+                // Disposed once the write had started: part of it may have gone, so it is not marked never sent.
+                try { await write; }
+                catch (ObjectDisposedException) { Close(); throw new IOException($"{request} was cut off while it was being written; command was not retried."); }
             }
             finally { send.Release(); }
             var reply = await wait.Task.WaitAsync(timeout.Token);

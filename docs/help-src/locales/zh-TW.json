@@ -156,16 +156,22 @@
         },
         "plug": {
           "title": "連接控制器",
-          "text": "用 USB 線連接。有些控制器會自動完成設定。其他控制器請在 OBS 選單列中按一下 **{{ui:obsTools}} → Midi Fadester**，再按一下 **{{ui:mfStrips}}** 分頁上的 **{{ui:mfChangeController}}**，在 **{{ui:mfLayout}}** 清單中選擇你的型號。",
+          "text": "用 USB 線連接。Akai APC40 mkII 連接後即可使用。其他控制器請在 OBS 選單列中按一下 **{{ui:obsTools}} → Midi Fadester**，再按一下 **{{ui:mfStrips}}** 分頁上的 **{{ui:mfChangeController}}**，在 **{{ui:mfLayout}}** 清單中選擇你的型號；如果清單裡沒有，選擇 **{{ui:mfGeneric}}**。保持這個視窗開啟。",
           "callout": "{{ui:mfChangeController}}"
         },
         "assign": {
           "title": "為場景指定一個推桿",
-          "text": "Akai APC40 mkII 的交叉推桿已經就緒：直接進入下一步。其他控制器請在同一個視窗中這樣做：",
+          "text": "Akai APC40 mkII 的交叉推桿已經就緒：直接進入下一步。其他控制器請在上一步的 Midi Fadester 視窗中依你的控制器這樣做：",
           "callout": "按一下 {{ui:mfSetUp}}",
-          "parts": {
-            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 或 Novation Launch Control XL（沒有交叉推桿）：在任一個推桿條下方按一下 **{{ui:mfSetUp}}**，按一下 **{{ui:mfSwitchScenes}}**，再按一下 **{{ui:mfNext}}** 和 **{{ui:mfDone}}**。",
-            "other": "其他任何控制器：在 **{{ui:mfLayout}}** 清單中選擇 **{{ui:mfGeneric}}**。在 **{{ui:mfCrossfader}}** 推桿條下方按一下 **{{ui:mfSetUp}}**，再依序按一下 **{{ui:mfSwitchScenes}}** 和 **{{ui:mfNext}}**。按一下 **{{ui:mfWhichHardware}}**，再按一下 **{{ui:mfLearn}}**，推動你想用的推桿，然後按一下 **{{ui:mfDone}}**。"
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2、Akai MIDImix、Korg nanoKONTROL2 或 Novation Launch Control XL（沒有交叉推桿）",
+              "text": "在任一個推桿條下方按一下 **{{ui:mfSetUp}}**，按一下 **{{ui:mfSwitchScenes}}**，再按一下 **{{ui:mfNext}}** 和 **{{ui:mfDone}}**。"
+            },
+            "other": {
+              "heading": "其他任何控制器（已選擇 {{ui:mfGeneric}}）",
+              "text": "在 **{{ui:mfCrossfader}}** 推桿條下方按一下 **{{ui:mfSetUp}}**，再依序按一下 **{{ui:mfSwitchScenes}}** 和 **{{ui:mfNext}}**。按一下 **{{ui:mfWhichHardware}}**，再按一下 **{{ui:mfLearn}}**，推動你想用的推桿，然後按一下 **{{ui:mfDone}}**。"
+            }
           }
         },
         "try": {

@@ -156,16 +156,22 @@
         },
         "plug": {
           "title": "Plug in your controller",
-          "text": "Connect it with its USB cable. Some controllers set themselves up. For any other, click **{{ui:obsTools}} → Midi Fadester** in OBS's menu bar, then **{{ui:mfChangeController}}** on the **{{ui:mfStrips}}** tab, and pick yours in the **{{ui:mfLayout}}** list.",
+          "text": "Connect it with its USB cable. An Akai APC40 mkII is ready as it is. For any other controller, click **{{ui:obsTools}} → Midi Fadester** in OBS's menu bar, then **{{ui:mfChangeController}}** on the **{{ui:mfStrips}}** tab, and in the **{{ui:mfLayout}}** list pick yours, or **{{ui:mfGeneric}}** if it is not there. Keep that window open.",
           "callout": "{{ui:mfChangeController}}"
         },
         "assign": {
           "title": "Give the scenes a fader",
-          "text": "On an Akai APC40 mkII the crossfader is ready: go on to the next step. For any other controller, in the same window:",
+          "text": "On an Akai APC40 mkII the crossfader is ready: go on to the next step. Otherwise, in the Midi Fadester window from the last step, do what fits your controller:",
           "callout": "Click {{ui:mfSetUp}}",
-          "parts": {
-            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 or Novation Launch Control XL (no crossfader): click **{{ui:mfSetUp}}** under any fader strip, click **{{ui:mfSwitchScenes}}**, then **{{ui:mfNext}}** and **{{ui:mfDone}}**.",
-            "other": "Any other controller: pick **{{ui:mfGeneric}}** in the **{{ui:mfLayout}}** list. Click **{{ui:mfSetUp}}** under the **{{ui:mfCrossfader}}** strip, then **{{ui:mfSwitchScenes}}** and **{{ui:mfNext}}**. Click **{{ui:mfWhichHardware}}**, then **{{ui:mfLearn}}**, move the fader you want to use, and click **{{ui:mfDone}}**."
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 or Novation Launch Control XL (no crossfader)",
+              "text": "Click **{{ui:mfSetUp}}** under any fader strip, click **{{ui:mfSwitchScenes}}**, then **{{ui:mfNext}}** and **{{ui:mfDone}}**."
+            },
+            "other": {
+              "heading": "Any other controller, with {{ui:mfGeneric}} picked",
+              "text": "Click **{{ui:mfSetUp}}** under the **{{ui:mfCrossfader}}** strip, then **{{ui:mfSwitchScenes}}** and **{{ui:mfNext}}**. Click **{{ui:mfWhichHardware}}**, then **{{ui:mfLearn}}**, move the fader you want to use, and click **{{ui:mfDone}}**."
+            }
           }
         },
         "try": {

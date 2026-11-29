@@ -156,16 +156,22 @@
         },
         "plug": {
           "title": "컨트롤러 연결하기",
-          "text": "USB 케이블로 연결하세요. 자동으로 설정되는 컨트롤러도 있어요. 그 밖의 컨트롤러는 OBS 메뉴 막대에서 **{{ui:obsTools}} → Midi Fadester**를 클릭하고, **{{ui:mfStrips}}** 탭의 **{{ui:mfChangeController}}**을 클릭한 다음 **{{ui:mfLayout}}** 목록에서 사용하는 컨트롤러를 고르세요.",
+          "text": "USB 케이블로 연결하세요. Akai APC40 mkII는 그대로 준비돼 있어요. 그 밖의 컨트롤러는 OBS 메뉴 막대에서 **{{ui:obsTools}} → Midi Fadester**를 클릭하고, **{{ui:mfStrips}}** 탭의 **{{ui:mfChangeController}}**을 클릭한 다음 **{{ui:mfLayout}}** 목록에서 사용하는 컨트롤러를 고르세요. 목록에 없으면 **{{ui:mfGeneric}}**을 고르세요. 그 창은 열어 두세요.",
           "callout": "{{ui:mfChangeController}}"
         },
         "assign": {
           "title": "장면용 페이더 정하기",
-          "text": "Akai APC40 mkII라면 크로스페이더가 이미 준비돼 있으니 다음 단계로 넘어가세요. 그 밖의 컨트롤러는 같은 창에서 이렇게 하세요.",
+          "text": "Akai APC40 mkII라면 크로스페이더가 이미 준비돼 있으니 다음 단계로 넘어가세요. 그 밖의 컨트롤러는 이전 단계의 Midi Fadester 창에서 컨트롤러에 맞게 하세요.",
           "callout": "{{ui:mfSetUp}} 클릭",
-          "parts": {
-            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 또는 Novation Launch Control XL(크로스페이더 없음): 아무 페이더 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**을 클릭한 다음 **{{ui:mfNext}}**과 **{{ui:mfDone}}**를 클릭하세요.",
-            "other": "그 밖의 컨트롤러: **{{ui:mfLayout}}** 목록에서 **{{ui:mfGeneric}}**을 고르세요. **{{ui:mfCrossfader}}** 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**과 **{{ui:mfNext}}**을 차례로 클릭하세요. **{{ui:mfWhichHardware}}**를 클릭하고 **{{ui:mfLearn}}**을 클릭한 다음, 사용할 페이더를 움직이고 **{{ui:mfDone}}**를 클릭하세요."
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 또는 Novation Launch Control XL(크로스페이더 없음)",
+              "text": "아무 페이더 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**을 클릭한 다음 **{{ui:mfNext}}**과 **{{ui:mfDone}}**를 클릭하세요."
+            },
+            "other": {
+              "heading": "그 밖의 컨트롤러({{ui:mfGeneric}}을 고른 경우)",
+              "text": "**{{ui:mfCrossfader}}** 스트립 아래의 **{{ui:mfSetUp}}**을 클릭하고, **{{ui:mfSwitchScenes}}**과 **{{ui:mfNext}}**을 차례로 클릭하세요. **{{ui:mfWhichHardware}}**를 클릭하고 **{{ui:mfLearn}}**을 클릭한 다음, 사용할 페이더를 움직이고 **{{ui:mfDone}}**를 클릭하세요."
+            }
           }
         },
         "try": {

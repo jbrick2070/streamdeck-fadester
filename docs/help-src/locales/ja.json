@@ -156,16 +156,22 @@
         },
         "plug": {
           "title": "コントローラーをつなぐ",
-          "text": "USB ケーブルで接続します。自動で設定されるコントローラーもあります。それ以外の場合は、OBS のメニューバーで **{{ui:obsTools}} → Midi Fadester** をクリックし、**{{ui:mfStrips}}** タブの **{{ui:mfChangeController}}** をクリックして、**{{ui:mfLayout}}** の一覧からお使いの機種を選びます。",
+          "text": "USB ケーブルで接続します。Akai APC40 mkII ならそのまま使えます。そのほかのコントローラーは、OBS のメニューバーで **{{ui:obsTools}} → Midi Fadester** をクリックし、**{{ui:mfStrips}}** タブの **{{ui:mfChangeController}}** をクリックして、**{{ui:mfLayout}}** の一覧からお使いの機種を選びます。一覧にない場合は **{{ui:mfGeneric}}** を選びます。このウィンドウは開いたままにします。",
           "callout": "{{ui:mfChangeController}}"
         },
         "assign": {
           "title": "シーン用のフェーダーを決める",
-          "text": "Akai APC40 mkII ならクロスフェーダーの準備はできています。次の手順に進んでください。ほかのコントローラーは、同じウィンドウで次のようにします。",
+          "text": "Akai APC40 mkII ならクロスフェーダーの準備はできています。次の手順に進んでください。そのほかは、前の手順の Midi Fadester ウィンドウで、お使いのコントローラーに合わせて次のようにします。",
           "callout": "{{ui:mfSetUp}} をクリック",
-          "parts": {
-            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2、Novation Launch Control XL (クロスフェーダーなし): いずれかのフェーダーのストリップの下にある **{{ui:mfSetUp}}** をクリックし、**{{ui:mfSwitchScenes}}**、**{{ui:mfNext}}**、**{{ui:mfDone}}** の順にクリックします。",
-            "other": "そのほかのコントローラー: **{{ui:mfLayout}}** の一覧で **{{ui:mfGeneric}}** を選びます。**{{ui:mfCrossfader}}** ストリップの下にある **{{ui:mfSetUp}}** をクリックし、**{{ui:mfSwitchScenes}}**、**{{ui:mfNext}}** の順にクリックします。**{{ui:mfWhichHardware}}** をクリックしてから **{{ui:mfLearn}}** をクリックし、使いたいフェーダーを動かして、**{{ui:mfDone}}** をクリックします。"
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2、Akai MIDImix、Korg nanoKONTROL2、Novation Launch Control XL（クロスフェーダーなし）",
+              "text": "いずれかのフェーダーのストリップの下にある **{{ui:mfSetUp}}** をクリックし、**{{ui:mfSwitchScenes}}**、**{{ui:mfNext}}**、**{{ui:mfDone}}** の順にクリックします。"
+            },
+            "other": {
+              "heading": "そのほかのコントローラー（{{ui:mfGeneric}} を選んだ場合）",
+              "text": "**{{ui:mfCrossfader}}** ストリップの下にある **{{ui:mfSetUp}}** をクリックし、**{{ui:mfSwitchScenes}}**、**{{ui:mfNext}}** の順にクリックします。**{{ui:mfWhichHardware}}** をクリックしてから **{{ui:mfLearn}}** をクリックし、使いたいフェーダーを動かして、**{{ui:mfDone}}** をクリックします。"
+            }
           }
         },
         "try": {

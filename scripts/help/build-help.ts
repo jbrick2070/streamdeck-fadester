@@ -36,7 +36,8 @@ type Text = string | { windows: string; mac: string };
 
 /** A picture id, or one per platform (the web shows the Windows one beside both texts). */
 type PictureRef = string | { windows: string; mac: string };
-interface StepDef { id: string; picture: PictureRef; shared?: string; try?: boolean; parts?: string[] }
+/** parts: numbered, matching numbered pins in the picture; choices: unnumbered alternatives, each a heading and a text. */
+interface StepDef { id: string; picture: PictureRef; shared?: string; try?: boolean; parts?: string[]; choices?: string[] }
 const pictureFor = (ref: PictureRef, platform: Platform): string => (typeof ref === "string" ? ref : platform === "mac" ? ref.mac : ref.windows);
 const pictureIds = (ref: PictureRef): string[] => (typeof ref === "string" ? [ref] : [ref.windows, ref.mac]);
 interface PageDef {
@@ -951,6 +952,14 @@ function stepsPage(build: Build, words: Words, id: string, def: PageDef): string
     let body = `<p class="step-text">${richText(words, stepText(words, id, step, "text"), config, platform, params)}</p>`;
     if (step.parts) {
       body += `<ol class="parts">${step.parts.map((part) => `<li><span>${inline(words, words.raw(`pages.${id}.steps.${step.id}.parts.${part}`) as string, config)}</span></li>`).join("")}</ol>`;
+    }
+    if (step.choices) {
+      // Either / or (one fits the person's controller): no numbers, the case named first as the item's heading.
+      body += `<ul class="choices">${step.choices.map((choice) => {
+        const at = `pages.${id}.steps.${step.id}.choices.${choice}`;
+        return `<li><span class="choice-name">${inline(words, words.raw(`${at}.heading`) as string, config)}</span>` +
+          `<span class="choice-text">${inline(words, words.raw(`${at}.text`) as string, config)}</span></li>`;
+      }).join("")}</ul>`;
     }
     if (step.try) body += `<p class="see"><span class="see-label">${esc(words.plain("ui.youShouldSee"))}</span> ${richText(words, stepText(words, id, step, "see"), config, platform, params)}</p>`;
     return `<section class="step${step.try ? " step-try" : ""}" id="step-${index + 1}" data-step="${index + 1}" aria-labelledby="step-${index + 1}-title">` +

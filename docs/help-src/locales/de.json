@@ -156,16 +156,22 @@
         },
         "plug": {
           "title": "Controller anschließen",
-          "text": "Schließen Sie ihn mit seinem USB-Kabel an. Manche Controller richten sich selbst ein. Bei allen anderen klicken Sie in der Menüleiste von OBS auf **{{ui:obsTools}} → Midi Fadester**, dann auf dem Tab **{{ui:mfStrips}}** auf **{{ui:mfChangeController}}**, und wählen Ihren in der Liste **{{ui:mfLayout}}** aus.",
+          "text": "Schließen Sie ihn mit seinem USB-Kabel an. Ein Akai APC40 mkII ist so, wie er ist, bereit. Bei jedem anderen Controller klicken Sie in der Menüleiste von OBS auf **{{ui:obsTools}} → Midi Fadester**, dann auf dem Tab **{{ui:mfStrips}}** auf **{{ui:mfChangeController}}**, und wählen in der Liste **{{ui:mfLayout}}** Ihren aus, oder **{{ui:mfGeneric}}**, wenn er nicht dabei ist. Lassen Sie das Fenster offen.",
           "callout": "{{ui:mfChangeController}}"
         },
         "assign": {
           "title": "Einen Fader für die Szenen festlegen",
-          "text": "Beim Akai APC40 mkII ist der Crossfader bereit: Gehen Sie zum nächsten Schritt. Bei allen anderen Controllern im selben Fenster:",
+          "text": "Beim Akai APC40 mkII ist der Crossfader bereit: Gehen Sie zum nächsten Schritt. Sonst tun Sie im Midi Fadester-Fenster aus dem letzten Schritt, was zu Ihrem Controller passt:",
           "callout": "Auf {{ui:mfSetUp}} klicken",
-          "parts": {
-            "nocross": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 oder Novation Launch Control XL (ohne Crossfader): Klicken Sie unter einem beliebigen Fader-Kanalzug auf **{{ui:mfSetUp}}**, dann auf **{{ui:mfSwitchScenes}}**, **{{ui:mfNext}}** und **{{ui:mfDone}}**.",
-            "other": "Jeder andere Controller: Wählen Sie in der Liste **{{ui:mfLayout}}** den Eintrag **{{ui:mfGeneric}}**. Klicken Sie unter dem Kanalzug **{{ui:mfCrossfader}}** auf **{{ui:mfSetUp}}**, dann auf **{{ui:mfSwitchScenes}}** und **{{ui:mfNext}}**. Klicken Sie auf **{{ui:mfWhichHardware}}**, dann auf **{{ui:mfLearn}}**, bewegen Sie den Fader, den Sie nutzen möchten, und klicken Sie auf **{{ui:mfDone}}**."
+          "choices": {
+            "nocross": {
+              "heading": "Akai APC mini mk2, Akai MIDImix, Korg nanoKONTROL2 oder Novation Launch Control XL (ohne Crossfader)",
+              "text": "Klicken Sie unter einem beliebigen Fader-Kanalzug auf **{{ui:mfSetUp}}**, dann auf **{{ui:mfSwitchScenes}}**, **{{ui:mfNext}}** und **{{ui:mfDone}}**."
+            },
+            "other": {
+              "heading": "Jeder andere Controller, mit {{ui:mfGeneric}} gewählt",
+              "text": "Klicken Sie unter dem Kanalzug **{{ui:mfCrossfader}}** auf **{{ui:mfSetUp}}**, dann auf **{{ui:mfSwitchScenes}}** und **{{ui:mfNext}}**. Klicken Sie auf **{{ui:mfWhichHardware}}**, dann auf **{{ui:mfLearn}}**, bewegen Sie den Fader, den Sie nutzen möchten, und klicken Sie auf **{{ui:mfDone}}**."
+            }
           }
         },
         "try": {

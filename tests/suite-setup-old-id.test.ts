@@ -156,8 +156,9 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(oldId).toBeLessThan(selected);
     expect(selected).toBeLessThan(newer);
     expect(newer).toBeLessThan(importing);
-    // two copies is a tidy-up (onboarding step 4): behind the last page's "Things to tidy up (N)" button
-    expect(last).toMatch(/if BothIds then\s+SetTidy\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
+    // two copies fight over port 48150: a problem that stays on the last page, never behind "Things to tidy up"
+    expect(last).toMatch(/if BothIds then\s+(\{[^}]*\}\s+)?SetOutcome\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
+    expect(script).not.toContain("SetTidy('BOTH-IDS'");
   });
 
   it("keeps OpenDeck out of the Stream Deck guard, and warns about an older copy in OpenDeck", () => {

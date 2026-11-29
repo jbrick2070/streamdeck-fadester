@@ -17,8 +17,8 @@
 ; Deck's folders. Seen only after installing (or in a silent run): the last page says to restart Stream Deck and run
 ; setup again.
 ; The last page: one short line per part that was installed or handed off (unticked parts are not listed), every
-; problem that needs doing something with its next step, and the non-blocking tidy-ups (older copies, the old
-; unpacked extension) behind one "Things to tidy up (N)" button. Under the list, in a fixed area: Open Fadester
+; problem that needs doing something with its next step (also Fadester for OBS twice in Stream Deck: the two fight
+; over port 48150), and the pure housekeeping (an older copy in OpenDeck, the old unpacked extension) behind one "Things to tidy up (N)" button. Under the list, in a fixed area: Open Fadester
 ; Companion, "Add VJster to Chrome", and the tidy-up button with the Help link (the help home in setup's language).
 ;
 ; Safety rules: never closes OBS, OpenDeck or Fadester Companion (asks you to), never replaces a newer installed
@@ -2107,7 +2107,8 @@ var
 begin
   StreamDeckOfferWanted();
   if BothIds then
-    SetTidy('BOTH-IDS', FmtMessage(CustomMessage('NoteBothSd'), [OldIdPluginInBrackets()]));
+    { A real problem, not a tidy-up: the two copies fight over VJster's port 48150. It stays on the page. }
+    SetOutcome('BOTH-IDS', FmtMessage(CustomMessage('NoteBothSd'), [OldIdPluginInBrackets()]));
   if StreamDeckOffer = 3 then
   begin
     SetOutcome('SD', FmtMessage(CustomMessage('NoteOldIdSd'), [OldIdPluginInBrackets(), '{#SdVersion}']));

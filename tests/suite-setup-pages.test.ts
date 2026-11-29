@@ -140,6 +140,8 @@ describe("Suite Setup 2: the pages", () => {
     const summary = body("BuildSummary");
     for (const id of ["OLD-VS", "VJSTER-CLASH", "TOURBOX"]) expect(summary).toContain(`SetOutcome('${id}'`);
     for (const id of ["OLD-ID-OPENDECK", "OLD-EXT"]) expect(summary).toContain(`SetTidy('${id}'`);
+    // only those two are housekeeping; everything else stays on the page
+    expect([...script.matchAll(/SetTidy\('([A-Z-]+)'/g)].map((m) => m[1]).sort()).toEqual(["OLD-EXT", "OLD-ID-OPENDECK"]);
     // a part that was not ticked is not listed: no "was not ticked" line any more
     expect(script).not.toMatch(/DoneSkipped|UntouchedOutcomes|DoneSame/);
   });

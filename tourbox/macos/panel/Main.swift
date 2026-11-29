@@ -72,6 +72,18 @@ import AppKit
             }
             dispatchMain()
         }
+        // The fake-OBS check of what discovery says before it signs in (tests/discovery-server.mjs): the problem code, from OBS's hello.
+        if args.count == 2 && args[0] == "--self-test-discovery-refusal", let port = Int(args[1]) {
+            Task {
+                do {
+                    let client = try ObsDiscovery(port: port)
+                    _ = try await client.scan(password: ProcessInfo.processInfo.environment["FADESTER_TEST_PASSWORD"] ?? "")
+                    print("REFUSAL: none"); exit(1)
+                } catch let failure as PanelFailure { print("REFUSAL: \(failure.code ?? "message")"); exit(0) }
+                catch { print("REFUSAL: other"); exit(1) }
+            }
+            dispatchMain()
+        }
         if (3...6).contains(args.count) && args[0] == "--render-preview" {
             let app = NSApplication.shared; app.setActivationPolicy(.prohibited); app.appearance = NSAppearance(named: .aqua)
             do {

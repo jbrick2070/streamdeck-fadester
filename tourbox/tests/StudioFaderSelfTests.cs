@@ -1006,6 +1006,119 @@ internal static class StudioFaderSelfTests
         string travel = await TriggerTravelTraceAsync();
         Check(Words(travel) == Words(TriggerTravelOnMain),
             "the trigger path differs from main: " + FirstDifference(travel, TriggerTravelOnMain) + "\nobserved trace:\n" + travel);
+        await FreshStartAsync();
+    }
+
+    /**
+     * A bridge ended mid-throw (a crash, or ended with the panel by its kill-on-close job) and a fresh bridge started
+     * against the same OBS, its T-bar still part-way (the review of 1.6.0). The fresh bridge has nothing in memory; the
+     * T-bar journal (TbarJournal) the last one left lets its first connection close the throw by the one rule (contract
+     * section 6): back to Program below half, Preview finished at half and above, one release, no write replayed. Without
+     * a journal, with a hand on the T-bar, or with a T-bar OBS already put at rest, nothing is written.
+     */
+    private static async Task FreshStartAsync()
+    {
+        static Task NoWait(int ms) => Task.CompletedTask;
+        static int Moves(IEnumerable<(double From, double To)> calls) => calls.Count(c => StudioFader.ToSliderTick(c.From) != StudioFader.ToSliderTick(c.To));
+        string dir = Path.Combine(Path.GetTempPath(), "fadester-tbar-journal-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string file = TbarJournal.Location(dir, 4455);
+            // A throw at 0.3 and one at 0.7, the bridge ended there: no Cancel, no Leave.
+            foreach (double at in new[] { 0.3, 0.7 })
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                var gone = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = journal.Note, DelayAsync = NoWait };
+                await gone.MoveToAsync(at);
+                await journal.Idle;
+                var left = new TbarJournal(file).Read();
+                Check(left is { Released: false } && left.Position == at && obs.Cursor == at && obs.Origin == "a", "the journal holds the throw at " + at);
+                int writes = obs.Writes.Count, releases = obs.Releases, calls = obs.NativeCalls.Count;
+                var fresh = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: StudioFader.Memory.FromJournal(left!)) { Journal = journal.Note, DelayAsync = NoWait };
+                string said = await fresh.ResumeAsync();
+                await journal.Idle;
+                var after = obs.NativeCalls.Skip(calls).ToList();
+                bool finish = at >= 0.5;
+                Check(obs.Origin == null && obs.Cursor is 0 or 1 && obs.Slider == 0 && obs.Program == (finish ? "b" : "a") && obs.Preview == (finish ? "a" : "b") &&
+                      obs.Releases == releases + 1 && !obs.Writes.Skip(writes).Contains("SetStudioModeEnabled") &&
+                      Moves(after) == 1 && !after.Contains((0d, at)) && !fresh.HasRememberedSweep && !File.Exists(file) &&
+                      said == "T-bar: closed the T-bar the last run left part-way in OBS.",
+                    $"a fresh bridge closes the throw left at {at} (Program {obs.Program}, releases +{obs.Releases - releases}, moves {Moves(after)}): " + said);
+                // And works at once afterwards: no latch was left.
+                await fresh.MoveToAsync(0.2);
+                await fresh.CancelAsync();
+                await journal.Idle; // one writer of the file at a time, as in the bridge
+                Check(obs.Program == (finish ? "b" : "a") && obs.Origin == null && !File.Exists(file), "a fresh bridge's next throw after the close-out at " + at);
+            }
+            // Ended during a move (the journal says where a move goes before it is sent): the move landed, and the fresh
+            // bridge closes the throw from where it landed, with one release and no write replayed.
+            {
+                var obs = new Obs();
+                StudioFader.Held? noted = null, atEnd = null;
+                var fader = new StudioFader(obs.Call, nativeMove: async (f, t) => { await obs.NativeMove(f, t); if (f == 0.3 && t == 0.45) atEnd = noted; })
+                    { Journal = h => noted = h, DelayAsync = NoWait };
+                await fader.MoveToAsync(0.3);
+                await fader.MoveToAsync(0.45);
+                Check(atEnd is { Position: 0.3, LateTarget: 0.45, Released: false }, "a move is noted before it is sent, with where it goes");
+                int releases = obs.Releases, calls = obs.NativeCalls.Count;
+                var fresh = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: StudioFader.Memory.FromJournal(atEnd!)) { DelayAsync = NoWait };
+                string said = await fresh.ResumeAsync();
+                var after = obs.NativeCalls.Skip(calls).ToList();
+                Check(obs.Program == "a" && obs.Origin == null && obs.Slider == 0 && obs.Releases == releases + 1 && Moves(after) == 1 && after.Contains((0.45, 0d)),
+                    "a move cut short by the end is closed from where it landed: " + said + " " + string.Join(",", after));
+            }
+            // No journal: a fresh bridge cannot tell a T-bar left part-way from a hand on it, and writes nothing.
+            {
+                var obs = new Obs();
+                await new StudioFader(obs.Call, nativeMove: obs.NativeMove) { DelayAsync = NoWait }.MoveToAsync(0.3);
+                int writes = obs.Writes.Count, calls = obs.NativeCalls.Count;
+                var fresh = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { DelayAsync = NoWait };
+                Check(await fresh.ResumeAsync() == "" && obs.Writes.Count == writes && Moves(obs.NativeCalls.Skip(calls)) == 0 && obs.Cursor == 0.3,
+                    "without a journal nothing is written");
+            }
+            // A hand moved the T-bar since (0.6, not where the journal says): the operator's, nothing written.
+            {
+                var obs = new Obs();
+                StudioFader.Held? noted = null;
+                await new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = h => noted = h, DelayAsync = NoWait }.MoveToAsync(0.3);
+                obs.Slider = 0.6; obs.Cursor = 0.6;
+                int writes = obs.Writes.Count, calls = obs.NativeCalls.Count;
+                var fresh = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: StudioFader.Memory.FromJournal(noted!)) { DelayAsync = NoWait };
+                string said = await fresh.ResumeAsync();
+                Check(said.Contains(StudioFader.LeftPartWay) && obs.Writes.Count == writes && Moves(obs.NativeCalls.Skip(calls)) == 0 && obs.Cursor == 0.6,
+                    "a hand on the T-bar since is left alone: " + said);
+            }
+            // OBS's T-bar at rest by now (the operator dragged it to an end): nothing open, nothing written, the journal goes.
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                await new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = journal.Note, DelayAsync = NoWait }.MoveToAsync(0.3);
+                await journal.Idle;
+                obs.Program = obs.Origin!; obs.Origin = null; obs.Cursor = 0; obs.Slider = 0;
+                int writes = obs.Writes.Count, calls = obs.NativeCalls.Count;
+                var fresh = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: StudioFader.Memory.FromJournal(journal.Read()!)) { Journal = journal.Note, DelayAsync = NoWait };
+                string said = await fresh.ResumeAsync();
+                await journal.Idle;
+                Check(said == "" && obs.Writes.Count == writes && obs.NativeCalls.Count == calls && !fresh.HasRememberedSweep && !File.Exists(file),
+                    "a T-bar already at rest: nothing written, the journal cleared: " + said);
+                await fresh.MoveToAsync(0.2); // no latch left
+                await fresh.CancelAsync();
+                await journal.Idle;
+            }
+            // The file: read back whole, and nothing from one cut short or of another shape.
+            {
+                var held = new StudioFader.Held(new(new("p", "q"), "t"), 0.25, true, 0.5, 0.125) { Also = [0.25, 0.75] };
+                string text = TbarJournal.Serialize(held);
+                var back = TbarJournal.Parse(text);
+                Check(back is { Position: 0.25, Released: true, LateTarget: 0.5, EarlierTarget: 0.125 } && back.Sweep == held.Sweep && back.Also.SequenceEqual(held.Also),
+                    "the journal reads back what was written");
+                Check(TbarJournal.Parse(text[..(text.Length / 2)]) == null && TbarJournal.Parse("") == null && TbarJournal.Parse("[1]") == null &&
+                      TbarJournal.Parse(text.Replace("\"version\":1", "\"version\":2")) == null && TbarJournal.Parse(text.Replace("\"position\":0.25", "\"position\":1.5")) == null,
+                    "a journal cut short or of another shape is none");
+            }
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
 
     // TriggerTravelTraceAsync as Companion produced it on main (origin/main at 9d164c6), before any rail zone was contracted.

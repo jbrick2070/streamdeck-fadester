@@ -320,8 +320,16 @@ enum LocalFiles {
     static func password(port: Int, override: String) throws -> String {
         if !override.isEmpty { return override }
         let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json")
-        guard let data = try? Data(contentsOf: file), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              json["server_enabled"] as? Bool == true, json["auth_required"] as? Bool == true,
+        return try password(port: port, settings: (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+    }
+    /// OBS's saved password from its obs-websocket settings, when they are for this port with authentication on.
+    static func password(port: Int, settings json: [String: Any]?) throws -> String {
+        // OBS's server on this port with its authentication off: that is what to fix, not a missing password (as the scan
+        // reports it from OBS's hello, ObsDiscovery.authenticate).
+        if let json, json["server_enabled"] as? Bool == true, json["server_port"] as? Int == port, json["auth_required"] as? Bool == false {
+            throw PanelFailure.obs(L("obsAuthOff"), code: "obs-auth-off")
+        }
+        guard let json, json["server_enabled"] as? Bool == true, json["auth_required"] as? Bool == true,
               json["server_port"] as? Int == port, let value = json["server_password"] as? String, !value.isEmpty else {
             throw PanelFailure.obs(L("obsNoPassword"), code: "obs-no-password")
         }
@@ -958,6 +966,16 @@ enum ModelTests {
                   Readiness.tourBox(consoleRunning: false, consoleInstalled: false, mixOnly: true, used: false) == LightState(.grey, "TourBox: off"), "TourBox light before TourBox is used here")
         try check(L("obsClosedHead", L("btnOpenObs")) == "OBS isn't running. Click Open OBS below." && L("help") == "Help", "OBS closed sentence and Help")
         try check(!L("obsNoAnswer").contains("Start OBS"), "the WebSocket steps (shown only with OBS running) never ask to start OBS")
+        // OBS's saved settings: a password only with authentication on for this port; authentication off is said as that,
+        // not as a missing password (the review of 1.6.0).
+        func passwordCode(_ settings: [String: Any]?) -> String? {
+            do { _ = try LocalFiles.password(port: 4455, settings: settings); return nil } catch let failure as PanelFailure { return failure.code } catch { return "?" }
+        }
+        try check((try? LocalFiles.password(port: 4455, settings: ["server_enabled": true, "auth_required": true, "server_port": 4455, "server_password": "pw"])) == "pw" &&
+                  passwordCode(["server_enabled": true, "auth_required": false, "server_port": 4455, "server_password": "pw"]) == "obs-auth-off" &&
+                  passwordCode(["server_enabled": true, "auth_required": false, "server_port": 4466]) == "obs-no-password" &&
+                  passwordCode(["server_enabled": true, "auth_required": true, "server_port": 4455, "server_password": ""]) == "obs-no-password" &&
+                  passwordCode(nil) == "obs-no-password", "OBS's saved password, and authentication off said as that")
         // One status rule for the header and the OBS light (finding 22), as on Windows.
         try check(Readiness.obsHeadline(connected: true, running: true, problem: nil) == nil &&
                   Readiness.obsHeadline(connected: false, running: false, problem: nil) == "obsClosedHead" &&

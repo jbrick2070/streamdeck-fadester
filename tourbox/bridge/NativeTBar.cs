@@ -79,6 +79,7 @@ internal sealed class NativeTBar(int port) : IDisposable
             RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = AppContext.BaseDirectory
         };
         start.ArgumentList.Add(target.Id.ToString(CultureInfo.InvariantCulture));
+        PanelJob.BeforeChild(); // in the panel's job first, so the helper is in it from its start
         helper = Process.Start(start) ?? throw new IOException("Could not open the OBS slider helper.");
         PanelLine.ForwardErrors(helper); // never straight to the panel: through this process's guarded stderr
     }
@@ -143,4 +144,59 @@ internal sealed class NativeTBar(int port) : IDisposable
         target?.Dispose(); target = null;
     }
     public void Dispose() { Close(); serial.Dispose(); }
+}
+
+/// <summary>
+/// The panel puts each bridge it starts in its kill-on-close job (the panel's ChildJob.cs), but only once Process.Start has
+/// returned, with the bridge already running. A child the bridge started before that would not be in the job and could
+/// outlive the panel. So before the bridge starts a child of its own (the OBS slider helper, NativeTBar.Open) it waits
+/// until it is in the job whose name the panel handed it (FADESTER_PANEL_JOB): a child started from then on is in the job
+/// from its first instruction, by Windows' own rule. Normally the bridge is in the job long before its first T-bar move (the
+/// panel adds it right after the start; the helper starts only after the OBS connection is signed in), so this costs
+/// nothing. A job that is gone or that Windows never made (the panel logged it) is not waited for; a job the bridge never
+/// joins is waited for once, up to <see cref="WaitMs"/>.
+/// </summary>
+internal static class PanelJob
+{
+    internal const string Variable = "FADESTER_PANEL_JOB";
+    internal const int WaitMs = 2000;
+    private const uint JobObjectQuery = 0x0004; // JOB_OBJECT_QUERY
+    private static int settled;
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenJobObject(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, string name);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsProcessInJob(IntPtr process, IntPtr job, [MarshalAs(UnmanagedType.Bool)] out bool result);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /// <summary>Once per run: this process in the panel's job, or nothing to wait for any more.</summary>
+    internal static void BeforeChild()
+    {
+        if (Volatile.Read(ref settled) != 0) return;
+        using var self = Process.GetCurrentProcess();
+        Wait(self.Handle, Environment.GetEnvironmentVariable(Variable), WaitMs);
+        Volatile.Write(ref settled, 1);
+    }
+
+    /// <returns>True when the process is in the named job, or there is no such job to wait for; false when the wait ran out.</returns>
+    internal static bool Wait(IntPtr process, string? name, int timeoutMs)
+    {
+        if (string.IsNullOrEmpty(name)) return true; // not started by the panel
+        var job = OpenJobObject(JobObjectQuery, false, name);
+        if (job == IntPtr.Zero) return true; // gone with the panel, or never made
+        try
+        {
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                if (IsProcessInJob(process, job, out bool inJob) && inJob) return true;
+                if (waited.ElapsedMilliseconds >= timeoutMs) return false;
+                Thread.Sleep(10);
+            }
+        }
+        finally { CloseHandle(job); }
+    }
 }

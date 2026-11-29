@@ -142,6 +142,31 @@ public sealed class StudioFader
         return new(s, position, false, late, earlier) { Also = also };
     }
     private Held? held;
+    /** A throw read back from the journal, not yet looked at on this connection (Memory.Restored). */
+    private bool restored;
+
+    /**
+     * Told what OBS may hold of a throw whenever that changes (null: nothing), so a bridge that ends mid-throw (a crash,
+     * or ended with the panel) leaves it for the next one (TbarJournal). Told before each slider move or release too, with
+     * the position it goes to, so a move cut short by the end is known as the fader's own. Called under the fader's lock;
+     * it must return at once (the journal writes on its own thread).
+     */
+    internal Action<Held?>? Journal { get; init; }
+    /** What OBS may hold now: an open sweep as a held one at its position (and the spot a move under way goes to, or its
+     *  release), else the held sweep, else nothing. */
+    private Held? Snapshot(double? writing, bool releasing)
+    {
+        if (sweep is not { } s) return held;
+        if (releasing && writing is double rail) return new(s, rail, true, null, Position) { Also = SpotsOf(s) };
+        double? late = writing is double to && ToSliderTick(to) != ToSliderTick(Position) ? to : null;
+        return new(s, Position, false, late) { Also = SpotsOf(s) };
+    }
+    private void Persist(double? writing = null, bool releasing = false) => Journal?.Invoke(Snapshot(writing, releasing));
+    private void Unlock()
+    {
+        try { Persist(); }
+        finally { serial.Release(); }
+    }
     // Set when a held sweep was forgotten without being closed (the Mac host's Cancel): no stalled release afterwards.
     private bool leftToOperator;
     /** The message for a T-bar the fader leaves to the operator (log and Activity, English like the other bridge lines). */
@@ -209,6 +234,12 @@ public sealed class StudioFader
         internal long StudioOwedAt;
         internal int Direction = 1;
         internal long TakeAt;
+        /** Read back from the T-bar journal a bridge that ended mid-throw left (TbarJournal): closed only if OBS still holds
+         *  its T-bar part-way (ResumeAsync). */
+        internal bool Restored;
+
+        /** What a bridge that ended mid-throw left in its T-bar journal, for the next bridge's first connection. */
+        internal static Memory FromJournal(Held held) => new() { Held = held, Restored = true };
     }
 
     public Memory Leave() => new()
@@ -220,7 +251,8 @@ public sealed class StudioFader
         LeftToOperator = leftToOperator,
         StudioOwedAt = studioOwed ? studioOwedAt : 0,
         Direction = direction,
-        TakeAt = takeAt
+        TakeAt = takeAt,
+        Restored = restored && sweep == null && held != null
     };
 
     public StudioFader(Func<string, JsonObject?, Task<JsonObject>> rpc, double step = 0.05,
@@ -236,6 +268,7 @@ public sealed class StudioFader
         Position = sweep != null ? resume.Position : 0;
         held = resume.Held;
         leftToOperator = resume.LeftToOperator;
+        restored = resume.Restored && held != null;
         // The debt crosses a reconnect (a dropped connection is the likeliest reason both writes failed), with its time:
         // repaid only before the next T-bar action, within the same 30 s (Sonnet QA round 17, finding 7).
         if (resume.StudioOwedAt != 0) { studioOwed = true; studioOwedAt = resume.StudioOwedAt; }
@@ -254,10 +287,27 @@ public sealed class StudioFader
         try
         {
             string said = "";
+            // A throw a bridge that ended (a crash, or ended with the panel) left in its journal: with OBS's T-bar at rest
+            // nothing of it is open and nothing is written; still part-way, it is closed below by the one rule, as a held
+            // sweep from the last connection (contract section 6).
+            bool fromJournal = false;
+            if (restored)
+            {
+                if (sweep == null && held != null && await ReadCursorAsync() is 0 or 1) { held = null; needsReset = false; }
+                fromJournal = held != null;
+                restored = false;
+            }
             // A held sweep from the last connection: closed by the one rule, never adopted or released again.
             if (sweep == null && held != null && allowAutoCloseout)
             {
-                try { if (await CloseRememberedCoreAsync(halfWay: true)) needsReset = false; }
+                try
+                {
+                    if (await CloseRememberedCoreAsync(halfWay: true))
+                    {
+                        needsReset = false;
+                        if (fromJournal) said = "T-bar: closed the T-bar the last run left part-way in OBS.";
+                    }
+                }
                 // An OBS that does not answer is said too, and the reconnect goes on to put a transition back (agy QA
                 // round 6, finding 1b).
                 catch (Exception e) when (e is InvalidOperationException or IOException) { said = "T-bar: " + e.Message; }
@@ -322,7 +372,7 @@ public sealed class StudioFader
             catch (InvalidOperationException e) when (said.Length > 0) { throw new InvalidOperationException(said + " " + e.Message, e); }
             return said;
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     /// <summary>
@@ -350,7 +400,7 @@ public sealed class StudioFader
             sweep = null; Position = 0; held = null;
             return "";
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     public Task CancelAsync() => DispatchAsync("fader.cancel");
@@ -382,7 +432,7 @@ public sealed class StudioFader
             if (closed && repay) await RepayAsync();
             return closed;
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     /**
@@ -620,6 +670,7 @@ public sealed class StudioFader
                 if (onOwnRail == true)
                 {
                     held = new(s, 1, true, null, from) { Also = SpotsOf(s) }; // sent at most once
+                    Persist();
                     await rpc("SetTBarPosition", new() { ["position"] = 1d, ["release"] = true });
                     await ConfirmReleaseRestAsync(s, s.Scenes.Preview);
                     takeAt = Clock();
@@ -671,6 +722,7 @@ public sealed class StudioFader
         // Sent at most once: from here on it is a released sweep, which keeps the cancel mark (an Unknown off may have
         // landed after all: agy QA round 17, finding 1).
         held = new(s, 0, true, null, from) { Also = SpotsOf(s), CancelOff = cancelOff };
+        Persist();
         await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
         await ConfirmReleaseRestAsync(s, s.Scenes.Program);
         held = null;
@@ -825,7 +877,7 @@ public sealed class StudioFader
     {
         await serial.WaitAsync(); selectSpentMs = 0; returnSpentMs = 0;
         try { await RepayAsync(); }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     /// <summary>
@@ -843,7 +895,7 @@ public sealed class StudioFader
             bool planned = returnDeferred;
             return await RepayAsync() && debt != null && !planned ? $"Transition: OBS went back to {debt.Borrowed} after the cut; {debt.Original} is selected again." : "";
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     /// <summary>
@@ -863,7 +915,7 @@ public sealed class StudioFader
             if (held == to) owed = null;
             return held;
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     /// <summary>
@@ -890,7 +942,7 @@ public sealed class StudioFader
             await MoveAsync(target - Position);
             return true;
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     /// <summary>
@@ -937,7 +989,7 @@ public sealed class StudioFader
             }
             return (Position, (int)Math.Ceiling(ms));
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     private static double Milliseconds(JsonNode? node) =>
@@ -1022,7 +1074,7 @@ public sealed class StudioFader
             }
             return "";
         }
-        finally { serial.Release(); }
+        finally { Unlock(); }
     }
 
     /// <summary>The two button actions as people read them in Activity; the ids themselves are protocol names.</summary>
@@ -1359,6 +1411,7 @@ public sealed class StudioFader
                 {
                     // Sent at most once: a memory kept from here on holds it as released.
                     if (held is { } before && ReferenceEquals(before.Sweep, broken)) held = before with { Released = true, Position = 0, LateTarget = null };
+                    Persist();
                     await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
                     for (int i = 0; i < 4; i++)
                     {
@@ -1399,12 +1452,14 @@ public sealed class StudioFader
             // Setting the actual Qt slider drives OBS's TBarChanged signal and moves the visible handle.
             if (nativeMove != null)
             {
+                Persist(value);
                 try { await nativeMove(Position, value); }
                 catch { nativeFailed = true; throw; }
             }
             sent = true;
             if (nativeMove == null || release)
             {
+                Persist(value, releasing: release);
                 releaseSent = release;
                 await rpc("SetTBarPosition", new() { ["position"] = value, ["release"] = release });
                 released = release;
@@ -1848,5 +1903,107 @@ public sealed class StudioFader
         // A put-back that waited for the cut to end is watched like one made inside the cut: OBS can still go back to Cut.
         owed = lent ? resume : deferred && putBack ? new(borrowed, original, Clock()) : null;
         return putBack;
+    }
+}
+
+/// <summary>
+/// The T-bar journal: what OBS may hold of a manual throw (StudioFader.Journal), in a small file beside the mix journals,
+/// so a bridge that ends mid-throw (a crash, or ended with the panel: the panel's kill-on-close job) leaves it for the next
+/// bridge, whose first connection closes a T-bar OBS still holds part-way by the one rule (StudioFader.ResumeAsync,
+/// contract section 6). Without it the next bridge could not tell its predecessor's T-bar from an operator's hand and
+/// would leave it, with OBS's Transition button locked.
+/// The file is written on a thread of its own, newest state first, so no slider move waits for the disk; a bridge that
+/// ends before its newest state is written leaves the one before, and a T-bar that is not where that one says is the
+/// operator's (nothing is written to it). A file that cannot be read whole is taken as none.
+/// </summary>
+internal sealed class TbarJournal
+{
+    private readonly string path;
+    private readonly object gate = new();
+    private string? noted;      // the newest state, as written ("" for none)
+    private string? waiting;    // the state still to be written, null when nothing waits
+    private bool writing;
+    private Task idle = Task.CompletedTask;
+
+    internal TbarJournal(string path) { this.path = path; }
+
+    internal static string Location(string directory, int port) => Path.Combine(directory, $"tbar-{port}.json");
+
+    /** The journal's state now (StudioFader.Journal): written soon after, on the journal's own thread. */
+    internal void Note(StudioFader.Held? held)
+    {
+        string text = held == null ? "" : Serialize(held);
+        lock (gate)
+        {
+            if (text == noted) return;
+            noted = text; waiting = text;
+            if (writing) return;
+            writing = true;
+            idle = Task.Run(Flush);
+        }
+    }
+
+    /** Every state noted so far is on the disk (the self-tests). */
+    internal Task Idle { get { lock (gate) return idle; } }
+
+    private void Flush()
+    {
+        while (true)
+        {
+            string text;
+            lock (gate)
+            {
+                if (waiting == null) { writing = false; return; }
+                text = waiting; waiting = null;
+            }
+            try
+            {
+                if (text.Length == 0) { File.Delete(path); continue; }
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                string next = path + ".next";
+                File.WriteAllText(next, text);
+                File.Move(next, path, overwrite: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // best effort: the T-bar never waits for it
+        }
+    }
+
+    /** The throw a bridge left, or null: none, or a file that cannot be read whole. */
+    internal StudioFader.Held? Read()
+    {
+        try { return File.Exists(path) ? Parse(File.ReadAllText(path)) : null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    internal static string Serialize(StudioFader.Held h) => new JsonObject
+    {
+        ["version"] = 1,
+        ["program"] = h.Sweep.Scenes.Program,
+        ["preview"] = h.Sweep.Scenes.Preview,
+        ["transition"] = h.Sweep.Transition,
+        ["position"] = h.Position,
+        ["released"] = h.Released,
+        ["late"] = h.LateTarget,
+        ["earlier"] = h.EarlierTarget,
+        ["also"] = new JsonArray(h.Also.Select(at => (JsonNode?)JsonValue.Create(at)).ToArray())
+    }.ToJsonString();
+
+    internal static StudioFader.Held? Parse(string text)
+    {
+        try
+        {
+            if (JsonNode.Parse(text) is not JsonObject o || (int?)o["version"] != 1) return null;
+            static double? Spot(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var d) && double.IsFinite(d) && d is >= 0 and <= 1 ? d : null;
+            static string? Name(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0 ? t : null;
+            if (Name(o["program"]) is not { } program || Name(o["preview"]) is not { } preview || Name(o["transition"]) is not { } transition ||
+                Spot(o["position"]) is not double position || o["released"] is not JsonValue r || !r.TryGetValue<bool>(out bool released)) return null;
+            double? late = Spot(o["late"]), earlier = Spot(o["earlier"]);
+            // Absent (null) or a position; anything else and the file is not one this bridge wrote.
+            if ((o["late"] != null && late == null) || (o["earlier"] != null && earlier == null) || o["also"] is not JsonArray list) return null;
+            var also = list.Select(Spot).ToList();
+            if (also.Any(at => at == null)) return null;
+            return new(new(new(program, preview), transition), position, released, late, earlier) { Also = [.. also.Select(at => at!.Value)] };
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or FormatException) { return null; }
     }
 }

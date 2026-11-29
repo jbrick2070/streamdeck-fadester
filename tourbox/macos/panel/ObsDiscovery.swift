@@ -39,14 +39,18 @@ final class ObsDiscovery {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw PanelFailure.message(L("obsUnavailable")) }
         return json
     }
+    /// OBS's hello is read first, so the problem reported is OBS's own: authentication off in OBS is obs-auth-off whatever
+    /// password the panel has, and a missing password is obs-no-password only when OBS asks for one. Fadester Companion
+    /// needs OBS's authentication on (as the Windows bridge's ObsConnection and the Mac host): a scan never identifies
+    /// without it, so it never reads lists from an OBS the host would then refuse.
     private func authenticate(_ password: String) async throws {
-        guard !password.isEmpty else { throw PanelFailure.obs(L("obsNoPassword"), code: "obs-no-password") }
         socket.resume()
         let hello = try await receive()
-        guard hello["op"] as? Int == 0, let data = hello["d"] as? [String: Any],
-              let auth = data["authentication"] as? [String: Any], let salt = auth["salt"] as? String, let challenge = auth["challenge"] as? String else {
+        guard hello["op"] as? Int == 0, let data = hello["d"] as? [String: Any], let auth = data["authentication"] as? [String: Any] else {
             throw PanelFailure.obs(L("obsAuthOff"), code: "obs-auth-off")
         }
+        guard !password.isEmpty else { throw PanelFailure.obs(L("obsNoPassword"), code: "obs-no-password") }
+        guard let salt = auth["salt"] as? String, let challenge = auth["challenge"] as? String else { throw PanelFailure.message(L("obsUnavailable")) }
         let secret = Data(SHA256.hash(data: Data((password + salt).utf8))).base64EncodedString()
         let proof = Data(SHA256.hash(data: Data((secret + challenge).utf8))).base64EncodedString()
         try await send(["op":1,"d":["rpcVersion":1,"authentication":proof,"eventSubscriptions":0]])

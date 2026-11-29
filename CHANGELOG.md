@@ -21,6 +21,13 @@ This release ships Fadester for OBS 1.6.0, Fadester Companion 1.6.0, the VJster 
 - The Microsoft Store listing's **What's new in this version** (`tourbox/store/LISTING.md`, `LISTING-translations.md`) is written for 1.6.0, in English and the twelve other languages: Help in your language that works offline, the top line saying what is true (Open OBS), any controller or none, OBS's own words, the T-bar as before. No second model and no native speaker has read the new lines yet. Release notes for the Elgato Marketplace (PUBLISHING.md) and a note for the VJster Chrome Web Store listing (docs/vjster/STORE.md) are drafted too.
 - `API-CONTRACT.md` says the `presence` request came with Midi Fadester 1.6.0 (it said 1.5.2, a version Midi Fadester never had).
 
+### Code review fixes (2026-11-29)
+
+#### Fixed
+- **Fadester Companion for Windows: a T-bar left part-way when the controls end mid-throw is closed at the next start.** If the app crashed or was ended during a manual T-bar move, the controls ended with it and OBS's T-bar could stay part-way, its Transition button locked. The controls now keep a small T-bar note beside the mix state (`tbar-<port>.json`), and the next start closes a T-bar OBS still holds part-way by the same rule as after a lost connection: back to Program below half way, Preview finished from half way, one release, no move repeated. A T-bar somewhere else (your hand on it) or already at rest is left as it is.
+- **Fadester Companion for Windows: the OBS slider helper always ends with the app.** The controls now wait until they are in the app's own end-with-the-app group before they start the helper, so a helper started in the moment after the controls start can no longer outlive the app.
+- **Fadester Companion for Mac:** with authentication off in OBS, the app now says so (turn on **Enable Authentication**) even when no password is saved, instead of saying OBS has no WebSocket password; a scan reads OBS's first answer before it asks for a password.
+
 ### Codex full QA fixes (2026-11-29, with review round 1)
 
 #### Fixed

@@ -167,9 +167,10 @@ internal static class Program
      */
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
         ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
-        Action<string>? onStatus = null, Action<int, string, string>? onPick = null) =>
+        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Action<StudioFader.Held?>? tbarJournal = null) =>
         new(cfg, GatedRpc(rpc, conn.Left.Token, conn.Abandon.Token), nativeMove: GatedMove(move, conn.Left.Token, conn.Abandon.Token), resume: memory,
-            vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */);
+            vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */,
+            tbarJournal: tbarJournal);
 
     /**
      * Leaving a connection, for a stop or a reconnect. Nothing new starts: the mixer link takes no more requests and an
@@ -244,6 +245,41 @@ internal static class Program
     internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection, CancellationToken abandon = default) =>
         (from, to) => { ThrowIfLeft(connection, abandon); return LeftBehindAtCap(inner(from, to), abandon); };
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /**
+     * The bridge waits to be in the panel's job before it starts the OBS slider helper (PanelJob, the review of 1.6.0): a
+     * process outside the named job is waited for until it is put in it, or until the wait runs out; a job that is gone, or
+     * no job named, is not waited for. Run against a child process and a job of the test's own (no limits set).
+     */
+    private static void CheckPanelJob()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Panel job self-test: " + message); }
+        string name = @"Local\FadesterCompanionJobTest-" + Guid.NewGuid().ToString("N");
+        IntPtr job = CreateJobObject(IntPtr.Zero, name);
+        Check(job != IntPtr.Zero, "a job of the test's own");
+        using var child = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c \"set /p line=\"")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true })!;
+        try
+        {
+            Check(PanelJob.Wait(child.Handle, null, 1000) && PanelJob.Wait(child.Handle, "", 1000), "not started by the panel: no wait");
+            Check(PanelJob.Wait(child.Handle, name + "-gone", 1000), "a job that is gone: no wait");
+            var waited = Stopwatch.StartNew();
+            Check(!PanelJob.Wait(child.Handle, name, 200) && waited.ElapsedMilliseconds >= 190, "outside the job: waited for, up to the limit");
+            // Put in the job while the bridge waits, as the panel does a moment after the start.
+            var adding = Task.Run(async () => { await Task.Delay(100); return AssignProcessToJobObject(job, child.Handle); });
+            waited.Restart();
+            Check(PanelJob.Wait(child.Handle, name, 5000) && adding.Result && waited.ElapsedMilliseconds < 4000, "put in the job meanwhile: the wait ends");
+            Check(PanelJob.Wait(child.Handle, name, 0), "in the job: no wait");
+        }
+        finally { try { child.Kill(); } catch (Exception) { } CloseHandle(job); }
+    }
+
     private static async Task CheckLeaveOrder()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
@@ -292,6 +328,7 @@ internal static class Program
         await CheckRound13();
         await CheckRound14();
         await CheckRound15();
+        CheckPanelJob();
         Console.WriteLine(await StudioFaderFuzz.RunAsync());
     }
 
@@ -2460,6 +2497,10 @@ internal static class Program
             string providerId = BridgeConfig.ResolveProviderId(cfg.MixStateDirectory);
             // A duck, a cut's owed transition and a part-thrown T-bar outlive a dropped connection.
             DeskActions.Memory? memory = null;
+            // A part-thrown T-bar outlives this bridge too (a crash, or ended with the panel): the last bridge's journal is
+            // read once, and this bridge's first connection closes it if OBS still holds it part-way (TbarJournal).
+            var tbarJournal = new TbarJournal(TbarJournal.Location(cfg.MixStateDirectory, cfg.Port));
+            if (tbarJournal.Read() is { } leftBehind) memory = new DeskActions.Memory(StudioFader.Memory.FromJournal(leftBehind), null);
             // Console.WriteLine is queued for the whole run (ConsoleQueue), so the trace never holds up a request or a reply.
             Action<string>? traceLog = traceTransitions ? Console.WriteLine : null;
             while (!stop.IsCancellationRequested)
@@ -2487,7 +2528,7 @@ internal static class Program
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
                     var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
-                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source))); int mine = ++generation;
+                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), tbarJournal.Note); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     // Presence sends nothing while a manual T-bar throw is open, so it can never end one.

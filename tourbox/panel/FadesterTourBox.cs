@@ -689,6 +689,14 @@ namespace Fadester.TourBox {
         var said=new List<string>();
         if (!StopOrEnd(gone,500,500,said.Add,()=>{})) throw new Exception("quit: a bridge disposed as Quit began counts as stopped ("+String.Join(" | ",said)+")");
       }
+      // The bridge is handed the job's name and can wait to be in it (ChildJob); a process the panel adds is in the job.
+      using (var child = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c \"set /p line=\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
+        try {
+          string job=ChildJob.Name;
+          if (job==null || !job.StartsWith(@"Local\FadesterCompanionJob-",StringComparison.Ordinal) || ChildJob.Holds(child)) throw new Exception("child job: a named job, and a child outside it until added");
+          if (!ChildJob.Add(child) || !ChildJob.Holds(child)) throw new Exception("child job: the child added is in the job");
+        } finally { try{child.Kill();}catch(Exception){} }
+      }
       // ...and one that stops when asked is not ended.
       using (var polite = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c \"set /p line=\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
         var said=new List<string>(); bool forced=false;
@@ -1774,6 +1782,8 @@ namespace Fadester.TourBox {
       var pi=new ProcessStartInfo(exe,args) {UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=folder,RedirectStandardOutput=true,RedirectStandardError=true,RedirectStandardInput=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
       if(password.Text.Length!=0) pi.EnvironmentVariables["FADESTER_OBS_PASSWORD"]=password.Text;
       pi.EnvironmentVariables["FADESTER_PANEL"]="1";
+      // The job the bridge waits to be in before it starts the OBS slider helper, so the helper ends with the app too (ChildJob).
+      string job=ChildJob.Name; if(job!=null) pi.EnvironmentVariables["FADESTER_PANEL_JOB"]=job;
       return pi;
     }
     /** quiet: a refresh of the lists by itself (OBS connected, Assignments opened): Stop stays usable and success says nothing. */

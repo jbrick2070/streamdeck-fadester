@@ -1,38 +1,233 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The Suite Demo Kit's media builder (demo-kit/build-kit.py) is Python; its unit tests
 // are demo-kit/test_build_kit.py. This runs them inside vitest so the gate and the
-// mutation runner see them. They are skipped, with the reason, only when Python with
-// numpy and Pillow is not on this machine (opencv went with the generated loops in kit 1.1).
+// mutation runner see them. They need Python 3.10+ with numpy and Pillow (opencv went with the
+// generated loops in kit 1.1). On CI (CI=true or CI=1) the workflows install both, pinned, so a
+// missing or broken one FAILS the test there; on a PC without them it is skipped, with the reason.
 import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = process.cwd();
 const PYTHON = process.env.PYTHON ?? "python";
+const ON_CI = /^(true|1)$/i.test(process.env.CI ?? "");
 
-const probe = spawnSync(PYTHON, ["-B", "-c", "import numpy, PIL"], { encoding: "utf8" });
+// The probe names what is not installed on a sentinel line (DEMO-KIT-PROBE OLD: or MISSING:) and exits 12; the
+// classification needs both, so an exit 3 from a C runtime abort() inside a broken wheel is never taken for a
+// missing module. Any other failure: it is installed but its import fails (a broken wheel, a numpy built for another
+// Python), and Python's own last line says why. PIL.Image is imported, not just PIL, so Pillow's compiled part loads.
+const PROBE = [
+  "import sys",
+  "if sys.version_info < (3, 10): print('DEMO-KIT-PROBE OLD: ' + '.'.join(map(str, sys.version_info[:3]))); sys.exit(12)",
+  "import importlib.util",
+  "missing = [m for m in ('numpy', 'PIL') if importlib.util.find_spec(m) is None]",
+  "if missing: print('DEMO-KIT-PROBE MISSING: ' + ' and '.join('Pillow' if m == 'PIL' else m for m in missing)); sys.exit(12)",
+  "import numpy, PIL.Image"
+].join("\n");
+const probe = spawnSync(PYTHON, ["-B", "-c", PROBE], { encoding: "utf8", timeout: 30_000 });
 const pythonReady = probe.status === 0;
+const sentinel = /^DEMO-KIT-PROBE (OLD|MISSING): (.+)$/m.exec(probe.stdout ?? "");
+const lastLine = (text: string | null | undefined): string | undefined =>
+  (text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).pop();
+let why = "";
 if (!pythonReady) {
-  // One line that says what is missing and how to get it (not Python's whole traceback). The CI runners have no numpy or
-  // Pillow, so there this test is always skipped: it runs where the kit is built (pip install numpy pillow).
-  const missing = /No module named '([^']+)'/.exec(probe.stderr ?? "")?.[1];
-  const why = probe.error ? `${PYTHON} not found (${probe.error.message})` : `${PYTHON} has no ${missing ?? "numpy / Pillow"}`;
-  console.warn(`demo-kit media tests skipped: ${why}; they need Python with numpy and Pillow (pip install numpy pillow).`);
+  // One line that says what is wrong (not Python's whole traceback).
+  const stderr = probe.stderr ?? "";
+  if ((probe.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT") why = `${PYTHON} did not answer within 30 s`;
+  else if (probe.error) why = `not installed: ${PYTHON} not found (${probe.error.message})`;
+  // Windows' App Execution Alias (WindowsApps\python.exe) runs, says Python was not found and exits 9009.
+  else if (probe.status === 9009 || /Python was not found|Microsoft Store/i.test(stderr)) why = `not installed: ${PYTHON} is the Windows Store stub, not a Python`;
+  else if (probe.status === 12 && sentinel?.[1] === "OLD") why = `not installed: ${PYTHON} is ${sentinel[2].trim()}, older than 3.10`;
+  else if (probe.status === 12 && sentinel?.[1] === "MISSING") why = `not installed: ${PYTHON} has no ${sentinel[2].trim()}`;
+  else if (probe.status === null) why = `installed but fails to import: ${PYTHON} was killed by ${probe.signal ?? "a signal"}${lastLine(stderr) ? ` (${lastLine(stderr)})` : ""}`;
+  else why = `installed but fails to import: ${lastLine(stderr) ?? `${PYTHON} exited with ${probe.status}`}`;
+  if (!ON_CI) console.warn(`demo-kit media tests skipped: numpy / Pillow ${why}; they need Python 3.10+ with numpy and Pillow (pip install numpy pillow).`);
 }
 
+// A small reader for GitHub workflow files: the jobs, and each job's steps with their uses:, with: and run: (a
+// one-line run: or a | / > block). It reads the layout these files use (two-space nesting, steps as "- " items);
+// comment lines are skipped, and anything it cannot place fails the test rather than being passed over.
+interface Step { uses?: string; usesComment?: string; with: Record<string, string>; run?: string }
+interface Job { name: string; steps: Step[] }
+const indentOf = (line: string): number => line.length - line.trimStart().length;
+const unquote = (value: string): string => value.trim().replace(/^(['"])(.*)\1$/, "$2");
+function splitComment(value: string): [string, string] {
+  // a " #" outside quotes starts a comment
+  let quote = "";
+  for (let i = 0; i < value.length; i++) {
+    const c = value[i];
+    if (quote) { if (c === quote) quote = ""; continue; }
+    if (c === "'" || c === '"') quote = c;
+    else if (c === "#" && (i === 0 || /\s/.test(value[i - 1]))) return [value.slice(0, i).trimEnd(), value.slice(i + 1).trim()];
+  }
+  return [value.trimEnd(), ""];
+}
+function readWorkflow(text: string, file: string): Job[] {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const isContent = (line: string): boolean => line.trim() !== "" && !line.trimStart().startsWith("#");
+  const top = lines.findIndex((line) => /^jobs:\s*(#.*)?$/.test(line));
+  if (top < 0) throw new Error(`${file}: no top-level jobs:`);
+  let end = lines.findIndex((line, i) => i > top && isContent(line) && indentOf(line) === 0);
+  if (end < 0) end = lines.length;
+  const jobIndent = indentOf(lines.slice(top + 1, end).find(isContent) ?? "");
+  const jobs: Job[] = [];
+  let i = top + 1;
+  while (i < end) {
+    const line = lines[i];
+    if (!isContent(line)) { i++; continue; }
+    if (indentOf(line) !== jobIndent) throw new Error(`${file}:${i + 1}: cannot place "${line.trim()}"`);
+    const job: Job = { name: line.trim().replace(/:.*$/, ""), steps: [] };
+    jobs.push(job);
+    let j = i + 1;
+    while (j < end && (!isContent(lines[j]) || indentOf(lines[j]) > jobIndent)) j++;
+    const body = lines.slice(i + 1, j);
+    const stepsAt = body.findIndex((l) => isContent(l) && /^steps:\s*(#.*)?$/.test(l.trim()));
+    if (stepsAt >= 0) {
+      const stepsIndent = indentOf(body[stepsAt]);
+      let k = stepsAt + 1;
+      let step: Step | undefined;
+      let itemIndent = -1;
+      while (k < body.length) {
+        const l = body[k];
+        if (!isContent(l)) { k++; continue; }
+        if (indentOf(l) <= stepsIndent) break;
+        let keyIndent: number;
+        let rest: string;
+        if (l.trimStart().startsWith("- ")) {
+          if (itemIndent < 0) itemIndent = indentOf(l);
+          if (indentOf(l) !== itemIndent) throw new Error(`${file}:${i + 2 + k}: cannot place "${l.trim()}"`);
+          step = { with: {} };
+          job.steps.push(step);
+          keyIndent = itemIndent + 2;
+          rest = l.trimStart().slice(2);
+        } else {
+          keyIndent = indentOf(l);
+          rest = l.trim();
+        }
+        if (!step || keyIndent !== itemIndent + 2) throw new Error(`${file}:${i + 2 + k}: cannot place "${l.trim()}"`);
+        const m = /^([A-Za-z0-9_-]+):(.*)$/.exec(rest);
+        if (!m) throw new Error(`${file}:${i + 2 + k}: cannot read "${l.trim()}"`);
+        const [, key, raw] = m;
+        const [value, comment] = splitComment(raw.trim());
+        k++;
+        // a block (| or >, or nested keys such as with:): every following line indented deeper than the key
+        const block: string[] = [];
+        while (k < body.length && (body[k].trim() === "" || indentOf(body[k]) > keyIndent)) block.push(body[k++]);
+        if (key === "run") {
+          step.run = /^[|>][+-]?$/.test(value) ? block.join("\n") : unquote(value);
+        } else if (key === "uses") {
+          step.uses = unquote(value);
+          step.usesComment = comment;
+        } else if (key === "with") {
+          for (const w of block.filter(isContent)) {
+            const wm = /^([A-Za-z0-9_-]+):(.*)$/.exec(w.trim());
+            if (wm) step.with[wm[1]] = unquote(splitComment(wm[2].trim())[0]);
+          }
+        }
+      }
+    }
+    i = j;
+  }
+  return jobs;
+}
+// `npm test` or `npm run test` as a command in a run: script: each line's comment (a " #" outside quotes, or a
+// whole comment line) is cut first, as the shell would; the command may sit in a subshell, braces, backticks or a
+// quoted bash -c "...".
+const runsFullSuite = (run: string | undefined): boolean =>
+  (run ?? "").split("\n").some((line) =>
+    /(^|[\s;&|({`'"])npm (run )?test(\s|$|[;&|)}`'"])/.test(splitComment(line.trim())[0]));
+
 describe("demo-kit build-kit.py media", () => {
-  it.skipIf(!pythonReady)("passes its Python unit tests", () => {
+  it.skipIf(!pythonReady && !ON_CI)("passes its Python unit tests", () => {
+    // CI installs numpy and Pillow (the "Python for the demo-kit media tests" steps): there a skip would hide a broken step.
+    if (!pythonReady) throw new Error(`demo-kit media tests cannot run on CI: numpy / Pillow ${why}`);
     const run = spawnSync(PYTHON, ["-B", join(ROOT, "demo-kit", "test_build_kit.py")], {
       cwd: ROOT,
       encoding: "utf8",
+      timeout: 110_000,
       env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONIOENCODING: "utf-8" }
     });
     const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
-    // No CI: a test that skips here (no ffmpeg, fonts or stock folder) is said out loud.
+    expect(run.error, `test_build_kit.py did not finish: ${run.error?.message}\n${output}`).toBeUndefined();
+    // A test that skips (no ffmpeg or its encoders, no fonts, no stock folder) is said out loud, here and on CI.
     for (const reason of output.match(/^skipped: .*$/gm) ?? []) {
       console.warn(`demo-kit media tests ${reason}`);
     }
-    expect(run.status, output).toBe(0);
+    expect(run.status, `${run.signal ? `killed by ${run.signal}\n` : ""}${output}`).toBe(0);
     expect(output).toMatch(/Ran \d+ tests/);
   }, 120_000);
+
+  it("has numpy and Pillow installed, pinned, before every CI job that runs the full suite", () => {
+    const dir = join(ROOT, ".github", "workflows");
+    const found: { name: string; sha: string; version: string; pins: string }[] = [];
+    for (const file of readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+      const text = readFileSync(join(dir, file), "utf8");
+      const jobs = readWorkflow(text, file);
+      expect(jobs.length, `${file}: jobs read`).toBeGreaterThan(0);
+      // every npm test line in the file is inside a step the reader found, so none is passed over
+      const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => !l.trimStart().startsWith("#"));
+      // a run: line is read as the reader reads it (comment cut, quotes taken off); block lines as they are
+      const asRun = (l: string): string => /^\s*-?\s*run:/.test(l) ? unquote(splitComment(l.replace(/^\s*-?\s*run:\s*/, ""))[0]) : l;
+      const inFile = lines.filter((l) => runsFullSuite(asRun(l))).length;
+      const inSteps = jobs.flatMap((j) => j.steps).reduce((n, s) => n + (s.run ?? "").split("\n").filter((l) => runsFullSuite(l)).length, 0);
+      expect(inSteps, `${file}: every npm test is in a run: step`).toBe(inFile);
+      for (const job of jobs) {
+        const test = job.steps.findIndex((s) => runsFullSuite(s.run));
+        if (test < 0) continue;
+        const name = `${file} ${job.name}`;
+        const setup = job.steps.findIndex((s) => /^actions\/setup-python@/.test(s.uses ?? ""));
+        const pip = job.steps.findIndex((s) => /python -m pip install/.test(s.run ?? ""));
+        expect(setup, `${name}: actions/setup-python`).toBeGreaterThanOrEqual(0);
+        expect(pip, `${name}: pip install`).toBeGreaterThan(setup);
+        expect(test, `${name}: npm test after pip install`).toBeGreaterThan(pip);
+        const uses = job.steps[setup];
+        const sha = /^actions\/setup-python@([0-9a-f]{40})$/.exec(uses.uses ?? "")?.[1];
+        expect(sha, `${name}: setup-python pinned to a commit`).toBeDefined();
+        expect(uses.usesComment, `${name}: setup-python's version named`).toMatch(/^v\d+\.\d+\.\d+$/);
+        const pins = /^python -m pip install (?:--[a-z-]+(?:=\S+)? )*(numpy==\d+\.\d+\.\d+ pillow==\d+\.\d+\.\d+)$/.exec((job.steps[pip].run ?? "").trim())?.[1];
+        expect(pins, `${name}: numpy and Pillow pinned`).toBeDefined();
+        expect(job.steps[pip].run, `${name}: wheels only`).toContain("--only-binary=:all:");
+        found.push({ name, sha: `${sha} ${uses.usesComment}`, version: uses.with["python-version"], pins: pins! });
+      }
+    }
+    expect(found.map((f) => f.name).sort()).toEqual([
+      "release.yml streamdeck", "release.yml streamdeck-native", "streamdeck-cross-platform.yml suite"
+    ]);
+    for (const f of found) expect(f.version, `${f.name}: python-version`).toBe("3.12");
+    expect(new Set(found.map((f) => f.sha)).size, "one setup-python commit everywhere").toBe(1);
+    expect(new Set(found.map((f) => f.pins)).size, "one pinned numpy / Pillow pair everywhere").toBe(1);
+  });
+
+  it("reads multi-line run: blocks and comments in a workflow as GitHub does", () => {
+    const yml = [
+      "on: push", "jobs:", "  a:", "    runs-on: x", "    steps:",
+      "      # - uses: actions/setup-python@0000000000000000000000000000000000000000 # v1.0.0",
+      "      - uses: actions/setup-python@1111111111111111111111111111111111111111 # v7.1.0",
+      "        with:", "          python-version: '3.12' # pinned",
+      "      - name: build", "        run: |", "          set -e", "          # npm test", "          npm ci && npm test", ""
+    ].join("\n");
+    const [job] = readWorkflow(yml, "t.yml");
+    expect(job.steps).toHaveLength(2);
+    expect(job.steps[0].uses).toBe("actions/setup-python@1111111111111111111111111111111111111111");
+    expect(job.steps[0].with["python-version"]).toBe("3.12");
+    expect(runsFullSuite(job.steps[1].run)).toBe(true);
+    expect(runsFullSuite("# npm test\nnpm ci")).toBe(false);
+    expect(runsFullSuite("npm run test")).toBe(true);
+    expect(runsFullSuite("(cd sub && npm test)")).toBe(true);
+    expect(runsFullSuite("npm test && echo ok")).toBe(true);
+    expect(runsFullSuite("npm testing")).toBe(false);
+    expect(runsFullSuite("bash -c \"npm test\"")).toBe(true);
+    expect(runsFullSuite("bash -c 'npm run test'")).toBe(true);
+    expect(runsFullSuite("out=`npm test`")).toBe(true);
+    expect(runsFullSuite("{ npm test; }")).toBe(true);
+    // a comment tail inside a run: | block is not a command, but a "#" inside quotes does not start one
+    expect(runsFullSuite("set -e\nnpm ci # npm test")).toBe(false);
+    expect(runsFullSuite("echo \"# not a comment\" && npm test")).toBe(true);
+    const block = readWorkflow("jobs:\n  a:\n    steps:\n      - run: |\n          npm ci # npm test\n          echo done\n", "t.yml");
+    expect(runsFullSuite(block[0].steps[0].run)).toBe(false);
+    const quoted = readWorkflow("jobs:\n  a:\n    steps:\n      - run: \"npm test\" # quoted\n      - run: echo ok # npm test\n", "t.yml");
+    expect(quoted[0].steps.map((st) => runsFullSuite(st.run))).toEqual([true, false]);
+    expect(() => readWorkflow("jobs:\n  a:\n    steps:\n      - run: x\n     bad: y\n", "t.yml")).toThrow(/cannot place/);
+  });
 });

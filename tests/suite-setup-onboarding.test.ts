@@ -5,6 +5,7 @@
 // safe and removed only when setup wrote it and the person asks); the last page short, with the tidy-ups behind one
 // button and Help; Stream Deck still removing an older copy (hand test finding 24); the titles. The wizard cannot run
 // here, so these checks read the scripts; installer/tests/Test-Suite.ps1 runs the setup on CI.
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -485,22 +486,182 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).not.toContain("-Wait -PassThru");
     const bounded = tests.slice(tests.indexOf("function Start-Bounded("), tests.indexOf("function Run-Setup("));
-    expect(bounded).toContain("$finished = $p.WaitForExit(1000)");
+    expect(bounded).toContain("$finished = $p.WaitForExit($pollMs)");
     expect(bounded).toContain("$deadline = (Get-Date).AddMinutes($minutes)");
-    expect(bounded).toContain("& taskkill.exe /T /F /PID $p.Id");
+    expect(bounded).toContain("try { & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null } catch { }");
     expect(bounded).toContain("Get-Content -LiteralPath $log -Tail 25");
     // only a browser this run started, or one opened on VJster's store page, is blamed and ended; never the runner's own
-    expect(bounded).toContain("$mine.ContainsKey([int]$_.ParentProcessId)");
-    expect(bounded).toContain("chromewebstore\\.google\\.com|daohboebokfmamkblejcpbblfnaijgnb");
-    expect(bounded).toContain("($browsersBefore -notcontains [int]$_.ProcessId)");
+    expect(bounded).toContain("((Find-ProcRecord $browsers $_.Id $_.Start) -or ($_.CommandLine -match 'chromewebstore\\.google\\.com|daohboebokfmamkblejcpbblfnaijgnb'))");
+    expect(bounded).toContain("-not (Find-ProcRecord $browsersBefore $_.Id $_.Start) -and");
     expect(bounded).not.toMatch(/Get-Process -Name chrome, msedge[^\n]*\|\s*Stop-Process/);
     expect(bounded).toContain("a scripted run started no browser");
+    // no process is known by its ID alone: ID and start time, so a reused ID is never blamed
+    expect(bounded).not.toMatch(/\$mine\.ContainsKey|-notcontains \[int\]\$_\.ProcessId|\$oursIds/);
     // the first check is the log: a run that got to the end says it opened no browser, and never that it opened one
     const run = tests.slice(tests.indexOf("function Run-Setup("), tests.indexOf("function Uninstall-Key("));
     expect(run).toContain("$p = Start-Bounded $exe $argv $name $log $minutes");
     expect(run).toContain("if ($text -cnotmatch 'VJSTER-STORE: a silent run opens no browser\\.')");
     expect(run).toContain("if ($text -cmatch 'VJSTER-STORE: opened')");
     expect(run).toContain("$minutes = if ($full) { 10 } else { 5 }");
+  });
+
+  it("follows the run's own process tree by ID and start time, with a bounded poll and no event subscriptions", () => {
+    const tests = read("installer/tests/Test-Suite.ps1");
+    const helpers = tests.slice(tests.indexOf("$script:sameStart = "), tests.indexOf("function Start-Bounded("));
+    const bounded = tests.slice(tests.indexOf("function Start-Bounded("), tests.indexOf("function Run-Setup("));
+    // no WMI/CIM event machinery: polling only, the setup's log is the first check
+    expect(tests).not.toMatch(/Register-CimIndicationEvent|Win32_ProcessStartTrace|Get-Event/);
+    // a record is an ID plus a start time, and a match needs both
+    expect(helpers).toContain("[pscustomobject]@{ Id = $id; Parent = $parent; Name = $procName; Start = $start }");
+    expect(helpers).toContain("if ($r.Id -eq $id -and [Math]::Abs($r.Start - $start) -le $script:sameStart) { return $r }");
+    // a child's parent is the process with that ID that started last before it; when the ID belongs to a newer
+    // process now, the run's old record is not followed
+    const tree = helpers.slice(helpers.indexOf("function Update-RunTree("));
+    expect(tree).toContain("foreach ($r in $active) { if ($r.Id -eq $q.Parent -and $r.Start -le $q.Start) { $parent = $r } }");
+    expect(tree).toContain("if ($current -and $current.Start -gt $parent.Start + $script:sameStart -and $current.Start -le $q.Start) { continue }");
+    // only the live tree is kept (exited ones dropped after being recorded); browsers in it are remembered
+    expect(tree).toContain("if ($q.Name -match '^(chrome|msedge)\\.exe$') { $null = $browsers.Add($q) }");
+    expect(tree).toContain("foreach ($r in @($active)) { if (-not (Find-ProcRecord $snapshot $r.Id $r.Start)) { $active.Remove($r) } }");
+    // a snapshot that cannot be read says so instead of looking like no processes
+    expect(helpers).toContain("Get-CimInstance Win32_Process -Property $props -ErrorAction Stop");
+    expect(helpers).toContain("$script:snapshotError = $_.Exception.Message");
+    // 250 ms after a snapshot ends, documented as what it is
+    expect(bounded).toContain("$pollMs = 250");
+    expect(bounded).toMatch(/Update-RunTree \$active \$browsers \(Get-ProcSnapshot\)\n\s*\$finished = \$p\.WaitForExit\(\$pollMs\)/);
+    expect(tests).toContain("Win32_Process snapshots, 250 ms after the previous snapshot ENDED");
+    expect(tests).toContain("up to 1 s on a slow box");
+    // the root is known by its start time; on a hang, orphaned descendants still holding their start time are ended too
+    expect(bounded).toContain("$null = $active.Add((New-ProcRecord ([int]$p.Id) 0 ([IO.Path]::GetFileName($exe)) $rootStart))");
+    expect(bounded).toContain("if ($r.Id -ne $p.Id -and $now -and (Find-ProcRecord $now $r.Id $r.Start)) { Stop-Process -Id $r.Id -Force -ErrorAction SilentlyContinue }");
+    // the final list must be readable, or the browser check fails as unknown
+    expect(bounded).toContain("$final = Get-ProcSnapshot -CommandLine");
+    expect(bounded).toContain("a scripted run started no browser (unknown: the process list could not be read: $script:snapshotError$also)");
+    // a list that cannot be read before the run is said, and a browser that started before the run is still not blamed
+    expect(bounded).toContain("if ($null -eq $before) {");
+    expect(bounded).toContain("Write-Warning \"${name}: the process list could not be read before the run ($beforeError)");
+    expect(bounded).toContain("$_.Start -ge $since -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start)");
+    // "since the run" is measured on the creation-time clock too: the earlier of the launch moment and the root's own
+    // creation time, less 50 ms (Get-RunFloor; run on made-up times in the tree test)
+    expect(bounded).toContain("$since = Get-RunFloor $launched $rootStart");
+    expect(bounded).toContain("if ($cim -and $cim.CreationDate) { $rootStart = ConvertTo-UtcTicks $cim.CreationDate }");
+    expect(tests).toContain("$script:launchSlack = [long]500000");
+    // a browser of the run that is gone already is a failure, by ID and start time, never one that ran before
+    expect(bounded).toContain("$gone = @($browsers | Where-Object { -not (Find-ProcRecord $final $_.Id $_.Start) -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) })");
+  });
+
+  it("checks the log of the quoted /TYPE=full run as it does every silent run", () => {
+    const tests = read("installer/tests/Test-Suite.ps1");
+    expect(tests).toContain("function Run-Setup([string]$exe, [string[]]$extra, [string]$name, [int]$minutes = 0, [string[]]$Leading = @()) {");
+    expect(tests).toContain("$argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', \"/LOG=`\"$log`\"\") + $extra");
+    expect(tests).toContain("$r = Run-Setup $Setup @() 'quoted-type-full' -Leading @('\"/TYPE=full\"')");
+    // every Suite Setup run goes through Run-Setup; Start-Bounded alone is for uninstallers and the other setups
+    expect(tests).not.toMatch(/Start-Bounded \$Setup\b/);
+  });
+
+  it.skipIf(process.platform !== "win32")("Test-Suite.ps1 parses", () => {
+    const file = join(root, "installer", "tests", "Test-Suite.ps1").replace(/'/g, "''");
+    const parse = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+      `$e = $null; $null = [System.Management.Automation.Language.Parser]::ParseFile('${file}', [ref]$null, [ref]$e); $e | ForEach-Object { $_.ToString() }; exit $e.Count`], { encoding: "utf8" });
+    expect(parse.status, `${parse.stdout}\n${parse.stderr}`).toBe(0);
+  });
+
+  // The tree logic itself, run: Update-RunTree, Find-ProcRecord and New-ProcRecord are taken out of Test-Suite.ps1
+  // (nothing else of it runs, nothing is installed or started) and fed made-up process lists. Times are UTC ticks;
+  // one "second" here is 10,000,000.
+  it.skipIf(process.platform !== "win32")("Update-RunTree follows the run's tree on made-up process lists", () => {
+    const file = join(root, "installer", "tests", "Test-Suite.ps1").replace(/'/g, "''");
+    const script = `
+$ErrorActionPreference = 'Stop'
+$e = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile('${file}', [ref]$null, [ref]$e)
+foreach ($f in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
+  if ($f.Name -in 'New-ProcRecord', 'Find-ProcRecord', 'Update-RunTree', 'Get-RunFloor') { . ([scriptblock]::Create($f.Extent.Text)) }
+}
+# the script's own $script:sameStart and $script:launchSlack, as it sets them
+foreach ($a in $ast.EndBlock.Statements) {
+  if ($a -is [System.Management.Automation.Language.AssignmentStatementAst] -and $a.Left.Extent.Text -in '$script:sameStart', '$script:launchSlack') {
+    . ([scriptblock]::Create($a.Extent.Text))
+  }
+}
+$s = [long]10000000
+function P([int]$id, [int]$parent, [string]$n, [long]$at) { New-ProcRecord $id $parent $n ($at * $s) }
+function Ids($list) { @($list | ForEach-Object { $_.Id } | Sort-Object) -join ',' }
+$out = [ordered]@{}
+
+# a normal tree: setup (100) starts its .tmp (200), which starts a browser (300); others are not the run's
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 200 100 'setup.tmp' 11), (P 300 200 'chrome.exe' 12), (P 400 1 'chrome.exe' 13), (P 500 1 'other.exe' 14))
+$out.normal = "$(Ids $active)|$(Ids $browsers)"
+
+# the list names a grandchild before its parent, and that before its own parent: 400, then 300, then 200; it takes
+# more than one pass over the list to find them all
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 400 300 'msedge.exe' 13), (P 300 200 'cmd.exe' 12), (P 200 100 'setup.tmp' 11), (P 100 1 'setup.exe' 10))
+$out.childFirst = "$(Ids $active)|$(Ids $browsers)"
+
+# a reused ID: a browser whose parent ID is the setup's but that started BEFORE the setup did is not the run's
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 600 100 'chrome.exe' 5))
+$out.olderChild = "$(Ids $active)|$(Ids $browsers)"
+
+# a reused ID: the run's 200 exited and its ID went to another program (started at 20), which starts a browser
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10)); $null = $active.Add((P 200 100 'setup.tmp' 11))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 200 1 'explorer.exe' 20), (P 700 200 'msedge.exe' 21))
+$out.reusedParent = "$(Ids $active)|$(Ids $browsers)"
+
+# an orphan: 200 starts 300 and exits before the next look; 300 is still the run's, 200 is dropped
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 200 100 'setup.tmp' 11))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 300 200 'chrome.exe' 12))
+$out.orphan = "$(Ids $active)|$(Ids $browsers)"
+
+# an exited child: the browser 300 is gone from the next list; it leaves the live tree but is remembered
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10))
+$out.exited = "$(Ids $active)|$(Ids $browsers)"
+
+# a list that could not be read changes nothing
+Update-RunTree $active $browsers $null
+$out.unreadable = "$(Ids $active)|$(Ids $browsers)"
+
+# Find-ProcRecord needs the ID and the start time
+$out.find = "$([bool](Find-ProcRecord @((P 300 1 'x' 12)) 300 (12 * $s)))/$([bool](Find-ProcRecord @((P 300 1 'x' 12)) 300 (13 * $s)))"
+
+# the clocks: the run is launched at a precise 10 s (UtcNow); Windows stamps the setup's creation from its coarse
+# clock, 3 ms earlier, and a browser the setup starts at once carries the same coarse stamp. It is the run's (in the
+# tree, and since the run); a browser created 1 s before the launch is not since the run.
+$ms = [long]10000
+$launched = 10 * $s
+$root = $launched - 3 * $ms
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((New-ProcRecord 100 0 'setup.exe' $root))
+Update-RunTree $active $browsers @((New-ProcRecord 100 1 'setup.exe' $root), (New-ProcRecord 300 100 'chrome.exe' $root))
+$since = Get-RunFloor $launched $root
+$out.sameTick = "$(Ids $browsers)|$($root -ge $since)|$(($launched - 1000 * $ms) -ge $since)"
+# when the setup's own creation time could not be read (the precise launch time stands in), a child stamped 10 ms
+# before the launch is still since the run
+$since = Get-RunFloor $launched $launched
+$out.fallback = "$(($launched - 10 * $ms) -ge $since)|$(($launched - 1000 * $ms) -ge $since)"
+$out | ConvertTo-Json -Compress
+`;
+    const run = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { encoding: "utf8", timeout: 60_000 });
+    expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+    expect(JSON.parse(run.stdout.trim().split(/\r?\n/).pop()!)).toEqual({
+      normal: "100,200,300|300",
+      childFirst: "100,200,300,400|400",
+      olderChild: "100|",
+      reusedParent: "100|",
+      orphan: "100,300|300",
+      exited: "100|300",
+      unreadable: "100|300",
+      find: "True/False",
+      sameTick: "300|True|False",
+      fallback: "True|False"
+    });
   });
 });
 

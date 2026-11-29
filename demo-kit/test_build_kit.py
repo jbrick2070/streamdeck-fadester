@@ -3,7 +3,8 @@
 
 They need numpy and Pillow, but not the stock originals: the stock check
 runs on small files made here. The title tests need Windows' Segoe UI and the ffmpeg tests
-need ffmpeg and ffprobe on PATH; each skips, with the reason, when its need is missing.
+need ffmpeg and ffprobe on PATH, with the libx264 and libopus encoders; each skips, with the reason, when its
+need is missing.
 """
 import hashlib
 import importlib.util
@@ -26,8 +27,29 @@ _SPEC.loader.exec_module(kit)
 
 HAVE_FONTS = kit.TITLE_FONT.is_file() and kit.SUBTITLE_FONT.is_file()
 NO_FONTS = f"Segoe UI not found ({kit.TITLE_FONT})"
-HAVE_FFMPEG = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
-NO_FFMPEG = "ffmpeg or ffprobe not on PATH"
+
+
+def _ffmpeg_need() -> str:
+    """Why the ffmpeg tests cannot run here, or "" when they can: ffmpeg and ffprobe on PATH, with the libx264 and
+    libopus encoders the kit's clips and beat use (some builds, a runner's among them, lack one). When they are there,
+    the tests run and a failure is a failure."""
+    if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        return "ffmpeg or ffprobe not on PATH"
+    try:
+        listed = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, timeout=30,
+                                encoding="utf-8", errors="replace")
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"ffmpeg -encoders could not run, so its encoders are unknown ({error})"
+    if listed.returncode != 0:
+        last = next((line.strip() for line in reversed(listed.stderr.splitlines()) if line.strip()), "no message")
+        return f"ffmpeg -encoders exited with {listed.returncode}, so its encoders are unknown ({last})"
+    encoders = {line.split()[1] for line in listed.stdout.splitlines() if len(line.split()) > 1}
+    missing = [name for name in ("libx264", "libopus") if name not in encoders]
+    return f"ffmpeg has no {' or '.join(missing)} encoder (ffmpeg -encoders)" if missing else ""
+
+
+NO_FFMPEG = _ffmpeg_need()
+HAVE_FFMPEG = not NO_FFMPEG
 
 
 def lavfi(output: Path, video: str, *extra: str) -> None:
@@ -440,7 +462,7 @@ class TextBoxes(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    # Say why tests skip, so the vitest wrapper can print it (there is no CI to notice).
+    # Say why tests skip, so the vitest wrapper prints it, on CI too (a skip there is otherwise easy to miss).
     for have, reason in [(HAVE_FFMPEG, NO_FFMPEG), (HAVE_FONTS, NO_FONTS), (HAVE_STOCK, NO_STOCK)]:
         if not have:
             print(f"skipped: {reason}", file=sys.stderr)

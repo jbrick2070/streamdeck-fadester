@@ -54,6 +54,12 @@ jobs:
           assert.equal(process.versions.node.split('.')[0], '24');
           console.log(`Node ${process.versions.node}; ${process.platform}/${process.arch}`);
           NODE
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      # tests/demo-kit-media.test.ts runs demo-kit/build-kit.py's tests and fails on CI when these are missing.
+      - name: Python for the demo-kit media tests (numpy and Pillow, pinned)
+        run: 'python -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 pillow==12.2.0'
       - name: Install locked dependencies
         run: npm ci
       - name: Check committed suite assembly

@@ -35,61 +35,159 @@ $script:passes = 0
 function Check([bool]$ok, [string]$what) {
   if ($ok) { Write-Host "  ok   $what"; $script:passes++ } else { Write-Host "  FAIL $what"; $script:failures += $what }
 }
+# Processes Start-Bounded follows. A process is its ID AND its start time (UTC ticks, from Win32_Process): Windows
+# hands the ID of a process that exited to the next one, so an ID alone could name an unrelated program, and a browser
+# whose parent was given an ID the run once used would be blamed. $script:sameStart (1 ms) only absorbs rounding.
+$script:sameStart = [long]10000
+# Windows stamps a process's creation time from its coarse clock (one tick is about 15.6 ms), while
+# [DateTime]::UtcNow is precise: a process the run started can carry a creation time a few ms BEFORE the precise moment
+# the run was launched. So "started since the run" is measured from the earlier of the two, less $script:launchSlack
+# (50 ms, a little over three ticks). A browser that was already running is older than that, and is also on the list
+# read before the run.
+$script:launchSlack = [long]500000
+function Get-RunFloor([long]$launched, [long]$rootStart) {
+  return [Math]::Min($launched, $rootStart) - $script:launchSlack
+}
+function New-ProcRecord([int]$id, [int]$parent, [string]$procName, [long]$start) {
+  return [pscustomobject]@{ Id = $id; Parent = $parent; Name = $procName; Start = $start }
+}
+function ConvertTo-UtcTicks($when) {
+  if ($null -eq $when) { return [long]0 }
+  return ([datetime]$when).ToUniversalTime().Ticks
+}
+# The record with this ID and start time, or $null.
+function Find-ProcRecord($records, [int]$id, [long]$start) {
+  foreach ($r in $records) { if ($r.Id -eq $id -and [Math]::Abs($r.Start - $start) -le $script:sameStart) { return $r } }
+  return $null
+}
+# Every process on the machine now, as records (CommandLine too with -CommandLine), or $null when the list cannot be read.
+function Get-ProcSnapshot([switch]$CommandLine) {
+  $props = @('ProcessId', 'ParentProcessId', 'Name', 'CreationDate')
+  if ($CommandLine) { $props += 'CommandLine' }
+  try {
+    return , @(Get-CimInstance Win32_Process -Property $props -ErrorAction Stop | ForEach-Object {
+        $r = New-ProcRecord ([int]$_.ProcessId) ([int]$_.ParentProcessId) ([string]$_.Name) (ConvertTo-UtcTicks $_.CreationDate)
+        if ($CommandLine) { $r | Add-Member -NotePropertyName CommandLine -NotePropertyValue ([string]$_.CommandLine) }
+        $r
+      })
+  } catch {
+    $script:snapshotError = $_.Exception.Message
+    return $null
+  }
+}
+# One look at a snapshot: adds every process a live process of the run started (to $active, and to $browsers when it
+# is chrome.exe or msedge.exe), then drops from $active what has exited, so $active holds only the run's live tree.
+# A process's parent is the process with its parent ID that started last before it: when that ID now belongs to a
+# newer process than the one the run had, the newer one is the parent, and the run's old record is not followed.
+function Update-RunTree([System.Collections.ArrayList]$active, [System.Collections.ArrayList]$browsers, $snapshot) {
+  if ($null -eq $snapshot) { return }
+  $holder = @{}
+  foreach ($q in $snapshot) { $holder[$q.Id] = $q }
+  do {
+    $added = $false
+    foreach ($q in $snapshot) {
+      if ($q.Id -eq $q.Parent -or (Find-ProcRecord $active $q.Id $q.Start)) { continue }
+      $parent = $null
+      foreach ($r in $active) { if ($r.Id -eq $q.Parent -and $r.Start -le $q.Start) { $parent = $r } }
+      if (-not $parent) { continue }
+      $current = $holder[$q.Parent]
+      if ($current -and $current.Start -gt $parent.Start + $script:sameStart -and $current.Start -le $q.Start) { continue }
+      $null = $active.Add($q)
+      if ($q.Name -match '^(chrome|msedge)\.exe$') { $null = $browsers.Add($q) }
+      $added = $true
+    }
+  } while ($added)
+  foreach ($r in @($active)) { if (-not (Find-ProcRecord $snapshot $r.Id $r.Start)) { $active.Remove($r) } }
+}
 # Runs a setup or uninstaller and waits for THAT process only (Start-Process -Wait also waits for every process it
 # starts, so a browser a scripted run opened kept a CI job waiting for 30 minutes: 2026-11-29). Never longer than
-# $minutes: then its process tree is ended, the run fails loudly with the last lines of its log, and the test goes on.
-# While it runs, the processes it starts (setup.exe starts its .tmp, which starts the rest) are noted. Afterwards a
-# chrome.exe or msedge.exe that one of them started, or whose command line names VJster's store page or ID, is a
-# failure and is ended; any other browser on the runner is left alone and never blamed.
+# $minutes: then its process tree, as followed, is ended, the run fails loudly with the last lines of its log, and the
+# test goes on. The setup's own log is the first check (Run-Setup); this is the second, and a bounded one: it follows
+# the processes the run starts (setup.exe starts its .tmp, which starts the rest) by ID and start time from
+# Win32_Process snapshots, 250 ms after the previous snapshot ENDED. A snapshot takes 0.1 to 0.7 s, so the run is
+# looked at about every 0.4 s, up to 1 s on a slow box; a child that starts and exits between two looks is not seen,
+# nor are its children. Afterwards a chrome.exe or msedge.exe that was in that tree (still running, or gone already)
+# or whose command line names VJster's store page or ID is a failure and is ended; a browser that was running before
+# the run is never blamed (it is on the list read before the run, and it started before the run did). When the list
+# cannot be read before the run, a warning says so; when it cannot be read at the end, the browser check fails as unknown.
 function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$log = '', [int]$minutes = 5) {
-  $browsersBefore = @(Get-Process -Name chrome, msedge -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+  $pollMs = 250
+  $script:snapshotError = ''
+  $before = Get-ProcSnapshot
+  $beforeError = ''
+  if ($null -eq $before) {
+    $beforeError = $script:snapshotError
+    Write-Warning "${name}: the process list could not be read before the run ($beforeError); a browser that started before the run is still not blamed (by its start time)"
+  }
+  $browsersBefore = @($before | Where-Object { $_.Name -match '^(chrome|msedge)\.exe$' })
+  $active = New-Object System.Collections.ArrayList
+  $browsers = New-Object System.Collections.ArrayList
+  $launched = [DateTime]::UtcNow.Ticks
   $p = Start-Process -FilePath $exe -ArgumentList $argv -PassThru
   $null = $p.Handle
-  $mine = @{ [int]$p.Id = $true }
+  $rootStart = $launched
+  try { $rootStart = $p.StartTime.ToUniversalTime().Ticks } catch { }
+  try {
+    $cim = Get-CimInstance Win32_Process -Filter "ProcessId=$($p.Id)" -Property CreationDate -ErrorAction Stop
+    if ($cim -and $cim.CreationDate) { $rootStart = ConvertTo-UtcTicks $cim.CreationDate }
+  } catch { }
+  $since = Get-RunFloor $launched $rootStart
+  $null = $active.Add((New-ProcRecord ([int]$p.Id) 0 ([IO.Path]::GetFileName($exe)) $rootStart))
   $deadline = (Get-Date).AddMinutes($minutes)
   $code = -1
   $finished = $false
   while (-not $finished -and (Get-Date) -lt $deadline) {
-    $finished = $p.WaitForExit(1000)
-    # Note what the run started, while those processes are still there to be seen.
-    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -ErrorAction SilentlyContinue)
-    do {
-      $added = $false
-      foreach ($q in $all) {
-        if (-not $mine.ContainsKey([int]$q.ProcessId) -and $mine.ContainsKey([int]$q.ParentProcessId)) { $mine[[int]$q.ProcessId] = $true; $added = $true }
-      }
-    } while ($added)
+    # Note what the run started, while those processes are still there to be seen; then wait $pollMs.
+    Update-RunTree $active $browsers (Get-ProcSnapshot)
+    $finished = $p.WaitForExit($pollMs)
   }
   if ($finished) {
     $p.WaitForExit()
     $code = $p.ExitCode
   } else {
-    & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
+    Update-RunTree $active $browsers (Get-ProcSnapshot)
+    try { & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null } catch { }
+    # taskkill /T follows live parent links only: a descendant whose parent exited (an orphan) is ended here too,
+    # when its ID still has the start time it had in the tree.
+    $now = Get-ProcSnapshot
+    foreach ($r in @($active)) {
+      if ($r.Id -ne $p.Id -and $now -and (Find-ProcRecord $now $r.Id $r.Start)) { Stop-Process -Id $r.Id -Force -ErrorAction SilentlyContinue }
+    }
     Check $false "${name}: finished within $minutes minutes (it hung; its process tree was ended)"
     if ($log -and (Test-Path -LiteralPath $log)) {
       Write-Host "  last lines of $log :"
       Get-Content -LiteralPath $log -Tail 25 | ForEach-Object { Write-Host "    $_" }
     }
   }
-  $ours = @(Get-CimInstance Win32_Process -Filter "Name='chrome.exe' OR Name='msedge.exe'" -ErrorAction SilentlyContinue | Where-Object {
-      ($browsersBefore -notcontains [int]$_.ProcessId) -and
-      ($mine.ContainsKey([int]$_.ParentProcessId) -or $mine.ContainsKey([int]$_.ProcessId) -or
-       ([string]$_.CommandLine -match 'chromewebstore\.google\.com|daohboebokfmamkblejcpbblfnaijgnb'))
+  $script:snapshotError = ''
+  $final = Get-ProcSnapshot -CommandLine
+  if ($null -eq $final) {
+    $also = if ($beforeError) { "; before the run either: $beforeError" } else { '' }
+    Check $false "${name}: a scripted run started no browser (unknown: the process list could not be read: $script:snapshotError$also)"
+    return [pscustomobject]@{ ExitCode = $code }
+  }
+  Update-RunTree $active $browsers $final
+  $ours = @($final | Where-Object {
+      $_.Name -match '^(chrome|msedge)\.exe$' -and $_.Start -ge $since -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) -and
+      ((Find-ProcRecord $browsers $_.Id $_.Start) -or ($_.CommandLine -match 'chromewebstore\.google\.com|daohboebokfmamkblejcpbblfnaijgnb'))
     })
-  if ($ours.Count) {
-    Check $false "${name}: a scripted run started no browser ($(@($ours | ForEach-Object { "$($_.Name) $($_.ProcessId)" }) -join ', '))"
-    foreach ($b in $ours) { Stop-Process -Id $b.ProcessId -Force -ErrorAction SilentlyContinue }
+  $gone = @($browsers | Where-Object { -not (Find-ProcRecord $final $_.Id $_.Start) -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) })
+  if ($ours.Count -or $gone.Count) {
+    $seen = @($ours | ForEach-Object { "$($_.Name) $($_.Id)" }) + @($gone | ForEach-Object { "$($_.Name) $($_.Id) (exited)" })
+    Check $false "${name}: a scripted run started no browser ($($seen -join ', '))"
+    foreach ($b in $ours) { Stop-Process -Id $b.Id -Force -ErrorAction SilentlyContinue }
   }
   return [pscustomobject]@{ ExitCode = $code }
 }
 # A silent run of Suite Setup, with its log. The full install (all three parts' installers) may take longer than
 # the others: 10 minutes for it, 5 for the rest. A run that got to the end must say in its log that it opened no
 # browser (the first check; the process check above is the second).
-function Run-Setup([string]$exe, [string[]]$extra, [string]$name, [int]$minutes = 0) {
+# -Leading: switches that must come before the runner's own (cmdline-quoting puts "/TYPE=full" first).
+function Run-Setup([string]$exe, [string[]]$extra, [string]$name, [int]$minutes = 0, [string[]]$Leading = @()) {
   $log = Join-Path $work "$name.log"
-  $argv = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") + $extra
+  $argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") + $extra
   if ($minutes -le 0) {
-    $joined = $extra -join ' '
+    $joined = (@($Leading) + @($extra)) -join ' '
     $full = ($joined -notmatch '/COMPONENTS') -or (($joined -match 'obs\\mf') -and ($joined -match 'companion'))
     $minutes = if ($full) { 10 } else { 5 }
   }
@@ -919,10 +1017,10 @@ function Test-CmdLineQuoting {
   try {
     # "/TYPE=full" first, the runner's own switches after it: the same default as no switch, so the OpenDeck copy.
     try {
-      $log = Join-Path $work 'quoted-type-full.log'
-      $p = Start-Bounded $Setup @('"/TYPE=full"', '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") 'quoted-type-full' $log
-      $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
-      Check ($p.ExitCode -eq 0) "setup with ""/TYPE=full"" first succeeds (exit $($p.ExitCode))"
+      # through Run-Setup, so this silent run gets the same log check (it opened no browser) as every other
+      $r = Run-Setup $Setup @() 'quoted-type-full' -Leading @('"/TYPE=full"')
+      $text = $r.Log
+      Check ($r.Code -eq 0) "setup with ""/TYPE=full"" first succeeds (exit $($r.Code))"
       Check ($text -cmatch 'OPENDECK: a silent run that names no components, other type or tasks adds') '"/TYPE=full" is the default, as /TYPE=full is'
       Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) '"/TYPE=full": the copy is in OpenDeck'
     } finally { Remove-Everything 'quoted-type-full-cleanup' }

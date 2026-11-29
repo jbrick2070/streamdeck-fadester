@@ -5,7 +5,12 @@ import CryptoKit
 
 enum PanelFailure: Error, CustomStringConvertible {
     case message(String)
-    var description: String { switch self { case .message(let value): return value } }
+    /// An OBS connection problem: the words people read, and the code Readiness.obsProblem reads (never shown).
+    case obs(String, code: String)
+    var description: String {
+        switch self { case .message(let value): return value; case .obs(let value, _): return value }
+    }
+    var code: String? { if case .obs(_, let code) = self { return code }; return nil }
 }
 
 struct Settings {
@@ -38,7 +43,8 @@ struct Settings {
     /// A page key the OBS page accepts: 32 hex digits (an empty one, allowed in the file, is not).
     static func validObsToken(_ token: String) -> Bool { token.range(of: "^[0-9a-f]{32}$", options: .regularExpression) != nil }
     /// What the host serves the OBS page from, as read at start (Windows ObsPageServed): VJster on or off, its port and the key.
-    static func obsPageServed(_ s: Settings) -> String { "\(s.vjsterEnabled)\n\(s.vjsterPort)\n\(s.vjsterObsToken)" }
+    /// Mix-only controls (--mix-only, saved as mixOnly with mixEnabled) start no VJster host, so no OBS page either.
+    static func obsPageServed(_ s: Settings) -> String { "\(s.vjsterEnabled && !(s.mixOnly && s.mixEnabled))\n\(s.vjsterPort)\n\(s.vjsterObsToken)" }
     /// The running controls (started with `startedWith`) do not serve the link the saved settings give: Stop and Start are
     /// needed (Windows ObsPageRestartNeeded).
     static func obsPageRestartNeeded(running: Bool, startedWith: Settings?, saved: Settings) -> Bool {
@@ -139,10 +145,11 @@ struct Settings {
         if vjsterEnabled && vjsterPort == port {
             throw PanelFailure.message(L("portsClash"))
         }
-        // The three below are not on the page: only a damaged settings file has them, and it loads as macSettingsUnreadable.
+        // A box on the Setup tab.
         guard vjsterExtensionId.isEmpty || vjsterExtensionId.range(of: "^[a-p]{32}$", options: .regularExpression) != nil else {
-            throw PanelFailure.message("A pinned VJster extension ID must be 32 lowercase letters a–p.")
+            throw PanelFailure.message(L("macErrVjExtensionId"))
         }
+        // The two below are not on the page: only a damaged settings file has them, and it loads as macSettingsUnreadable.
         guard vjsterObsToken.isEmpty || vjsterObsToken.range(of: "^[0-9a-f]{32}$", options: .regularExpression) != nil else {
             throw PanelFailure.message("A VJster OBS page token must be 32 hex digits.")
         }
@@ -213,6 +220,44 @@ enum LocalFiles {
         throw PanelFailure.message(L("macPresetTooMany", presetFileName, folder.lastPathComponent))
     }
     /// Offline check of savePreset in a folder of its own under the temporary folder.
+    /// The OBS page key in the settings file at `url`, when it holds a valid one (an older file, or none yet: nil).
+    static func savedObsToken(at url: URL = LocalFiles.settings) -> String? {
+        guard let data = try? Data(contentsOf: url), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let token = (json["vjsterObsToken"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+              Settings.validObsToken(token) else { return nil }
+        return token
+    }
+    /// The key a copied OBS link carries, always one in the settings file: the saved one, or, with none saved yet, this
+    /// session's key (a new one when it has none) written into the file first, leaving the file's other settings as they
+    /// are (review round 1, finding 1).
+    static func ensureObsToken(session: Settings, at url: URL = LocalFiles.settings) throws -> String {
+        if let saved = savedObsToken(at: url) { return saved }
+        var base = (try? Data(contentsOf: url)).flatMap { try? Settings(data: $0) } ?? session
+        base.vjsterObsToken = Settings.validObsToken(session.vjsterObsToken) ? session.vjsterObsToken : Settings.newObsToken()
+        try save(base, to: url)
+        guard savedObsToken(at: url) == base.vjsterObsToken else { throw PanelFailure.message(L("macErrGeneric")) }
+        return base.vjsterObsToken
+    }
+    /// Offline check of ensureObsToken in a folder of its own: no file yet, a file from before the key, a file with one.
+    static func obsTokenSelfTest() throws {
+        func check(_ okay: Bool, _ label: String) throws { if !okay { throw PanelFailure.message("Self-test: " + label) } }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("fadester-token-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let session = Settings(), file = folder.appendingPathComponent("panel-config.json")
+        let first = try ensureObsToken(session: session, at: file)
+        try check(first == session.vjsterObsToken && savedObsToken(at: file) == first, "a first run saves the copied link's key")
+        try Data("{\"port\":4460,\"vjsterPort\":48151}".utf8).write(to: file)
+        let older = try ensureObsToken(session: session, at: file)
+        let reread = try Settings(data: Data(contentsOf: file))
+        try check(savedObsToken(at: file) == older && reread.port == 4460 && reread.vjsterPort == 48151,
+                  "a settings file without the key gets it, and keeps its other settings")
+        var other = Settings(); other.vjsterObsToken = Settings.newObsToken()
+        try check(try ensureObsToken(session: other, at: file) == older, "a saved key is the one the link carries")
+        var mixOnly = session; mixOnly.mixEnabled = true; mixOnly.mixOnly = true
+        try check(Settings.obsPageRestartNeeded(running: true, startedWith: mixOnly, saved: session), "controls started mix-only serve no OBS page")
+        print("PASS: the OBS link's key is saved before it is copied (first run, older file, saved key), and mix-only serves no OBS page.")
+    }
     static func presetSaveSelfTest() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("fadester-preset-test-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -269,8 +314,7 @@ enum LocalFiles {
         guard let data = try? Data(contentsOf: file), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               json["server_enabled"] as? Bool == true, json["auth_required"] as? Bool == true,
               json["server_port"] as? Int == port, let value = json["server_password"] as? String, !value.isEmpty else {
-            // The code in brackets is what Readiness.obsProblem reads, in every language.
-            throw PanelFailure.message(L("obsNoPassword") + " (obs-no-password)")
+            throw PanelFailure.obs(L("obsNoPassword"), code: "obs-no-password")
         }
         return value
     }

@@ -402,7 +402,7 @@
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "シーンをクリックしてからフェード",
+          "title": "シーンをクリックしてから{{ui:deskFade}}",
           "text": "デスクのシーンボタンをクリックしてから、**{{ui:deskFade}}** をクリックします。",
           "see": "そのシーンが **{{ui:obsProgram}}** にフェードし、**{{ui:deskOnAir}}** にシーン名が表示されます。",
           "callout": "{{ui:deskFade}}をクリック"

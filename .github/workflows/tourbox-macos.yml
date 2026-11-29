@@ -9,6 +9,11 @@ on:
       - tourbox/macos/**
       - tourbox/tests/portable/**
       - tourbox/tests/StudioFaderSelfTests.cs
+      - tourbox/tests/StudioFaderFuzz.cs
+      - tourbox/tests/TbarSafetyVectorChecks.cs
+      - tests/vectors/**
+      - installer/*.iss
+      - installer/lang/**
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**
@@ -40,6 +45,11 @@ on:
       - tourbox/macos/**
       - tourbox/tests/portable/**
       - tourbox/tests/StudioFaderSelfTests.cs
+      - tourbox/tests/StudioFaderFuzz.cs
+      - tourbox/tests/TbarSafetyVectorChecks.cs
+      - tests/vectors/**
+      - installer/*.iss
+      - installer/lang/**
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**

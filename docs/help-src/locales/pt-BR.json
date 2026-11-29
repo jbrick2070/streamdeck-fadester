@@ -402,7 +402,7 @@
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "Clique em uma cena e depois em Fade",
+          "title": "Clique em uma cena e depois em {{ui:deskFade}}",
           "text": "Clique em um botão de cena no Desk e depois em **{{ui:deskFade}}**.",
           "see": "A cena faz o fade para o **{{ui:obsProgram}}**, e **{{ui:deskOnAir}}** mostra o nome dela.",
           "callout": "Clique em {{ui:deskFade}}"

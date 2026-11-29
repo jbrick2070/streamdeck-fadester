@@ -402,7 +402,7 @@
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "Click a scene, then Fade",
+          "title": "Click a scene, then {{ui:deskFade}}",
           "text": "Click a scene button on the desk, then click **{{ui:deskFade}}**.",
           "see": "That scene fades onto **{{ui:obsProgram}}**, and **{{ui:deskOnAir}}** shows its name.",
           "callout": "Click {{ui:deskFade}}"

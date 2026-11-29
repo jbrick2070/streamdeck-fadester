@@ -35,6 +35,15 @@ on:
       - com.jbrick2070.vjster.sdPlugin/**
       - io.github.jbrick2070.fadester-for-obs.sdPlugin/**
       - rollup.config.mjs
+      - scripts/build-profiles.ts
+      - scripts/profile-checks.ts
+      - scripts/vjster/**
+      - packages/streamdeck-fadester-shared/**
+      - tourbox/artwork/**
+      - tourbox/tests/**
+      - tourbox/*.md
+      - tourbox/companion-steps.svg
+      - LICENSE
       - docs/help-src/**
       - scripts/help/**
       - tests/fixtures/obs-labels.json
@@ -42,11 +51,6 @@ on:
       - tourbox/macos/panel/make-strings.cjs
       - tourbox/macos/panel/mac-strings.json
       - profiles/layouts.json
-      - src/types/layouts.ts
-      - src/types/layout-guide.generated.ts
-      - src/gfx/layout-picture.ts
-      - packages/streamdeck-fadester-shared/src/palette.ts
-      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
       - tests/helpers/take-verbs.ts
       - package.json
       - package-lock.json

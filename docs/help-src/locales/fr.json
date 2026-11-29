@@ -209,7 +209,7 @@
     },
     "deck": {
       "layoutsHeading": "Ce que fait chaque disposition",
-      "layoutsIntro": "Toutes les dispositions prêtes à l'emploi pour ce deck. Pour en changer, cliquez sur n'importe quelle touche Fadester, cliquez sur la ligne **Fadester for OBS** en bas de ses réglages, ouvrez **{{pi:layoutsSummary}}**, choisissez-en une et appuyez sur **{{pi:layoutOpen}}**. Pour une disposition qui a besoin de **{{ui:obsStudioMode}}**, ce bouton s'appelle **{{pi:layoutOpenEnable}}** ou **{{pi:layoutOpenPrepare}}**. Vous pourrez ensuite modifier chaque touche."
+      "layoutsIntro": "Toutes les dispositions prêtes à l'emploi pour ce deck. Pour en changer, cliquez sur n'importe quelle touche Fadester, cliquez sur la ligne **Fadester for OBS** en bas de ses réglages, ouvrez **{{pi:layoutsSummary}}**, choisissez-en une et appuyez sur **{{pi:layoutOpen}}**. Pour une disposition qui a besoin du **{{ui:obsStudioMode}}**, ce bouton s'appelle **{{pi:layoutOpenEnable}}** ou **{{pi:layoutOpenPrepare}}**. Vous pourrez ensuite modifier chaque touche."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -397,12 +397,12 @@
           }
         },
         "studio": {
-          "title": "Activez le {{ui:obsStudioMode}}",
+          "title": "Activer le {{ui:obsStudioMode}}",
           "text": "**{{ui:deskFade}}** a besoin du **{{ui:obsStudioMode}}**. Tant qu'il est désactivé, le dock l'indique en jaune en haut : cliquez sur **{{ui:deskTurnOnStudio}}** juste à côté. Ou cliquez sur **{{ui:obsStudioMode}}** en bas à droite d'OBS.",
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "Cliquer sur une scène, puis sur Fondu",
+          "title": "Cliquer sur une scène, puis sur {{ui:deskFade}}",
           "text": "Cliquez sur un bouton de scène du Desk, puis sur **{{ui:deskFade}}**.",
           "see": "Cette scène passe au **{{ui:obsProgram}}** en fondu, et **{{ui:deskOnAir}}** affiche son nom.",
           "callout": "Cliquez sur {{ui:deskFade}}"

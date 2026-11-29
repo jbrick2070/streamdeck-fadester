@@ -336,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "用控制器調整 YouTube 速度",
       "title": "VJster",
-      "lead": "VJster 是一款免費的 Chrome 擴充功能：用 Stream Deck、TourBox或 Fadester Desk 變更 YouTube 影片的速度和畫質；沒有控制器時用滑鼠即可。",
+      "lead": "VJster 是一款免費的 Chrome 擴充功能：用 Stream Deck、TourBox 或 Fadester Desk 變更 YouTube 影片的速度和畫質；沒有控制器時用滑鼠即可。",
       "steps": {
         "add": {
           "title": "將 VJster 加到 Chrome",
@@ -402,7 +402,7 @@
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "按一下場景，再按淡變",
+          "title": "按一下場景，再按{{ui:deskFade}}",
           "text": "按一下控制台上的一個場景按鈕，然後按一下 **{{ui:deskFade}}**。",
           "see": "該場景淡變到**{{ui:obsProgram}}**，**{{ui:deskOnAir}}** 顯示它的名稱。",
           "callout": "按一下{{ui:deskFade}}"

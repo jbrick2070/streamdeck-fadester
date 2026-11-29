@@ -156,6 +156,11 @@ describe("demo-kit build-kit.py media", () => {
     for (const reason of output.match(/^skipped: .*$/gm) ?? []) {
       console.warn(`demo-kit media tests ${reason}`);
     }
+    // A job that installed ffmpeg sets FADESTER_REQUIRE_FFMPEG=1 (streamdeck-cross-platform.yml): there an encode test that
+    // skips is a broken install step, not a missing tool, and fails (review round 1, finding 7).
+    if (process.env.FADESTER_REQUIRE_FFMPEG === "1") {
+      expect(output.match(/^skipped: .*ffmpeg.*$/gm) ?? [], "ffmpeg was installed for this job, so the encode tests must run").toEqual([]);
+    }
     expect(run.status, `${run.signal ? `killed by ${run.signal}\n` : ""}${output}`).toBe(0);
     expect(output).toMatch(/Ran \d+ tests/);
   }, 120_000);
@@ -199,6 +204,20 @@ describe("demo-kit build-kit.py media", () => {
     for (const f of found) expect(f.version, `${f.name}: python-version`).toBe("3.12");
     expect(new Set(found.map((f) => f.sha)).size, "one setup-python commit everywhere").toBe(1);
     expect(new Set(found.map((f) => f.pins)).size, "one pinned numpy / Pillow pair everywhere").toBe(1);
+  });
+
+  it("has ffmpeg installed in the combined suite's jobs, and their npm test requiring the encode tests", () => {
+    const text = readFileSync(join(ROOT, ".github", "workflows", "streamdeck-cross-platform.yml"), "utf8").replace(/\r\n/g, "\n");
+    const install = Math.max(text.indexOf("choco install ffmpeg"), text.indexOf("brew install ffmpeg"));
+    const flag = text.indexOf("FADESTER_REQUIRE_FFMPEG: '1'");
+    const test = text.indexOf("run: npm test", flag);
+    expect(text).toContain("choco install ffmpeg --version");
+    expect(text).toContain("brew install ffmpeg");
+    expect(install).toBeGreaterThan(0);
+    expect(flag, "the flag comes after the install").toBeGreaterThan(install);
+    expect(test - flag, "the flag is on the npm test step").toBeLessThan(80);
+    // no pipe into head under pipefail (a SIGPIPE would fail the step)
+    expect(text).not.toMatch(/ffmpeg[^\n]*\|\s*head\b/);
   });
 
   it("reads multi-line run: blocks and comments in a workflow as GitHub does", () => {

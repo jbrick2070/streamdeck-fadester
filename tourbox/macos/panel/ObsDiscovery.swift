@@ -40,17 +40,17 @@ final class ObsDiscovery {
         return json
     }
     private func authenticate(_ password: String) async throws {
-        guard !password.isEmpty else { throw PanelFailure.message(L("obsNoPassword") + " (obs-no-password)") }
+        guard !password.isEmpty else { throw PanelFailure.obs(L("obsNoPassword"), code: "obs-no-password") }
         socket.resume()
         let hello = try await receive()
         guard hello["op"] as? Int == 0, let data = hello["d"] as? [String: Any],
               let auth = data["authentication"] as? [String: Any], let salt = auth["salt"] as? String, let challenge = auth["challenge"] as? String else {
-            throw PanelFailure.message(L("obsAuthOff") + " (obs-auth-off)")
+            throw PanelFailure.obs(L("obsAuthOff"), code: "obs-auth-off")
         }
         let secret = Data(SHA256.hash(data: Data((password + salt).utf8))).base64EncodedString()
         let proof = Data(SHA256.hash(data: Data((secret + challenge).utf8))).base64EncodedString()
         try await send(["op":1,"d":["rpcVersion":1,"authentication":proof,"eventSubscriptions":0]])
-        guard try await receive()["op"] as? Int == 2 else { throw PanelFailure.message(L("obsBadPassword") + " (obs-bad-password)") }
+        guard try await receive()["op"] as? Int == 2 else { throw PanelFailure.obs(L("obsBadPassword"), code: "obs-bad-password") }
     }
     private func call(_ request: ReadRequest, _ arguments: [String: Any] = [:]) async throws -> [String: Any] {
         sequence += 1; let id = String(sequence)

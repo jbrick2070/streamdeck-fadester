@@ -68,8 +68,9 @@ jobs:
           FFMPEG_CHOCO_VERSION: '7.1.1'
         run: |
           if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg --version "$FFMPEG_CHOCO_VERSION" -y --no-progress; else brew install ffmpeg; fi
-          ffmpeg -hide_banner -version | head -n 1
-          ffprobe -hide_banner -version | head -n 1
+          # Whole outputs captured, then their first lines printed: no pipe closed early under pipefail.
+          version="$(ffmpeg -hide_banner -version)"; echo "${version%%$'\n'*}"
+          version="$(ffprobe -hide_banner -version)"; echo "${version%%$'\n'*}"
           encoders="$(ffmpeg -hide_banner -encoders)"
           for encoder in libx264 libopus; do grep -q " $encoder " <<< "$encoders" || { echo "ffmpeg has no $encoder encoder"; exit 1; }; done
       - name: Install locked dependencies
@@ -81,6 +82,9 @@ jobs:
       - name: Build and validate the combined candidate
         run: node --import tsx scripts/suite/package-candidate.ts
       - name: Run the full test suite against the built tree
+        # The demo kit's encode tests must run here, not skip: ffmpeg was installed above.
+        env:
+          FADESTER_REQUIRE_FFMPEG: '1'
         run: npm test
       # The tree can hold a file the package lacks: the packed .streamDeckPlugin itself is unpacked and started, so a
       # pull request that breaks the package is seen on that pull request, not at a release tag.

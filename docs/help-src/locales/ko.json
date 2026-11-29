@@ -402,7 +402,7 @@
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "장면 클릭 후 페이드",
+          "title": "장면 클릭 후 {{ui:deskFade}}",
           "text": "데스크에서 장면 버튼을 클릭한 다음 **{{ui:deskFade}}**를 클릭하세요.",
           "see": "그 장면이 **{{ui:obsProgram}}**으로 페이드되고, **{{ui:deskOnAir}}**에 장면 이름이 표시돼요.",
           "callout": "{{ui:deskFade}} 클릭"

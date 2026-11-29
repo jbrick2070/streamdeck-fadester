@@ -359,8 +359,8 @@
         "try": {
           "title": "Hızı değiştirin",
           "text": {
-            "windows": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** düğmesini çevirin, Xbox kumandasının sağ çubuğunu sola veya sağa itin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın.",
-            "mac": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** düğmesini çevirin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın."
+            "windows": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** öğesini çevirin, Xbox kumandasının sağ çubuğunu sola veya sağa itin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın.",
+            "mac": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** öğesini çevirin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın."
           },
           "see": "Video daha hızlı veya daha yavaş oynar. Stream Deck'te yeni hız tuşta veya kadranın üstünde görünür.",
           "callout": "Hızı değiştirmek için çevirin"
@@ -398,11 +398,11 @@
         },
         "studio": {
           "title": "{{ui:obsStudioMode}}'nu açın",
-          "text": "**{{ui:deskFade}}** için **{{ui:obsStudioMode}}** gerekir. Kapalıyken masa bunu üstte sarı renkle söyler: yanındaki **{{ui:deskTurnOnStudio}}** düğmesine tıklayın. Ya da OBS'in sağ altındaki **{{ui:obsStudioMode}}** düğmesine tıklayın.",
+          "text": "**{{ui:deskFade}}** için **{{ui:obsStudioMode}}** gerekir. Kapalıyken masa bunu üstte sarı renkle söyler: yanındaki **{{ui:deskTurnOnStudio}}** düğmesine tıklayın. Ya da OBS'nin sağ altındaki **{{ui:obsStudioMode}}** düğmesine tıklayın.",
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "Bir sahneye, sonra Geçiş'e tıklayın",
+          "title": "Bir sahneye, sonra {{ui:deskFade}}'e tıklayın",
           "text": "Masadaki bir sahne düğmesine, ardından **{{ui:deskFade}}** düğmesine tıklayın.",
           "see": "O sahne yavaşça **{{ui:obsProgram}}**'a geçer ve **{{ui:deskOnAir}}** adını gösterir.",
           "callout": "{{ui:deskFade}}'e tıklayın"

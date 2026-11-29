@@ -219,27 +219,41 @@ private final class PillActionButton: NSControl {
         defer { PanelText.use(previous) }
         let candidates: [[(String, String?)]] = [
             [("liObsStudio", "btnTurnOn"), ("liObsClosed", "btnOpenObs"), ("liObsPassword", "btnShowMe"), ("liObsSetting", "btnShowMe"), ("liObsLooking", nil), ("liObsOn", nil)],
-            [("liTbOld", "btnImportNew"), ("liTbNone", "btnImport"), ("liTbMissing", "btnDownload"), ("liTbClosed", "btnOpenConsole"), ("liTbNotUsed", nil), ("liTbReady", nil)],
-            [("liVjDeck", "btnShowMe"), ("liVjPort", "btnShowMe"), ("liVjWait", "btnShowMe"), ("liVjReady", nil), ("liVjOff", nil)],
+            [("liTbOld", "btnImportNew"), ("liTbNone", "btnImport"), ("liTbMissing", "btnDownload"), ("liTbClosed", "btnOpenConsole"), ("liTbNotUsed", nil), ("liTbReady", nil), ("liTbOff", nil)],
+            [("liVjDeck", "btnShowMe"), ("liVjPort", "btnShowMe"), ("liVjWait", "btnShowMe"), ("liVjReady", nil), ("liVjOff", nil), ("liVjOn", nil)],
             [("macLiAxNeeded", "macBtnGrant"), ("liCtlOff", "btnStart"), ("liCtlOff", "btnTryAgain"), ("macLiCtlStarting", "macBtnStop"), ("liCtlWaiting", "macBtnStop"), ("liCtlOn", "macBtnStop")]
         ]
         let light = LightView()
+        // The strip as the window has it, at its narrowest: a real FlowRowView with the four lights, laid out.
+        let flow = FlowRowView(frame: NSRect(x: 0, y: 0, width: narrowest, height: 24))
+        let lights = (0..<4).map { _ in LightView() }
+        for each in lights { flow.add(each) }
         var problems: [String] = [], mostLines = 0, mostAt = ""
         for locale in PanelStrings.locales {
             PanelText.use(locale)
-            var widest: [CGFloat] = []
+            var widest: [CGFloat] = [], worst: [LightState] = []
             for states in candidates {
-                var width: CGFloat = 0
+                var width: CGFloat = 0, chosen = LightState(.grey, "")
                 for (text, button) in states {
-                    light.display(LightState(.amber, L(text), button: button.map { L($0) }, action: button == nil ? nil : "x"))
+                    let state = LightState(.amber, L(text), button: button.map { L($0) }, action: button == nil ? nil : "x")
+                    light.display(state)
                     let fitting = light.fittingSize.width
                     if fitting > narrowest { problems.append("\(locale): “\(L(text))” is \(Int(fitting)) points, wider than the strip (\(Int(narrowest)))") }
-                    width = max(width, fitting)
+                    if fitting > width { width = fitting; chosen = state }
                 }
-                widest.append(width)
+                widest.append(width); worst.append(chosen)
             }
             let lines = FlowRowView.lines(widths: widest, available: narrowest, spacing: 20).count
             if lines > mostLines { mostLines = lines; mostAt = locale }
+            for (each, state) in zip(lights, worst) { each.display(state) }
+            flow.layout(); flow.layout() // the second pass sees the height the first one measured
+            let frames = lights.map { $0.frame }
+            let rows = Set(frames.map { $0.minY.rounded() }).count
+            let bottom = frames.map { $0.maxY }.max() ?? 0
+            if frames.contains(where: { $0.minX < 0 || $0.maxX > narrowest + 0.5 }) { problems.append("\(locale): a light runs past the strip's edge") }
+            if frames.indices.contains(where: { a in frames.indices.contains { b in a < b && frames[a].intersects(frames[b]) } }) { problems.append("\(locale): two lights overlap") }
+            if rows != lines { problems.append("\(locale): the strip laid out \(rows) line(s), \(lines) expected") }
+            if abs(flow.intrinsicContentSize.height - bottom) > 0.5 { problems.append("\(locale): the strip asks for \(Int(flow.intrinsicContentSize.height)) points of height, its lights need \(Int(bottom))") }
         }
         // The flow itself: four lights of 300 points take two lines of two at 716 points, one at 1300.
         if FlowRowView.lines(widths: [300, 300, 300, 300], available: narrowest, spacing: 20) != [[0, 1], [2, 3]] ||
@@ -247,7 +261,7 @@ private final class PillActionButton: NSControl {
             problems.append("the strip does not wrap as expected")
         }
         if !problems.isEmpty { throw PanelFailure.message("Self-test: readiness lights do not fit:\n" + problems.joined(separator: "\n")) }
-        print("PASS: every readiness light fits the strip at the smallest window width in all \(PanelStrings.locales.count) languages (worst case \(mostLines) line(s), \(mostAt)).")
+        print("PASS: every readiness light fits the strip at the smallest window width in all \(PanelStrings.locales.count) languages, laid out without overlap (worst case \(mostLines) line(s), \(mostAt)).")
     }
 }
 
@@ -414,6 +428,8 @@ private final class PillActionButton: NSControl {
     // Stream Deck, OpenDeck and MIDI only (the host's --mix-only), as on Windows.
     private var mixOnly = NSButton(checkboxWithTitle: L("mixOnly"), target: nil, action: nil)
     private var vjster = NSButton(checkboxWithTitle: L("enableVjster"), target: nil, action: nil)
+    /// Each number field's label as the page shows it, for "Enter a valid number for …" (never the internal key).
+    private var fieldTitles: [String: String] = [:]
     private var vjsterPort = NSTextField(string: "48150"), vjsterExtensionId = NSTextField(string: ""), vjsterVideo = NSTextField(string: "")
     private var vjsterTarget = NSPopUpButton(frame: .zero, pullsDown: false)
     private var fields: [String: NSTextField] = [:], choices: [String: NSPopUpButton] = [:]
@@ -544,6 +560,8 @@ private final class PillActionButton: NSControl {
         let version = Panel.appVersion()
         window.title = version.isEmpty ? "Fadester Companion" : "Fadester Companion " + version
         window.minSize = NSSize(width: 780, height: 660)
+        // Tab follows the views where they are, the setup diagram's buttons among them (review round 1, finding 3).
+        window.autorecalculatesKeyViewLoop = true
         window.delegate = self
 
         let root = NSStackView()
@@ -630,6 +648,11 @@ private final class PillActionButton: NSControl {
         let lightsRow = FlowRowView()
         for light in [obsLight, tourboxLight, vjsterLight, controlsLight] { lightsRow.add(light) }
         lightsRow.translatesAutoresizingMaskIntoConstraints = false
+        // The strip keeps exactly the height its lines need; the tabs below (low hugging) take the rest (review round 1, finding 4).
+        for view in [lightsRow, lightsCard] as [NSView] {
+            view.setContentHuggingPriority(.required, for: .vertical)
+            view.setContentCompressionResistancePriority(.required, for: .vertical)
+        }
         lightsCard.addSubview(lightsRow)
         root.addArrangedSubview(lightsCard)
         NSLayoutConstraint.activate([
@@ -1028,7 +1051,7 @@ private final class PillActionButton: NSControl {
     private func number(_ title: String, key: String, in stack: NSStackView) {
         let field = NSTextField(string: ""); field.widthAnchor.constraint(equalToConstant: 105).isActive = true
         let text = label(title); text.widthAnchor.constraint(equalToConstant: 195).isActive = true
-        fields[key] = field; edits.append(field); stack.addArrangedSubview(horizontal([text, field]))
+        fields[key] = field; fieldTitles[key] = title; edits.append(field); stack.addArrangedSubview(horizontal([text, field]))
     }
 
     private func assignments() -> NSView {
@@ -1253,7 +1276,7 @@ private final class PillActionButton: NSControl {
         result.layer2Scene = selected("layer2Scene"); result.layer2Source = selected("layer2Source")
         result.anchors = (0..<4).map { selected("anchor\($0)") }
         func number(_ key: String) throws -> Double {
-            guard let text = fields[key]?.stringValue, let value = Double(text.trimmingCharacters(in: .whitespaces)), value.isFinite else { throw PanelFailure.message(L("macErrNumber", key)) }; return value
+            guard let text = fields[key]?.stringValue, let value = Double(text.trimmingCharacters(in: .whitespaces)), value.isFinite else { throw PanelFailure.message(L("macErrNumber", fieldTitles[key] ?? "")) }; return value
         }
         result.volumeStepDb = try number("volumeStepDb"); result.duckDb = try number("duckDb")
         let ticks = try number("ticks"); guard (1...1000).contains(ticks) else { throw PanelFailure.message(L("macErrTicks")) }; result.faderStep = 1 / ticks
@@ -1727,19 +1750,15 @@ private final class PillActionButton: NSControl {
     /// saved does not change it, and nothing else on the page is saved: only a page key made here, when none is saved, is
     /// written. Stop and Start are asked for when the running controls do not serve this link.
     @objc private func copyObsUrl() {
-        guard !previewMode, !invalidSettings else { return }
-        if !Settings.validObsToken(settings.vjsterObsToken) {
-            // A key made now must be saved before its link is handed out: a link whose key is not stored never works.
-            let made = Settings.newObsToken()
-            do {
-                var saved = (try? Data(contentsOf: LocalFiles.settings)).flatMap { try? Settings(data: $0) } ?? settings
-                saved.vjsterObsToken = made
-                try LocalFiles.save(saved)
-            } catch {
-                let text = L("obsUrlNotSaved", (error as? PanelFailure)?.description ?? error.localizedDescription)
-                setStatus(text, hold: Readiness.failureHoldSeconds); note(text); return
-            }
-            settings.vjsterObsToken = made
+        guard !previewMode else { return }
+        // The settings file could not be read: nothing is written over it, and the header says how to repair it.
+        guard !invalidSettings else { let text = L("macSettingsRepair"); setStatus(text, hold: Readiness.failureHoldSeconds); note(text); return }
+        // The link's key is the one in the settings file; with none there yet (a first run, an older file), this session's
+        // key is saved first: a link whose key is not stored stops working at the next start (review round 1, finding 1).
+        do { settings.vjsterObsToken = try LocalFiles.ensureObsToken(session: settings) }
+        catch {
+            let text = L("obsUrlNotSaved", (error as? PanelFailure)?.description ?? error.localizedDescription)
+            setStatus(text, hold: Readiness.failureHoldSeconds); note(text); return
         }
         do {
             let url = try settings.obsBrowserUrl(videoInput: vjsterVideo.stringValue)
@@ -1780,7 +1799,7 @@ private final class PillActionButton: NSControl {
             obsConnected = false
             let desc = (error as? PanelFailure)?.description ?? L("macErrGeneric")
             // OBS closed: no saved password is no WebSocket problem yet; the header says to open OBS (agy QA, step 2, finding 2).
-            obsProblem = obsRunning ? Readiness.obsProblem(from: desc) : nil
+            obsProblem = obsRunning ? Readiness.obsProblem(from: (error as? PanelFailure)?.code ?? desc) : nil
             refreshIndicators()
             if !silentIfOffline { obsNote(desc) }
             // As after any scan (Windows AfterScan): Try again still starts the controls for VJster without OBS's password.
@@ -1822,7 +1841,7 @@ private final class PillActionButton: NSControl {
                 if listsOnly { if loud { self.failure(error) }; self.scanning = false; self.scanTask = nil; self.updateEnabled(); return }
                 self.obsConnected = false
                 let desc = (error as? PanelFailure)?.description ?? error.localizedDescription
-                self.obsProblem = Readiness.obsProblem(from: desc)
+                self.obsProblem = Readiness.obsProblem(from: (error as? PanelFailure)?.code ?? desc)
                 self.snapshot.stringValue = ""
                 self.setMeter("")
                 // One status rule, as on Windows (finding 22): the header shows what OBS's state asks for, the same as the

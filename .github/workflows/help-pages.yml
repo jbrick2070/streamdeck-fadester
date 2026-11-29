@@ -29,13 +29,39 @@ on:
       - tests/helpers/take-verbs.ts
       - package.json
       - package-lock.json
+  # Pull requests: the same check and build, nothing uploaded or published.
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/help-pages.yml
+      - docs/help-src/**
+      - scripts/help/**
+      - tests/fixtures/obs-labels.json
+      - tests/fixtures/mf-labels.json
+      - googledacb894b1ef146e0.html
+      - profiles/layouts.json
+      - src/types/layouts.ts
+      - src/types/layout-guide.generated.ts
+      - src/gfx/layout-picture.ts
+      - packages/streamdeck-fadester-shared/src/palette.ts
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
+      - tourbox/panel/PanelText.cs
+      - tourbox/panel/PanelExtraText.cs
+      - tourbox/macos/panel/mac-strings.json
+      - tourbox/macos/panel/make-strings.cjs
+      - tourbox/presets/map.json
+      - tourbox/presets/locales.json
+      - tests/helpers/take-verbs.ts
+      - package.json
+      - package-lock.json
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: help-pages
+  # Publishing runs one at a time; a pull request's check runs in a group of its own.
+  group: help-pages-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: false
 
 jobs:
@@ -57,6 +83,7 @@ jobs:
       - name: Build the site
         run: node --import tsx scripts/help/build-help.ts --site "$RUNNER_TEMP/help-site"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: github.event_name != 'pull_request'
         with:
           path: ${{ runner.temp }}/help-site
 
@@ -64,7 +91,7 @@ jobs:
     name: Publish to GitHub Pages
     needs: build
     # Only main publishes (a manual run from another branch builds and checks, nothing more).
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

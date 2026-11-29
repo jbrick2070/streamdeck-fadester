@@ -346,8 +346,8 @@
         "controls": {
           "title": "Ottieni i comandi",
           "text": {
-            "windows": "In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** per i tasti di un deck da 15 tasti o di un Mini. Con Fadester Companion in esecuzione: il **{{ui:tbKnob}}** di un TourBox, la levetta destra di un controller Xbox e la riga **{{ui:deskSpeed}}** del Fadester Desk, nascosta all'inizio: seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**.",
-            "mac": "In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** per i tasti di un deck da 15 tasti o di un Mini. Con Fadester Companion in esecuzione: il **{{ui:tbKnob}}** di un TourBox e la riga **{{ui:deskSpeed}}** del Fadester Desk, nascosta all'inizio: seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**."
+            "windows": "In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** per i tasti di un deck da 15 tasti o di un Mini. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox, la levetta destra di un controller Xbox e la riga **{{ui:deskSpeed}}** del Fadester Desk, nascosta all'inizio: seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**.",
+            "mac": "In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** per i tasti di un deck da 15 tasti o di un Mini. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox e la riga **{{ui:deskSpeed}}** del Fadester Desk, nascosta all'inizio: seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -359,8 +359,8 @@
         "try": {
           "title": "Cambia la velocità",
           "text": {
-            "windows": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota il **{{ui:tbKnob}}** di un TourBox, spingi la levetta destra di un controller Xbox a sinistra o a destra, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk.",
-            "mac": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota il **{{ui:tbKnob}}** di un TourBox, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk."
+            "windows": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota la **{{ui:tbKnob}}** di un TourBox, spingi la levetta destra di un controller Xbox a sinistra o a destra, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk.",
+            "mac": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota la **{{ui:tbKnob}}** di un TourBox, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk."
           },
           "see": "Il video va più veloce o più lento. Su uno Stream Deck, la nuova velocità appare sul tasto o sopra la manopola.",
           "callout": "Ruota per cambiare la velocità"
@@ -402,7 +402,7 @@
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "Fai clic su una scena, poi su Sfuma",
+          "title": "Fai clic su una scena, poi su {{ui:deskFade}}",
           "text": "Fai clic su un pulsante di scena sul Desk, poi su **{{ui:deskFade}}**.",
           "see": "Quella scena sfuma nel **{{ui:obsProgram}}** e **{{ui:deskOnAir}}** mostra il suo nome.",
           "callout": "Fai clic su {{ui:deskFade}}"

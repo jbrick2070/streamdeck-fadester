@@ -346,8 +346,8 @@
         "controls": {
           "title": "Die Bedienelemente holen",
           "text": {
-            "windows": "In Stream Deck bringt Fadester for OBS die VJster-Steuerungen mit: **{{action:vjster-speed}}** für einen Drehregler, **{{action:vjster-speed-step}}** und **{{action:vjster-speed-preset}}** für Tasten auf einem Deck mit 15 Tasten oder einem Mini. Wenn Fadester Companion läuft: der **{{ui:tbKnob}}** am TourBox, der rechte Stick am Xbox-Controller und die Zeile **{{ui:deskSpeed}}** im Fadester Desk, die anfangs ausgeblendet ist: Setzen Sie ein Häkchen bei **{{ui:deskShowSpeed}}** auf dem Tab **{{ui:mfAdvanced}}** unter **{{ui:obsTools}} → Midi Fadester**.",
-            "mac": "In Stream Deck bringt Fadester for OBS die VJster-Steuerungen mit: **{{action:vjster-speed}}** für einen Drehregler, **{{action:vjster-speed-step}}** und **{{action:vjster-speed-preset}}** für Tasten auf einem Deck mit 15 Tasten oder einem Mini. Wenn Fadester Companion läuft: der **{{ui:tbKnob}}** am TourBox und die Zeile **{{ui:deskSpeed}}** im Fadester Desk, die anfangs ausgeblendet ist: Setzen Sie ein Häkchen bei **{{ui:deskShowSpeed}}** auf dem Tab **{{ui:mfAdvanced}}** unter **{{ui:obsTools}} → Midi Fadester**."
+            "windows": "In Stream Deck bringt Fadester for OBS die VJster-Steuerungen mit: **{{action:vjster-speed}}** für einen Drehregler, **{{action:vjster-speed-step}}** und **{{action:vjster-speed-preset}}** für Tasten auf einem Deck mit 15 Tasten oder einem Mini. Wenn Fadester Companion läuft: das Bedienelement **{{ui:tbKnob}}** am TourBox, der rechte Stick am Xbox-Controller und die Zeile **{{ui:deskSpeed}}** im Fadester Desk, die anfangs ausgeblendet ist: Setzen Sie ein Häkchen bei **{{ui:deskShowSpeed}}** auf dem Tab **{{ui:mfAdvanced}}** unter **{{ui:obsTools}} → Midi Fadester**.",
+            "mac": "In Stream Deck bringt Fadester for OBS die VJster-Steuerungen mit: **{{action:vjster-speed}}** für einen Drehregler, **{{action:vjster-speed-step}}** und **{{action:vjster-speed-preset}}** für Tasten auf einem Deck mit 15 Tasten oder einem Mini. Wenn Fadester Companion läuft: das Bedienelement **{{ui:tbKnob}}** am TourBox und die Zeile **{{ui:deskSpeed}}** im Fadester Desk, die anfangs ausgeblendet ist: Setzen Sie ein Häkchen bei **{{ui:deskShowSpeed}}** auf dem Tab **{{ui:mfAdvanced}}** unter **{{ui:obsTools}} → Midi Fadester**."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -359,8 +359,8 @@
         "try": {
           "title": "Das Tempo ändern",
           "text": {
-            "windows": "Drehen Sie **{{action:vjster-speed}}** an Ihrem Stream Deck oder drücken Sie **{{action:vjster-speed-step}}**. Oder drehen Sie den **{{ui:tbKnob}}** am TourBox, drücken Sie den rechten Stick des Xbox-Controllers nach links oder rechts, oder klicken Sie im Fadester Desk in der Zeile **{{ui:deskSpeed}}** auf ein Tempo.",
-            "mac": "Drehen Sie **{{action:vjster-speed}}** an Ihrem Stream Deck oder drücken Sie **{{action:vjster-speed-step}}**. Oder drehen Sie den **{{ui:tbKnob}}** am TourBox, oder klicken Sie im Fadester Desk in der Zeile **{{ui:deskSpeed}}** auf ein Tempo."
+            "windows": "Drehen Sie **{{action:vjster-speed}}** an Ihrem Stream Deck oder drücken Sie **{{action:vjster-speed-step}}**. Oder drehen Sie das Bedienelement **{{ui:tbKnob}}** am TourBox, drücken Sie den rechten Stick des Xbox-Controllers nach links oder rechts, oder klicken Sie im Fadester Desk in der Zeile **{{ui:deskSpeed}}** auf ein Tempo.",
+            "mac": "Drehen Sie **{{action:vjster-speed}}** an Ihrem Stream Deck oder drücken Sie **{{action:vjster-speed-step}}**. Oder drehen Sie das Bedienelement **{{ui:tbKnob}}** am TourBox, oder klicken Sie im Fadester Desk in der Zeile **{{ui:deskSpeed}}** auf ein Tempo."
           },
           "see": "Das Video läuft schneller oder langsamer. Auf einem Stream Deck erscheint das neue Tempo auf der Taste oder über dem Drehregler.",
           "callout": "Drehen, um das Tempo zu ändern"
@@ -402,7 +402,7 @@
           "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
-          "title": "Auf eine Szene klicken, dann auf Blende",
+          "title": "Auf eine Szene klicken, dann auf {{ui:deskFade}}",
           "text": "Klicken Sie auf dem Desk auf eine Szenentaste und dann auf **{{ui:deskFade}}**.",
           "see": "Diese Szene blendet ins **{{ui:obsProgram}}**, und **{{ui:deskOnAir}}** zeigt ihren Namen.",
           "callout": "Auf {{ui:deskFade}} klicken"

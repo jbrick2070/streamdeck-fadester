@@ -70,7 +70,7 @@ describe("Mac panel string catalog", () => {
     const unseen = new Set([
       "Settings must contain a JSON object.", "Fadester Companion connects only to OBS on this Mac.", "Invalid setting: \\(key).",
       "Invalid number: \\(key).", "Invalid integer: \\(key).", "Invalid boolean setting: \\(key).", "Settings need four D-pad assignments.",
-      "A pinned VJster extension ID must be 32 lowercase letters a–p.", "A VJster OBS page token must be 32 hex digits.",
+      "A VJster OBS page token must be 32 hex digits.",
       "VJster target must be browser, obs, or both.", "Stop the current controls first.", "A child host is already owned.",
       "accepted invalid settings", "accepted nonfinite step"
     ]);
@@ -84,6 +84,14 @@ describe("Mac panel string catalog", () => {
       }
     }
     expect(found).toEqual([]);
+    // Every message left in English is still unseen: none of them names a box the page has (the VJster extension ID box
+    // has its own message, review round 1), and "Enter a valid number for {0}" names the box as the page shows it, never
+    // the panel's internal key.
+    const panelText = sources.find((s) => s.name === "Panel.swift")!.text;
+    for (const words of unseen) expect(panelText, words).not.toContain(words);
+    expect(sources.map((s) => s.text).join("\n")).not.toMatch(/"A pinned VJster extension ID/);
+    expect(panelText).toMatch(/L\("macErrNumber", fieldTitles\[key\]/);
+    expect(panelText).not.toMatch(/L\("macErrNumber", key\)/);
     // the check sees a fixed English error
     expect([...'throw PanelFailure.message("Too many copies.")'.matchAll(/PanelFailure\.message\("((?:[^"\\]|\\.)*)"/g)]).toHaveLength(1);
   });

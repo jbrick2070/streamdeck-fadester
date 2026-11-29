@@ -16,5 +16,5 @@
 <rect class="win-btn" x="476" y="174" width="56" height="28" rx="8"/><text class="tx" x="504" y="193" text-anchor="middle" style="font-size:12px">1.5x</text>
 <rect class="win-btn" x="540" y="174" width="56" height="28" rx="8"/><text class="tx" x="568" y="193" text-anchor="middle" style="font-size:12px">2x</text>
 <rect class="win-btn" x="476" y="216" width="120" height="10" rx="5"/><rect class="win-btn" x="476" y="238" width="96" height="10" rx="5"/>
-<callout x="123" y="40" anchor="middle" tx="123" ty="186"/>
+<callout x="123" y="40" anchor="middle" tx="76" ty="238"/>
 </svg>

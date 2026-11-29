@@ -28,6 +28,12 @@ describe("the help home's source and builds", () => {
     for (const lang of LANGUAGES) expect(mfLabelDrift(lang, (loadLocale(lang).ui ?? {}) as Record<string, unknown>), lang).toEqual([]);
     expect(mfLabelDrift("ru", { deskFade: "Затухание" })).toEqual([`ru: ui.deskFade is "Затухание", but Midi Fadester says "Переход" (Desk.SessionShort)`]);
     expect(mfLabelDrift("en", { deskNew: "New" })).toEqual(["en: ui.deskNew has no Midi Fadester key in HELP_MF_LABELS"]);
+    // the snapshot has every label in all 13 languages, with no Qt mnemonic (&) left in
+    const snapshot = JSON.parse(read("tests/fixtures/mf-labels.json")).labels as Record<string, Record<string, string>>;
+    for (const [key, words] of Object.entries(snapshot)) {
+      expect(Object.keys(words).sort(), key).toEqual([...LANGUAGES].sort());
+      for (const text of Object.values(words)) expect(text, key).not.toMatch(/&/);
+    }
     expect([mfShownWords("ON AIR  %1"), mfShownWords("Show video speed controls on the dock (needs VJster)"), mfShownWords("在停靠窗口中显示（需要 VJster）")])
       .toEqual(["ON AIR", "Show video speed controls on the dock", "在停靠窗口中显示"]);
   });

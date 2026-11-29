@@ -48,7 +48,7 @@ Step 1, "What should this fader do?" Four cards, one line each, one picture each
 
 | Card | Line under it | Needs |
 |---|---|---|
-| Switch scenes | Fade Program to Preview, like OBS's T-bar. | Studio Mode on |
+| Switch scenes | Fade Preview into Program, like OBS's T-bar. | Studio Mode on |
 | Mix two layers | In one scene, fade between two layers. Left is one, right is the other. | both layers in that scene |
 | Show or hide a layer | Fade one layer in (right) or out (left). | the layer in a scene |
 | Volume | Control one audio source, like OBS's mixer slider. | a source with audio |

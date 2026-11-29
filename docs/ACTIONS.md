@@ -29,7 +29,7 @@ Key. Fade one audio input to 0 % or to 100 % over a chosen time, or instantly. A
 
 ## Whole-show fade (All OBS mixer inputs)
 
-Choose **All OBS mixer inputs** under **Control** on **Audio Fade** or **Volume & T-bar**. This needs [Fadester Companion](../tourbox/README.md) (Windows, from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) or the release ZIP; Mac, from the release's `Fadester-Companion-macOS-*.zip`): on its **Setup** tab click **Show ▾** on the **Optional   Fade all OBS mixer inputs** line and tick **Enable All OBS mixer inputs**, choose mix-only mode if you do not use a TourBox, and start its controls. The key fades out or restores the Whole mix; the dial adjusts it in the steps set in Fadester Companion. Restore mix returns each managed input to its own level. Normal source controls do not need Fadester Companion.
+Choose **All OBS mixer inputs** under **Control** on **Audio Fade** or **Volume & T-bar**. This needs [Fadester Companion](../tourbox/README.md) (Windows, from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) or the release ZIP; Mac, from the release's `Fadester-Companion-macOS-*.zip`): on its **Setup** tab click **Show ▾** on the **Optional   Fade all OBS mixer inputs** line and tick **Enable All OBS mixer inputs**, tick **Use only Stream Deck, OpenDeck or MIDI (no TourBox, no game controller, no VJster)** if you use none of those, and start its controls. The key fades out or restores the Whole mix; the dial adjusts it in the steps set in Fadester Companion. Restore mix returns each managed input to its own level. Normal source controls do not need Fadester Companion.
 
 ## Source & Layer
 

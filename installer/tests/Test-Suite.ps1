@@ -955,6 +955,12 @@ function Test-ChromeEntry {
     Check ($u -and $u.Code -eq 0) "the uninstall succeeds (exit $($u.Code))"
     Check (Test-Path -LiteralPath $chromeExtKey) 'an entry setup did not write is kept by the uninstaller'
     Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
+    # The test made the Extensions key above it too (New-Item -Force): it goes again when it is empty, so the parent-key
+    # check below starts as on a PC where setup creates it.
+    $extParent = Split-Path -Parent $chromeExtKey
+    if ((Test-Path -LiteralPath $extParent) -and ((Get-Item -LiteralPath $extParent).SubKeyCount -eq 0) -and ((Get-Item -LiteralPath $extParent).ValueCount -eq 0)) {
+      Remove-Item -LiteralPath $extParent -Force
+    }
 
     # 3. VJster already in the signed-in person's Chrome profile: no entry (Chrome would tie that copy to it).
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $profileExt '1.0.0_0')
@@ -1019,6 +1025,9 @@ function Test-ChromeEntry {
           @{ Name = 'unreadable'; Json = '{"*":{"installation_mode":"allowed"}'; Written = $false; What = 'a policy that cannot be read is treated as blocking' })) {
         Set-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -Value $case.Json
         $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') "chrome-entry-policy-$($case.Name)"
+        Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
+        if ($case.Written) { Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') "$($case.Name): the log says it was written" }
+        else { Check ($r.Log -cmatch 'CHROME-ENTRY: a Chrome policy blocks') "$($case.Name): the log says a Chrome policy blocks it" }
         Check ((Test-Path -LiteralPath $chromeExtKey) -eq $case.Written) $case.What
         Uninstall-Suite "chrome-entry-policy-$($case.Name)-cleanup" | Out-Null
         Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
@@ -1044,6 +1053,7 @@ function Test-ChromeEntry {
     $hadGoogle = Test-Path -LiteralPath $view
     Check (-not (Test-Path -LiteralPath "$view\Chrome\Extensions")) 'no Extensions key before the run (precondition)'
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-parents'
+    Check ($r.Code -eq 0) "setup succeeds for the parent-key check (exit $($r.Code))"
     Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'written for the parent-key check (precondition)'
     $made = [string](Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeMadeKeys
     Check ($made -match 'extensions,') 'the record says setup created the Extensions key'
@@ -1051,6 +1061,7 @@ function Test-ChromeEntry {
     Check (($made -match 'google,') -eq (-not $hadGoogle)) 'Software\Google is recorded as created only when it was not there'
     $u = Uninstall-Suite 'chrome-entry-parents-uninstall'
     Check ($u -and $u.Code -eq 0) "the uninstall succeeds (exit $($u.Code))"
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the entry is removed at uninstall (VJster in nobody''s Chrome)'
     Check (-not (Test-Path -LiteralPath "$view\Chrome\Extensions")) 'the Extensions key setup created is removed at uninstall'
     Check ((Test-Path -LiteralPath "$view\Chrome") -eq $hadChromeKey) 'the Chrome key goes only when setup created it'
     Check ((Test-Path -LiteralPath $view) -eq $hadGoogle) 'a parent key that was there before stays, one setup created and left empty goes'

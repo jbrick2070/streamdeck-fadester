@@ -31,6 +31,7 @@ function message(code: string, key: string): string {
 describe("Suite Setup: the choose page says only what it can know", () => {
   it("has one plain line over the list: ticked is what this PC needs, no controller is required", () => {
     expect(message("en", "ChooseLabel")).toBe("Setup ticked what this PC needs. No controller is required — tick anything else you want, then click %1.");
+    expect(message("de", "ChooseLabel")).toContain("kreuzen Sie an, was Sie sonst noch möchten");
     expect(body("BuildChoosePage")).toContain("WizardForm.SelectComponentsLabel.Caption := FmtMessage(CustomMessage('ChooseLabel'), [Wanted]);");
     // the button is named as a sentence names it, also where a language writes it "完了(&F)"
     expect(body("ButtonName")).toContain("Pos('(&', S)");
@@ -129,7 +130,8 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
       at = next;
     }
     const inChrome = body("VjsterInChromeAt");
-    expect(inChrome).toContain("Root := LocalAppData + '\\Google\\' + Channels[C] + '\\User Data';");
+    expect(inChrome).toContain("VjsterInUserData(LocalAppData + '\\Google\\' + Channels[C] + '\\User Data', 'Chrome')");
+    const userData = body("VjsterInUserData");
     expect(body("VjsterInChrome")).toContain("Result := VjsterInChromeAt(SignedInLocalAppData);");
     // a deployment tool running setup as the system account: nobody's Chrome to look in, so nothing is written
     expect(plan).toMatch(/else if NoPersonToCheck\(\) then\s+begin\s+Result := 6;/);
@@ -139,34 +141,37 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(any).toContain("RegGetSubkeyNames(HKLM64, 'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList', Names)");
     expect(any).toContain("(Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)");
     expect(any).toContain("Result := VjsterInChromeAt(Folder + '\\AppData\\Local')");
-    expect(inChrome).toMatch(/if FindFirst\(Root \+ '\\\*', Found\) then[\s\S]*?finally\s+FindClose\(Found\);[\s\S]*?else\s+begin\s+Result := True;/);
+    // VJster's own Extensions folder there but unreadable counts as VJster there
+    expect(userData).toContain("else if DirExists(Ext) and not FolderListable(Ext) then");
+    expect(userData).toMatch(/if FindFirst\(Root \+ '\\\*', Found\) then[\s\S]*?finally\s+FindClose\(Found\);[\s\S]*?else\s+begin\s+Result := True;/);
     // Chrome's App Paths entry in both machine views and for the person
     const exe = body("ChromeExePath");
     for (const root of ["HKLM64, ChromeAppPath", "HKLM32, ChromeAppPath", "HKCU, ChromeAppPath", "HKEY_USERS, SignedInSid + '\\' + ChromeAppPath"]) expect(exe).toContain(root);
     // ExtensionSettings: VJster blocked, or every extension blocked and VJster not allowed
     // ExtensionSettings: a real (small) JSON walk, only top-level keys and their own installation_mode
     const json = body("ExtensionSettingsMode");
-    expect(json).toContain("if Depth = 1 then");
-    expect(json).toContain("else if (Depth = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and (CompareText(TopKey, Key) = 0) then");
+    expect(json).toContain("if Length(Stack) = 1 then");
+    expect(json).toContain("else if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then");
     expect(json).toContain("else if (Ch = '{') or (Ch = '[') then");
     // fails closed: a string that never ends, an escape that is not JSON's, a brace that closes too early or never
-    expect(json).toContain("if Depth < 0 then");
-    expect(json).toContain("if Depth <> 0 then Result := 'invalid';");
+    expect(json).toContain("if (Stack = '') or ");
+    expect(json).toContain("if Stack <> '' then Result := 'invalid';");
     expect(json).toMatch(/if not Closed then\s+begin\s+Result := 'invalid';/);
     // key names are decoded before they are compared (\uXXXX and the simple escapes); anything else is invalid
-    expect(json).toContain("Tok := Tok + Chr(Code);");
+    expect(json).toContain("then Tok := Tok + Chr(Code) else Tok := Tok + '?';");
     for (const c of ["'b': Tok := Tok + #8;", "'f': Tok := Tok + #12;", "'n': Tok := Tok + #10;", "'r': Tok := Tok + #13;", "'t': Tok := Tok + #9;"]) expect(json).toContain(c);
     // and an unreadable policy blocks
     expect(body("PolicyBlocksUnder")).toMatch(/if \(Mine = 'invalid'\) or \(Every = 'invalid'\) then\s+begin[\s\S]*?Result := True;/);
     // FindFirst once, always closed, and an unlistable Chrome, Google or AppData\Local folder counts as VJster there
-    expect(body("VjsterInChromeAt").match(/FindFirst\(/g)?.length).toBe(1);
+    expect(body("VjsterInUserData").match(/FindFirst\(/g)?.length).toBe(1);
+    expect(body("VjsterInChromeAt")).not.toContain("FindFirst(");
     expect(body("VjsterInChromeAt")).toContain("not FolderListable(LocalAppData + '\\Google')");
     expect(body("VjsterInAnyChrome")).toContain("if FolderListable(Folder + '\\AppData\\Local') then");
     const policy = body("PolicyBlocksUnder");
     expect(policy).toContain("RegQueryStringValue(Root, Prefix + ChromePolicyKey, 'ExtensionSettings', Settings)");
     expect(policy).toContain("if not Allowed and ((Every = 'blocked') or (Every = 'removed')) then Result := True;");
     expect(policy).toContain("if not Allowed and PolicyListNames(Root, Prefix + ChromePolicyKey + '\\ExtensionInstallBlocklist', '*') then Result := True;");
-    expect(inChrome).toContain("FolderHasEntries(Root + '\\' + Found.Name + '\\Extensions\\' + VjsterId)");
+    expect(userData).toContain("Ext := Root + '\\' + Found.Name + '\\Extensions\\' + VjsterId;");
     expect(inChrome).toMatch(/#ifdef BREAK_CHROME_GUARD\n\s*Result := False;\n#endif/);
     expect(body("PolicyBlocksUnder")).toContain("'BlockExternalExtensions'");
     expect(body("PolicyBlocksUnder")).toContain("'\\ExtensionInstallBlocklist'");
@@ -177,13 +182,14 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     const step = body("CurStepChanged");
     expect(step).toMatch(/if WizardSilent\(\) then\s+begin\s+if WizardIsTaskSelected\('vjsterchrome'\) and VjsterHandOffWanted\(\) then ApplyChromeEntry\(\)/);
     const finish = body("FinishVjster");
-    expect(finish).toMatch(/if VjsterBox\.Checked then\s+begin\s+ApplyChromeEntry\(\);\s+OpenVjsterStore\(\);/);
+    expect(finish).toMatch(/if VjsterBox\.Checked then\s+begin[\s\S]*?ApplyChromeEntry\(\)[\s\S]*?OpenVjsterStore\(\);/);
     expect(body("NextButtonClick")).toContain("if (CurPageID = wpFinished) then FinishVjster();");
     const page = body("ShowFinishedPage");
     // ticked when Chrome or Edge is found (Edge installs it from the store page), untick to skip
     expect(page).toContain("VjsterBox.Checked := (ChromePresent() or EdgePresent()) and WizardIsTaskSelected('vjsterchrome');");
     // the Chrome sentence only when the entry will really be there
-    expect(page).toMatch(/if Plan <= 1 then NoteText := NoteText \+ ' ' \+ CustomMessage\('VjsterChromeNote'\);/);
+    expect(page).toContain("ChromeLine := Plan <= 1;");
+    expect(page).toContain("if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');");
     expect(script).not.toMatch(/GetVjster|VjsterButton|VjsterNote=/);
     expect(message("en", "VjsterTick")).toBe("Add VJster to Chrome");
     // the store page as the signed-in person: in Chrome, else Edge, else the default browser
@@ -224,15 +230,15 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(steps).not.toMatch(/^\s+RegDeleteKeyIfEmpty\(HKLM32, ChromeExt(GrandParent|Top)\);/m);
     expect(message("en", "UninstVjster")).toBe("Also remove VJster from Chrome");
     // what Chromium does: removing the entry removes the extension, also a store copy the entry took over
-    expect(message("en", "UninstVjsterWhat")).toContain("also if you added it from the Chrome Web Store");
+    expect(message("en", "UninstVjsterWhat")).toContain("even if you added it from the Chrome Web Store");
   });
 });
 
 describe("Suite Setup: the last page is short, nothing important hidden (hand test findings 20, 21)", () => {
   it("keeps at least ScaleY(18) under the list, and the tick boxes and buttons in a fixed area", () => {
     const page = body("ShowFinishedPage");
-    expect(page).toContain("MemoHeight := Page.Height - Top - Fixed - ScaleY(18) - ScaleY(10);");
-    expect(page).toContain("Y := Top + MemoHeight + ScaleY(18);");
+    expect(page).toContain("Y := Page.Height - ScaleY(10) - ButtonHeight;");
+    expect(page).toContain("MemoHeight := Y - ScaleY(18) - Top;");
     expect(page).toContain("TidyButton.Visible := GetArrayLength(TidyTexts) > 0;");
     expect(page).toContain("HelpLabel := TNewLinkLabel.Create(WizardForm);");
     expect(message("en", "TidyButton")).toBe("Things to tidy up (%1)");
@@ -270,6 +276,76 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
     expect(workflow).toContain("{ test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }");
     // and the README says how a script skips it
     expect(read("installer/README.md")).toContain('/MERGETASKS="!vjsterchrome"');
+  });
+});
+
+describe("Suite Setup: agy round 1 on step 4", () => {
+  it("writes the same ownership record from the wizard's Finish as a silent run", () => {
+    const finish = body("FinishVjster");
+    expect(finish).toContain("if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();");
+    // Windows restarting now: no browser, Chrome's entry still written
+    expect(finish).toMatch(/if WizardForm\.YesRadio\.Visible and WizardForm\.YesRadio\.Checked then\s+Log\('VJSTER-STORE: Windows restarts now/);
+    expect(finish.indexOf("ApplyChromeEntry()")).toBeLessThan(finish.indexOf("YesRadio.Checked"));
+  });
+
+  it("lays the last page out from the bottom up, so the bottom row always fits, and shortens Inno Setup's sentence", () => {
+    const page = body("ShowFinishedPage");
+    expect(page).toContain("if MemoHeight < ScaleY(24) then MemoHeight := ScaleY(24);");
+    expect(page).toContain("Caption := SetupMessage(msgFinishedLabelNoIcons);");
+    // the bottom row is placed first (lowest), then what is above it
+    expect(page.indexOf("TidyButton.Top := Y;")).toBeLessThan(page.indexOf("VjsterBox.SetBounds("));
+    expect(page.indexOf("VjsterBox.SetBounds(")).toBeLessThan(page.indexOf("WizardForm.RunList.Top :="));
+  });
+
+  it("keeps the choose page's box out of the pending line, giving up the list's empty room first", () => {
+    const pending = body("LayoutPending");
+    expect(pending).toContain("if LabelTop - ScaleY(6) - ChooseMemoTop < ScaleY(48) then Shift := ScaleY(22);");
+    expect(pending).toContain("List.Height := ChooseListHeight - Shift;");
+    expect(pending).toContain("DetailMemo.Height := LabelTop - ScaleY(6) - DetailMemo.Top");
+  });
+
+  it("offers VJster for the Store edition and an OpenDeck copy that is there, and in Edge says Edge", () => {
+    const wanted = body("VjsterHandOffWanted");
+    expect(wanted).toContain("StoreEditionInstalled()");
+    expect(wanted).toContain("FileExists(OwnOpenDeckFolder() + '\\manifest.json')");
+    const page = body("ShowFinishedPage");
+    expect(page).toContain("EdgeOnly := not ChromePresent() and EdgePresent();");
+    expect(page).toContain("if EdgeOnly then VjsterBox.Caption := CustomMessage('VjsterTickEdge')");
+    expect(page).toContain("VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInEdge()");
+    expect(body("VjsterInEdge")).toContain("'\\Microsoft\\Edge\\User Data', 'Edge'");
+    expect(message("en", "VjsterTickEdge")).toBe("Add VJster to Edge");
+  });
+
+  it("says something when nothing needed doing, and names the old extension's steps without 'this page'", () => {
+    expect(body("BuildSummary")).toContain("if GetArrayLength(OutcomeTexts) = 0 then SetOutcome('NOTHING', CustomMessage('DoneNothing'));");
+    expect(message("en", "DoneNothing")).toBe("Everything was already up to date.");
+    expect(body("BuildSummary")).toContain("ButtonName(SetupMessage(msgButtonFinish))]));");
+    for (const code of ["en", ...codes]) {
+      expect(message(code, "NoteOldExt"), code).toContain("%2");
+      expect(message(code, "NoteOldExt"), code).not.toMatch(/this page|dieser Seite|esta página|cette page|questa pagina|このページ|이 페이지|deze pagina|nesta página|этой странице|bu sayfada|此页面|此頁面/);
+    }
+  });
+
+  it("looks at the signed-in person's App Paths before HKCU", () => {
+    const exe = body("ChromeExePath");
+    expect(exe.indexOf("HKEY_USERS, SignedInSid")).toBeLessThan(exe.indexOf("HKCU, ChromeAppPath"));
+  });
+
+  it("reads ExtensionSettings strictly: an object only, matched brackets, four hex digits, comma-separated IDs", () => {
+    const json = body("ExtensionSettingsMode");
+    expect(json).toContain("if (I > N) or (Json[I] <> '{') then");
+    expect(json).toContain("if not FourHex(Hex) then");
+    expect(json).toContain("if (Code >= 0) and (Code <= 255) then Tok := Tok + Chr(Code) else Tok := Tok + '?';");
+    expect(json).toContain("((Ch = '}') and (Stack[Length(Stack)] <> '{')) or ((Ch = ']') and (Stack[Length(Stack)] <> '['))");
+    expect(json).toContain("SettingsKeyNames(TopKey, Key)");
+    expect(body("SettingsKeyNames")).toContain("if Result or (Key = '*') then Exit;");
+  });
+
+  it("titles setup's own message boxes too", () => {
+    const messages = read("installer/lang/suite-messages.isl");
+    expect(messages).toContain("en.SetupAppTitle=Fadester Suite Setup\n");
+    expect(messages).toContain("de.SetupAppTitle=Fadester Suite Setup\n");
+    expect(messages).toContain("zhtw.SetupAppTitle=Fadester Suite 安裝\n");
   });
 });
 

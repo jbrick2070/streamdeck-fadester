@@ -206,7 +206,7 @@ en.NoteVjsterClash=The standalone VJster plugin is installed. Fadester for OBS a
 en.NoteNoObs=OBS Studio was not found on this PC, so the OBS plugins start unticked. Tick them if your OBS is in another folder.
 en.NoteNoDeck=No Stream Deck app was found, so Fadester for OBS for Stream Deck starts unticked. Tick it if you want it anyway.
 en.NoteNoController=No TourBox Console and no game controller were found, so Fadester Companion starts unticked. Tick it if you want it anyway.
-en.NoteOldExt=The unpacked VJster extension from an earlier Suite Setup is still in %1, and Chrome keeps using it until you remove it. To switch: in Chrome open chrome://extensions, click Remove under VJster, then tick Add VJster to Chrome on this page and click Finish (YouTube only), or load the all-sites build from the GitHub release page. The folder goes when you uninstall Fadester Suite.
+en.NoteOldExt=The unpacked VJster extension from an earlier Suite Setup is still in %1, and Chrome keeps using it until you remove it. To switch: in Chrome open chrome://extensions, click Remove under VJster, then get VJster from the Chrome Web Store (YouTube only): close this window, tick Add VJster to Chrome at the bottom of this setup's last page, if it is there, and click %2, or load the all-sites build from the GitHub release page. The folder goes when you uninstall Fadester Suite.
 en.StopObsOpen=OBS Studio is open. Close OBS Studio (File > Exit), then run setup again. Setup never closes OBS for you, so a live show is never cut.
 en.StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
 en.StopOpenDeckOpen=OpenDeck is open. Close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose Quit. Then run setup again.
@@ -233,6 +233,9 @@ en.DoneOpenDeckAdded=Fadester for OBS was added to OpenDeck. Start OpenDeck to u
 en.DoneTourBox=TourBox: to add the Fadester preset to TourBox Console, open Fadester Companion, choose its Setup tab and click Import into TourBox Console.
 en.VjsterTick=Add VJster to Chrome
 en.VjsterTickNote=VJster sets YouTube's speed and quality from your controls. Clicking %1 opens its Chrome Web Store page: click Add to Chrome there.
+en.VjsterTickEdge=Add VJster to Edge
+en.VjsterTickNoteEdge=VJster sets YouTube's speed and quality from your controls. Clicking %1 opens its Chrome Web Store page in Edge: add VJster from there.
+en.DoneNothing=Everything was already up to date.
 en.VjsterChromeNote=If you skip that page, Chrome offers VJster the next time it starts.
 en.SdPending=Stream Deck is still removing an older copy of Fadester for OBS. Quit Stream Deck (right-click its icon beside the clock → Quit Stream Deck), start it again, then click Try again. Or untick Fadester for OBS to install the rest.
 en.SdPendingAgain=Try again
@@ -262,7 +265,7 @@ en.UninstOrphanNote=%1 was left alone because its uninstaller is missing. Instal
 en.UninstFailedCompanion=Fadester Companion could not be removed (exit code %1). If it is still running, right-click its icon in the notification area (beside the clock), choose Quit Fadester Companion, then uninstall Fadester Suite again. Fadester Suite stays installed, and nothing else was removed yet.
 en.UninstRestartNote=Restart Windows to finish removing what was removed.
 en.UninstVjster=Also remove VJster from Chrome
-en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster. Ticked, that request goes, and Chrome then removes VJster the next time it starts, also if you added it from the Chrome Web Store. Unticked, VJster stays in Chrome.
+en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster. Ticked, that request goes, and Chrome then removes VJster the next time it starts, even if you added it from the Chrome Web Store. Unticked, VJster stays in Chrome.
 en.UninstVjsterKept=VJster stays in Chrome. To remove it later, open chrome://extensions in Chrome and click Remove under VJster.
 en.UninstVjsterGone=Chrome removes VJster the next time it starts.
 en.ChooseLabel=Setup ticked what this PC needs. No controller is required — tick anything else you want, then click %1.
@@ -390,7 +393,7 @@ var
   { Stream Deck still removing an older copy: the choose page's line and its Try again button. }
   PendingLabel: TNewStaticText;
   PendingButton: TNewButton;
-  ChooseBottom: Integer;
+  ChooseBottom, ChooseMemoTop, ChooseListHeight, ChooseOpenDeckTop: Integer;
   { Per part, kept across a retry of the install step: 0 not run yet, 1 installed, 2 newer kept, 3 Store edition. }
   ChildState: array of Integer;
   ChildNeedsRestart, CancelRequested, InChain: Boolean;
@@ -1149,11 +1152,15 @@ begin
   if not FileExists(Result) then
   begin
     Result := '';
-    { Windows' App Paths entry: per machine (both registry views) or for the signed-in person. }
+    { Windows' App Paths entry: per machine (both registry views), then the signed-in person's own (their settings,
+      before HKCU: when setup was elevated with another account, HKCU is that administrator's, and their Chrome is
+      not the person's). HKCU only when it is the person's (not elevated with another account). }
     if RegQueryStringValue(HKLM64, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
     else if RegQueryStringValue(HKLM32, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
-    else if RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
     else if (SignedInSid <> '') and RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
+      Result := RemoveQuotes(Path)
+    else if ((SignedInSid = '') or (CompareText(SignedInLocalAppData, ExpandConstant('{localappdata}')) = 0)) and
+            RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path);
   end;
 end;
@@ -1177,14 +1184,51 @@ begin
   Result := EdgeExePath() <> '';
 end;
 
-{ VJster in one of a person's Chrome profiles: a folder named by its ID, with something in it, under
-  "User Data\<profile>\Extensions" (Chrome's own layout), in Chrome or its Beta, Dev or Canary. LocalAppData is that
-  person's AppData\Local. }
+{ VJster in one browser's "User Data" folder (Chrome's layout, which Edge shares): a folder named by its ID under
+  "<profile>\Extensions", with something in it. Fails safe: a User Data folder, or VJster's own Extensions\<id>
+  folder, that is there but cannot be listed counts as VJster being there. FindFirst once, always closed. }
+function VjsterInUserData(const Root, Browser: String): Boolean;
+var
+  Found: TFindRec;
+  Ext: String;
+begin
+  Result := False;
+  if not DirExists(Root) then Exit;
+  if FindFirst(Root + '\*', Found) then
+  begin
+    try
+      repeat
+        if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and (Found.Name <> '.') and (Found.Name <> '..') then
+        begin
+          Ext := Root + '\' + Found.Name + '\Extensions\' + VjsterId;
+          if FolderHasEntries(Ext) then
+          begin
+            Result := True;
+            Log('CHROME-ENTRY: VJster is already in ' + Browser + ': ' + Ext);
+          end
+          else if DirExists(Ext) and not FolderListable(Ext) then
+          begin
+            Result := True;
+            Log('CHROME-ENTRY: could not read ' + Ext + '; counted as VJster being there.');
+          end;
+        end;
+      until Result or not FindNext(Found);
+    finally
+      FindClose(Found);
+    end;
+  end
+  else
+  begin
+    Result := True;
+    Log('CHROME-ENTRY: could not read ' + Root + '; counted as VJster being there.');
+  end;
+end;
+
+{ VJster in one of a person's Chrome profiles, in Chrome or its Beta, Dev or Canary. LocalAppData is that person's
+  AppData\Local; its Google folder there but not listable counts as VJster being there. }
 function VjsterInChromeAt(const LocalAppData: String): Boolean;
 var
   Channels: TArrayOfString;
-  Found: TFindRec;
-  Root: String;
   C: Integer;
 begin
   Result := False;
@@ -1195,35 +1239,7 @@ begin
   Channels[2] := 'Chrome Dev';
   Channels[3] := 'Chrome SxS';
   for C := 0 to GetArrayLength(Channels) - 1 do
-  begin
-    Root := LocalAppData + '\Google\' + Channels[C] + '\User Data';
-    if not Result and DirExists(Root) then
-    begin
-      { FindFirst once; a Chrome folder that is there but cannot be listed counts as VJster being there (the safe
-        side), and a listing that was opened is always closed. }
-      if FindFirst(Root + '\*', Found) then
-      begin
-        try
-          repeat
-            if ((Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and (Found.Name <> '.') and (Found.Name <> '..') and
-               FolderHasEntries(Root + '\' + Found.Name + '\Extensions\' + VjsterId) then
-            begin
-              Result := True;
-              Log('CHROME-ENTRY: VJster is already in Chrome: ' + Root + '\' + Found.Name + '\Extensions\' + VjsterId);
-            end;
-          until Result or not FindNext(Found);
-        finally
-          FindClose(Found);
-        end;
-      end
-      else
-      begin
-        Result := True;
-        Log('CHROME-ENTRY: could not read ' + Root + '; counted as VJster being in Chrome there.');
-      end;
-    end;
-  end;
-  { The Google folder itself there but not listable (no access): the folders under it cannot be seen either. }
+    if not Result then Result := VjsterInUserData(LocalAppData + '\Google\' + Channels[C] + '\User Data', 'Chrome');
   if not Result and DirExists(LocalAppData + '\Google') and not FolderListable(LocalAppData + '\Google') then
   begin
     Result := True;
@@ -1232,6 +1248,13 @@ begin
 #ifdef BREAK_CHROME_GUARD
   Result := False;
 #endif
+end;
+
+{ VJster already in the signed-in person's Edge (for the last page's tick only: Chrome's entry is not Edge's). }
+function VjsterInEdge(): Boolean;
+begin
+  FindSignedInUser();
+  Result := VjsterInUserData(SignedInLocalAppData + '\Microsoft\Edge\User Data', 'Edge');
 end;
 
 { VJster already in the signed-in person's Chrome. Then no entry is written: Chrome would tie that copy to the entry
@@ -1274,6 +1297,11 @@ begin
             Log('CHROME-ENTRY: could not read ' + Folder + '\AppData\Local; counted as VJster being in Chrome there.');
           end;
         end
+        else if (Folder <> '') and DirExists(Folder + '\AppData') and not FolderListable(Folder + '\AppData') then
+        begin
+          Result := True;
+          Log('CHROME-ENTRY: could not read ' + Folder + '\AppData; counted as VJster being in Chrome there.');
+        end
         else if (Folder <> '') and not FolderListable(Folder) then
         begin
           Result := True;
@@ -1290,25 +1318,64 @@ begin
   Result := (SignedInSid = '') and ((Pos('\systemprofile', Lowercase(SignedInLocalAppData)) > 0) or (CompareText(GetUserNameString(), 'SYSTEM') = 0));
 end;
 
+{ True when TopKey names Key: "*" only as itself; an extension ID also as one of the comma-separated IDs that
+  Chrome's ExtensionSettings allows in one key ("id1,id2" with its object). }
+function SettingsKeyNames(const TopKey, Key: String): Boolean;
+var
+  List, Part: String;
+  P: Integer;
+begin
+  Result := CompareText(TrimText(TopKey), Key) = 0;
+  if Result or (Key = '*') then Exit;
+  List := TopKey + ',';
+  while (List <> '') and not Result do
+  begin
+    P := Pos(',', List);
+    Part := TrimText(Copy(List, 1, P - 1));
+    Delete(List, 1, P);
+    if CompareText(Part, Key) = 0 then Result := True;
+  end;
+end;
+
+{ True when S is exactly four hexadecimal digits. }
+function FourHex(const S: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := Length(S) = 4;
+  for I := 1 to Length(S) do
+    if not (((S[I] >= '0') and (S[I] <= '9')) or ((S[I] >= 'a') and (S[I] <= 'f')) or ((S[I] >= 'A') and (S[I] <= 'F'))) then
+      Result := False;
+end;
+
 { The installation_mode Chrome's ExtensionSettings policy (a JSON text) gives Key ("*" or an extension ID) at its top
-  level; '' when it names none; 'invalid' when the text cannot be read (a string that never ends, an escape that is
-  not JSON's, a brace or bracket that closes too early or never). A small JSON walk: strings are decoded (\" \\ \/
-  \b \f \n \r \t and \uXXXX) before they are compared, and nesting is followed, so only a top-level key (depth 1) and
-  the "installation_mode" directly inside its object (depth 2) count; a "*" deeper down (runtime_allowed_hosts: ["*"],
-  or an object inside another) never does. The caller treats 'invalid' as blocked: it fails closed. }
+  level; '' when it names none; 'invalid' when the text cannot be read: not an object (its first character other than
+  a space is not "{"), a string that never ends, an escape that is not JSON's (\uXXXX takes exactly four hex digits),
+  a brace or bracket that closes too early, never, or with the other kind. A small JSON walk: strings are decoded
+  (\" \\ \/ \b \f \n \r \t and \uXXXX; a character above 255 becomes "?", which no ID, "*" or mode contains) before
+  they are compared, and nesting is followed, so only a top-level key (depth 1) and the "installation_mode" directly
+  inside its object (depth 2) count; a "*" deeper down (runtime_allowed_hosts: ["*"], or an object inside another)
+  never does. The caller treats 'invalid' as blocked: it fails closed. }
 function ExtensionSettingsMode(const Json, Key: String): String;
 var
-  I, J, N, Depth, Code: Integer;
+  I, J, N, Code: Integer;
   Ch: Char;
-  Tok, TopKey, InnerKey: String;
+  Tok, TopKey, InnerKey, Hex, Stack: String;
   Closed: Boolean;
 begin
   Result := '';
-  Depth := 0;
-  TopKey := '';
-  InnerKey := '';
   N := Length(Json);
   I := 1;
+  while (I <= N) and (Json[I] <= ' ') do I := I + 1;
+  if (I > N) or (Json[I] <> '{') then
+  begin
+    Result := 'invalid';
+    Exit;
+  end;
+  { The brackets open now, innermost last; its length is the depth. }
+  Stack := '';
+  TopKey := '';
+  InnerKey := '';
   while I <= N do
   begin
     Ch := Json[I];
@@ -1339,14 +1406,14 @@ begin
             't': Tok := Tok + #9;
             'u':
               begin
-                Code := -1;
-                if I + 4 <= N then Code := StrToIntDef('$' + Copy(Json, I + 1, 4), -1);
-                if (Code < 0) or (Pos(' ', Copy(Json, I + 1, 4)) > 0) or (Pos('-', Copy(Json, I + 1, 4)) > 0) then
+                Hex := Copy(Json, I + 1, 4);
+                if not FourHex(Hex) then
                 begin
                   Result := 'invalid';
                   Exit;
                 end;
-                Tok := Tok + Chr(Code);
+                Code := StrToIntDef('$' + Hex, -1);
+                if (Code >= 0) and (Code <= 255) then Tok := Tok + Chr(Code) else Tok := Tok + '?';
                 I := I + 4;
               end;
           else
@@ -1370,33 +1437,45 @@ begin
       while (J <= N) and (Json[J] <= ' ') do J := J + 1;
       if (J <= N) and (Json[J] = ':') then
       begin
-        if Depth = 1 then
+        if Length(Stack) = 1 then
         begin
           TopKey := Tok;
           InnerKey := '';
         end
-        else if Depth = 2 then InnerKey := Tok;
+        else if Length(Stack) = 2 then InnerKey := Tok;
       end
-      else if (Depth = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and (CompareText(TopKey, Key) = 0) then
+      else if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then
         Result := Lowercase(TrimText(Tok));
     end
     else if (Ch = '{') or (Ch = '[') then
-      Depth := Depth + 1
+      Stack := Stack + Ch
     else if (Ch = '}') or (Ch = ']') then
     begin
-      Depth := Depth - 1;
-      if Depth < 0 then
+      { Closes the innermost bracket, of the same kind. }
+      if (Stack = '') or ((Ch = '}') and (Stack[Length(Stack)] <> '{')) or ((Ch = ']') and (Stack[Length(Stack)] <> '[')) then
       begin
         Result := 'invalid';
         Exit;
       end;
-      if Depth <= 1 then InnerKey := '';
+      Delete(Stack, Length(Stack), 1);
+      if Length(Stack) <= 1 then InnerKey := '';
+      { The top-level object is closed: only spaces may follow. }
+      if Stack = '' then
+      begin
+        J := I + 1;
+        while (J <= N) and (Json[J] <= ' ') do J := J + 1;
+        if J <= N then
+        begin
+          Result := 'invalid';
+          Exit;
+        end;
+      end;
     end
-    else if (Ch = ',') and (Depth = 2) then
+    else if (Ch = ',') and (Length(Stack) = 2) then
       InnerKey := '';
     I := I + 1;
   end;
-  if Depth <> 0 then Result := 'invalid';
+  if Stack <> '' then Result := 'invalid';
 end;
 
 { True when a list policy (a key whose values are extension IDs) names Id. }
@@ -1714,30 +1793,40 @@ begin
 end;
 
 { Shows or hides the choose page's "Stream Deck is still removing an older copy" line and its Try again button, from
-  what is on disk now. The box over them gives up the room they need. }
+  what is on disk now, laid out from the bottom of the page up. The box over them gives up the room they need; when
+  that leaves it less than ScaleY(48) (a long line, the OpenDeck tick box shown), the list gives up its empty last
+  ScaleY(22) too (five lines fit in ScaleY(90)). The box never reaches into the line: at most up to ScaleY(6) above
+  it, and never less than ScaleY(24). Everything goes back when the line goes. }
 procedure LayoutPending();
 var
   Pending: Boolean;
-  ButtonTop, LabelTop: Integer;
+  ButtonTop, LabelTop, Shift: Integer;
+  List: TNewCheckListBox;
 begin
   if (PendingLabel = nil) or (DetailMemo = nil) then Exit;
+  List := WizardForm.ComponentsList;
   Pending := StreamDeckOfferWanted() and SdPendingRemoval();
   PendingLabel.Visible := Pending;
   PendingButton.Visible := Pending;
-  if not Pending then
+  Shift := 0;
+  if Pending then
   begin
-    DetailMemo.Height := ChooseBottom - DetailMemo.Top;
-    Exit;
+    PendingLabel.AdjustHeight;
+    ButtonTop := ChooseBottom - PendingButton.Height;
+    LabelTop := ButtonTop - ScaleY(4) - PendingLabel.Height;
+    PendingButton.Top := ButtonTop;
+    PendingLabel.Top := LabelTop;
+    if LabelTop - ScaleY(6) - ChooseMemoTop < ScaleY(48) then Shift := ScaleY(22);
   end;
-  PendingLabel.AdjustHeight;
-  ButtonTop := ChooseBottom - PendingButton.Height;
-  LabelTop := ButtonTop - ScaleY(4) - PendingLabel.Height;
-  PendingButton.Top := ButtonTop;
-  PendingLabel.Top := LabelTop;
-  if LabelTop - ScaleY(8) - DetailMemo.Top >= ScaleY(36) then
-    DetailMemo.Height := LabelTop - ScaleY(8) - DetailMemo.Top
+  List.Height := ChooseListHeight - Shift;
+  if OpenDeckBox <> nil then OpenDeckBox.Top := ChooseOpenDeckTop - Shift;
+  DetailMemo.Top := ChooseMemoTop - Shift;
+  if not Pending then
+    DetailMemo.Height := ChooseBottom - DetailMemo.Top
+  else if LabelTop - ScaleY(6) - DetailMemo.Top >= ScaleY(24) then
+    DetailMemo.Height := LabelTop - ScaleY(6) - DetailMemo.Top
   else
-    DetailMemo.Height := ScaleY(36);
+    DetailMemo.Height := ScaleY(24);
 end;
 
 procedure PendingAgainClick(Sender: TObject);
@@ -1845,6 +1934,9 @@ begin
   DetailMemo.WantReturns := False;
   ShowDetail(-1);
   ChooseBottom := DetailMemo.Top + DetailMemo.Height;
+  ChooseMemoTop := DetailMemo.Top;
+  ChooseListHeight := List.Height;
+  ChooseOpenDeckTop := OpenDeckBox.Top;
 
   { Stream Deck still removing an older copy: its line and Try again, at the bottom of the page, the box above them
     made shorter. Hidden when there is nothing to say. }
@@ -2402,8 +2494,10 @@ end;
 
 function VjsterHandOffWanted(): Boolean;
 begin
+  { Something on this PC that VJster works with: Fadester for OBS in Stream Deck or OpenDeck (ticked now, or there
+    already), or Fadester Companion (standalone or its Microsoft Store edition). }
   Result := WizardIsComponentSelected('streamdeck') or OpenDeckChosen() or (InstalledVersion('{#CoAppId}') <> '') or
-            FileExists(OwnStreamDeckManifest());
+            StoreEditionInstalled() or FileExists(OwnStreamDeckManifest()) or FileExists(OwnOpenDeckFolder() + '\manifest.json');
 end;
 
 { The last page lists what this run did and what needs doing; a part that was not ticked is not listed (hand test
@@ -2430,11 +2524,13 @@ begin
     SetTidy('OLD-ID-OPENDECK', FmtMessage(CustomMessage('NoteOldIdOpenDeck'), [OpenDeckPlugins('') + '\' + OldPluginFolder]));
   { The unpacked extension an earlier Suite Setup put here stays until Fadester Suite is uninstalled. }
   if DirExists(ExpandConstant('{app}\vjster-extension')) then
-    SetTidy('OLD-EXT', FmtMessage(CustomMessage('NoteOldExt'), [ExpandConstant('{app}\vjster-extension')]));
+    SetTidy('OLD-EXT', FmtMessage(CustomMessage('NoteOldExt'), [ExpandConstant('{app}\vjster-extension'), ButtonName(SetupMessage(msgButtonFinish))]));
   { TourBox only for someone with TourBox Console (hand test: it showed with no TourBox at all), and without the
     folder: Fadester Companion's Import button finds the preset itself. }
   if TourBoxConsolePresent() and (InstalledVersion('{#CoAppId}') <> '') and DirExists(AddBackslash(CompanionFolder()) + 'presets') then
     SetOutcome('TOURBOX', CustomMessage('DoneTourBox'));
+  { Nothing to say (every part was up to date, or unticked): one short line rather than an empty box. }
+  if GetArrayLength(OutcomeTexts) = 0 then SetOutcome('NOTHING', CustomMessage('DoneNothing'));
   SummaryText := RenderOutcomes();
   LogOutcomes('Summary');
 end;
@@ -2500,8 +2596,16 @@ begin
   if (VjsterBox = nil) or not VjsterBox.Visible then Exit;
   if VjsterBox.Checked then
   begin
-    ApplyChromeEntry();
-    OpenVjsterStore();
+    { The same ownership record as a silent run: if this run installed nothing else, RecordUntouched wrote no part
+      values; with Chrome's entry written it now does (else the next run would take the suite for one that kept no
+      record, and the uninstaller would not know who installed what). }
+    if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
+    { Windows restarts right after Finish: no browser now (it would be cut off); Chrome's entry, when written, still
+      offers VJster when Chrome next starts. }
+    if WizardForm.YesRadio.Visible and WizardForm.YesRadio.Checked then
+      Log('VJSTER-STORE: Windows restarts now, so the store page is not opened.')
+    else
+      OpenVjsterStore();
   end
   else
     Log('VJSTER-STORE: Add VJster to Chrome was not ticked: no store page, and nothing written for Chrome.');
@@ -2601,14 +2705,18 @@ end;
 
 { The last page: the result in a box that can be focused and scrolled, then, in a fixed area at the bottom with at
   least ScaleY(18) of space above it (hand test finding 21: the tick box right under the list got clicked by
-  mistake), the tick box that opens Fadester Companion (or the restart question), "Add VJster to Chrome" with what it
-  does, and the row with "Things to tidy up (N)" (only when there is something) and the Help link. }
+  mistake), the tick box that opens Fadester Companion (or the restart question), "Add VJster to Chrome" (or "to Edge"
+  when Edge is the only one) with what it does, and the row with "Things to tidy up (N)" (only when there is
+  something) and the Help link. Laid out from the bottom up, so the bottom row always fits inside the page (ScaleY(10)
+  above its footer rule) whatever the language and display scaling; the box gets what is left. When that is too
+  little, the line about Chrome's offer is left out first; the box never gets less than ScaleY(24). }
 procedure ShowFinishedPage();
 var
   Page: TNewNotebookPage;
-  Gap, Top, Left, Width, MemoHeight, Fixed, Y, Shift, ButtonHeight, Indent: Integer;
-  Finish, NoteText, Why: String;
+  Gap, Top, Left, Width, MemoHeight, Y, Shift, ButtonHeight, Indent, Pass: Integer;
+  Finish, NoteText, Why, Caption: String;
   Plan: Integer;
+  EdgeOnly, ChromeLine: Boolean;
 begin
   Page := WizardForm.FinishedPage;
   Gap := ScaleY(8);
@@ -2616,6 +2724,7 @@ begin
   Indent := ScaleX(18);
   Left := WizardForm.FinishedLabel.Left;
   Width := WizardForm.FinishedLabel.Width;
+  EdgeOnly := not ChromePresent() and EdgePresent();
   if SummaryMemo = nil then
   begin
     SummaryMemo := TNewMemo.Create(WizardForm);
@@ -2627,7 +2736,7 @@ begin
     SummaryMemo.WantReturns := False;
     VjsterBox := TNewCheckBox.Create(WizardForm);
     VjsterBox.Parent := Page;
-    VjsterBox.Caption := CustomMessage('VjsterTick');
+    if EdgeOnly then VjsterBox.Caption := CustomMessage('VjsterTickEdge') else VjsterBox.Caption := CustomMessage('VjsterTick');
     VjsterBox.OnClick := @VjsterBoxClick;
     VjsterNoteLabel := TNewStaticText.Create(WizardForm);
     VjsterNoteLabel.Parent := Page;
@@ -2647,73 +2756,76 @@ begin
     Log('VJSTER-STORE: Add VJster to Chrome starts ' + YesNo(VjsterBox.Checked) + ' (Chrome ' + YesNo(ChromePresent()) + ', Edge ' + YesNo(EdgePresent()) + ').');
   end;
   SummaryMemo.Text := SummaryText;
-  { Not offered when VJster is already in this person's Chrome: there is nothing to add. }
-  VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInChrome();
+  { Inno Setup's own sentence over the box, without its "Click Finish to exit Setup.", which the button says already:
+    the box gets the room. Not when Windows must restart (then the sentence is Inno Setup's restart text). }
+  if not WizardForm.YesRadio.Visible then
+  begin
+    Caption := SetupMessage(msgFinishedLabelNoIcons);
+    StringChangeEx(Caption, '[name]', 'Fadester Suite', True);
+    WizardForm.FinishedLabel.Caption := Caption;
+    WizardForm.FinishedLabel.AdjustHeight;
+  end;
+  { Not offered when VJster is already in this person's browser: there is nothing to add. }
+  if EdgeOnly then VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInEdge()
+  else VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInChrome();
   Finish := ButtonName(SetupMessage(msgButtonFinish));
-  NoteText := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
   { Said only when Chrome's entry will really be written (or is there from an earlier run). }
   Plan := ChromeEntryPlan(Why);
-  if Plan <= 1 then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
-  VjsterNoteLabel.Caption := NoteText;
+  ChromeLine := Plan <= 1;
   VjsterNoteLabel.Visible := VjsterBox.Visible;
   VjsterNoteLabel.Enabled := VjsterBox.Checked;
   TidyButton.Visible := GetArrayLength(TidyTexts) > 0;
   TidyButton.Caption := FmtMessage(CustomMessage('TidyButton'), [IntToStr(GetArrayLength(TidyTexts))]);
+  if WizardForm.RunList.Visible then
+    WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(20) + ScaleY(4);
+  Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + Gap;
 
-  { The fixed area's height, from the bottom up. }
-  Fixed := ButtonHeight;
-  if VjsterBox.Visible then
+  for Pass := 1 to 2 do
   begin
+    if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterTickNoteEdge'), [Finish])
+    else NoteText := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
+    if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
+    VjsterNoteLabel.Caption := NoteText;
     VjsterNoteLabel.Width := Width - Indent;
     VjsterNoteLabel.AdjustHeight;
-    Fixed := Fixed + Gap + ScaleY(17) + ScaleY(2) + VjsterNoteLabel.Height;
-  end;
-  if WizardForm.YesRadio.Visible then
-    Fixed := Fixed + Gap + (WizardForm.NoRadio.Top + WizardForm.NoRadio.Height - WizardForm.YesRadio.Top);
-  if WizardForm.RunList.Visible then
-  begin
-    WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(20) + ScaleY(4);
-    Fixed := Fixed + Gap + WizardForm.RunList.Height;
-  end;
-  Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + Gap;
-  { ScaleY(10) of margin under the bottom row, above the page's footer rule. }
-  MemoHeight := Page.Height - Top - Fixed - ScaleY(18) - ScaleY(10);
-  if MemoHeight < ScaleY(48) then MemoHeight := ScaleY(48);
-  SummaryMemo.SetBounds(Left, Top, Width, MemoHeight);
 
-  { Top down: at least ScaleY(18) under the list, then each part of the fixed area. }
-  Y := Top + MemoHeight + ScaleY(18);
-  if WizardForm.RunList.Visible then
-  begin
-    WizardForm.RunList.Top := Y;
-    Y := Y + WizardForm.RunList.Height + Gap;
-  end;
-  if WizardForm.YesRadio.Visible then
-  begin
-    Shift := Y - WizardForm.YesRadio.Top;
-    WizardForm.YesRadio.Top := WizardForm.YesRadio.Top + Shift;
-    WizardForm.NoRadio.Top := WizardForm.NoRadio.Top + Shift;
-    Y := WizardForm.NoRadio.Top + WizardForm.NoRadio.Height + Gap;
-  end;
-  if VjsterBox.Visible then
-  begin
-    VjsterBox.SetBounds(Left, Y, Width, ScaleY(17));
-    VjsterNoteLabel.Left := Left + Indent;
-    VjsterNoteLabel.Top := Y + ScaleY(17) + ScaleY(2);
-    Y := VjsterNoteLabel.Top + VjsterNoteLabel.Height + Gap;
-  end;
-  if TidyButton.Visible then
-  begin
+    { From the bottom up: the row with the tidy-up button and Help, ScaleY(10) above the footer rule. }
+    Y := Page.Height - ScaleY(10) - ButtonHeight;
     TidyButton.Height := ButtonHeight;
     TidyButton.Width := WizardForm.CalculateButtonWidth([TidyButton.Caption]) + ScaleX(16);
     if TidyButton.Width > Width div 2 then TidyButton.Width := Width div 2;
     TidyButton.Left := Left;
     TidyButton.Top := Y;
-    HelpLabel.Left := Left + TidyButton.Width + ScaleX(16);
-  end
-  else
-    HelpLabel.Left := Left;
-  HelpLabel.Top := Y + (ButtonHeight - HelpLabel.Height) div 2;
+    if TidyButton.Visible then HelpLabel.Left := Left + TidyButton.Width + ScaleX(16) else HelpLabel.Left := Left;
+    HelpLabel.Top := Y + (ButtonHeight - HelpLabel.Height) div 2;
+    Y := Y - Gap;
+    if VjsterBox.Visible then
+    begin
+      VjsterNoteLabel.Left := Left + Indent;
+      VjsterNoteLabel.Top := Y - VjsterNoteLabel.Height;
+      VjsterBox.SetBounds(Left, VjsterNoteLabel.Top - ScaleY(2) - ScaleY(17), Width, ScaleY(17));
+      Y := VjsterBox.Top - Gap;
+    end;
+    if WizardForm.YesRadio.Visible then
+    begin
+      Shift := Y - (WizardForm.NoRadio.Top + WizardForm.NoRadio.Height);
+      WizardForm.YesRadio.Top := WizardForm.YesRadio.Top + Shift;
+      WizardForm.NoRadio.Top := WizardForm.NoRadio.Top + Shift;
+      Y := WizardForm.YesRadio.Top - Gap;
+    end;
+    if WizardForm.RunList.Visible then
+    begin
+      WizardForm.RunList.Top := Y - WizardForm.RunList.Height;
+      Y := WizardForm.RunList.Top;
+    end;
+    { At least ScaleY(18) between the box and the first tick box under it. }
+    MemoHeight := Y - ScaleY(18) - Top;
+    if (MemoHeight >= ScaleY(40)) or not ChromeLine or not VjsterBox.Visible then Break;
+    Log('FINISHED-PAGE: little room; the line about Chrome''s offer is left out.');
+    ChromeLine := False;
+  end;
+  if MemoHeight < ScaleY(24) then MemoHeight := ScaleY(24);
+  SummaryMemo.SetBounds(Left, Top, Width, MemoHeight);
 end;
 
 procedure CurPageChanged(CurPageID: Integer);

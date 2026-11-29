@@ -4,6 +4,15 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Whole-suite QA fixes (agy full QA and the owner's run)
+
+#### Fixed
+- **Fadester Companion for Mac:** the four lights at the top wrap onto a second line instead of running off a narrow window (Russian needs three lines at the smallest width; the self-test checks every light in all 13 languages). **Copy OBS Browser Source URL** makes and saves the page key itself when none is saved, saves nothing else, and says to stop and start the controls when the running controls serve another link, as on Windows. "Stopping the controls…" stays in the header however long a Stop takes. Its error messages are in your language, and the setup diagram's buttons work with VoiceOver and the keyboard (Tab, the arrow keys, Space or Return). Brazilian Portuguese names the **Downloads** folder as macOS does.
+- **Fadester for OBS:** the T-bar note on the fader's settings page says it fades **Preview** into **Program**, as OBS does, in all 13 languages. Copy-link and Tape Deck texts name OBS's **Browser** source in OBS's own word (French *Navigateur web*).
+- **Fadester Help:** the Stream Deck page says to click the **Fadester for OBS** line before **Ready-made layouts**, and what the button says for a layout that needs Studio Mode; the Mac TourBox step names the **Setup** tab; the Fadester Desk page has a **Turn on Studio Mode** step (the desk's own yellow button, or OBS's); the Russian help calls the desk's Fade button by its real name, *Переход*; the VJster page names the real actions (**VJster Speed**, **VJster Speed Step**, **VJster Speed Preset**), the Xbox controller's right stick (Windows), and says the desk's speed row is off until you tick it; the Midi Fadester picture puts **Change controller** in the bar above the strips. The help check now holds every Midi Fadester and Fadester Desk label to Midi Fadester's own words (a snapshot in `tests/fixtures/mf-labels.json`).
+- **Fadester Suite Setup:** the last page says to pick **Fadester Starter** in Stream Deck's profile list once the plugin is imported (Stream Deck does not switch to it by itself).
+- **Docs and CI:** the troubleshooting and actions pages name **Enable All OBS mixer inputs** and the folded section it is in; the release notes describe the setup's two ways of adding VJster to Chrome. Pull requests that change the plugin, VJster or the help snapshots now run the Suite Setup and help workflows too, and the combined suite installs ffmpeg so the demo kit's encode tests run.
+
 ### Fadester Companion and Fadester for OBS name OBS's buttons and menus in OBS's own words
 
 #### Changed

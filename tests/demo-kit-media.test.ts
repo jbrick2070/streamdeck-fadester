@@ -150,7 +150,9 @@ describe("demo-kit build-kit.py media", () => {
     });
     const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
     expect(run.error, `test_build_kit.py did not finish: ${run.error?.message}\n${output}`).toBeUndefined();
-    // A test that skips (no ffmpeg or its encoders, no fonts, no stock folder) is said out loud, here and on CI.
+    // A test that skips (no ffmpeg or its encoders, no fonts, no stock folder) is said out loud, here and on CI. The
+    // combined suite's jobs (streamdeck-cross-platform.yml) install ffmpeg with libx264 and libopus, so the encode tests
+    // run there; the release jobs may still skip them, and say so.
     for (const reason of output.match(/^skipped: .*$/gm) ?? []) {
       console.warn(`demo-kit media tests ${reason}`);
     }

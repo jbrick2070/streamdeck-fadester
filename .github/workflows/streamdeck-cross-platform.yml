@@ -60,6 +60,18 @@ jobs:
       # tests/demo-kit-media.test.ts runs demo-kit/build-kit.py's tests and fails on CI when these are missing.
       - name: Python for the demo-kit media tests (numpy and Pillow, pinned)
         run: 'python -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 pillow==12.2.0'
+      # demo-kit's encode tests (in tests/demo-kit-media.test.ts) need ffmpeg and ffprobe with the libx264 and libopus
+      # encoders; without them they skip (said in the log). Chocolatey's ffmpeg is pinned; Homebrew keeps no older ffmpeg
+      # formula, so the Mac gets its current one. The version used is printed, and a build without either encoder fails here.
+      - name: ffmpeg for the demo-kit encode tests (libx264 and libopus)
+        env:
+          FFMPEG_CHOCO_VERSION: '7.1.1'
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg --version "$FFMPEG_CHOCO_VERSION" -y --no-progress; else brew install ffmpeg; fi
+          ffmpeg -hide_banner -version | head -n 1
+          ffprobe -hide_banner -version | head -n 1
+          encoders="$(ffmpeg -hide_banner -encoders)"
+          for encoder in libx264 libopus; do grep -q " $encoder " <<< "$encoders" || { echo "ffmpeg has no $encoder encoder"; exit 1; }; done
       - name: Install locked dependencies
         run: npm ci
       - name: Check committed suite assembly

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { PluginManifest, Preset, STARTER_DEVICE_TYPES, buildProfile, checkStarters, layoutGuideModule, validatePreset, zip } from "./profile-checks.js";
 
@@ -40,18 +40,27 @@ mkdirSync(openDeckOutput, { recursive: true });
 writeFileSync(join(openDeckOutput, "starters.json"), JSON.stringify(starters, null, 2) + "\n");
 
 // The plugin manifest's Profiles list is this output, entry for entry (AutoInstall only on the starters). Only that
-// list is rewritten, and only when it differs; `npm run suite:assemble` then refreshes the manifest's copies.
+// list is rewritten, and only when it differs; its copy for OpenAction (assets/manifest.json) follows, as
+// `npm run suite:assemble` writes it. tests/suite-assemble.test.ts and tests/manifest-hygiene.test.ts check both.
 const manifestPath = join(pluginDirectory, "manifest.json");
 const manifestText = readFileSync(manifestPath, "utf8");
 const liveManifest = JSON.parse(manifestText) as Record<string, unknown>;
 if (JSON.stringify(liveManifest.Profiles) !== JSON.stringify(profileManifestEntries)) {
   liveManifest.Profiles = profileManifestEntries;
-  // The manifest keeps its own shape: two-space JSON with no newline at the end.
-  writeFileSync(manifestPath, JSON.stringify(liveManifest, null, 2), "utf8");
+  // The manifest keeps its own shape: two-space JSON, no newline at the end, and the line ends it had (CRLF or LF).
+  const eol = manifestText.includes("\r\n") ? "\r\n" : "\n";
+  writeFileSync(manifestPath, JSON.stringify(liveManifest, null, 2).replace(/\n/g, eol), "utf8");
   console.log(`Profiles updated in ${manifestPath}`);
 }
+const mirrorPath = join(root, "assets", "manifest.json");
+const manifestBytes = readFileSync(manifestPath);
+if (!existsSync(mirrorPath) || !readFileSync(mirrorPath).equals(manifestBytes)) {
+  mkdirSync(dirname(mirrorPath), { recursive: true });
+  writeFileSync(mirrorPath, manifestBytes);
+  console.log(`Copied to ${mirrorPath}`);
+}
 
-// The settings pages' layout list draws each layout's picture from this (tests/layout-guide.test.ts keeps it current).
+// The settings pages' layout list draws each layout's picture from this (tests/onboarding-starter.test.ts keeps it current).
 writeFileSync(join(root, "src", "types", "layout-guide.generated.ts"), layoutGuideModule(presets), "utf8");
 
 // Reviewable generated metadata for an eventual in-app preset picker.

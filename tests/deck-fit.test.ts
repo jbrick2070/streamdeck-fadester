@@ -131,6 +131,10 @@ function drawnTexts(): Array<{ key: StringKey; params?: TextParams; boxes: Box[]
   for (const key of ["filterSettingEffectMix", "filterSettingReactivity", "filterSettingOpacity", "filterSettingNone"] as const) add(key, [B.keyTitle, B.filterHead]);
   add("filterSettingModAmount", [B.keyTitle, B.filterHead], { n: 8 });
   for (const key of ["filterOpLook", "filterOpSet"] as const) add(key, [B.keyTitle]);
+  // An unbound VJ-rig control's name with its slot: the longest dial heading, the fifth look key, a set key's target.
+  add("filterSlotTitle", [B.filterHead], { name: t("filterSettingReactivity"), slot: "C" });
+  add("filterSlotTitle", [B.keyTitle], { name: t("filterOpLook"), slot: "5" });
+  add("filterSlotTitle", [B.keyTitle], { name: t("filterSlotTitle", { name: t("filterSettingReactivity"), slot: "A" }), slot: "100 %" });
   for (const setting of settingNames) for (const key of ["filterOpStepUp", "filterOpStepDown"] as const) add(key, [B.keyTitle], { setting });
   for (const key of ["filterChoose", "filterReading", "filterGlideCancelled", "filterChooseSetting"] as const) add(key, [B.keySub, B.dialHint]);
   for (const key of ["filterOn", "filterOff"] as const) add(key, [B.keySub, B.filterBadge]);

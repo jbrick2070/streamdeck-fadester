@@ -113,6 +113,28 @@ it("keeps a starter made under its earlier name (Scene Desk + (Regular Mode)) an
   }
 });
 
+it("adopts a starter the OpenDeck installer wrote under the earlier name, with no marker, instead of adding a second one", () => {
+  const former = "Fadester Scene Desk + (Regular Mode)";
+  const { args, folder } = device();
+  writeFileSync(join(folder, former + ".json"), '{"keys":[],"sliders":[],"custom":"installer copy"}');
+  expect(existsSync(join(config, "fadester-starters", "sd-BENCH.json"))).toBe(false);
+  expect(provisionOpenDeckStarter(args)).toEqual({ status: "exists", name: former });
+  expect(readdirSync(folder).sort()).toEqual([former + ".json", "Live.json"].sort());
+  // Remembered now: the next start finds it through the marker, and a rename later is respected.
+  expect(JSON.parse(readFileSync(join(config, "fadester-starters", "sd-BENCH.json"), "utf8"))).toEqual({ name: former });
+  expect(provisionOpenDeckStarter(args)).toEqual({ status: "exists", name: former });
+  renameSync(join(folder, former + ".json"), join(folder, "My desk.json"));
+  expect(provisionOpenDeckStarter(args)).toEqual({ status: "skipped", reason: "already-offered" });
+});
+
+it("still adds the renamed plugin's starter beside an old-ID plugin's profile under the earlier name", () => {
+  const former = "Fadester Scene Desk + (Regular Mode)";
+  const { args, folder } = device();
+  writeFileSync(join(folder, former + ".json"), JSON.stringify({ keys: [{ action: { uuid: oldUuid + ".scene-transition" } }], sliders: [] }));
+  expect(provisionOpenDeckStarter(args)).toEqual({ status: "created", name: plusName });
+  expect(readdirSync(folder).sort()).toEqual([former + ".json", plusName + ".json", "Live.json"].sort());
+});
+
 it("respects recovery files, and never creates a competing primary profile", () => {
   const { args, folder } = device();
   const target = join(folder, plusName + ".json");

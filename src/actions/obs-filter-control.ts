@@ -19,7 +19,7 @@ import {
 } from "@elgato/streamdeck";
 import { FilterController, FilterTarget, FilterTargetState } from "../control/filter-controller.js";
 import { FilterRange, rangePosition, resolveRange, restValue, settingLabel } from "../obs/filter-ranges.js";
-import { customCaption } from "../obs/preset-captions.js";
+import { customCaption, presetFilterSlot } from "../obs/preset-captions.js";
 import { ObsFilterSettings, NormalizedObsFilterSettings, normalizeObsFilterSettings } from "../types/settings.js";
 import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { DirectKeyIcon, renderDirectKeySvg, renderFilterDialSvg, toStripUri, toSvgDataUri } from "../gfx/direct-obs-renderer.js";
@@ -266,15 +266,17 @@ export class ObsFilterInstanceController {
     const caption = customCaption("filter", { ...s, control: this.dial ? "dial" : "key" });
     const problem = configured && connected ? this.problem(state) : "";
     const notice = this.notice ? t(this.notice) : "";
-    const svg = this.dial ? this.renderDial(state, caption, connected, reason, configured, problem, notice)
-      : this.renderKey(state, caption, connected, reason, configured, problem, notice);
+    // Unbound, a shipped rig caption's slot ("Mix B", "Look 3") follows the translated name, so look-alikes differ.
+    const slot = !configured && !caption ? presetFilterSlot({ ...s }) : "";
+    const svg = this.dial ? this.renderDial(state, caption, connected, reason, configured, problem, notice, slot)
+      : this.renderKey(state, caption, connected, reason, configured, problem, notice, slot);
     if (svg === this.lastSvg) return;
     this.lastSvg = svg;
     this.limiter.push(svg);
   }
 
   private renderDial(state: FilterTargetState, caption: string, connected: boolean, reason: string, configured: boolean,
-    problem: string, notice: string): string {
+    problem: string, notice: string, slot = ""): string {
     const s = this.settings;
     const name = s.setting ? filterSettingName(s.filterKind, s.setting) : t("filterSettingNone");
     const value = state.value !== null && state.range ? state.value : null;
@@ -283,8 +285,8 @@ export class ObsFilterInstanceController {
     };
     return renderFilterDialSvg({
       connected, reason, configured,
-      // Unbound, the dial keeps its caption or setting's name; with neither it has no name of its own yet.
-      title: caption || (configured || s.setting ? name : ""),
+      // Unbound, the dial keeps its caption or setting's name (with its slot); with neither it has no name of its own yet.
+      title: slot ? t("filterSlotTitle", { name, slot }) : caption || (configured || s.setting ? name : ""),
       filterName: s.filterName,
       value: value !== null && state.range ? formatFilterValue(value, state.range) : "—",
       position: value !== null && state.range ? rangePosition(value, state.range) : 0,
@@ -296,7 +298,7 @@ export class ObsFilterInstanceController {
   }
 
   private renderKey(state: FilterTargetState, caption: string, connected: boolean, reason: string, configured: boolean,
-    problem: string, notice: string): string {
+    problem: string, notice: string, slot = ""): string {
     const s = this.settings;
     const name = s.setting ? filterSettingName(s.filterKind, s.setting) : "";
     let icon: DirectKeyIcon;
@@ -304,7 +306,7 @@ export class ObsFilterInstanceController {
     let subtitle: string;
     if (s.keyOperation === "toggle") {
       icon = state.enabled ? "look-on" : "look-off";
-      title = caption || s.filterName || t("filterOpLook");
+      title = slot ? t("filterSlotTitle", { name: t("filterOpLook"), slot }) : caption || s.filterName || t("filterOpLook");
       subtitle = state.enabled === null ? t("filterReading") : t(state.enabled ? "filterOn" : "filterOff");
     } else if (s.keyOperation === "set") {
       // The range is known from the settings alone, so the key does not change once OBS answers.
@@ -313,9 +315,15 @@ export class ObsFilterInstanceController {
       const atRest = range ? s.value === restValue(range) || s.value <= range.min : s.value <= 0;
       const atTop = range ? s.value >= range.max : false;
       icon = atRest ? "still" : atTop ? "full-react" : "wave";
-      title = caption || name || t("filterOpSet");
-      subtitle = t("filterSetTo", { value: range ? formatFilterValue(s.value, range) : formatNumber(s.value),
-        s: formatNumber(s.durationMs / 1000) });
+      const valueText = range ? formatFilterValue(s.value, range) : formatNumber(s.value);
+      if (!configured && !caption) {
+        // Unbound, the line under it asks for a filter, so the title carries the target: "Reactivity 0%", "Opacity A 100%".
+        const base = slot ? t("filterSlotTitle", { name: name || t("filterOpSet"), slot }) : name || t("filterOpSet");
+        title = t("filterSlotTitle", { name: base, slot: valueText });
+      } else {
+        title = caption || name || t("filterOpSet");
+      }
+      subtitle = t("filterSetTo", { value: valueText, s: formatNumber(s.durationMs / 1000) });
     } else {
       icon = s.keyOperation === "step_up" ? "wave-up" : "wave-down";
       title = caption || t(s.keyOperation === "step_up" ? "filterOpStepUp" : "filterOpStepDown", { setting: name || t("filterSettingNone") });

@@ -16,7 +16,7 @@ interface FirstSelection {
 
 /** Inspect the original installation, before either the suite or any requested layouts are written. */
 export function firstSelection(config: string, device: string, uuid: string, presets: Preset[]): FirstSelection | undefined {
-  const preset = presets.find(p => ["plus-scene-regular", "buttons-scene-regular", "mini-source-desk"].includes(p.slug));
+  const preset = presets.find(p => p.starter === true);
   if (!preset) return;
   const backups = join(config, "backups", uuid);
   // An upgrade from the earlier suite ID can have a perfectly empty Default profile.

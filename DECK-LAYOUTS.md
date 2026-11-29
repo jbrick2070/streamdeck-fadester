@@ -23,10 +23,10 @@ That's it. The plugin connects to OBS by itself when OBS runs on the same comput
 
 Quick start in other languages: [Deutsch](docs/quickstart/de.md#layouts) · [Español](docs/quickstart/es.md#layouts) · [Français](docs/quickstart/fr.md#layouts) · [Italiano](docs/quickstart/it.md#layouts) · [日本語](docs/quickstart/ja.md#layouts) · [한국어](docs/quickstart/ko.md#layouts) · [Nederlands](docs/quickstart/nl.md#layouts) · [Português (Brasil)](docs/quickstart/pt-BR.md#layouts) · [Русский](docs/quickstart/ru.md#layouts) · [Türkçe](docs/quickstart/tr.md#layouts) · [简体中文](docs/quickstart/zh-CN.md#layouts) · [繁體中文](docs/quickstart/zh-TW.md#layouts)
 
-- **The first time**, a line at the top of the settings page, **New deck? Fill it with a ready-made layout**, leads to the same place.
+- **The first time**, a line at the top of the settings page, **See the ready-made layouts**, leads to the same place.
 - **A Studio Mode layout** offers **Turn on Studio Mode and open** (or **Prepare Preview and open** when Studio Mode is already on) and prepares Preview for you.
 - **The second time**, the same button returns to your edited copy.
-- **Names:** the list shows the layouts for your deck, the Fadester Starter first, then the others with the OBS mode in front, as in **[Studio Mode] Scene Desk +**; in Stream Deck's own profile list the same layout is called **Fadester — Scene Desk + (Studio Mode)**. A Fadester Starter has the same name in both.
+- **Names:** the list shows the layouts for your deck by their own names, the Fadester Starter first, as in **Scene Desk +** with **Needs Studio Mode** under it; in Stream Deck's own profile list the same layout is called **Fadester — Scene Desk + (Studio Mode)**. A Fadester Starter has the same name in both.
 - **By hand:** double-click a `.streamDeckProfile` file linked below; Stream Deck imports it as a new profile. The [profile library](profiles/README.md) lists every file.
 
 ## Which one

@@ -12,13 +12,18 @@ import { LAYOUT_GUIDE } from "../src/types/layout-guide.generated.js";
 import { LAYOUT_KIND_COLORS, renderLayoutPictureSvg } from "../src/gfx/layout-picture.js";
 import { inspectorLayouts } from "../src/pi/direct-obs-bridge.js";
 import { renderFilterDialSvg } from "../src/gfx/direct-obs-renderer.js";
-import { starterSlugForDevice } from "../src/opendeck/starter.js";
+import { starterForDevice } from "../src/opendeck/starter.js";
+import { TAKE_VERBS } from "./helpers/take-verbs.js";
 import { setLanguage } from "../src/i18n/strings.js";
 import { PLUGIN_DIR, REQUIRED_LANGUAGES, deckTable, readLanguageFile } from "./helpers/languages.js";
 
 const ROOT = process.cwd();
 const presets = JSON.parse(readFileSync(join(ROOT, "profiles", "layouts.json"), "utf8")) as Preset[];
 const manifest = JSON.parse(readFileSync(join(PLUGIN_DIR, "manifest.json"), "utf8")) as PluginManifest;
+/** The settings page's own table of lines, read from its source: purpose → text key. */
+const PAGE_LINES: Record<string, string> = Object.fromEntries([...readFileSync(join(PLUGIN_DIR, "ui", "direct-pi.js"), "utf8")
+  .matchAll(/^\s+(\w+): "(layoutLine\w+)",?$/gm)].map((match) => [match[1]!, match[2]!]));
+const ENGLISH_PI = readLanguageFile("en").Localization.pi as Record<string, string>;
 const STARTERS = [
   { slug: "plus-scene-regular", deviceType: 7, name: "Fadester Starter +" },
   { slug: "buttons-scene-regular", deviceType: 0, name: "Fadester Starter 15 Keys" },
@@ -35,8 +40,10 @@ describe("the Fadester Starters", () => {
     const catalog = JSON.parse(readFileSync(join(ROOT, "profiles", "catalog.json"), "utf8")) as Array<{ slug: string; name: string; starter?: boolean }>;
     expect(catalog.filter((entry) => entry.starter).map((entry) => [entry.slug, entry.name]).sort())
       .toEqual(STARTERS.map((starter) => [starter.slug, starter.name]).sort());
-    for (const starter of STARTERS) expect(starterSlugForDevice(starter.deviceType)).toBe(starter.slug);
     const openDeck = JSON.parse(readFileSync(join(PLUGIN_DIR, "opendeck", "starters.json"), "utf8")) as Preset[];
+    // OpenDeck finds each deck's starter by its flag, not by a list of names kept elsewhere.
+    for (const starter of STARTERS) expect(starterForDevice(openDeck, starter.deviceType)?.slug).toBe(starter.slug);
+    expect(starterForDevice(openDeck, 13)).toBeUndefined();
     expect(openDeck.map((preset) => preset.name)).toEqual(STARTERS.map((starter) => starter.name));
     // The product name stays as it is in every language: no table words it.
     for (const language of REQUIRED_LANGUAGES) {
@@ -110,7 +117,10 @@ describe("the layout list teaches", () => {
       expect(layouts.slice(1).every((layout) => !layout.starter)).toBe(true);
       for (const layout of layouts) {
         expect(layout.picture).toMatch(/^data:image\/svg\+xml;utf8,%3Csvg/);
-        expect(layout.purpose).toBeTruthy();
+        // Every purpose has its line in the settings page's table, and that line is in the language files.
+        expect(PAGE_LINES[layout.purpose], `${layout.slug}: ${layout.purpose}`).toMatch(/^layoutLine/);
+        expect(ENGLISH_PI[PAGE_LINES[layout.purpose]!], layout.slug).toBeTruthy();
+        expect(layout.dials).toBe(LAYOUT_GUIDE[layout.slug]!.dials);
       }
     }
     const plus = inspectorLayouts(7);
@@ -128,7 +138,8 @@ describe("the layout list teaches", () => {
   it("has every new line, badge and note in all thirteen languages, and none says take", () => {
     const keys = ["layoutsHowTo", "layoutStartHere", "layoutMoreHeading", "layoutNeedsStudio", "layoutChooseAfterPlaylister",
       "layoutChooseAfterFilters", "layoutChooseAfterBoth", "layoutLineScenesDials", "layoutLineScenes", "layoutLineSceneStudioTbar",
-      "layoutLineSceneStudio", "layoutLineSources", "layoutLineSourcesHalf", "layoutLineCreative", "layoutLinePlaylister", "layoutLineVjRig"];
+      "layoutLineSceneStudio", "layoutLineSources", "layoutLineSourcesHalf", "layoutLineCreative", "layoutLinePlaylister", "layoutLineVjRig",
+      "layoutChooseAfterFiltersKeys", "layoutChooseAfterBothKeys"];
     const english = readLanguageFile("en").Localization.pi as Record<string, string>;
     for (const language of REQUIRED_LANGUAGES) {
       const pi = readLanguageFile(language).Localization.pi as Record<string, string>;
@@ -141,7 +152,11 @@ describe("the layout list teaches", () => {
       expect(pi.layoutChoose, language).toBeUndefined();
       expect(pi.layoutLabel, language).toBeUndefined();
     }
-    for (const key of keys) expect(english[key]).not.toMatch(/\btake\b/i);
+    // No language's verb for "take" in any of them.
+    for (const language of REQUIRED_LANGUAGES) {
+      const pi = readLanguageFile(language).Localization.pi as Record<string, string>;
+      for (const key of keys) expect(pi[key], `${language}.${key}`).not.toMatch(TAKE_VERBS[language]!);
+    }
   });
 });
 

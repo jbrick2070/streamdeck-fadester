@@ -34,6 +34,8 @@ function copyOfPlugins(): string {
 describe("the suite plugin's generated files", () => {
   it("are current (run npm run suite:assemble)", () => {
     expect(differences(ROOT)).toEqual([]);
+    // OpenAction's copy of the manifest (written by suite:assemble and build:profiles) is the manifest, line ends aside.
+    expect(lf(readFileSync(join(ROOT, "assets", "manifest.json"), "utf8"))).toBe(lf(readFileSync(join(SUITE, "manifest.json"), "utf8")));
   });
 
   it("add VJster's seven actions to the manifest under the suite's ids, named VJster first", () => {

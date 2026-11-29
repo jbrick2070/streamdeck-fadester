@@ -20,7 +20,7 @@ Quick start in other languages: [Deutsch](docs/quickstart/de.md#fadester-for-obs
 
 ### Then, if you like
 
-- **Fill the deck with a ready-made layout.** Click any Fadester for OBS key to open its settings. Once OBS is connected, the first line reads **New deck? Fill it with a ready-made layout**: click it, pick a layout and press **Open this layout**.
+- **Fill the deck with a ready-made layout.** Click any Fadester for OBS key to open its settings. Once OBS is connected, the first line reads **See the ready-made layouts**: click it, pick a layout (your deck's **Fadester Starter** is already chosen) and press **Open this layout** under the list.
 - **The plugin's own settings** are in the line at the foot of every settings page (it shows the version and the connection): **Language**, **OBS connection**, **Setup checklist** and **Ready-made layouts**, for every key and dial at once.
 - **OBS on another computer, or another port?** Click the foot line, open **OBS on another computer, or another port**, fill in the host, the port and OBS's password, and press **Save for all controls & test**.
 
@@ -33,16 +33,16 @@ Quick start in other languages: [Deutsch](docs/quickstart/de.md#fadester-for-obs
 
 ## Ready-made layouts
 
-All fourteen are in [DECK-LAYOUTS.md](DECK-LAYOUTS.md), key by key; the files are in the [profile library](profiles/README.md). The list shows only the layouts for your deck: **Fadester Starter** first, marked **Start here**, then the others with the OBS mode in front, as in **[Studio Mode] Scene Desk +**. Each one shows a picture of its keys and dials and one line on what it is for.
+All fourteen are in [DECK-LAYOUTS.md](DECK-LAYOUTS.md), key by key; the files are in the [profile library](profiles/README.md). The list shows only the layouts for your deck: **Fadester Starter** first, marked **Start here**, then the others under **More layouts**. Each one shows a picture of its keys and dials, one line on what it is for, and **Needs Studio Mode** where it does.
 
 | You want to | Open | Stream Deck + | 15 keys | Mini |
 |---|---|---|---|---|
-| Choose scenes in Preview, then send Preview to Program with Cut, the transition or the T-bar | **[Studio Mode] Scene Desk** | yes | yes | |
+| Choose scenes in Preview, then send Preview to Program with Cut, the transition or the T-bar | **Scene Desk** (needs Studio Mode) | yes | yes | |
 | Switch scenes directly, no Preview (the place to start) | **Fadester Starter** | yes | yes | |
-| Show and hide the sources of one scene, fade audio | **[Either Mode] Source Desk**, or **Half Source Desk** (on the Mini: **Fadester Starter Mini**) | yes | yes | yes |
-| Try blend modes and layer order | **[Either Mode] Creative Layer Lab** | yes | yes | |
-| Drive a Playlister source (needs Playlister 0.5) | **[Either Mode] Playlister Transport +** | yes | | |
-| Run a VJ set: four pages with Panic on every page | **[Studio Mode] VJ Rig** | yes | yes | |
+| Show and hide the sources of one scene, fade audio | **Source Desk**, or **Half Source Desk** (on the Mini: **Fadester Starter Mini**) | yes | yes | yes |
+| Try blend modes and layer order | **Creative Layer Lab** | yes | yes | |
+| Drive a Playlister source (needs Playlister 0.5) | **Playlister Transport +** | yes | | |
+| Run a VJ set: four pages with Panic on every page | **VJ Rig** (needs Studio Mode) | yes | yes | |
 
 Every layout is an editable copy, and it never contains your password. The Stream Deck XL and the Neo have no ready-made layout yet.
 

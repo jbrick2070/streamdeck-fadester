@@ -155,11 +155,13 @@ export interface InspectorLayout {
   deviceType: number;
   obsMode: ReadyLayout["obsMode"];
   purpose: ReadyLayout["purpose"];
-  /** The picker name in the plugin's language. */
+  /** The full name in the plugin's language ("[Studio Mode] Scene Desk +"): the card's tooltip; the card shows `title`. */
   name: string;
   /** The deck's Fadester Starter: first in the list, marked "Start here". */
   starter: boolean;
   pages: number;
+  /** How many dials the layout's deck has: 0 on the 15-key deck and the Mini (their texts then name keys only). */
+  dials: number;
   chooseAfter: Array<"playlister" | "filter">;
   /** The layout's keys and dials as an SVG data URI. */
   picture: string;
@@ -178,7 +180,7 @@ export function inspectorLayouts(deviceType: number | undefined): InspectorLayou
     if (!picture) layoutPictures.set(layout.slug, picture = toSvgDataUri(renderLayoutPictureSvg(guide)));
     return {
       slug: layout.slug, title: layout.title, deviceType: layout.deviceType, obsMode: layout.obsMode, purpose: layout.purpose,
-      name: readyLayoutName(layout), starter: isStarterLayout(layout), pages: guide.pages, chooseAfter: [...guide.chooseAfter],
+      name: readyLayoutName(layout), starter: isStarterLayout(layout), pages: guide.pages, dials: guide.dials, chooseAfter: [...guide.chooseAfter],
       picture
     };
   });

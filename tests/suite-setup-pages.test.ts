@@ -62,7 +62,7 @@ describe("Suite Setup 2: the pages", () => {
     expect(Object.keys(pins.components).sort()).toEqual(["companion", "fadesterForObs", "midiFadester", "playlister"]);
     expect(read("installer/update-pins.mjs")).not.toContain("vjsterExtension");
     expect(script).toContain("VjsterStoreUrl = 'https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb';");
-    const click = body("VjsterButtonClick");
+    const click = body("OpenVjsterStore");
     // as the signed-in person, never elevated; a failure is said, never fatal
     expect(click).toContain("ShellExecAsOriginalUser('open', VjsterStoreUrl, '', '', SW_SHOWNORMAL, ewNoWait, Code)");
     expect(click).toContain("CustomMessage('VjsterOpenFailed')");
@@ -135,15 +135,21 @@ describe("Suite Setup 2: the pages", () => {
     expect(finished).toContain("SummaryMemo.TabStop := True;");
     expect(finished).toContain("SummaryMemo.Text := SummaryText;");
     expect(body("CurPageChanged")).toMatch(/else if CurPageID = wpFinished then\s+begin\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonFinish\);\s+ShowFinishedPage\(\);/);
-    // the warnings are said whatever was ticked
+    // the problems that need doing something are said whatever was ticked, and stay on the page; the tidy-ups go
+    // behind the "Things to tidy up (N)" button (onboarding step 4, hand test finding 20)
     const summary = body("BuildSummary");
-    for (const id of ["OLD-VS", "VJSTER-CLASH", "OLD-ID-OPENDECK", "OLD-EXT", "TOURBOX", "VJSTER"]) expect(summary).toContain(`SetOutcome('${id}'`);
-    expect(body("UntouchedOutcomes")).toContain("CustomMessage('DoneSkipped')");
+    for (const id of ["OLD-VS", "VJSTER-CLASH", "TOURBOX"]) expect(summary).toContain(`SetOutcome('${id}'`);
+    for (const id of ["OLD-ID-OPENDECK", "OLD-EXT"]) expect(summary).toContain(`SetTidy('${id}'`);
+    // only those two are housekeeping; everything else stays on the page
+    expect([...script.matchAll(/SetTidy\('([A-Z-]+)'/g)].map((m) => m[1]).sort()).toEqual(["OLD-EXT", "OLD-ID-OPENDECK"]);
+    // a part that was not ticked is not listed: no "was not ticked" line any more
+    expect(script).not.toMatch(/DoneSkipped|UntouchedOutcomes|DoneSame/);
   });
 
-  it("names the TourBox preset only when Fadester Companion is installed, and has no Start OBS", () => {
+  it("names the TourBox preset only with TourBox Console and Fadester Companion, without a folder, and has no Start OBS", () => {
     const summary = body("BuildSummary");
-    expect(summary).toMatch(/if \(InstalledVersion\('\{#CoAppId\}'\) <> ''\) and DirExists\(Presets\) then\s+SetOutcome\('TOURBOX'/);
+    expect(summary).toMatch(/if TourBoxConsolePresent\(\) and \(InstalledVersion\('\{#CoAppId\}'\) <> ''\) and DirExists\(AddBackslash\(CompanionFolder\(\)\) \+ 'presets'\) then\s+SetOutcome\('TOURBOX', CustomMessage\('DoneTourBox'\)\);/);
+    expect(script).toMatch(/^en\.DoneTourBox=[^%\n]*$/m);
     expect(script).not.toMatch(/obs64\.exe"; Description|StartObs/);
     // the hand-offs run as the signed-in person and never in a silent run
     expect(section("Run")).toContain("Flags: nowait postinstall skipifsilent runasoriginaluser");

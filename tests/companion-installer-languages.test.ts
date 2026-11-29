@@ -25,6 +25,9 @@ function customMessages(text: string): Map<string, string> {
   }
   return found;
 }
+// Words that are rightly the same as English in a language: Windows' and most software's own word, not a missing
+// translation. Product and brand names are kept by the check below. Keep this list short and explicit.
+const sameAsEnglish: Record<string, string[]> = { nl: ["HelpLink"] };
 const placeholders = (text: string) => [...new Set(text.match(/%[1-9n]/g) ?? [])].sort().join(" ");
 
 const suite = readFileSync(join(installer, "FadesterSuite.iss"), "utf8");
@@ -80,7 +83,7 @@ describe("installer languages", () => {
     expect([...mine.keys()].sort()).toEqual([...english.keys()].sort());
     for (const [key, text] of mine) {
       expect(text.trim(), key).not.toBe("");
-      expect(text, key).not.toBe(english.get(key));
+      if (!(sameAsEnglish[code] ?? []).includes(key)) expect(text, key).not.toBe(english.get(key));
       expect(placeholders(text), key).toBe(placeholders(english.get(key)!));
       // Product names stay as they are.
       for (const name of ["Fadester Companion", "Midi Fadester", "Fadester for OBS", "Playlister", "VJster", "OpenDeck", "Stream Deck", "Visual Sidechain", "48150"]) {

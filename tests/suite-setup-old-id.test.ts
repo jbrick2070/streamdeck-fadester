@@ -156,7 +156,9 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(oldId).toBeLessThan(selected);
     expect(selected).toBeLessThan(newer);
     expect(newer).toBeLessThan(importing);
-    expect(last).toMatch(/if BothIds then\s+SetOutcome\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
+    // two copies fight over port 48150: a problem that stays on the last page, never behind "Things to tidy up"
+    expect(last).toMatch(/if BothIds then\s+(\{[^}]*\}\s+)?SetOutcome\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
+    expect(script).not.toContain("SetTidy('BOTH-IDS'");
   });
 
   it("keeps OpenDeck out of the Stream Deck guard, and warns about an older copy in OpenDeck", () => {
@@ -169,7 +171,7 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(body("OpenDeckCopyWanted")).not.toContain("StreamDeckOffer");
     expect(body("OldIdInOpenDeck")).toContain("FolderHasEntries(OpenDeckPlugins('') + '\\' + OldPluginFolder)");
     expect(body("InitializeWizard")).toContain("Note('OLD-ID-OPENDECK',");
-    expect(body("BuildSummary")).toContain("SetOutcome('OLD-ID-OPENDECK'");
+    expect(body("BuildSummary")).toContain("SetTidy('OLD-ID-OPENDECK'");
   });
 
   it("has a real run and a broken-guard run in the workflow", () => {
@@ -178,7 +180,7 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(tests).toContain("'old-id-plugin' = { Test-OldIdPlugin }");
     expect(tests).toContain(`'${OLD_ID}.sdPlugin'`);
     const workflow = read(".github", "workflows", "suite-installer.yml");
-    expect(workflow).toContain("'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE'");
+    expect(workflow).toContain("'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEOWNER'");
     expect(workflow).toContain("- { test: old-id-plugin, guard: OLDID,");
     // the old names are gone from the script, its tests and the workflow
     for (const text of [script, tests, workflow]) {

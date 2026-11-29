@@ -122,3 +122,7 @@ WizardUninstalling=解除安裝狀態
 StatusUninstalling=正在解除安裝 %1...
 ShutdownBlockReasonInstallingApp=正在安裝 %1。
 ShutdownBlockReasonUninstallingApp=正在解除安裝 %1。
+YesRadio=是，立即重新啟動電腦(&Y)
+NoRadio=否，我稍後手動重新啟動電腦(&N)
+FinishedRestartLabel=要完成 [name] 的安裝，安裝程式必須重新啟動你的電腦。要現在重新啟動嗎？
+FinishedRestartMessage=要完成 [name] 的安裝，安裝程式必須重新啟動你的電腦。%n%n要現在重新啟動嗎？

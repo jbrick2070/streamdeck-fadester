@@ -23,7 +23,8 @@ describe("Suite Setup: its version is the release's", () => {
     expect(build.indexOf("$suiteVersion -notmatch")).toBeLessThan(build.indexOf("function Get-Pinned"));
     const script = read("installer/FadesterSuite.iss");
     expect(script).toContain("AppVersion={#SuiteVersion}");
-    expect(script).toContain("AppVerName=Fadester Suite Setup {#SuiteVersion}");
+    // the window title says "Fadester Suite Setup <version>" once (SetupWindowTitle in lang/suite-messages.isl)
+    expect(script).toContain("AppVerName=Fadester Suite {#SuiteVersion}");
   });
 
   it("is the tag's number: the release stops a tag that differs from package.json", () => {

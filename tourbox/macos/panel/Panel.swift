@@ -246,9 +246,7 @@ private final class PillActionButton: NSControl {
             FlowRowView.lines(widths: [300, 300, 300, 300], available: 1300, spacing: 20) != [[0, 1, 2, 3]] {
             problems.append("the strip does not wrap as expected")
         }
-        if !problems.isEmpty { throw PanelFailure.message("Self-test: readiness lights do not fit:
-" + problems.joined(separator: "
-")) }
+        if !problems.isEmpty { throw PanelFailure.message("Self-test: readiness lights do not fit:\n" + problems.joined(separator: "\n")) }
         print("PASS: every readiness light fits the strip at the smallest window width in all \(PanelStrings.locales.count) languages (worst case \(mostLines) line(s), \(mostAt)).")
     }
 }

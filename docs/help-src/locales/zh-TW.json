@@ -42,6 +42,8 @@
     "deskHoldBpm": "固定 BPM",
     "deskSpeed": "影片速度",
     "deskShowSpeed": "在停駐視窗中顯示影片速度控制項",
+    "deskStudioOff": "工作室模式已關閉。",
+    "deskTurnOnStudio": "開啟工作室模式",
     "tbKnob": "旋鈕",
     "tbDial": "轉盤",
     "tbScroll": "滾輪",
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "用控制器調整 YouTube 速度",
       "title": "VJster",
-      "lead": "VJster 是一款免費的 Chrome 擴充功能：用 Stream Deck、TourBox 或 Fadester Desk 調整 YouTube 影片的速度和畫質。",
+      "lead": "VJster 是一款免費的 Chrome 擴充功能：用 Stream Deck、TourBox或 Fadester Desk 變更 YouTube 影片的速度和畫質；沒有控制器時用滑鼠即可。",
       "steps": {
         "add": {
           "title": "將 VJster 加到 Chrome",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "準備控制項",
-          "text": "在 Stream Deck 上，VJster 的按鍵和旋鈕隨 Fadester for OBS 一起提供。在 TourBox 上，Fadester Companion 使用 **{{ui:tbKnob}}**。在 OBS 中，Fadester Desk 有影片速度按鈕。",
-          "callout": "速度"
+          "text": {
+            "windows": "在 Stream Deck 中，Fadester for OBS 內建 VJster 控制項：旋鈕用 **{{action:vjster-speed}}**，15 鍵裝置或 Mini 的按鍵用 **{{action:vjster-speed-step}}** 和 **{{action:vjster-speed-preset}}**。Fadester Companion 執行時，還可以用 TourBox 的 **{{ui:tbKnob}}**、Xbox 控制器的右搖桿，以及 Fadester Desk 的 **{{ui:deskSpeed}}** 那一行；這一行起初是隱藏的：在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 分頁上勾選 **{{ui:deskShowSpeed}}**。",
+            "mac": "在 Stream Deck 中，Fadester for OBS 內建 VJster 控制項：旋鈕用 **{{action:vjster-speed}}**，15 鍵裝置或 Mini 的按鍵用 **{{action:vjster-speed-step}}** 和 **{{action:vjster-speed-preset}}**。Fadester Companion 執行時，還可以用 TourBox 的 **{{ui:tbKnob}}**，以及 Fadester Desk 的 **{{ui:deskSpeed}}** 那一行；這一行起初是隱藏的：在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 分頁上勾選 **{{ui:deskShowSpeed}}**。"
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "播放 YouTube 影片",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "調整速度",
-          "text": "轉動 Stream Deck 上的 VJster 速度旋鈕（如果你有使用），或 TourBox 上的 **{{ui:tbKnob}}**。",
+          "text": {
+            "windows": "轉動 Stream Deck 上的 **{{action:vjster-speed}}**，或按 **{{action:vjster-speed-step}}**。也可以轉動 TourBox 的 **{{ui:tbKnob}}**，向左或向右推 Xbox 控制器的右搖桿，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 那一行按一下速度。",
+            "mac": "轉動 Stream Deck 上的 **{{action:vjster-speed}}**，或按 **{{action:vjster-speed-step}}**。也可以轉動 TourBox 的 **{{ui:tbKnob}}**，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 那一行按一下速度。"
+          },
           "see": "影片播放變快或變慢。在 Stream Deck 上，新的速度顯示在按鍵上或旋鈕上方。",
           "callout": "轉動以調整速度"
         }
@@ -387,6 +395,11 @@
             "bpm": "**BPM**、**{{ui:deskTap}}** 和 **{{ui:deskHoldBpm}}**：節拍效果跟隨的速度。",
             "speed": "**{{ui:deskSpeed}}**（選用）：VJster 影片的速度。要顯示它，請在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 分頁上勾選 **{{ui:deskShowSpeed}}**。"
           }
+        },
+        "studio": {
+          "title": "開啟{{ui:obsStudioMode}}",
+          "text": "**{{ui:deskFade}}** 需要 **{{ui:obsStudioMode}}**。它關閉時，面板頂端會以黃色提示：按一下旁邊的 **{{ui:deskTurnOnStudio}}**。也可以按一下 OBS 右下角的 **{{ui:obsStudioMode}}**。",
+          "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
           "title": "按一下場景，再按淡變",

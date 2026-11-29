@@ -10,6 +10,8 @@ on:
       - installer/lang/**
       - tourbox/build.ps1
       - scripts/help/**
+      - tests/fixtures/obs-labels.json
+      - tests/fixtures/mf-labels.json
       - tourbox/macos/panel/make-strings.cjs
       - tourbox/macos/panel/mac-strings.json
       - profiles/layouts.json
@@ -49,6 +51,8 @@ on:
       - installer/lang/**
       - tourbox/build.ps1
       - scripts/help/**
+      - tests/fixtures/obs-labels.json
+      - tests/fixtures/mf-labels.json
       - tourbox/macos/panel/make-strings.cjs
       - tourbox/macos/panel/mac-strings.json
       - profiles/layouts.json

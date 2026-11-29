@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
-import { buildHelp, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
+import { buildHelp, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
 
 // These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
 // over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
@@ -20,6 +20,16 @@ const LANGUAGES = ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru"
 describe("the help home's source and builds", () => {
   it("passes its own check: 13 languages, every page, link and picture (the CI gate)", () => {
     expect(checkHelp("1.5.2")).toEqual([]);
+  });
+
+  // Midi Fadester's window and the Fadester Desk in Midi Fadester's own words (agy owner QA, finding 2: the Russian help
+  // called the dock's Fade button "Затухание", the dock says "Переход"). The snapshot is tests/fixtures/mf-labels.json.
+  it("names Midi Fadester's buttons and the Fadester Desk's as Midi Fadester shows them, in every language", () => {
+    for (const lang of LANGUAGES) expect(mfLabelDrift(lang, (loadLocale(lang).ui ?? {}) as Record<string, unknown>), lang).toEqual([]);
+    expect(mfLabelDrift("ru", { deskFade: "Затухание" })).toEqual([`ru: ui.deskFade is "Затухание", but Midi Fadester says "Переход" (Desk.SessionShort)`]);
+    expect(mfLabelDrift("en", { deskNew: "New" })).toEqual(["en: ui.deskNew has no Midi Fadester key in HELP_MF_LABELS"]);
+    expect([mfShownWords("ON AIR  %1"), mfShownWords("Show video speed controls on the dock (needs VJster)"), mfShownWords("在停靠窗口中显示（需要 VJster）")])
+      .toEqual(["ON AIR", "Show video speed controls on the dock", "在停靠窗口中显示"]);
   });
 
   it("is in the suite's 13 languages, with the folder names Midi Fadester's ? already uses", () => {

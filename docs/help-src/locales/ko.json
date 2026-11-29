@@ -42,6 +42,8 @@
     "deskHoldBpm": "BPM 고정",
     "deskSpeed": "동영상 속도",
     "deskShowSpeed": "독에 동영상 속도 컨트롤 표시",
+    "deskStudioOff": "스튜디오 모드가 꺼져 있습니다.",
+    "deskTurnOnStudio": "스튜디오 모드 켜기",
     "tbKnob": "노브",
     "tbDial": "다이얼",
     "tbScroll": "스크롤 휠",
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "컨트롤러로 YouTube 속도 조절",
       "title": "VJster",
-      "lead": "VJster는 무료 Chrome 확장 프로그램이에요. Stream Deck, TourBox 또는 Fadester Desk에서 YouTube 동영상의 속도와 화질을 바꿀 수 있어요.",
+      "lead": "VJster는 무료 Chrome 확장 프로그램이에요. Stream Deck, TourBox, Fadester Desk에서 YouTube 동영상의 속도와 화질을 바꿀 수 있고, 컨트롤러가 없으면 마우스로 해요.",
       "steps": {
         "add": {
           "title": "Chrome에 VJster 추가하기",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "컨트롤 준비하기",
-          "text": "Stream Deck에서는 VJster 키와 다이얼이 Fadester for OBS에 함께 들어 있어요. TourBox에서는 Fadester Companion이 **{{ui:tbKnob}}**를 사용해요. OBS에서는 Fadester Desk에 동영상 속도 버튼이 있어요.",
-          "callout": "속도"
+          "text": {
+            "windows": "Stream Deck에서는 Fadester for OBS에 VJster 컨트롤이 들어 있어요. 다이얼에는 **{{action:vjster-speed}}**, 15키 덱이나 Mini의 키에는 **{{action:vjster-speed-step}}**와 **{{action:vjster-speed-preset}}**을 쓰세요. Fadester Companion이 실행 중이면 TourBox의 **{{ui:tbKnob}}**, Xbox 컨트롤러의 오른쪽 스틱, Fadester Desk의 **{{ui:deskSpeed}}** 줄도 쓸 수 있어요. 이 줄은 처음에는 숨겨져 있으니 **{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**를 체크하세요.",
+            "mac": "Stream Deck에서는 Fadester for OBS에 VJster 컨트롤이 들어 있어요. 다이얼에는 **{{action:vjster-speed}}**, 15키 덱이나 Mini의 키에는 **{{action:vjster-speed-step}}**와 **{{action:vjster-speed-preset}}**을 쓰세요. Fadester Companion이 실행 중이면 TourBox의 **{{ui:tbKnob}}**, Fadester Desk의 **{{ui:deskSpeed}}** 줄도 쓸 수 있어요. 이 줄은 처음에는 숨겨져 있으니 **{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**를 체크하세요."
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "YouTube 동영상 재생하기",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "속도 바꾸기",
-          "text": "Stream Deck을 쓴다면 VJster 속도 다이얼을, 또는 TourBox의 **{{ui:tbKnob}}**를 돌리세요.",
+          "text": {
+            "windows": "Stream Deck에서 **{{action:vjster-speed}}**를 돌리거나 **{{action:vjster-speed-step}}**를 누르세요. 또는 TourBox의 **{{ui:tbKnob}}**를 돌리거나, Xbox 컨트롤러의 오른쪽 스틱을 왼쪽이나 오른쪽으로 밀거나, Fadester Desk의 **{{ui:deskSpeed}}** 줄에서 속도를 클릭하세요.",
+            "mac": "Stream Deck에서 **{{action:vjster-speed}}**를 돌리거나 **{{action:vjster-speed-step}}**를 누르세요. 또는 TourBox의 **{{ui:tbKnob}}**를 돌리거나, Fadester Desk의 **{{ui:deskSpeed}}** 줄에서 속도를 클릭하세요."
+          },
           "see": "동영상이 더 빠르거나 느리게 재생돼요. Stream Deck에서는 새 속도가 키나 다이얼 위에 표시돼요.",
           "callout": "돌려서 속도 변경"
         }
@@ -387,6 +395,11 @@
             "bpm": "**BPM**, **{{ui:deskTap}}**, **{{ui:deskHoldBpm}}**: 비트 효과가 따르는 템포예요.",
             "speed": "**{{ui:deskSpeed}}**(선택 사항): VJster 동영상의 속도예요. 표시하려면 **{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**에 체크하세요."
           }
+        },
+        "studio": {
+          "title": "{{ui:obsStudioMode}} 켜기",
+          "text": "**{{ui:deskFade}}**에는 **{{ui:obsStudioMode}}**가 필요해요. 꺼져 있으면 독 위쪽에 노란색으로 알려 줘요. 그 옆의 **{{ui:deskTurnOnStudio}}**를 클릭하세요. 또는 OBS 오른쪽 아래의 **{{ui:obsStudioMode}}**를 클릭하세요.",
+          "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
           "title": "장면 클릭 후 페이드",

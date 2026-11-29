@@ -11,6 +11,8 @@ on:
       - .github/workflows/help-pages.yml
       - docs/help-src/**
       - scripts/help/**
+      - tests/fixtures/obs-labels.json
+      - tests/fixtures/mf-labels.json
       - googledacb894b1ef146e0.html
       - profiles/layouts.json
       - src/types/layouts.ts

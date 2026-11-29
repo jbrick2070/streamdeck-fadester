@@ -42,6 +42,8 @@
     "deskHoldBpm": "Fixar BPM",
     "deskSpeed": "Velocidade do vídeo",
     "deskShowSpeed": "Mostrar os controles de velocidade do vídeo no painel",
+    "deskStudioOff": "O Modo estúdio está desligado.",
+    "deskTurnOnStudio": "Ativar o Modo estúdio",
     "tbKnob": "Botão giratório alto",
     "tbDial": "Disco plano",
     "tbScroll": "Roda de rolagem",
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "Velocidade do YouTube pelos seus controles",
       "title": "VJster",
-      "lead": "O VJster é uma extensão gratuita do Chrome: mude a velocidade e a qualidade de um vídeo do YouTube por um Stream Deck, um TourBox ou pelo Fadester Desk.",
+      "lead": "VJster é uma extensão gratuita do Chrome: mude a velocidade e a qualidade de um vídeo do YouTube a partir de um Stream Deck, um TourBox ou do Fadester Desk, com o mouse se você não tiver controlador.",
       "steps": {
         "add": {
           "title": "Adicione o VJster ao Chrome",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "Os controles",
-          "text": "As teclas e os botões giratórios do VJster vêm com o Fadester for OBS no Stream Deck. Em um TourBox, o Fadester Companion usa o **{{ui:tbKnob}}**. No OBS, o Fadester Desk tem botões de velocidade do vídeo.",
-          "callout": "Velocidade"
+          "text": {
+            "windows": "No Stream Deck, o Fadester for OBS traz os controles do VJster: **{{action:vjster-speed}}** para um botão giratório, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** para teclas de um deck de 15 teclas ou de um Mini. Com o Fadester Companion aberto: o **{{ui:tbKnob}}** de um TourBox, o analógico direito de um controle de Xbox e a linha **{{ui:deskSpeed}}** do Fadester Desk, que começa oculta: marque **{{ui:deskShowSpeed}}** na aba **{{ui:mfAdvanced}}** de **{{ui:obsTools}} → Midi Fadester**.",
+            "mac": "No Stream Deck, o Fadester for OBS traz os controles do VJster: **{{action:vjster-speed}}** para um botão giratório, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** para teclas de um deck de 15 teclas ou de um Mini. Com o Fadester Companion aberto: o **{{ui:tbKnob}}** de um TourBox e a linha **{{ui:deskSpeed}}** do Fadester Desk, que começa oculta: marque **{{ui:deskShowSpeed}}** na aba **{{ui:mfAdvanced}}** de **{{ui:obsTools}} → Midi Fadester**."
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "Reproduza um vídeo do YouTube",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "Mude a velocidade",
-          "text": "Gire um botão de velocidade do VJster no seu Stream Deck, se usar um, ou o **{{ui:tbKnob}}** em um TourBox.",
+          "text": {
+            "windows": "Gire **{{action:vjster-speed}}** no seu Stream Deck ou pressione **{{action:vjster-speed-step}}**. Ou gire o **{{ui:tbKnob}}** de um TourBox, empurre o analógico direito de um controle de Xbox para a esquerda ou a direita, ou clique em uma velocidade na linha **{{ui:deskSpeed}}** do Fadester Desk.",
+            "mac": "Gire **{{action:vjster-speed}}** no seu Stream Deck ou pressione **{{action:vjster-speed-step}}**. Ou gire o **{{ui:tbKnob}}** de um TourBox, ou clique em uma velocidade na linha **{{ui:deskSpeed}}** do Fadester Desk."
+          },
           "see": "O vídeo fica mais rápido ou mais lento. No Stream Deck, a nova velocidade aparece na tecla ou acima do botão giratório.",
           "callout": "Gire para mudar a velocidade"
         }
@@ -387,6 +395,11 @@
             "bpm": "**BPM**, **{{ui:deskTap}}** e **{{ui:deskHoldBpm}}**: o andamento que os efeitos de batida seguem.",
             "speed": "**{{ui:deskSpeed}}** (opcional): a velocidade de um vídeo do VJster. Para mostrar, marque **{{ui:deskShowSpeed}}** na aba **{{ui:mfAdvanced}}** de **{{ui:obsTools}} → Midi Fadester**."
           }
+        },
+        "studio": {
+          "title": "Ative o {{ui:obsStudioMode}}",
+          "text": "**{{ui:deskFade}}** precisa do **{{ui:obsStudioMode}}**. Enquanto ele estiver desligado, o painel avisa em amarelo no alto: clique em **{{ui:deskTurnOnStudio}}**, ao lado. Ou clique em **{{ui:obsStudioMode}}** no canto inferior direito do OBS.",
+          "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
           "title": "Clique em uma cena e depois em Fade",

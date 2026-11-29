@@ -42,6 +42,8 @@
     "deskHoldBpm": "Hold BPM",
     "deskSpeed": "Video speed",
     "deskShowSpeed": "Show video speed controls on the dock",
+    "deskStudioOff": "Studio Mode is off.",
+    "deskTurnOnStudio": "Turn on Studio Mode",
     "tbKnob": "Raised Knob",
     "tbDial": "Flat Dial",
     "tbScroll": "Scroll wheel",
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "YouTube speed from your controls",
       "title": "VJster",
-      "lead": "VJster is a free Chrome extension: change the speed and quality of a YouTube video from a Stream Deck, a TourBox or the Fadester Desk.",
+      "lead": "VJster is a free Chrome extension: change the speed and quality of a YouTube video from a Stream Deck, a TourBox or the Fadester Desk, with the mouse if you have no controller.",
       "steps": {
         "add": {
           "title": "Add VJster to Chrome",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "Get the controls",
-          "text": "VJster's keys and dials come with Fadester for OBS in Stream Deck. On a TourBox, Fadester Companion uses the **{{ui:tbKnob}}**. In OBS, the Fadester Desk has video speed buttons.",
-          "callout": "Speed"
+          "text": {
+            "windows": "In Stream Deck, Fadester for OBS has VJster's controls: **{{action:vjster-speed}}** for a dial, **{{action:vjster-speed-step}}** and **{{action:vjster-speed-preset}}** for keys on a 15-key deck or a Mini. With Fadester Companion running: the **{{ui:tbKnob}}** on a TourBox, the right stick on an Xbox controller, and the **{{ui:deskSpeed}}** row of the Fadester Desk, which is off at first: tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**.",
+            "mac": "In Stream Deck, Fadester for OBS has VJster's controls: **{{action:vjster-speed}}** for a dial, **{{action:vjster-speed-step}}** and **{{action:vjster-speed-preset}}** for keys on a 15-key deck or a Mini. With Fadester Companion running: the **{{ui:tbKnob}}** on a TourBox and the **{{ui:deskSpeed}}** row of the Fadester Desk, which is off at first: tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**."
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "Play a YouTube video",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "Change the speed",
-          "text": "Turn a VJster speed dial on your Stream Deck, if you use one, or the **{{ui:tbKnob}}** on a TourBox.",
+          "text": {
+            "windows": "Turn **{{action:vjster-speed}}** on your Stream Deck, or press **{{action:vjster-speed-step}}**. Or turn the **{{ui:tbKnob}}** on a TourBox, push the right stick of an Xbox controller left or right, or click a speed in the Fadester Desk's **{{ui:deskSpeed}}** row.",
+            "mac": "Turn **{{action:vjster-speed}}** on your Stream Deck, or press **{{action:vjster-speed-step}}**. Or turn the **{{ui:tbKnob}}** on a TourBox, or click a speed in the Fadester Desk's **{{ui:deskSpeed}}** row."
+          },
           "see": "The video plays faster or slower. On a Stream Deck, the new speed shows on the key or above the dial.",
           "callout": "Turn to change speed"
         }
@@ -387,6 +395,11 @@
             "bpm": "**BPM**, **{{ui:deskTap}}** and **{{ui:deskHoldBpm}}**: the tempo that beat effects follow.",
             "speed": "**{{ui:deskSpeed}}** (optional): the speed of a VJster video. To show it, tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**."
           }
+        },
+        "studio": {
+          "title": "Turn on {{ui:obsStudioMode}}",
+          "text": "**{{ui:deskFade}}** needs **{{ui:obsStudioMode}}**. While it is off, the desk says so in yellow at the top: click **{{ui:deskTurnOnStudio}}** beside it. Or click **{{ui:obsStudioMode}}** at the bottom right of OBS.",
+          "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
           "title": "Click a scene, then Fade",

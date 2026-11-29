@@ -1150,6 +1150,50 @@ export function obsLabelDrift(language: string, ui: Record<string, unknown>, sna
   return found;
 }
 
+/**
+ * Each {{ui:mf…}} and {{ui:desk…}} word of the help, and Midi Fadester's own key for it in tests/fixtures/mf-labels.json
+ * (its data/locale/<lang>.ini). The on-air and Preview chips are the words before the scene name (%1); the dock's video
+ * speed box is the words before its bracket.
+ */
+export const HELP_MF_LABELS: Record<string, string> = {
+  mfChangeController: "Dialog.ChangeController",
+  mfStrips: "Dialog.Tab.Strips",
+  mfAdvanced: "Dialog.Advanced",
+  deskOnAir: "Desk.OnAirChip",
+  deskPreview: "Desk.PreviewChip",
+  deskFade: "Desk.SessionShort",
+  deskBlackout: "Desk.RowBlackoutShort",
+  deskEndBlackout: "Desk.BlackoutEndShort",
+  deskTap: "Desk.VsTapShort",
+  deskHoldBpm: "Desk.VsLockShort",
+  deskSpeed: "Desk.VjsterTitle",
+  deskShowSpeed: "Dialog.DeskVideo",
+  deskStudioOff: "Msg.StudioModeOff",
+  deskTurnOnStudio: "Strip.TurnOnStudioMode"
+};
+
+/** Midi Fadester's own words, by .ini key and language: the snapshot in tests/fixtures/mf-labels.json. */
+export function mfLabelSnapshot(): Record<string, Record<string, string>> {
+  return (JSON.parse(read(join(ROOT, "tests", "fixtures", "mf-labels.json"))) as { labels: Record<string, Record<string, string>> }).labels;
+}
+
+/** The words Midi Fadester shows for an .ini string: no %1 placeholder, nothing from a bracket on. */
+export const mfShownWords = (text: string): string => text.replace(/%\d/g, "").replace(/\s*[(（].*$/, "").trim();
+
+/** A language's ui.mf… and ui.desk… words that are not Midi Fadester's own words for that label (agy owner QA, 2). */
+export function mfLabelDrift(language: string, ui: Record<string, unknown>, snapshot = mfLabelSnapshot()): string[] {
+  const found: string[] = [];
+  for (const [key, value] of Object.entries(ui)) {
+    if (!/^(mf|desk)[A-Z]/.test(key) || typeof value !== "string") continue;
+    const mfKey = HELP_MF_LABELS[key];
+    if (!mfKey) { found.push(`${language}: ui.${key} has no Midi Fadester key in HELP_MF_LABELS`); continue; }
+    const raw = snapshot[mfKey]?.[language];
+    if (raw === undefined) found.push(`${language}: tests/fixtures/mf-labels.json has no ${mfKey}`);
+    else if (value !== mfShownWords(raw)) found.push(`${language}: ui.${key} is "${value}", but Midi Fadester says "${mfShownWords(raw)}" (${mfKey})`);
+  }
+  return found;
+}
+
 /** Korean particle pairs: [after a final consonant, after a vowel]. 으로/로: 로 also after ㄹ. */
 const KOREAN_PARTICLES: Array<[string, string]> = [["이라고", "라고"], ["으로", "로"], ["을", "를"], ["은", "는"], ["과", "와"], ["이", "가"]];
 
@@ -1192,7 +1236,7 @@ export function checkHelp(version = "0.0.0"): string[] {
   const english = loadLocale("en");
   const englishStrings = new Map(strings(english));
   problems.push(...literalObsLabels(english));
-  const snapshot = obsLabelSnapshot();
+  const snapshot = obsLabelSnapshot(), mfSnapshot = mfLabelSnapshot();
   const folder = readdirSync(join(SOURCE, "locales")).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -5)).sort();
   if (JSON.stringify(folder) !== JSON.stringify([...config.languages].sort())) problems.push(`locales/ must hold exactly ${config.languages.join(", ")}; it holds ${folder.join(", ")}`);
   if (config.languages.length !== 13) problems.push("the help must be in the suite's 13 languages");
@@ -1208,6 +1252,8 @@ export function checkHelp(version = "0.0.0"): string[] {
     for (const path of own.keys()) if (!englishStrings.has(path)) problems.push(`${language}: ${path} is not in en.json`);
     // OBS's labels in OBS's own words (the snapshot the apps' texts are held to as well).
     problems.push(...obsLabelDrift(language, (loadLocale(language).ui ?? {}) as Record<string, unknown>, snapshot));
+    // Midi Fadester's window and the Fadester Desk in Midi Fadester's own words (its .ini strings, snapshot in tests/fixtures).
+    problems.push(...mfLabelDrift(language, (loadLocale(language).ui ?? {}) as Record<string, unknown>, mfSnapshot));
     // Product and menu names stay as they are; a language whose texts are mostly English was not translated.
     const same = [...own].filter(([path, text]) => text.length > 12 && text === englishStrings.get(path)).length;
     if (language !== "en" && same > englishStrings.size * 0.15) problems.push(`${language}: ${same} texts are the same as in English; is it translated?`);

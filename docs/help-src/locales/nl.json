@@ -42,6 +42,8 @@
     "deskHoldBpm": "BPM vast",
     "deskSpeed": "Videosnelheid",
     "deskShowSpeed": "Videosnelheid-bediening in het dock tonen",
+    "deskStudioOff": "Studiomodus staat uit.",
+    "deskTurnOnStudio": "Studiomodus aanzetten",
     "tbKnob": "Verhoogde knop",
     "tbDial": "Platte draaischijf",
     "tbScroll": "Scrollwiel",
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "YouTube-snelheid vanaf je bediening",
       "title": "VJster",
-      "lead": "VJster is een gratis Chrome-extensie: verander de snelheid en kwaliteit van een YouTube-video vanaf een Stream Deck, een TourBox of de Fadester Desk.",
+      "lead": "VJster is een gratis Chrome-extensie: verander de snelheid en kwaliteit van een YouTube-video vanaf een Stream Deck, een TourBox of de Fadester Desk, met de muis als je geen controller hebt.",
       "steps": {
         "add": {
           "title": "Voeg VJster toe aan Chrome",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "De bediening",
-          "text": "De toetsen en draaiknoppen van VJster zitten bij Fadester for OBS in Stream Deck. Op een TourBox gebruikt Fadester Companion de **{{ui:tbKnob}}**. In OBS heeft de Fadester Desk knoppen voor de videosnelheid.",
-          "callout": "Snelheid"
+          "text": {
+            "windows": "In Stream Deck heeft Fadester for OBS de bediening van VJster: **{{action:vjster-speed}}** voor een draaiknop, **{{action:vjster-speed-step}}** en **{{action:vjster-speed-preset}}** voor toetsen op een deck met 15 toetsen of een Mini. Met Fadester Companion actief: de **{{ui:tbKnob}}** op een TourBox, de rechterstick op een Xbox-controller en de rij **{{ui:deskSpeed}}** van de Fadester Desk, die eerst verborgen is: vink **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**.",
+            "mac": "In Stream Deck heeft Fadester for OBS de bediening van VJster: **{{action:vjster-speed}}** voor een draaiknop, **{{action:vjster-speed-step}}** en **{{action:vjster-speed-preset}}** voor toetsen op een deck met 15 toetsen of een Mini. Met Fadester Companion actief: de **{{ui:tbKnob}}** op een TourBox en de rij **{{ui:deskSpeed}}** van de Fadester Desk, die eerst verborgen is: vink **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**."
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "Speel een YouTube-video af",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "Verander de snelheid",
-          "text": "Draai aan een VJster-snelheidsknop op je Stream Deck, als je er een gebruikt, of aan de **{{ui:tbKnob}}** op een TourBox.",
+          "text": {
+            "windows": "Draai **{{action:vjster-speed}}** op je Stream Deck of druk op **{{action:vjster-speed-step}}**. Of draai de **{{ui:tbKnob}}** op een TourBox, duw de rechterstick van een Xbox-controller naar links of rechts, of klik op een snelheid in de rij **{{ui:deskSpeed}}** van de Fadester Desk.",
+            "mac": "Draai **{{action:vjster-speed}}** op je Stream Deck of druk op **{{action:vjster-speed-step}}**. Of draai de **{{ui:tbKnob}}** op een TourBox, of klik op een snelheid in de rij **{{ui:deskSpeed}}** van de Fadester Desk."
+          },
           "see": "De video speelt sneller of langzamer. Op een Stream Deck staat de nieuwe snelheid op de toets of boven de draaiknop.",
           "callout": "Draai om de snelheid te veranderen"
         }
@@ -387,6 +395,11 @@
             "bpm": "**BPM**, **{{ui:deskTap}}** en **{{ui:deskHoldBpm}}**: het tempo dat beat-effecten volgen.",
             "speed": "**{{ui:deskSpeed}}** (optioneel): de snelheid van een VJster-video. Om dit te tonen, vink je **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**."
           }
+        },
+        "studio": {
+          "title": "Zet de {{ui:obsStudioMode}} aan",
+          "text": "**{{ui:deskFade}}** heeft de **{{ui:obsStudioMode}}** nodig. Zolang die uit staat, meldt het dock dat bovenaan in het geel: klik ernaast op **{{ui:deskTurnOnStudio}}**. Of klik rechtsonder in OBS op **{{ui:obsStudioMode}}**.",
+          "callout": "{{ui:deskTurnOnStudio}}"
         },
         "try": {
           "title": "Klik op een scène en dan op Fade",

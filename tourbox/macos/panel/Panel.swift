@@ -248,7 +248,8 @@ private final class PillActionButton: NSControl {
             for (each, state) in zip(lights, worst) { each.display(state) }
             flow.layout(); flow.layout() // the second pass sees the height the first one measured
             let frames = lights.map { $0.frame }
-            let rows = Set(frames.map { $0.minY.rounded() }).count
+            // Lights on one line share their middle (each is centred in its line), whatever their heights.
+            let rows = Set(frames.map { $0.midY.rounded() }).count
             let bottom = frames.map { $0.maxY }.max() ?? 0
             if frames.contains(where: { $0.minX < 0 || $0.maxX > narrowest + 0.5 }) { problems.append("\(locale): a light runs past the strip's edge") }
             if frames.indices.contains(where: { a in frames.indices.contains { b in a < b && frames[a].intersects(frames[b]) } }) { problems.append("\(locale): two lights overlap") }
@@ -560,7 +561,10 @@ private final class PillActionButton: NSControl {
         let version = Panel.appVersion()
         window.title = version.isEmpty ? "Fadester Companion" : "Fadester Companion " + version
         window.minSize = NSSize(width: 780, height: 660)
-        // Tab follows the views where they are, the setup diagram's buttons among them (review round 1, finding 3).
+        // Tab follows the views where they are, the setup diagram's buttons among them (review round 1, finding 3). The
+        // panel sets no key-view chain of its own, so AppKit already worked its loop out from where the views are, but only
+        // once, when the window first showed: views added later (the diagram's buttons, another tab's page) were left out.
+        // Recalculating keeps that same order for every other control and adds them.
         window.autorecalculatesKeyViewLoop = true
         window.delegate = self
 

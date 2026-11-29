@@ -411,6 +411,12 @@ namespace Fadester.TourBox {
         if (ObsPageRestartNeeded(true,served,w.config)) throw new Exception("copy URL: other settings do not touch the OBS page");
         w.config["vjsterEnabled"]=false; string off=ObsPageServed(w.config); w.config["vjsterEnabled"]=true;
         if (!ObsPageRestartNeeded(true,off,w.config)) throw new Exception("copy URL: controls started without VJster");
+        // Mix-only controls (--mix-only) start no VJster host: started that way, the saved link needs a Stop and Start.
+        w.config["mixOnly"]=true; string mixOnlyServed=ObsPageServed(w.config); w.config["mixOnly"]=false;
+        if (!ObsPageRestartNeeded(true,mixOnlyServed,w.config)) throw new Exception("copy URL: controls started mix-only serve no OBS page");
+        w.config["mixEnabled"]=false; w.config["mixOnly"]=true;
+        if (ObsPageServed(w.config)!=served) throw new Exception("copy URL: mix-only counts only with All OBS mixer inputs on");
+        w.config["mixOnly"]=false;
       }
       // A key Copy OBS URL makes is written alone, and a write that fails says why (the link is then not copied).
       string keysDir=Path.Combine(Path.GetTempPath(),"fadester-keys-"+Guid.NewGuid().ToString("N")), keysFile=Path.Combine(keysDir,"config.json");
@@ -1611,9 +1617,13 @@ namespace Fadester.TourBox {
     static int SavedVjsterPort(Dictionary<string,object> cfg) {
       int vp; return Int32.TryParse(Val(cfg,"vjsterPort"),NumberStyles.Integer,CultureInfo.InvariantCulture,out vp) && vp>=1024 && vp<=65535 ? vp : 48150;
     }
-    /** What the bridge serves the OBS page from, as read at start: VJster on or off, its port and the page's token. */
+    /**
+     * What the bridge serves the OBS page from, as read at start: VJster on or off, its port and the page's token. Mix-only
+     * controls (--mix-only, with All OBS mixer inputs on) start no VJster host, so they serve no OBS page (as the Mac panel).
+     */
     static string ObsPageServed(Dictionary<string,object> cfg) {
-      return Val(cfg,"vjsterEnabled")+"\n"+SavedVjsterPort(cfg).ToString(CultureInfo.InvariantCulture)+"\n"+VjsterObsPage.NormalizeToken(Val(cfg,"vjsterObsToken"));
+      bool mixOnlyRun=String.Equals(Val(cfg,"mixEnabled"),"true",StringComparison.OrdinalIgnoreCase) && String.Equals(Val(cfg,"mixOnly"),"true",StringComparison.OrdinalIgnoreCase);
+      return (mixOnlyRun ? "mix-only" : Val(cfg,"vjsterEnabled"))+"\n"+SavedVjsterPort(cfg).ToString(CultureInfo.InvariantCulture)+"\n"+VjsterObsPage.NormalizeToken(Val(cfg,"vjsterObsToken"));
     }
     /** The running controls (started with `startedWith`) do not serve the link the saved settings give: Stop and Start are needed. */
     static bool ObsPageRestartNeeded(bool running, string startedWith, Dictionary<string,object> cfg) { return running && ObsPageServed(cfg)!=startedWith; }

@@ -901,7 +901,11 @@ private final class SheetBackground: NSView {
         // Space (49), Return (36) and keypad Enter (76) press it, as they press a standard button.
         if enabled && [49, 36, 76].contains(Int(event.keyCode)) { press?(id) } else { super.keyDown(with: event) }
     }
-    override func mouseDown(with event: NSEvent) { superview?.mouseDown(with: event) }
+    override func mouseDown(with event: NSEvent) {
+        superview?.mouseDown(with: event)
+        // A click is not keyboard use: no focus ring stays on the button afterwards (review round 2).
+        if window?.firstResponder === self { window?.makeFirstResponder(nil) }
+    }
     override func resetCursorRects() { if enabled { addCursorRect(bounds, cursor: .pointingHand) } }
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
@@ -1328,8 +1332,8 @@ private final class SheetBackground: NSView {
     override func accessibilityLabel() -> String? { L("dgHeader") }
     override func layout() { super.layout(); syncButtons() }
 
-    /// Puts one proxy over each painted button (same id: same object), in paint order, links them in that order for the
-    /// key-view loop, and tells VoiceOver when the set of buttons changed. A focused button that went away or was greyed
+    /// Puts one proxy over each painted button (same id: same object), in paint order, and tells VoiceOver when the set of
+    /// buttons changed. Tab reaches them through the window's own key-view loop (Panel sets autorecalculatesKeyViewLoop). A focused button that went away or was greyed
     /// gives the focus back to the window.
     func syncButtons() {
         let buttons = geometry(for: bounds.width).buttons
@@ -1347,7 +1351,6 @@ private final class SheetBackground: NSView {
             proxy.removeFromSuperview(); proxies[id] = nil
         }
         for proxy in next where !proxy.enabled && window?.firstResponder === proxy { window?.makeFirstResponder(nil) }
-        for (index, proxy) in next.enumerated() where index + 1 < next.count { proxy.nextKeyView = next[index + 1] }
         buttonViews = next
         if changed { NSAccessibility.post(element: self, notification: .layoutChanged) }
     }
@@ -1556,11 +1559,10 @@ private final class SheetBackground: NSView {
         onAction = { pressed = $0 }
         let space = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
                                      characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)
-        for (index, (proxy, btn)) in zip(buttonViews, painted).enumerated() {
+        for (proxy, btn) in zip(buttonViews, painted) {
             if proxy.accessibilityRole() != .button || proxy.accessibilityLabel() != btn.title || btn.title.isEmpty || proxy.frame != btn.rect || proxy.superview !== self {
                 problems.append("“\(btn.title)” is not a VoiceOver button with its words over the button")
             }
-            if index + 1 < buttonViews.count && proxy.nextKeyView !== buttonViews[index + 1] { problems.append("Tab does not go from “\(btn.title)” to the next button") }
             if proxy.canBecomeKeyView != btn.enabled { problems.append("“\(btn.title)” takes the keyboard focus \(btn.enabled ? "not " : "")as it should") }
             pressed = nil
             let pressedByVoiceOver = proxy.accessibilityPerformPress()
@@ -1608,7 +1610,32 @@ private final class SheetBackground: NSView {
                 }
             }
         }
+        // The real Tab order: the diagram in a window (never shown) whose key-view loop AppKit works out, as the panel's
+        // window does (autorecalculatesKeyViewLoop): Tab from the first button reaches every button that can be pressed.
+        PanelText.use("en")
+        _ = NSApplication.shared
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 260), styleMask: [.titled], backing: .buffered, defer: true)
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 260))
+        let before = NSTextField(string: ""), after = NSTextField(string: "")
+        before.frame = NSRect(x: 10, y: 225, width: 60, height: 24); after.frame = NSRect(x: 10, y: 4, width: 60, height: 24)
+        let host = SetupDiagramView(frame: NSRect(x: 30, y: 36, width: 700, height: 180))
+        host.translatesAutoresizingMaskIntoConstraints = true
+        for each in [before, host, after] as [NSView] { content.addSubview(each) }
+        window.contentView = content
+        for state in states {
+            host.state = state; host.syncButtons()
+            window.autorecalculatesKeyViewLoop = true; window.recalculateKeyViewLoop()
+            let pressable = host.buttonViews.filter { $0.enabled }
+            var reached = Set<ObjectIdentifier>(), view: NSView? = before
+            for _ in 0..<64 {
+                guard let at = view?.nextValidKeyView, at !== before else { break }
+                if let proxy = at as? DiagramButtonProxy { reached.insert(ObjectIdentifier(proxy)) }
+                view = at
+            }
+            let missed = pressable.filter { !reached.contains(ObjectIdentifier($0)) }.map { $0.title }
+            if !missed.isEmpty { problems.append("Tab never reaches \(missed.joined(separator: ", "))") }
+        }
         if !problems.isEmpty { throw PanelFailure.message("Self-test: setup diagram text does not fit:\n" + problems.joined(separator: "\n")) }
-        print("PASS: setup diagram labels and buttons fit in all \(PanelStrings.locales.count) panel languages at 700 and 940 points.")
+        print("PASS: setup diagram labels and buttons fit in all \(PanelStrings.locales.count) panel languages at 700 and 940 points; every button is a VoiceOver button and Tab reaches each one.")
     }
 }

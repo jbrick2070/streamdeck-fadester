@@ -232,7 +232,12 @@ enum LocalFiles {
     /// are (review round 1, finding 1).
     static func ensureObsToken(session: Settings, at url: URL = LocalFiles.settings) throws -> String {
         if let saved = savedObsToken(at: url) { return saved }
-        var base = (try? Data(contentsOf: url)).flatMap { try? Settings(data: $0) } ?? session
+        // A settings file that cannot be read is never written over: the person repairs it first (review round 2).
+        var base = session
+        if FileManager.default.fileExists(atPath: url.path) {
+            guard let data = try? Data(contentsOf: url), let saved = try? Settings(data: data) else { throw PanelFailure.message(L("macSettingsRepair")) }
+            base = saved
+        }
         base.vjsterObsToken = Settings.validObsToken(session.vjsterObsToken) ? session.vjsterObsToken : Settings.newObsToken()
         try save(base, to: url)
         guard savedObsToken(at: url) == base.vjsterObsToken else { throw PanelFailure.message(L("macErrGeneric")) }
@@ -252,11 +257,15 @@ enum LocalFiles {
         let reread = try Settings(data: Data(contentsOf: file))
         try check(savedObsToken(at: file) == older && reread.port == 4460 && reread.vjsterPort == 48151,
                   "a settings file without the key gets it, and keeps its other settings")
+        let broken = folder.appendingPathComponent("broken.json")
+        try Data("{\"port\":".utf8).write(to: broken)
+        let refused = (try? ensureObsToken(session: session, at: broken)) == nil
+        try check(refused && (try? Data(contentsOf: broken)) == Data("{\"port\":".utf8), "a settings file that cannot be read is not written over")
         var other = Settings(); other.vjsterObsToken = Settings.newObsToken()
         try check(try ensureObsToken(session: other, at: file) == older, "a saved key is the one the link carries")
         var mixOnly = session; mixOnly.mixEnabled = true; mixOnly.mixOnly = true
         try check(Settings.obsPageRestartNeeded(running: true, startedWith: mixOnly, saved: session), "controls started mix-only serve no OBS page")
-        print("PASS: the OBS link's key is saved before it is copied (first run, older file, saved key), and mix-only serves no OBS page.")
+        print("PASS: the OBS link's key is saved before it is copied (first run, older file, saved key; an unreadable file is left alone), and mix-only serves no OBS page.")
     }
     static func presetSaveSelfTest() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("fadester-preset-test-" + UUID().uuidString)

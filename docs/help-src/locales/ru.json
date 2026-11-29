@@ -359,8 +359,8 @@
         "try": {
           "title": "Измените скорость",
           "text": {
-            "windows": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните **{{ui:tbKnob}}** на TourBox, отклоните правый стик контроллера Xbox влево или вправо, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk.",
-            "mac": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните **{{ui:tbKnob}}** на TourBox, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk."
+            "windows": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните элемент **{{ui:tbKnob}}** на TourBox, отклоните правый стик контроллера Xbox влево или вправо, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk.",
+            "mac": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните элемент **{{ui:tbKnob}}** на TourBox, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk."
           },
           "see": "Видео идёт быстрее или медленнее. На Stream Deck новая скорость видна на клавише или над регулятором.",
           "callout": "Поверните, чтобы изменить скорость"

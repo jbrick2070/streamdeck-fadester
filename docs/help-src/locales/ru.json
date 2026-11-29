@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "Что делает каждая раскладка",
-      "layoutsIntro": "Все готовые раскладки для этого устройства. Чтобы переключиться, нажмите любую клавишу Fadester, откройте **{{pi:layoutsSummary}}** внизу её настроек, выберите раскладку и нажмите **{{pi:layoutOpen}}**. Потом любую клавишу можно изменить."
+      "layoutsIntro": "Все готовые раскладки для этого устройства. Чтобы переключиться, нажмите любую клавишу Fadester, нажмите строку **Fadester for OBS** внизу её настроек, откройте **{{pi:layoutsSummary}}**, выберите раскладку и нажмите **{{pi:layoutOpen}}**. Для раскладки, которой нужен **{{ui:obsStudioMode}}**, эта кнопка называется **{{pi:layoutOpenEnable}}** или **{{pi:layoutOpenPrepare}}**. Потом любую клавишу можно изменить."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Добавьте пресет Fadester",
           "text": {
             "windows": "На вкладке **{{companion:setup}}** в Fadester Companion нажмите **{{companion:openPreset}}**. В [TourBox Console](ext:tourboxConsole) нажмите **Import** над списком пресетов, нажмите Ctrl+V, затем Enter. Выключите **Auto Switch** и выберите **OBS Fadester for TourBox**.",
-            "mac": "В Fadester Companion нажмите **{{companion:openPreset}}**. В [TourBox Console](ext:tourboxConsole) нажмите **Import** рядом со списком пресетов, нажмите ⌘⇧G, затем ⌘V и Return и откройте файл. Выключите **Auto Switch** и выберите **OBS Fadester for TourBox**."
+            "mac": "На вкладке **{{companion:setup}}** в Fadester Companion нажмите **{{companion:openPreset}}**. В [TourBox Console](ext:tourboxConsole) нажмите **Import** рядом со списком пресетов, нажмите ⌘⇧G, затем ⌘V и Return и откройте файл. Выключите **Auto Switch** и выберите **OBS Fadester for TourBox**."
           },
           "callout": "Нажмите здесь"
         },

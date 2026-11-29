@@ -263,7 +263,7 @@ jobs:
             echo "| A TourBox | \`${win}\` | \`${arm}\` (Apple silicon) or \`${intel}\` (Intel) |"
             echo "| An Xbox or other game controller | \`${win}\` | Not on the Mac yet |"
             echo '| A MIDI controller (any) | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases) | Midi Fadester, from that same page |'
-            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page adds it, ticked by default), or \`${extension}\` for all sites (Load unpacked) | The same |"
+            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page opens its store page when you click Finish, ticked by default, and if you skip that page Chrome offers VJster the next time it starts), or \`${extension}\` for all sites (Load unpacked) | The same |"
             echo
             echo 'The suite setup installs each part with its own installer, so each keeps its own entry in Windows **Installed apps**. It is not code-signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**). The `.msix` is the Microsoft Store package and is not needed for a download from this page.'
             echo '<!-- /which-file -->'

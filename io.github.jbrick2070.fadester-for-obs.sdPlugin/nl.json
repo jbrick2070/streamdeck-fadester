@@ -606,7 +606,7 @@
       "exactScene": "Exacte scènenaam",
       "layerHasAudio": "{layer} (met audio)",
       "unassignedNote": "Het slot doet niets tot het opnieuw is ingesteld.",
-      "tbarOn": "Vloeit Programma over naar Voorvertoning, zoals de T-bar van OBS. Niets te kiezen.",
+      "tbarOn": "Laat Voorvertoning in Programma overvloeien, zoals de T-bar van OBS. Niets te kiezen.",
       "tbarOff": "De Studiomodus staat uit. Zet hem aan in OBS (knop Studiomodus onder Bedieningselementen, rechtsonder) om dit te laten werken.",
       "leftLayer": "Linkerlaag",
       "layer": "Laag",

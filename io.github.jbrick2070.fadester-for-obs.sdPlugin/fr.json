@@ -737,7 +737,7 @@
       "exactScene": "Nom exact de la scène",
       "layerHasAudio": "{layer} (avec audio)",
       "unassignedNote": "Le slot ne fera rien tant qu’il n’est pas reconfiguré.",
-      "tbarOn": "Fond le programme vers l’aperçu comme la T-bar d’OBS. Rien à choisir.",
+      "tbarOn": "Fond l’aperçu dans le programme comme la T-bar d’OBS. Rien à choisir.",
       "tbarOff": "Le mode studio est désactivé. Activez-le dans OBS (bouton Mode studio sous Commandes, en bas à droite) pour que cela fonctionne.",
       "leftLayer": "Calque gauche",
       "layer": "Calque",

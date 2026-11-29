@@ -12,6 +12,7 @@ on:
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**
+      - tourbox/store/assets/Square44x44Logo.targetsize-256.png
       - docs/help-src/**
       - scripts/help/**
       - profiles/layouts.json
@@ -40,6 +41,7 @@ on:
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**
+      - tourbox/store/assets/Square44x44Logo.targetsize-256.png
       - docs/help-src/**
       - scripts/help/**
       - profiles/layouts.json

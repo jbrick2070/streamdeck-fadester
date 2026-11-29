@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "Qué hace cada diseño",
-      "layoutsIntro": "Todos los diseños listos para usar de este deck. Para cambiar, haz clic en cualquier tecla de Fadester, abre **{{pi:layoutsSummary}}** al pie de sus ajustes, elige uno y pulsa **{{pi:layoutOpen}}**. Después puedes cambiar cada tecla."
+      "layoutsIntro": "Todos los diseños listos para usar de este deck. Para cambiar, haz clic en cualquier tecla de Fadester, haz clic en la línea **Fadester for OBS** al pie de sus ajustes, abre **{{pi:layoutsSummary}}**, elige uno y pulsa **{{pi:layoutOpen}}**. Si el diseño necesita **{{ui:obsStudioMode}}**, ese botón dice **{{pi:layoutOpenEnable}}** o **{{pi:layoutOpenPrepare}}**. Después puedes cambiar cada tecla."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Añade el preset de Fadester",
           "text": {
             "windows": "En la pestaña **{{companion:setup}}** de Fadester Companion, haz clic en **{{companion:openPreset}}**. En [TourBox Console](ext:tourboxConsole), haz clic en **Import** encima de la lista de presets, pulsa Ctrl+V y luego Intro. Desactiva **Auto Switch** y selecciona **OBS Fadester for TourBox**.",
-            "mac": "En Fadester Companion, haz clic en **{{companion:openPreset}}**. En [TourBox Console](ext:tourboxConsole), haz clic en **Import** junto a la lista de presets, pulsa ⌘⇧G, luego ⌘V y Retorno, y abre el archivo. Desactiva **Auto Switch** y selecciona **OBS Fadester for TourBox**."
+            "mac": "En la pestaña **{{companion:setup}}** de Fadester Companion, haz clic en **{{companion:openPreset}}**. En [TourBox Console](ext:tourboxConsole), haz clic en **Import** junto a la lista de presets, pulsa ⌘⇧G, luego ⌘V y Retorno, y abre el archivo. Desactiva **Auto Switch** y selecciona **OBS Fadester for TourBox**."
           },
           "callout": "Haz clic aquí"
         },

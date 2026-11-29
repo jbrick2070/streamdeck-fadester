@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "레이아웃별 기능",
-      "layoutsIntro": "이 기기용으로 준비된 모든 레이아웃이에요. 바꾸려면 Fadester 키를 아무거나 클릭하고, 설정 맨 아래의 **{{pi:layoutsSummary}}**을 열어 레이아웃을 고른 다음 **{{pi:layoutOpen}}**를 누르세요. 나중에 모든 키를 바꿀 수 있어요."
+      "layoutsIntro": "이 기기용으로 준비된 모든 레이아웃이에요. 바꾸려면 Fadester 키를 아무거나 클릭하고, 설정 맨 아래의 **Fadester for OBS** 줄을 클릭한 다음, **{{pi:layoutsSummary}}**을 열어 레이아웃을 고르고 **{{pi:layoutOpen}}**를 누르세요. **{{ui:obsStudioMode}}**가 필요한 레이아웃이면 이 버튼 이름이 **{{pi:layoutOpenEnable}}** 또는 **{{pi:layoutOpenPrepare}}**로 바뀌어요. 나중에 모든 키를 바꿀 수 있어요."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Fadester 프리셋 추가하기",
           "text": {
             "windows": "Fadester Companion의 **{{companion:setup}}** 탭에서 **{{companion:openPreset}}**를 클릭하세요. [TourBox Console](ext:tourboxConsole)에서 프리셋 목록 위의 **Import**를 클릭하고 Ctrl+V를 누른 다음 Enter를 누르세요. **Auto Switch**를 끄고 **OBS Fadester for TourBox**를 선택하세요.",
-            "mac": "Fadester Companion에서 **{{companion:openPreset}}**를 클릭하세요. [TourBox Console](ext:tourboxConsole)에서 프리셋 목록 옆의 **Import**를 클릭하고, ⌘⇧G를 누른 다음 ⌘V와 Return을 눌러 파일을 여세요. **Auto Switch**를 끄고 **OBS Fadester for TourBox**를 선택하세요."
+            "mac": "Fadester Companion의 **{{companion:setup}}** 탭에서 **{{companion:openPreset}}**를 클릭하세요. [TourBox Console](ext:tourboxConsole)에서 프리셋 목록 옆의 **Import**를 클릭하고, ⌘⇧G를 누른 다음 ⌘V와 Return을 눌러 파일을 여세요. **Auto Switch**를 끄고 **OBS Fadester for TourBox**를 선택하세요."
           },
           "callout": "여기 클릭"
         },

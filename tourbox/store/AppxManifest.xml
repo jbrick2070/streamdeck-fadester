@@ -4,7 +4,7 @@
      Every language the panel, the guides and the presets ship in is declared. Windows gives a packaged app the best
      match between the user's languages and the languages its package declares, so with en-us alone a German Windows
      ran the panel in English (2026-11-09 review, SD-2 1). Partner Center asks for a Store listing in every declared
-     language: the nine translated listings are in LISTING-translations.md, to add in the same submission. -->
+     language: the twelve translated listings are in LISTING-translations.md, to add in the same submission. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"

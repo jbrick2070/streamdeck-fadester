@@ -35,6 +35,16 @@ struct Settings {
     static func newObsToken() -> String {
         (0..<16).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
     }
+    /// A page key the OBS page accepts: 32 hex digits (an empty one, allowed in the file, is not).
+    static func validObsToken(_ token: String) -> Bool { token.range(of: "^[0-9a-f]{32}$", options: .regularExpression) != nil }
+    /// What the host serves the OBS page from, as read at start (Windows ObsPageServed): VJster on or off, its port and the key.
+    static func obsPageServed(_ s: Settings) -> String { "\(s.vjsterEnabled)\n\(s.vjsterPort)\n\(s.vjsterObsToken)" }
+    /// The running controls (started with `startedWith`) do not serve the link the saved settings give: Stop and Start are
+    /// needed (Windows ObsPageRestartNeeded).
+    static func obsPageRestartNeeded(running: Bool, startedWith: Settings?, saved: Settings) -> Bool {
+        guard running, let started = startedWith else { return false }
+        return obsPageServed(started) != obsPageServed(saved)
+    }
     static func videoId(from input: String) -> String? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
@@ -63,7 +73,7 @@ struct Settings {
     }
     func obsBrowserUrl(videoInput: String) throws -> String {
         try validate()
-        guard vjsterObsToken.count == 32 else { throw PanelFailure.message("Generate or save a VJster OBS page token first.") }
+        guard Settings.validObsToken(vjsterObsToken) else { throw PanelFailure.message(L("macErrGeneric")) }
         let video = Settings.videoId(from: videoInput) ?? "VIDEO_ID"
         return "http://127.0.0.1:\(vjsterPort)/obs?v=\(video)#token=\(vjsterObsToken)"
     }
@@ -116,18 +126,20 @@ struct Settings {
         try validate()
     }
     func validate() throws {
-        guard (1...65535).contains(port), anchors.count == 4 else { throw PanelFailure.message("Use a port from 1 to 65535 and four scene assignments.") }
+        guard (1...65535).contains(port) else { throw PanelFailure.message(L("macErrPortRange")) }
+        // Not editable on the page: only a damaged settings file, which loads as macSettingsUnreadable.
+        guard anchors.count == 4 else { throw PanelFailure.message("Settings need four D-pad assignments.") }
         guard volumeStepDb.isFinite, volumeStepDb > 0, volumeStepDb <= 12, duckDb.isFinite, (-100...0).contains(duckDb),
               faderStep.isFinite, faderStep > 0, faderStep <= 1, (1...5000).contains(transitionStepMs),
               mixStepDb.isFinite, mixStepDb > 0, mixStepDb <= 12, (0...10000).contains(mixFadeMs) else {
-            throw PanelFailure.message("Check the level, fade and timing settings. Steps must be positive; duck is −100 to 0 dB.")
+            throw PanelFailure.message(L("macErrSteps"))
         }
-        guard (1024...65535).contains(vjsterPort), opacityStep.isFinite, (0.01...0.5).contains(opacityStep) else {
-            throw PanelFailure.message("Use a VJster port from 1024 to 65535 and Layer 2 opacity step from 1% to 50%.")
-        }
+        guard (1024...65535).contains(vjsterPort) else { throw PanelFailure.message(L("macErrVjPort")) }
+        guard opacityStep.isFinite, (0.01...0.5).contains(opacityStep) else { throw PanelFailure.message(L("macErrOpacity")) }
         if vjsterEnabled && vjsterPort == port {
-            throw PanelFailure.message("OBS port and VJster port cannot both be \(port).")
+            throw PanelFailure.message(L("portsClash"))
         }
+        // The three below are not on the page: only a damaged settings file has them, and it loads as macSettingsUnreadable.
         guard vjsterExtensionId.isEmpty || vjsterExtensionId.range(of: "^[a-p]{32}$", options: .regularExpression) != nil else {
             throw PanelFailure.message("A pinned VJster extension ID must be 32 lowercase letters a–p.")
         }
@@ -198,7 +210,7 @@ enum LocalFiles {
                 throw error
             }
         }
-        throw PanelFailure.message("Too many copies of " + presetFileName + " in " + folder.lastPathComponent + ".")
+        throw PanelFailure.message(L("macPresetTooMany", presetFileName, folder.lastPathComponent))
     }
     /// Offline check of savePreset in a folder of its own under the temporary folder.
     static func presetSaveSelfTest() throws {
@@ -257,7 +269,8 @@ enum LocalFiles {
         guard let data = try? Data(contentsOf: file), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               json["server_enabled"] as? Bool == true, json["auth_required"] as? Bool == true,
               json["server_port"] as? Int == port, let value = json["server_password"] as? String, !value.isEmpty else {
-            throw PanelFailure.message("Enable authenticated OBS WebSocket on this port, or enter its password for this session.")
+            // The code in brackets is what Readiness.obsProblem reads, in every language.
+            throw PanelFailure.message(L("obsNoPassword") + " (obs-no-password)")
         }
         return value
     }
@@ -405,6 +418,13 @@ enum Readiness {
             if kept == headlineLogged || announced.contains(kept) { return announced }
             return announced + [kept]
         }
+    }
+
+    /// Whether the header follows OBS's state at all (Panel.headline): not before the desktop is read, not while the settings
+    /// are unreadable (that message stays), not while a stop or Quit waits ("Stopping the controls…" stays however long the
+    /// host takes, agy full QA, finding 5), and not in a preview picture.
+    static func headlineShown(desktopRead: Bool, invalidSettings: Bool, quitting: Bool, stopping: Bool, preview: Bool) -> Bool {
+        desktopRead && !invalidSettings && !quitting && !stopping && !preview
     }
 
     /// How a text HostController.changed hands the panel goes into the header.
@@ -687,7 +707,7 @@ struct ControlMapRow: Equatable {
     static func load(data: Data) throws -> [ControlMapRow] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let presets = root["presets"] as? [String: Any] else {
-            throw PanelFailure.message("Cannot read presets/map.json.")
+            throw PanelFailure.message(L("mapUnreadable"))
         }
         var rows: [ControlMapRow] = []
         for key in presets.keys.sorted() {
@@ -722,11 +742,14 @@ enum ModelTests {
     /// OBS starting, OBS open without WebSocket, a Save held 8 s, connected, and a scan someone clicked with OBS closed.
     static func headerRuleSequence(_ check: (Bool, String) throws -> Void) throws {
         var rule = Readiness.HeaderRule(), activity: [String] = []
-        var connected = false, running = false, problem: String? = nil, quitting = false
+        var connected = false, running = false, problem: String? = nil, quitting = false, stopping = false
         var now = Date(timeIntervalSinceReferenceDate: 1_000_000)
         let closed = L("obsClosedHead", L("btnOpenObs")), webSocket = L("obsNoAnswer")
         let offline = "OFFLINE: OBS is not answering on port 4455. (obs-no-answer)"
-        func key() -> String? { quitting ? nil : Readiness.obsHeadline(connected: connected, running: running, problem: problem) }
+        func key() -> String? {
+            guard Readiness.headlineShown(desktopRead: true, invalidSettings: false, quitting: quitting, stopping: stopping, preview: false) else { return nil }
+            return Readiness.obsHeadline(connected: connected, running: running, problem: problem)
+        }
         func words(_ k: String?) -> String {
             guard let k = k else { return "" }
             return k == "obsClosedHead" ? closed : k == "obsWaiting" ? L(k, 4455) : L(k)
@@ -762,10 +785,15 @@ enum ModelTests {
         quitting = false
         // A normal Stop (not Quit: the OBS rule still runs, host.isStopping is true): the host's own lines go to Activity and
         // the header keeps "Stopping the controls…".
+        stopping = true
         message(L("macHostStopping"))
         log(rule.chatter(L("controlsOnObs"), key: key(), keyText: words(key()), quitting: true, now: now))
         log(rule.chatter(L("macHostDisarmed"), key: key(), keyText: words(key()), quitting: true, now: now))
         try check(rule.header == L("macHostStopping") && activity.last == L("macHostDisarmed"), "header rule: chatter during a normal Stop stays out of the header")
+        // A slow Stop with OBS closed (it can wait over a minute): past the 8 s hold, "Stopping the controls…" still stays.
+        now += Readiness.headlineHoldSeconds + 30; update()
+        try check(rule.header == L("macHostStopping"), "header rule: a slow Stop keeps its line past the hold")
+        stopping = false
         // OBS opened moments ago (no problem shown during its first seconds): waiting, not the WebSocket steps.
         running = true; problem = nil; update()
         try check(rule.header == words("obsWaiting") && !activity.contains(webSocket), "header rule: OBS starting")
@@ -800,6 +828,11 @@ enum ModelTests {
         let roundtrip = try Settings(data: settings.encoded())
         try check(roundtrip.musicInput == settings.musicInput && roundtrip.anchors == settings.anchors && roundtrip.layer2Source == "Clip B" && roundtrip.vjsterTarget == "obs" && roundtrip.opacityStep == 0.1, "Unicode, VJster and layer assignments survive JSON")
         try check(roundtrip.vjsterObsToken.count == 32, "OBS page token is generated and roundtripped")
+        try check(!Settings.validObsToken("") && Settings.validObsToken(roundtrip.vjsterObsToken), "OBS page key check")
+        var moved = roundtrip; moved.vjsterPort = 48151
+        try check(Settings.obsPageRestartNeeded(running: true, startedWith: roundtrip, saved: moved) &&
+                  !Settings.obsPageRestartNeeded(running: false, startedWith: roundtrip, saved: moved) &&
+                  !Settings.obsPageRestartNeeded(running: true, startedWith: roundtrip, saved: roundtrip), "OBS link asks for Stop and Start only when the running page differs")
         try check(try settings.obsBrowserUrl(videoInput: "https://youtu.be/dQw4w9WgXcQ") == "http://127.0.0.1:48150/obs?v=dQw4w9WgXcQ#token=\(settings.vjsterObsToken)", "OBS Browser Source URL extraction")
         try check(Settings.videoId(from: "https://www.youtube.com/embed/videoseries?list=PL123") == nil, "playlist path is not a video id")
         try check(!String(data: try settings.encoded(), encoding: .utf8)!.contains("password"), "password is not a saved setting")

@@ -737,7 +737,7 @@
       "exactScene": "准确的场景名称",
       "layerHasAudio": "{layer}（含音频）",
       "unassignedNote": "在重新设置之前，此槽位不会执行任何操作。",
-      "tbarOn": "像 OBS 的 T-bar 一样从输出淡入淡出到预览。无需选择。",
+      "tbarOn": "像 OBS 的 T-bar 一样将预览淡入输出。无需选择。",
       "tbarOff": "工作室模式已关闭。请在 OBS 中开启（右下角“控制按钮”中的“工作室模式”按钮）以使其生效。",
       "leftLayer": "左侧图层",
       "layer": "图层",

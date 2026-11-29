@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "各版面的作用",
-      "layoutsIntro": "這款裝置的所有現成版面。要切換，請按一下任一個 Fadester 按鍵，開啟其設定底部的 **{{pi:layoutsSummary}}**，選擇一個版面並按 **{{pi:layoutOpen}}**。之後每個按鍵都可以修改。"
+      "layoutsIntro": "這款裝置的所有現成版面。要切換，請按一下任一個 Fadester 按鍵，按一下其設定底部的 **Fadester for OBS** 那一行，開啟 **{{pi:layoutsSummary}}**，選擇一個版面並按 **{{pi:layoutOpen}}**。需要 **{{ui:obsStudioMode}}** 的版面，這個按鈕會顯示為 **{{pi:layoutOpenEnable}}** 或 **{{pi:layoutOpenPrepare}}**。之後每個按鍵都可以修改。"
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "加入 Fadester 預設集",
           "text": {
             "windows": "在 Fadester Companion 的 **{{companion:setup}}** 分頁上，按一下 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，按一下預設集清單上方的 **Import**，按 Ctrl+V，再按 Enter。關閉 **Auto Switch**，然後選取 **OBS Fadester for TourBox**。",
-            "mac": "在 Fadester Companion 中按一下 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，按一下預設集清單旁的 **Import**，按 ⌘⇧G，再按 ⌘V 和 Return，然後開啟檔案。關閉 **Auto Switch**，然後選取 **OBS Fadester for TourBox**。"
+            "mac": "在 Fadester Companion 的 **{{companion:setup}}** 分頁上，按一下 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，按一下預設集清單旁的 **Import**，按 ⌘⇧G，再按 ⌘V 和 Return，然後開啟檔案。關閉 **Auto Switch**，然後選取 **OBS Fadester for TourBox**。"
           },
           "callout": "按一下這裡"
         },

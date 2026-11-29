@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "各布局的作用",
-      "layoutsIntro": "这款设备的全部现成布局。要切换，点按任意一个 Fadester 按键，打开其设置底部的 **{{pi:layoutsSummary}}**，选择一个布局并按 **{{pi:layoutOpen}}**。之后每个按键都可以修改。"
+      "layoutsIntro": "这款设备的全部现成布局。要切换，点按任意一个 Fadester 按键，点按其设置底部的 **Fadester for OBS** 一行，打开 **{{pi:layoutsSummary}}**，选择一个布局并按 **{{pi:layoutOpen}}**。需要 **{{ui:obsStudioMode}}** 的布局，这个按钮会显示为 **{{pi:layoutOpenEnable}}** 或 **{{pi:layoutOpenPrepare}}**。之后每个按键都可以修改。"
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "添加 Fadester 预设",
           "text": {
             "windows": "在 Fadester Companion 的 **{{companion:setup}}** 标签页上，点击 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点击预设列表上方的 **Import**，按 Ctrl+V，再按 Enter。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。",
-            "mac": "在 Fadester Companion 中点按 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点按预设列表旁的 **Import**，按 ⌘⇧G，再按 ⌘V 和 Return，然后打开文件。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。"
+            "mac": "在 Fadester Companion 的 **{{companion:setup}}** 标签页上，点按 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点按预设列表旁的 **Import**，按 ⌘⇧G，再按 ⌘V 和 Return，然后打开文件。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。"
           },
           "callout": "点按这里"
         },

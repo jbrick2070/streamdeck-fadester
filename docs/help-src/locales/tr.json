@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "Her düzen ne yapar",
-      "layoutsIntro": "Bu cihaz için tüm hazır düzenler. Değiştirmek için herhangi bir Fadester tuşuna tıklayın, ayarlarının altındaki **{{pi:layoutsSummary}}** bölümünü açın, birini seçin ve **{{pi:layoutOpen}}** düğmesine basın. Sonra her tuşu değiştirebilirsiniz."
+      "layoutsIntro": "Bu cihaz için tüm hazır düzenler. Değiştirmek için herhangi bir Fadester tuşuna tıklayın, ayarlarının altındaki **Fadester for OBS** satırına tıklayın, **{{pi:layoutsSummary}}** bölümünü açın, birini seçin ve **{{pi:layoutOpen}}** düğmesine basın. **{{ui:obsStudioMode}}** gereken bir düzende bu düğmenin adı **{{pi:layoutOpenEnable}}** veya **{{pi:layoutOpenPrepare}}** olur. Sonra her tuşu değiştirebilirsiniz."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Fadester ön ayarını ekleyin",
           "text": {
             "windows": "Fadester Companion'ın **{{companion:setup}}** sekmesinde **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin üstündeki **Import**'a tıklayın, Ctrl+V'ye ve ardından Enter'a basın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin.",
-            "mac": "Fadester Companion'da **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin yanındaki **Import**'a tıklayın, ⌘⇧G'ye, ardından ⌘V'ye ve Return'e basın ve dosyayı açın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin."
+            "mac": "Fadester Companion'ın **{{companion:setup}}** sekmesinde **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin yanındaki **Import**'a tıklayın, ⌘⇧G'ye, ardından ⌘V'ye ve Return'e basın ve dosyayı açın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin."
           },
           "callout": "Buraya tıklayın"
         },
@@ -372,7 +372,7 @@
         },
         "place": {
           "title": "İstediğiniz yere koyun",
-          "text": "Masayı **{{ui:obsScenes}}** yanına yerleştirmek için başlık çubuğunu sürükleyin veya serbest bırakın. OBS onu nereye koyduğunuzu hatırlar.",
+          "text": "Masayı **{{ui:obsScenes}}** yanına yerleştirmek için başlık çubuğunu sürükleyin ya da yüzen bir pencere olarak bırakın. OBS onu nereye koyduğunuzu hatırlar.",
           "callout": "Başlık çubuğunu sürükleyin"
         },
         "parts": {

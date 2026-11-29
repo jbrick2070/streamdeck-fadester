@@ -118,6 +118,46 @@ private final class PillActionButton: NSControl {
     }
 }
 
+/// Lays its views out left to right and starts a new line when the next one does not fit, as the Windows panel's
+/// FlowLayoutPanel does for the same four lights (agy full QA, finding 1): with several lights showing a button, in
+/// German or Russian, one line is wider than the window's smallest width.
+@MainActor final class FlowRowView: NSView {
+    var spacing: CGFloat = 20, lineSpacing: CGFloat = 6
+    private var measuredHeight: CGFloat = 24
+    override var isFlipped: Bool { true }
+    func add(_ view: NSView) { view.translatesAutoresizingMaskIntoConstraints = true; addSubview(view) }
+    /// Which views go on which line: indexes into widths, in order, each line at most `available` wide.
+    static func lines(widths: [CGFloat], available: CGFloat, spacing: CGFloat) -> [[Int]] {
+        var lines: [[Int]] = [], current: [Int] = [], used: CGFloat = 0
+        for (index, width) in widths.enumerated() {
+            let needed = current.isEmpty ? width : used + spacing + width
+            if !current.isEmpty && needed > available { lines.append(current); current = [index]; used = width }
+            else { current.append(index); used = needed }
+        }
+        if !current.isEmpty { lines.append(current) }
+        return lines
+    }
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: measuredHeight) }
+    override func layout() {
+        super.layout()
+        let views = subviews.filter { !$0.isHidden }
+        let available = max(1, bounds.width)
+        let sizes = views.map { view -> NSSize in let size = view.fittingSize; return NSSize(width: min(size.width, available), height: size.height) }
+        var y: CGFloat = 0
+        for line in Self.lines(widths: sizes.map { $0.width }, available: available, spacing: spacing) {
+            let height = line.map { sizes[$0].height }.max() ?? 0
+            var x: CGFloat = 0
+            for index in line {
+                views[index].frame = NSRect(x: x, y: y + (height - sizes[index].height) / 2, width: sizes[index].width, height: sizes[index].height)
+                x += sizes[index].width + spacing
+            }
+            y += height + lineSpacing
+        }
+        let total = max(0, y - lineSpacing)
+        if abs(total - measuredHeight) > 0.5 { measuredHeight = total; invalidateIntrinsicContentSize() }
+    }
+}
+
 @MainActor private final class LightView: NSView {
     private let dot = LampDotView()
     private let words = NSTextField(labelWithString: "")
@@ -130,6 +170,7 @@ private final class PillActionButton: NSControl {
         translatesAutoresizingMaskIntoConstraints = false
         words.font = .boldSystemFont(ofSize: 12.5)
         words.textColor = inkColor
+        words.lineBreakMode = .byTruncatingTail
         actionButton.isHidden = true
         actionButton.onClick = { [weak self] in
             if let id = self?.actionId { self?.onAction?(id) }
@@ -162,6 +203,53 @@ private final class PillActionButton: NSControl {
             actionButton.isHidden = true
         }
         setAccessibilityLabel(state.text)
+        // Its width changed: the strip (FlowRowView) lays the lights out again, on one line or two.
+        superview?.needsLayout = true
+    }
+}
+
+/// The readiness strip's layout check for --self-test (agy full QA, finding 1): every light, with the widest words and
+/// button it can show, fits the strip at the window's smallest width in all 13 languages, so the strip wraps onto a
+/// second line instead of cutting a light off; and how many lines the worst case takes.
+@MainActor enum LightStripLayout {
+    /// The strip's width at the window's smallest width: 780 − 2 × 18 (the window's margins) − 2 × 14 (the card's).
+    static let narrowest: CGFloat = 780 - 36 - 28
+    static func selfTest() throws {
+        let previous = PanelText.locale
+        defer { PanelText.use(previous) }
+        let candidates: [[(String, String?)]] = [
+            [("liObsStudio", "btnTurnOn"), ("liObsClosed", "btnOpenObs"), ("liObsPassword", "btnShowMe"), ("liObsSetting", "btnShowMe"), ("liObsLooking", nil), ("liObsOn", nil)],
+            [("liTbOld", "btnImportNew"), ("liTbNone", "btnImport"), ("liTbMissing", "btnDownload"), ("liTbClosed", "btnOpenConsole"), ("liTbNotUsed", nil), ("liTbReady", nil)],
+            [("liVjDeck", "btnShowMe"), ("liVjPort", "btnShowMe"), ("liVjWait", "btnShowMe"), ("liVjReady", nil), ("liVjOff", nil)],
+            [("macLiAxNeeded", "macBtnGrant"), ("liCtlOff", "btnStart"), ("liCtlOff", "btnTryAgain"), ("macLiCtlStarting", "macBtnStop"), ("liCtlWaiting", "macBtnStop"), ("liCtlOn", "macBtnStop")]
+        ]
+        let light = LightView()
+        var problems: [String] = [], mostLines = 0, mostAt = ""
+        for locale in PanelStrings.locales {
+            PanelText.use(locale)
+            var widest: [CGFloat] = []
+            for states in candidates {
+                var width: CGFloat = 0
+                for (text, button) in states {
+                    light.display(LightState(.amber, L(text), button: button.map { L($0) }, action: button == nil ? nil : "x"))
+                    let fitting = light.fittingSize.width
+                    if fitting > narrowest { problems.append("\(locale): “\(L(text))” is \(Int(fitting)) points, wider than the strip (\(Int(narrowest)))") }
+                    width = max(width, fitting)
+                }
+                widest.append(width)
+            }
+            let lines = FlowRowView.lines(widths: widest, available: narrowest, spacing: 20).count
+            if lines > mostLines { mostLines = lines; mostAt = locale }
+        }
+        // The flow itself: four lights of 300 points take two lines of two at 716 points, one at 1300.
+        if FlowRowView.lines(widths: [300, 300, 300, 300], available: narrowest, spacing: 20) != [[0, 1], [2, 3]] ||
+            FlowRowView.lines(widths: [300, 300, 300, 300], available: 1300, spacing: 20) != [[0, 1, 2, 3]] {
+            problems.append("the strip does not wrap as expected")
+        }
+        if !problems.isEmpty { throw PanelFailure.message("Self-test: readiness lights do not fit:
+" + problems.joined(separator: "
+")) }
+        print("PASS: every readiness light fits the strip at the smallest window width in all \(PanelStrings.locales.count) languages (worst case \(mostLines) line(s), \(mostAt)).")
     }
 }
 
@@ -540,8 +628,9 @@ private final class PillActionButton: NSControl {
         for light in [obsLight, tourboxLight, vjsterLight, controlsLight] {
             light.onAction = { [weak self] action in self?.handleLightAction(action) }
         }
-        let lightsRow = NSStackView(views: [obsLight, tourboxLight, vjsterLight, controlsLight, NSView()])
-        lightsRow.orientation = .horizontal; lightsRow.alignment = .centerY; lightsRow.spacing = 20
+        // Wraps onto a second line when the four lights and their buttons do not fit one (agy full QA, finding 1).
+        let lightsRow = FlowRowView()
+        for light in [obsLight, tourboxLight, vjsterLight, controlsLight] { lightsRow.add(light) }
         lightsRow.translatesAutoresizingMaskIntoConstraints = false
         lightsCard.addSubview(lightsRow)
         root.addArrangedSubview(lightsCard)
@@ -690,9 +779,10 @@ private final class PillActionButton: NSControl {
     }
 
     /// The header sentence OBS's state asks for now, or nil: OBS connected, the desktop not read yet, the settings unreadable
-    /// (that message stays), quitting (its line stays while a slow stop waits), or a preview picture.
+    /// (that message stays), quitting or stopping (its line stays while a slow stop waits), or a preview picture.
     private func headline() -> String? {
-        guard desktopRead && !invalidSettings && !terminating && !previewMode else { return nil }
+        guard Readiness.headlineShown(desktopRead: desktopRead, invalidSettings: invalidSettings, quitting: terminating,
+                                      stopping: host.isStopping, preview: previewMode) else { return nil }
         return Readiness.obsHeadline(connected: obsConnected, running: obsRunning, problem: shownProblem())
     }
 
@@ -1635,22 +1725,31 @@ private final class PillActionButton: NSControl {
 
     @objc private func stop() { guard !terminating, !host.isStopping else { return }; host.stop(); updateEnabled() }
 
+    /// As on Windows (CopyObsUrl, agy full QA, finding 4): the link comes from the saved settings. A box changed but not
+    /// saved does not change it, and nothing else on the page is saved: only a page key made here, when none is saved, is
+    /// written. Stop and Start are asked for when the running controls do not serve this link.
     @objc private func copyObsUrl() {
-        guard !previewMode else { return }
-        do {
-            let active: Settings
-            if host.running {
-                active = settings
-            } else {
-                active = try current()
-                settings = active
-                if !invalidSettings { try LocalFiles.save(active) }
+        guard !previewMode, !invalidSettings else { return }
+        if !Settings.validObsToken(settings.vjsterObsToken) {
+            // A key made now must be saved before its link is handed out: a link whose key is not stored never works.
+            let made = Settings.newObsToken()
+            do {
+                var saved = (try? Data(contentsOf: LocalFiles.settings)).flatMap { try? Settings(data: $0) } ?? settings
+                saved.vjsterObsToken = made
+                try LocalFiles.save(saved)
+            } catch {
+                let text = L("obsUrlNotSaved", (error as? PanelFailure)?.description ?? error.localizedDescription)
+                setStatus(text, hold: Readiness.failureHoldSeconds); note(text); return
             }
-            let url = try active.obsBrowserUrl(videoInput: vjsterVideo.stringValue)
+            settings.vjsterObsToken = made
+        }
+        do {
+            let url = try settings.obsBrowserUrl(videoInput: vjsterVideo.stringValue)
             NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(url, forType: .string)
+            guard NSPasteboard.general.setString(url, forType: .string) else { let text = L("obsUrlManual", url); setStatus(text); note(text); return }
             let hasId = Settings.videoId(from: vjsterVideo.stringValue) != nil
-            setStatus(L(hasId ? "obsUrlCopied" : "obsUrlCopiedBlank"))
+            let restart = Settings.obsPageRestartNeeded(running: host.running, startedWith: startedWith, saved: settings)
+            setStatus(L(restart ? "obsUrlRestart" : hasId ? "obsUrlCopied" : "obsUrlCopiedBlank"))
             note(status.stringValue)
         } catch { failure(error) }
     }

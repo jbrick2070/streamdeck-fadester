@@ -606,7 +606,7 @@
       "exactScene": "Nome esatto della scena",
       "layerHasAudio": "{layer} (ha audio)",
       "unassignedNote": "Lo slot non farà nulla finché non viene impostato di nuovo.",
-      "tbarOn": "Sfuma dal Programma all'Anteprima come il T-bar di OBS. Niente da scegliere.",
+      "tbarOn": "Sfuma l'Anteprima nel Programma come il T-bar di OBS. Niente da scegliere.",
       "tbarOff": "La modalità studio è spenta. Attivala in OBS (pulsante Modalità studio in Controlli, in basso a destra) perché funzioni.",
       "leftLayer": "Livello 1",
       "layer": "Livello",

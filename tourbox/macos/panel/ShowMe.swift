@@ -877,6 +877,12 @@ private final class SheetBackground: NSView {
     }
 }
 
+/// One painted diagram button as VoiceOver sees it: a button with its words, pressed with VoiceOver's own press.
+@MainActor private final class DiagramButtonElement: NSAccessibilityElement {
+    var press: (() -> Bool)?
+    override func accessibilityPerformPress() -> Bool { press?() ?? false }
+}
+
 /// Live interactive architecture & signal-flow diagram at the top of the Setup tab.
 @MainActor final class SetupDiagramView: NSView {
     struct State: Equatable {
@@ -952,6 +958,9 @@ private final class SheetBackground: NSView {
     }
     var onAction: ((String) -> Void)?
     private var pressedId: String?
+    /// The button the keyboard is on (an id, so it stays on the same button when the diagram changes), while the view
+    /// has the keyboard focus.
+    private var focusedId: String?
 
     override var isFlipped: Bool { true }
     /// 30 + 142 + 8: the caption strip, the boxes and the bottom margin.
@@ -1280,6 +1289,61 @@ private final class SheetBackground: NSView {
         }
     }
 
+    // The painted buttons for VoiceOver and the keyboard (agy full QA, note 13), as PillActionButton on the top strip:
+    // VoiceOver lists each one as a button and presses it; with Keyboard navigation on in System Settings, Tab reaches the
+    // diagram, Tab and the arrow keys move between its buttons, and Space or Return presses the one with the focus ring.
+    private func enabledButtons() -> [ButtonSpec] { geometry(for: bounds.width).buttons.filter { $0.enabled } }
+    override func isAccessibilityElement() -> Bool { false }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { L("dgHeader") }
+    override func accessibilityChildren() -> [Any]? {
+        geometry(for: bounds.width).buttons.map { btn in
+            let element = DiagramButtonElement()
+            element.setAccessibilityRole(.button)
+            element.setAccessibilityLabel(btn.title)
+            element.setAccessibilityEnabled(btn.enabled)
+            element.setAccessibilityParent(self)
+            element.setAccessibilityFrameInParentSpace(btn.rect)
+            let id = btn.id, enabled = btn.enabled
+            element.press = { [weak self] in
+                guard enabled, let self else { return false }
+                self.onAction?(id)
+                return true
+            }
+            return element
+        }
+    }
+    override var acceptsFirstResponder: Bool { !enabledButtons().isEmpty }
+    override var canBecomeKeyView: Bool { !isHidden && !enabledButtons().isEmpty }
+    override func becomeFirstResponder() -> Bool {
+        let buttons = enabledButtons()
+        guard !buttons.isEmpty else { return false }
+        // Shift-Tab arrives on the last button, Tab on the first.
+        let backwards = NSApp.currentEvent?.type == .keyDown && NSApp.currentEvent?.modifierFlags.contains(.shift) == true
+        focusedId = (backwards ? buttons.last : buttons.first)?.id
+        needsDisplay = true
+        return true
+    }
+    override func resignFirstResponder() -> Bool { focusedId = nil; needsDisplay = true; return true }
+    override func keyDown(with event: NSEvent) {
+        let buttons = enabledButtons()
+        guard !buttons.isEmpty else { super.keyDown(with: event); return }
+        let at = buttons.firstIndex { $0.id == focusedId } ?? 0
+        let back = event.modifierFlags.contains(.shift)
+        switch Int(event.keyCode) {
+        case 49, 36, 76: // Space, Return, keypad Enter
+            let id = buttons[at].id
+            focusedId = id
+            onAction?(id)
+        case 48: // Tab: the next button, then on out of the diagram
+            if back { if at > 0 { focusedId = buttons[at - 1].id; needsDisplay = true } else { window?.selectPreviousKeyView(self) } }
+            else if at < buttons.count - 1 { focusedId = buttons[at + 1].id; needsDisplay = true } else { window?.selectNextKeyView(self) }
+        case 123, 126: focusedId = buttons[max(0, at - 1)].id; needsDisplay = true // left, up
+        case 124, 125: focusedId = buttons[min(buttons.count - 1, at + 1)].id; needsDisplay = true // right, down
+        default: super.keyDown(with: event)
+        }
+    }
+
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         guard let hit = geometry(for: bounds.width).buttons.first(where: { $0.enabled && $0.rect.contains(pt) }) else { return }
@@ -1447,6 +1511,10 @@ private final class SheetBackground: NSView {
             NSBezierPath(rect: btn.rect).addClip()
             (btn.title as NSString).draw(at: textPt, withAttributes: attrs)
             NSGraphicsContext.restoreGraphicsState()
+            // The keyboard focus ring, as a standard button shows it.
+            if btn.enabled && btn.id == focusedId && window?.firstResponder === self {
+                stroke(btn.rect.insetBy(dx: -2, dy: -2), NSColor.keyboardFocusIndicatorColor, radius: 6, width: 2)
+            }
         }
     }
 
@@ -1493,6 +1561,13 @@ private final class SheetBackground: NSView {
             PanelText.use(locale)
             for state in states {
                 view.state = state
+                // Every painted button is a VoiceOver button with its own words.
+                let spoken = (view.accessibilityChildren() ?? []).compactMap { $0 as? NSAccessibilityElement }
+                let painted = view.geometry(for: view.bounds.width).buttons
+                if spoken.count != painted.count || zip(spoken, painted).contains(where: { $0.accessibilityRole() != .button || $0.accessibilityLabel() != $1.title || $1.title.isEmpty }) {
+                    let line = "\(locale): the diagram's buttons are not all VoiceOver buttons with their words"
+                    if seen.insert(line).inserted { problems.append(line) }
+                }
                 for width in [700, 940] as [CGFloat] {
                     for problem in view.layoutProblems(width: width) {
                         let line = "\(locale) at \(Int(width)) points: \(problem)"

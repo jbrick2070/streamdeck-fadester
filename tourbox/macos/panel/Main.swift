@@ -48,6 +48,7 @@ import AppKit
                     try PanelText.selfTest()
                     try RuntimePaths.selfTest(resources: Bundle.main.resourceURL ?? Bundle.main.bundleURL)
                     try SetupDiagramView.selfTest()
+                    try LightStripLayout.selfTest()
                     // The checks compare English words, whatever language this Mac uses.
                     PanelText.use("en")
                     try ModelTests.run()

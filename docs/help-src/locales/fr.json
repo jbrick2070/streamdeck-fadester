@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "Ce que fait chaque disposition",
-      "layoutsIntro": "Toutes les dispositions prêtes à l'emploi pour ce deck. Pour en changer, cliquez sur n'importe quelle touche Fadester, ouvrez **{{pi:layoutsSummary}}** en bas de ses réglages, choisissez-en une et appuyez sur **{{pi:layoutOpen}}**. Vous pourrez ensuite modifier chaque touche."
+      "layoutsIntro": "Toutes les dispositions prêtes à l'emploi pour ce deck. Pour en changer, cliquez sur n'importe quelle touche Fadester, cliquez sur la ligne **Fadester for OBS** en bas de ses réglages, ouvrez **{{pi:layoutsSummary}}**, choisissez-en une et appuyez sur **{{pi:layoutOpen}}**. Pour une disposition qui a besoin de **{{ui:obsStudioMode}}**, ce bouton s'appelle **{{pi:layoutOpenEnable}}** ou **{{pi:layoutOpenPrepare}}**. Vous pourrez ensuite modifier chaque touche."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Ajouter le préréglage Fadester",
           "text": {
             "windows": "Dans l'onglet **{{companion:setup}}** de Fadester Companion, cliquez sur **{{companion:openPreset}}**. Dans [TourBox Console](ext:tourboxConsole), cliquez sur **Import** en haut de la liste des préréglages, appuyez sur Ctrl+V, puis sur Entrée. Désactivez **Auto Switch** et sélectionnez **OBS Fadester for TourBox**.",
-            "mac": "Dans Fadester Companion, cliquez sur **{{companion:openPreset}}**. Dans [TourBox Console](ext:tourboxConsole), cliquez sur **Import** à côté de la liste des préréglages, appuyez sur ⌘⇧G, puis ⌘V et Retour, et ouvrez le fichier. Désactivez **Auto Switch** et sélectionnez **OBS Fadester for TourBox**."
+            "mac": "Dans l'onglet **{{companion:setup}}** de Fadester Companion, cliquez sur **{{companion:openPreset}}**. Dans [TourBox Console](ext:tourboxConsole), cliquez sur **Import** à côté de la liste des préréglages, appuyez sur ⌘⇧G, puis ⌘V et Retour, et ouvrez le fichier. Désactivez **Auto Switch** et sélectionnez **OBS Fadester for TourBox**."
           },
           "callout": "Cliquez ici"
         },

@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "Was jedes Layout macht",
-      "layoutsIntro": "Alle fertigen Layouts für dieses Deck. Zum Wechseln klicken Sie auf eine beliebige Fadester-Taste, öffnen unten in ihren Einstellungen **{{pi:layoutsSummary}}**, wählen eines und drücken **{{pi:layoutOpen}}**. Danach können Sie jede Taste ändern."
+      "layoutsIntro": "Alle fertigen Layouts für dieses Deck. Zum Wechseln klicken Sie auf eine beliebige Fadester-Taste, klicken unten in ihren Einstellungen auf die Zeile **Fadester for OBS**, öffnen **{{pi:layoutsSummary}}**, wählen eines und drücken **{{pi:layoutOpen}}**. Bei einem Layout, das den **{{ui:obsStudioMode}}** braucht, heißt diese Schaltfläche **{{pi:layoutOpenEnable}}** oder **{{pi:layoutOpenPrepare}}**. Danach können Sie jede Taste ändern."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Das Fadester-Preset hinzufügen",
           "text": {
             "windows": "Klicken Sie in Fadester Companion auf dem Tab **{{companion:setup}}** auf **{{companion:openPreset}}**. Klicken Sie in [TourBox Console](ext:tourboxConsole) oben in der Preset-Liste auf **Import**, drücken Sie Strg+V und dann Enter. Schalten Sie **Auto Switch** aus und wählen Sie **OBS Fadester for TourBox**.",
-            "mac": "Klicken Sie in Fadester Companion auf **{{companion:openPreset}}**. Klicken Sie in [TourBox Console](ext:tourboxConsole) neben der Preset-Liste auf **Import**, drücken Sie ⌘⇧G, dann ⌘V und Return, und öffnen Sie die Datei. Schalten Sie **Auto Switch** aus und wählen Sie **OBS Fadester for TourBox**."
+            "mac": "Klicken Sie in Fadester Companion auf dem Tab **{{companion:setup}}** auf **{{companion:openPreset}}**. Klicken Sie in [TourBox Console](ext:tourboxConsole) neben der Preset-Liste auf **Import**, drücken Sie ⌘⇧G, dann ⌘V und Return, und öffnen Sie die Datei. Schalten Sie **Auto Switch** aus und wählen Sie **OBS Fadester for TourBox**."
           },
           "callout": "Hier klicken"
         },

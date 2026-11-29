@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "各レイアウトの内容",
-      "layoutsIntro": "このデバイス用に用意されたすべてのレイアウトです。切り替えるには、Fadester のキーをどれかクリックし、設定の一番下にある **{{pi:layoutsSummary}}** を開いて、レイアウトを選び **{{pi:layoutOpen}}** を押します。あとからどのキーでも変更できます。"
+      "layoutsIntro": "このデバイス用に用意されたすべてのレイアウトです。切り替えるには、Fadester のキーをどれかクリックし、設定の一番下にある **Fadester for OBS** の行をクリックして、**{{pi:layoutsSummary}}** を開き、レイアウトを選んで **{{pi:layoutOpen}}** を押します。**{{ui:obsStudioMode}}** が必要なレイアウトでは、このボタンは **{{pi:layoutOpenEnable}}** または **{{pi:layoutOpenPrepare}}** になります。あとからどのキーでも変更できます。"
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Fadester のプリセットを追加する",
           "text": {
             "windows": "Fadester Companion の **{{companion:setup}}** タブで **{{companion:openPreset}}** をクリックします。[TourBox Console](ext:tourboxConsole) で、プリセット一覧の上にある **Import** をクリックし、Ctrl+V を押してから Enter を押します。**Auto Switch** をオフにして、**OBS Fadester for TourBox** を選びます。",
-            "mac": "Fadester Companion で **{{companion:openPreset}}** をクリックします。[TourBox Console](ext:tourboxConsole) で、プリセット一覧の横にある **Import** をクリックし、⌘⇧G を押してから ⌘V と Return を押して、ファイルを開きます。**Auto Switch** をオフにして、**OBS Fadester for TourBox** を選びます。"
+            "mac": "Fadester Companion の **{{companion:setup}}** タブで **{{companion:openPreset}}** をクリックします。[TourBox Console](ext:tourboxConsole) で、プリセット一覧の横にある **Import** をクリックし、⌘⇧G を押してから ⌘V と Return を押して、ファイルを開きます。**Auto Switch** をオフにして、**OBS Fadester for TourBox** を選びます。"
           },
           "callout": "ここをクリック"
         },

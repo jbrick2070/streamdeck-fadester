@@ -207,7 +207,7 @@
     },
     "deck": {
       "layoutsHeading": "Wat elke indeling doet",
-      "layoutsIntro": "Alle kant-en-klare indelingen voor deze deck. Om te wisselen klik je op een Fadester-toets, open je **{{pi:layoutsSummary}}** onderaan de instellingen, kies je er een en druk je op **{{pi:layoutOpen}}**. Daarna kun je elke toets aanpassen."
+      "layoutsIntro": "Alle kant-en-klare indelingen voor deze deck. Om te wisselen klik je op een Fadester-toets, klik je op de regel **Fadester for OBS** onderaan de instellingen, open je **{{pi:layoutsSummary}}**, kies je er een en druk je op **{{pi:layoutOpen}}**. Bij een indeling die de **{{ui:obsStudioMode}}** nodig heeft, heet die knop **{{pi:layoutOpenEnable}}** of **{{pi:layoutOpenPrepare}}**. Daarna kun je elke toets aanpassen."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +255,7 @@
           "title": "Voeg de Fadester-preset toe",
           "text": {
             "windows": "Klik in Fadester Companion op het tabblad **{{companion:setup}}** op **{{companion:openPreset}}**. Klik in [TourBox Console](ext:tourboxConsole) op **Import** bovenaan de lijst met presets, druk op Ctrl+V en dan op Enter. Zet **Auto Switch** uit en selecteer **OBS Fadester for TourBox**.",
-            "mac": "Klik in Fadester Companion op **{{companion:openPreset}}**. Klik in [TourBox Console](ext:tourboxConsole) op **Import** naast de lijst met presets, druk op ⌘⇧G, dan op ⌘V en Return, en open het bestand. Zet **Auto Switch** uit en selecteer **OBS Fadester for TourBox**."
+            "mac": "Klik in Fadester Companion op het tabblad **{{companion:setup}}** op **{{companion:openPreset}}**. Klik in [TourBox Console](ext:tourboxConsole) op **Import** naast de lijst met presets, druk op ⌘⇧G, dan op ⌘V en Return, en open het bestand. Zet **Auto Switch** uit en selecteer **OBS Fadester for TourBox**."
           },
           "callout": "Klik hier"
         },

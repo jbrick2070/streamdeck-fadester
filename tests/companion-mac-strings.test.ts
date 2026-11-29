@@ -62,4 +62,29 @@ describe("Mac panel string catalog", () => {
       expect(lines, name).toEqual([]);
     }
   });
+
+  // What PanelFailure.message says reaches the header and Activity (Panel.failure), so it speaks the panel's language
+  // (agy full QA, finding 10). Fixed English is left only where no one sees it: the self-tests, the preview pictures,
+  // a settings file damaged by hand (it loads as macSettingsUnreadable, without its reason) and the host's own guards.
+  it("puts no fixed English in the errors the panel shows", () => {
+    const unseen = new Set([
+      "Settings must contain a JSON object.", "Fadester Companion connects only to OBS on this Mac.", "Invalid setting: \\(key).",
+      "Invalid number: \\(key).", "Invalid integer: \\(key).", "Invalid boolean setting: \\(key).", "Settings need four D-pad assignments.",
+      "A pinned VJster extension ID must be 32 lowercase letters a–p.", "A VJster OBS page token must be 32 hex digits.",
+      "VJster target must be browser, obs, or both.", "Stop the current controls first.", "A child host is already owned.",
+      "accepted invalid settings", "accepted nonfinite step"
+    ]);
+    const found: string[] = [];
+    for (const { name, text } of sources) {
+      if (name === "Main.swift") continue; // the --self-test modes only
+      for (const match of text.matchAll(/PanelFailure\.message\("((?:[^"\\]|\\.)*)"/g)) {
+        const words = match[1]!;
+        if (unseen.has(words) || /^(Self-test|Preview |Import preview )/.test(words)) continue;
+        found.push(`${name}: ${words}`);
+      }
+    }
+    expect(found).toEqual([]);
+    // the check sees a fixed English error
+    expect([...'throw PanelFailure.message("Too many copies.")'.matchAll(/PanelFailure\.message\("((?:[^"\\]|\\.)*)"/g)]).toHaveLength(1);
+  });
 });

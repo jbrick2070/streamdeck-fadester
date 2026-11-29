@@ -13,7 +13,7 @@ This release ships Fadester for OBS 1.6.0, Fadester Companion 1.6.0, the VJster 
 
 - Fadester for OBS (`package.json`, the plugin's `manifest.json`), Fadester Suite Setup (it follows `package.json`), Fadester Companion (`installer/components.json`, the Mac app's `Info.plist`), the VJster Chrome extension and the standalone VJster plugin (with its four bundled profiles) are 1.6.0. The fourteen bundled profiles of Fadester for OBS are rebuilt with it.
 - Suite Setup still carries Midi Fadester 1.5.1 and Playlister 1.5.1, and the `fadesterForObs` pin still names the published 1.5.2 (`installer/components.json`): pins move only once those releases are published (PUBLISHING.md, step 8).
-- The Microsoft Store listing's **What's new in this version** (`tourbox/store/LISTING.md`, `LISTING-translations.md`) is still the one written for 1.5.2; it is written again for 1.6.0, in all 13 languages, before the Store submission.
+- The Microsoft Store listing's **What's new in this version** (`tourbox/store/LISTING.md`, `LISTING-translations.md`) is written for 1.6.0, in English and the twelve other languages: Help in your language that works offline, the top line saying what is true (Open OBS), any controller or none, OBS's own words, the T-bar as before. No second model and no native speaker has read the new lines yet. Release notes for the Elgato Marketplace (PUBLISHING.md) and a note for the VJster Chrome Web Store listing (docs/vjster/STORE.md) are drafted too.
 - `API-CONTRACT.md` says the `presence` request came with Midi Fadester 1.6.0 (it said 1.5.2, a version Midi Fadester never had).
 
 ### Codex full QA fixes (2026-11-29, with review round 1)

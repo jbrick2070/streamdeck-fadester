@@ -20,13 +20,13 @@ Your game controller, now a vision mixer for OBS Studio: a real T-bar on the rig
 
 ## What's new in this version
 
-Version 1.5.2:
+Version 1.6.0:
 
-- T-bar: when OBS accepted the end of a fade but the check of its slider failed afterwards, the app could switch back to the old scene or put Preview on air. It now keeps what OBS did, and Activity says so.
-- "Copy OBS Browser Source URL" builds the link from your saved settings and says when the controls need a stop and start.
-- VJster with both targets: speed and quality steps go only where a video can follow them, so the OBS page no longer reports an error for each quality step.
-- When the VJster actions in Stream Deck hold the VJster port, Activity and "Show me" now say what frees it: untick "Keep the link on" under "OBS page" in a VJster action's settings, then remove the actions; or quit Stream Deck.
-- The VJster page in OBS keeps working after OBS refreshes it.
+- **Help** at the top right of the window, F1 and the menu of the icon beside the clock open Fadester Help in your language (13 languages). It is installed with the app, so it works without internet.
+- The line at the top of the window says what is true: with OBS closed it reads "OBS isn't running. Click Open OBS below.", and the Open OBS button is right under it.
+- Use the controller you have, or none: the TourBox light reads "TourBox: not in use" in grey until you use a TourBox, and asks for nothing.
+- Where the app tells you what to click in OBS, it uses the words OBS shows in your language.
+- The T-bar works as before.
 
 ## Product features
 

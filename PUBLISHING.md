@@ -41,6 +41,19 @@ The Marketplace product's ID is `io.github.jbrick2070.fadester-for-obs`, the sam
 
 Before every upload, open the product's page in Maker Console and read its ID and current version: the ID must be `io.github.jbrick2070.fadester-for-obs`, and the version the one before the release being uploaded. Then choose **Create version** on that product, upload the release's own `io.github.jbrick2070.fadester-for-obs.streamDeckPlugin` (the file attached to the GitHub release), and write the release notes from `CHANGELOG.md`. The listing's pictures and video need changing only when the window they show has changed, not for a new version number. Publishing there is the owner's word, as every release is.
 
+### Release notes for 1.6.0 (Maker Console)
+
+Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English. No second model has read it yet.
+
+> Fadester 1.6.0: easier to start, easier to understand.
+>
+> - Fadester Starter: when you install the plugin, Stream Deck offers one ready-to-play layout for your deck (Stream Deck +, 15 keys or Mini). Nothing to set up.
+> - Every ready-made layout explains itself in the Ready-made layouts list: a small picture of its keys and dials, what it is for, and whether it needs Studio Mode.
+> - Help at the top of every settings page opens Fadester Help for the deck you are using, in 13 languages.
+> - Where Fadester for OBS tells you what to click in OBS, it uses the words OBS shows in your language. Studio Mode is the button under Controls, at the bottom right of OBS's main window.
+> - With Midi Fadester 1.6.0, its Fadester Desk dock shows that a Stream Deck or OpenDeck is connected.
+> - The T-bar works as before.
+
 ## Public introduction after final acceptance
 
 The operator wants an OBS Reddit introduction only when the workflow is final and a sizzle video introduces all three plugins. First complete the hardware pass and remaining UI changes, then capture the finished workflow. A short sequence can introduce Midi's shared controls, show Stream Deck configuring and operating them, and finish with Visual Sidechain's reactive effects and Clean. Prepare the post around that real demonstration and obtain the operator's approval before posting. No video production or public posting is part of this integration pass.

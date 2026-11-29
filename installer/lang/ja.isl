@@ -2,7 +2,7 @@
 [CustomMessages]
 TypeCustom=コンポーネントを選ぶ
 CompObs=OBS Studio 33 用プラグイン（それぞれ独自のアンインストール項目が残ります）
-CompMf=Midi Fadester %1: どの MIDI コントローラーにも対応（Visual Sidechain を含む）
+CompMf=Midi Fadester %1：どの MIDI コントローラーにも対応（Visual Sidechain を含む）
 CompPl=Playlister %1：動画・音声ファイルのプレイリストを OBS のソースに
 CompCo=Fadester Companion %1：TourBox またはゲームコントローラー用（ミックス全体の音声も）
 CompSd=Fadester for OBS %1：Stream Deck または OpenDeck 用（VJster を含む）
@@ -83,11 +83,11 @@ UninstRowOrphan=%1 %2（アンインストーラーが見つからないため�
 UninstOrphanNote=%1 はアンインストーラーが見つからないため、そのままにしました。%1 をもう一度インストールしてからアンインストールするか、Windows の「インストールされているアプリ」で残っている項目を削除してください。
 UninstFailedCompanion=Fadester Companion を削除できませんでした（終了コード %1）。まだ実行中の場合は、通知領域（時計の横）のアイコンを右クリックして「Fadester Companion を終了」を選び、もう一度 Fadester Suite をアンインストールしてください。Fadester Suite はインストールされたままで、ほかにはまだ何も削除していません。
 UninstRestartNote=削除を完了するには Windows を再起動してください。
-ChooseLabel=チェックが入っているもの: この PC に必要なもの。コントローラーは必須ではありません。ほかに欲しいものにもチェックを入れてから、「%1」をクリックしてください。
+ChooseLabel=この PC に必要なものには、セットアップがチェックを入れました。コントローラーは必須ではありません。ほかに欲しいものにもチェックを入れてから、「%1」をクリックしてください。
 VjsterTick=VJster を Chrome に追加
 VjsterTickNote=VJster は、YouTube の再生速度と画質を手元のコントロールで操作します。「%1」をクリックすると Chrome ウェブストアのページが開くので、「Chrome に追加」をクリックしてください。
 VjsterChromeNote=そのページを飛ばしても、次に Chrome を起動したときに VJster の追加を確認されます。
-SdPending=Stream Deck がまだ古い Fadester for OBS を削除しています。Stream Deck を終了し（時計の横にあるアイコンを右クリック →「Stream Deckを終了」）、もう一度起動してから「再確認」をクリックしてください。
+SdPending=Stream Deck がまだ古い Fadester for OBS を削除しています。Stream Deck を終了し（時計の横にあるアイコンを右クリック →「Stream Deckを終了」）、もう一度起動してから「再確認」をクリックしてください。または、Fadester for OBS のチェックを外すと、残りをインストールできます。
 SdPendingAgain=再確認
 DoneSdPending=Stream Deck がまだ古い Fadester for OBS を削除しているため、今回のものが追加されないことがあります。Stream Deck を終了し（時計の横にあるアイコンを右クリック →「Stream Deckを終了」）、もう一度起動してから、このセットアップをもう一度実行してください。
 TidyButton=片付けること（%1）

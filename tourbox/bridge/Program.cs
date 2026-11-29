@@ -167,11 +167,16 @@ internal static class Program
      */
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
         ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
-        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Action<StudioFader.Held?, bool>? tbarJournal = null) =>
+        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Func<StudioFader.Held?, bool, CancellationToken, bool>? tbarJournal = null) =>
         new(cfg, GatedRpc(rpc, conn.Left.Token, conn.Abandon.Token), nativeMove: GatedMove(move, conn.Left.Token, conn.Abandon.Token), resume: memory,
             vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */,
-            // A connection that was left never writes the T-bar journal again: the next connection's throw is its own.
-            tbarJournal: tbarJournal == null ? null : (held, durable) => { if (!conn.Left.IsCancellationRequested) tbarJournal(held, durable); });
+            // A connection that was left never writes the T-bar journal again (checked under the journal's lock): the next
+            // connection's throw is its own.
+            tbarJournal: ForConnection(tbarJournal, conn.Left.Token));
+
+    /** The T-bar journal as one connection notes it: refused once that connection has been left (TbarJournal.Note). */
+    internal static Func<StudioFader.Held?, bool, bool>? ForConnection(Func<StudioFader.Held?, bool, CancellationToken, bool>? note, CancellationToken left) =>
+        note == null ? null : (held, durable) => note(held, durable, left);
 
     /**
      * Leaving a connection, for a stop or a reconnect. Nothing new starts: the mixer link takes no more requests and an
@@ -2532,7 +2537,7 @@ internal static class Program
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
                     var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
-                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), (held, durable) => tbarJournal.Note(held, durable)); int mine = ++generation;
+                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), tbarJournal.Note); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     // Presence sends nothing while a manual T-bar throw is open, so it can never end one.

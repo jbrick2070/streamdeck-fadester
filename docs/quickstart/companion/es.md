@@ -30,7 +30,7 @@ Controla OBS con un mando de Xbox (o cualquier mando compatible con XInput): el 
 
 1. **Conecta el mando y permite la conexión de OBS.** Conecta el mando (USB o Xbox Wireless; Windows no necesita otro controlador). En OBS, abre **Herramientas → Ajustes del servidor WebSocket**, marca **Habilitar servidor WebSocket**, deja marcado **Habilitar autenticación** y haz clic en **Aceptar**.
 2. **Abre Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) y luego el menú Inicio; [guía de configuración (en inglés)](../../../tourbox/README.md)). La luz **OBS** de arriba se pone verde (ámbar: haz clic en **Muéstramelo** a su lado). Si la luz **Mando** dice que está conectado pero sin usar, haz clic en **Usarlo**. Si no, en la pestaña **Configuración**, bajo **2 Elige tu controlador**, marca **Usar un mando de Xbox o XInput**, deja marcado el **Modo fácil** y haz clic en **Iniciar** si la luz **Controles** no está en verde.
-3. **Haz la transición.** En OBS 33 activa el **Modo estudio**, elige la transición **Desvanecimiento** (Fade) y pulsa abajo en la cruceta para preparar la siguiente escena en vista previa. Aprieta el gatillo derecho hasta la mitad: el T-bar de OBS lo sigue. Suéltalo: vuelve atrás. Apriétalo a fondo: la vista previa pasa a programa.
+3. **Haz la transición.** En OBS 33 activa el **Modo Estudio**, elige la transición **Desvanecimiento** y pulsa abajo en la cruceta para preparar la siguiente escena en vista previa. Aprieta el gatillo derecho hasta la mitad: el T-bar de OBS lo sigue. Suéltalo: vuelve atrás. Apriétalo a fondo: la vista previa pasa a programa.
 
 Eso es todo. Las luces de arriba muestran *Mando: conectado* y *Controles: activos*.
 

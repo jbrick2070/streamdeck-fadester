@@ -422,7 +422,7 @@
       "sceneIntro": "Sahne 1, 2, 3 OBS'teki sahne listenizin sırasını izler. Önceki, Sonraki ve Rastgele tüm sahneleri kullanır.",
       "sceneLabel": "Sahne",
       "whenPressed": "Basıldığında",
-      "opTransition": "Geçişle git",
+      "opTransition": "Geçiş ile git",
       "opCut": "Keserek git",
       "opPreview": "Önizleme'ye koy",
       "transitionLabel": "Geçiş",

@@ -53,13 +53,20 @@ const CATALOGS: Record<string, Table> = {
 
 /** The labels found from their English words; longer labels first, so "Settings" is not found inside "WebSocket Server Settings". */
 const FOUND_BY_ENGLISH = Object.keys(LABELS)
-  .filter((key) => !["FadeTransition", "CutTransition"].includes(key)) // "Fade" and "Cut" are Fadester's own words too: see NAMED.
+  .filter((key) => !["FadeTransition", "CutTransition"].includes(key)) // "Fade" and "Cut" are Fadester's own words too: see TRANSITION_NAMES.
   .sort((a, b) => LABELS[b]!.en!.length - LABELS[a]!.en!.length);
 
 /**
- * App texts that name OBS's Fade or Cut transition, or are a picture of OBS's own window (exact: the whole text is the
- * label). Fadester's own Fade and Cut keys are Fadester's words, not these.
+ * OBS's Fade and Cut transitions, found where the English names them as transitions: "the Fade transition", "its Cut
+ * transition", "with Cut or Transition", "a Fade among OBS's scene transitions". Fadester's own Fade and Cut keys
+ * ("Cut", "Audio Fade") and the verb "fade" are Fadester's words, not these.
  */
+const TRANSITION_NAMES: Array<[RegExp, string]> = [
+  [/(?<![\p{L}-])Fade (?:transition|among\b)/u, "FadeTransition"],
+  [/(?<![\p{L}-])Cut (?:transition|or Transition\b)/u, "CutTransition"]
+];
+
+/** App texts that are one of OBS's own labels, as in a picture of OBS's window or OBS's transition list: the whole text is the label. */
 const NAMED: Array<{ at: string; obs: string; exact?: boolean }> = [
   { at: "companion:obsUiFade", obs: "FadeTransition", exact: true },
   { at: "companion:obsUiStudio", obs: "Basic.TogglePreviewProgramMode", exact: true },
@@ -68,9 +75,7 @@ const NAMED: Array<{ at: string; obs: string; exact?: boolean }> = [
   { at: "companion:obsUiEnable", obs: "OBSWebSocket.Settings.ServerEnable", exact: true },
   { at: "companion:obsUiAuth", obs: "OBSWebSocket.Settings.AuthRequired", exact: true },
   { at: "companion:obsUiConnectInfo", obs: "OBSWebSocket.Settings.ShowConnectInfo", exact: true },
-  { at: "companion:showStudioHint", obs: "FadeTransition" },
-  { at: "companion:connectHint", obs: "FadeTransition" },
-  { at: "plugin:Localization.pi.chkFixFade", obs: "FadeTransition" }
+  { at: "plugin:Localization.pi.transitionCut", obs: "CutTransition", exact: true } // the Transition list's entry for OBS's Cut
 ];
 
 /** English texts with a label's words that are not OBS's label. */
@@ -100,27 +105,94 @@ const NOT_LABELS: Record<string, { obs: string[]; why: string }> = {
   "plugin:Localization.pi.footerNotConnected": { obs: ["Settings"], why: "the inspector's own settings link" }
 };
 
-/** Short texts on a 72-px key, a dial's touch strip or the Neo Info Bar: they shorten OBS's label to fit. */
-const ABBREVIATED: Record<string, string> = {
-  "plugin:Localization.cellPreview:nl": "key cell: Voorvert. (Voorvertoning)",
-  "plugin:Localization.cellPreview:pt-BR": "key cell: Pré-vis. (Pré-visualização)",
-  "plugin:Localization.cellPreview:ru": "key cell: Предпр. (Предпросмотр)",
-  "plugin:Localization.sceneOpPreview:nl": "key title: Voorvert. (Voorvertoning)",
-  "plugin:Localization.sceneOpPreview:pt-BR": "key title: Pré-vis. (Pré-visualização)",
-  "plugin:Localization.sceneOpPreview:ru": "key title: Предпр. (Предпросмотр)",
-  "plugin:Localization.sceneRoleTake:ja": "key title: PGM (プログラム)",
-  "plugin:Localization.mixerChoosePreview:es": "touch strip: Elegir previa (Vista previa)",
-  "plugin:Localization.mixerChoosePreview:nl": "touch strip: Kies voorvert. (Voorvertoning)",
-  "plugin:Localization.mixerChoosePreview:pt-BR": "touch strip: Escolha pré-vis. (Pré-visualização)",
-  "plugin:Localization.mixerChoosePreview:ru": "touch strip: Выбрать предпр. (Предпросмотр)",
-  "plugin:Localization.mixerAutoQueue:es": "touch strip: prepara la previa (Vista previa)",
-  "plugin:Localization.mixerAutoQueue:ru": "touch strip: предпр. (Предпросмотр)",
-  "plugin:Localization.infobarStudioOff:it": "Neo Info Bar: Studio spento (Modalità studio)",
-  "plugin:Localization.infobarStudioOff:ru": "Neo Info Bar: Студия выкл. (Режим студии)",
-  "plugin:Localization.infobarStudioOff:tr": "Neo Info Bar: Stüdyo kapalı (Stüdyo Modu)"
+/**
+ * Short texts on a 72-px key, a dial's touch strip or the Neo Info Bar that shorten OBS's label to fit. `short` is the
+ * shortened label as the text says it: the start of OBS's words cut with a full stop (Voorvert. for Voorvertoning), or
+ * one of OBS's words on its own (previa for Vista previa; in Russian with its ending, Студия for Режим студии).
+ */
+const ABBREVIATED: Record<string, { short: string; where: "key cell" | "key title" | "touch strip" | "Neo Info Bar" }> = {
+  "plugin:Localization.cellPreview:nl": { short: "Voorvert.", where: "key cell" },
+  "plugin:Localization.cellPreview:pt-BR": { short: "Pré-vis.", where: "key cell" },
+  "plugin:Localization.cellPreview:ru": { short: "Предпр.", where: "key cell" },
+  "plugin:Localization.sceneOpPreview:nl": { short: "Voorvert.", where: "key title" },
+  "plugin:Localization.sceneOpPreview:pt-BR": { short: "Pré-vis.", where: "key title" },
+  "plugin:Localization.sceneOpPreview:ru": { short: "Предпр.", where: "key title" },
+  "plugin:Localization.mixerChoosePreview:es": { short: "previa", where: "touch strip" },
+  "plugin:Localization.mixerChoosePreview:nl": { short: "voorvert.", where: "touch strip" },
+  "plugin:Localization.mixerChoosePreview:pt-BR": { short: "pré-vis.", where: "touch strip" },
+  "plugin:Localization.mixerChoosePreview:ru": { short: "предпр.", where: "touch strip" },
+  "plugin:Localization.mixerAutoQueue:es": { short: "previa", where: "touch strip" },
+  "plugin:Localization.mixerAutoQueue:ru": { short: "предпр.", where: "touch strip" },
+  "plugin:Localization.infobarStudioOff:it": { short: "Studio", where: "Neo Info Bar" },
+  "plugin:Localization.infobarStudioOff:ru": { short: "Студия", where: "Neo Info Bar" },
+  "plugin:Localization.infobarStudioOff:tr": { short: "Stüdyo", where: "Neo Info Bar" }
 };
 
 const normal = (text: string): string => text.replace(/[’‘]/g, "'").replace(/[“”«»„]/g, '"').toLowerCase();
+
+/** `short` shortens `label`: its start cut with a full stop (at least 3 letters), or one of its words (in Russian, with any ending). */
+function shortens(short: string, label: string, lang: Language): boolean {
+  const cut = /\.$/.test(short) ? normal(short.slice(0, -1)) : "";
+  if (cut.length >= 3 && normal(label).startsWith(cut) && cut !== normal(label)) return true;
+  if (cut) return false;
+  return normal(label).split(/\s+/).some((word) => word === normal(short) || (lang === "ru" && russian(word).test(normal(short))));
+}
+
+/**
+ * Preview and Program are short, everyday words in some languages (输出 is also "output", プログラム "program", Program in
+ * Turkish), so there a text holds the label only where it stands as a label: in quotes, brackets or bold, as the whole
+ * text or before a colon, or next to the other of the two (预览到输出, プレビューをプログラムへ).
+ */
+const IN_CONTEXT: Partial<Record<Language, string[]>> = Object.fromEntries(
+  (["ja", "ko", "tr", "zh-CN", "zh-TW"] as const).map((lang) => [lang, ["StudioMode.Program"]])
+);
+const PAIR: Record<string, string> = { "StudioMode.Preview": "StudioMode.Program", "StudioMode.Program": "StudioMode.Preview" };
+/** Words that make Program the pane: "Program scene" (输出场景, プログラムのシーン, 프로그램 장면, Program sahnesi) and "to Program" (到输出, プログラムへ, 프로그램으로, Program'a). */
+const PANE_BEFORE = /(?:到|至|入)$/;
+const PANE_AFTER = /^(?:\s?(?:场景|場景|のシーン|シーン|장면|sahne)|へ|に|으로|로|'[a-zğüşıöç]+)/u;
+
+function inContext(text: string, obs: string, lang: Language): boolean {
+  const label = LABELS[obs]![lang]!, other = LABELS[PAIR[obs]!]![lang]!;
+  if (text.trim() === label) return true;
+  for (let at = text.indexOf(label); at >= 0; at = text.indexOf(label, at + 1)) {
+    const before = text.slice(Math.max(0, at - 8), at), after = text.slice(at + label.length, at + label.length + 8);
+    if (/[「『“"'‘«*(（[]$/.test(before) || /^[」』”"'’»*)）\]]/.test(after) || /^\s?[:：]/.test(after)) return true;
+    if (PANE_BEFORE.test(before) || PANE_AFTER.test(after)) return true;
+    // The other label in the same sentence: "Preview changes and Program stays".
+    const start = Math.max(...[...".。!！?？;；"].map((stop) => text.lastIndexOf(stop, at))) + 1;
+    const ends = [...".。!！?？;；"].map((stop) => text.indexOf(stop, at)).filter((end) => end >= 0);
+    if (text.slice(start, ends.length ? Math.min(...ends) : text.length).includes(other)) return true;
+  }
+  return false;
+}
+
+/** "Fade" or "Cut" in brackets after OBS's own word for it: OBS shows only its own word. */
+const GLOSS = /[(（]\s*(?:Fade|Cut)\s*[)）]/;
+
+const SEPARATOR = /[\s\-‐]/;
+const LETTER = /[\p{Script=Latin}\p{Script=Cyrillic}]/u;
+
+/** A label with its spaces and hyphens moved or dropped (Studiomodus for Studio-Modus, 미리 보기 for 미리보기): it must be OBS's spelling. */
+function misspelt(text: string, lang: Language): string[] {
+  const found: string[] = [];
+  for (const [obs, words] of Object.entries(LABELS)) {
+    const label = words[lang]!;
+    const chars = [...label];
+    if (chars.filter((char) => !SEPARATOR.test(char)).length < 2) continue;
+    // A space or hyphen may be dropped where OBS has one, or added between two scripts or inside Chinese, Japanese or
+    // Korean words (WebSocket サーバー, 미리 보기); never inside a word of Latin or Cyrillic letters (источник и is not Источники).
+    let pattern = "";
+    chars.forEach((char, i) => {
+      if (SEPARATOR.test(char)) { pattern += "[\\s\\-‐]?"; return; }
+      const previous = chars[i - 1];
+      if (previous && !SEPARATOR.test(previous) && !(LETTER.test(previous) && LETTER.test(char))) pattern += "[\\s\\-‐]?";
+      pattern += char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    });
+    const loose = new RegExp(`(?<![\\p{Script=Latin}\\p{Script=Cyrillic}])${pattern}(?![\\p{Script=Latin}\\p{Script=Cyrillic}])`, "giu");
+    for (const match of text.matchAll(loose)) if (normal(match[0]) !== normal(label)) found.push(`"${match[0]}" for ${obs} "${label}"`);
+  }
+  return found;
+}
 
 /** Russian declines a label in a sentence (Передача → в Передачу, Режим студии → в режиме студии): each word may change its ending. */
 function russian(label: string): RegExp {
@@ -128,8 +200,10 @@ function russian(label: string): RegExp {
   return new RegExp(`(?<![а-яё])${words.join("\\s+")}(?![а-яё])`, "u");
 }
 
+/** The label as whole words: "Überblenden" does not hold "Überblende" (CJK words have no spaces, so there only the characters count). */
 function holds(text: string, label: string, lang: Language): boolean {
-  if (normal(text).includes(normal(label))) return true;
+  const words = normal(label).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`(?<![\\p{Script=Latin}\\p{Script=Cyrillic}])${words}(?![\\p{Script=Latin}\\p{Script=Cyrillic}])`, "u").test(normal(text))) return true;
   return lang === "ru" && russian(label).test(normal(text));
 }
 
@@ -156,7 +230,8 @@ function uses(): Use[] {
       const english = row.en;
       if (!english) continue;
       const named = NAMED.filter((entry) => entry.at === at);
-      const keys = new Set([...englishLabels(english).filter((obs) => !NOT_LABELS[at]?.obs.includes(obs)), ...named.map((entry) => entry.obs)]);
+      const transitions = TRANSITION_NAMES.filter(([words]) => words.test(english)).map(([, obs]) => obs);
+      const keys = new Set([...englishLabels(english).filter((obs) => !NOT_LABELS[at]?.obs.includes(obs)), ...transitions, ...named.map((entry) => entry.obs)]);
       for (const obs of keys) {
         const exact = named.some((entry) => entry.obs === obs && entry.exact);
         for (const lang of LANGUAGES) {
@@ -184,6 +259,11 @@ describe("OBS's on-screen labels in the apps' texts", () => {
     const at = new Set(found.map((use) => use.at));
     // A few that must be found: a picture of OBS's window, a sentence, an Info Bar text.
     for (const key of ["companion:obsUiWsSettings", "companion:sceneSummary", "companion:obsNoAnswer", "plugin:Localization.statusUnreachable", "plugin:Localization.pi.transitionLabel"]) expect(at, key).toContain(key);
+    // OBS's Fade and Cut, where they are named as transitions; never Fadester's own Cut key or Audio Fade.
+    const transition = (key: string, obs: string): boolean => found.some((use) => use.at === key && use.obs === obs);
+    for (const key of ["companion:connectHint", "companion:showStudioHint", "plugin:Localization.pi.sliderTransition", "plugin:Localization.pi.chkItemFade", "plugin:Localization.pi.chkFixFade"]) expect(transition(key, "FadeTransition"), key).toBe(true);
+    for (const key of ["plugin:Localization.errorNoCutTransition", "plugin:Localization.pi.layoutLineSceneStudio", "plugin:Localization.pi.transitionCut"]) expect(transition(key, "CutTransition"), key).toBe(true);
+    for (const key of ["plugin:Localization.sceneOpCut", "plugin:Localization.fadeTitle", "plugin:Localization.pi.opCut", "companion:mixTitle"]) expect(found.some((use) => use.at === key && /Transition$/.test(use.obs)), key).toBe(false);
     for (const key of [...Object.keys(NOT_LABELS), ...NAMED.map((entry) => entry.at), ...Object.keys(ABBREVIATED).map((key) => key.replace(/:[^:]+$/, ""))]) {
       const [name, ...rest] = key.split(":");
       expect(CATALOGS[name!]!.has(rest.join(":")), `${key} is not an app text any more`).toBe(true);
@@ -197,6 +277,24 @@ describe("OBS's on-screen labels in the apps' texts", () => {
       const label = LABELS[use.obs]![use.lang]!;
       const ok = use.exact ? normal(use.text) === normal(label) : holds(use.text, label, use.lang);
       if (!ok) wrong.push(`${use.lang} ${use.at} names OBS's ${use.obs} "${label}"${use.exact ? " exactly" : ""}: ${use.text}`);
+      else if (!use.exact && IN_CONTEXT[use.lang]?.includes(use.obs) && !inContext(use.text, use.obs, use.lang)) {
+        wrong.push(`${use.lang} ${use.at} has OBS's ${use.obs} "${label}" only as an ordinary word: quote it, or put it beside "${LABELS[PAIR[use.obs]!]![use.lang]}": ${use.text}`);
+      }
+    }
+    expect(wrong.join("\n")).toBe("");
+  });
+
+  it("spells OBS's labels as OBS does and adds no English gloss, in every app text", () => {
+    const wrong: string[] = [];
+    for (const [name, table] of Object.entries(CATALOGS)) {
+      for (const [key, row] of table) {
+        for (const lang of LANGUAGES) {
+          const text = row[lang];
+          if (text === undefined || lang === "en") continue;
+          if (GLOSS.test(text)) wrong.push(`${lang} ${name}:${key} glosses a transition in English: ${text}`);
+          for (const problem of misspelt(text, lang)) wrong.push(`${lang} ${name}:${key} writes ${problem}: ${text}`);
+        }
+      }
     }
     expect(wrong.join("\n")).toBe("");
   });
@@ -210,6 +308,95 @@ describe("OBS's on-screen labels in the apps' texts", () => {
   });
 
   it("keeps every shortened label a real shortening of OBS's words", () => {
-    for (const [key, why] of Object.entries(ABBREVIATED)) expect(why, key).toMatch(/^(key cell|key title|touch strip|Neo Info Bar): .+ \(.+\)$/);
+    for (const [key, { short }] of Object.entries(ABBREVIATED)) {
+      const lang = key.slice(key.lastIndexOf(":") + 1) as Language, at = key.slice(0, key.lastIndexOf(":"));
+      const uses = found.filter((use) => use.at === at && use.lang === lang);
+      expect(uses.length, `${key} names no OBS label any more`).toBeGreaterThan(0);
+      for (const use of uses) {
+        const label = LABELS[use.obs]![lang]!;
+        expect(normal(use.text), key).toContain(normal(short));
+        expect(shortens(short, label, lang), `${key}: "${short}" is not a shortening of "${label}"`).toBe(true);
+      }
+    }
+    expect(shortens("Voorvert.", "Voorvertoning", "nl")).toBe(true);
+    expect(shortens("Студия", "Режим студии", "ru")).toBe(true);
+    expect(shortens("PGM", "プログラム", "ja")).toBe(false);
+    expect(shortens("Vorsch", "Vorschau", "de")).toBe(false);
+  });
+
+  it("tells a label from an ordinary word where the label is a short, everyday word", () => {
+    expect(inContext("始终跟随输出", "StudioMode.Program", "zh-CN")).toBe(false);
+    expect(inContext("预览应切换而输出保持不变", "StudioMode.Program", "zh-CN")).toBe(true);
+    expect(misspelt("Выберите источник и фильтр", "ru")).toEqual([]);
+    expect(misspelt("미리 보기가 바뀝니다", "ko")).toEqual([`"미리 보기" for StudioMode.Preview "미리보기"`]);
+    expect(inContext("预览与输出相同", "StudioMode.Program", "zh-CN")).toBe(true);
+    expect(inContext("「展示」保持不變", "StudioMode.Program", "zh-TW")).toBe(true);
+    expect(misspelt("Den Studiomodus einschalten", "de")).toEqual([`"Studiomodus" for Basic.TogglePreviewProgramMode "Studio-Modus"`]);
+    expect(misspelt("Den Studio-Modus einschalten", "de")).toEqual([]);
+  });
+});
+
+/** The quick starts and the store listing in each language: docs/quickstart/<lang>.md, docs/quickstart/companion/<lang>.md, tourbox/store/LISTING-translations.md. */
+function documents(): Array<{ where: string; lang: Language; kind: "plugin" | "companion" | "listing"; text: string }> {
+  const docs: Array<{ where: string; lang: Language; kind: "plugin" | "companion" | "listing"; text: string }> = [];
+  const listing = readFileSync(join(ROOT, "tourbox", "store", "LISTING-translations.md"), "utf8").replace(/\r\n/g, "\n");
+  for (const lang of LANGUAGES.filter((code) => code !== "en")) {
+    for (const [kind, file] of [["plugin", `docs/quickstart/${lang}.md`], ["companion", `docs/quickstart/companion/${lang}.md`]] as const) {
+      docs.push({ where: file, lang, kind, text: readFileSync(join(ROOT, file), "utf8").replace(/\r\n/g, "\n") });
+    }
+    const heading = new RegExp(`^## .*\\(${lang}\\)$`, "m").exec(listing);
+    expect(heading, `LISTING-translations.md has no ${lang} section`).not.toBeNull();
+    const rest = listing.slice(heading!.index + heading![0].length);
+    const end = rest.search(/^## /m);
+    docs.push({ where: `tourbox/store/LISTING-translations.md (${lang})`, lang, kind: "listing", text: end < 0 ? rest : rest.slice(0, end) });
+  }
+  return docs;
+}
+
+describe("OBS's on-screen labels in the quick starts and the store listing", () => {
+  const docs = documents();
+  const label = (obs: string, lang: Language): string => LABELS[obs]![lang]!;
+  const count = (text: string, words: string): number => normal(text).split(normal(words)).length - 1;
+
+  it("names the path to OBS's WebSocket settings in OBS's words", () => {
+    const wrong: string[] = [];
+    for (const { where, lang, text } of docs) {
+      const tools = label("Basic.MainMenu.Tools", lang), dialog = label("OBSWebSocket.Settings.DialogTitle", lang);
+      const options = ["OBSWebSocket.Settings.ServerEnable", "OBSWebSocket.Settings.AuthRequired", "OBSWebSocket.Settings.ShowConnectInfo"].map((obs) => label(obs, lang));
+      let paths = 0;
+      for (let at = text.indexOf("→"); at >= 0; at = text.indexOf("→", at + 1)) {
+        const after = text.slice(at + 1).replace(/^\s*[「“"]?/, "");
+        if (!/^[^→\n*)）]{0,40}WebSocket/.test(after)) continue;
+        paths++;
+        const before = text.slice(Math.max(0, at - 40), at).replace(/[\s」”"*]*$/, "");
+        if (!before.endsWith(tools)) wrong.push(`${where}: "${before.slice(-tools.length - 4)} →" is not OBS's "${tools} →"`);
+        if (!after.startsWith(dialog)) wrong.push(`${where}: "→ ${after.slice(0, dialog.length + 4)}" is not OBS's "${dialog}"`);
+        const next = /^\s*[」”"]?\s*→\s*[「“"]?/.exec(after.slice(dialog.length));
+        if (next && !options.some((option) => after.slice(dialog.length + next[0].length).startsWith(option))) wrong.push(`${where}: after "${dialog} →" comes none of ${options.join(", ")}`);
+      }
+      if (!paths) wrong.push(`${where}: names no path to OBS's ${dialog}`);
+    }
+    expect(wrong.join("\n")).toBe("");
+  });
+
+  it("names each OBS option the Companion quick start asks for, in OBS's words", () => {
+    for (const { where, lang, text } of docs.filter((doc) => doc.kind === "companion")) {
+      const paths = count(text, `**${label("Basic.MainMenu.Tools", lang)} → ${label("OBSWebSocket.Settings.DialogTitle", lang)}**`);
+      expect(paths, where).toBeGreaterThan(0);
+      // Each time it opens the WebSocket settings, it turns on the server and keeps authentication on.
+      expect(count(text, `**${label("OBSWebSocket.Settings.ServerEnable", lang)}**`), `${where}: ${label("OBSWebSocket.Settings.ServerEnable", lang)}`).toBe(paths);
+      expect(count(text, `**${label("OBSWebSocket.Settings.AuthRequired", lang)}**`), `${where}: ${label("OBSWebSocket.Settings.AuthRequired", lang)}`).toBe(paths);
+      expect(normal(text), `${where}: ${label("Basic.TogglePreviewProgramMode", lang)}`).toContain(normal(`**${label("Basic.TogglePreviewProgramMode", lang)}**`));
+      expect(text, `${where}: ${label("FadeTransition", lang)}`).toContain(`**${label("FadeTransition", lang)}**`);
+    }
+  });
+
+  it("spells OBS's labels as OBS does and adds no English gloss", () => {
+    const wrong: string[] = [];
+    for (const { where, lang, text } of docs) {
+      if (GLOSS.test(text)) wrong.push(`${where} glosses a transition in English: ${GLOSS.exec(text)![0]}`);
+      for (const problem of misspelt(text, lang)) wrong.push(`${where} writes ${problem}`);
+    }
+    expect(wrong.join("\n")).toBe("");
   });
 });

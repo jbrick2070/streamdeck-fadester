@@ -7,10 +7,10 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 ### Fadester Companion and Fadester for OBS name OBS's buttons and menus in OBS's own words
 
 #### Changed
-- **Wherever Fadester Companion or Fadester for OBS tells you what to click in OBS, it now uses the exact words OBS shows in your language**, as the help already does: for example *WebSocket 서버 사용* in Korean, *Studio-Modus* in German, *Передача* (Program) in Russian, *展示* in Traditional Chinese and *输出* in Simplified Chinese, *Tools* and *WebSocket Server Instellingen* in Dutch. Short key, dial and Info Bar labels keep their shortened words.
+- **Wherever Fadester Companion or Fadester for OBS tells you what to click in OBS, it now uses the exact words OBS shows in your language**, as the help already does: for example *WebSocket 서버 사용* in Korean, *Studio-Modus* in German, *Передача* (Program) in Russian, *展示* in Traditional Chinese and *输出* in Simplified Chinese, *Tools* and *WebSocket Server Instellingen* in Dutch. That includes OBS's transition names (*Überblende*, *서서히 사라지기*, *淡入淡出*, *Knippen*), without an English "(Fade)" after them, and the quick starts and the Microsoft Store listing in every language. Short key, dial and Info Bar labels keep their shortened words.
 
 #### For developers
-- `tests/fixtures/obs-labels.json` is a snapshot of OBS 33.0.1's and obs-websocket's own words (sources and commits inside). `tests/obs-labels.test.ts` fails when a Companion, Fadester for OBS or VJster text whose English names an OBS label (or that the test lists) says it differently in any of the 13 languages; the help check (`npm run check:help`) holds the help's `ui.obs…` words to the same snapshot.
+- `tests/fixtures/obs-labels.json` is a snapshot of OBS 33.0.1's and obs-websocket's own words (sources and commits inside). `tests/obs-labels.test.ts` fails when a Companion, Fadester for OBS or VJster text whose English names an OBS label (or that the test lists) says it differently in any of the 13 languages (OBS's Fade and Cut wherever the English names them as transitions; Program in Chinese, Japanese, Korean and Turkish only where it stands as the label; each shortened key label checked to be a real shortening), and holds `docs/quickstart/**` and `tourbox/store/LISTING-translations.md` to OBS's menu path, options and spelling; the help check (`npm run check:help`) holds the help's `ui.obs…` words to the same snapshot.
 
 ### Test hardening (CI only)
 

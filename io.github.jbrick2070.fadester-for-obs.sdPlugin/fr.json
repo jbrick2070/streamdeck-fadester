@@ -923,7 +923,7 @@
       "chkItemPassword": "Mot de passe accepté",
       "chkItemObsVersion": "Version d’OBS",
       "chkItemStudioMode": "Mode Studio",
-      "chkItemFade": "Transition Fondu (Fade)",
+      "chkItemFade": "Transition Fondu",
       "chkItemNotElevated": "Droits utilisateur d’OBS",
       "chkItemNotMinimised": "Fenêtre d’OBS",
       "chkItemMacAx": "Accessibilité macOS",

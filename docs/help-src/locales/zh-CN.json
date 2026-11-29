@@ -1,0 +1,400 @@
+{
+  "ui": {
+    "siteName": "Fadester 帮助",
+    "allHelp": "全部帮助",
+    "skip": "跳到步骤",
+    "language": "语言",
+    "stepOf": "第 {n} 步，共 {total} 步",
+    "back": "上一步",
+    "next": "下一步",
+    "steps": "步骤",
+    "youShouldSee": "你应该会看到：",
+    "optionalTag": "可选 — 适合进阶用户",
+    "windows": "Windows",
+    "mac": "Mac",
+    "offline": "离线版",
+    "footer": "Fadester 帮助 {version}。Jeffrey Brick 发起的社区项目。",
+    "moreHeading": "更多帮助",
+    "obsTools": "工具",
+    "obsWebsocket": "WebSocket 服务器设置",
+    "obsEnableWs": "开启 WebSocket 服务器",
+    "obsDocks": "停靠窗口",
+    "obsStudioMode": "工作室模式",
+    "obsTransition": "转场动画",
+    "obsScenes": "场景",
+    "obsSources": "源",
+    "obsSettings": "设置",
+    "obsHotkeys": "快捷键",
+    "obsFile": "文件",
+    "obsPreview": "预览",
+    "obsProgram": "输出",
+    "obsAudioMixer": "混音器",
+    "addToChrome": "添加至 Chrome",
+    "mfChangeController": "更换控制器",
+    "mfStrips": "通道条",
+    "mfAdvanced": "高级",
+    "deskOnAir": "正在输出",
+    "deskPreview": "预览",
+    "deskFade": "淡变",
+    "deskBlackout": "黑场",
+    "deskEndBlackout": "结束黑场",
+    "deskTap": "打拍",
+    "deskHoldBpm": "固定 BPM",
+    "deskSpeed": "视频速度",
+    "deskShowSpeed": "在停靠窗口中显示视频速度控件",
+    "tbKnob": "旋钮",
+    "tbDial": "转盘",
+    "tbScroll": "滚轮",
+    "tbUp": "方向键上",
+    "tbRight": "方向键右",
+    "tbDown": "方向键下",
+    "tbLeft": "方向键左",
+    "tbPressTurn": "按住{control}并旋转",
+    "tbHoldTurn": "按住 {held} + 旋转{control}",
+    "tbHoldPress": "按住 {held} + 按{control}",
+    "tbOnRelease": "（松开时）",
+    "tbTurnHeading": "旋转",
+    "tbPressHeading": "按下",
+    "tbHeldHeading": "按住一个按键再按",
+    "tbControl": "控件",
+    "tbFirstWay": "逆时针",
+    "tbOtherWay": "顺时针",
+    "tbResult": "作用",
+    "tbMenuHeading": "Tour 菜单",
+    "tbMenuNote": "按 Tour 会在指针处打开这个菜单。转动滚轮选择一项，按 Tall 执行；按 Short 关闭菜单。"
+  },
+  "shared": {
+    "websocket": {
+      "title": "让 Fadester 连接 OBS",
+      "text": "在 OBS 中，点按顶部菜单栏的 **{{ui:obsTools}}**，再点按 **{{ui:obsWebsocket}}**。勾选 **{{ui:obsEnableWs}}**，然后点按 **{{companion:obsUiOk}}**。Fadester 会自动从 OBS 读取密码。",
+      "callout": "勾选这里"
+    },
+    "studioMode": {
+      "title": "开启{{ui:obsStudioMode}}",
+      "text": "点按 OBS 右下角的 **{{ui:obsStudioMode}}**。OBS 会显示两个画面：左边的 **{{ui:obsPreview}}** 是接下来要播的，右边的 **{{ui:obsProgram}}** 是观众正在看的。",
+      "callout": "点按{{ui:obsStudioMode}}"
+    },
+    "companionInstall": {
+      "title": "安装 Fadester Companion",
+      "text": {
+        "windows": "从 Microsoft Store 获取 **Fadester Companion**，或在 [Fadester Suite Setup](ext:suiteReleases) 中勾选它。然后从开始菜单打开。窗口右上角的 **{{companion:help}}** 按钮随时都能带你回到这里。",
+        "mac": "解压 Mac 版 [**Fadester Companion**](ext:suiteReleases)，并把它移到“应用程序”文件夹。第一次打开时 macOS 会阻止它：打开 **系统设置 → 隐私与安全性**，点按 **仍要打开**。窗口右上角的 **{{companion:help}}** 按钮随时都能带你回到这里。"
+      },
+      "callout": "{{companion:help}}在这里"
+    },
+    "deckInstall": {
+      "title": "安装 Fadester for OBS",
+      "text": {
+        "windows": "在 [Fadester Suite Setup](ext:suiteReleases) 中勾选 **Fadester for OBS**，或在 Stream Deck 应用的 Elgato Marketplace 中获取。完全免费。",
+        "mac": "在 Stream Deck 应用中打开 Elgato Marketplace，获取 **Fadester for OBS**。完全免费。"
+      },
+      "callout": "Fadester for OBS"
+    },
+    "deckStarter": {
+      "title": "打开 {starter}",
+      "text": "安装插件时，Stream Deck 会添加 **{starter}**：在 Stream Deck 应用顶部的配置文件列表中选择它。没有找到？点按任意一个 Fadester 按键，点按其设置底部的 **Fadester for OBS** 一行，打开 **{{pi:layoutsSummary}}**，然后按 **{{pi:layoutOpen}}**。",
+      "callout": "{{pi:layoutStartHere}}"
+    }
+  },
+  "pages": {
+    "index": {
+      "title": "你有什么设备？",
+      "lead": "选择你手上的设备。每个指南只有几个简短的步骤，一次一步。没有控制器？选择 **鼠标或键盘**。",
+      "alsoHeading": "其他内容"
+    },
+    "obs": {
+      "tile": "OBS 入门",
+      "tileNote": "第一次用 OBS？从这里开始",
+      "title": "OBS 入门",
+      "lead": "Fadester 在 OBS Studio 中运行，这是一款免费的直播视频应用。只需设置一次，共五个简短步骤。",
+      "steps": {
+        "get": {
+          "title": "获取 OBS Studio",
+          "text": "从 [obsproject.com](ext:obs) 下载 **OBS Studio** 33 或更高版本，安装并打开。第一次打开时，OBS 会提议自动配置：可以选择不用。",
+          "callout": "OBS Studio 33 或更高版本"
+        },
+        "scenes": {
+          "title": "创建两个场景",
+          "text": "在左下角的 **{{ui:obsScenes}}** 框中，点按 **+** 两次，创建两个场景。给每个场景添加要显示的内容：点按场景，然后点按旁边 **{{ui:obsSources}}** 框中的 **+**。",
+          "callout": "点按这里的 +"
+        },
+        "try": {
+          "title": "点按{{ui:obsTransition}}",
+          "text": "在 **{{ui:obsScenes}}** 中点按另一个场景：它会出现在左边的 **{{ui:obsPreview}}** 中。然后点按中间的 **{{ui:obsTransition}}**。",
+          "see": "右边的画面淡变到你选择的场景。",
+          "callout": "点按{{ui:obsTransition}}"
+        }
+      }
+    },
+    "midi": {
+      "tile": "MIDI 控制器",
+      "tileNote": "推子、旋钮或打击垫",
+      "title": "MIDI 控制器",
+      "lead": "Midi Fadester 是 OBS 中的免费插件，能把 MIDI 控制器变成视频切换台：推子淡变，打击垫切换。",
+      "steps": {
+        "install": {
+          "title": "安装 Midi Fadester",
+          "text": {
+            "windows": "在 [Fadester Suite Setup](ext:suiteReleases) 中勾选 **Midi Fadester**，或从 [Midi Fadester 下载页面](ext:mfReleases) 运行它自己的安装程序。然后打开 OBS。",
+            "mac": "从 [Midi Fadester 下载页面](ext:mfReleases) 下载 Mac 安装程序（文件名以 **.pkg** 结尾），打开它并按步骤操作。然后打开 OBS。"
+          },
+          "callout": {
+            "windows": "勾选 Midi Fadester",
+            "mac": "点按“安装”"
+          }
+        },
+        "plug": {
+          "title": "连接控制器",
+          "text": "用 USB 线连接。有些控制器会自动完成设置。其他控制器请在 OBS 菜单栏中点按 **{{ui:obsTools}} → Midi Fadester**，然后在 **{{ui:mfStrips}}** 标签页上点按 **{{ui:mfChangeController}}**，选择你的型号。",
+          "callout": "{{ui:mfChangeController}}"
+        },
+        "try": {
+          "title": "推动交叉推子",
+          "text": "把交叉推子（或你分配给场景的推子）从一端推到另一端。",
+          "see": "OBS 从正在输出的画面淡变到**{{ui:obsPreview}}**中的画面。",
+          "callout": "推到另一端"
+        }
+      }
+    },
+    "stream-deck": {
+      "tile": "Stream Deck",
+      "tileNote": "Stream Deck +、15 键或 Mini",
+      "title": "Stream Deck",
+      "lead": "你用的是哪款 Stream Deck？每款都有专属的现成布局 Fadester Starter，以及几个简短步骤。",
+      "otherDecks": "用的是 Stream Deck XL、Neo 或其他型号？Fadester for OBS 同样适用：先从操作列表中把 **{{action:scene-transition}}** 拖到一个按键上。"
+    },
+    "stream-deck-plus": {
+      "tile": "Stream Deck +",
+      "tileNote": "8 个按键和 4 个旋钮",
+      "title": "Stream Deck +",
+      "lead": "借助 Fadester Starter +，新的 Stream Deck + 五分钟就能切换场景。",
+      "steps": {
+        "try": {
+          "title": "按 {{plugin:sceneTargetNext}}",
+          "text": "在 OBS 中准备两个场景。按顶行第二个按键 **{{plugin:sceneTargetNext}}**。",
+          "see": "OBS 切换到下一个场景，按键上会显示你自己的场景名称。",
+          "callout": "按这个键"
+        }
+      }
+    },
+    "stream-deck-15": {
+      "tile": "Stream Deck（15 键）",
+      "tileNote": "经典 15 键款",
+      "title": "Stream Deck（15 键）",
+      "lead": "借助 Fadester Starter 15 Keys，新的 Stream Deck 五分钟就能切换场景。",
+      "steps": {
+        "try": {
+          "title": "按 {{plugin:sceneTargetNext}}",
+          "text": "在 OBS 中准备两个场景。按顶行第二个按键 **{{plugin:sceneTargetNext}}**。",
+          "see": "OBS 切换到下一个场景，按键上会显示你自己的场景名称。",
+          "callout": "按这个键"
+        }
+      }
+    },
+    "stream-deck-mini": {
+      "tile": "Stream Deck Mini",
+      "tileNote": "6 个按键",
+      "title": "Stream Deck Mini",
+      "lead": "借助 Fadester Starter Mini，新的 Stream Deck Mini 五分钟就能显示和隐藏画面中的内容。",
+      "steps": {
+        "try": {
+          "title": "按 {{plugin:layerOpShowHide}}",
+          "text": "按顶行第二个按键 **{{plugin:layerOpNextSource}}** 选择一个来源。然后按第三个按键 **{{plugin:layerOpShowHide}}**。",
+          "see": "你选择的来源会从 OBS 画面中消失。再按一次 **{{plugin:layerOpShowHide}}** 即可让它回来。",
+          "callout": "按这个键"
+        }
+      }
+    },
+    "deck": {
+      "layoutsHeading": "各布局的作用",
+      "layoutsIntro": "这款设备的全部现成布局。要切换，点按任意一个 Fadester 按键，打开其设置底部的 **{{pi:layoutsSummary}}**，选择一个布局并按 **{{pi:layoutOpen}}**。之后每个按键都可以修改。"
+    },
+    "opendeck": {
+      "tile": "OpenDeck",
+      "tileNote": "不用 Elgato 应用也能用 Stream Deck",
+      "title": "OpenDeck",
+      "lead": "OpenDeck 是一款可以运行 Stream Deck 插件的免费应用。Fadester for OBS 可以直接在其中使用。",
+      "steps": {
+        "start": {
+          "title": "启动 OpenDeck",
+          "text": {
+            "windows": "连接设备，退出 Stream Deck 应用（右键点击时钟旁的图标，然后退出），再启动 [OpenDeck](ext:opendeck)。两个应用不能同时使用同一台设备。",
+            "mac": "连接设备，退出 Stream Deck 应用（点按屏幕顶部菜单栏中的图标，然后退出），再启动 [OpenDeck](ext:opendeck)。两个应用不能同时使用同一台设备。"
+          },
+          "callout": "先退出 Stream Deck 应用"
+        },
+        "install": {
+          "title": "安装 Fadester for OBS",
+          "text": {
+            "windows": "在 OpenDeck 中点击 **Plugins**，从列表中安装 **Fadester for OBS**。或者先退出 OpenDeck，然后在 [Fadester Suite Setup](ext:suiteReleases) 中勾选列表下方的 **将 Fadester for OBS 添加到 OpenDeck**。",
+            "mac": "在 OpenDeck 中点按 **Plugins**，从列表中安装 **Fadester for OBS**。"
+          },
+          "callout": "Fadester for OBS"
+        },
+        "profile": {
+          "title": "选择 Fadester Starter",
+          "text": "在设备名称下方的配置文件列表中，根据你的设备选择 **Fadester Starter +**、**Fadester Starter 15 Keys** 或 **Fadester Starter Mini**。",
+          "callout": "Fadester Starter"
+        },
+        "try": {
+          "title": "按 {{plugin:sceneTargetNext}}",
+          "text": "在 OBS 中准备两个场景。按顶行第二个按键 **{{plugin:sceneTargetNext}}**。如果是 Mini，先按第二个按键 **{{plugin:layerOpNextSource}}**，再按第三个按键 **{{plugin:layerOpShowHide}}**。",
+          "see": "OBS 切换到下一个场景，按键上会显示你自己的场景名称。如果是 Mini，你选中的来源会从 OBS 画面中消失；再按一次 **{{plugin:layerOpShowHide}}** 即可恢复。",
+          "callout": "按这个键"
+        }
+      }
+    },
+    "tourbox": {
+      "tile": "TourBox",
+      "tileNote": "Elite、Neo、Elite Plus",
+      "title": "TourBox",
+      "lead": "Fadester Companion 能把 TourBox 变成视频切换台：滚轮选择下一个场景，转盘把它淡入。",
+      "reference": "TourBox 的每个控件及其作用",
+      "steps": {
+        "import": {
+          "title": "添加 Fadester 预设",
+          "text": {
+            "windows": "在 Fadester Companion 的 **{{companion:setup}}** 标签页上，点击 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点击预设列表上方的 **Import**，按 Ctrl+V，再按 Enter。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。",
+            "mac": "在 Fadester Companion 中点按 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点按预设列表旁的 **Import**，按 ⌘⇧G，再按 ⌘V 和 Return，然后打开文件。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。"
+          },
+          "callout": "点按这里"
+        },
+        "studio": {
+          "title": "开启{{ui:obsStudioMode}}",
+          "text": {
+            "windows": "**{{ui:obsStudioMode}}**关闭时，Fadester Companion 顶部的 **OBS** 指示灯会提示：点击它旁边的 **{{companion:btnTurnOn}}**。也可以点击 OBS 右下角的 **{{ui:obsStudioMode}}**。",
+            "mac": "**{{ui:obsStudioMode}}**关闭时，Fadester Companion 顶部的 **OBS** 指示灯会提示：点按它旁边的 **{{companion:btnTurnOn}}**。也可以点按 OBS 右下角的 **{{ui:obsStudioMode}}**。如果顶部的指示灯显示 **{{companion:macLiAxNeeded}}**，点按它旁边的 **{{companion:macBtnGrant}}**，然后在 **系统设置 → 隐私与安全性 → 辅助功能** 中开启 **Fadester Companion**。"
+          },
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "先转滚轮，再转转盘",
+          "text": "把 **{{ui:tbScroll}}** 转动一格，然后顺时针慢慢转动 **{{ui:tbDial}}**。",
+          "see": "**{{ui:obsPreview}}**换成下一个场景，接着 OBS 的 T 型推杆移动，画面淡变过去。",
+          "callout": "顺时针转动"
+        }
+      }
+    },
+    "tourbox-controls": {
+      "title": "TourBox 的全部控件",
+      "lead": "OBS Fadester for TourBox 预设中每个控件的作用。与预设本身以及 Fadester Companion 中**{{companion:controlMap}}**标签页的列表相同。"
+    },
+    "xbox": {
+      "tile": "Xbox 控制器",
+      "tileNote": "Windows，任何 XInput 控制器",
+      "title": "Xbox 控制器",
+      "lead": "在 Windows 上，Fadester Companion 能把 Xbox 或其他 XInput 控制器变成视频切换台：右扳机就是 T 型推杆。",
+      "steps": {
+        "tick": {
+          "title": "启用控制器",
+          "text": "在 Fadester Companion 的 **{{companion:setup}}** 标签页上，勾选 **{{companion:enableGamepad}}**。然后使用窗口左下角的那个按钮：点击 **{{companion:stop}}**，等它显示 **{{companion:saveStart}}** 时再点击一次。如果它已经显示 **{{companion:saveStart}}**，点击一次即可。",
+          "callout": "勾选这里"
+        },
+        "studio": {
+          "title": "开启{{ui:obsStudioMode}}",
+          "text": "**{{ui:obsStudioMode}}**关闭时，Fadester Companion 顶部的 **OBS** 指示灯会提示：点击它旁边的 **{{companion:btnTurnOn}}**。也可以点击 OBS 右下角的 **{{ui:obsStudioMode}}**。",
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "扣动右扳机",
+          "text": "按 **方向键下**，把下一个场景放到**{{ui:obsPreview}}**中。然后慢慢把 **右扳机** 扣到底。",
+          "see": "OBS 的 T 型推杆跟随扳机移动，扣到底时新场景就开始输出。",
+          "callout": "慢慢扣动"
+        }
+      }
+    },
+    "mouse": {
+      "tile": "鼠标或键盘",
+      "tileNote": "无需控制器",
+      "title": "鼠标或键盘 — 无需控制器",
+      "lead": "只用鼠标就能在 OBS 中完成整场演出，还可以给常用操作设置一个按键。",
+      "steps": {
+        "pick": {
+          "title": "选择下一个场景",
+          "text": "点按左下角 **{{ui:obsScenes}}** 框中的一个场景。它会出现在左边的 **{{ui:obsPreview}}** 中；右边观众看到的画面暂时不变。",
+          "callout": "点按一个场景"
+        },
+        "keys": {
+          "title": "设置按键（可选）",
+          "text": {
+            "windows": "在 OBS 中，从顶部菜单栏打开 **{{ui:obsFile}} → {{ui:obsSettings}}**，点击 **{{ui:obsHotkeys}}**，在 **{{ui:obsTransition}}** 旁输入一个按键。点击 **{{companion:obsUiOk}}**。",
+            "mac": "在 OBS 中，从屏幕顶部的菜单栏打开 **OBS → {{ui:obsSettings}}**，点按 **{{ui:obsHotkeys}}**，在 **{{ui:obsTransition}}** 旁输入一个按键。点按 **{{companion:obsUiOk}}**。"
+          },
+          "callout": "在这里输入按键"
+        },
+        "try": {
+          "title": "点按{{ui:obsTransition}}",
+          "text": "点按两个画面之间的 **{{ui:obsTransition}}**，或按你设置的按键。",
+          "see": "右边的画面淡变到你选择的场景。",
+          "callout": "点按{{ui:obsTransition}}"
+        }
+      }
+    },
+    "vjster": {
+      "tile": "VJster",
+      "tileNote": "用控制器调 YouTube 速度",
+      "title": "VJster",
+      "lead": "VJster 是一款免费的 Chrome 扩展程序：用 Stream Deck、TourBox 或 Fadester Desk 调整 YouTube 视频的速度和画质。",
+      "steps": {
+        "add": {
+          "title": "将 VJster 添加到 Chrome",
+          "text": "打开 [Chrome 应用商店中的 VJster](ext:vjsterStore)，点按 **{{ui:addToChrome}}**。它在 Microsoft Edge 中也能用。",
+          "callout": "{{ui:addToChrome}}"
+        },
+        "controls": {
+          "title": "准备控件",
+          "text": "在 Stream Deck 上，VJster 的按键和旋钮随 Fadester for OBS 一起提供。在 TourBox 上，Fadester Companion 使用 **{{ui:tbKnob}}**。在 OBS 中，Fadester Desk 有视频速度按钮。",
+          "callout": "速度"
+        },
+        "play": {
+          "title": "播放 YouTube 视频",
+          "text": "在 Chrome 中打开一个 YouTube 视频并播放。保持该标签页打开。",
+          "callout": "播放"
+        },
+        "try": {
+          "title": "调整速度",
+          "text": "转动 Stream Deck 上的 VJster 速度旋钮（如果你在用），或 TourBox 上的 **{{ui:tbKnob}}**。",
+          "see": "视频播放变快或变慢。在 Stream Deck 上，新的速度显示在按键上或旋钮上方。",
+          "callout": "转动以调整速度"
+        }
+      }
+    },
+    "fadester-desk": {
+      "tile": "OBS 中的 Fadester Desk",
+      "tileNote": "OBS 内的完整控制台",
+      "title": "OBS 中的 Fadester Desk",
+      "lead": "不用它也能上手。它在 OBS 中加入一个完整的控制台：正在输出的画面、你的场景、淡变和黑场，以及节拍速度。适用于任何控制器，或者只用鼠标。",
+      "steps": {
+        "show": {
+          "title": "显示 Fadester Desk",
+          "text": "控制台随 Midi Fadester 一起提供。在 OBS 中，点按顶部菜单栏的 **{{ui:obsDocks}}**（Docks），再点按 **Fadester Desk**。",
+          "callout": "点按 Fadester Desk"
+        },
+        "place": {
+          "title": "放到你喜欢的位置",
+          "text": "拖动控制台的标题栏，把它停靠在 **{{ui:obsScenes}}** 旁边，或让它保持浮动。OBS 会记住你放的位置。",
+          "callout": "拖动标题栏"
+        },
+        "parts": {
+          "title": "各部分的作用",
+          "text": "从上到下：",
+          "callout": "",
+          "parts": {
+            "onair": "**{{ui:deskOnAir}}** 和 **{{ui:deskPreview}}**：观众正在看的场景，以及接下来的场景。",
+            "scenes": "**场景按钮**：点按一个，把它放到**{{ui:obsPreview}}**中。圆点标记正在输出的场景，圆环标记预览中的场景。",
+            "fade": "**{{ui:deskFade}}**：用你设置的转场把**{{ui:obsPreview}}**淡变到**{{ui:obsProgram}}**。",
+            "blackout": "**{{ui:deskBlackout}}**：观众看到黑屏。点按 **{{ui:deskEndBlackout}}** 恢复画面。",
+            "bpm": "**BPM**、**{{ui:deskTap}}** 和 **{{ui:deskHoldBpm}}**：节拍效果跟随的速度。",
+            "speed": "**{{ui:deskSpeed}}**（可选）：VJster 视频的速度。要显示它，请在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**。"
+          }
+        },
+        "try": {
+          "title": "点按场景，再点按淡变",
+          "text": "点按控制台上的一个场景按钮，然后点按 **{{ui:deskFade}}**。",
+          "see": "该场景淡变到**{{ui:obsProgram}}**，**{{ui:deskOnAir}}** 显示它的名称。",
+          "callout": "点按{{ui:deskFade}}"
+        }
+      }
+    }
+  }
+}

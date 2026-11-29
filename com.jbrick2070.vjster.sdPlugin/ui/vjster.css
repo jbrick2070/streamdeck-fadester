@@ -10,6 +10,29 @@ body {
   margin: 0;
   padding: 10px 12px 16px;
 }
+/* The top bar: Help opens the Fadester help home's VJster page. */
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 6px;
+}
+.help {
+  color: #c9a7ff;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 2px 10px;
+  border: 1px solid #555566;
+  border-radius: 999px;
+}
+.help:hover,
+.help:focus-visible {
+  background: #3a3a46;
+  color: #fff;
+}
+.help:focus-visible {
+  outline: 2px solid #c9a7ff;
+  outline-offset: 2px;
+}
 h2 {
   font-size: 11px;
   letter-spacing: 0.08em;

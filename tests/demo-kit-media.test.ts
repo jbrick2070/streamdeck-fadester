@@ -13,7 +13,11 @@ const PYTHON = process.env.PYTHON ?? "python";
 const probe = spawnSync(PYTHON, ["-B", "-c", "import numpy, PIL"], { encoding: "utf8" });
 const pythonReady = probe.status === 0;
 if (!pythonReady) {
-  console.warn(`demo-kit media tests skipped: ${PYTHON} with numpy and PIL not found (${probe.error?.message ?? probe.stderr})`);
+  // One line that says what is missing and how to get it (not Python's whole traceback). The CI runners have no numpy or
+  // Pillow, so there this test is always skipped: it runs where the kit is built (pip install numpy pillow).
+  const missing = /No module named '([^']+)'/.exec(probe.stderr ?? "")?.[1];
+  const why = probe.error ? `${PYTHON} not found (${probe.error.message})` : `${PYTHON} has no ${missing ?? "numpy / Pillow"}`;
+  console.warn(`demo-kit media tests skipped: ${why}; they need Python with numpy and Pillow (pip install numpy pillow).`);
 }
 
 describe("demo-kit build-kit.py media", () => {

@@ -1,0 +1,8 @@
+<!-- Studio Mode: Preview on the left, Program on the right, the T-bar's track between them. -->
+<text class="tx-m" x="44" y="99" data-fit="220">{{ui:obsPreview}}</text>
+<text class="tx-m" x="596" y="99" text-anchor="end" data-fit="220">{{ui:obsProgram}}</text>
+<rect class="scene-b" x="44" y="106" width="220" height="118" rx="8"/>
+<circle cx="110" cy="164" r="28" fill="#fff" opacity=".18"/><rect x="156" y="140" width="80" height="12" rx="6" fill="#fff" opacity=".28"/><rect x="156" y="162" width="56" height="10" rx="5" fill="#fff" opacity=".2"/>
+<rect class="scene-a" x="376" y="106" width="220" height="118" rx="8"/>
+<circle cx="442" cy="164" r="28" fill="#fff" opacity=".16"/><rect x="488" y="140" width="80" height="12" rx="6" fill="#fff" opacity=".26"/><rect x="488" y="162" width="56" height="10" rx="5" fill="#fff" opacity=".18"/>
+<rect class="win-btn" x="318" y="160" width="4" height="56" rx="2"/>

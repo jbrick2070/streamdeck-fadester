@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<rect class="dev-body" x="16" y="8" width="128" height="84" rx="14"/>
+<rect class="dev-key" x="26" y="18" width="18" height="18" rx="4"/><rect class="dev-key" x="49" y="18" width="18" height="18" rx="4"/><rect class="dev-key" x="72" y="18" width="18" height="18" rx="4"/><rect class="dev-key" x="95" y="18" width="18" height="18" rx="4"/><rect class="dev-key" x="118" y="18" width="18" height="18" rx="4"/>
+<rect class="dev-key" x="26" y="41" width="18" height="18" rx="4"/><rect class="dev-key" x="49" y="41" width="18" height="18" rx="4"/><rect class="dev-key" x="72" y="41" width="18" height="18" rx="4"/><rect class="dev-key" x="95" y="41" width="18" height="18" rx="4"/><rect class="dev-key" x="118" y="41" width="18" height="18" rx="4"/>
+<rect class="dev-key" x="26" y="64" width="18" height="18" rx="4"/><rect class="dev-key" x="49" y="64" width="18" height="18" rx="4"/><rect class="dev-key" x="72" y="64" width="18" height="18" rx="4"/><rect class="dev-key" x="95" y="64" width="18" height="18" rx="4"/><rect class="dev-key" x="118" y="64" width="18" height="18" rx="4"/>
+<rect class="ac" x="29" y="30" width="12" height="3" rx="1.5"/><rect class="ac" x="52" y="30" width="12" height="3" rx="1.5"/><rect class="ac" x="75" y="30" width="12" height="3" rx="1.5"/><rect class="ac" x="98" y="30" width="12" height="3" rx="1.5"/><rect class="ac" x="121" y="30" width="12" height="3" rx="1.5"/>
+<rect class="ac" x="29" y="53" width="12" height="3" rx="1.5"/><rect class="ac" x="52" y="53" width="12" height="3" rx="1.5"/><rect class="ac" x="75" y="53" width="12" height="3" rx="1.5"/><rect class="ac" x="98" y="53" width="12" height="3" rx="1.5"/>
+<rect class="hl" x="29" y="76" width="12" height="3" rx="1.5"/><rect class="hl" x="52" y="76" width="12" height="3" rx="1.5"/><rect class="hl" x="75" y="76" width="12" height="3" rx="1.5"/><rect class="hl" x="98" y="76" width="12" height="3" rx="1.5"/>
+</svg>

@@ -9,6 +9,7 @@
   var LANGUAGE_NAMES = {"en":"English","de":"Deutsch","es":"Español","fr":"Français","ja":"日本語","ko":"한국어","zh_CN":"简体中文","zh_TW":"繁體中文","nl":"Nederlands","it":"Italiano","pt_BR":"Português (Brasil)","ru":"Русский","tr":"Türkçe"};
   var TABLES = {
     "en": {
+      "helpLink": "Help",
       "scopeThisKey": "this key",
       "scopeThisDial": "this dial",
       "scopeThisControl": "this control",
@@ -550,6 +551,7 @@
       "foldAdvanced": "Advanced"
     },
     "de": {
+      "helpLink": "Hilfe",
       "scopeThisKey": "diese Taste",
       "scopeThisDial": "dieser Drehregler",
       "scopeThisControl": "diese Steuerung",
@@ -1091,6 +1093,7 @@
       "foldAdvanced": "Erweitert"
     },
     "es": {
+      "helpLink": "Ayuda",
       "scopeThisKey": "esta tecla",
       "scopeThisDial": "este dial",
       "scopeThisControl": "este control",
@@ -1632,6 +1635,7 @@
       "foldAdvanced": "Avanzado"
     },
     "fr": {
+      "helpLink": "Aide",
       "scopeThisKey": "cette touche",
       "scopeThisDial": "cette molette",
       "scopeThisControl": "ce contrôle",
@@ -2173,6 +2177,7 @@
       "foldAdvanced": "Avancé"
     },
     "ja": {
+      "helpLink": "ヘルプ",
       "scopeThisKey": "このキー",
       "scopeThisDial": "このダイヤル",
       "scopeThisControl": "この操作",
@@ -2714,6 +2719,7 @@
       "foldAdvanced": "詳細設定"
     },
     "ko": {
+      "helpLink": "도움말",
       "scopeThisKey": "이 키",
       "scopeThisDial": "이 다이얼",
       "scopeThisControl": "이 제어",
@@ -3255,6 +3261,7 @@
       "foldAdvanced": "고급"
     },
     "zh_CN": {
+      "helpLink": "帮助",
       "scopeThisKey": "此按键",
       "scopeThisDial": "此旋钮",
       "scopeThisControl": "此控制",
@@ -3796,6 +3803,7 @@
       "foldAdvanced": "高级"
     },
     "zh_TW": {
+      "helpLink": "說明",
       "scopeThisKey": "此按鍵",
       "scopeThisDial": "此旋鈕",
       "scopeThisControl": "此控制",
@@ -4337,6 +4345,7 @@
       "foldAdvanced": "進階"
     },
     "nl": {
+      "helpLink": "Help",
       "scopeThisKey": "deze toets",
       "scopeThisDial": "deze draaiknop",
       "scopeThisControl": "deze toets of draaiknop",
@@ -4878,6 +4887,7 @@
       "foldAdvanced": "Geavanceerd"
     },
     "it": {
+      "helpLink": "Aiuto",
       "scopeThisKey": "questo tasto",
       "scopeThisDial": "questa manopola",
       "scopeThisControl": "questo controllo",
@@ -5419,6 +5429,7 @@
       "foldAdvanced": "Avanzate"
     },
     "pt_BR": {
+      "helpLink": "Ajuda",
       "scopeThisKey": "esta tecla",
       "scopeThisDial": "este dial",
       "scopeThisControl": "este controle",
@@ -5960,6 +5971,7 @@
       "foldAdvanced": "Avançado"
     },
     "ru": {
+      "helpLink": "Справка",
       "scopeThisKey": "эта клавиша",
       "scopeThisDial": "эта ручка",
       "scopeThisControl": "этот элемент",
@@ -6501,6 +6513,7 @@
       "foldAdvanced": "Дополнительно"
     },
     "tr": {
+      "helpLink": "Yardım",
       "scopeThisKey": "bu tuş",
       "scopeThisDial": "bu kadran",
       "scopeThisControl": "bu kontrol",

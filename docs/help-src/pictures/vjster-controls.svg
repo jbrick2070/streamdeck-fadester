@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Three ways to change the speed: a Stream Deck dial, a TourBox's Raised Knob, the Fadester Desk's speed buttons. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="dev-body" x="30" y="96" width="186" height="208" rx="22"/>
+<rect class="dev-strip" x="48" y="118" width="150" height="56" rx="10"/>
+<text class="tx-h" x="123" y="154" text-anchor="middle" style="fill:#fff">1.25x</text>
+<circle class="dev-dial" cx="123" cy="238" r="42"/><circle class="dev-dial-top" cx="123" cy="238" r="31"/>
+<path d="M123 207v14" stroke="var(--orange)" stroke-width="5" stroke-linecap="round"/>
+<rect class="hl-ring pulse" x="40" y="110" width="166" height="72" rx="14"/>
+<g transform="translate(172 52) scale(.62)"><?include tourbox?>
+<circle class="hl-ring" cx="277" cy="152" r="34"/></g>
+<rect class="win" x="462" y="100" width="150" height="200" rx="14"/>
+<text class="tx-m" x="476" y="126" style="font-size:12px" data-fit="130">{{ui:deskSpeed}}</text>
+<rect class="win-btn" x="476" y="138" width="56" height="28" rx="8"/><text class="tx" x="504" y="157" text-anchor="middle" style="font-size:12px">0.5x</text>
+<rect class="hl-soft" x="540" y="138" width="56" height="28" rx="8"/><text class="tx-b" x="568" y="157" text-anchor="middle" style="font-size:12px">1x</text>
+<rect class="win-btn" x="476" y="174" width="56" height="28" rx="8"/><text class="tx" x="504" y="193" text-anchor="middle" style="font-size:12px">1.5x</text>
+<rect class="win-btn" x="540" y="174" width="56" height="28" rx="8"/><text class="tx" x="568" y="193" text-anchor="middle" style="font-size:12px">2x</text>
+<rect class="win-btn" x="476" y="216" width="120" height="10" rx="5"/><rect class="win-btn" x="476" y="238" width="96" height="10" rx="5"/>
+<callout x="123" y="40" anchor="middle" tx="123" ty="110"/>
+</svg>

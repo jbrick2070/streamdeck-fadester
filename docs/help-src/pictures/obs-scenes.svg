@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- The + under Scenes makes a scene; the + under Sources gives it something to show. -->
+<?include obs-frame?>
+<?include obs-menu?>
+<?include obs-canvas?>
+<?include obs-docks?>
+<rect class="hl" x="52" y="344" width="20" height="16" rx="4"/><text class="tx-on" x="62" y="357" text-anchor="middle" style="font-size:14px">+</text>
+<rect class="hl-ring pulse" x="46" y="338" width="32" height="28" rx="8"/>
+<rect class="hl-ring" x="182" y="340" width="28" height="24" rx="7" opacity=".55"/>
+<callout x="60" y="200" tx="62" ty="336"/>
+</svg>

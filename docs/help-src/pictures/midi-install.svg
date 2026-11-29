@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Fadester Suite Setup: Midi Fadester ticked. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="100" y="36" width="440" height="328" rx="16"/>
+<path class="win-bar" d="M100 52a16 16 0 0 1 16-16h408a16 16 0 0 1 16 16v14H100z"/>
+<text class="tx-m" x="320" y="56" text-anchor="middle">Fadester Suite Setup</text>
+<rect class="win-btn" x="128" y="88" width="220" height="12" rx="6"/>
+<rect class="hl" x="132" y="122" width="24" height="24" rx="6"/>
+<path d="M138 134l5 5 9-10" stroke="var(--on-orange)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="125" y="115" width="38" height="38" rx="10"/>
+<text class="tx-b" x="172" y="140">Midi Fadester</text>
+<rect class="win-panel" x="132" y="170" width="24" height="24" rx="6"/><text class="tx" x="172" y="188">Fadester for OBS</text>
+<rect class="win-panel" x="132" y="212" width="24" height="24" rx="6"/><text class="tx" x="172" y="230">Fadester Companion</text>
+<rect class="win-panel" x="132" y="254" width="24" height="24" rx="6"/><text class="tx" x="172" y="272">Playlister</text>
+<rect class="ac" x="412" y="314" width="108" height="34" rx="10"/>
+<path d="M466 322v14m-7-7 7 7 7-7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<callout x="330" y="117" tx="290" ty="134"/>
+</svg>

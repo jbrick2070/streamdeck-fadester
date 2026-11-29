@@ -27,11 +27,11 @@ trap 'rm -rf "$stage"' EXIT
 folder="$stage/Fadester Companion"
 mkdir -p "$folder"
 /usr/bin/ditto "$app" "$folder/Fadester Companion.app"
-# Beside the app, as in the Windows ZIP: the TourBox preset to import (English), the guide, the read-me and the license.
+# Beside the app, as in the Windows ZIP: the TourBox preset to import (English), the help, the read-me and the license.
 cp "$repo/tourbox/presets/macos/OBS Fadester for TourBox.tb" "$folder/"
 cp "$app/Contents/Resources/START-HERE.html" "$folder/START-HERE.html"
-# Each language's preset in presets/<locale>/ and quick start in guide/, as in the Windows ZIP.
-/usr/bin/ditto "$app/Contents/Resources/guide" "$folder/guide"
+# The offline help home (help/<language>/…) beside the app too, and each language's preset in presets/<locale>/.
+/usr/bin/ditto "$app/Contents/Resources/help" "$folder/help"
 for preset in "$app/Contents/Resources/presets/"*/"OBS Fadester for TourBox.tb"; do
   locale="$(basename "$(dirname "$preset")")"
   mkdir -p "$folder/presets/$locale"
@@ -60,15 +60,18 @@ test -f "$check/Fadester Companion/OBS Fadester for TourBox.tb"
 test -f "$check/Fadester Companion/START-HERE.html"
 test -f "$shipped/Contents/Resources/presets/OBS Fadester for TourBox.tb"
 test -f "$shipped/Contents/Resources/vjster/obs/player.html"
-# Every language of tourbox/presets/locales.json: its Mac preset (in the app and beside it) and its quick start.
+# Every language of tourbox/presets/locales.json: its Mac preset (in the app and beside it).
 for locale in $("$python" -c 'import json, sys; print(" ".join(sorted(json.load(open(sys.argv[1], encoding="utf-8")))))' "$repo/tourbox/presets/locales.json"); do
   test -f "$shipped/Contents/Resources/presets/$locale/OBS Fadester for TourBox.tb"
   test -f "$shipped/Contents/Resources/presets/$locale/map.json"
-  test -f "$shipped/Contents/Resources/guide/$locale.html"
   test -f "$check/Fadester Companion/presets/$locale/OBS Fadester for TourBox.tb"
-  test -f "$check/Fadester Companion/guide/$locale.html"
 done
-test -f "$check/Fadester Companion/guide/quickstart.css"
+# The offline help home in all 13 languages, in the app (what Help opens) and beside it.
+for locale in en de es fr it ja ko nl pt-BR ru tr zh-CN zh-TW; do
+  test -f "$shipped/Contents/Resources/help/$locale/index.html"
+  test -f "$check/Fadester Companion/help/$locale/index.html"
+done
+test -f "$check/Fadester Companion/help/assets/help.css"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$shipped/Contents/Info.plist")" = "$version"
 /usr/bin/codesign --verify --deep --strict "$shipped"
 for binary in "$shipped/Contents/MacOS/Fadester Companion" "$runtime/FadesterMacHost" \

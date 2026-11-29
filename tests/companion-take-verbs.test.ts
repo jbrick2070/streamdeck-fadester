@@ -6,8 +6,13 @@
 // installers' own messages (the [CustomMessages] of the two .iss files and of installer/lang/*.isl).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TAKE_VERBS } from "./helpers/take-verbs.js";
+import { buildHelp } from "../scripts/help/build-help.js";
+
+// These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
+// over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
+vi.setConfig({ testTimeout: 120_000 });
 
 // Line ends as LF whatever the checkout wrote: a Windows checkout gives the generated PanelStrings.swift CRLF.
 const read = (path: string): string => readFileSync(path, "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
@@ -64,9 +69,9 @@ const ALLOWED: Record<string, readonly string[]> = {
   tr: ["panel:macMenuUndo", "preset:undo"]
 };
 
-/** A guide page's readable text, sentence by sentence (tags, scripts and styles removed). */
-function guideSentences(path: string): string[] {
-  const text = read(path)
+/** A help page's readable text, sentence by sentence (tags, scripts and styles removed). */
+function guideSentences(html: string): string[] {
+  const text = html
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
@@ -82,8 +87,8 @@ function listingOf(locale: string): string {
   return sections.find((section) => section.split(/\r?\n/)[0].includes(`(${locale})`)) ?? "";
 }
 
-// Phrases of ordinary speech in the guides: French "Prise en main" is "getting started", Turkish "geri al" "undo".
-const GUIDE_ALLOWED: Record<string, readonly string[]> = { fr: ["Prise en main"], tr: ["geri al"] };
+// Phrases of ordinary speech in the help and the listing: Turkish "geri al" is "undo".
+const GUIDE_ALLOWED: Record<string, readonly string[]> = { tr: ["geri al"] };
 
 describe("Fadester Companion's and the installers' texts (QA-R306)", () => {
   const { locales } = panelCatalog();
@@ -105,11 +110,13 @@ describe("Fadester Companion's and the installers' texts (QA-R306)", () => {
     expect(allowed.filter((where) => !hits.includes(where)), "allowed but no longer a hit").toEqual([]);
   });
 
-  it.each(locales.filter((locale) => locale !== "en"))("%s: the Windows and Mac guides and the Store listing use no verb for \"take\"", (locale) => {
+  // The help home as Fadester Companion ships it on Windows and on the Mac (scripts/help/build-help.ts).
+  const help = [...buildHelp("windows", "0.0.0"), ...buildHelp("mac", "0.0.0")];
+  it.each(locales.filter((locale) => locale !== "en"))("%s: the offline help and the Store listing use no verb for \"take\"", (locale) => {
     const pattern = TAKE_VERBS[verbKey(locale)];
     const allowed = GUIDE_ALLOWED[locale] ?? [];
-    const pages = [`tourbox/guide/${locale}.html`, `tourbox/macos/panel/guide/${locale}.html`];
-    const sentences = pages.flatMap((page) => guideSentences(page).map((sentence) => `${page}: ${sentence}`));
+    const pages = help.filter(([path]) => path.startsWith(`help/${locale}/`));
+    const sentences = pages.flatMap(([page, html]) => guideSentences(html).map((sentence) => `${page}: ${sentence}`));
     expect(sentences.length).toBeGreaterThan(20);
     const listing = listingOf(locale);
     expect(listing.length, "listing section").toBeGreaterThan(200);

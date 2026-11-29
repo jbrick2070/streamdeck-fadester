@@ -1,0 +1,400 @@
+{
+  "ui": {
+    "siteName": "Fadester 도움말",
+    "allHelp": "모든 도움말",
+    "skip": "단계로 건너뛰기",
+    "language": "언어",
+    "stepOf": "{total}단계 중 {n}단계",
+    "back": "이전",
+    "next": "다음",
+    "steps": "단계",
+    "youShouldSee": "이렇게 보여야 해요:",
+    "optionalTag": "선택 사항 — 고급 사용자용",
+    "windows": "Windows",
+    "mac": "Mac",
+    "offline": "오프라인 사본",
+    "footer": "Fadester 도움말 {version}. Jeffrey Brick의 커뮤니티 프로젝트입니다.",
+    "moreHeading": "더 많은 도움말",
+    "obsTools": "도구",
+    "obsWebsocket": "WebSocket 서버 설정",
+    "obsEnableWs": "WebSocket 서버 사용",
+    "obsDocks": "독",
+    "obsStudioMode": "스튜디오 모드",
+    "obsTransition": "화면 전환",
+    "obsScenes": "장면 목록",
+    "obsSources": "소스 목록",
+    "obsSettings": "설정",
+    "obsHotkeys": "단축키",
+    "obsFile": "파일",
+    "obsPreview": "미리보기",
+    "obsProgram": "프로그램",
+    "obsAudioMixer": "오디오 믹서",
+    "addToChrome": "Chrome에 추가",
+    "mfChangeController": "컨트롤러 변경",
+    "mfStrips": "스트립",
+    "mfAdvanced": "고급",
+    "deskOnAir": "송출 중",
+    "deskPreview": "미리보기",
+    "deskFade": "페이드",
+    "deskBlackout": "블랙아웃",
+    "deskEndBlackout": "블랙아웃 해제",
+    "deskTap": "탭",
+    "deskHoldBpm": "BPM 고정",
+    "deskSpeed": "동영상 속도",
+    "deskShowSpeed": "독에 동영상 속도 컨트롤 표시",
+    "tbKnob": "노브",
+    "tbDial": "다이얼",
+    "tbScroll": "스크롤 휠",
+    "tbUp": "방향 패드 위",
+    "tbRight": "방향 패드 오른쪽",
+    "tbDown": "방향 패드 아래",
+    "tbLeft": "방향 패드 왼쪽",
+    "tbPressTurn": "{control} 누른 채로 돌리기",
+    "tbHoldTurn": "{held} 누른 채로 {control} 돌리기",
+    "tbHoldPress": "{held} 누른 채로 {control} 누르기",
+    "tbOnRelease": "(뗄 때)",
+    "tbTurnHeading": "돌리기",
+    "tbPressHeading": "누르기",
+    "tbHeldHeading": "버튼을 누른 채로 누르기",
+    "tbControl": "컨트롤",
+    "tbFirstWay": "시계 반대 방향",
+    "tbOtherWay": "시계 방향",
+    "tbResult": "기능",
+    "tbMenuHeading": "Tour 메뉴",
+    "tbMenuNote": "Tour를 누르면 포인터 위치에 이 메뉴가 열려요. 스크롤 휠을 돌려 항목을 고르고 Tall을 누르면 실행돼요. Short를 누르면 메뉴가 닫혀요."
+  },
+  "shared": {
+    "websocket": {
+      "title": "Fadester와 OBS 연결하기",
+      "text": "OBS 상단 메뉴 막대에서 **{{ui:obsTools}}**를 클릭한 다음 **{{ui:obsWebsocket}}**을 클릭하세요. **{{ui:obsEnableWs}}**에 체크하고 **{{companion:obsUiOk}}**을 클릭하세요. 비밀번호는 Fadester가 OBS에서 자동으로 읽어 와요.",
+      "callout": "여기에 체크"
+    },
+    "studioMode": {
+      "title": "{{ui:obsStudioMode}} 켜기",
+      "text": "OBS 오른쪽 아래에 있는 **{{ui:obsStudioMode}}**를 클릭하세요. 이제 OBS에 화면이 두 개 보여요. 왼쪽 **{{ui:obsPreview}}**는 다음에 나갈 화면이고, 오른쪽 **{{ui:obsProgram}}**은 시청자가 보는 화면이에요.",
+      "callout": "{{ui:obsStudioMode}} 클릭"
+    },
+    "companionInstall": {
+      "title": "Fadester Companion 설치하기",
+      "text": {
+        "windows": "Microsoft Store에서 **Fadester Companion**을 받거나 [Fadester Suite Setup](ext:suiteReleases)에서 체크하세요. 시작 메뉴에서 여세요. 창 오른쪽 위의 **{{companion:help}}** 버튼을 누르면 언제든 이 페이지로 돌아올 수 있어요.",
+        "mac": "Mac용 [**Fadester Companion**](ext:suiteReleases)의 압축을 풀고 응용 프로그램 폴더로 옮기세요. 처음 열 때 macOS가 실행을 막으면 **시스템 설정 → 개인정보 보호 및 보안**을 열고 **그래도 열기**를 클릭하세요. 창 오른쪽 위의 **{{companion:help}}** 버튼을 누르면 언제든 이 페이지로 돌아올 수 있어요."
+      },
+      "callout": "{{companion:help}}은 여기"
+    },
+    "deckInstall": {
+      "title": "Fadester for OBS 설치하기",
+      "text": {
+        "windows": "[Fadester Suite Setup](ext:suiteReleases)에서 **Fadester for OBS**에 체크하거나, Stream Deck 앱의 Elgato Marketplace에서 받으세요. 무료예요.",
+        "mac": "Stream Deck 앱에서 Elgato Marketplace를 열고 **Fadester for OBS**를 받으세요. 무료예요."
+      },
+      "callout": "Fadester for OBS"
+    },
+    "deckStarter": {
+      "title": "{starter} 열기",
+      "text": "플러그인을 설치하면 Stream Deck에 **{starter}**가 추가돼요. Stream Deck 앱 위쪽의 프로필 목록에서 고르세요. 목록에 없나요? Fadester 키를 아무거나 클릭하고, 설정 맨 아래의 **Fadester for OBS** 줄을 클릭한 다음, **{{pi:layoutsSummary}}**을 열고 **{{pi:layoutOpen}}**를 누르세요.",
+      "callout": "{{pi:layoutStartHere}}"
+    }
+  },
+  "pages": {
+    "index": {
+      "title": "무엇을 가지고 계신가요?",
+      "lead": "가지고 있는 것을 고르세요. 안내마다 짧은 단계를 하나씩 따라 하면 돼요. 컨트롤러가 없다면 **마우스 또는 키보드**를 고르세요.",
+      "alsoHeading": "다른 안내"
+    },
+    "obs": {
+      "tile": "OBS 시작하기",
+      "tileNote": "OBS가 처음이라면 여기부터",
+      "title": "OBS 시작하기",
+      "lead": "Fadester는 라이브 영상용 무료 앱인 OBS Studio 안에서 작동해요. 짧은 다섯 단계로 한 번만 설정하면 돼요.",
+      "steps": {
+        "get": {
+          "title": "OBS Studio 받기",
+          "text": "[obsproject.com](ext:obs)에서 **OBS Studio** 33 이상을 다운로드하고 설치한 다음 여세요. 처음 열면 OBS가 자동 설정을 제안하는데, 하지 않아도 괜찮아요.",
+          "callout": "OBS Studio 33 이상"
+        },
+        "scenes": {
+          "title": "장면 두 개 만들기",
+          "text": "왼쪽 아래 **{{ui:obsScenes}}** 상자에서 **+**를 두 번 클릭해 장면을 두 개 만드세요. 각 장면에 보여 줄 것을 넣으세요. 장면을 클릭한 다음 옆에 있는 **{{ui:obsSources}}** 상자에서 **+**를 클릭하면 돼요.",
+          "callout": "여기서 + 클릭"
+        },
+        "try": {
+          "title": "{{ui:obsTransition}} 클릭하기",
+          "text": "**{{ui:obsScenes}}**에서 다른 장면을 클릭하면 왼쪽 **{{ui:obsPreview}}**에 나타나요. 그런 다음 가운데에 있는 **{{ui:obsTransition}}**을 클릭하세요.",
+          "see": "오른쪽 화면이 고른 장면으로 페이드돼요.",
+          "callout": "{{ui:obsTransition}} 클릭"
+        }
+      }
+    },
+    "midi": {
+      "tile": "MIDI 컨트롤러",
+      "tileNote": "페이더, 노브, 패드",
+      "title": "MIDI 컨트롤러",
+      "lead": "OBS용 무료 플러그인 Midi Fadester를 쓰면 MIDI 컨트롤러가 영상 스위처가 돼요. 페이더로 페이드하고 패드로 전환해요.",
+      "steps": {
+        "install": {
+          "title": "Midi Fadester 설치하기",
+          "text": {
+            "windows": "[Fadester Suite Setup](ext:suiteReleases)에서 **Midi Fadester**에 체크하거나, [Midi Fadester 다운로드 페이지](ext:mfReleases)에서 전용 설치 프로그램을 실행하세요. 그런 다음 OBS를 여세요.",
+            "mac": "[Midi Fadester 다운로드 페이지](ext:mfReleases)에서 Mac용 설치 프로그램(이름이 **.pkg**로 끝나는 파일)을 내려받아 열고 안내를 따르세요. 그런 다음 OBS를 여세요."
+          },
+          "callout": {
+            "windows": "Midi Fadester 체크",
+            "mac": "설치 클릭"
+          }
+        },
+        "plug": {
+          "title": "컨트롤러 연결하기",
+          "text": "USB 케이블로 연결하세요. 자동으로 설정되는 컨트롤러도 있어요. 그 밖의 컨트롤러는 OBS 메뉴 막대에서 **{{ui:obsTools}} → Midi Fadester**를 클릭하고, **{{ui:mfStrips}}** 탭의 **{{ui:mfChangeController}}**을 클릭한 다음 사용하는 컨트롤러를 고르세요.",
+          "callout": "{{ui:mfChangeController}}"
+        },
+        "try": {
+          "title": "크로스페이더 움직이기",
+          "text": "크로스페이더(또는 장면을 지정한 페이더)를 한쪽 끝에서 반대쪽 끝까지 움직이세요.",
+          "see": "OBS가 송출 중인 화면에서 **{{ui:obsPreview}}**에 있던 화면으로 페이드돼요.",
+          "callout": "끝까지 밀기"
+        }
+      }
+    },
+    "stream-deck": {
+      "tile": "Stream Deck",
+      "tileNote": "Stream Deck +, 15키 또는 Mini",
+      "title": "Stream Deck",
+      "lead": "어떤 Stream Deck을 가지고 계신가요? 기기마다 전용 레이아웃인 Fadester Starter와 짧은 단계가 준비되어 있어요.",
+      "otherDecks": "Stream Deck XL, Neo 또는 다른 모델인가요? Fadester for OBS는 그 기기에서도 작동해요. 먼저 동작 목록에서 **{{action:scene-transition}}**을 키로 끌어다 놓으세요."
+    },
+    "stream-deck-plus": {
+      "tile": "Stream Deck +",
+      "tileNote": "키 8개와 다이얼 4개",
+      "title": "Stream Deck +",
+      "lead": "Fadester Starter +를 쓰면 새 Stream Deck +로 장면을 전환하기까지 5분이면 돼요.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} 누르기",
+          "text": "OBS에 장면을 두 개 준비하세요. 맨 윗줄 두 번째 키인 **{{plugin:sceneTargetNext}}**을 누르세요.",
+          "see": "OBS가 다음 장면으로 전환되고, 키에 내 장면 이름이 표시돼요.",
+          "callout": "이 키 누르기"
+        }
+      }
+    },
+    "stream-deck-15": {
+      "tile": "Stream Deck (15키)",
+      "tileNote": "기본 15키 모델",
+      "title": "Stream Deck (15키)",
+      "lead": "Fadester Starter 15 Keys를 쓰면 새 Stream Deck으로 장면을 전환하기까지 5분이면 돼요.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} 누르기",
+          "text": "OBS에 장면을 두 개 준비하세요. 맨 윗줄 두 번째 키인 **{{plugin:sceneTargetNext}}**을 누르세요.",
+          "see": "OBS가 다음 장면으로 전환되고, 키에 내 장면 이름이 표시돼요.",
+          "callout": "이 키 누르기"
+        }
+      }
+    },
+    "stream-deck-mini": {
+      "tile": "Stream Deck Mini",
+      "tileNote": "키 6개",
+      "title": "Stream Deck Mini",
+      "lead": "Fadester Starter Mini를 쓰면 새 Stream Deck Mini로 화면에 보이는 것을 표시하고 숨기기까지 5분이면 돼요.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:layerOpShowHide}} 누르기",
+          "text": "맨 윗줄 두 번째 키인 **{{plugin:layerOpNextSource}}**를 눌러 소스를 고르세요. 그런 다음 세 번째 키인 **{{plugin:layerOpShowHide}}**를 누르세요.",
+          "see": "고른 소스가 OBS 화면에서 사라져요. **{{plugin:layerOpShowHide}}**를 다시 누르면 다시 나타나요.",
+          "callout": "이 키 누르기"
+        }
+      }
+    },
+    "deck": {
+      "layoutsHeading": "레이아웃별 기능",
+      "layoutsIntro": "이 기기용으로 준비된 모든 레이아웃이에요. 바꾸려면 Fadester 키를 아무거나 클릭하고, 설정 맨 아래의 **{{pi:layoutsSummary}}**을 열어 레이아웃을 고른 다음 **{{pi:layoutOpen}}**를 누르세요. 나중에 모든 키를 바꿀 수 있어요."
+    },
+    "opendeck": {
+      "tile": "OpenDeck",
+      "tileNote": "Elgato 앱 없이 Stream Deck 키 사용",
+      "title": "OpenDeck",
+      "lead": "OpenDeck은 Stream Deck 플러그인을 실행하는 무료 앱이에요. Fadester for OBS를 그대로 사용할 수 있어요.",
+      "steps": {
+        "start": {
+          "title": "OpenDeck 시작하기",
+          "text": {
+            "windows": "기기를 연결하고, Stream Deck 앱을 종료한 다음(시계 옆 아이콘을 마우스 오른쪽 버튼으로 클릭하고 종료), [OpenDeck](ext:opendeck)을 시작하세요. 두 앱이 기기 하나를 함께 쓸 수는 없어요.",
+            "mac": "기기를 연결하고, Stream Deck 앱을 종료한 다음(화면 맨 위 메뉴 막대의 아이콘을 클릭하고 종료), [OpenDeck](ext:opendeck)을 시작하세요. 두 앱이 기기 하나를 함께 쓸 수는 없어요."
+          },
+          "callout": "먼저 Stream Deck 앱 종료"
+        },
+        "install": {
+          "title": "Fadester for OBS 설치하기",
+          "text": {
+            "windows": "OpenDeck에서 **Plugins**를 클릭하고 목록에서 **Fadester for OBS**를 설치하세요. 또는 먼저 OpenDeck을 종료한 다음 [Fadester Suite Setup](ext:suiteReleases)에서 목록 아래의 **Fadester for OBS를 OpenDeck에 추가**에 체크하세요.",
+            "mac": "OpenDeck에서 **Plugins**를 클릭하고 목록에서 **Fadester for OBS**를 설치하세요."
+          },
+          "callout": "Fadester for OBS"
+        },
+        "profile": {
+          "title": "Fadester Starter 고르기",
+          "text": "기기 이름 아래의 프로필 목록에서 내 기기에 맞는 **Fadester Starter +**, **Fadester Starter 15 Keys** 또는 **Fadester Starter Mini**를 고르세요.",
+          "callout": "Fadester Starter"
+        },
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} 누르기",
+          "text": "OBS에 장면을 두 개 준비하세요. 맨 윗줄 두 번째 키인 **{{plugin:sceneTargetNext}}**을 누르세요. Mini라면 두 번째 키인 **{{plugin:layerOpNextSource}}**를 누른 다음 세 번째 키인 **{{plugin:layerOpShowHide}}**를 누르세요.",
+          "see": "OBS가 다음 장면으로 전환되고, 키에 내 장면 이름이 표시돼요. Mini에서는 고른 소스가 OBS 화면에서 사라져요. **{{plugin:layerOpShowHide}}**를 다시 누르면 다시 나타나요.",
+          "callout": "이 키 누르기"
+        }
+      }
+    },
+    "tourbox": {
+      "tile": "TourBox",
+      "tileNote": "Elite, Neo, Elite Plus",
+      "title": "TourBox",
+      "lead": "Fadester Companion을 쓰면 TourBox가 영상 스위처가 돼요. 스크롤 휠로 다음 장면을 고르고, 다이얼로 페이드해요.",
+      "reference": "TourBox의 모든 컨트롤과 기능",
+      "steps": {
+        "import": {
+          "title": "Fadester 프리셋 추가하기",
+          "text": {
+            "windows": "Fadester Companion의 **{{companion:setup}}** 탭에서 **{{companion:openPreset}}**를 클릭하세요. [TourBox Console](ext:tourboxConsole)에서 프리셋 목록 위의 **Import**를 클릭하고 Ctrl+V를 누른 다음 Enter를 누르세요. **Auto Switch**를 끄고 **OBS Fadester for TourBox**를 선택하세요.",
+            "mac": "Fadester Companion에서 **{{companion:openPreset}}**를 클릭하세요. [TourBox Console](ext:tourboxConsole)에서 프리셋 목록 옆의 **Import**를 클릭하고, ⌘⇧G를 누른 다음 ⌘V와 Return을 눌러 파일을 여세요. **Auto Switch**를 끄고 **OBS Fadester for TourBox**를 선택하세요."
+          },
+          "callout": "여기 클릭"
+        },
+        "studio": {
+          "title": "{{ui:obsStudioMode}} 켜기",
+          "text": {
+            "windows": "**{{ui:obsStudioMode}}**가 꺼져 있으면 Fadester Companion 위쪽의 **OBS** 표시등에 그렇게 나타나요. 그 옆의 **{{companion:btnTurnOn}}**를 클릭하세요. 또는 OBS 오른쪽 아래의 **{{ui:obsStudioMode}}**를 클릭하세요.",
+            "mac": "**{{ui:obsStudioMode}}**가 꺼져 있으면 Fadester Companion 위쪽의 **OBS** 표시등에 그렇게 나타나요. 그 옆의 **{{companion:btnTurnOn}}**를 클릭하세요. 또는 OBS 오른쪽 아래의 **{{ui:obsStudioMode}}**를 클릭하세요. 위쪽 표시등에 **{{companion:macLiAxNeeded}}**라고 나오면 그 옆의 **{{companion:macBtnGrant}}**을 클릭한 다음 **시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용**에서 **Fadester Companion**을 켜세요."
+          },
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "스크롤 휠, 그다음 다이얼 돌리기",
+          "text": "**{{ui:tbScroll}}**을 한 칸 돌린 다음, **{{ui:tbDial}}**을 시계 방향으로 천천히 돌리세요.",
+          "see": "**{{ui:obsPreview}}**가 다음 장면으로 바뀌고, OBS의 T바가 움직이면서 화면이 페이드돼요.",
+          "callout": "시계 방향으로 돌리기"
+        }
+      }
+    },
+    "tourbox-controls": {
+      "title": "TourBox의 모든 컨트롤",
+      "lead": "OBS Fadester for TourBox 프리셋에서 각 컨트롤이 하는 일이에요. 프리셋 자체, 그리고 Fadester Companion의 **{{companion:controlMap}}** 탭과 같은 목록이에요."
+    },
+    "xbox": {
+      "tile": "Xbox 컨트롤러",
+      "tileNote": "Windows, 모든 XInput 컨트롤러",
+      "title": "Xbox 컨트롤러",
+      "lead": "Windows에서는 Fadester Companion을 쓰면 Xbox 또는 다른 XInput 컨트롤러가 영상 스위처가 돼요. 오른쪽 트리거가 T바 역할을 해요.",
+      "steps": {
+        "tick": {
+          "title": "컨트롤러 켜기",
+          "text": "Fadester Companion의 **{{companion:setup}}** 탭에서 **{{companion:enableGamepad}}**에 체크하세요. 그런 다음 창 왼쪽 아래의 버튼 하나를 사용하세요. **{{companion:stop}}**를 클릭하고, 버튼에 **{{companion:saveStart}}**이 표시되면 한 번 더 클릭하세요. 이미 **{{companion:saveStart}}**이 표시되어 있다면 한 번만 클릭하세요.",
+          "callout": "여기에 체크"
+        },
+        "studio": {
+          "title": "{{ui:obsStudioMode}} 켜기",
+          "text": "**{{ui:obsStudioMode}}**가 꺼져 있으면 Fadester Companion 위쪽의 **OBS** 표시등에 그렇게 나타나요. 그 옆의 **{{companion:btnTurnOn}}**를 클릭하세요. 또는 OBS 오른쪽 아래의 **{{ui:obsStudioMode}}**를 클릭하세요.",
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "오른쪽 트리거 당기기",
+          "text": "**방향 패드 아래**를 눌러 다음 장면을 **{{ui:obsPreview}}**에 넣으세요. 그런 다음 **오른쪽 트리거**를 끝까지 천천히 당기세요.",
+          "see": "OBS의 T바가 트리거를 따라 움직이고, 끝까지 당기면 새 장면이 송출돼요.",
+          "callout": "천천히 당기기"
+        }
+      }
+    },
+    "mouse": {
+      "tile": "마우스 또는 키보드",
+      "tileNote": "컨트롤러 없이",
+      "title": "마우스 또는 키보드 — 컨트롤러 없이",
+      "lead": "OBS에서 마우스만으로 공연 전체를 진행할 수 있고, 자주 쓰는 동작에 키를 지정할 수도 있어요.",
+      "steps": {
+        "pick": {
+          "title": "다음 장면 고르기",
+          "text": "왼쪽 아래 **{{ui:obsScenes}}** 상자에서 장면을 클릭하세요. 왼쪽 **{{ui:obsPreview}}**에 나타나지만, 오른쪽의 시청자가 보는 화면은 아직 바뀌지 않아요.",
+          "callout": "장면 클릭"
+        },
+        "keys": {
+          "title": "키 지정하기(선택 사항)",
+          "text": {
+            "windows": "OBS 상단 메뉴 막대에서 **{{ui:obsFile}} → {{ui:obsSettings}}**을 열고, **{{ui:obsHotkeys}}**를 클릭한 다음 **{{ui:obsTransition}}** 옆에 키를 입력하세요. **{{companion:obsUiOk}}**을 클릭하세요.",
+            "mac": "OBS에서 화면 맨 위 메뉴 막대의 **OBS → {{ui:obsSettings}}**을 열고, **{{ui:obsHotkeys}}**를 클릭한 다음 **{{ui:obsTransition}}** 옆에 키를 입력하세요. **{{companion:obsUiOk}}**을 클릭하세요."
+          },
+          "callout": "여기에 키 입력"
+        },
+        "try": {
+          "title": "{{ui:obsTransition}} 클릭하기",
+          "text": "두 화면 사이의 **{{ui:obsTransition}}**을 클릭하거나 지정한 키를 누르세요.",
+          "see": "오른쪽 화면이 고른 장면으로 페이드돼요.",
+          "callout": "{{ui:obsTransition}} 클릭"
+        }
+      }
+    },
+    "vjster": {
+      "tile": "VJster",
+      "tileNote": "컨트롤러로 YouTube 속도 조절",
+      "title": "VJster",
+      "lead": "VJster는 무료 Chrome 확장 프로그램이에요. Stream Deck, TourBox 또는 Fadester Desk에서 YouTube 동영상의 속도와 화질을 바꿀 수 있어요.",
+      "steps": {
+        "add": {
+          "title": "Chrome에 VJster 추가하기",
+          "text": "[Chrome 웹 스토어의 VJster](ext:vjsterStore)를 열고 **{{ui:addToChrome}}**를 클릭하세요. Microsoft Edge에서도 작동해요.",
+          "callout": "{{ui:addToChrome}}"
+        },
+        "controls": {
+          "title": "컨트롤 준비하기",
+          "text": "Stream Deck에서는 VJster 키와 다이얼이 Fadester for OBS에 함께 들어 있어요. TourBox에서는 Fadester Companion이 **{{ui:tbKnob}}**를 사용해요. OBS에서는 Fadester Desk에 동영상 속도 버튼이 있어요.",
+          "callout": "속도"
+        },
+        "play": {
+          "title": "YouTube 동영상 재생하기",
+          "text": "Chrome에서 YouTube 동영상을 열고 재생하세요. 그 탭은 열어 두세요.",
+          "callout": "재생"
+        },
+        "try": {
+          "title": "속도 바꾸기",
+          "text": "Stream Deck을 쓴다면 VJster 속도 다이얼을, 또는 TourBox의 **{{ui:tbKnob}}**를 돌리세요.",
+          "see": "동영상이 더 빠르거나 느리게 재생돼요. Stream Deck에서는 새 속도가 키나 다이얼 위에 표시돼요.",
+          "callout": "돌려서 속도 변경"
+        }
+      }
+    },
+    "fadester-desk": {
+      "tile": "OBS의 Fadester Desk",
+      "tileNote": "OBS 안의 완전한 데스크",
+      "title": "OBS의 Fadester Desk",
+      "lead": "없어도 시작할 수 있지만, OBS 안에 완전한 데스크를 더해 줘요. 송출 중인 화면, 장면, 페이드와 블랙아웃, 템포가 한곳에 있어요. 어떤 컨트롤러로도, 마우스만으로도 쓸 수 있어요.",
+      "steps": {
+        "show": {
+          "title": "Fadester Desk 표시하기",
+          "text": "데스크는 Midi Fadester에 함께 들어 있어요. OBS 상단 메뉴 막대에서 **{{ui:obsDocks}}**(Docks)을 클릭한 다음 **Fadester Desk**를 클릭하세요.",
+          "callout": "Fadester Desk 클릭"
+        },
+        "place": {
+          "title": "원하는 곳에 두기",
+          "text": "데스크의 제목 막대를 끌어 **{{ui:obsScenes}}** 옆에 도킹하거나, 떠 있는 상태로 두세요. 둔 위치는 OBS가 기억해요.",
+          "callout": "제목 막대 끌기"
+        },
+        "parts": {
+          "title": "부분별 기능",
+          "text": "위에서 아래 순서로:",
+          "callout": "",
+          "parts": {
+            "onair": "**{{ui:deskOnAir}}**과 **{{ui:deskPreview}}**: 시청자가 보는 장면과 다음에 나갈 장면이에요.",
+            "scenes": "**장면 버튼**: 클릭하면 그 장면이 **{{ui:obsPreview}}**에 들어가요. 점은 송출 중인 장면, 고리는 미리보기에 있는 장면을 표시해요.",
+            "fade": "**{{ui:deskFade}}**: 설정한 전환 효과로 **{{ui:obsPreview}}**를 **{{ui:obsProgram}}**으로 페이드해요.",
+            "blackout": "**{{ui:deskBlackout}}**: 시청자에게 검은 화면이 보여요. **{{ui:deskEndBlackout}}**를 클릭하면 화면이 돌아와요.",
+            "bpm": "**BPM**, **{{ui:deskTap}}**, **{{ui:deskHoldBpm}}**: 비트 효과가 따르는 템포예요.",
+            "speed": "**{{ui:deskSpeed}}**(선택 사항): VJster 동영상의 속도예요. 표시하려면 **{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**에 체크하세요."
+          }
+        },
+        "try": {
+          "title": "장면 클릭 후 페이드",
+          "text": "데스크에서 장면 버튼을 클릭한 다음 **{{ui:deskFade}}**를 클릭하세요.",
+          "see": "그 장면이 **{{ui:obsProgram}}**으로 페이드되고, **{{ui:deskOnAir}}**에 장면 이름이 표시돼요.",
+          "callout": "{{ui:deskFade}} 클릭"
+        }
+      }
+    }
+  }
+}

@@ -139,6 +139,8 @@ export interface DirectPiTransport {
   persistGlobalSettings(settings: FadesterGlobalSettings): Promise<void>;
   getDeviceType?(): number | undefined;
   getOpenDeckStarter?(): { profileName: string | null } | undefined;
+  /** Whether the plugin runs in OpenDeck (the same flag the Midi Fadester pages get from PropertyInspectorBridge). */
+  isOpenDeck?(): boolean;
   activateLayout?(slug: string): Promise<void>;
   /** The Language setting and the language the deck draws in (PLAN.md 11.1). */
   getLanguage?(): LanguageState;
@@ -287,6 +289,7 @@ export class DirectObsPropertyInspectorBridge {
           }
         : {}),
       openDeckStarter: this.transport.getOpenDeckStarter?.(),
+      isOpenDeck: this.transport.isOpenDeck?.() === true,
       layouts: inspectorLayouts(this.transport.getDeviceType?.()),
       language: this.transport.getLanguage?.() ?? { choice: "auto", resolved: currentLanguage() }
     });

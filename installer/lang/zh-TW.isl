@@ -35,6 +35,7 @@ DoneSdReady=Fadester for OBS 已放在 %1。安裝 Stream Deck 後開啟它即�
 DoneOpenDeckKept=OpenDeck 中已有較新的 Fadester for OBS，已予保留。
 DoneOpenDeckAdded=Fadester for OBS 已加入 OpenDeck。啟動 OpenDeck 即可使用。
 IconGuide=Fadester Companion 快速指南
+IconHelp=Fadester Companion 說明
 ClosingCompanion=Fadester Companion 已開啟。按一下「確定」將其關閉並繼續：控制會停止，應用程式會結束。按一下「取消」則保持開啟，不做任何變更。
 CompanionCheckFailed=Windows 無法確定 Fadester Companion 是否仍在執行，因此未做任何變更。請在時鐘旁的通知區域中以滑鼠右鍵按一下 Fadester Companion 圖示，選擇「結束 Fadester Companion」，然後重試。
 CompanionLeftOpen=由於你選擇讓 Fadester Companion 保持開啟，安裝已停止。未做任何變更。準備好關閉它時，請重新執行安裝程式。

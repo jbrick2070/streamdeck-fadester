@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Tools → WebSocket Server Settings: the dialog, with Enable WebSocket server to tick. -->
+<?include obs-frame?>
+<rect class="hl-soft" x="284" y="56" width="114" height="22" rx="6"/>
+<?include obs-menu?>
+<g opacity=".35"><?include obs-canvas?><?include obs-docks?></g>
+<rect class="win" x="132" y="100" width="376" height="232" rx="14" style="filter:drop-shadow(0 12px 24px rgba(0,0,0,.4))"/>
+<text class="tx-b" x="152" y="130" data-fit="340">{{ui:obsWebsocket}}</text>
+<line class="win-line" x1="132" y1="144" x2="508" y2="144"/>
+<rect class="hl" x="156" y="160" width="22" height="22" rx="5"/>
+<path d="M161 171l5 5 9-10" stroke="var(--on-orange)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="149" y="153" width="36" height="36" rx="9"/>
+<text class="tx" x="192" y="177" data-fit="300">{{ui:obsEnableWs}}</text>
+<rect class="win-btn" x="156" y="260" width="120" height="10" rx="5"/><rect class="win-panel" x="290" y="254" width="120" height="22" rx="6"/>
+<rect class="ac" x="414" y="292" width="82" height="28" rx="8"/>
+<text class="tx-w" x="455" y="311" text-anchor="middle" data-fit="74">{{companion:obsUiOk}}</text>
+<callout x="156" y="208" tx="167" ty="190"/>
+</svg>

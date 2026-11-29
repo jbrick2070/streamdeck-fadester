@@ -1,0 +1,400 @@
+{
+  "ui": {
+    "siteName": "Fadester Help",
+    "allHelp": "All help",
+    "skip": "Skip to the steps",
+    "language": "Language",
+    "stepOf": "Step {n} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "steps": "Steps",
+    "youShouldSee": "You should see:",
+    "optionalTag": "Optional — for power users",
+    "windows": "Windows",
+    "mac": "Mac",
+    "offline": "Offline copy",
+    "footer": "Fadester Help {version}. Community project by Jeffrey Brick.",
+    "moreHeading": "More help",
+    "obsTools": "Tools",
+    "obsWebsocket": "WebSocket Server Settings",
+    "obsEnableWs": "Enable WebSocket server",
+    "obsDocks": "Docks",
+    "obsStudioMode": "Studio Mode",
+    "obsTransition": "Transition",
+    "obsScenes": "Scenes",
+    "obsSources": "Sources",
+    "obsSettings": "Settings",
+    "obsHotkeys": "Hotkeys",
+    "obsFile": "File",
+    "obsPreview": "Preview",
+    "obsProgram": "Program",
+    "obsAudioMixer": "Audio Mixer",
+    "addToChrome": "Add to Chrome",
+    "mfChangeController": "Change controller",
+    "mfStrips": "Strips",
+    "mfAdvanced": "Advanced",
+    "deskOnAir": "ON AIR",
+    "deskPreview": "PREVIEW",
+    "deskFade": "Fade",
+    "deskBlackout": "Blackout",
+    "deskEndBlackout": "End blackout",
+    "deskTap": "Tap",
+    "deskHoldBpm": "Hold BPM",
+    "deskSpeed": "Video speed",
+    "deskShowSpeed": "Show video speed controls on the dock",
+    "tbKnob": "Raised Knob",
+    "tbDial": "Flat Dial",
+    "tbScroll": "Scroll wheel",
+    "tbUp": "D-pad Up",
+    "tbRight": "D-pad Right",
+    "tbDown": "D-pad Down",
+    "tbLeft": "D-pad Left",
+    "tbPressTurn": "Press and turn {control}",
+    "tbHoldTurn": "Hold {held} + turn {control}",
+    "tbHoldPress": "Hold {held} + press {control}",
+    "tbOnRelease": "(on release)",
+    "tbTurnHeading": "Turn",
+    "tbPressHeading": "Press",
+    "tbHeldHeading": "Hold a button and press",
+    "tbControl": "Control",
+    "tbFirstWay": "Counterclockwise",
+    "tbOtherWay": "Clockwise",
+    "tbResult": "What it does",
+    "tbMenuHeading": "The Tour menu",
+    "tbMenuNote": "Press Tour to open this menu at the pointer. Turn Scroll to a choice and press Tall to run it; Short closes the menu."
+  },
+  "shared": {
+    "websocket": {
+      "title": "Let Fadester talk to OBS",
+      "text": "In OBS, click **{{ui:obsTools}}** in the menu bar at the top, then **{{ui:obsWebsocket}}**. Tick **{{ui:obsEnableWs}}** and click **{{companion:obsUiOk}}**. Fadester reads the password from OBS by itself.",
+      "callout": "Tick this box"
+    },
+    "studioMode": {
+      "title": "Turn on {{ui:obsStudioMode}}",
+      "text": "Click **{{ui:obsStudioMode}}** at the bottom right of OBS. OBS now shows two pictures: **{{ui:obsPreview}}** on the left is what comes next, **{{ui:obsProgram}}** on the right is what people see.",
+      "callout": "Click {{ui:obsStudioMode}}"
+    },
+    "companionInstall": {
+      "title": "Install Fadester Companion",
+      "text": {
+        "windows": "Get **Fadester Companion** from the Microsoft Store, or tick it in [Fadester Suite Setup](ext:suiteReleases). Open it from the Start menu. The **{{companion:help}}** button at the top right of its window always brings you back here.",
+        "mac": "Unzip [**Fadester Companion**](ext:suiteReleases) for Mac and move it to Applications. The first time, macOS stops it: open **System Settings → Privacy & Security** and click **Open Anyway**. The **{{companion:help}}** button at the top right of its window always brings you back here."
+      },
+      "callout": "{{companion:help}} is here"
+    },
+    "deckInstall": {
+      "title": "Install Fadester for OBS",
+      "text": {
+        "windows": "Tick **Fadester for OBS** in [Fadester Suite Setup](ext:suiteReleases), or get it from the Elgato Marketplace in the Stream Deck app. It's free.",
+        "mac": "In the Stream Deck app, open the Elgato Marketplace and get **Fadester for OBS**. It's free."
+      },
+      "callout": "Fadester for OBS"
+    },
+    "deckStarter": {
+      "title": "Open {starter}",
+      "text": "Stream Deck adds **{starter}** when the plugin installs: pick it in the profile list at the top of the Stream Deck app. Not there? Click any Fadester key, click the **Fadester for OBS** line at the foot of its settings, open **{{pi:layoutsSummary}}** and press **{{pi:layoutOpen}}**.",
+      "callout": "{{pi:layoutStartHere}}"
+    }
+  },
+  "pages": {
+    "index": {
+      "title": "What do you have?",
+      "lead": "Pick what you have. Each guide is a few short steps, one at a time. No controller? Pick **Mouse or keyboard**.",
+      "alsoHeading": "Also here"
+    },
+    "obs": {
+      "tile": "OBS first steps",
+      "tileNote": "New to OBS? Start here",
+      "title": "OBS first steps",
+      "lead": "Fadester works inside OBS Studio, the free app for live video. Set it up once, in five short steps.",
+      "steps": {
+        "get": {
+          "title": "Get OBS Studio",
+          "text": "Download **OBS Studio** 33 or newer from [obsproject.com](ext:obs), install it and open it. The first time, OBS offers to set itself up: you can say no.",
+          "callout": "OBS Studio 33 or newer"
+        },
+        "scenes": {
+          "title": "Make two scenes",
+          "text": "In the **{{ui:obsScenes}}** box at the bottom left, click **+** twice to make two scenes. Give each one something to show: click the scene, then **+** in the **{{ui:obsSources}}** box beside it.",
+          "callout": "Click + here"
+        },
+        "try": {
+          "title": "Click {{ui:obsTransition}}",
+          "text": "Click the other scene in **{{ui:obsScenes}}**: it goes to **{{ui:obsPreview}}** on the left. Then click **{{ui:obsTransition}}** in the middle.",
+          "see": "The picture on the right fades to the one you picked.",
+          "callout": "Click {{ui:obsTransition}}"
+        }
+      }
+    },
+    "midi": {
+      "tile": "MIDI controller",
+      "tileNote": "Faders, knobs or pads",
+      "title": "MIDI controller",
+      "lead": "Midi Fadester, a free plugin inside OBS, turns a MIDI controller into a vision mixer: faders fade, pads switch.",
+      "steps": {
+        "install": {
+          "title": "Install Midi Fadester",
+          "text": {
+            "windows": "Tick **Midi Fadester** in [Fadester Suite Setup](ext:suiteReleases), or run its own installer from the [Midi Fadester download page](ext:mfReleases). Then open OBS.",
+            "mac": "Download the Mac installer (the file that ends in **.pkg**) from the [Midi Fadester download page](ext:mfReleases), open it and follow its steps. Then open OBS."
+          },
+          "callout": {
+            "windows": "Tick Midi Fadester",
+            "mac": "Click Install"
+          }
+        },
+        "plug": {
+          "title": "Plug in your controller",
+          "text": "Connect it with its USB cable. Some controllers set themselves up. For any other, click **{{ui:obsTools}} → Midi Fadester** in OBS's menu bar, then **{{ui:mfChangeController}}** on the **{{ui:mfStrips}}** tab, and pick yours.",
+          "callout": "{{ui:mfChangeController}}"
+        },
+        "try": {
+          "title": "Move the crossfader",
+          "text": "Move the crossfader (or the fader you gave the scenes) from one end to the other.",
+          "see": "OBS fades from what's on air to what was in **{{ui:obsPreview}}**.",
+          "callout": "Slide it across"
+        }
+      }
+    },
+    "stream-deck": {
+      "tile": "Stream Deck",
+      "tileNote": "Stream Deck +, 15 keys or Mini",
+      "title": "Stream Deck",
+      "lead": "Which Stream Deck do you have? Each one gets its own ready-made layout, Fadester Starter, and a few short steps.",
+      "otherDecks": "Stream Deck XL, Neo or another model? Fadester for OBS works on it too: drag **{{action:scene-transition}}** from the action list onto a key to begin."
+    },
+    "stream-deck-plus": {
+      "tile": "Stream Deck +",
+      "tileNote": "8 keys and 4 dials",
+      "title": "Stream Deck +",
+      "lead": "Five minutes from a new Stream Deck + to switching scenes, with Fadester Starter +.",
+      "steps": {
+        "try": {
+          "title": "Press {{plugin:sceneTargetNext}}",
+          "text": "Have two scenes in OBS. Press **{{plugin:sceneTargetNext}}**, the second key on the top row.",
+          "see": "OBS switches to the next scene, and the keys show your own scene names.",
+          "callout": "Press this key"
+        }
+      }
+    },
+    "stream-deck-15": {
+      "tile": "Stream Deck (15 keys)",
+      "tileNote": "The classic 15-key deck",
+      "title": "Stream Deck (15 keys)",
+      "lead": "Five minutes from a new Stream Deck to switching scenes, with Fadester Starter 15 Keys.",
+      "steps": {
+        "try": {
+          "title": "Press {{plugin:sceneTargetNext}}",
+          "text": "Have two scenes in OBS. Press **{{plugin:sceneTargetNext}}**, the second key on the top row.",
+          "see": "OBS switches to the next scene, and the keys show your own scene names.",
+          "callout": "Press this key"
+        }
+      }
+    },
+    "stream-deck-mini": {
+      "tile": "Stream Deck Mini",
+      "tileNote": "Six keys",
+      "title": "Stream Deck Mini",
+      "lead": "Five minutes from a new Stream Deck Mini to showing and hiding what's on screen, with Fadester Starter Mini.",
+      "steps": {
+        "try": {
+          "title": "Press {{plugin:layerOpShowHide}}",
+          "text": "Press **{{plugin:layerOpNextSource}}**, the second key on the top row, to pick a source. Then press **{{plugin:layerOpShowHide}}**, the third key.",
+          "see": "The source you picked disappears from OBS's picture. Press **{{plugin:layerOpShowHide}}** again to bring it back.",
+          "callout": "Press this key"
+        }
+      }
+    },
+    "deck": {
+      "layoutsHeading": "What each layout does",
+      "layoutsIntro": "Every ready-made layout for this deck. To switch, click any Fadester key, open **{{pi:layoutsSummary}}** at the foot of its settings, choose one and press **{{pi:layoutOpen}}**. You can change every key afterwards."
+    },
+    "opendeck": {
+      "tile": "OpenDeck",
+      "tileNote": "Stream Deck keys without the Elgato app",
+      "title": "OpenDeck",
+      "lead": "OpenDeck is a free app that runs Stream Deck plugins. Fadester for OBS works in it as it is.",
+      "steps": {
+        "start": {
+          "title": "Start OpenDeck",
+          "text": {
+            "windows": "Connect the deck, quit the Stream Deck app (right-click its icon beside the clock, then quit), and start [OpenDeck](ext:opendeck). The two apps can't share one deck.",
+            "mac": "Connect the deck, quit the Stream Deck app (click its icon in the menu bar at the top of the screen, then quit), and start [OpenDeck](ext:opendeck). The two apps can't share one deck."
+          },
+          "callout": "Quit the Stream Deck app first"
+        },
+        "install": {
+          "title": "Install Fadester for OBS",
+          "text": {
+            "windows": "In OpenDeck, click **Plugins** and install **Fadester for OBS** from the list. Or quit OpenDeck first, then in [Fadester Suite Setup](ext:suiteReleases) tick **Add Fadester for OBS to OpenDeck** under the list.",
+            "mac": "In OpenDeck, click **Plugins** and install **Fadester for OBS** from the list."
+          },
+          "callout": "Fadester for OBS"
+        },
+        "profile": {
+          "title": "Pick Fadester Starter",
+          "text": "In the profile list under the deck's name, pick **Fadester Starter +**, **Fadester Starter 15 Keys** or **Fadester Starter Mini**, whichever matches your deck.",
+          "callout": "Fadester Starter"
+        },
+        "try": {
+          "title": "Press {{plugin:sceneTargetNext}}",
+          "text": "Have two scenes in OBS. Press **{{plugin:sceneTargetNext}}**, the second key on the top row. On a Mini, press **{{plugin:layerOpNextSource}}**, the second key, then **{{plugin:layerOpShowHide}}**, the third.",
+          "see": "OBS switches to the next scene, and the keys show your own scene names. On a Mini, the source you picked disappears from OBS's picture; press **{{plugin:layerOpShowHide}}** again to bring it back.",
+          "callout": "Press this key"
+        }
+      }
+    },
+    "tourbox": {
+      "tile": "TourBox",
+      "tileNote": "Elite, Neo, Elite Plus",
+      "title": "TourBox",
+      "lead": "Fadester Companion turns a TourBox into a vision mixer: the Scroll wheel picks the next scene, the flat Dial fades it in.",
+      "reference": "Every TourBox control and what it does",
+      "steps": {
+        "import": {
+          "title": "Add the Fadester preset",
+          "text": {
+            "windows": "On the **{{companion:setup}}** tab of Fadester Companion, click **{{companion:openPreset}}**. In [TourBox Console](ext:tourboxConsole), click **Import** at the top of the preset list, press Ctrl+V, then Enter. Turn **Auto Switch** off and select **OBS Fadester for TourBox**.",
+            "mac": "In Fadester Companion, click **{{companion:openPreset}}**. In [TourBox Console](ext:tourboxConsole), click **Import** beside the preset list, press ⌘⇧G, then ⌘V and Return, and open the file. Turn **Auto Switch** off and select **OBS Fadester for TourBox**."
+          },
+          "callout": "Click here"
+        },
+        "studio": {
+          "title": "Turn on {{ui:obsStudioMode}}",
+          "text": {
+            "windows": "When **{{ui:obsStudioMode}}** is off, the **OBS** light at the top of Fadester Companion says so: click **{{companion:btnTurnOn}}** beside it. Or click **{{ui:obsStudioMode}}** at the bottom right of OBS.",
+            "mac": "When **{{ui:obsStudioMode}}** is off, the **OBS** light at the top of Fadester Companion says so: click **{{companion:btnTurnOn}}** beside it. Or click **{{ui:obsStudioMode}}** at the bottom right of OBS. If a light at the top says **{{companion:macLiAxNeeded}}**, click **{{companion:macBtnGrant}}** beside it, then turn on **Fadester Companion** in **System Settings → Privacy & Security → Accessibility**."
+          },
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "Turn Scroll, then the Dial",
+          "text": "Turn the **{{ui:tbScroll}}** one step, then turn the **{{ui:tbDial}}** clockwise, slowly.",
+          "see": "**{{ui:obsPreview}}** changes to the next scene, then OBS's T-bar moves and the picture fades over.",
+          "callout": "Turn clockwise"
+        }
+      }
+    },
+    "tourbox-controls": {
+      "title": "Every TourBox control",
+      "lead": "What each control of the OBS Fadester for TourBox preset does. The same list as the preset itself and the **{{companion:controlMap}}** tab in Fadester Companion."
+    },
+    "xbox": {
+      "tile": "Xbox controller",
+      "tileNote": "Windows, any XInput controller",
+      "title": "Xbox controller",
+      "lead": "On Windows, Fadester Companion turns an Xbox or other XInput controller into a vision mixer: the right trigger is the T-bar.",
+      "steps": {
+        "tick": {
+          "title": "Turn on the controller",
+          "text": "On the **{{companion:setup}}** tab of Fadester Companion, tick **{{companion:enableGamepad}}**. Then use the one button at the bottom left of the window: click **{{companion:stop}}**, then click it again when it says **{{companion:saveStart}}**. If it already says **{{companion:saveStart}}**, click it once.",
+          "callout": "Tick this box"
+        },
+        "studio": {
+          "title": "Turn on {{ui:obsStudioMode}}",
+          "text": "When **{{ui:obsStudioMode}}** is off, the **OBS** light at the top of Fadester Companion says so: click **{{companion:btnTurnOn}}** beside it. Or click **{{ui:obsStudioMode}}** at the bottom right of OBS.",
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "Pull the right trigger",
+          "text": "Press **D-pad down** to put the next scene in **{{ui:obsPreview}}**. Then pull the **right trigger** all the way, slowly.",
+          "see": "OBS's T-bar follows the trigger, and at the end the new scene is on air.",
+          "callout": "Pull slowly"
+        }
+      }
+    },
+    "mouse": {
+      "tile": "Mouse or keyboard",
+      "tileNote": "No controller needed",
+      "title": "Mouse or keyboard — no controller needed",
+      "lead": "You can play a whole show with the mouse in OBS, and give your favourite moves a key.",
+      "steps": {
+        "pick": {
+          "title": "Pick the next scene",
+          "text": "Click a scene in the **{{ui:obsScenes}}** box at the bottom left. It goes to **{{ui:obsPreview}}** on the left; what people see on the right doesn't change yet.",
+          "callout": "Click a scene"
+        },
+        "keys": {
+          "title": "Give it a key (optional)",
+          "text": {
+            "windows": "In OBS, open **{{ui:obsFile}} → {{ui:obsSettings}}** in the menu bar at the top, click **{{ui:obsHotkeys}}**, and type a key beside **{{ui:obsTransition}}**. Click **{{companion:obsUiOk}}**.",
+            "mac": "In OBS, open **OBS → {{ui:obsSettings}}** in the menu bar at the top of the screen, click **{{ui:obsHotkeys}}**, and type a key beside **{{ui:obsTransition}}**. Click **{{companion:obsUiOk}}**."
+          },
+          "callout": "Type a key here"
+        },
+        "try": {
+          "title": "Click {{ui:obsTransition}}",
+          "text": "Click **{{ui:obsTransition}}** between the two pictures, or press your key.",
+          "see": "The picture on the right fades to the scene you picked.",
+          "callout": "Click {{ui:obsTransition}}"
+        }
+      }
+    },
+    "vjster": {
+      "tile": "VJster",
+      "tileNote": "YouTube speed from your controls",
+      "title": "VJster",
+      "lead": "VJster is a free Chrome extension: change the speed and quality of a YouTube video from a Stream Deck, a TourBox or the Fadester Desk.",
+      "steps": {
+        "add": {
+          "title": "Add VJster to Chrome",
+          "text": "Open [VJster in the Chrome Web Store](ext:vjsterStore) and click **{{ui:addToChrome}}**. It works in Microsoft Edge too.",
+          "callout": "{{ui:addToChrome}}"
+        },
+        "controls": {
+          "title": "Get the controls",
+          "text": "VJster's keys and dials come with Fadester for OBS in Stream Deck. On a TourBox, Fadester Companion uses the **{{ui:tbKnob}}**. In OBS, the Fadester Desk has video speed buttons.",
+          "callout": "Speed"
+        },
+        "play": {
+          "title": "Play a YouTube video",
+          "text": "Open a YouTube video in Chrome and press play. Keep that tab open.",
+          "callout": "Play"
+        },
+        "try": {
+          "title": "Change the speed",
+          "text": "Turn a VJster speed dial on your Stream Deck, if you use one, or the **{{ui:tbKnob}}** on a TourBox.",
+          "see": "The video plays faster or slower. On a Stream Deck, the new speed shows on the key or above the dial.",
+          "callout": "Turn to change speed"
+        }
+      }
+    },
+    "fadester-desk": {
+      "tile": "Fadester Desk in OBS",
+      "tileNote": "A full desk inside OBS",
+      "title": "Fadester Desk in OBS",
+      "lead": "You don't need it to get started. It adds a full desk inside OBS: what's on air, your scenes, Fade and Blackout, and the tempo. It works with any controller, or with just the mouse.",
+      "steps": {
+        "show": {
+          "title": "Show the Fadester Desk",
+          "text": "The desk comes with Midi Fadester. In OBS, click **{{ui:obsDocks}}** in the menu bar at the top, then **Fadester Desk**.",
+          "callout": "Click Fadester Desk"
+        },
+        "place": {
+          "title": "Put it where you like",
+          "text": "Drag the desk's title bar to dock it beside **{{ui:obsScenes}}**, or leave it floating. OBS remembers where you put it.",
+          "callout": "Drag the title bar"
+        },
+        "parts": {
+          "title": "What each part does",
+          "text": "From top to bottom:",
+          "callout": "",
+          "parts": {
+            "onair": "**{{ui:deskOnAir}}** and **{{ui:deskPreview}}**: the scene people see, and the one that comes next.",
+            "scenes": "**Scene buttons**: click one to put it in **{{ui:obsPreview}}**. A dot marks the scene on air, a ring the one waiting there.",
+            "fade": "**{{ui:deskFade}}**: fades **{{ui:obsPreview}}** onto **{{ui:obsProgram}}** with your transition.",
+            "blackout": "**{{ui:deskBlackout}}**: the audience sees black. Click **{{ui:deskEndBlackout}}** to bring the picture back.",
+            "bpm": "**BPM**, **{{ui:deskTap}}** and **{{ui:deskHoldBpm}}**: the tempo that beat effects follow.",
+            "speed": "**{{ui:deskSpeed}}** (optional): the speed of a VJster video. To show it, tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**."
+          }
+        },
+        "try": {
+          "title": "Click a scene, then Fade",
+          "text": "Click a scene button on the desk, then click **{{ui:deskFade}}**.",
+          "see": "That scene fades onto **{{ui:obsProgram}}**, and **{{ui:deskOnAir}}** shows its name.",
+          "callout": "Click {{ui:deskFade}}"
+        }
+      }
+    }
+  }
+}

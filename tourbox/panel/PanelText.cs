@@ -342,15 +342,19 @@ namespace Fadester.TourBox {
       return File.Exists(localized) ? localized : Path.Combine(folder, "presets", "map.json");
     }
 
-    /**
-     * What Help opens (the header's Help button and the tray menu's Help): the one place that names it. For now the quick
-     * guide in this language; the help home (onboarding design v2, step 3) replaces this target here and nowhere else.
-     */
-    internal string HelpTarget(string folder) { return GuidePath(folder); }
+    /** The help home on the web (GitHub Pages, built from docs/help-src): what Help opens when the offline copy is missing. */
+    internal const string HelpSite = "https://jbrick2070.github.io/streamdeck-fadester/help/";
 
-    internal string GuidePath(string folder) {
-      var localized = Path.Combine(folder, "guide", Locale + ".html");
-      return Locale != "en" && File.Exists(localized) ? localized : Path.Combine(folder, "START-HERE.html");
+    /**
+     * What Help opens (the header's Help button, the tray menu's Help and F1): the one place that names it. The help home's
+     * start page ("What do you have?") from the offline copy beside the app (help/<language>/index.html, written by
+     * scripts/help/build-help.ts) in this language, else its English page, else the same page on the web.
+     */
+    internal string HelpTarget(string folder) {
+      var localized = Path.Combine(folder, "help", Locale, "index.html");
+      if (File.Exists(localized)) return localized;
+      var english = Path.Combine(folder, "help", "en", "index.html");
+      return File.Exists(english) ? english : HelpSite + Locale + "/index.html";
     }
 
     internal static void Test() {
@@ -373,7 +377,7 @@ namespace Fadester.TourBox {
         throw new InvalidOperationException("Panel OBS problem texts failed.");
       var folder = Path.Combine(Path.GetTempPath(), "fadester-panel-test-" + Guid.NewGuid().ToString("N"));
       if (chinese.PresetFolder(folder) != Path.Combine(folder, "presets") ||
-          chinese.GuidePath(folder) != Path.Combine(folder, "START-HERE.html") ||
+          chinese.HelpTarget(folder) != HelpSite + "zh-CN/index.html" ||
           chinese.MapPath(folder) != Path.Combine(folder, "presets", "map.json"))
         throw new InvalidOperationException("Panel asset fallback failed.");
       foreach (var row in Messages) {

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Fadester Companion's window: Help at the top right brings you back to this help. -->
+<?include companion-window?>
+<rect class="hl" x="476" y="50" width="108" height="32" rx="10"/>
+<text class="tx-on" x="530" y="71" text-anchor="middle" style="font-size:14px" data-fit="100">{{companion:help}}</text>
+<rect class="hl-ring pulse" x="469" y="43" width="122" height="46" rx="13"/>
+<circle cx="66" cy="102" r="6" class="ac2"/><text class="tx" x="80" y="107" style="font-size:13px" data-fit="160">{{companion:liObsOn}}</text>
+<circle cx="250" cy="102" r="6" class="ac2"/><text class="tx" x="264" y="107" style="font-size:13px" data-fit="200">{{companion:liCtlOn}}</text>
+<rect class="win-btn" x="66" y="192" width="300" height="10" rx="5"/><rect class="win-btn" x="66" y="214" width="240" height="10" rx="5"/>
+<rect class="win-panel" x="66" y="240" width="520" height="40" rx="10"/><rect class="win-btn" x="82" y="256" width="200" height="10" rx="5"/>
+<rect class="win-panel" x="66" y="292" width="520" height="40" rx="10"/><rect class="win-btn" x="82" y="308" width="160" height="10" rx="5"/>
+<callout x="584" y="186" anchor="end" tx="530" ty="90"/>
+</svg>

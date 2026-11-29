@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Transition in Studio Mode: the picture on the right fades to the one on the left. -->
+<?include obs-frame?>
+<?include obs-menu?>
+<?include obs-studio?>
+<g class="fade-up"><rect class="scene-b" x="376" y="106" width="220" height="118" rx="8"/><circle cx="442" cy="164" r="28" fill="#fff" opacity=".18"/><rect x="488" y="140" width="80" height="12" rx="6" fill="#fff" opacity=".28"/></g>
+<rect class="hl" x="266" y="118" width="108" height="28" rx="8"/>
+<text class="tx-on" x="320" y="137" text-anchor="middle" style="font-size:13px" data-fit="104">{{ui:obsTransition}}</text>
+<rect class="hl-ring pulse" x="260" y="112" width="120" height="40" rx="11"/>
+<rect class="ink slide-y" x="306" y="206" width="28" height="10" rx="5" style="--slide:-46px"/>
+<path class="cursor tap" d="M330 138 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+<?include obs-docks?>
+<callout x="320" y="226" anchor="middle" tx="320" ty="152"/>
+</svg>

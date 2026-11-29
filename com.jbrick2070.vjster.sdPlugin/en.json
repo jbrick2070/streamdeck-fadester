@@ -71,6 +71,7 @@
     "captionObs": "OBS {word}",
     "captionSync": "SYNC {word}",
     "pi": {
+      "help": "Help",
       "thisAction": "This action",
       "fieldLabel": "Label",
       "fieldStep": "Turn step",

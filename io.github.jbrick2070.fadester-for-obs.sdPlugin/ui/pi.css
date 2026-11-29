@@ -26,6 +26,29 @@ body {
   padding: 10px 12px;
   scrollbar-color: #68458B var(--background);
 }
+/* The top bar: Help, which opens this deck's page of the help home (ui/help-link.js). */
+.pi-topbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 6px 0;
+}
+.pi-help {
+  color: var(--purple-light);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.pi-help:hover,
+.pi-help:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.pi-help:focus-visible {
+  outline: 2px solid var(--purple-light);
+  outline-offset: 2px;
+}
 ::selection {
   background: var(--purple);
   color: var(--text);

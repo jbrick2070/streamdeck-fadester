@@ -131,6 +131,7 @@ namespace Fadester.TourBox {
     }
     /** Whether this is the Microsoft Store package (its start with Windows is a start-up task, not a Run value: SignIn.cs). */
     internal static bool Packaged { get { return PackageFamily()!=null; } }
+    internal static string Family { get { return PackageFamily(); } }
     /** Where Windows keeps, for a package, a folder the app asked for under %LOCALAPPDATA%; null for a folder elsewhere. */
     internal static string Redirected(string dir,string localAppData,string family) {
       string local=localAppData.TrimEnd('\\');
@@ -144,6 +145,61 @@ namespace Fadester.TourBox {
       if(redirected==null) return dir;
       // A file the ZIP build made earlier stays where it was, and the Store build keeps using it there.
       return File.Exists(Path.Combine(redirected,Path.GetFileName(file))) || !File.Exists(file) ? redirected : dir;
+    }
+  }
+  /**
+   * The Store (MSIX) build's Help. Its files are under C:\Program Files\WindowsApps, which a browser outside the package
+   * may not be allowed to read; so the offline help is copied once per version into the package's own storage under
+   * %LOCALAPPDATA% (help-<version>), and Help opens the copy where it really is (SettingsFolder.Redirected). When the
+   * copy cannot be made, Help opens the same page on the web.
+   */
+  internal static class PackagedHelp {
+    /** The page to open for the offline page `page` (inside appFolder\help), or null to use the web. */
+    internal static string Page(string appFolder, string page, string version, string localAppData, string family) {
+      // Without a version there is no folder name that a later build would not reuse wrongly: the web then.
+      if(String.IsNullOrEmpty(version) || version.IndexOfAny(Path.GetInvalidFileNameChars())>=0) return null;
+      try {
+        string source=Path.Combine(appFolder,"help");
+        if(!page.StartsWith(source+"\\",StringComparison.OrdinalIgnoreCase)) return null;
+        string relative=page.Substring(source.Length).TrimStart('\\');
+        string parent=Path.Combine(localAppData,"FadesterTourBox");
+        string copy=Path.Combine(parent,"help-"+version);
+        string marker=Path.Combine(copy,"complete.txt");
+        if(!File.Exists(marker)) {
+          Delete(copy);
+          CopyTree(source,copy);
+          File.WriteAllText(marker,version);
+        }
+        // Copies of older versions are not needed any more.
+        foreach(var old in Directory.GetDirectories(parent,"help-*")) {
+          if(!String.Equals(old,copy,StringComparison.OrdinalIgnoreCase)) { try { Delete(old); } catch(IOException) {} catch(UnauthorizedAccessException) {} }
+        }
+        // Where Windows really keeps it (outside apps see that folder); the folder itself when it is not redirected.
+        string real=family==null ? null : SettingsFolder.Redirected(copy,localAppData,family);
+        foreach(var root in new[] { real, copy }) {
+          if(root!=null && File.Exists(Path.Combine(root,relative))) return Path.Combine(root,relative);
+        }
+      } catch(IOException) {} catch(UnauthorizedAccessException) {} catch(ArgumentException) {}
+        catch(System.Security.SecurityException) {} catch(NotSupportedException) {}
+      return null;
+    }
+    /** The files are copied writable (a read-only file in the package would make the next update's delete fail). */
+    internal static void CopyTree(string from,string to) {
+      Directory.CreateDirectory(to);
+      foreach(var file in Directory.GetFiles(from)) {
+        string target=Path.Combine(to,Path.GetFileName(file));
+        File.Copy(file,target,true);
+        File.SetAttributes(target,File.GetAttributes(target)&~FileAttributes.ReadOnly);
+      }
+      foreach(var dir in Directory.GetDirectories(from)) CopyTree(dir,Path.Combine(to,Path.GetFileName(dir)));
+    }
+    /** The marker goes first: a delete that stops half way (a browser holding a file) never leaves a copy that looks complete. */
+    static void Delete(string dir) {
+      if(!Directory.Exists(dir)) return;
+      string marker=Path.Combine(dir,"complete.txt");
+      if(File.Exists(marker)) { File.SetAttributes(marker,FileAttributes.Normal); File.Delete(marker); }
+      foreach(var file in Directory.GetFiles(dir,"*",SearchOption.AllDirectories)) File.SetAttributes(file,FileAttributes.Normal);
+      Directory.Delete(dir,true);
     }
   }
   /** VJster's OBS Browser Source page: the same link, video-id rules and token format as the Mac panel (Model.swift) and the bridge (BridgeConfig). */
@@ -443,7 +499,58 @@ namespace Fadester.TourBox {
             throw new Exception("help button: the footer holds other buttons, "+locale);
         }
       }
-      if (!enText.HelpTarget(@"C:\X").EndsWith("START-HERE.html") || new PanelText("de").Get("help")!="Hilfe" || new PanelText("es").Get("help")!="Ayuda") throw new Exception("help target");
+      if (enText.HelpTarget(@"C:\X")!=PanelText.HelpSite+"en/index.html" || new PanelText("de").Get("help")!="Hilfe" || new PanelText("es").Get("help")!="Ayuda") throw new Exception("help target");
+      // Help opens the offline help home in the window's language, else its English page, else the web.
+      string helpDir=Path.Combine(Path.GetTempPath(),"fadester-help-"+Guid.NewGuid().ToString("N"));
+      FileStream held=null;
+      try {
+        foreach (var lang in new[] {"de","en"}) { Directory.CreateDirectory(Path.Combine(helpDir,"help",lang)); File.WriteAllText(Path.Combine(helpDir,"help",lang,"index.html"),"x"); }
+        if (new PanelText("de").HelpTarget(helpDir)!=Path.Combine(helpDir,"help","de","index.html") ||
+            new PanelText("fr").HelpTarget(helpDir)!=Path.Combine(helpDir,"help","en","index.html") ||
+            new PanelText("fr").HelpTarget(Path.Combine(helpDir,"none"))!=PanelText.HelpSite+"fr/index.html")
+          throw new Exception("help target: language, English, then the web");
+        // The Store build: a copy per version in the package's storage, opened where it really is.
+        string local=Path.Combine(helpDir,"Local");
+        string got=PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","de","index.html"),"9.9.9",local,null);
+        if (got!=Path.Combine(local,"FadesterTourBox","help-9.9.9","de","index.html") || !File.Exists(Path.Combine(local,"FadesterTourBox","help-9.9.9","complete.txt")) ||
+            PackagedHelp.Page(Path.Combine(helpDir,"none"),Path.Combine(helpDir,"none","help","de","index.html"),"1.0.0",local,null)!=null ||
+            PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","de","index.html"),"",local,null)!=null)
+          throw new Exception("help target: the Store build's copy");
+        // A read-only file comes out writable; a newer version replaces the older copy.
+        File.SetAttributes(Path.Combine(helpDir,"help","en","index.html"),FileAttributes.ReadOnly);
+        string newer=PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","en","index.html"),"9.9.10",local,null);
+        if (newer!=Path.Combine(local,"FadesterTourBox","help-9.9.10","en","index.html") ||
+            (File.GetAttributes(newer)&FileAttributes.ReadOnly)!=0 || Directory.Exists(Path.Combine(local,"FadesterTourBox","help-9.9.9")))
+          throw new Exception("help target: the Store build's copy is writable and replaces the older one");
+        File.SetAttributes(Path.Combine(helpDir,"help","en","index.html"),FileAttributes.Normal);
+        // In the package: Windows keeps the copy under Packages\<family>\LocalCache\Local; Help opens it there, and the
+        // folder itself when that is not where it is.
+        string family="Fluxxuuss.FadesterCompanion_x1";
+        string real=Path.Combine(local,"Packages",family,"LocalCache","Local","FadesterTourBox","help-9.9.10","de","index.html");
+        if (PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","de","index.html"),"9.9.10",local,family)!=Path.Combine(local,"FadesterTourBox","help-9.9.10","de","index.html"))
+          throw new Exception("help target: the Store build's copy, not redirected");
+        Directory.CreateDirectory(Path.GetDirectoryName(real)); File.WriteAllText(real,"x");
+        if (PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","de","index.html"),"9.9.10",local,family)!=real)
+          throw new Exception("help target: the Store build's copy where Windows really keeps it");
+        // An older copy with a file a browser still holds: its delete fails part way, but complete.txt went first, so
+        // that copy never counts as complete (opening that version again goes to the web while the file is held).
+        string older=Path.Combine(local,"FadesterTourBox","help-9.9.8");
+        Directory.CreateDirectory(Path.Combine(older,"de"));
+        File.WriteAllText(Path.Combine(older,"complete.txt"),"9.9.8"); File.WriteAllText(Path.Combine(older,"de","index.html"),"x");
+        held=new FileStream(Path.Combine(older,"de","index.html"),FileMode.Open,FileAccess.Read,FileShare.None);
+        if (PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","de","index.html"),"9.9.10",local,null)!=Path.Combine(local,"FadesterTourBox","help-9.9.10","de","index.html") ||
+            !Directory.Exists(older) || File.Exists(Path.Combine(older,"complete.txt")))
+          throw new Exception("help target: a half-deleted older copy keeps no complete.txt");
+        if (PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","de","index.html"),"9.9.8",local,null)!=null)
+          throw new Exception("help target: a half-deleted copy is not treated as complete");
+        held.Dispose(); held=null;
+      } finally {
+        if (held!=null) held.Dispose();
+        // The read-only test file would make the cleanup fail and hide the real error.
+        string ro=Path.Combine(helpDir,"help","en","index.html");
+        try { if (File.Exists(ro)) File.SetAttributes(ro,FileAttributes.Normal); } catch(IOException) {} catch(UnauthorizedAccessException) {}
+        if (Directory.Exists(helpDir)) Directory.Delete(helpDir,true);
+      }
       if (!Readiness.IsHelpKey(Keys.F1) || Readiness.IsHelpKey(Keys.F1|Keys.Shift) || Readiness.IsHelpKey(Keys.F2)) throw new Exception("help key");
       // obsNoAnswer shows only with OBS running: it never tells the person to start OBS.
       var startObs=new Dictionary<string,string> { {"en","Start OBS"}, {"es","Inicia OBS"}, {"fr","Démarrez OBS"}, {"zh-CN","请启动 OBS"}, {"de","Starten Sie OBS"},
@@ -1512,7 +1619,29 @@ namespace Fadester.TourBox {
     static bool ObsPageRestartNeeded(bool running, string startedWith, Dictionary<string,object> cfg) { return running && ObsPageServed(cfg)!=startedWith; }
     bool PortsClash() { if(!enableVjster.Checked || port.Value!=vjsterPort.Value) return false; Fail(text.Get("portsClash")); return true; }
     /** Help (the header's button and the tray menu): what PanelText.HelpTarget names, in the window's language. */
-    void OpenHelp() { if(!inert) OpenPath(text.HelpTarget(folder)); }
+    bool helpOpening;
+    async void OpenHelp() {
+      if(inert || helpOpening) return;
+      string page=text.HelpTarget(folder);
+      // The Store build opens a copy browsers can read (PackagedHelp), else the web page. The copy (once per version)
+      // runs off the window's thread, with Help unavailable meanwhile.
+      if(SettingsFolder.Packaged && page.StartsWith(Path.Combine(folder,"help")+"\\",StringComparison.OrdinalIgnoreCase)) {
+        helpOpening=true; help.Enabled=false;
+        string web=PanelText.HelpSite+text.Locale+"/index.html";
+        try {
+          string app=folder, version=AppVersion(), family=SettingsFolder.Family;
+          string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), offline=page;
+          page=await Task.Run(()=>PackagedHelp.Page(app,offline,version,local,family)) ?? web;
+        } catch(Exception) { page=web; } // anything unexpected: Help still opens, on the web
+        finally {
+          helpOpening=false;
+          // The window may have closed meanwhile: then nothing to re-enable and no page to open.
+          if(!help.IsDisposed && !help.Disposing) help.Enabled=true;
+        }
+        if(IsDisposed || Disposing || closing || quitting) return;
+      }
+      OpenPath(page);
+    }
     void OpenPath(string p) { try {Process.Start(new ProcessStartInfo(p){UseShellExecute=true});} catch(Exception e){Fail(e.Message);} }
     /** A message for the header and Activity. While OBS is not connected, the header goes back to OBS's own sentence after a few seconds (ApplyHeadline). */
     void Note(string msg) { Note(msg,Readiness.HeadlineHoldSeconds); }

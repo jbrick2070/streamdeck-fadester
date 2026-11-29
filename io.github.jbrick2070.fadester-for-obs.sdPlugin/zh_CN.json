@@ -436,6 +436,7 @@
     "mfNeedsUpdateSentence": "请在 OBS 中更新 Midi Fadester 以使用“{request}”。",
     "vsNeedsUpdateSentence": "请在 OBS 中更新 Midi Fadester（包含 Visual Sidechain）以使用“{request}”。",
     "pi": {
+      "helpLink": "帮助",
       "scopeThisKey": "此按键",
       "scopeThisDial": "此旋钮",
       "scopeThisControl": "此控制",

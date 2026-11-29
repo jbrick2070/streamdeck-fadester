@@ -61,6 +61,8 @@ export interface PiStatePayload {
   language: LanguageState;
   /** This plugin's version, shown at the foot of the page ("" when unknown). */
   pluginVersion: string;
+  /** The plugin runs in OpenDeck: Help opens the help home's OpenDeck page (ui/help-link.js). */
+  isOpenDeck: boolean;
 }
 
 export type PiSlot = Pick<
@@ -111,6 +113,8 @@ export interface PiTransport {
   getLanguage?(): LanguageState;
   /** Another translator for what is sent to the two Midi Fadester pages; the plugin's own when absent, so the pages are worded in the Language choice (R-LANG-3, PLAN.md step L.6). */
   translate?: (key: string, params?: TextParams) => string;
+  /** Whether the plugin runs in OpenDeck (its install folder says so): the page's Help opens the OpenDeck page. */
+  isOpenDeck?(): boolean;
 }
 
 const SET_SLOT_STRING_FIELDS = [
@@ -278,7 +282,8 @@ export class PropertyInspectorBridge {
       })),
       lastErrorComment: this.store.getLastErrorComment(this.tr),
       language: this.transport.getLanguage?.() ?? { choice: "auto", resolved: currentLanguage() },
-      pluginVersion: pluginVersion()
+      pluginVersion: pluginVersion(),
+      isOpenDeck: this.transport.isOpenDeck?.() === true
     };
   }
 

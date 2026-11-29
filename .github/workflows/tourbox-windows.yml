@@ -9,7 +9,16 @@ on:
       - installer/*.iss
       - installer/lang/**
       - tourbox/build.ps1
-      - tourbox/make-guide.cjs
+      - scripts/help/**
+      - tourbox/macos/panel/make-strings.cjs
+      - tourbox/macos/panel/mac-strings.json
+      - profiles/layouts.json
+      - src/types/layouts.ts
+      - src/types/layout-guide.generated.ts
+      - src/gfx/layout-picture.ts
+      - packages/streamdeck-fadester-shared/src/palette.ts
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
+      - tests/helpers/take-verbs.ts
       - tourbox/README.md
       - tourbox/REFERENCE.md
       - tourbox/companion-steps.svg
@@ -17,7 +26,7 @@ on:
       - tourbox/GALLERY.txt
       - tourbox/artwork/**
       - tourbox/bridge/**
-      - tourbox/guide/**
+      - docs/help-src/**
       - tourbox/native/**
       - tourbox/panel/**
       - tourbox/presets/**
@@ -39,7 +48,16 @@ on:
       - installer/*.iss
       - installer/lang/**
       - tourbox/build.ps1
-      - tourbox/make-guide.cjs
+      - scripts/help/**
+      - tourbox/macos/panel/make-strings.cjs
+      - tourbox/macos/panel/mac-strings.json
+      - profiles/layouts.json
+      - src/types/layouts.ts
+      - src/types/layout-guide.generated.ts
+      - src/gfx/layout-picture.ts
+      - packages/streamdeck-fadester-shared/src/palette.ts
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
+      - tests/helpers/take-verbs.ts
       - tourbox/README.md
       - tourbox/REFERENCE.md
       - tourbox/companion-steps.svg
@@ -47,7 +65,7 @@ on:
       - tourbox/GALLERY.txt
       - tourbox/artwork/**
       - tourbox/bridge/**
-      - tourbox/guide/**
+      - docs/help-src/**
       - tourbox/native/**
       - tourbox/panel/**
       - tourbox/presets/**

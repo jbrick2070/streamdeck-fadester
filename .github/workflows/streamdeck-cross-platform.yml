@@ -58,6 +58,8 @@ jobs:
         run: npm ci
       - name: Check committed suite assembly
         run: node --import tsx scripts/suite/assemble.ts --check
+      - name: Check the help home (13 languages, every page, link and picture)
+        run: node --import tsx scripts/help/build-help.ts --check
       - name: Build and validate the combined candidate
         run: node --import tsx scripts/suite/package-candidate.ts
       - name: Run the full test suite against the built tree

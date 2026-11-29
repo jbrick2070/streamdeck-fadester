@@ -35,6 +35,7 @@ DoneSdReady=Fadester for OBS şurada hazır: %1. Stream Deck yüklendikten sonra
 DoneOpenDeckKept=OpenDeck'te zaten daha yeni bir Fadester for OBS var; o korundu.
 DoneOpenDeckAdded=Fadester for OBS, OpenDeck'e eklendi. Kullanmak için OpenDeck'i başlatın.
 IconGuide=Fadester Companion hızlı kılavuzu
+IconHelp=Fadester Companion Yardım
 ClosingCompanion=Fadester Companion açık. Kapatıp devam etmek için “Tamam” düğmesine tıklayın: kontroller durur ve uygulama kapanır. Açık bırakmak için “İptal” düğmesine tıklayın; hiçbir şey değişmez.
 CompanionCheckFailed=Windows, Fadester Companion'ın hâlâ çalışıp çalışmadığını bildiremedi, bu yüzden hiçbir şey değiştirilmedi. Saatin yanındaki bildirim alanında Fadester Companion simgesine sağ tıklayın, “Fadester Companion'dan Çık” seçeneğini seçin ve yeniden deneyin.
 CompanionLeftOpen=Fadester Companion'ı açık bırakmayı seçtiğiniz için kurulum durdu. Hiçbir şey değiştirilmedi. Kapatmaya hazır olduğunuzda kurulumu yeniden çalıştırın.

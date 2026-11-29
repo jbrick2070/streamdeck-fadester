@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Scroll one step picks the next scene; the flat Dial clockwise moves OBS's T-bar. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<g transform="translate(-40 34)"><?include tourbox?>
+<rect class="hl-ring" x="168" y="74" width="40" height="77" rx="14"/>
+<rect class="hl" x="180" y="87" width="16" height="50" rx="6"/>
+<circle class="hl-ring pulse" cx="188" cy="224" r="46"/>
+<g class="turn" style="--turn:80deg"><circle cx="188" cy="224" r="30" fill="none"/><circle class="hl" cx="188" cy="200" r="6"/></g>
+<path d="M226 190 A 52 52 0 0 1 236 238" stroke="var(--orange)" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M228 236l9 6 2-11" stroke="var(--orange)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<rect class="win" x="420" y="60" width="196" height="280" rx="14"/>
+<text class="tx-m" x="436" y="84" data-fit="152">{{ui:obsPreview}}</text>
+<rect class="scene-b" x="436" y="92" width="152" height="86" rx="8"/>
+<text class="tx-m" x="436" y="212" data-fit="152">{{ui:obsProgram}}</text>
+<rect class="scene-a" x="436" y="220" width="152" height="86" rx="8"/>
+<rect class="scene-b fade-up" x="436" y="220" width="152" height="86" rx="8"/>
+<rect class="win-btn" x="600" y="110" width="4" height="180" rx="2"/>
+<rect class="ink slide-y" x="594" y="270" width="16" height="10" rx="5" style="--slide:-150px"/>
+<callout x="40" y="336" tx="148" ty="300"/>
+</svg>

@@ -305,6 +305,7 @@
     "mfNeedsUpdateSentence": "'{request}' için OBS'teki Midi Fadester'ı güncelleyin.",
     "vsNeedsUpdateSentence": "'{request}' için OBS'teki Midi Fadester'ı güncelleyin (Visual Sidechain onun içindedir).",
     "pi": {
+      "helpLink": "Yardım",
       "scopeThisKey": "bu tuş",
       "scopeThisDial": "bu kadran",
       "scopeThisControl": "bu kontrol",

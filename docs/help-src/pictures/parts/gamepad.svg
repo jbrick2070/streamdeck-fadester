@@ -1,0 +1,7 @@
+<!-- A game controller in general (no one maker's look), at 24..456 x 36..282. -->
+<path d="M90 90 Q126 54 186 66 L294 66 Q354 54 390 90 Q456 174 438 240 Q420 282 378 264 L324 210 L156 210 L102 264 Q60 282 42 240 Q24 174 90 90 Z" class="dev-face" stroke="var(--dev-key-line)" stroke-width="4"/>
+<rect x="102" y="40" width="66" height="22" rx="11" class="dev-key"/>
+<circle cx="150" cy="126" r="27" class="dev-dial"/><circle cx="150" cy="126" r="17" class="dev-dial-top"/>
+<circle cx="288" cy="174" r="27" class="dev-dial"/><circle cx="288" cy="174" r="17" class="dev-dial-top"/>
+<path d="M180 156 h18 v-18 h18 v18 h18 v18 h-18 v18 h-18 v-18 h-18 z" class="dev-key"/>
+<circle cx="342" cy="102" r="13" class="ac2"/><circle cx="342" cy="150" r="13" class="hl"/><circle cx="318" cy="126" r="13" class="ac"/><circle cx="366" cy="126" r="13" class="dev-key"/>

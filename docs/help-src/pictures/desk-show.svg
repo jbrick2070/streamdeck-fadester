@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- OBS's Docks menu → Fadester Desk. -->
+<?include obs-frame?>
+<rect class="hl-soft" x="142" y="56" width="104" height="22" rx="6"/>
+<?include obs-menu?>
+<g opacity=".35"><?include obs-canvas?><?include obs-docks?></g>
+<rect class="win" x="142" y="84" width="230" height="184" rx="12" style="filter:drop-shadow(0 12px 24px rgba(0,0,0,.4))"/>
+<rect class="win-btn" x="160" y="102" width="120" height="10" rx="5"/><rect class="win-btn" x="160" y="126" width="92" height="10" rx="5"/><rect class="win-btn" x="160" y="150" width="140" height="10" rx="5"/>
+<rect class="hl" x="152" y="172" width="210" height="30" rx="8"/>
+<text class="tx-on" x="166" y="192">Fadester Desk</text>
+<rect class="hl-ring pulse" x="146" y="166" width="222" height="42" rx="11"/>
+<rect class="win-btn" x="160" y="220" width="104" height="10" rx="5"/><rect class="win-btn" x="160" y="244" width="80" height="10" rx="5"/>
+<path class="cursor tap" d="M300 186 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+<callout x="150" y="284" tx="257" ty="208"/>
+</svg>

@@ -16,16 +16,10 @@ $sources=Join-Path $bundle 'source\tourbox'
 $null=New-Item -ItemType Directory -Force -Path $sources
 $presetDir=Join-Path $PSScriptRoot 'presets'
 $presets=Join-Path $bundle 'presets'
-$guideDir=Join-Path $PSScriptRoot 'guide'
 $python=Get-Command python -ErrorAction SilentlyContinue
 if (!$python) {throw 'Rebuilding from source requires Python 3 to validate the native presets. The distributed apps do not.'}
 & $python.Source (Join-Path $presetDir 'build.py') --check --localized-out $presets
 if($LASTEXITCODE){throw 'Native preset bytes do not match the control map.'}
-$translations=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $presetDir 'locales.json') | ConvertFrom-Json
-foreach($locale in $translations.PSObject.Properties.Name){
-  if (!(Test-Path -LiteralPath (Join-Path $guideDir "$locale.html") -PathType Leaf)) {throw "Missing quick start for $locale"}
-}
-if (!(Test-Path -LiteralPath (Join-Path $guideDir 'quickstart.css') -PathType Leaf)) {throw 'Missing quick start stylesheet.'}
 $map=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $presetDir 'map.json') | ConvertFrom-Json
 foreach($bank in $map.presets.PSObject.Properties.Value){if (!(Test-Path -LiteralPath (Join-Path $presetDir $bank.file))) {throw "Missing preset: $($bank.file)"}}
 $csproj=Join-Path $PSScriptRoot 'bridge\FadesterCompanionBridge.csproj'
@@ -68,10 +62,17 @@ Copy-Item -LiteralPath (Join-Path $vjObsSrc 'player.html') -Destination $vjObsDe
 Copy-Item -LiteralPath (Join-Path $vjObsSrc 'player.js') -Destination $vjObsDest
 & (Join-Path $bundle 'FadesterCompanionBridge.exe') --self-test --map (Join-Path $presets 'map.json')
 if($LASTEXITCODE){throw 'Packaged bridge self-test failed.'}
-& node (Join-Path $PSScriptRoot 'make-guide.cjs') (Join-Path $bundle 'START-HERE.html') $Version
-if($LASTEXITCODE){throw 'Quick-guide generation failed.'}
-Copy-Item -LiteralPath $guideDir -Destination (Join-Path $bundle 'guide') -Recurse
-Copy-Item -LiteralPath $guideDir -Destination (Join-Path $sources 'guide') -Recurse
+# The help home's offline copy (help/<language>/…, START-HERE.html) from docs/help-src: what Help opens, in 13 languages.
+Push-Location $repoRoot
+try { & node --import tsx scripts/help/build-help.ts --offline $bundle --platform windows --version $Version }
+finally { Pop-Location }
+if($LASTEXITCODE){throw 'Offline help generation failed (run npm ci first).'}
+foreach($locale in 'en','de','es','fr','it','ja','ko','nl','pt-BR','ru','tr','zh-CN','zh-TW'){
+  if (!(Test-Path -LiteralPath (Join-Path $bundle "help\$locale\index.html") -PathType Leaf)) {throw "Missing offline help for $locale"}
+}
+# The help's source (docs/help-src, scripts/help and what they read from the rest of the repository) is not copied
+# into source\: it cannot be rebuilt from a part of it, and the Mac bundle does not carry it either. The repository
+# and each release's source archive hold all of it.
 $art=Join-Path $PSScriptRoot 'artwork'
 foreach($bank in $map.presets.PSObject.Properties.Name){foreach($ext in 'svg','png'){if(!(Test-Path -LiteralPath (Join-Path $art "$bank-cover.$ext"))){throw "Missing $bank cover ($ext)."}}}
 foreach($id in 'scenes','fade','audio','media','overlay','capture','transition','diagnostics'){if(!(Test-Path -LiteralPath (Join-Path $art "icons/$id.png"))){throw "Missing action icon $id."}}

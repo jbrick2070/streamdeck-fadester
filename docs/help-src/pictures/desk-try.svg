@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- A scene button, then Fade: on air changes to that scene. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<?include desk-dock?>
+<rect class="hl-ring" x="284" y="104" width="68" height="46" rx="11" opacity=".7"/>
+<rect class="fade-down" x="274" y="72" width="34" height="14" rx="4" fill="var(--on-orange)" opacity=".55"/>
+<rect class="fade-up" x="274" y="72" width="34" height="14" rx="4" fill="#fff"/>
+<circle class="fade-up" cx="318" cy="127" r="6" fill="var(--orange)"/>
+<rect class="hl-ring pulse" x="160" y="154" width="162" height="50" rx="13"/>
+<path class="cursor tap" d="M262 182 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+<callout x="36" y="216" tx="190" ty="204"/>
+</svg>

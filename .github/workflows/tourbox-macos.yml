@@ -12,7 +12,15 @@ on:
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**
-      - tourbox/guide/quickstart.css
+      - docs/help-src/**
+      - scripts/help/**
+      - profiles/layouts.json
+      - src/types/layouts.ts
+      - src/types/layout-guide.generated.ts
+      - src/gfx/layout-picture.ts
+      - packages/streamdeck-fadester-shared/src/palette.ts
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
+      - tests/helpers/take-verbs.ts
       - tourbox/panel/PanelText.cs
       - tourbox/panel/PanelExtraText.cs
       - installer/components.json
@@ -32,7 +40,15 @@ on:
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**
-      - tourbox/guide/quickstart.css
+      - docs/help-src/**
+      - scripts/help/**
+      - profiles/layouts.json
+      - src/types/layouts.ts
+      - src/types/layout-guide.generated.ts
+      - src/gfx/layout-picture.ts
+      - packages/streamdeck-fadester-shared/src/palette.ts
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
+      - tests/helpers/take-verbs.ts
       - tourbox/panel/PanelText.cs
       - tourbox/panel/PanelExtraText.cs
       - installer/components.json

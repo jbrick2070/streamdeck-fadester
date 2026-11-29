@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<rect class="dev-body" x="8" y="8" width="144" height="84" rx="12"/>
+<rect class="ac" x="18" y="16" width="14" height="8" rx="2"/><rect class="dev-key" x="35" y="16" width="14" height="8" rx="2"/><rect class="hl" x="52" y="16" width="14" height="8" rx="2"/><rect class="dev-key" x="69" y="16" width="14" height="8" rx="2"/><rect class="ac2" x="86" y="16" width="14" height="8" rx="2"/><rect class="dev-key" x="103" y="16" width="14" height="8" rx="2"/><rect class="dev-key" x="120" y="16" width="14" height="8" rx="2"/>
+<rect class="dev-key" x="18" y="27" width="14" height="8" rx="2"/><rect class="hl" x="35" y="27" width="14" height="8" rx="2"/><rect class="dev-key" x="52" y="27" width="14" height="8" rx="2"/><rect class="ac" x="69" y="27" width="14" height="8" rx="2"/><rect class="dev-key" x="86" y="27" width="14" height="8" rx="2"/><rect class="dev-key" x="103" y="27" width="14" height="8" rx="2"/><rect class="ac2" x="120" y="27" width="14" height="8" rx="2"/>
+<circle class="dev-dial-top" cx="143" cy="22" r="5"/>
+<path class="dev-line" d="M25 44v32M42 44v32M59 44v32M76 44v32M93 44v32M110 44v32M127 44v32M143 40v36"/>
+<rect class="ac2" x="20" y="60" width="10" height="6" rx="2"/><rect class="ac2" x="37" y="50" width="10" height="6" rx="2"/><rect class="ac2" x="54" y="64" width="10" height="6" rx="2"/><rect class="ac2" x="71" y="54" width="10" height="6" rx="2"/><rect class="ac2" x="88" y="48" width="10" height="6" rx="2"/><rect class="ac2" x="105" y="62" width="10" height="6" rx="2"/><rect class="ac2" x="122" y="56" width="10" height="6" rx="2"/><rect class="hl" x="138" y="50" width="10" height="6" rx="2"/>
+<path class="dev-line" d="M58 84h44"/><rect class="hl" x="74" y="80" width="12" height="8" rx="2"/>
+</svg>

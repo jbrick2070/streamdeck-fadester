@@ -20,6 +20,8 @@
     "opendeck:install": "node --import tsx scripts/opendeck/install.ts",
     "opendeck:parity": "node --import tsx scripts/opendeck/parity-run.ts",
     "build:profiles": "node --import tsx scripts/build-profiles.ts",
+    "build:help": "node --import tsx scripts/help/build-help.ts --site dist/help-site",
+    "check:help": "node --import tsx scripts/help/build-help.ts --check",
     "build:vjster": "npm run build:vjster-page && rollup -c vjster-plugin/rollup.config.mjs",
     "build:vjster-page": "rollup -c vjster-page/rollup.config.mjs",
     "test": "vitest run",

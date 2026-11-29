@@ -104,7 +104,8 @@ const bridge = new PropertyInspectorBridge(store, enhancedClient, {
     void streamDeck.ui.sendToPropertyInspector(payload as JsonObject);
   },
   persistGlobalSettings: persistSharedConnection,
-  getLanguage: () => languageChoice.state()
+  getLanguage: () => languageChoice.state(),
+  isOpenDeck: () => isOpenDeckInstall(pluginDir)
 });
 
 const directBridge = new DirectObsPropertyInspectorBridge(directClient, {
@@ -120,6 +121,7 @@ const directBridge = new DirectObsPropertyInspectorBridge(directClient, {
   // The setup checklist probes the port VJster is set to (the suite shows it to Fadester, src/suite/mux.ts).
   getVjsterPort: () => vjsterPortFrom(settingsStore.snapshot()),
   getDeviceType: () => streamDeck.ui.action?.device.type,
+  isOpenDeck: () => isOpenDeckInstall(pluginDir),
   getOpenDeckStarter() {
     if (!isOpenDeckInstall(pluginDir)) return undefined;
     const device = streamDeck.ui.action?.device;

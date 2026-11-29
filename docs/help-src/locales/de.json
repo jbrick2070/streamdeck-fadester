@@ -1,0 +1,400 @@
+{
+  "ui": {
+    "siteName": "Fadester-Hilfe",
+    "allHelp": "Alle Hilfethemen",
+    "skip": "Zu den Schritten springen",
+    "language": "Sprache",
+    "stepOf": "Schritt {n} von {total}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "steps": "Schritte",
+    "youShouldSee": "Das sollten Sie sehen:",
+    "optionalTag": "Optional — für Fortgeschrittene",
+    "windows": "Windows",
+    "mac": "Mac",
+    "offline": "Offline-Kopie",
+    "footer": "Fadester-Hilfe {version}. Ein Community-Projekt von Jeffrey Brick.",
+    "moreHeading": "Weitere Hilfe",
+    "obsTools": "Werkzeuge",
+    "obsWebsocket": "WebSocket-Servereinstellungen",
+    "obsEnableWs": "WebSocket-Server aktivieren",
+    "obsDocks": "Docks",
+    "obsStudioMode": "Studio-Modus",
+    "obsTransition": "Übergang",
+    "obsScenes": "Szenen",
+    "obsSources": "Quellen",
+    "obsSettings": "Einstellungen",
+    "obsHotkeys": "Hotkeys",
+    "obsFile": "Datei",
+    "obsPreview": "Vorschau",
+    "obsProgram": "Programm",
+    "obsAudioMixer": "Audiomixer",
+    "addToChrome": "Zu Chrome hinzufügen",
+    "mfChangeController": "Controller wechseln",
+    "mfStrips": "Kanalzüge",
+    "mfAdvanced": "Erweitert",
+    "deskOnAir": "AUF SENDUNG",
+    "deskPreview": "VORSCHAU",
+    "deskFade": "Blende",
+    "deskBlackout": "Blackout",
+    "deskEndBlackout": "Blackout aus",
+    "deskTap": "Tap",
+    "deskHoldBpm": "BPM halten",
+    "deskSpeed": "Videotempo",
+    "deskShowSpeed": "Videotempo-Regler im Dock anzeigen",
+    "tbKnob": "Erhöhter Knopf",
+    "tbDial": "Flaches Rad",
+    "tbScroll": "Scrollrad",
+    "tbUp": "Steuerkreuz oben",
+    "tbRight": "Steuerkreuz rechts",
+    "tbDown": "Steuerkreuz unten",
+    "tbLeft": "Steuerkreuz links",
+    "tbPressTurn": "{control} drücken und drehen",
+    "tbHoldTurn": "{held} halten + {control} drehen",
+    "tbHoldPress": "{held} halten + {control} drücken",
+    "tbOnRelease": "(beim Loslassen)",
+    "tbTurnHeading": "Drehen",
+    "tbPressHeading": "Drücken",
+    "tbHeldHeading": "Eine Taste halten und drücken",
+    "tbControl": "Bedienelement",
+    "tbFirstWay": "Gegen den Uhrzeigersinn",
+    "tbOtherWay": "Im Uhrzeigersinn",
+    "tbResult": "Funktion",
+    "tbMenuHeading": "Das Tour-Menü",
+    "tbMenuNote": "Drücken Sie Tour, um dieses Menü am Mauszeiger zu öffnen. Drehen Sie Scroll zu einem Eintrag und drücken Sie Tall, um ihn auszuführen. Short schließt das Menü."
+  },
+  "shared": {
+    "websocket": {
+      "title": "Fadester mit OBS verbinden",
+      "text": "Klicken Sie in OBS oben in der Menüleiste auf **{{ui:obsTools}}** und dann auf **{{ui:obsWebsocket}}**. Aktivieren Sie **{{ui:obsEnableWs}}** und klicken Sie auf **{{companion:obsUiOk}}**. Fadester liest das Passwort selbst aus OBS.",
+      "callout": "Dieses Kästchen aktivieren"
+    },
+    "studioMode": {
+      "title": "{{ui:obsStudioMode}} einschalten",
+      "text": "Klicken Sie unten rechts in OBS auf **{{ui:obsStudioMode}}**. OBS zeigt jetzt zwei Bilder: **{{ui:obsPreview}}** links ist das, was als Nächstes kommt, **{{ui:obsProgram}}** rechts ist das, was die Leute sehen.",
+      "callout": "Auf {{ui:obsStudioMode}} klicken"
+    },
+    "companionInstall": {
+      "title": "Fadester Companion installieren",
+      "text": {
+        "windows": "Laden Sie **Fadester Companion** aus dem Microsoft Store herunter oder aktivieren Sie es in [Fadester Suite Setup](ext:suiteReleases). Öffnen Sie es über das Startmenü. Die Schaltfläche **{{companion:help}}** oben rechts im Fenster bringt Sie jederzeit hierher zurück.",
+        "mac": "Entpacken Sie [**Fadester Companion**](ext:suiteReleases) für Mac und bewegen Sie es in den Ordner „Programme“. Beim ersten Mal blockiert macOS die App: Öffnen Sie **Systemeinstellungen → Datenschutz & Sicherheit** und klicken Sie auf **Dennoch öffnen**. Die Schaltfläche **{{companion:help}}** oben rechts im Fenster bringt Sie jederzeit hierher zurück."
+      },
+      "callout": "Hier ist {{companion:help}}"
+    },
+    "deckInstall": {
+      "title": "Fadester for OBS installieren",
+      "text": {
+        "windows": "Aktivieren Sie **Fadester for OBS** in [Fadester Suite Setup](ext:suiteReleases) oder laden Sie es in der Stream Deck-App aus dem Elgato Marketplace herunter. Es ist kostenlos.",
+        "mac": "Öffnen Sie in der Stream Deck-App den Elgato Marketplace und laden Sie **Fadester for OBS** herunter. Es ist kostenlos."
+      },
+      "callout": "Fadester for OBS"
+    },
+    "deckStarter": {
+      "title": "{starter} öffnen",
+      "text": "Stream Deck fügt **{starter}** hinzu, wenn das Plugin installiert wird: Wählen Sie es oben in der Stream Deck-App in der Profilliste. Nicht da? Klicken Sie auf eine beliebige Fadester-Taste, klicken Sie unten in ihren Einstellungen auf die Zeile **Fadester for OBS**, öffnen Sie **{{pi:layoutsSummary}}** und drücken Sie **{{pi:layoutOpen}}**.",
+      "callout": "{{pi:layoutStartHere}}"
+    }
+  },
+  "pages": {
+    "index": {
+      "title": "Was haben Sie?",
+      "lead": "Wählen Sie, was Sie haben. Jede Anleitung besteht aus wenigen kurzen Schritten, einer nach dem anderen. Kein Controller? Wählen Sie **Maus oder Tastatur**.",
+      "alsoHeading": "Außerdem hier"
+    },
+    "obs": {
+      "tile": "Erste Schritte mit OBS",
+      "tileNote": "Neu bei OBS? Hier starten",
+      "title": "Erste Schritte mit OBS",
+      "lead": "Fadester arbeitet in OBS Studio, der kostenlosen App für Live-Video. Richten Sie es einmal ein, in fünf kurzen Schritten.",
+      "steps": {
+        "get": {
+          "title": "OBS Studio herunterladen",
+          "text": "Laden Sie **OBS Studio** 33 oder neuer von [obsproject.com](ext:obs) herunter, installieren und öffnen Sie es. Beim ersten Start bietet OBS an, sich selbst einzurichten: Sie können ablehnen.",
+          "callout": "OBS Studio 33 oder neuer"
+        },
+        "scenes": {
+          "title": "Zwei Szenen anlegen",
+          "text": "Klicken Sie unten links im Feld **{{ui:obsScenes}}** zweimal auf **+**, um zwei Szenen anzulegen. Geben Sie jeder etwas zum Zeigen: Klicken Sie auf die Szene und dann auf **+** im Feld **{{ui:obsSources}}** daneben.",
+          "callout": "Hier auf + klicken"
+        },
+        "try": {
+          "title": "Auf {{ui:obsTransition}} klicken",
+          "text": "Klicken Sie unter **{{ui:obsScenes}}** auf die andere Szene: Sie erscheint links in der **{{ui:obsPreview}}**. Klicken Sie dann in der Mitte auf **{{ui:obsTransition}}**.",
+          "see": "Das Bild rechts blendet zu dem über, das Sie gewählt haben.",
+          "callout": "Auf {{ui:obsTransition}} klicken"
+        }
+      }
+    },
+    "midi": {
+      "tile": "MIDI-Controller",
+      "tileNote": "Fader, Regler oder Pads",
+      "title": "MIDI-Controller",
+      "lead": "Midi Fadester, ein kostenloses Plugin in OBS, macht aus einem MIDI-Controller ein Bildmischpult: Fader blenden, Pads schalten.",
+      "steps": {
+        "install": {
+          "title": "Midi Fadester installieren",
+          "text": {
+            "windows": "Aktivieren Sie **Midi Fadester** in [Fadester Suite Setup](ext:suiteReleases) oder starten Sie den eigenen Installer von der [Midi Fadester-Downloadseite](ext:mfReleases). Öffnen Sie dann OBS.",
+            "mac": "Laden Sie den Mac-Installer (die Datei, die auf **.pkg** endet) von der [Midi Fadester-Downloadseite](ext:mfReleases) herunter, öffnen Sie ihn und folgen Sie seinen Schritten. Öffnen Sie dann OBS."
+          },
+          "callout": {
+            "windows": "Midi Fadester aktivieren",
+            "mac": "Auf Installieren klicken"
+          }
+        },
+        "plug": {
+          "title": "Controller anschließen",
+          "text": "Schließen Sie ihn mit seinem USB-Kabel an. Manche Controller richten sich selbst ein. Bei allen anderen klicken Sie in der Menüleiste von OBS auf **{{ui:obsTools}} → Midi Fadester**, dann auf dem Tab **{{ui:mfStrips}}** auf **{{ui:mfChangeController}}**, und wählen Ihren aus.",
+          "callout": "{{ui:mfChangeController}}"
+        },
+        "try": {
+          "title": "Den Crossfader bewegen",
+          "text": "Schieben Sie den Crossfader (oder den Fader, den Sie den Szenen zugewiesen haben) von einem Ende zum anderen.",
+          "see": "OBS blendet vom Sendebild zu dem über, was in der **{{ui:obsPreview}}** war.",
+          "callout": "Ganz hinüberschieben"
+        }
+      }
+    },
+    "stream-deck": {
+      "tile": "Stream Deck",
+      "tileNote": "Stream Deck +, 15 Tasten oder Mini",
+      "title": "Stream Deck",
+      "lead": "Welches Stream Deck haben Sie? Jedes bekommt sein eigenes fertiges Layout, Fadester Starter, und ein paar kurze Schritte.",
+      "otherDecks": "Stream Deck XL, Neo oder ein anderes Modell? Fadester for OBS funktioniert auch damit: Ziehen Sie zum Start **{{action:scene-transition}}** aus der Aktionsliste auf eine Taste."
+    },
+    "stream-deck-plus": {
+      "tile": "Stream Deck +",
+      "tileNote": "8 Tasten und 4 Drehregler",
+      "title": "Stream Deck +",
+      "lead": "In fünf Minuten vom neuen Stream Deck + zum Szenenwechsel, mit Fadester Starter +.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} drücken",
+          "text": "Legen Sie in OBS zwei Szenen an. Drücken Sie **{{plugin:sceneTargetNext}}**, die zweite Taste in der oberen Reihe.",
+          "see": "OBS wechselt zur nächsten Szene, und die Tasten zeigen Ihre eigenen Szenennamen.",
+          "callout": "Diese Taste drücken"
+        }
+      }
+    },
+    "stream-deck-15": {
+      "tile": "Stream Deck (15 Tasten)",
+      "tileNote": "Das klassische Deck mit 15 Tasten",
+      "title": "Stream Deck (15 Tasten)",
+      "lead": "In fünf Minuten vom neuen Stream Deck zum Szenenwechsel, mit Fadester Starter 15 Keys.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} drücken",
+          "text": "Legen Sie in OBS zwei Szenen an. Drücken Sie **{{plugin:sceneTargetNext}}**, die zweite Taste in der oberen Reihe.",
+          "see": "OBS wechselt zur nächsten Szene, und die Tasten zeigen Ihre eigenen Szenennamen.",
+          "callout": "Diese Taste drücken"
+        }
+      }
+    },
+    "stream-deck-mini": {
+      "tile": "Stream Deck Mini",
+      "tileNote": "Sechs Tasten",
+      "title": "Stream Deck Mini",
+      "lead": "In fünf Minuten vom neuen Stream Deck Mini zum Ein- und Ausblenden von Bildinhalten, mit Fadester Starter Mini.",
+      "steps": {
+        "try": {
+          "title": "{{plugin:layerOpShowHide}} drücken",
+          "text": "Drücken Sie **{{plugin:layerOpNextSource}}**, die zweite Taste in der oberen Reihe, um eine Quelle zu wählen. Drücken Sie dann **{{plugin:layerOpShowHide}}**, die dritte Taste.",
+          "see": "Die gewählte Quelle verschwindet aus dem Bild von OBS. Drücken Sie erneut **{{plugin:layerOpShowHide}}**, um sie zurückzuholen.",
+          "callout": "Diese Taste drücken"
+        }
+      }
+    },
+    "deck": {
+      "layoutsHeading": "Was jedes Layout macht",
+      "layoutsIntro": "Alle fertigen Layouts für dieses Deck. Zum Wechseln klicken Sie auf eine beliebige Fadester-Taste, öffnen unten in ihren Einstellungen **{{pi:layoutsSummary}}**, wählen eines und drücken **{{pi:layoutOpen}}**. Danach können Sie jede Taste ändern."
+    },
+    "opendeck": {
+      "tile": "OpenDeck",
+      "tileNote": "Stream Deck-Tasten ohne die Elgato-App",
+      "title": "OpenDeck",
+      "lead": "OpenDeck ist eine kostenlose App, die Stream Deck-Plugins ausführt. Fadester for OBS funktioniert darin ohne Änderungen.",
+      "steps": {
+        "start": {
+          "title": "OpenDeck starten",
+          "text": {
+            "windows": "Schließen Sie das Deck an, beenden Sie die Stream Deck-App (Rechtsklick auf ihr Symbol neben der Uhr, dann beenden) und starten Sie [OpenDeck](ext:opendeck). Die beiden Apps können sich kein Deck teilen.",
+            "mac": "Schließen Sie das Deck an, beenden Sie die Stream Deck-App (klicken Sie auf ihr Symbol in der Menüleiste oben auf dem Bildschirm, dann beenden) und starten Sie [OpenDeck](ext:opendeck). Die beiden Apps können sich kein Deck teilen."
+          },
+          "callout": "Zuerst die Stream Deck-App beenden"
+        },
+        "install": {
+          "title": "Fadester for OBS installieren",
+          "text": {
+            "windows": "Klicken Sie in OpenDeck auf **Plugins** und installieren Sie **Fadester for OBS** aus der Liste. Oder beenden Sie zuerst OpenDeck und aktivieren Sie dann in [Fadester Suite Setup](ext:suiteReleases) unter der Liste **Fadester for OBS zu OpenDeck hinzufügen**.",
+            "mac": "Klicken Sie in OpenDeck auf **Plugins** und installieren Sie **Fadester for OBS** aus der Liste."
+          },
+          "callout": "Fadester for OBS"
+        },
+        "profile": {
+          "title": "Fadester Starter wählen",
+          "text": "Wählen Sie in der Profilliste unter dem Namen des Decks **Fadester Starter +**, **Fadester Starter 15 Keys** oder **Fadester Starter Mini**, je nachdem, welches zu Ihrem Deck passt.",
+          "callout": "Fadester Starter"
+        },
+        "try": {
+          "title": "{{plugin:sceneTargetNext}} drücken",
+          "text": "Legen Sie in OBS zwei Szenen an. Drücken Sie **{{plugin:sceneTargetNext}}**, die zweite Taste in der oberen Reihe. Beim Mini drücken Sie **{{plugin:layerOpNextSource}}**, die zweite Taste, und dann **{{plugin:layerOpShowHide}}**, die dritte.",
+          "see": "OBS wechselt zur nächsten Szene, und die Tasten zeigen Ihre eigenen Szenennamen. Beim Mini verschwindet die gewählte Quelle aus dem Bild von OBS; drücken Sie erneut **{{plugin:layerOpShowHide}}**, um sie zurückzuholen.",
+          "callout": "Diese Taste drücken"
+        }
+      }
+    },
+    "tourbox": {
+      "tile": "TourBox",
+      "tileNote": "Elite, Neo, Elite Plus",
+      "title": "TourBox",
+      "lead": "Fadester Companion macht aus einer TourBox ein Bildmischpult: Das Scrollrad wählt die nächste Szene, das flache Rad blendet sie ein.",
+      "reference": "Alle Bedienelemente der TourBox und ihre Funktion",
+      "steps": {
+        "import": {
+          "title": "Das Fadester-Preset hinzufügen",
+          "text": {
+            "windows": "Klicken Sie in Fadester Companion auf dem Tab **{{companion:setup}}** auf **{{companion:openPreset}}**. Klicken Sie in [TourBox Console](ext:tourboxConsole) oben in der Preset-Liste auf **Import**, drücken Sie Strg+V und dann Enter. Schalten Sie **Auto Switch** aus und wählen Sie **OBS Fadester for TourBox**.",
+            "mac": "Klicken Sie in Fadester Companion auf **{{companion:openPreset}}**. Klicken Sie in [TourBox Console](ext:tourboxConsole) neben der Preset-Liste auf **Import**, drücken Sie ⌘⇧G, dann ⌘V und Return, und öffnen Sie die Datei. Schalten Sie **Auto Switch** aus und wählen Sie **OBS Fadester for TourBox**."
+          },
+          "callout": "Hier klicken"
+        },
+        "studio": {
+          "title": "{{ui:obsStudioMode}} einschalten",
+          "text": {
+            "windows": "Ist der **{{ui:obsStudioMode}}** aus, zeigt das die Anzeige **OBS** oben in Fadester Companion: Klicken Sie daneben auf **{{companion:btnTurnOn}}**. Oder klicken Sie unten rechts in OBS auf **{{ui:obsStudioMode}}**.",
+            "mac": "Ist der **{{ui:obsStudioMode}}** aus, zeigt das die Anzeige **OBS** oben in Fadester Companion: Klicken Sie daneben auf **{{companion:btnTurnOn}}**. Oder klicken Sie unten rechts in OBS auf **{{ui:obsStudioMode}}**. Zeigt eine Anzeige oben **{{companion:macLiAxNeeded}}**, klicken Sie daneben auf **{{companion:macBtnGrant}}** und aktivieren Sie dann **Fadester Companion** unter **Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen**."
+          },
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "Erst Scroll, dann das Rad drehen",
+          "text": "Drehen Sie das **{{ui:tbScroll}}** um eine Stufe und dann das Bedienelement **{{ui:tbDial}}** langsam im Uhrzeigersinn.",
+          "see": "Die **{{ui:obsPreview}}** wechselt zur nächsten Szene, dann bewegt sich der T-Bar von OBS und das Bild blendet über.",
+          "callout": "Im Uhrzeigersinn drehen"
+        }
+      }
+    },
+    "tourbox-controls": {
+      "title": "Alle Bedienelemente der TourBox",
+      "lead": "Was jedes Bedienelement im Preset OBS Fadester for TourBox macht. Dieselbe Liste wie im Preset selbst und auf dem Tab **{{companion:controlMap}}** in Fadester Companion."
+    },
+    "xbox": {
+      "tile": "Xbox-Controller",
+      "tileNote": "Windows, jeder XInput-Controller",
+      "title": "Xbox-Controller",
+      "lead": "Unter Windows macht Fadester Companion aus einem Xbox- oder anderen XInput-Controller ein Bildmischpult: Der rechte Trigger ist der T-Bar.",
+      "steps": {
+        "tick": {
+          "title": "Den Controller einschalten",
+          "text": "Aktivieren Sie in Fadester Companion auf dem Tab **{{companion:setup}}** die Option **{{companion:enableGamepad}}**. Nutzen Sie dann die eine Schaltfläche unten links im Fenster: Klicken Sie auf **{{companion:stop}}** und noch einmal, wenn sie **{{companion:saveStart}}** zeigt. Zeigt sie bereits **{{companion:saveStart}}**, klicken Sie einmal darauf.",
+          "callout": "Dieses Kästchen aktivieren"
+        },
+        "studio": {
+          "title": "{{ui:obsStudioMode}} einschalten",
+          "text": "Ist der **{{ui:obsStudioMode}}** aus, zeigt das die Anzeige **OBS** oben in Fadester Companion: Klicken Sie daneben auf **{{companion:btnTurnOn}}**. Oder klicken Sie unten rechts in OBS auf **{{ui:obsStudioMode}}**.",
+          "callout": "{{companion:btnTurnOn}}"
+        },
+        "try": {
+          "title": "Den rechten Trigger ziehen",
+          "text": "Drücken Sie **Steuerkreuz unten**, um die nächste Szene in die **{{ui:obsPreview}}** zu legen. Ziehen Sie dann den **rechten Trigger** langsam ganz durch.",
+          "see": "Der T-Bar von OBS folgt dem Trigger, und am Ende ist die neue Szene auf Sendung.",
+          "callout": "Langsam ziehen"
+        }
+      }
+    },
+    "mouse": {
+      "tile": "Maus oder Tastatur",
+      "tileNote": "Kein Controller nötig",
+      "title": "Maus oder Tastatur — kein Controller nötig",
+      "lead": "Sie können eine ganze Show mit der Maus in OBS spielen und Ihren Lieblingsaktionen eine Taste geben.",
+      "steps": {
+        "pick": {
+          "title": "Die nächste Szene wählen",
+          "text": "Klicken Sie unten links im Feld **{{ui:obsScenes}}** auf eine Szene. Sie erscheint links in der **{{ui:obsPreview}}**; was die Leute rechts sehen, ändert sich noch nicht.",
+          "callout": "Auf eine Szene klicken"
+        },
+        "keys": {
+          "title": "Eine Taste zuweisen (optional)",
+          "text": {
+            "windows": "Öffnen Sie in OBS oben in der Menüleiste **{{ui:obsFile}} → {{ui:obsSettings}}**, klicken Sie auf **{{ui:obsHotkeys}}** und drücken Sie neben **{{ui:obsTransition}}** eine Taste. Klicken Sie auf **{{companion:obsUiOk}}**.",
+            "mac": "Öffnen Sie in OBS in der Menüleiste oben auf dem Bildschirm **OBS → {{ui:obsSettings}}**, klicken Sie auf **{{ui:obsHotkeys}}** und drücken Sie neben **{{ui:obsTransition}}** eine Taste. Klicken Sie auf **{{companion:obsUiOk}}**."
+          },
+          "callout": "Hier eine Taste drücken"
+        },
+        "try": {
+          "title": "Auf {{ui:obsTransition}} klicken",
+          "text": "Klicken Sie zwischen den beiden Bildern auf **{{ui:obsTransition}}** oder drücken Sie Ihre Taste.",
+          "see": "Das Bild rechts blendet zu der Szene über, die Sie gewählt haben.",
+          "callout": "Auf {{ui:obsTransition}} klicken"
+        }
+      }
+    },
+    "vjster": {
+      "tile": "VJster",
+      "tileNote": "YouTube-Tempo mit Ihren Bedienelementen",
+      "title": "VJster",
+      "lead": "VJster ist eine kostenlose Chrome-Erweiterung: Ändern Sie Tempo und Qualität eines YouTube-Videos mit einem Stream Deck, einer TourBox oder dem Fadester Desk.",
+      "steps": {
+        "add": {
+          "title": "VJster zu Chrome hinzufügen",
+          "text": "Öffnen Sie [VJster im Chrome Web Store](ext:vjsterStore) und klicken Sie auf **{{ui:addToChrome}}**. Es funktioniert auch in Microsoft Edge.",
+          "callout": "{{ui:addToChrome}}"
+        },
+        "controls": {
+          "title": "Die Bedienelemente holen",
+          "text": "Die Tasten und Drehregler von VJster sind bei Fadester for OBS in Stream Deck dabei. Auf einer TourBox nutzt Fadester Companion den Drehregler **{{ui:tbKnob}}**. In OBS hat der Fadester Desk Schaltflächen für das Videotempo.",
+          "callout": "Tempo"
+        },
+        "play": {
+          "title": "Ein YouTube-Video abspielen",
+          "text": "Öffnen Sie ein YouTube-Video in Chrome und starten Sie die Wiedergabe. Lassen Sie diesen Tab geöffnet.",
+          "callout": "Abspielen"
+        },
+        "try": {
+          "title": "Das Tempo ändern",
+          "text": "Drehen Sie einen VJster-Tempo-Drehregler auf Ihrem Stream Deck, falls Sie eines nutzen, oder den Drehregler **{{ui:tbKnob}}** auf einer TourBox.",
+          "see": "Das Video läuft schneller oder langsamer. Auf einem Stream Deck erscheint das neue Tempo auf der Taste oder über dem Drehregler.",
+          "callout": "Drehen, um das Tempo zu ändern"
+        }
+      }
+    },
+    "fadester-desk": {
+      "tile": "Fadester Desk in OBS",
+      "tileNote": "Ein komplettes Pult in OBS",
+      "title": "Fadester Desk in OBS",
+      "lead": "Für den Einstieg brauchen Sie ihn nicht. Er fügt OBS ein komplettes Pult hinzu: was auf Sendung ist, Ihre Szenen, Blende und Blackout sowie das Tempo. Er funktioniert mit jedem Controller oder nur mit der Maus.",
+      "steps": {
+        "show": {
+          "title": "Den Fadester Desk anzeigen",
+          "text": "Der Desk ist bei Midi Fadester dabei. Klicken Sie in OBS oben in der Menüleiste auf **{{ui:obsDocks}}** und dann auf **Fadester Desk**.",
+          "callout": "Auf Fadester Desk klicken"
+        },
+        "place": {
+          "title": "Dort platzieren, wo Sie möchten",
+          "text": "Ziehen Sie die Titelleiste des Desks, um ihn neben **{{ui:obsScenes}}** anzudocken, oder lassen Sie ihn frei schweben. OBS merkt sich die Position.",
+          "callout": "Die Titelleiste ziehen"
+        },
+        "parts": {
+          "title": "Was jeder Teil macht",
+          "text": "Von oben nach unten:",
+          "callout": "",
+          "parts": {
+            "onair": "**{{ui:deskOnAir}}** und **{{ui:deskPreview}}**: die Szene, die die Leute sehen, und die, die als Nächstes kommt.",
+            "scenes": "**Szenentasten**: Klicken Sie auf eine, um sie in die **{{ui:obsPreview}}** zu legen. Ein Punkt markiert die Szene auf Sendung, ein Ring die in der Vorschau.",
+            "fade": "**{{ui:deskFade}}**: blendet die **{{ui:obsPreview}}** mit Ihrem Übergang ins **{{ui:obsProgram}}**.",
+            "blackout": "**{{ui:deskBlackout}}**: Das Publikum sieht Schwarz. Klicken Sie auf **{{ui:deskEndBlackout}}**, um das Bild zurückzuholen.",
+            "bpm": "**BPM**, **{{ui:deskTap}}** und **{{ui:deskHoldBpm}}**: das Tempo, dem Beat-Effekte folgen.",
+            "speed": "**{{ui:deskSpeed}}** (optional): das Tempo eines VJster-Videos. Zum Anzeigen aktivieren Sie **{{ui:deskShowSpeed}}** auf dem Tab **{{ui:mfAdvanced}}** unter **{{ui:obsTools}} → Midi Fadester**."
+          }
+        },
+        "try": {
+          "title": "Auf eine Szene klicken, dann auf Blende",
+          "text": "Klicken Sie auf dem Desk auf eine Szenentaste und dann auf **{{ui:deskFade}}**.",
+          "see": "Diese Szene blendet ins **{{ui:obsProgram}}**, und **{{ui:deskOnAir}}** zeigt ihren Namen.",
+          "callout": "Auf {{ui:deskFade}} klicken"
+        }
+      }
+    }
+  }
+}

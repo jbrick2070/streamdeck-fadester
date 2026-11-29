@@ -71,6 +71,7 @@
     "captionObs": "OBS {word}",
     "captionSync": "同期 {word}",
     "pi": {
+      "help": "ヘルプ",
       "thisAction": "このアクション",
       "fieldLabel": "ラベル",
       "fieldStep": "回したときのステップ",

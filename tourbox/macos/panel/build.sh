@@ -53,16 +53,16 @@ if [[ -f "$icon_src" ]]; then
 fi
 cp "$repo/LICENSE" "$resources/LICENSE"
 cp README.md "$resources/README.md"
-"$python" make-guide.py "$resources/START-HERE.html" "$companion_version"
-# The Mac quick start in every preset language (the Help button opens the panel's language).
-mkdir -p "$resources/guide"
-for locale in $("$python" -c 'import json, sys; print(" ".join(sorted(json.load(open(sys.argv[1], encoding="utf-8")))))' "$repo/tourbox/presets/locales.json"); do
-  test -f "guide/$locale.html" || { echo "Missing Mac quick start guide/$locale.html" >&2; exit 1; }
-  cp "guide/$locale.html" "$resources/guide/"
+# The help home's offline copy for the Mac (help/<language>/…, START-HERE.html), from docs/help-src; Help opens the
+# panel's language. It needs Node and the repository's packages (npm ci); a Node under ~/.local/node counts too.
+if [[ -d "$HOME/.local/node/bin" ]]; then export PATH="$HOME/.local/node/bin:$PATH"; fi
+command -v node >/dev/null || { echo "Building needs Node (npm ci in the repository) for the offline help." >&2; exit 1; }
+(cd "$repo" && node --import tsx scripts/help/build-help.ts --offline "$resources" --platform mac --version "$companion_version")
+for locale in en de es fr it ja ko nl pt-BR ru tr zh-CN zh-TW; do
+  test -f "$resources/help/$locale/index.html" || { echo "Missing offline help help/$locale/index.html" >&2; exit 1; }
 done
-cp "$repo/tourbox/guide/quickstart.css" "$resources/guide/quickstart.css"
 # The panel's 13 languages come from the Windows panel's catalog; refuse a stale PanelStrings.swift.
-if command -v node >/dev/null; then node make-strings.cjs --check; fi
+node make-strings.cjs --check
 /usr/bin/swiftc -swift-version 5 -parse-as-library -O -warnings-as-errors \
   -target "$architecture-apple-macosx12.0" -framework AppKit -framework ApplicationServices -framework CryptoKit \
   PanelStrings.swift PanelText.swift Model.swift ObsDiscovery.swift HostController.swift ShowMe.swift Panel.swift Main.swift \
@@ -78,7 +78,6 @@ if [[ "$mode" != --ui-only ]]; then
     if [[ -f "$candidate/player.html" && -f "$candidate/player.js" ]]; then vjster_obs="$candidate"; break; fi
   done
   if [[ -z "$vjster_obs" ]]; then
-    export PATH="$HOME/.local/node/bin:$PATH"
     (cd "$repo" && npm run build:vjster-page)
     vjster_obs="$repo/com.jbrick2070.vjster.sdPlugin/bin/obs"
   fi

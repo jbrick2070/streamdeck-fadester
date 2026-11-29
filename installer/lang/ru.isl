@@ -35,6 +35,7 @@ DoneSdReady=Fadester for OBS лежит в %1. Откройте этот фай�
 DoneOpenDeckKept=В OpenDeck уже есть более новый Fadester for OBS; он оставлен.
 DoneOpenDeckAdded=Fadester for OBS добавлен в OpenDeck. Запустите OpenDeck, чтобы им пользоваться.
 IconGuide=Краткое руководство Fadester Companion
+IconHelp=Справка Fadester Companion
 ClosingCompanion=Fadester Companion открыт. Нажмите «ОК», чтобы закрыть его и продолжить: управление остановится, и приложение завершит работу. Нажмите «Отмена», чтобы оставить его открытым; ничего не изменится.
 CompanionCheckFailed=Windows не смогла сообщить, работает ли ещё Fadester Companion, поэтому ничего не изменено. Щёлкните правой кнопкой значок Fadester Companion в области уведомлений рядом с часами, выберите «Завершить Fadester Companion» и повторите попытку.
 CompanionLeftOpen=Установка остановлена, потому что вы решили оставить Fadester Companion открытым. Ничего не изменено. Запустите установку снова, когда будете готовы его закрыть.

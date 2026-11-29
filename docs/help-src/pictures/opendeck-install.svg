@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- OpenDeck's Plugins: Fadester for OBS in the list, with its install button. -->
+<?include app-window?>
+<text class="tx-m" x="320" y="46" text-anchor="middle">OpenDeck</text>
+<rect class="hl-soft" x="40" y="166" width="120" height="28" rx="8"/>
+<text class="tx-b" x="52" y="185" style="font-size:14px">Plugins</text>
+<rect class="win-panel" x="190" y="76" width="400" height="44" rx="10"/><rect class="win-btn" x="206" y="93" width="160" height="10" rx="5"/>
+<rect class="win" x="190" y="132" width="400" height="60" rx="12" style="stroke:var(--orange);stroke-width:2.5"/>
+<rect x="204" y="142" width="40" height="40" rx="10" class="dev-body"/>
+<rect class="ac" x="210" y="160" width="10" height="6" rx="3"/><rect class="hl" x="222" y="152" width="10" height="6" rx="3"/><rect class="ac" x="234" y="166" width="10" height="6" rx="3"/>
+<text class="tx-b" x="256" y="160">Fadester for OBS</text>
+<rect class="win-btn" x="256" y="170" width="120" height="8" rx="4"/>
+<rect class="hl" x="490" y="148" width="86" height="28" rx="9"/>
+<path d="M533 153v12m-6-6 6 6 6-6" stroke="var(--on-orange)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="483" y="141" width="100" height="42" rx="12"/>
+<rect class="win-panel" x="190" y="204" width="400" height="60" rx="12"/><rect class="win-btn" x="206" y="226" width="140" height="10" rx="5"/>
+<rect class="win-panel" x="190" y="276" width="400" height="60" rx="12"/><rect class="win-btn" x="206" y="298" width="110" height="10" rx="5"/>
+<callout x="300" y="346" anchor="middle" tx="380" ty="192"/>
+</svg>

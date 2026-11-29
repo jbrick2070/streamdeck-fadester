@@ -1,0 +1,9 @@
+<!-- A full-size TourBox from above (the outline of the control map), at 127..422 x 54..289. -->
+<path d="M146 89Q149 56 191 54L356 58Q389 59 397 87L422 248Q426 276 398 283L177 289Q144 289 137 262L127 196Q125 175 135 148Z" class="dev-face" stroke="var(--dev-key-line)" stroke-width="4"/>
+<rect x="174" y="80" width="28" height="65" rx="11" class="dev-key"/><rect x="180" y="87" width="16" height="50" rx="6" class="dev-dial-top"/>
+<rect x="232" y="71" width="76" height="21" rx="8" class="dev-key"/><circle cx="340" cy="92" r="10" class="dev-key"/><circle cx="364" cy="94" r="10" class="dev-key"/>
+<rect x="130" y="127" width="12" height="39" rx="5" class="dev-key"/><circle cx="237" cy="183" r="9" class="dev-key"/>
+<circle cx="277" cy="154" r="28" class="dev-dial"/><circle cx="277" cy="150" r="22" class="dev-dial-top"/>
+<circle cx="188" cy="225" r="38" class="dev-dial"/><circle cx="188" cy="223" r="30" class="dev-dial-top"/>
+<path d="M275 205h15v14h14v15h-14v14h-15v-14h-14v-15h14z" class="dev-key"/>
+<rect x="335" y="182" width="23" height="66" rx="7" class="dev-key"/><rect x="365" y="204" width="24" height="44" rx="7" class="dev-key"/>

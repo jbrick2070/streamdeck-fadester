@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Setup tab: Use an Xbox or XInput game controller; the one Stop / Start button at the bottom left. -->
+<?include companion-window?>
+<rect class="win-btn" x="476" y="50" width="108" height="32" rx="10"/>
+<text class="tx-b" x="530" y="71" text-anchor="middle" style="font-size:14px" data-fit="100">{{companion:help}}</text>
+<text class="tx-b" x="66" y="200" data-fit="500">{{companion:gamepadTitle}}</text>
+<rect class="hl" x="66" y="216" width="22" height="22" rx="5"/>
+<path d="M71 227l5 5 9-10" stroke="var(--on-orange)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="59" y="209" width="36" height="36" rx="9"/>
+<text class="tx" x="100" y="233" data-fit="490">{{companion:enableGamepad}}</text>
+<rect class="win-btn" x="66" y="258" width="260" height="10" rx="5"/>
+<rect class="ac" x="52" y="318" width="120" height="34" rx="10"/><text class="tx-w" x="112" y="340" text-anchor="middle" style="font-size:14px" data-fit="112">{{companion:stop}}</text>
+<rect class="win-btn" x="180" y="318" width="110" height="34" rx="10"/><rect class="win-btn" x="298" y="318" width="110" height="34" rx="10"/>
+<rect class="hl-ring" x="46" y="312" width="132" height="46" rx="13" opacity=".6"/>
+<callout x="60" y="270" tx="77" ty="245"/>
+</svg>

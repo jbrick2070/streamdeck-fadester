@@ -35,6 +35,7 @@ DoneSdReady=Fadester for OBS は %1 に用意してあります。Stream Deck �
 DoneOpenDeckKept=OpenDeck にはすでに新しい Fadester for OBS があるため、そのまま残しました。
 DoneOpenDeckAdded=Fadester for OBS を OpenDeck に追加しました。OpenDeck を起動すると使えます。
 IconGuide=Fadester Companion クイックガイド
+IconHelp=Fadester Companion ヘルプ
 ClosingCompanion=Fadester Companion が開いています。閉じて続けるには「OK」をクリックしてください。コントロールが停止し、アプリが終了します。開いたままにするには「キャンセル」をクリックしてください。何も変更されません。
 CompanionCheckFailed=Fadester Companion がまだ実行中かどうかを Windows が確認できなかったため、何も変更されていません。時計の横の通知領域にある Fadester Companion のアイコンを右クリックして「Fadester Companion を終了」を選び、もう一度お試しください。
 CompanionLeftOpen=Fadester Companion を開いたままにすることを選んだため、セットアップを中止しました。何も変更されていません。閉じてもよいときに、もう一度セットアップを実行してください。

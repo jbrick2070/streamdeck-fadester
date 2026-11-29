@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Studio Mode, in OBS's Controls at the bottom right. -->
+<?include obs-frame?>
+<?include obs-menu?>
+<?include obs-canvas?>
+<?include obs-docks?>
+<rect class="hl" x="474" y="316" width="114" height="20" rx="5"/>
+<text class="tx-on" x="531" y="330" text-anchor="middle" style="font-size:12px" data-fit="110">{{ui:obsStudioMode}}</text>
+<rect class="hl-ring pulse" x="468" y="310" width="126" height="32" rx="9"/>
+<callout x="590" y="210" anchor="end" tx="531" ty="308"/>
+</svg>

@@ -38,6 +38,18 @@ export const COMPONENTS = [
     // its bundle is built from (vjster-page/rollup.config.mjs, the imports of vjster-page/src).
     paths: [
       "tourbox",
+      // The offline help beside the app (scripts/help/build-help.ts --offline), its source, and what it reads from the
+      // rest of the repository: the Stream Deck layouts and their pictures, and the plugin's words for its labels.
+      "docs/help-src",
+      "scripts/help",
+      "profiles/layouts.json",
+      "src/types/layouts.ts",
+      "src/types/layout-guide.generated.ts",
+      "src/gfx/layout-picture.ts",
+      "packages/streamdeck-fadester-shared/src/palette.ts",
+      "tests/helpers/take-verbs.ts",
+      ...["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt_BR", "ru", "tr", "zh_CN", "zh_TW"]
+        .map((language) => `io.github.jbrick2070.fadester-for-obs.sdPlugin/${language}.json`),
       "vjster-page",
       "src/vjster/shared",
       "vjster-extension/src/adapter-core.ts",

@@ -16,6 +16,9 @@ struct RuntimePaths {
     var localizedPreset: URL { localized("presets/\(PanelText.locale)/OBS Fadester for TourBox.tb", fallback: preset) }
     /// The Mac quick start in the panel's language; the full English guide (START-HERE.html) for English or a missing translation.
     var guide: URL { localized("guide/\(PanelText.locale).html", fallback: resources.appendingPathComponent("START-HERE.html")) }
+    /// What Help opens (the header's Help button and the menu bar icon's Help): the one place that names it. For now the quick
+    /// start in the panel's language; the help home (onboarding design v2, step 3) replaces this target here and nowhere else.
+    var help: URL { guide }
     private func localized(_ path: String, fallback: URL) -> URL {
         let url = resources.appendingPathComponent(path)
         return PanelText.locale != "en" && FileManager.default.fileExists(atPath: url.path) ? url : fallback
@@ -37,7 +40,9 @@ struct RuntimePaths {
             PanelText.use(locale)
             let presetOk = locale == "en" ? paths.localizedPreset == paths.preset : paths.localizedPreset.path.hasSuffix("/presets/\(locale)/OBS Fadester for TourBox.tb")
             let guideOk = paths.guide.lastPathComponent == (locale == "en" ? "START-HERE.html" : "\(locale).html")
-            guard presetOk && guideOk else { throw PanelFailure.message("Self-test: the \(locale) TourBox preset or quick guide is missing from the app.") }
+            // Help (the header's button, the menu bar icon's menu and the Help menu) opens a page that is in the app.
+            let helpOk = FileManager.default.fileExists(atPath: paths.help.path) && paths.help.lastPathComponent == (locale == "en" ? "START-HERE.html" : "\(locale).html")
+            guard presetOk && guideOk && helpOk else { throw PanelFailure.message("Self-test: the \(locale) TourBox preset, quick guide or Help page is missing from the app.") }
         }
     }
     func validate() throws {
@@ -165,7 +170,7 @@ struct RuntimePaths {
                                 self.obsLive = withObs
                                 self.reachedReady = true
                                 self.lastError = nil
-                                self.changed?(L(withObs ? "macHostArmed" : "liCtlWaiting"), true)
+                                self.changed?(L(withObs ? "controlsOnObs" : "liCtlWaiting"), true)
                             } else if disarmed {
                                 self.armed = false
                                 if !self.stopping {

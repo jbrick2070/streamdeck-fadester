@@ -207,7 +207,7 @@ namespace Fadester.TourBox {
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 16000000 };
     readonly PanelText text;
     readonly string folder = AppDomain.CurrentDomain.BaseDirectory;
-    readonly string settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FadesterTourBox", "config.json");
+    string settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FadesterTourBox", "config.json");
     /** Whether the user last started ("on") or stopped ("off") the controls; its own file, since config.json is rewritten by Save and Copy URL. */
     readonly string controlsState = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FadesterTourBox", "controls.txt");
     /** Try again was pressed with the controls off: the next scan that reads OBS starts them. */
@@ -231,7 +231,7 @@ namespace Fadester.TourBox {
     Label state, live, vsLive, importNote, reminder; TextBox password;
     string vsStatus = "";
     // The readiness lights: what is true now, never a log line. OBS from the last scan or the running controls' own lines.
-    bool obsConnected; string padState="stPadOff"; ListBox activity; Button connect, start, save, openSettings;
+    bool obsConnected; string padState="stPadOff"; ListBox activity; Button connect, start, save, openSettings, help;
     // What the lights also need from the desktop, read once a second without touching OBS (ShowMe.cs).
     Light obsLight, tbLight, vjLight, padLight, ctlLight; System.Windows.Forms.Timer watch; ShowMeWindow showMe;
     string obsProblem, front=""; bool obsRunning, obsHidden, padSeen, padEver, studioOff, tourboxConsole, consoleInstalled; DateTime autoConnectAt=DateTime.MaxValue; int autoTries;
@@ -241,6 +241,11 @@ namespace Fadester.TourBox {
     string presetStamp;
     // A video has been connected to VJster on this PC at some time (config.json vjsterSeen): until then its light does not nag.
     bool vjUsed;
+    // Open preset was clicked on this PC (config.json tourboxChosen): with TourBox Console found, the sign that TourBox is used here.
+    bool tbChosen;
+    // The header's OBS sentence (Readiness.ObsHeadline) last shown, when another message last took the header, when OBS was
+    // last seen opening, and whether the desktop has been read once (before that nothing is known about OBS).
+    string shownHeadline; DateTime noteAt=DateTime.MinValue, obsStartedAt=DateTime.MinValue; bool desktopRead;
     // Studio Mode off is read again every 10 s while it shows, so turning it on in OBS by hand clears the light too.
     // Twelve looks 10 s apart (two minutes) after the light turned amber, then one a minute: someone who works without
     // Studio Mode must not have OBS asked every 10 s for the whole show, yet turning it on by hand later still clears the light.
@@ -425,6 +430,139 @@ namespace Fadester.TourBox {
           }
         }
       }
+      // Help sits top right of the header beside the version, in every language; the footer keeps exactly Start, Save,
+      // Show / hide feedback and the hidden Open settings, so no Quick guide or second Help is left there (decision 3).
+      foreach (var locale in PanelText.AllLocales) {
+        var lt=new PanelText(locale);
+        using (var w = new PanelWindow(lt, true)) {
+          w.ClientSize=w.MinimumSize; w.PerformLayout(); w.stateHead.PerformLayout();
+          if (w.help==null || w.help.Text!=lt.Get("help") || w.help.Parent!=w.stateHead || w.help.Text.Length>12 || w.help.Bottom>=w.state.Top ||
+              w.help.Right>w.stateHead.ClientSize.Width) throw new Exception("help button: "+locale);
+          var footer=w.start.Parent.Controls.Cast<Control>().ToList();
+          if (footer.Count!=4 || footer[0]!=w.start || footer[1]!=w.save || footer[2].Text!=lt.Get("feedback") || footer[3]!=w.openSettings)
+            throw new Exception("help button: the footer holds other buttons, "+locale);
+        }
+      }
+      if (!enText.HelpTarget(@"C:\X").EndsWith("START-HERE.html") || new PanelText("de").Get("help")!="Hilfe" || new PanelText("es").Get("help")!="Ayuda") throw new Exception("help target");
+      if (!Readiness.IsHelpKey(Keys.F1) || Readiness.IsHelpKey(Keys.F1|Keys.Shift) || Readiness.IsHelpKey(Keys.F2)) throw new Exception("help key");
+      // obsNoAnswer shows only with OBS running: it never tells the person to start OBS.
+      var startObs=new Dictionary<string,string> { {"en","Start OBS"}, {"es","Inicia OBS"}, {"fr","Démarrez OBS"}, {"zh-CN","请启动 OBS"}, {"de","Starten Sie OBS"},
+        {"it","Avvia OBS"}, {"ja","OBS を起動して"}, {"ko","OBS를 실행하세요"}, {"ru","Запустите OBS"}, {"zh-TW","請啟動 OBS"}, {"nl","Start OBS"}, {"pt-BR","Inicie o OBS"}, {"tr","OBS'i başlatın"} };
+      if (startObs.Count!=PanelText.AllLocales.Count()) throw new Exception("obsNoAnswer: a language without its start-OBS words");
+      foreach (var locale in PanelText.AllLocales) {
+        string steps=new PanelText(locale).Get("obsNoAnswer");
+        if (steps.Contains(startObs[locale]) || steps.Contains(new PanelText(locale).Get("btnOpenObs"))) throw new Exception("obsNoAnswer asks to start OBS: "+locale);
+      }
+      // One status rule for the header and the OBS light, on every update (hand test 2026-11-27, finding 22).
+      using (var w = new PanelWindow(enText, true)) {
+        string closedText=enText.Get("obsClosedHead",enText.Get("btnOpenObs")), webSocket=enText.Get("obsNoAnswer");
+        if (closedText!="OBS isn't running. Click Open OBS below.") throw new Exception("status rule: the closed sentence");
+        foreach (var locale in PanelText.AllLocales) { var lt=new PanelText(locale); if (!lt.Get("obsClosedHead",lt.Get("btnOpenObs")).Contains(lt.Get("btnOpenObs"))) throw new Exception("status rule: the closed sentence names Open OBS, "+locale); }
+        Func<string> lastLine=()=>w.activity.Items[w.activity.Items.Count-1].ToString();
+        // Before the desktop was read nothing is known about OBS: the header keeps its first line.
+        w.ShowStatus();
+        if (w.state.Text!=enText.Get("lookingForObs")) throw new Exception("status rule: before the desktop is read");
+        // The header is free then, but OBS is not connected: the controls' start does not say "Connected to OBS".
+        w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32.");
+        if (w.state.Text!=enText.Get("liCtlOn")) throw new Exception("status rule: the controls' start before OBS is connected");
+        // That line's hold ends here, so the launch steps below do not depend on it.
+        w.noteAt=DateTime.MinValue; w.noteHold=Readiness.HeadlineHoldSeconds;
+        // Launch with OBS closed: the first look at the desktop, then the controls start by themselves for VJster. Their
+        // chatter (starting, started, "The controls are on.", the VJster link) goes to Activity; the header keeps the closed
+        // sentence the whole time, with no clock trick (agy QA, step 2, finding 3).
+        w.desktopRead=true; w.obsRunning=false; w.ShowStatus();
+        if (w.state.Text!=closedText || w.obsLight.ActionId!="openObs") throw new Exception("status rule: OBS closed");
+        w.Chatter(enText.Get("starting")); w.ShowStatus(); w.Chatter(enText.Get("autoStarted")); w.ShowStatus();
+        w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32."); w.BridgeLine(null,"VJster link listening on 127.0.0.1:48150");
+        w.BridgeLine(null,"VJster port 48150 is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in 60 s.");
+        if (w.state.Text!=closedText) throw new Exception("status rule: the deck-first VJster line took the header");
+        w.BridgeLine(null,"VJster link listening on 127.0.0.1:48150"); w.ShowStatus();
+        if (w.state.Text!=closedText || !lastLine().Contains("VJster link listening")) throw new Exception("status rule: start-up chatter took the header ("+w.state.Text+")");
+        // The startup scan's failure with OBS closed (agy's first path): the header still says to open OBS; the bridge's line goes to Activity.
+        w.obsProblem="obs-no-answer"; w.ObsNote(webSocket,"Offline: OBS is not answering on port 4455. (obs-no-answer)");
+        if (w.state.Text!=closedText || !lastLine().Contains("Offline: OBS is not answering")) throw new Exception("status rule: a scan with OBS closed");
+        // The auto-started bridge's "Offline: … (obs-no-answer)" with OBS closed (agy's second path), and its retry line.
+        w.BridgeLine(null,"Offline: OBS is not answering on port 4455. (obs-no-answer)");
+        if (w.state.Text!=closedText || w.obsLight.ActionId!="openObs" || w.obsProblem!="obs-no-answer") throw new Exception("status rule: the bridge's Offline line with OBS closed");
+        foreach (var item in w.activity.Items) if (item.ToString().Contains(webSocket)) throw new Exception("status rule: WebSocket steps in Activity with OBS closed");
+        w.BridgeLine(null,"Still trying: OBS refused the sign-in.");
+        if (w.state.Text!=closedText || !lastLine().Contains(enText.Get("stillTrying"))) throw new Exception("status rule: retries go to Activity");
+        // A click that did not work keeps its reason in the header, not "Click Open OBS below" after 8 s; a state change or 30 s ends it.
+        w.Fail(enText.Get("obsNotFound")); w.noteAt=DateTime.Now.AddSeconds(-Readiness.HeadlineHoldSeconds-1); w.ShowStatus();
+        if (w.state.Text!=enText.Get("obsNotFound")) throw new Exception("status rule: a failure is held");
+        w.noteAt=DateTime.Now.AddSeconds(-Readiness.FailureHoldSeconds-1); w.ShowStatus();
+        if (w.state.Text!=closedText) throw new Exception("status rule: a failure is held for a while only");
+        // Quitting: "Stopping the controls…" stays while a slow stop waits.
+        w.quitting=true; w.Note(enText.Get("quitting")); w.noteAt=DateTime.MinValue; w.ShowStatus();
+        if (w.state.Text!=enText.Get("quitting")) throw new Exception("status rule: quitting");
+        w.BridgeLine(null,"VJster link stopped");
+        if (w.state.Text!=enText.Get("quitting") || !lastLine().Contains("VJster link stopped")) throw new Exception("status rule: the controls' stop lines while quitting");
+        w.quitting=false;
+        // OBS opened moments ago and does not answer yet: starting up, not a WebSocket setting, in the header and in Activity.
+        w.obsRunning=true; w.obsStartedAt=DateTime.Now; w.ShowStatus();
+        if (w.state.Text!=w.HeadlineText("obsWaiting") || w.obsLight.Lamp!=Lamp.Grey || w.obsFold.Open) throw new Exception("status rule: OBS starting");
+        w.ObsNote(webSocket,"Offline: OBS is not answering on port 4455. (obs-no-answer)");
+        if (!lastLine().Contains("Offline: OBS is not answering")) throw new Exception("status rule: OBS starting logs the bridge's line, not the WebSocket steps");
+        // OBS has run a while and still does not answer: now the WebSocket steps, in the header and behind the light's Show me,
+        // and once in Activity although ShowStatus wrote the new sentence before the scan's own note (agy QA, finding 7).
+        w.obsStartedAt=DateTime.MinValue; w.ShowStatus(); w.ObsNote(webSocket);
+        if (w.state.Text!=webSocket || w.obsLight.ActionId!="server" || !w.obsFold.Open || lastLine().Contains("(×2)")) throw new Exception("status rule: OBS running, no answer");
+        // A refused sign-in keeps its own steps; a Save keeps the header for a few seconds, then OBS's sentence comes back.
+        w.obsProblem="obs-bad-password"; w.ShowStatus();
+        if (w.state.Text!=enText.Get("obsBadPassword") || w.obsLight.ActionId!="password") throw new Exception("status rule: password");
+        w.Note("Saved."); w.ShowStatus();
+        if (w.state.Text!="Saved.") throw new Exception("status rule: another message keeps the header a moment");
+        w.noteAt=DateTime.Now.AddSeconds(-Readiness.HeadlineHoldSeconds-1); w.ShowStatus();
+        if (w.state.Text!=enText.Get("obsBadPassword")) throw new Exception("status rule: OBS's sentence comes back");
+        // Connected: the header is free for actions again, and the controls' start says it without assuming a TourBox.
+        w.obsConnected=true; w.obsProblem=null; w.Note("Music up"); w.ShowStatus();
+        if (w.state.Text!="Music up" || w.shownHeadline!=null || w.obsLight.Lamp!=Lamp.Green) throw new Exception("status rule: connected");
+        w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32.");
+        if (w.state.Text!=enText.Get("controlsOnObs") || !lastLine().Contains("TourBox shortcuts")) throw new Exception("status rule: the controls' start in the header");
+        // OBS closes: the header says so at once.
+        w.obsConnected=false; w.obsRunning=false; w.Note("Music up"); w.ShowStatus();
+        if (w.state.Text!=closedText) throw new Exception("status rule: OBS closed while a message was shown");
+        // An unreadable config.json keeps its message: it says what to repair.
+        w.invalidConfig=true; w.Note(enText.Get("configUnreadable","X")); w.noteAt=DateTime.MinValue; w.ShowStatus();
+        if (w.state.Text!=enText.Get("configUnreadable","X")) throw new Exception("status rule: config.json unreadable");
+      }
+      // TourBox only when used (Codex 8): a neutral light until Console is found, Console holds the Fadester preset, or
+      // Import into TourBox Console was clicked. Console's factory presets left after an uninstall do not count (agy QA, finding 10).
+      using (var w = new PanelWindow(enText, true)) {
+        w.ShowStatus();
+        if (w.TourBoxUsed() || w.tbLight.Lamp!=Lamp.Grey || w.tbLight.ActionId!=null || w.tbLight.AccessibleName!=enText.Get("liTbNotUsed")) throw new Exception("TourBox: never used");
+        w.presetState=PresetState.None; w.ShowStatus();
+        if (w.TourBoxUsed() || w.tbLight.AccessibleName!=enText.Get("liTbNotUsed")) throw new Exception("TourBox: only factory presets left in Console's folder");
+        w.presetState=PresetState.Old; w.ShowStatus();
+        if (!w.TourBoxUsed()) throw new Exception("TourBox: Console holds the Fadester preset");
+        w.presetState=PresetState.Unknown; w.tbChosen=true; w.ShowStatus();
+        if (!w.TourBoxUsed() || w.tbLight.Lamp!=Lamp.Amber || w.tbLight.ActionId!="downloadConsole") throw new Exception("TourBox: chosen here");
+        w.tbChosen=false; w.consoleInstalled=true; w.ShowStatus();
+        if (!w.TourBoxUsed() || w.tbLight.ActionId!="openConsole") throw new Exception("TourBox: Console installed");
+      }
+      // The choice is saved, also on a first run whose settings folder does not exist yet, and read back at the next start.
+      string chooseDir=Path.Combine(Path.GetTempPath(),"fadester-choose-"+Guid.NewGuid().ToString("N"));
+      try {
+        string chooseFile=Path.Combine(chooseDir,"FadesterTourBox","config.json");
+        using (var w = new PanelWindow(enText, true)) { w.settings=chooseFile; w.ChooseTourBox(); }
+        if (!File.Exists(chooseFile) || Val(Decode(File.ReadAllText(chooseFile)),"tourboxChosen")!="True") throw new Exception("TourBox: the choice is not saved");
+        using (var w = new PanelWindow(enText, true)) {
+          w.settings=chooseFile; w.ReadSettings();
+          if (!w.tbChosen || !w.TourBoxUsed() || w.invalidConfig) throw new Exception("TourBox: the choice is not read back");
+        }
+      } finally { if (Directory.Exists(chooseDir)) Directory.Delete(chooseDir,true); }
+      // The OBS port follows OBS's own settings file before anything starts, also with OBS closed at launch (agy QA, finding 1).
+      string obsDir=Path.Combine(Path.GetTempPath(),"fadester-obsport-"+Guid.NewGuid().ToString("N"));
+      try {
+        Directory.CreateDirectory(obsDir); string obsFile=Path.Combine(obsDir,"config.json");
+        File.WriteAllText(obsFile,"{\"server_port\":4466,\"server_password\":\"x\"}");
+        using (var w = new PanelWindow(enText, true)) {
+          w.obsRunning=false; w.portAuto=true; w.FollowObsPort(obsFile);
+          if (w.port.Value!=4466) throw new Exception("OBS port: not followed with OBS closed");
+          w.portAuto=false; w.settingPort=true; w.port.Value=4455; w.settingPort=false; w.FollowObsPort(obsFile);
+          if (w.port.Value!=4455) throw new Exception("OBS port: a typed port is kept");
+        }
+      } finally { if (Directory.Exists(obsDir)) Directory.Delete(obsDir,true); }
       // Quit always ends the bridge: one that ignores "quit" is ended after the wait, the first time (finding 18).
       using (var deaf = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"ping.exe"),"-n 60 127.0.0.1") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
         var said=new List<string>(); var took=Stopwatch.StartNew(); bool forced=false;
@@ -534,7 +672,18 @@ namespace Fadester.TourBox {
       head.Controls.Add(new Label {Text="Fadester Companion",Location=new Point(14,7),Font=new Font("Segoe UI",17,FontStyle.Bold),ForeColor=Color.White,AutoSize=true});
       // The version, top right, so a screenshot or a question about this window always says which build it is.
       var version=new Label {Text="v"+AppVersion(),AutoSize=true,UseMnemonic=false,ForeColor=Color.FromArgb(190,200,220),Font=new Font("Segoe UI",10),Anchor=AnchorStyles.Top|AnchorStyles.Right};
-      head.Controls.Add(version); head.ClientSizeChanged+=delegate { version.Location=new Point(Math.Max(0,head.ClientSize.Width-version.Width-14),12); };
+      // Help, top right beside the version: one click from anywhere in the window (onboarding design v2, decision 3). It
+      // replaces the footer's Quick guide button. White on the header's navy, in the light and the dark look alike.
+      help=new Button {Text=text.Get("help"),AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,FlatStyle=FlatStyle.Flat,BackColor=accent,ForeColor=Color.White,
+                       Font=new Font("Segoe UI",9.5f,FontStyle.Bold),UseMnemonic=false,Cursor=Cursors.Hand,Padding=new Padding(8,0,8,0),Margin=new Padding(0),Anchor=AnchorStyles.Top|AnchorStyles.Right};
+      help.FlatAppearance.BorderColor=Color.FromArgb(120,150,200); help.FlatAppearance.BorderSize=1;
+      help.Click+=delegate { OpenHelp(); };
+      head.Controls.Add(help); head.Controls.Add(version);
+      EventHandler placeTopRight=delegate {
+        help.Location=new Point(Math.Max(0,head.ClientSize.Width-help.Width-12),8);
+        version.Location=new Point(Math.Max(0,help.Left-version.Width-8),8+(help.Height-version.Height)/2);
+      };
+      head.ClientSizeChanged+=placeTopRight; help.SizeChanged+=placeTopRight; version.SizeChanged+=placeTopRight;
       // Wrapped to the window's width, up to StateLines lines, and the header grows to hold them (hand test 2026-11-27,
       // finding 12: a long line was cut at the right edge). Longer still: an ellipsis; the whole message is the label's
       // tooltip and the newest line on the Activity tab.
@@ -558,7 +707,7 @@ namespace Fadester.TourBox {
       bringObs.FlatAppearance.BorderSize=0;
       bringObs.Click+=delegate {
         if(reminderKey=="remindSelectPreset"){ OpenConsole(); return; }
-        if(!Desktop.BringObsToFront()) Note(text.Get("obsNotFound"));
+        if(!Desktop.BringObsToFront()) Fail(text.Get("obsNotFound"));
       };
       reminderBar.Controls.Add(reminder,0,0); reminderBar.Controls.Add(bringObs,1,0);
       grid.Controls.Add(reminderBar,0,2);
@@ -681,7 +830,6 @@ namespace Fadester.TourBox {
       start=AddButton(bar,text.Get("saveStart"),async delegate { await ToggleControls(); }); start.BackColor=accent; start.ForeColor=Color.White; start.FlatStyle=FlatStyle.Flat;
       save=AddButton(bar,text.Get("save"),delegate { SaveRequested(); });
       AddButton(bar,text.Get("feedback"),delegate { if(hud!=null && !hud.IsDisposed) {hud.Close();return;} hud=new Feedback(text.Get("lastAction")); hud.Set(state.Text); hud.SetMeter(vsStatus); hud.Show(); });
-      AddButton(bar,text.Get("guide"),delegate { OpenPath(text.GuidePath(folder)); });
       // Shown only when config.json cannot be read, so the file can be found and repaired (a Store install keeps it elsewhere).
       openSettings=AddButton(bar,text.Get("openSettings"),delegate { OpenPath(SettingsFolder.Holding(settings)); }); openSettings.Visible=false;
       signIn=new CheckBox {Text=text.Get("openAtSignIn"),AutoSize=true,UseMnemonic=false,Margin=new Padding(6,0,3,0)};
@@ -701,11 +849,19 @@ namespace Fadester.TourBox {
       FormClosed+=delegate { watch.Stop(); watch.Dispose(); showStopped=true; if(showSignal!=null) showSignal.Set(); if(tray!=null){ tray.Visible=false; tray.Dispose(); tray=null; } };
       if(!inert) MakeTray();
       KeepWheelForScrolling(this);
+      // F1 opens Help, as in other Windows apps.
+      KeyPreview=true; KeyDown+=(s,e)=>{ if(Readiness.IsHelpKey(e.KeyData)){ OpenHelp(); e.Handled=true; e.SuppressKeyPress=true; } };
       Load += async delegate {
         // Never taller or wider than the screen it opens on (a 1080p laptop at 150 % has less room than the window asks for).
         var room=Screen.FromControl(this).WorkingArea;
         if(Width>room.Width || Height>room.Height){ Size=new Size(Math.Min(Width,room.Width),Math.Min(Height,room.Height)); Location=new Point(room.Left+(room.Width-Width)/2,room.Top+(room.Height-Height)/2); }
-        if(inert) return; ListenForShow(); ListenForQuit(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings(); ReadMap(); ReadPad(); Watch(); watch.Start(); if(!invalidConfig) await Connect(); };
+        if(inert) return; ListenForShow(); ListenForQuit(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings();
+        // The OBS port from OBS's own settings before anything starts: with OBS closed no scan does it, and controls that start
+        // by themselves for VJster would otherwise save and use 4455 (agy QA, step 2, finding 1; as on the Mac).
+        FollowObsPort(); ReadMap(); ReadPad(); Watch(); watch.Start();
+        // OBS closed: nothing to read, so no scan whose failure would put the WebSocket steps in the header (finding 22, as on the
+        // Mac); the header says to open OBS, and the controls may still start for VJster. OBS opening later is read by Watch.
+        if(!invalidConfig){ if(obsRunning) await Connect(); else { ShowStatus(); AfterScan(); } } };
       FormClosing+=async (s,e)=>{
         if(inert) return;
         Entry.Log("closing: "+e.CloseReason+(worker==null?"":", controls running")); if(worker==null)return;
@@ -774,7 +930,9 @@ namespace Fadester.TourBox {
         var menu=new ContextMenuStrip();
         menu.Items.Add(text.Get("trayOpen"),null,delegate { ShowFromTray(); });
         trayToggle=new ToolStripMenuItem(text.Get("saveStart").Replace("&&","&")); trayToggle.Click+=async delegate { if(start.Enabled) await ToggleControls(); };
-        menu.Items.Add(trayToggle); menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(trayToggle);
+        menu.Items.Add(text.Get("help"),null,delegate { OpenHelp(); });
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(text.Get("trayQuit"),null,delegate { QuitNow("Quit in the notification area"); });
         tray=new NotifyIcon {Icon=Icon ?? SystemIcons.Application,Text="Fadester Companion "+AppVersion(),ContextMenuStrip=menu,Visible=true};
         tray.MouseClick+=(s,e)=>{ if(e.Button==MouseButtons.Left) ShowFromTray(); };
@@ -1061,6 +1219,7 @@ namespace Fadester.TourBox {
       // Settings saved before the port followed OBS keep the port they have; a first run follows OBS.
       portAuto=config.ContainsKey("portAuto") ? String.Equals(Val(config,"portAuto"),"true",StringComparison.OrdinalIgnoreCase) : !config.ContainsKey("port");
       vjUsed=String.Equals(Val(config,"vjsterSeen"),"true",StringComparison.OrdinalIgnoreCase);
+      tbChosen=String.Equals(Val(config,"tourboxChosen"),"true",StringComparison.OrdinalIgnoreCase);
       enableMix.Checked=String.Equals(Val(config,"mixEnabled"),"true",StringComparison.OrdinalIgnoreCase);
       mixOnly.Checked=enableMix.Checked && String.Equals(Val(config,"mixOnly"),"true",StringComparison.OrdinalIgnoreCase);
       SetNumber(mixStep,"mixStepDb"); SetNumber(mixDuration,"mixFadeMs");
@@ -1235,7 +1394,11 @@ namespace Fadester.TourBox {
       Note(text.Get(RestartSettings()==startedWith ? "savedApplied" : "savedRestart"));
     }
     /** Writes only these keys into the saved settings, leaving other edits on the page unsaved (a layer the bridge picked). */
-    void SaveKeys(Dictionary<string,object> keys) { string error=WriteKeys(settings,keys); if(error!=null) Note(error); }
+    void SaveKeys(Dictionary<string,object> keys) {
+      // A first run may not have the settings folder yet (Import into TourBox Console before anything was saved).
+      try { Directory.CreateDirectory(Path.GetDirectoryName(settings)); } catch(Exception e) { Note(e.Message); return; }
+      string error=WriteKeys(settings,keys); if(error!=null) Note(error);
+    }
     /** Writes only these keys into the settings file; null when written, else why not. */
     static string WriteKeys(string file, Dictionary<string,object> keys) {
       try {
@@ -1255,6 +1418,7 @@ namespace Fadester.TourBox {
     }
     /** Console has no way in from outside: no file type, no command line. Hand over the path, open Console, say what to do there. */
     void ImportPreset() {
+      ChooseTourBox();
       string path=text.PresetPath(folder);
       try { Clipboard.SetText(path); importNote.Text=text.Get("importCopied"); }
       catch(ExternalException) { importNote.Text=text.Get("importManual",path); }
@@ -1276,10 +1440,11 @@ namespace Fadester.TourBox {
      * The OBS port fills itself in from OBS, as the password does, until a port is typed by hand (that is how another OBS
      * is chosen: a portable copy or a second one). Never while the controls run, and never onto VJster's port.
      */
-    void FollowObsPort() {
+    /** obsConfig: OBS's WebSocket settings file (the self-test passes its own). */
+    void FollowObsPort(string obsConfig=null) {
       if(!portAuto || worker!=null) return;
       try {
-        string file=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"obs-studio","plugin_config","obs-websocket","config.json");
+        string file=obsConfig ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"obs-studio","plugin_config","obs-websocket","config.json");
         if(!File.Exists(file)) return;
         int n=ObsPortFrom(File.ReadAllText(file,Encoding.UTF8));
         if(n>0 && n!=(int)port.Value && !(enableVjster.Checked && n==(int)vjsterPort.Value)){ settingPort=true; port.Value=n; settingPort=false; }
@@ -1345,13 +1510,90 @@ namespace Fadester.TourBox {
     }
     /** The running controls (started with `startedWith`) do not serve the link the saved settings give: Stop and Start are needed. */
     static bool ObsPageRestartNeeded(bool running, string startedWith, Dictionary<string,object> cfg) { return running && ObsPageServed(cfg)!=startedWith; }
-    bool PortsClash() { if(!enableVjster.Checked || port.Value!=vjsterPort.Value) return false; Note(text.Get("portsClash")); return true; }
-    void OpenPath(string p) { try {Process.Start(new ProcessStartInfo(p){UseShellExecute=true});} catch(Exception e){Note(e.Message);} }
-    void Note(string msg) {
+    bool PortsClash() { if(!enableVjster.Checked || port.Value!=vjsterPort.Value) return false; Fail(text.Get("portsClash")); return true; }
+    /** Help (the header's button and the tray menu): what PanelText.HelpTarget names, in the window's language. */
+    void OpenHelp() { if(!inert) OpenPath(text.HelpTarget(folder)); }
+    void OpenPath(string p) { try {Process.Start(new ProcessStartInfo(p){UseShellExecute=true});} catch(Exception e){Fail(e.Message);} }
+    /** A message for the header and Activity. While OBS is not connected, the header goes back to OBS's own sentence after a few seconds (ApplyHeadline). */
+    void Note(string msg) { Note(msg,Readiness.HeadlineHoldSeconds); }
+    /** hold: how long the message keeps the header before OBS's sentence comes back (a state change takes it at once). */
+    void Note(string msg, int hold) {
       if(IsDisposed || Disposing || String.IsNullOrWhiteSpace(msg))return;
-      if(InvokeRequired){try{BeginInvoke((Action)(()=>Note(msg)));}catch(InvalidOperationException){}return;}
-      msg=msg.Trim(); state.Text=msg; if(hud!=null && !hud.IsDisposed)hud.Set(msg);
+      if(InvokeRequired){try{BeginInvoke((Action)(()=>Note(msg,hold)));}catch(InvalidOperationException){}return;}
+      msg=msg.Trim(); SetHeader(msg); noteAt=DateTime.Now; noteHold=hold; AddActivity(msg);
+    }
+    /**
+     * Something the person clicked did not work (OBS not found, the controls did not start): it stays in the header until
+     * OBS's state changes or Readiness.FailureHoldSeconds pass, so "Click Open OBS below" does not replace the reason the
+     * Open OBS click failed.
+     */
+    void Fail(string msg) { Note(msg,Readiness.FailureHoldSeconds); }
+    /**
+     * What the panel and the controls say by themselves (starting, started, "The controls are on.", the VJster link
+     * listening): Activity only while OBS's sentence is in the header (Readiness.IsChatter), the header otherwise.
+     */
+    void Chatter(string msg, string header=null) {
+      if(IsDisposed || Disposing || String.IsNullOrWhiteSpace(msg))return;
+      if(InvokeRequired){try{BeginInvoke((Action)(()=>Chatter(msg,header)));}catch(InvalidOperationException){}return;}
+      msg=msg.Trim();
+      // Quitting: "Stopping the controls…" stays; what the controls say as they stop ("VJster link stopped") is Activity only.
+      if(quitting){ AddActivity(msg); return; }
+      if(Headline()!=null){ ApplyHeadline(); AddActivity(msg); return; }
+      SetHeader(header ?? msg); noteAt=DateTime.Now; noteHold=Readiness.HeadlineHoldSeconds; AddActivity(msg);
+    }
+    int noteHold=Readiness.HeadlineHoldSeconds;
+    /** The OBS sentence ApplyHeadline has just written to Activity (null once anything else is written there). */
+    string headlineLogged;
+    /** The header line (and the feedback window and the header's tooltip), without an Activity line. */
+    void SetHeader(string msg) {
+      state.Text=msg; if(hud!=null && !hud.IsDisposed)hud.Set(msg);
       if(stateTip==null) stateTip=new ToolTip {AutoPopDelay=20000}; stateTip.SetToolTip(state,msg);
+    }
+    /**
+     * A line about OBS's connection (a scan that failed, the running controls' "Offline:" and retry lines): Activity keeps it,
+     * and the header shows what OBS's state asks for (Readiness.ObsHeadline), the same state as the OBS light. With OBS
+     * closed that is "OBS isn't running. Click Open OBS below.", never the WebSocket steps (hand test 2026-11-27, finding 22).
+     * raw: the bridge's own line, kept in Activity instead of msg while OBS is closed or still starting (msg would be the
+     * WebSocket steps, which are not the advice then).
+     */
+    void ObsNote(string msg, string raw=null) {
+      if(IsDisposed || Disposing || String.IsNullOrWhiteSpace(msg))return;
+      if(InvokeRequired){try{BeginInvoke((Action)(()=>ObsNote(msg,raw)));}catch(InvalidOperationException){}return;}
+      string key=Headline();
+      if(key==null){ Note(msg); return; }
+      ApplyHeadline(); // a new state at once; the same one again leaves a message just shown its few seconds
+      string kept=((key=="obsClosedHead" || key=="obsWaiting") && !String.IsNullOrWhiteSpace(raw) ? raw : msg).Trim();
+      // Once: ApplyHeadline (here or in the ShowStatus just before) may have written this very sentence there already.
+      if(kept!=headlineLogged) AddActivity(kept);
+    }
+    /** The OBS problem the header, the OBS light and the port and password fields show (Readiness.ObsProblemShown). */
+    string ShownProblem() { return Readiness.ObsProblemShown(obsRunning,obsProblem,DateTime.Now-obsStartedAt<TimeSpan.FromSeconds(Readiness.ObsStartSeconds)); }
+    /**
+     * The header sentence OBS's state asks for now, or null: OBS connected, the desktop not read yet, config.json unreadable
+     * (that message stays), or quitting (its "Stopping the controls…" stays while a slow stop waits).
+     */
+    string Headline() { return desktopRead && !invalidConfig && !quitting ? Readiness.ObsHeadline(obsConnected,obsRunning,ShownProblem()) : null; }
+    internal string HeadlineText(string key) {
+      if(key=="obsClosedHead") return text.Get(key,text.Get("btnOpenObs"));
+      if(key=="obsWaiting") return text.Get(key,ScanPort());
+      return text.Get(key);
+    }
+    /**
+     * The header follows OBS's state on every update (ShowStatus): a new state shows its sentence at once (and once in
+     * Activity); another message keeps the header for Readiness.HeadlineHoldSeconds, then OBS's sentence comes back.
+     */
+    void ApplyHeadline() {
+      string key=Headline();
+      if(key==null){ shownHeadline=null; return; }
+      string said=HeadlineText(key);
+      if(!Readiness.HeadlineDue(key,shownHeadline,state.Text==said,(DateTime.Now-noteAt).TotalSeconds,noteHold)) return;
+      bool isNew=key!=shownHeadline; shownHeadline=key;
+      if(state.Text!=said) SetHeader(said);
+      if(isNew){ AddActivity(said); headlineLogged=said; }
+    }
+    /** One Activity line; the same line again becomes one line with a count. */
+    void AddActivity(string msg) {
+      headlineLogged=null;
       if(activity!=null){
         // A repeated line (the same error on every Knob click) becomes one line with a count.
         bool repeat=msg==lastNote && activity.Items.Count>0; lastNoteCount=repeat?lastNoteCount+1:1; lastNote=msg;
@@ -1400,7 +1642,7 @@ namespace Fadester.TourBox {
       if(refreshing||invalidConfig||(!quiet && PortsClash()))return;
       if(!quiet) FollowObsPort();
       refreshing=true; connect.Enabled=false; if(!quiet) start.Enabled=false; string tmp=null;
-      string failure=null; // the OBS problem this scan found; any other failure counts as OBS not answering
+      string failure=null, failureLine=null; // the OBS problem this scan found (any other failure counts as OBS not answering), and the bridge's own line
       try {
         // A read-only discovery must not overwrite the user's saved assignments.
         tmp=Path.Combine(Path.GetTempPath(),"fadester-discover-"+Guid.NewGuid().ToString("N")+".json");
@@ -1411,7 +1653,7 @@ namespace Fadester.TourBox {
           var output=proc.StandardOutput.ReadToEndAsync(); var error=proc.StandardError.ReadToEndAsync();
           bool done=await Task.Run(()=>proc.WaitForExit(25000)); if(!done){proc.Kill(); throw new Exception(text.Get("obsTimeout"));}
           var s=await output; var err=await error;
-          if(proc.ExitCode!=0){ failure=PanelText.ProblemCode(err); throw new Exception(String.IsNullOrWhiteSpace(err)?text.Get("obsUnavailable"):text.Explain(err.Trim())); }
+          if(proc.ExitCode!=0){ failure=PanelText.ProblemCode(err); failureLine=err; throw new Exception(String.IsNullOrWhiteSpace(err)?text.Get("obsUnavailable"):text.Explain(err.Trim())); }
           var next=Decode(s); if(next==null || !next.ContainsKey("scenes"))throw new Exception(text.Get("noScenes"));
           catalog=next; catalogAt=DateTime.Now; LoadChoices(true);
           bool studioMode, knowsStudio=Boolean.TryParse(Val(next,"studioMode"),out studioMode);
@@ -1425,14 +1667,18 @@ namespace Fadester.TourBox {
           ShowStatus();
           if(!quiet) Note(text.Get(worker==null?"obsReady":"obsConnected",List(next,"scenes").Length));
         }
-      }catch(Exception e){if(quiet){ Entry.Log("list refresh: "+e.Message); } else { live.Text=""; if(worker==null){SetVsStatus(""); obsConnected=false; obsProblem=failure??"obs-no-answer"; ShowStatus();} Note(e.Message);}}
+      }catch(Exception e){if(quiet){ Entry.Log("list refresh: "+e.Message); } else { live.Text=""; if(worker==null){SetVsStatus(""); obsConnected=false; obsProblem=failure??"obs-no-answer"; ShowStatus();} ObsNote(e.Message,failureLine);}}
       finally{try{if(tmp!=null && File.Exists(tmp))File.Delete(tmp);}catch(IOException){} refreshing=false; if(!IsDisposed){connect.Enabled=true; if(!quiet && !quitting) start.Enabled=true;}}
       // After the scan, OBS or not: VJster controls Chrome's videos without OBS, and the bridge connects to OBS when it appears (FIX-8).
       if(quiet) return; // a refresh of the lists starts nothing and leaves a pending start for the scan that asked
+      AfterScan();
+    }
+    /** After a scan, or at launch with OBS closed (nothing to scan): a start that was asked for, or the controls' own start. */
+    void AfterScan() {
       bool asked=startAfterScan; startAfterScan=false;
       if(IsDisposed || worker!=null) return;
       if(asked){ if(obsConnected || (enableVjster.Checked && !mixOnly.Checked)) StartControls(); return; }
-      if(Readiness.AutoStart(File.Exists(settings),!invalidConfig,Remembered(),obsConnected,worker!=null,mixOnly.Checked,enableVjster.Checked)){ StartControls(); if(worker!=null) Note(text.Get("autoStarted")); }
+      if(Readiness.AutoStart(File.Exists(settings),!invalidConfig,Remembered(),obsConnected,worker!=null,mixOnly.Checked,enableVjster.Checked)){ StartControls(); if(worker!=null) Chatter(text.Get("autoStarted")); }
     }
     void StartControls() {
       // Quitting: nothing starts again (a scan or a light's button that finishes meanwhile).
@@ -1440,12 +1686,12 @@ namespace Fadester.TourBox {
       try{
         WriteConfig(); startedWith=RestartSettings(); obsPageStartedWith=ObsPageServed(config); var p=new Process {StartInfo=Command(mixOnly.Checked?"--mix-only":"--listen"),EnableRaisingEvents=true};
         p.OutputDataReceived+=(s,e)=>BridgeLine(p,e.Data); p.ErrorDataReceived+=(s,e)=>BridgeLine(p,e.Data);
-        p.Exited+=delegate { try{BeginInvoke((Action)(()=>{if(worker==p){worker=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); string said=text.Get(ending==p?"bridgeEnded":p.ExitCode==0?"stopped":"bridgeFailed"); Note(said); if(ending==p || p.ExitCode!=0) TrayTell(said);} Entry.Log("controls ended: "+p.ExitCode); try{p.CancelOutputRead();p.CancelErrorRead();}catch(InvalidOperationException){} p.Dispose();}));}catch(InvalidOperationException){} };
+        p.Exited+=delegate { try{BeginInvoke((Action)(()=>{if(worker==p){worker=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); string said=text.Get(ending==p?"bridgeEnded":p.ExitCode==0?"stopped":"bridgeFailed"); if(ending==p || p.ExitCode!=0) Fail(said); else Note(said); if(ending==p || p.ExitCode!=0) TrayTell(said);} Entry.Log("controls ended: "+p.ExitCode); try{p.CancelOutputRead();p.CancelErrorRead();}catch(InvalidOperationException){} p.Dispose();}));}catch(InvalidOperationException){} };
         vjPeers=new HashSet<string>(); vjPortBusy=false; vjOnDeck=false;
         worker=p; if(!p.Start())throw new Exception(text.Get("bridgeNotStarted")); ChildJob.Add(p); p.BeginOutputReadLine(); p.BeginErrorReadLine(); ShowStartButton();
         // Until the bridge says it found one, a controller that is switched on counts as not found.
-        padState=enableGamepad.Checked && !mixOnly.Checked ? "stPadMissing" : "stPadOff"; ShowStatus(); Note(text.Get("starting"));
-      }catch(Exception e){worker=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); Note(e.Message);}
+        padState=enableGamepad.Checked && !mixOnly.Checked ? "stPadMissing" : "stPadOff"; ShowStatus(); Chatter(text.Get("starting"));
+      }catch(Exception e){worker=null; SetVsStatus(""); ShowStartButton(); padState="stPadOff"; ShowStatus(); Fail(e.Message);}
     }
     async Task StopControls() {
       // Quitting: Quit's own bounded stop is under way (ShutDownBridge); a Stop now must not end the bridge mid-cancel.
@@ -1503,6 +1749,9 @@ namespace Fadester.TourBox {
         if(worker==p) SetVsStatus(FormatVsMeter(text,line));
         return;
       }
+      // OBS quit with the controls on: its socket drops at once and "Offline:" comes before the next once-a-second look at
+      // the desktop, so look now; otherwise the light, the fields and the header would show the WebSocket steps for a moment.
+      if(line.StartsWith("Offline:",StringComparison.OrdinalIgnoreCase) && !inert) LookForObs();
       if(worker==p){
         var peersNow=Readiness.VjsterPeers(line,vjPeers); bool busyNow=Readiness.VjsterPortBusy(line,vjPortBusy), deckNow=Readiness.VjsterOnDeck(line,vjOnDeck);
         // The first video ever connected here: from now on a missing one is worth an amber light.
@@ -1521,11 +1770,17 @@ namespace Fadester.TourBox {
       if(line=="SETTINGS-RELOADED") return; // the Save note already said so
       // The bridge's own line for a layer it picked: never shown (the sentence that follows it says the same in words).
       if(line.StartsWith(Readiness.PickedMarker,StringComparison.Ordinal)){ if(worker==p) TakePickedLayer(line); return; }
-      // "Still trying:" follows a refused sign-in (bridge Program.cs). The header keeps the problem in the window's language,
-      // with the retry fact after it; the bridge's English sentence is never the header.
-      if(line.StartsWith("Still trying:",StringComparison.Ordinal)){ Note(StillTrying(text,lastOffline)); return; }
+      // "Still trying:" follows a refused sign-in (bridge Program.cs): retry noise, so Activity only, in the window's language
+      // with the retry fact after the problem. The header keeps OBS's own sentence (ApplyHeadline); the bridge's English
+      // sentence is never the header.
+      if(line.StartsWith("Still trying:",StringComparison.Ordinal)){ AddActivity(StillTrying(text,lastOffline)); return; }
       string shown=TbarHint(line) ?? text.Explain(line);
-      if(line.StartsWith("Offline:",StringComparison.OrdinalIgnoreCase)) lastOffline=shown;
+      // "Offline: … (obs-no-answer)" from controls that started by themselves with OBS closed: the header says to open OBS,
+      // the same as the OBS light, not the WebSocket steps Explain gives (finding 22, agy's second overwrite path).
+      if(line.StartsWith("Offline:",StringComparison.OrdinalIgnoreCase)){ lastOffline=shown; ObsNote(shown,line); return; }
+      // The controls saying they started: Activity only while OBS's sentence is up; in the header, words that assume no TourBox.
+      // "Connected to OBS" only when it is (the header can also be free before the desktop is read or with config.json unreadable).
+      if(Readiness.IsChatter(line)){ Chatter(line,line.StartsWith("The controls are on",StringComparison.Ordinal) ? text.Get(obsConnected ? "controlsOnObs" : "liCtlOn") : null); return; }
       Note(shown);
     }
     /** The last "Offline:" line as the window showed it, for the retry note that follows it. */
@@ -1580,18 +1835,20 @@ namespace Fadester.TourBox {
     void ShowStatus() {
       if(obsLight==null || enableGamepad==null || mixOnly==null || enableVjster==null || reminderBar==null) return;
       bool on=worker!=null;
+      // One OBS state for the light, the fields and the header (ApplyHeadline below), on every update (finding 22).
+      string problem=ShownProblem();
       // Stream Deck-only mode serves OBS's mixer and needs no Studio Mode: its light does not ask for it.
-      obsLight.Display(Readiness.Obs(obsConnected,obsRunning,obsProblem,studioOff && !mixOnly.Checked,on),text);
+      obsLight.Display(Readiness.Obs(obsConnected,obsRunning,problem,studioOff && !mixOnly.Checked,on),text);
       // A stopped bridge has no VJster link: what its lines said no longer holds.
       if(!on){ vjPeers.Clear(); vjPortBusy=false; vjOnDeck=false; }
-      tbLight.Display(Readiness.TourBox(tourboxConsole,consoleInstalled,mixOnly.Checked,enableGamepad.Checked,presetState==PresetState.Old,presetState==PresetState.None),text);
+      tbLight.Display(Readiness.TourBox(tourboxConsole,consoleInstalled,mixOnly.Checked,enableGamepad.Checked,presetState==PresetState.Old,presetState==PresetState.None,TourBoxUsed()),text);
       var vjState=Readiness.Vjster(enableVjster.Checked,mixOnly.Checked,on,vjPeers.Count,vjPortBusy,vjUsed,vjOnDeck);
       vjLight.Display(vjState,text);
       if(mixFold!=null && vjFold!=null && enableMix!=null && vjsterTarget!=null){
         mixFold.Summary.Text=MixSummary(text,enableMix.Checked,mixOnly.Checked);
         vjFold.Summary.Text=VjsterSummary(text,enableVjster.Checked,Convert.ToString(vjsterTarget.SelectedItem),(int)vjsterPort.Value);
         // The port and password are needed when OBS runs and refuses the sign-in or does not answer; VJster's fields when its light is amber or red.
-        CallFold(obsFold,Readiness.NeedsObsFields(obsConnected,obsRunning,obsProblem));
+        CallFold(obsFold,Readiness.NeedsObsFields(obsConnected,obsRunning,problem));
         CallFold(vjFold,vjState.Lamp==Lamp.Amber || vjState.Lamp==Lamp.Red);
       }
       padLight.Display(Readiness.Pad(enableGamepad.Checked,mixOnly.Checked,on,padState,padSeen,padEver),text);
@@ -1600,6 +1857,29 @@ namespace Fadester.TourBox {
       reminderKey=key;
       if(key!=null){ reminder.Text=text.Get(key); bringObs.Text=text.Get(key=="remindSelectPreset" ? "btnOpenConsole" : "btnBringObs"); }
       reminderBar.Visible=key!=null;
+      ApplyHeadline();
+    }
+    /**
+     * Whether TourBox is used on this PC (Readiness.TourBox): TourBox Console installed or running, Console holding the
+     * Fadester preset (PresetAge: current or old; factory presets left after an uninstall do not count), or Import into
+     * TourBox Console clicked here. TourBox Console installed without a TourBox still counts: the panel cannot tell. A key the TourBox sends cannot be told from the same key typed, so
+     * keys are not a sign. Nothing here assumes a TourBox: without one of these the TourBox light stays neutral.
+     */
+    internal bool TourBoxUsed() { return tbChosen || tourboxConsole || consoleInstalled || presetState==PresetState.Current || presetState==PresetState.Old; }
+    /** TourBox chosen here (Import into TourBox Console): saved, so from now on the TourBox light asks for what is missing (Console, the preset). */
+    void ChooseTourBox() {
+      if(tbChosen) return;
+      tbChosen=true; config["tourboxChosen"]=true; if(!invalidConfig) SaveKeys(new Dictionary<string,object>{{"tourboxChosen",true}}); ShowStatus();
+    }
+    /** Whether OBS runs, read now (an "Offline:" line between two Watch ticks). */
+    void LookForObs() {
+      try { using(var programs=new Desktop.Snapshot()) SetObsRunning(programs.ObsRunning()); }
+      catch(Exception e) { Entry.Log("look for OBS: "+e.Message); }
+    }
+    /** OBS running or not; seen opening (not already open when the panel started): a "no answer" in the next seconds is OBS starting up. */
+    void SetObsRunning(bool running) {
+      if(running && !obsRunning && desktopRead) obsStartedAt=DateTime.Now;
+      obsRunning=running;
     }
     /** Once a second: whether OBS runs, has its main window open or is in front, and whether a controller is plugged in. */
     void Watch() {
@@ -1610,7 +1890,7 @@ namespace Fadester.TourBox {
         // server has had time to open, and try again a few times while it is still not answering.
         if(running && !obsRunning && !on && !obsConnected){ autoConnectAt=DateTime.Now.AddSeconds(5); autoTries=4; }
         if(!running && !on){ obsConnected=false; studioOff=false; autoTries=0; obsProblem=null; }
-        obsRunning=running;
+        SetObsRunning(running); desktopRead=true;
         if(!on || !enableGamepad.Checked){ padSeen=PadProbe.Any(); padEver|=padSeen; }
         obsHidden=on && running && programs.ObsHidden();
         tourboxConsole=programs.Running("TourBox Console"); // the reminder asks for it only while the controls run
@@ -1634,7 +1914,7 @@ namespace Fadester.TourBox {
         if(action=="start"){ if(worker==null){ Remember("on"); StartControls(); } return; }
         if(action=="stop"){ if(worker!=null){ Remember("off"); await StopControls(); } return; }
         if(action=="studioOn"){ await TurnOnStudio(); return; }
-        if(action=="openObs"){ string exe=Desktop.ObsExe(); if(exe==null) Note(text.Get("obsNotFound")); else Desktop.StartObs(exe,Note); return; }
+        if(action=="openObs"){ string exe=Desktop.ObsExe(); if(exe==null) Fail(text.Get("obsNotFound")); else Desktop.StartObs(exe,Fail); return; }
         if(action=="tryAgain"){
           Remember("on");
           // Controls on: restart them (the bridge reads OBS's saved password, or the one typed, at start). Off: read OBS, then start.
@@ -1654,7 +1934,7 @@ namespace Fadester.TourBox {
         if(action=="vjsterWait" || action=="vjsterPort") showMe=new ShowMeWindow(text,action,null,delegate { CopyObsUrl(); },(int)vjsterPort.Value);
         else showMe=new ShowMeWindow(text,action,obsProblem,delegate { var pending=Connect(); });
         showMe.Show(this);
-      } catch(Exception e) { Entry.Log("light button: "+e); Note(e.Message); }
+      } catch(Exception e) { Entry.Log("light button: "+e); Fail(e.Message); }
     }
     /** The bridge's own clean stop. A bridge that has just exited by itself has closed its input: the wait that follows then finds it stopped. */
     /** A bridge that has exited may already be disposed (its Exited handler): every call on it here is safe then. */

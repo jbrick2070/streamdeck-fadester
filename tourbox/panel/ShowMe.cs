@@ -33,6 +33,53 @@ namespace Fadester.TourBox {
     }
     /** Whether the OBS port and password are worth showing: OBS runs here and refuses the sign-in or does not answer. */
     internal static bool NeedsObsFields(bool connected, bool running, string problem) { return !connected && running && problem != null; }
+    /** How long after OBS opened a "no answer" still counts as OBS starting up (its WebSocket server opens a few seconds after its window). */
+    internal const int ObsStartSeconds = 20;
+    /**
+     * The OBS problem the header, the OBS light and the port and password fields all use (hand test 2026-11-27, finding 22):
+     * OBS that opened moments ago and does not answer yet is still starting, not a WebSocket setting to change.
+     */
+    internal static string ObsProblemShown(bool running, string problem, bool justStarted) {
+      return running && justStarted && problem == "obs-no-answer" ? null : problem;
+    }
+    /**
+     * The header sentence OBS's state asks for (a catalog key), or null when OBS is connected: the same state the OBS light
+     * shows, so the header and the light always agree, as on the Mac. OBS closed: open it (its button is on the OBS light,
+     * just below). OBS running and not answering: the WebSocket steps, and only then. A refused sign-in keeps its own steps.
+     */
+    internal static string ObsHeadline(bool connected, bool running, string problem) {
+      if (connected) return null;
+      if (!running) return "obsClosedHead";
+      switch (problem) {
+        case null: return "obsWaiting"; // OBS is starting, or a scan is under way
+        case "obs-bad-password": return "obsBadPassword";
+        case "obs-no-password": return "obsNoPassword";
+        case "obs-auth-off": return "obsAuthOff";
+        default: return "obsNoAnswer";
+      }
+    }
+    /** How long another message (a Save, an action) stays in the header before the OBS sentence comes back. */
+    internal const int HeadlineHoldSeconds = 8;
+    /** Whether the header shows the OBS sentence now: it is new, or the header shows something else and that has had its few seconds. */
+    internal static bool HeadlineDue(string key, string shownKey, bool headerShowsIt, double secondsSinceNote, int holdSeconds = HeadlineHoldSeconds) {
+      if (key == null) return false;
+      if (key != shownKey) return true;
+      return !headerShowsIt && secondsSinceNote >= holdSeconds;
+    }
+    /** F1 alone opens Help (the Windows convention). */
+    internal static bool IsHelpKey(Keys keyData) { return keyData == Keys.F1; }
+    /** How long a click that did not work (OBS not found, the controls did not start) keeps the header, unless OBS's state changes first. */
+    internal const int FailureHoldSeconds = 30;
+    /**
+     * The running controls' lines that only say they started (Program.cs, VjsterLink.cs): Activity only while OBS's
+     * sentence is in the header, so the start of controls that started by themselves does not hide "Click Open OBS below".
+     */
+    internal static bool IsChatter(string line) {
+      return line != null && (line.StartsWith("The controls are on", StringComparison.Ordinal) || line.StartsWith("VJster link listening on ", StringComparison.Ordinal) ||
+                              line == "VJster link stopped" ||
+                              // The port left to, or held by, the suite's Stream Deck or OpenDeck plugin: the VJster light says so already.
+                              (line.StartsWith("VJster port ", StringComparison.Ordinal) && VjsterOnDeck(line, false)));
+    }
     /** padSeen: a controller is plugged in now (read while the controls are off); padEver: one was plugged in this session. */
     internal static LightState Pad(bool enabled, bool mixOnly, bool controlsOn, string padState, bool padSeen, bool padEver = false) {
       if (mixOnly) return new LightState(Lamp.Grey, "liPadOff", null, null);
@@ -44,8 +91,14 @@ namespace Fadester.TourBox {
       return padSeen ? new LightState(Lamp.Green, "liPadReady", null, null) : new LightState(Lamp.Grey, "liPadNone", null, null);
     }
     /** The TourBox light, as on the Mac (Model.swift Readiness.tourBox). Grey instead of amber while a game controller is in use, so a panel without a TourBox does not nag. */
-    internal static LightState TourBox(bool consoleRunning, bool consoleInstalled, bool mixOnly, bool otherController, bool oldPreset = false, bool noPreset = false) {
+    /**
+     * used: TourBox was chosen or has been used on this PC (TourBox Console installed or running, a preset in Console, or
+     * Open preset clicked here). Until then nothing asks to get, open or import anything: a neutral grey light with no
+     * button, and the TourBox setup stays on the Setup tab and in Help (onboarding design v2, decision 6).
+     */
+    internal static LightState TourBox(bool consoleRunning, bool consoleInstalled, bool mixOnly, bool otherController, bool oldPreset = false, bool noPreset = false, bool used = true) {
       if (mixOnly) return new LightState(Lamp.Grey, "liTbOff", null, null);
+      if (!used && !consoleRunning && !consoleInstalled) return new LightState(Lamp.Grey, "liTbNotUsed", null, null);
       // An older Fadester preset in Console: some controls do other things than the panel's map says (FIX-9).
       if (consoleRunning && oldPreset) return new LightState(Lamp.Amber, "liTbOld", "btnImportNew", "importPreset");
       var lamp = otherController ? Lamp.Grey : Lamp.Amber;
@@ -198,6 +251,42 @@ namespace Fadester.TourBox {
           s(TourBox(true, true, false, false, true, true)) != "Amber liTbOld importPreset" || s(TourBox(false, true, false, false, false, true)) != "Amber liTbClosed openConsole" ||
           s(TourBox(true, true, true, false, false, true)) != "Grey liTbOff -")
         throw new InvalidOperationException("TourBox light");
+      // Never used here: neutral, no download, open or import demand. Console found counts as used; Stream Deck-only stays off.
+      if (s(TourBox(false, false, false, false, false, false, false)) != "Grey liTbNotUsed -" || s(TourBox(false, false, false, true, false, false, false)) != "Grey liTbNotUsed -" ||
+          s(TourBox(false, false, false, false, false, false, true)) != "Amber liTbMissing downloadConsole" ||
+          s(TourBox(false, true, false, false, false, false, false)) != "Amber liTbClosed openConsole" ||
+          s(TourBox(true, true, false, false, false, true, false)) != "Amber liTbNone importPreset" || s(TourBox(false, false, true, false, false, false, false)) != "Grey liTbOff -")
+        throw new InvalidOperationException("TourBox light when TourBox is not used");
+      // The header and the OBS light from one state (finding 22): OBS closed asks to open it, never for WebSocket steps.
+      if (ObsHeadline(true, true, null) != null || ObsHeadline(false, false, null) != "obsClosedHead" || ObsHeadline(false, false, "obs-no-answer") != "obsClosedHead" ||
+          ObsHeadline(false, false, "obs-bad-password") != "obsClosedHead" || ObsHeadline(false, true, "obs-no-answer") != "obsNoAnswer" ||
+          ObsHeadline(false, true, "obs-bad-password") != "obsBadPassword" || ObsHeadline(false, true, "obs-no-password") != "obsNoPassword" ||
+          ObsHeadline(false, true, "obs-auth-off") != "obsAuthOff" || ObsHeadline(false, true, null) != "obsWaiting")
+        throw new InvalidOperationException("OBS headline");
+      if (ObsProblemShown(true, "obs-no-answer", true) != null || ObsProblemShown(true, "obs-no-answer", false) != "obs-no-answer" ||
+          ObsProblemShown(true, "obs-bad-password", true) != "obs-bad-password" || ObsProblemShown(false, "obs-no-answer", true) != "obs-no-answer")
+        throw new InvalidOperationException("OBS starting up");
+      // Every OBS state gives the light and the header the same story: red Open OBS with the closed sentence, amber Show me with steps.
+      foreach (var running in new[] { false, true })
+        foreach (var problem in new[] { null, "obs-no-answer", "obs-bad-password", "obs-no-password", "obs-auth-off" }) {
+          var light = Obs(false, running, problem, false, true); var head = ObsHeadline(false, running, problem);
+          if ((light.Action == "openObs") != (head == "obsClosedHead") || (head == "obsNoAnswer" || head == "obsNoPassword" || head == "obsAuthOff") != (light.Action == "server") ||
+              (head == "obsBadPassword") != (light.Action == "password") || (head == "obsWaiting") != (light.Lamp == Lamp.Grey))
+            throw new InvalidOperationException("OBS light and header disagree: " + running + " " + problem);
+        }
+      if (!HeadlineDue("obsClosedHead", null, false, 0) || !HeadlineDue("obsNoAnswer", "obsClosedHead", true, 0) || HeadlineDue(null, "obsClosedHead", false, 99) ||
+          HeadlineDue("obsClosedHead", "obsClosedHead", true, 99) || HeadlineDue("obsClosedHead", "obsClosedHead", false, HeadlineHoldSeconds - 1) ||
+          !HeadlineDue("obsClosedHead", "obsClosedHead", false, HeadlineHoldSeconds))
+        throw new InvalidOperationException("OBS headline timing");
+      if (HeadlineDue("obsClosedHead", "obsClosedHead", false, HeadlineHoldSeconds, FailureHoldSeconds) || !HeadlineDue("obsClosedHead", "obsClosedHead", false, FailureHoldSeconds, FailureHoldSeconds) ||
+          !HeadlineDue("obsNoAnswer", "obsClosedHead", false, 0, FailureHoldSeconds))
+        throw new InvalidOperationException("A failure keeps the header until OBS's state changes or its time is up");
+      if (!IsChatter("The controls are on. TourBox shortcuts: 32.") || !IsChatter("The controls are on for Stream Deck, OpenDeck and MIDI only: no TourBox shortcuts, game controller or VJster.") ||
+          !IsChatter("VJster link listening on 127.0.0.1:48150") || IsChatter("Music up") || IsChatter("Offline: OBS disconnected.") || IsChatter(null) ||
+          !IsChatter("VJster port 48150 is held by the VJster actions of Fadester for OBS on your Stream Deck or OpenDeck: the deck controls the video.") ||
+          !IsChatter("VJster port 48150 is left to Stream Deck or OpenDeck, which has just started: its VJster actions get the port first. Trying again in 60 s.") ||
+          IsChatter("VJster port 48150 is in use, probably by the VJster actions in your Stream Deck or OpenDeck software."))
+        throw new InvalidOperationException("Start-up chatter");
       if (s(Vjster(false, false, true, 1, false)) != "Grey liVjOff -" || s(Vjster(true, true, true, 1, false)) != "Grey liVjOff -" ||
           s(Vjster(true, false, false, 0, false)) != "Green liVjReady -" || s(Vjster(true, false, true, 1, false)) != "Green liVjOn -" ||
           s(Vjster(true, false, true, 0, false)) != "Amber liVjWait vjsterWait" || s(Vjster(true, false, true, 2, true)) != "Red liVjPort vjsterPort" ||
@@ -435,6 +524,8 @@ namespace Fadester.TourBox {
       AccessibleName = words.Text;
     }
     internal Lamp Lamp { get { return dot.Lamp; } }
+    /** The button's action, or null without a button (the self-test). */
+    internal string ActionId { get { return actionId; } }
 
     sealed class Dot : Control {
       internal Lamp Lamp = Lamp.Grey;

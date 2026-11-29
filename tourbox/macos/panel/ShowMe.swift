@@ -889,6 +889,8 @@ private final class SheetBackground: NSView {
         var tourBoxLamp: Lamp = .amber
         var consoleRunning = false
         var consoleInstalled = true
+        /// TourBox used on this Mac (Panel.refreshIndicators): until then box 1 is neutral, with no get, save or download demand.
+        var tourBoxUsed = true
         var presetSync: PresetSyncState = .neverSaved
         var vjsterLamp: Lamp = .green
         var vjsterEnabled = true
@@ -1087,29 +1089,40 @@ private final class SheetBackground: NSView {
         let b2Title = state.consoleRunning ? L("dgGuide") : (state.consoleInstalled ? L("dgConsole") : L("btnDownload"))
         let b2Action = state.consoleRunning ? "guide" : (state.consoleInstalled ? "openConsole" : "downloadConsole")
         let inner1 = box1.width - 20
-        let p1 = Self.pill(b1Title, limit: inner1)
-        let p2 = Self.pill(b2Title, limit: inner1)
         let rowY = box1.maxY - 31
-        let sideBySide = p1.width + 6 + p2.width <= inner1
-        let firstY = sideBySide ? rowY : rowY - 28
-        buttons.append(ButtonSpec(
-            id: "savePreset",
-            title: b1Title,
-            rect: NSRect(x: box1.minX + 10, y: firstY, width: p1.width, height: 22),
-            fill: b1Fill,
-            enabled: true,
-            fontSize: p1.size,
-            fits: p1.fits
-        ))
-        buttons.append(ButtonSpec(
-            id: b2Action,
-            title: b2Title,
-            rect: NSRect(x: sideBySide ? box1.minX + 16 + p1.width : box1.minX + 10, y: rowY, width: p2.width, height: 22),
-            fill: state.presetSync == .current && !state.consoleRunning ? Self.accent : Self.slatePill,
-            enabled: true,
-            fontSize: p2.size,
-            fits: p2.fits
-        ))
+        // The top of box 1's highest button: box 1's text ends above it (box1TextBottom), on both paths below.
+        let firstY: CGFloat
+        if !state.tourBoxUsed {
+            // TourBox not used here (agy QA, step 2, finding 8): no Save .tb or Download demand, as the TourBox light above
+            // says "not in use". One quiet Guide button keeps the TourBox steps one click away.
+            let pg = Self.pill(L("dgGuide"), limit: inner1)
+            firstY = rowY
+            buttons.append(ButtonSpec(id: "guide", title: L("dgGuide"), rect: NSRect(x: box1.minX + 10, y: rowY, width: pg.width, height: 22),
+                                      fill: Self.slatePill, enabled: true, fontSize: pg.size, fits: pg.fits))
+        } else {
+            let p1 = Self.pill(b1Title, limit: inner1)
+            let p2 = Self.pill(b2Title, limit: inner1)
+            let sideBySide = p1.width + 6 + p2.width <= inner1
+            firstY = sideBySide ? rowY : rowY - 28
+            buttons.append(ButtonSpec(
+                id: "savePreset",
+                title: b1Title,
+                rect: NSRect(x: box1.minX + 10, y: firstY, width: p1.width, height: 22),
+                fill: b1Fill,
+                enabled: true,
+                fontSize: p1.size,
+                fits: p1.fits
+            ))
+            buttons.append(ButtonSpec(
+                id: b2Action,
+                title: b2Title,
+                rect: NSRect(x: sideBySide ? box1.minX + 16 + p1.width : box1.minX + 10, y: rowY, width: p2.width, height: 22),
+                fill: state.presetSync == .current && !state.consoleRunning ? Self.accent : Self.slatePill,
+                enabled: true,
+                fontSize: p2.size,
+                fits: p2.fits
+            ))
+        }
 
         // Box 2 button: Start / Stop / Grant Accessibility
         let ctlTitle: String
@@ -1137,9 +1150,12 @@ private final class SheetBackground: NSView {
         let obsBtnTitle: String
         let obsBtnAction: String
         if !state.obsRunning {
-            obsBtnTitle = L("macBtnOpenObs"); obsBtnAction = "openObs"
+            obsBtnTitle = L("btnOpenObs"); obsBtnAction = "openObs"
         } else if state.obsConnected && state.studioOff {
             obsBtnTitle = L("btnTurnOn"); obsBtnAction = "studioOn"
+        } else if !state.obsConnected && state.obsLamp == .grey {
+            // OBS opened moments ago (the light is grey, "connecting…"): nothing to set up yet, as the header says it is waiting.
+            obsBtnTitle = L("dgReadObs"); obsBtnAction = "scan"
         } else if !state.obsConnected {
             obsBtnTitle = L("btnShowMe"); obsBtnAction = state.obsAction
         } else if state.controlsRunning && !state.frontIsObs {
@@ -1211,12 +1227,14 @@ private final class SheetBackground: NSView {
         // Box 1: TourBox + Console, beside the small TourBox drawing and above its buttons.
         blocks.append(TextBlock(id: "dgBox1", lines: [TextLine(text: L("dgBox1"), size: 11.5, bold: true, color: .white)],
                                 rect: NSRect(x: g.box1.minX + 24, y: g.box1.minY + 5, width: g.box1.width - 32, height: titleHeight)))
-        let tbLine1 = state.consoleRunning ? L("dgConsoleOpen") : (state.consoleInstalled ? L("dgConsoleClosed") : L("dgConsoleGet"))
-        blocks.append(TextBlock(id: "box1", lines: [
+        let tbLine1 = !state.tourBoxUsed ? L("liTbNotUsed") : state.consoleRunning ? L("dgConsoleOpen") : (state.consoleInstalled ? L("dgConsoleClosed") : L("dgConsoleGet"))
+        // Not used here: only the neutral line, no "get the app" or "import" steps (agy QA, step 2, finding 8).
+        let box1Lines: [TextLine] = state.tourBoxUsed ? [
             TextLine(text: tbLine1, size: 10.5, bold: true, color: Self.lightInk),
             TextLine(text: L("dgImportOnce"), size: 9.8, bold: false, color: Self.mutedLight),
             TextLine(text: L("dgAutoSwitch"), size: 9.8, bold: false, color: Self.mutedLight)
-        ], rect: NSRect(x: g.box1.minX + 62, y: g.box1.minY + 31, width: g.box1.width - 70, height: g.box1TextBottom - (g.box1.minY + 31))))
+        ] : [TextLine(text: tbLine1, size: 10.5, bold: true, color: Self.mutedLight)]
+        blocks.append(TextBlock(id: "box1", lines: box1Lines, rect: NSRect(x: g.box1.minX + 62, y: g.box1.minY + 31, width: g.box1.width - 70, height: g.box1TextBottom - (g.box1.minY + 31))))
 
         // Box 2: Fadester Companion (here).
         blocks.append(TextBlock(id: "dgBox2", lines: [TextLine(text: L("dgBox2"), size: 11.5, bold: true, color: .white)],
@@ -1234,6 +1252,7 @@ private final class SheetBackground: NSView {
                                 rect: NSRect(x: g.box3a.minX + 24, y: g.box3a.minY + 5, width: g.box3a.width - 32, height: titleHeight)))
         let obsNote: String
         if !state.obsRunning { obsNote = L("dgObsNotRunning") }
+        else if !state.obsConnected && state.obsLamp == .grey { obsNote = L("liObsLooking") } // starting: not a setup step yet
         else if !state.obsConnected { obsNote = L("dgObsSetup") }
         else if state.studioOff { obsNote = L("dgObsStudio") }
         else if state.controlsRunning && !state.frontIsObs { obsNote = L("dgObsFront") }
@@ -1359,7 +1378,8 @@ private final class SheetBackground: NSView {
         let topY = g.box3a.midY
         let botY = g.box3b.midY
 
-        let obsLinkColor = state.obsConnected ? Self.green : (state.obsRunning ? Self.amber : Self.grey)
+        // Grey while OBS is starting (its light is grey): amber only for a link that needs setting up.
+        let obsLinkColor = state.obsConnected ? Self.green : (state.obsRunning && state.obsLamp != .grey ? Self.amber : Self.grey)
         let pTop = NSBezierPath()
         pTop.lineWidth = 2.0
         if !state.obsConnected { pTop.setLineDash([4, 3], count: 2, phase: 0) }
@@ -1460,6 +1480,8 @@ private final class SheetBackground: NSView {
                 var s = State(); s.presetSync = sync; s.consoleRunning = running; s.consoleInstalled = installed; states.append(s)
             }
         }
+        var unused = State(); unused.tourBoxUsed = false; unused.consoleInstalled = false; states.append(unused)
+        var server = State(); server.obsRunning = true; server.obsLamp = .amber; server.obsAction = "server"; states.append(server)
         var off = State(); off.vjsterEnabled = false; states.append(off)
         var setup = State(); setup.axTrusted = false; setup.obsRunning = true; setup.vjsterPortBusy = true; states.append(setup)
         var studio = State(); studio.obsRunning = true; studio.obsConnected = true; studio.studioOff = true; states.append(studio)

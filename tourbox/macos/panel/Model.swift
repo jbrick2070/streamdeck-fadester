@@ -304,7 +304,7 @@ enum Readiness {
                 : LightState(.green, L("liObsOn"))
         }
         if !running {
-            return LightState(.red, L("liObsClosed"), button: L("macBtnOpenObs"), action: "openObs")
+            return LightState(.red, L("liObsClosed"), button: L("btnOpenObs"), action: "openObs")
         }
         if problem == "obs-bad-password" {
             return LightState(.amber, L("liObsPassword"), button: L("btnShowMe"), action: "password")
@@ -315,9 +315,117 @@ enum Readiness {
         return LightState(.amber, L("liObsSetting"), button: L("btnShowMe"), action: "server")
     }
 
+    /// How long after OBS opened a "no answer" still counts as OBS starting up (its WebSocket server opens a few seconds
+    /// after its window); as on Windows (ShowMe.cs Readiness.ObsStartSeconds).
+    static let obsStartSeconds: TimeInterval = 20
+    /// How long another message keeps the header before OBS's sentence comes back; a click that did not work keeps it longer.
+    static let headlineHoldSeconds: TimeInterval = 8
+    static let failureHoldSeconds: TimeInterval = 30
+
+    /// The OBS problem the header, the OBS light and the port and password fields all use (hand test finding 22): OBS that
+    /// opened moments ago and does not answer yet is still starting, not a WebSocket setting to change.
+    static func obsProblemShown(running: Bool, problem: String?, justStarted: Bool) -> String? {
+        running && justStarted && problem == "obs-no-answer" ? nil : problem
+    }
+
+    /// The header sentence OBS's state asks for (a catalog key), or nil when OBS is connected: the same state the OBS light
+    /// shows, as on Windows (Readiness.ObsHeadline). OBS closed: open it (its button is on the OBS light, just below). OBS
+    /// running and not answering: the WebSocket steps, and only then. A refused sign-in keeps its own steps.
+    static func obsHeadline(connected: Bool, running: Bool, problem: String?) -> String? {
+        if connected { return nil }
+        if !running { return "obsClosedHead" }
+        switch problem {
+        case nil: return "obsWaiting" // OBS is starting, or a scan is under way
+        case "obs-bad-password"?: return "obsBadPassword"
+        case "obs-no-password"?: return "obsNoPassword"
+        case "obs-auth-off"?: return "obsAuthOff"
+        default: return "obsNoAnswer"
+        }
+    }
+
+    /// Whether the header shows the OBS sentence now: it is new, or the header shows something else and that has had its time.
+    static func headlineDue(key: String?, shownKey: String?, headerShowsIt: Bool, secondsSinceNote: TimeInterval, hold: TimeInterval = Readiness.headlineHoldSeconds) -> Bool {
+        guard let key = key else { return false }
+        if key != shownKey { return true }
+        return !headerShowsIt && secondsSinceNote >= hold
+    }
+
+    /// What the panel and the host say by themselves while the controls start or wait (HostController's changed texts and
+    /// the auto-start note): Activity only while OBS's sentence is in the header, so it does not hide "Click Open OBS below".
+    static func isChatter(_ text: String) -> Bool {
+        [L("macHostConnecting"), L("liCtlWaiting"), L("macHostDisarmed"), L("controlsOnObs"), L("autoStarted")].contains(text)
+    }
+
+    /// The header's OBS rule as a value the panel keeps (Panel.rule): what the header shows and which lines go to Activity,
+    /// for every event, so ModelTests can run the Windows self-test's sequence on it without a window (Sonnet QA, step 2 r2).
+    struct HeaderRule {
+        /// What the header shows now.
+        private(set) var header = ""
+        /// The OBS sentence (a key) the header last showed, nil once OBS is connected.
+        private(set) var shownHeadline: String?
+        private var headlineLogged: String?, justAnnounced: String?
+        private var noteAt = Date.distantPast, noteHold = Readiness.headlineHoldSeconds
+
+        /// A message for the header (a save, an action, a failure with failureHoldSeconds). Activity is the caller's.
+        mutating func message(_ text: String, hold: TimeInterval = Readiness.headlineHoldSeconds, now: Date = Date()) {
+            header = text; noteAt = now; noteHold = hold
+        }
+        /// The message in the header has ended (a scan someone clicked has its answer): OBS's sentence may come back at once.
+        mutating func endMessage() { noteAt = .distantPast }
+        /// Every Activity line passes here: the OBS sentence just announced is remembered, so it is not logged twice in a row.
+        mutating func noted(_ line: String) {
+            headlineLogged = line == justAnnounced ? line : nil
+            justAnnounced = nil
+        }
+        /// OBS's state now: key and its words (nil: connected, or no rule). Returns the new sentence for Activity, once.
+        mutating func apply(key: String?, text: String, now: Date = Date()) -> [String] {
+            guard let key = key else { shownHeadline = nil; return [] }
+            guard Readiness.headlineDue(key: key, shownKey: shownHeadline, headerShowsIt: header == text,
+                                        secondsSinceNote: now.timeIntervalSince(noteAt), hold: noteHold) else { return [] }
+            let isNew = key != shownHeadline
+            shownHeadline = key
+            header = text
+            if isNew { justAnnounced = text; return [text] }
+            return []
+        }
+        /// What the panel or the host says by itself: Activity only while OBS's sentence is up, the header otherwise.
+        /// quitting: a stop or Quit is under way; its "Stopping the controls…" stays and the chatter goes to Activity only.
+        mutating func chatter(_ text: String, key: String?, keyText: String, quitting: Bool = false, now: Date = Date()) -> [String] {
+            if quitting { return [text] }
+            guard key != nil else { message(text, now: now); return [] }
+            return apply(key: key, text: keyText, now: now) + [text]
+        }
+        /// A line about OBS's connection (a scan that failed): the header shows OBS's sentence; Activity gets the line once.
+        /// With OBS closed or starting the WebSocket steps are not the advice: Activity gets raw, or the sentence itself.
+        mutating func obsNote(_ text: String, raw: String? = nil, key: String?, keyText: String, now: Date = Date()) -> [String] {
+            guard let key = key else { message(text, now: now); return [text] }
+            let announced = apply(key: key, text: keyText, now: now)
+            let kept = (key == "obsClosedHead" || key == "obsWaiting") ? (raw ?? keyText) : text
+            // The sentence just announced is not logged again (it is the first line of `announced`, or was logged just before).
+            if kept == headlineLogged || announced.contains(kept) { return announced }
+            return announced + [kept]
+        }
+    }
+
+    /// How a text HostController.changed hands the panel goes into the header.
+    enum HostText: Equatable { case chatter, plain, failure }
+    /// chatter: Activity only while OBS's sentence is up (isChatter). plain: an ordinary message (stopped, stopping,
+    /// quitting). failure: kept failureHoldSeconds. Only the reason a host that ended with an error gives
+    /// (HostController's lastError, or macHostStopped) is a failure: a new changed text must be added to one of the two
+    /// lists here, or it is treated as that error reason.
+    static func hostText(_ text: String) -> HostText {
+        if isChatter(text) { return .chatter }
+        if [L("stopped"), L("macHostStopping"), L("quitting")].contains(text) { return .plain }
+        return .failure
+    }
+
     /// The Windows panel's Readiness.TourBox has the same states (and greys a closed Console while a game controller is in use).
-    static func tourBox(consoleRunning: Bool, consoleInstalled: Bool = true, mixOnly: Bool = false, oldPreset: Bool = false, noPreset: Bool = false) -> LightState {
+    /// used: TourBox was chosen or has been used on this Mac (TourBox Console installed or running, a preset in Console, or
+    /// the preset saved for import here). Until then nothing asks to get, open or import anything: a neutral grey light with
+    /// no button; the TourBox setup stays on the Setup page and in Help (onboarding design v2, decision 6), as on Windows.
+    static func tourBox(consoleRunning: Bool, consoleInstalled: Bool = true, mixOnly: Bool = false, oldPreset: Bool = false, noPreset: Bool = false, used: Bool = true) -> LightState {
         if mixOnly { return LightState(.grey, L("liTbOff")) }
+        if !used && !consoleRunning && !consoleInstalled { return LightState(.grey, L("liTbNotUsed")) }
         // An older Fadester preset in Console: some controls do other things than the panel's map says (FIX-9).
         if consoleRunning && oldPreset { return LightState(.amber, L("liTbOld"), button: L("btnImportNew"), action: "importPreset") }
         // Console runs but holds no OBS Fadester preset (read from Console's own files, PresetAge): the TourBox does nothing
@@ -609,6 +717,81 @@ func redact(_ value: String, secrets: [String]) -> String {
 func redact(_ value: String, secret: String) -> String { redact(value, secrets: [secret]) }
 
 enum ModelTests {
+    /// The Windows self-test's status-rule sequence (FadesterTourBox.cs PanelWindow.Test) on Readiness.HeaderRule, the value
+    /// Panel keeps: launch with OBS closed, start-up chatter, the controls' OFFLINE: line, a failed click held 30 s, quitting,
+    /// OBS starting, OBS open without WebSocket, a Save held 8 s, connected, and a scan someone clicked with OBS closed.
+    static func headerRuleSequence(_ check: (Bool, String) throws -> Void) throws {
+        var rule = Readiness.HeaderRule(), activity: [String] = []
+        var connected = false, running = false, problem: String? = nil, quitting = false
+        var now = Date(timeIntervalSinceReferenceDate: 1_000_000)
+        let closed = L("obsClosedHead", L("btnOpenObs")), webSocket = L("obsNoAnswer")
+        let offline = "OFFLINE: OBS is not answering on port 4455. (obs-no-answer)"
+        func key() -> String? { quitting ? nil : Readiness.obsHeadline(connected: connected, running: running, problem: problem) }
+        func words(_ k: String?) -> String {
+            guard let k = k else { return "" }
+            return k == "obsClosedHead" ? closed : k == "obsWaiting" ? L(k, 4455) : L(k)
+        }
+        func log(_ lines: [String]) { for line in lines { activity.append(line); rule.noted(line) } }
+        func update() { log(rule.apply(key: key(), text: words(key()), now: now)) }
+        func message(_ text: String, hold: TimeInterval = Readiness.headlineHoldSeconds) { rule.message(text, hold: hold, now: now); log([text]) }
+
+        // Launch with OBS closed: the closed sentence, once in Activity.
+        update()
+        try check(rule.header == closed && activity == [closed], "header rule: OBS closed at launch")
+        // The controls start by themselves: their chatter goes to Activity, the header keeps the closed sentence.
+        log(rule.chatter(L("macHostConnecting"), key: key(), keyText: words(key()), now: now))
+        log(rule.chatter(L("autoStarted"), key: key(), keyText: words(key()), now: now)); update()
+        try check(rule.header == closed && activity.last == L("autoStarted"), "header rule: start-up chatter stays out of the header")
+        // A scan with OBS closed: the header still says to open OBS; Activity gets the plain line, never the WebSocket steps.
+        problem = "obs-no-answer"
+        log(rule.obsNote(webSocket, raw: offline, key: key(), keyText: words(key()), now: now)); update()
+        try check(rule.header == closed && activity.last == offline && !activity.contains(webSocket), "header rule: a scan with OBS closed")
+        // A click that did not work keeps its reason 30 s, not 8.
+        message(L("macObsAppMissing"), hold: Readiness.failureHoldSeconds)
+        now += Readiness.headlineHoldSeconds + 1; update()
+        try check(rule.header == L("macObsAppMissing"), "header rule: a failure is held")
+        now += Readiness.failureHoldSeconds; update()
+        try check(rule.header == closed, "header rule: a failure is held for a while only")
+        // Quitting keeps its line however long the stop takes.
+        quitting = true; message(L("quitting")); now += 60; update()
+        try check(rule.header == L("quitting") && rule.shownHeadline == nil, "header rule: quitting")
+        // The host's own lines while it stops (READY or waiting for OBS) go to Activity; "Stopping the controls…" stays.
+        log(rule.chatter(L("controlsOnObs"), key: key(), keyText: words(key()), quitting: true, now: now))
+        log(rule.chatter(L("liCtlWaiting"), key: key(), keyText: words(key()), quitting: true, now: now)); update()
+        try check(rule.header == L("quitting") && activity.last == L("liCtlWaiting"), "header rule: chatter while quitting stays out of the header")
+        quitting = false
+        // A normal Stop (not Quit: the OBS rule still runs, host.isStopping is true): the host's own lines go to Activity and
+        // the header keeps "Stopping the controls…".
+        message(L("macHostStopping"))
+        log(rule.chatter(L("controlsOnObs"), key: key(), keyText: words(key()), quitting: true, now: now))
+        log(rule.chatter(L("macHostDisarmed"), key: key(), keyText: words(key()), quitting: true, now: now))
+        try check(rule.header == L("macHostStopping") && activity.last == L("macHostDisarmed"), "header rule: chatter during a normal Stop stays out of the header")
+        // OBS opened moments ago (no problem shown during its first seconds): waiting, not the WebSocket steps.
+        running = true; problem = nil; update()
+        try check(rule.header == words("obsWaiting") && !activity.contains(webSocket), "header rule: OBS starting")
+        // OBS open past its first seconds and not answering: the WebSocket steps, once in Activity also with the scan's own note.
+        problem = "obs-no-answer"; update()
+        log(rule.obsNote(webSocket, key: key(), keyText: words(key()), now: now))
+        try check(rule.header == webSocket && activity.filter { $0 == webSocket }.count == 1, "header rule: OBS open, no answer, logged once")
+        // The same state again (an automatic look every 15 s) changes nothing and logs nothing.
+        let before = activity.count; now += 15; update()
+        try check(activity.count == before && rule.header == webSocket, "header rule: an automatic look changes nothing")
+        // A Save keeps the header 8 s, then OBS's sentence comes back.
+        message(L("saved")); update()
+        try check(rule.header == L("saved"), "header rule: a message keeps the header a moment")
+        now += Readiness.headlineHoldSeconds; update()
+        try check(rule.header == webSocket, "header rule: OBS's sentence comes back")
+        // Connected: the header is free for actions; chatter shows in it.
+        connected = true; problem = nil; update()
+        try check(rule.shownHeadline == nil, "header rule: connected")
+        log(rule.chatter(L("controlsOnObs"), key: key(), keyText: words(key()), now: now))
+        try check(rule.header == L("controlsOnObs"), "header rule: chatter in the header once OBS is connected")
+        // OBS quits, and a scan someone clicked ends its "Reading…" at once.
+        connected = false; running = false
+        message(L("macReading")); rule.endMessage(); update()
+        try check(rule.header == closed && activity.last == closed, "header rule: a scan someone clicked with OBS closed")
+    }
+
     static func run() throws {
         func check(_ okay: Bool, _ label: String) throws { if !okay { throw PanelFailure.message("Self-test: " + label) } }
         var settings = Settings(); settings.musicInput = "Bed • 音楽"; settings.anchors[1] = "Guest / Δ"
@@ -683,6 +866,52 @@ enum ModelTests {
                   Readiness.tourBox(consoleRunning: true, oldPreset: true, noPreset: true).text == "TourBox: old preset" &&
                   Readiness.tourBox(consoleRunning: false, noPreset: true).action == "openConsole" &&
                   Readiness.tourBox(consoleRunning: true, mixOnly: true, noPreset: true).action == nil, "TourBox light with no preset imported")
+        try check(Readiness.tourBox(consoleRunning: false, consoleInstalled: false, used: false) == LightState(.grey, "TourBox: not in use") &&
+                  Readiness.tourBox(consoleRunning: false, consoleInstalled: false, used: true).action == "downloadConsole" &&
+                  Readiness.tourBox(consoleRunning: false, consoleInstalled: true, used: false).action == "openConsole" &&
+                  Readiness.tourBox(consoleRunning: false, consoleInstalled: false, mixOnly: true, used: false) == LightState(.grey, "TourBox: off"), "TourBox light before TourBox is used here")
+        try check(L("obsClosedHead", L("btnOpenObs")) == "OBS isn't running. Click Open OBS below." && L("help") == "Help", "OBS closed sentence and Help")
+        try check(!L("obsNoAnswer").contains("Start OBS"), "the WebSocket steps (shown only with OBS running) never ask to start OBS")
+        // One status rule for the header and the OBS light (finding 22), as on Windows.
+        try check(Readiness.obsHeadline(connected: true, running: true, problem: nil) == nil &&
+                  Readiness.obsHeadline(connected: false, running: false, problem: nil) == "obsClosedHead" &&
+                  Readiness.obsHeadline(connected: false, running: false, problem: "obs-no-answer") == "obsClosedHead" &&
+                  Readiness.obsHeadline(connected: false, running: false, problem: "obs-bad-password") == "obsClosedHead" &&
+                  Readiness.obsHeadline(connected: false, running: true, problem: "obs-no-answer") == "obsNoAnswer" &&
+                  Readiness.obsHeadline(connected: false, running: true, problem: "obs-bad-password") == "obsBadPassword" &&
+                  Readiness.obsHeadline(connected: false, running: true, problem: "obs-no-password") == "obsNoPassword" &&
+                  Readiness.obsHeadline(connected: false, running: true, problem: "obs-auth-off") == "obsAuthOff" &&
+                  Readiness.obsHeadline(connected: false, running: true, problem: nil) == "obsWaiting", "OBS headline")
+        try check(Readiness.obsProblemShown(running: true, problem: "obs-no-answer", justStarted: true) == nil &&
+                  Readiness.obsProblemShown(running: true, problem: "obs-no-answer", justStarted: false) == "obs-no-answer" &&
+                  Readiness.obsProblemShown(running: true, problem: "obs-bad-password", justStarted: true) == "obs-bad-password" &&
+                  Readiness.obsProblemShown(running: false, problem: "obs-no-answer", justStarted: true) == "obs-no-answer", "OBS starting up")
+        for running in [false, true] {
+            for problem in [nil, "obs-no-answer", "obs-bad-password", "obs-no-password", "obs-auth-off"] as [String?] {
+                let light = Readiness.obs(connected: false, running: running, problem: problem, studioOff: false, controlsOn: true)
+                let head = Readiness.obsHeadline(connected: false, running: running, problem: problem)
+                try check((light.action == "openObs") == (head == "obsClosedHead") &&
+                          (head == "obsNoAnswer" || head == "obsNoPassword" || head == "obsAuthOff") == (light.action == "server") &&
+                          (head == "obsBadPassword") == (light.action == "password") && (head == "obsWaiting") == (light.lamp == .grey),
+                          "OBS light and header agree (\(running), \(problem ?? "nil"))")
+            }
+        }
+        let hold = Readiness.headlineHoldSeconds, failHold = Readiness.failureHoldSeconds
+        try check(Readiness.headlineDue(key: "obsClosedHead", shownKey: nil, headerShowsIt: false, secondsSinceNote: 0) &&
+                  Readiness.headlineDue(key: "obsNoAnswer", shownKey: "obsClosedHead", headerShowsIt: true, secondsSinceNote: 0) &&
+                  !Readiness.headlineDue(key: nil, shownKey: "obsClosedHead", headerShowsIt: false, secondsSinceNote: 99) &&
+                  !Readiness.headlineDue(key: "obsClosedHead", shownKey: "obsClosedHead", headerShowsIt: true, secondsSinceNote: 99) &&
+                  !Readiness.headlineDue(key: "obsClosedHead", shownKey: "obsClosedHead", headerShowsIt: false, secondsSinceNote: hold - 1) &&
+                  Readiness.headlineDue(key: "obsClosedHead", shownKey: "obsClosedHead", headerShowsIt: false, secondsSinceNote: hold) &&
+                  !Readiness.headlineDue(key: "obsClosedHead", shownKey: "obsClosedHead", headerShowsIt: false, secondsSinceNote: hold, hold: failHold) &&
+                  Readiness.headlineDue(key: "obsClosedHead", shownKey: "obsClosedHead", headerShowsIt: false, secondsSinceNote: failHold, hold: failHold) &&
+                  Readiness.obsStartSeconds == 20 && hold == 8 && failHold == 30, "OBS headline timing, as on Windows")
+        try check(Readiness.isChatter(L("macHostConnecting")) && Readiness.isChatter(L("liCtlWaiting")) && Readiness.isChatter(L("macHostDisarmed")) &&
+                  Readiness.isChatter(L("autoStarted")) && !Readiness.isChatter(L("stopped")) && !Readiness.isChatter(L("macHostStopped")), "start-up chatter")
+        try check(Readiness.hostText(L("macHostConnecting")) == .chatter && Readiness.hostText(L("liCtlWaiting")) == .chatter &&
+                  Readiness.hostText(L("stopped")) == .plain && Readiness.hostText(L("macHostStopping")) == .plain && Readiness.hostText(L("quitting")) == .plain &&
+                  Readiness.hostText(L("macHostStopped")) == .failure && Readiness.hostText("OBS refused the connection.") == .failure, "host texts in the header")
+        try headerRuleSequence(check)
         try PresetAge.check(check)
         try check(Readiness.reminder(controlsOn: true, obsHidden: false, consoleRunning: true, frontIsObs: false, autoSwitch: false, activeFadester: true) == nil &&
                   Readiness.reminder(controlsOn: true, obsHidden: false, consoleRunning: true, frontIsObs: false, autoSwitch: true, activeFadester: true) == L("remindObsFront") &&

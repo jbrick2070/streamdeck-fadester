@@ -119,7 +119,7 @@ namespace Fadester.TourBox {
       { "saveStart", new[] { "Start", "Iniciar", "Démarrer", "启动" } },
       { "save", new[] { "Save assignments", "Guardar asignaciones", "Enregistrer les affectations", "保存分配" } },
       { "feedback", new[] { "Show / hide feedback", "Mostrar / ocultar avisos", "Afficher / masquer l’état", "显示 / 隐藏反馈" } },
-      { "guide", new[] { "Quick guide", "Guía rápida", "Guide rapide", "快速指南" } },
+      { "help", new[] { "Help", "Ayuda", "Aide", "帮助" } },
       { "configUnreadable", new[] { "Cannot read config.json. Back up or repair the file in {0}.", "No se puede leer config.json. Haz una copia de seguridad o repara el archivo en {0}.", "Impossible de lire config.json. Sauvegardez ou réparez le fichier dans {0}.", "无法读取 config.json。请备份或修复 {0} 中的文件。" } },
       { "mapUnreadable", new[] { "Cannot read the control map. Install Fadester Companion again, or extract the whole ZIP again.", "No se puede leer el mapa de controles. Vuelve a instalar Fadester Companion o vuelve a extraer todo el archivo ZIP.", "Impossible de lire le plan des commandes. Réinstallez Fadester Companion ou extrayez à nouveau tout le fichier ZIP.", "无法读取控制映射。请重新安装 Fadester Companion，或重新解压整个 ZIP 文件。" } },
       { "cannotWrite", new[] { "Existing config could not be read.", "No se pudo leer la configuración existente.", "Impossible de lire la configuration existante.", "无法读取现有配置。" } },
@@ -145,7 +145,7 @@ namespace Fadester.TourBox {
       { "bridgeEnded", new[] { "The controls did not stop in time, so Fadester Companion ended them. Check the T-bar and the selected transition in OBS.", "Los controles no se detuvieron a tiempo, así que Fadester Companion los cerró. Comprueba en OBS el T-bar y la transición seleccionada.", "Les commandes ne se sont pas arrêtées à temps : Fadester Companion les a donc fermées. Vérifiez dans OBS le T-bar et la transition sélectionnée.", "控制未能及时停止，Fadester Companion 已将其结束。请在 OBS 中检查 T-bar 和所选的转场。" } },
       { "openSettings", new[] { "Open settings folder", "Abrir la carpeta de configuración", "Ouvrir le dossier des paramètres", "打开设置文件夹" } },
       { "lastAction", new[] { "Fadester Companion · last action", "Fadester Companion · última acción", "Fadester Companion · dernière action", "Fadester Companion · 最近操作" } },
-      { "obsNoAnswer", new[] { "OBS is not answering. Start OBS. In OBS, open Tools → WebSocket Server Settings and turn on Enable WebSocket server. Then click Read scenes and inputs from OBS.", "OBS no responde. Inicia OBS. En OBS, abre Herramientas → Ajustes del servidor WebSocket y activa Habilitar servidor WebSocket. Después haz clic en Leer escenas y entradas de OBS.", "OBS ne répond pas. Démarrez OBS. Dans OBS, ouvrez Outils → Paramètres du serveur WebSocket et cochez Activer le serveur WebSocket. Cliquez ensuite sur Lire les scènes et entrées d’OBS.", "OBS 没有响应。请启动 OBS。在 OBS 中打开「工具 → WebSocket 服务器设置」，勾选「启用 WebSocket 服务器」。然后点击「从 OBS 读取场景和输入」。" } },
+      { "obsNoAnswer", new[] { "OBS is not answering. In OBS, open Tools → WebSocket Server Settings and turn on Enable WebSocket server. Then click Read scenes and inputs from OBS.", "OBS no responde. En OBS, abre Herramientas → Ajustes del servidor WebSocket y activa Habilitar servidor WebSocket. Después haz clic en Leer escenas y entradas de OBS.", "OBS ne répond pas. Dans OBS, ouvrez Outils → Paramètres du serveur WebSocket et cochez Activer le serveur WebSocket. Cliquez ensuite sur Lire les scènes et entrées d’OBS.", "OBS 没有响应。在 OBS 中打开「工具 → WebSocket 服务器设置」，勾选「启用 WebSocket 服务器」。然后点击「从 OBS 读取场景和输入」。" } },
       { "obsNoPassword", new[] { "OBS has no WebSocket password yet. In OBS, open Tools → WebSocket Server Settings. Turn on Enable WebSocket server and Enable Authentication, then click OK. Then click Read scenes and inputs from OBS.", "OBS aún no tiene contraseña de WebSocket. En OBS, abre Herramientas → Ajustes del servidor WebSocket. Activa Habilitar servidor WebSocket y Habilitar autenticación, y haz clic en Aceptar. Después haz clic en Leer escenas y entradas de OBS.", "OBS n’a pas encore de mot de passe WebSocket. Dans OBS, ouvrez Outils → Paramètres du serveur WebSocket. Cochez Activer le serveur WebSocket et Activer l’authentification, puis cliquez sur OK. Cliquez ensuite sur Lire les scènes et entrées d’OBS.", "OBS 还没有 WebSocket 密码。在 OBS 中打开「工具 → WebSocket 服务器设置」，勾选「启用 WebSocket 服务器」和「启用身份验证」，然后点击「确定」。再点击「从 OBS 读取场景和输入」。" } },
       { "obsAuthOff", new[] { "Authentication is off in OBS. In OBS, open Tools → WebSocket Server Settings and turn on Enable Authentication. Then click Read scenes and inputs from OBS.", "La autenticación está desactivada en OBS. En OBS, abre Herramientas → Ajustes del servidor WebSocket y activa Habilitar autenticación. Después haz clic en Leer escenas y entradas de OBS.", "L’authentification est désactivée dans OBS. Dans OBS, ouvrez Outils → Paramètres du serveur WebSocket et cochez Activer l’authentification. Cliquez ensuite sur Lire les scènes et entrées d’OBS.", "OBS 中的身份验证已关闭。在 OBS 中打开「工具 → WebSocket 服务器设置」，勾选「启用身份验证」。然后点击「从 OBS 读取场景和输入」。" } },
       { "obsBadPassword", new[] { "OBS did not accept the password. In OBS, open Tools → WebSocket Server Settings and click Show Connect Info. Type that password in OBS password (filled in from OBS) on the Setup tab.", "OBS no aceptó la contraseña. En OBS, abre Herramientas → Ajustes del servidor WebSocket y haz clic en Mostrar información de conexión. Escribe esa contraseña en Contraseña de OBS (se rellena desde OBS), en la pestaña Configuración.", "OBS n’a pas accepté le mot de passe. Dans OBS, ouvrez Outils → Paramètres du serveur WebSocket et cliquez sur Afficher les informations de connexion. Saisissez ce mot de passe dans Mot de passe OBS (rempli depuis OBS), dans l’onglet Configuration.", "OBS 不接受该密码。在 OBS 中打开「工具 → WebSocket 服务器设置」，点击「显示连接信息」。在「设置」标签页的「OBS 密码（自动从 OBS 读取）」中输入该密码。" } },
@@ -163,6 +163,7 @@ namespace Fadester.TourBox {
       { "liPadIdle", new[] { "Controller: plugged in, not in use", "Mando: conectado, sin usar", "Manette : branchée, non utilisée", "手柄：已插入，未启用" } },
       { "liPadOff", new[] { "Controller: off", "Mando: desactivado", "Manette : désactivée", "手柄：已关闭" } },
       { "liCtlOn", new[] { "Controls: on", "Controles: activos", "Commandes : actives", "控制：已开启" } },
+      { "controlsOnObs", new[] { "Connected to OBS. The controls are on.", "Conectado a OBS. Los controles están activos.", "Connecté à OBS. Les commandes sont actives.", "已连接 OBS。控制已开启。" } },
       { "liCtlOff", new[] { "Controls: off", "Controles: detenidos", "Commandes : arrêtées", "控制：已关闭" } },
       { "btnShowMe", new[] { "Show me", "Muéstramelo", "Montrez-moi", "演示给我看" } },
       { "btnUseIt", new[] { "Use it", "Usarlo", "L’utiliser", "启用" } },
@@ -193,6 +194,7 @@ namespace Fadester.TourBox {
       { "vsMeterActive", new[] { "Visual Sidechain: {0} BPM · Beat {1}/4 · {2}", "Visual Sidechain: {0} BPM · Pulso {1}/4 · {2}", "Visual Sidechain : {0} BPM · Temps {1}/4 · {2}", "Visual Sidechain：{0} BPM · 第 {1}/4 拍 · {2}" } },
       { "vsMeterLocked", new[] { "Visual Sidechain: {0} BPM [LOCK] · Beat {1}/4 · {2}", "Visual Sidechain: {0} BPM [FIJO] · Pulso {1}/4 · {2}", "Visual Sidechain : {0} BPM [FIXE] · Temps {1}/4 · {2}", "Visual Sidechain：{0} BPM [锁定] · 第 {1}/4 拍 · {2}" } },
       { "liTbReady", new[] { "TourBox: ready", "TourBox: listo", "TourBox : prêt", "TourBox：就绪" } },
+      { "liTbNotUsed", new[] { "TourBox: not in use", "TourBox: no se usa", "TourBox : non utilisé", "TourBox：未使用" } },
       { "liTbClosed", new[] { "TourBox Console: closed", "TourBox Console: cerrado", "TourBox Console : fermé", "TourBox Console：未打开" } },
       { "importAutoHint", new[] { "Turn Auto Switch off in TourBox Console and select OBS Fadester for TourBox: the TourBox then works whichever app is in front (OBS, Chrome or any other).", "Desactiva Auto Switch en TourBox Console y selecciona OBS Fadester for TourBox: así el TourBox funciona con cualquier aplicación delante (OBS, Chrome u otra).", "Désactivez Auto Switch dans TourBox Console et sélectionnez OBS Fadester for TourBox : le TourBox fonctionne alors quelle que soit l’application au premier plan (OBS, Chrome ou autre).", "在 TourBox Console 中关闭 Auto Switch 并选择 OBS Fadester for TourBox：这样无论哪个应用在前台（OBS、Chrome 或其他），TourBox 都能使用。" } },
       { "liTbOld", new[] { "TourBox: old preset", "TourBox: preajuste antiguo", "TourBox : ancien préréglage", "TourBox：预设已过时" } },
@@ -236,6 +238,8 @@ namespace Fadester.TourBox {
       { "liTbNone", new[] { "TourBox: preset not imported", "TourBox: preajuste sin importar", "TourBox : préréglage non importé", "TourBox：尚未导入预设" } },
       { "btnImport", new[] { "Import", "Importar", "Importer", "导入" } },
       { "btnOpenObs", new[] { "Open OBS", "Abrir OBS", "Ouvrir OBS", "打开 OBS" } },
+      { "obsClosedHead", new[] { "OBS isn't running. Click {0} below.", "OBS no está abierto. Haz clic en {0} abajo.", "OBS n’est pas lancé. Cliquez sur {0} ci-dessous.", "OBS 未运行。请点击下方的「{0}」。" } },
+      { "obsWaiting", new[] { "OBS is open. Waiting for its WebSocket server on port {0}…", "OBS está abierto. Esperando su servidor WebSocket en el puerto {0}…", "OBS est ouvert. En attente de son serveur WebSocket sur le port {0}…", "OBS 已打开。正在等待端口 {0} 上的 WebSocket 服务器…" } },
       { "trayOpen", new[] { "Open Fadester Companion", "Abrir Fadester Companion", "Ouvrir Fadester Companion", "打开 Fadester Companion" } },
       { "trayQuit", new[] { "Quit Fadester Companion", "Salir de Fadester Companion", "Quitter Fadester Companion", "退出 Fadester Companion" } },
       { "trayStillOn", new[] { "Fadester Companion is still running and the controls stay on. Click this icon to open the window; right-click it and choose Quit Fadester Companion to stop.", "Fadester Companion sigue abierto y los controles siguen activos. Haz clic en este icono para abrir la ventana; haz clic derecho en él y elige Salir de Fadester Companion para detenerlos.", "Fadester Companion tourne toujours et les commandes restent actives. Cliquez sur cette icône pour ouvrir la fenêtre ; faites un clic droit dessus et choisissez Quitter Fadester Companion pour arrêter.", "Fadester Companion 仍在运行，控制保持开启。点击此图标可打开窗口；要停止，请右键点击它并选择「退出 Fadester Companion」。" } },
@@ -337,6 +341,12 @@ namespace Fadester.TourBox {
       var localized = Path.Combine(PresetFolder(folder), "map.json");
       return File.Exists(localized) ? localized : Path.Combine(folder, "presets", "map.json");
     }
+
+    /**
+     * What Help opens (the header's Help button and the tray menu's Help): the one place that names it. For now the quick
+     * guide in this language; the help home (onboarding design v2, step 3) replaces this target here and nowhere else.
+     */
+    internal string HelpTarget(string folder) { return GuidePath(folder); }
 
     internal string GuidePath(string folder) {
       var localized = Path.Combine(folder, "guide", Locale + ".html");

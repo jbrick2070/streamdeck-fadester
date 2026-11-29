@@ -9,11 +9,15 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 Checked with the test suite, the Windows Companion's self-tests and the Mac host's self-tests against fake OBS connections. Not yet seen with a real Midi Fadester and its Fadester Desk dock.
 
 #### Added
-- **Fadester for OBS and Fadester Companion tell Midi Fadester they are connected to OBS**, so the Fadester Desk dock can say *Stream Deck connected · Fadester Companion connected* instead of warning about a MIDI controller nobody chose. Every 5 seconds while connected, each sends one small `presence` request (`app` is `streamdeck`, `opendeck` inside OpenDeck, or `companion`, with its version). It is about the app, not hardware: the Stream Deck app with no deck plugged in still says hello.
-- It is quiet: nothing new on screen, no setting, and no message when Midi Fadester is older (1.5.1 and before do not know the request) or not installed; then Fadester for OBS asks only once a minute until OBS reconnects. Nothing is sent when the connection ends or on Quit. When both of the plugin's connections reach the same OBS, only one says hello.
-- Each hello counts for 20 seconds though one goes every 5 seconds (Midi Fadester's contract suggests every 10 s for that), so one or two late hellos never make the dock drop the line.
-- Fadester Companion waits for a moment when the controls are not talking to OBS, so a hello does not sit between the steps of a T-bar throw; during a long audio or mixer fade, which never pauses that long, it goes after 3 seconds between two of the fade's steps. A hello Midi Fadester does not answer is given up after 4 seconds and never closes the connection to OBS.
-- Fadester for OBS tells OpenDeck from the Stream Deck app again on each connection, and also recognises an OpenDeck that has not made its profiles folder yet (its settings or images are enough).
+- **Fadester for OBS and Fadester Companion tell Midi Fadester that they are connected to OBS**, so the Fadester Desk dock can say *Stream Deck connected · Fadester Companion connected* instead of warning about a MIDI controller nobody chose. It is about the app, not the hardware: the Stream Deck app with no deck plugged in still counts. OpenDeck is named as OpenDeck.
+- **Nothing new to see or set.** With an older Midi Fadester (1.5.1 or before), or none, nothing is shown, and each app asks again only once a minute.
+- **After you quit**, or when OBS loses the connection, the dock can still show the app as connected for up to 20 seconds.
+- **Your controls come first.** Fadester Companion says hello only in a pause between its own commands to OBS, so it never sits between the steps of a T-bar throw; if Midi Fadester does not answer, the connection to OBS is not affected.
+
+#### For developers
+- The obs-websocket vendor request `presence` (`API-CONTRACT.md`; Midi Fadester `docs/SCRIPTING.md`, "Presence"): `app` is `streamdeck`, `opendeck` or `companion`, with the sender's `version` and `ttlMs: 20000`, sent every 5 s while connected (nothing on disconnect). The TTL is four intervals, so two unanswered hellos in a row do not let it run out. After obs-websocket's `600`/`604` the next hello waits 60 s; the next connection starts again at 5 s.
+- Fadester for OBS (`src/obs/presence.ts`): one sender per OBS client; the enhanced client keeps quiet while the direct client's sender runs on the same host and port. OpenDeck is detected read-only on each connect (`isRunningInOpenDeck`: any of OpenDeck's own config markers); the starter profile's write guard `isOpenDeckInstall` is unchanged.
+- Fadester Companion (`tourbox/bridge/Presence.cs`, Windows bridge and Mac host): each hello is due 5 s after the previous one started; it waits up to 1 s for a 150 ms quiet gap in the desk's own requests and T-bar moves, then up to 1.5 s for a moment with none under way, then goes. It uses `ObsConnection.CallKeepingConnection`: an answer is waited for 4 s, a write that cannot start within 250 ms is skipped, and neither closes the connection.
 
 ### Fadester Help: one help home, one click away (onboarding design v2, step 3)
 

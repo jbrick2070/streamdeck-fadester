@@ -30,8 +30,7 @@ import {
   PropertyInspectorBridge
 } from "./pi/pi-bridge.js";
 import { DirectObsPropertyInspectorBridge } from "./pi/direct-obs-bridge.js";
-import { pluginVersion } from "./pi/plugin-version.js";
-import { pluginPresenceSenders } from "./obs/presence.js";
+import { startPluginPresence } from "./obs/presence.js";
 import { vjsterPortFrom } from "./obs/setup-checklist.js";
 import { profilePathForSlug } from "./types/layouts.js";
 import {
@@ -101,12 +100,7 @@ const openDeckStarters = new Map<string, string>();
 // Presence (onboarding step 6): the OBS connection in use tells Midi Fadester every 5 s that Fadester for OBS is there,
 // as "opendeck" inside OpenDeck and "streamdeck" in the Stream Deck app (looked at again on each connect). Quiet:
 // replies and failures are ignored.
-pluginPresenceSenders({
-  direct: directClient,
-  enhanced: enhancedClient,
-  isOpenDeck() { return isOpenDeckInstall(pluginDir); },
-  version: pluginVersion
-});
+startPluginPresence(directClient, enhancedClient, pluginDir);
 
 const bridge = new PropertyInspectorBridge(store, enhancedClient, {
   sendToPropertyInspector(payload) {

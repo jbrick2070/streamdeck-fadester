@@ -19,8 +19,18 @@ export type OpenDeckStarterResult =
   | { status: "created" | "exists"; name: string }
   | { status: "skipped"; reason: "not-opendeck" | "unsupported-device" | "store-not-ready" | "already-offered" };
 
+/** Scope writes to the actual OpenDeck installation containing this running suite. */
+export function isOpenDeckInstall(pluginDir: string): boolean {
+  if (!isAbsolute(pluginDir) || basename(pluginDir) !== BUNDLE_ID + ".sdPlugin" || !existsSync(pluginDir)) return false;
+  const canonical = realpathSync(pluginDir);
+  const plugins = dirname(canonical);
+  const config = dirname(plugins);
+  return basename(canonical) === BUNDLE_ID + ".sdPlugin" && basename(plugins).toLowerCase() === "plugins"
+    && basename(config).toLowerCase() === "opendeck" && lstatSync(join(config, "profiles"), { throwIfNoEntry: false })?.isDirectory() === true;
+}
+
 /**
- * What OpenDeck itself keeps in its config folder (seen in a real OpenDeck 2.x install on Windows: `settings.json`,
+ * What OpenDeck itself keeps in its config folder (seen in a real OpenDeck install on Windows: `settings.json`,
  * `settings/`, `profiles/`, `images/`, `applications.json`). A fresh install may make `profiles/` only when its first
  * device connects, so any one of them will do; a bare "opendeck/plugins" that Fadester Suite Setup made has none.
  */
@@ -29,8 +39,12 @@ const OPENDECK_MARKERS: ReadonlyArray<{ name: string; dir: boolean }> = [
   { name: "images", dir: true }, { name: "applications.json", dir: false }
 ];
 
-/** Scope writes to the actual OpenDeck installation containing this running suite. */
-export function isOpenDeckInstall(pluginDir: string): boolean {
+/**
+ * Read-only, for what the plugin says about itself (presence): it runs from OpenDeck's plugins folder. Looser than
+ * isOpenDeckInstall, which guards writes (provisionOpenDeckStarter) and stays exactly as strict: links are followed
+ * (stat), any one of OpenDeck's own markers will do, and an error reads as "not OpenDeck".
+ */
+export function isRunningInOpenDeck(pluginDir: string): boolean {
   try {
     if (!isAbsolute(pluginDir) || basename(pluginDir) !== BUNDLE_ID + ".sdPlugin" || !existsSync(pluginDir)) return false;
     const canonical = realpathSync(pluginDir);
@@ -38,7 +52,6 @@ export function isOpenDeckInstall(pluginDir: string): boolean {
     const config = dirname(plugins);
     if (basename(canonical) !== BUNDLE_ID + ".sdPlugin" || basename(plugins).toLowerCase() !== "plugins"
       || basename(config).toLowerCase() !== "opendeck") return false;
-    // stat, not lstat: a marker that is a link (a synced or moved config folder) still counts.
     return OPENDECK_MARKERS.some(({ name, dir }) => {
       const found = statSync(join(config, name), { throwIfNoEntry: false });
       return found !== undefined && (dir ? found.isDirectory() : found.isFile());

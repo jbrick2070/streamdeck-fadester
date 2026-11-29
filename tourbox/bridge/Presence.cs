@@ -47,16 +47,20 @@ internal sealed class ObsTraffic(Func<long>? clock = null)
  * Presence (Midi Fadester docs/SCRIPTING.md, "Presence"): while this connection to OBS is up, Fadester Companion tells
  * Midi Fadester every 5 s that it is there, so the Fadester Desk dock says "Fadester Companion connected" and does not
  * warn about a missing MIDI controller. One sender per connection: started once it is ready, disposed when it ends or
- * on Quit (a reconnect makes a new one with the new connection). Quiet: the reply is not read, a failed answer (an
- * older Midi Fadester, none installed, no answer) is ignored without a line, and nothing is retried sooner.
+ * on Quit (a reconnect makes a new one with the new connection). Quiet: the reply is not read, a failed answer is
+ * ignored without a line and never retried sooner, and after obs-websocket's "no such vendor / request" (600, 604:
+ * Midi Fadester missing, or 1.5.1 and older) the next hello waits a minute (the next connection starts afresh).
  *
- * The lowest priority on the socket: while the desk is talking to OBS the hello waits, in BusyStepMs steps, for a quiet
- * gap (ObsTraffic.Busy). Audio and mixer ramps step every 30-35 ms and leave no such gap for as long as they run, so
- * after MaxQuietWaitMs the hello goes at the first step with no desk request under way: it is one independent frame,
- * written whole by ObsConnection.Send between the desk's own, and cannot reorder or change them.
+ * Cadence: each hello is due IntervalMs after the previous one STARTED, however long that one took to answer (an
+ * unanswered one is given up after AnswerWaitMs, which is less). The lowest priority on the socket: from the due
+ * moment the hello waits, in BusyStepMs steps, for a quiet gap in the desk's traffic (ObsTraffic.Busy); audio and mixer
+ * ramps step every 30-35 ms and leave no such gap, so after MaxQuietWaitMs it takes the first step with no desk request
+ * under way, and at HardWaitMs it goes in any case. A hello is one independent frame, written whole between the desk's
+ * own (ObsConnection), so it cannot reorder or change them.
  *
- * TTL: the hello declares 20 s while it is sent every 5 s (the contract's ttlMs / 2 would be 10 s): four intervals, so
- * a hello that waited for quiet, or one Midi Fadester answered late, never lets the dock drop the line.
+ * TTL: the hello declares 20 s while one is due every 5 s. Two hellos in a row may go unanswered: the starts are at
+ * most IntervalMs + HardWaitMs = 6.5 s apart, so the third after the last one heard starts within 19.5 s, plus at most
+ * ObsConnection.SendWaitMs to be written: inside the 20 s, and the dock keeps the line.
  */
 internal sealed class PresenceSender : IDisposable
 {
@@ -65,8 +69,10 @@ internal sealed class PresenceSender : IDisposable
     internal const string App = "companion";
     internal const int TtlMs = 20_000;
     internal const int IntervalMs = 5_000;
+    internal const int MissingBackoffMs = 60_000;
     internal const int BusyStepMs = 100;
-    internal const int MaxQuietWaitMs = 3_000;
+    internal const int MaxQuietWaitMs = 1_000;
+    internal const int HardWaitMs = 1_500;
     /** How long an answer is waited for (ObsConnection.CallKeepingConnection: no answer never closes the connection). */
     internal const int AnswerWaitMs = 4_000;
 
@@ -75,21 +81,31 @@ internal sealed class PresenceSender : IDisposable
     readonly Func<bool> busy;
     readonly Func<bool> inFlight;
     readonly Func<int, CancellationToken, Task> delay;
+    readonly Func<long> nowMs;
     readonly CancellationTokenSource lifetime = new();
+    readonly object gate = new();
+    bool disposed;
     Task? loop;
+    /** The wait before the next hello, from the last one's start: IntervalMs, or MissingBackoffMs after 600/604. */
+    int gap = IntervalMs;
+    int sequence;
 
     internal PresenceSender(Func<string, JsonObject?, Task<JsonObject>> call, string version, Func<bool>? busy = null,
-        Func<bool>? inFlight = null, Func<int, CancellationToken, Task>? delay = null)
+        Func<bool>? inFlight = null, Func<int, CancellationToken, Task>? delay = null, Func<long>? nowMs = null)
     {
         this.call = call; this.version = version ?? ""; this.busy = busy ?? (() => false); this.inFlight = inFlight ?? (() => false);
         this.delay = delay ?? ((ms, token) => Task.Delay(ms, token));
+        this.nowMs = nowMs ?? (() => Environment.TickCount64);
     }
 
-    /** One connection's sender: hellos through the call that never closes the connection, waiting for the desk's quiet. */
-    internal static PresenceSender For(ObsConnection obs, ObsTraffic traffic) =>
-        new((request, data) => obs.CallKeepingConnection(request, data, AnswerWaitMs), CompanionVersion, () => traffic.Busy, () => traffic.InFlight);
+    /**
+     * One connection's sender: hellos through ObsConnection.CallKeepingConnection, so one Midi Fadester never answers
+     * never closes the connection, waiting for the desk's quiet.
+     */
+    internal static PresenceSender For(ObsConnection obs, ObsTraffic traffic, int answerWaitMs = AnswerWaitMs) =>
+        new((request, data) => obs.CallKeepingConnection(request, data, answerWaitMs), CompanionVersion, () => traffic.Busy, () => traffic.InFlight);
 
-    internal Task Running => loop ?? Task.CompletedTask;
+    internal Task Running { get { lock (gate) return loop ?? Task.CompletedTask; } }
 
     /** The CallVendorRequest's data, exactly as the contract names it. */
     internal static JsonObject Request(string version, int ttlMs = TtlMs)
@@ -103,11 +119,14 @@ internal sealed class PresenceSender : IDisposable
     /** Fadester Companion's version, as the mixer link reports it (the build's -p:Version). */
     internal static string CompanionVersion => MixProtocolServer.DefaultProviderVersion;
 
-    /** Starts the hellos: the first at once, then one every 5 s. A second call does nothing. */
+    /** Starts the hellos: the first at once, then one every 5 s. A second call, or one after Dispose, does nothing. */
     public void Start()
     {
-        if (loop != null || lifetime.IsCancellationRequested) return;
-        loop = Run(lifetime.Token);
+        lock (gate)
+        {
+            if (loop != null || disposed) return;
+            loop = Run(lifetime.Token);
+        }
     }
 
     static bool Ask(Func<bool> question) { try { return question(); } catch (Exception) { return true; } }
@@ -117,23 +136,34 @@ internal sealed class PresenceSender : IDisposable
         try
         {
             await Task.Yield();
-            int waited = 0;
+            long? lastStart = null;
+            long first = nowMs(); // the first hello is due at Start
             while (!token.IsCancellationRequested)
             {
-                // A quiet gap if there is one; past MaxQuietWaitMs, any moment with no desk request under way.
-                bool go = waited >= MaxQuietWaitMs ? !Ask(inFlight) : !Ask(busy);
-                if (!go) { await delay(BusyStepMs, token); waited += BusyStepMs; continue; }
-                waited = 0;
-                try
+                long now = nowMs();
+                long due = lastStart is long last ? last + Volatile.Read(ref gap) : first;
+                if (now < due) { await delay((int)Math.Min(due - now, int.MaxValue), token); continue; }
+                long late = now - due;
+                // A quiet gap if there is one; past MaxQuietWaitMs, any moment with no desk request under way; at HardWaitMs, now.
+                bool go = late >= HardWaitMs || (late >= MaxQuietWaitMs ? !Ask(inFlight) : !Ask(busy));
+                if (!go)
                 {
-                    var sent = call("CallVendorRequest", Request(version));
-                    // An answer that comes after the stop is still taken, so it is never an unobserved failure.
-                    _ = sent.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-                    await sent.WaitAsync(token);
+                    long until = late < MaxQuietWaitMs ? MaxQuietWaitMs : HardWaitMs;
+                    await delay((int)Math.Max(1, Math.Min(BusyStepMs, until - late)), token);
+                    continue;
                 }
-                catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
-                catch (Exception) { /* Ignored on purpose: an older Midi Fadester, none, no answer, or OBS gone. */ }
-                await delay(IntervalMs, token);
+                lastStart = now;
+                Volatile.Write(ref gap, IntervalMs);
+                int mine = Interlocked.Increment(ref sequence);
+                Task<JsonObject> sent;
+                try { sent = call("CallVendorRequest", Request(version)); }
+                catch (Exception) { continue; } // ignored on purpose; the next one is due in IntervalMs
+                // The answer is not waited for: the next hello keeps its own time. Only "no such vendor / request" counts.
+                _ = sent.ContinueWith(t =>
+                {
+                    if (t.Exception?.InnerException is ObsError { Code: 600 or 604 } && Volatile.Read(ref sequence) == mine)
+                        Volatile.Write(ref gap, MissingBackoffMs);
+                }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
         }
         catch (OperationCanceledException) { }
@@ -142,7 +172,14 @@ internal sealed class PresenceSender : IDisposable
     /** Ends the hellos at once (nothing is sent on disconnect); a request already written is left to finish. */
     public void Dispose()
     {
-        try { lifetime.Cancel(); } catch (ObjectDisposedException) { }
+        lock (gate)
+        {
+            if (disposed) return;
+            disposed = true;
+            lifetime.Cancel();
+            // The loop keeps only the token, which still reads cancelled once its source is disposed.
+            lifetime.Dispose();
+        }
     }
 }
 
@@ -150,10 +187,17 @@ internal static class PresenceSelfTests
 {
     static void Check(bool ok, string msg) { if (!ok) throw new Exception("Presence self-test: " + msg); }
 
-    /** Waits a test moves by hand: each wait asked for is read from Asked and ends when the test lets it go. */
-    sealed class HandDelays
+    /** A virtual clock and waits a test moves by hand: Pass lets the next wait end and moves the clock by its length. */
+    sealed class Rig
     {
+        public long Now = 1_000_000;
         public readonly Channel<(int Ms, TaskCompletionSource Go)> Asked = Channel.CreateUnbounded<(int, TaskCompletionSource)>();
+        public readonly List<long> Times = [];
+        public readonly List<JsonObject?> Data = [];
+        public Func<Task<JsonObject>> Answer = () => Task.FromResult(new JsonObject { ["ok"] = true });
+        public int Count { get { lock (Times) return Times.Count; } }
+        int lastWait;
+
         public Task Delay(int ms, CancellationToken token)
         {
             var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -161,22 +205,35 @@ internal static class PresenceSelfTests
             Asked.Writer.TryWrite((ms, go));
             return go.Task;
         }
-        public async Task<(int Ms, TaskCompletionSource Go)> Next() => await Asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(4));
-    }
-
-    sealed class FakeObs
-    {
-        public readonly List<(string Request, JsonObject? Data)> Calls = [];
-        public Func<Task<JsonObject>> Answer = () => Task.FromResult(new JsonObject { ["ok"] = true });
-        public readonly SemaphoreSlim Called = new(0);
         public Task<JsonObject> Call(string request, JsonObject? data)
         {
-            lock (Calls) Calls.Add((request, data?.DeepClone().AsObject()));
-            Called.Release();
+            Check(request == "CallVendorRequest", "a CallVendorRequest");
+            lock (Times) { Times.Add(Interlocked.Read(ref Now)); Data.Add(data?.DeepClone().AsObject()); }
             return Answer();
         }
-        public int Count { get { lock (Calls) return Calls.Count; } }
-        public async Task WaitCall() { if (!await Called.WaitAsync(TimeSpan.FromSeconds(4))) throw new Exception("Presence self-test: no hello sent"); }
+        public PresenceSender Sender(Func<bool>? busy = null, Func<bool>? inFlight = null) =>
+            new(Call, "1.5.2", busy, inFlight, Delay, () => Interlocked.Read(ref Now));
+        public async Task<int> Pass()
+        {
+            var (ms, go) = await Asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(4));
+            Interlocked.Add(ref Now, ms);
+            go.SetResult();
+            return ms;
+        }
+        /** Lets waits pass until the n-th hello has gone; its time. */
+        public async Task<long> Hello(int n)
+        {
+            for (int i = 0; Count < n; i++)
+            {
+                Check(i < 5000, $"hello {n} never went (now {Now}, last wait {lastWait} ms)");
+                // The loop either has asked for a wait, or is about to send and then ask.
+                var read = Asked.Reader.WaitToReadAsync().AsTask();
+                if (await Task.WhenAny(read, Task.Delay(2000)) != read) Check(Count >= n, "the sender stopped asking");
+                if (Count >= n) break;
+                lastWait = await Pass();
+            }
+            lock (Times) return Times[n - 1];
+        }
     }
 
     internal static async Task RunAsync()
@@ -188,113 +245,92 @@ internal static class PresenceSelfTests
         Check(PresenceSender.Request("").ToJsonString() == "{\"vendorName\":\"midi-fadester\",\"requestType\":\"presence\",\"requestData\":{\"app\":\"companion\",\"ttlMs\":20000}}",
             "no version when unknown");
         Check(!string.IsNullOrWhiteSpace(PresenceSender.CompanionVersion), "a version to send");
-
-        // Nothing before Start; the first hello at once after it, then every ttlMs / 2.
-        var obs = new FakeObs(); var delays = new HandDelays();
-        var sender = new PresenceSender(obs.Call, "1.5.2", delay: delays.Delay);
         Check(PresenceSender.IntervalMs == 5000 && PresenceSender.TtlMs == 20000, "every 5 s, counting for 20 s");
+
+        // Nothing before Start; the first hello at once, then every 5 s from each start; one loop for two Starts.
+        var rig = new Rig();
+        var sender = rig.Sender();
         await Task.Delay(20);
-        Check(obs.Count == 0, "nothing before the connection is ready");
+        Check(rig.Count == 0, "nothing before the connection is ready");
         sender.Start(); sender.Start();
-        await obs.WaitCall();
-        var wait = await delays.Next();
-        Check(wait.Ms == 5000, "waits 5 s after a hello, asked " + wait.Ms);
-        Check(obs.Calls[0].Request == "CallVendorRequest" && obs.Calls[0].Data!.ToJsonString() == shape.ToJsonString(), "CallVendorRequest with the contract's data");
-        wait.Go.SetResult();
-        await obs.WaitCall();
-        Check(obs.Count == 2, "a second Start adds no second loop");
-        // Disconnect: disposed, nothing more is sent, and the loop has ended.
+        long t1 = await rig.Hello(1), t2 = await rig.Hello(2), t3 = await rig.Hello(3);
+        Check(t1 == 1_000_000 && t2 - t1 == 5000 && t3 - t2 == 5000, $"every 5 s: {t1} {t2} {t3}");
+        Check(rig.Data[0]!.ToJsonString() == shape.ToJsonString(), "the contract's data");
+        await Task.Delay(30);
+        Check(rig.Asked.Reader.Count == 1, "a second Start adds no second loop");
         sender.Dispose();
         await sender.Running.WaitAsync(TimeSpan.FromSeconds(4));
-        while (delays.Asked.Reader.TryRead(out var left)) left.Go.TrySetResult();
-        await Task.Delay(20);
-        Check(obs.Count == 2, "nothing sent after the connection ended");
+        int before = rig.Count; await Task.Delay(30);
+        Check(rig.Count == before, "nothing sent after the connection ended");
         sender.Start();
-        Check(obs.Count == 2, "a disposed sender never starts again");
+        Check(sender.Running.IsCompleted, "a disposed sender never starts again");
 
-        // A reconnect is a new connection with its own sender: still one hello per interval, never two loops.
-        var again = new PresenceSender(obs.Call, "1.5.2", delay: delays.Delay);
-        again.Start();
-        await obs.WaitCall();
-        var next = await delays.Next();
-        Check(obs.Count == 3 && next.Ms == 5000, "the new connection says hello at once");
-        again.Dispose();
-        await again.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        // Quit before the connection was ready: Dispose before the first Start, and Start then refuses.
+        var early = new Rig();
+        var refused = early.Sender();
+        refused.Dispose(); refused.Start();
+        await Task.Delay(50);
+        Check(early.Count == 0 && refused.Running.IsCompleted && early.Asked.Reader.Count == 0, "Start after Dispose sends nothing and starts no loop");
 
-        // A failed answer (an older Midi Fadester: obs-websocket refuses the request) is ignored and not retried sooner.
-        var old = new FakeObs { Answer = () => Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 604, "No request type 'presence'")) };
-        var oldDelays = new HandDelays();
-        var quiet = new PresenceSender(old.Call, "1.5.2", delay: oldDelays.Delay);
-        quiet.Start();
-        await old.WaitCall();
-        var afterFailure = await oldDelays.Next();
-        Check(afterFailure.Ms == 5000, "a failure waits the full interval, asked " + afterFailure.Ms);
-        Check(!quiet.Running.IsCompleted, "a failure does not end the sender");
-        // A call that throws at once is ignored the same way.
-        old.Answer = () => throw new IOException("OBS is disconnected.");
-        afterFailure.Go.SetResult();
-        await old.WaitCall();
-        Check((await oldDelays.Next()).Ms == 5000, "a throwing call waits the full interval");
-        quiet.Dispose();
-        await quiet.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        // An answer that never comes: the next hello still starts 5 s after the last one started.
+        var hung = new Rig { Answer = () => new TaskCompletionSource<JsonObject>().Task };
+        var hanging = hung.Sender(); hanging.Start();
+        long h1 = await hung.Hello(1), h2 = await hung.Hello(2);
+        Check(h2 - h1 == 5000, "an unanswered hello keeps the 5 s cadence, got " + (h2 - h1));
+        hanging.Dispose(); await hanging.Running.WaitAsync(TimeSpan.FromSeconds(4));
 
-        // An answer that never comes: the stop does not wait for it.
-        var hung = new FakeObs { Answer = () => new TaskCompletionSource<JsonObject>().Task };
-        var hanging = new PresenceSender(hung.Call, "1.5.2", delay: new HandDelays().Delay);
-        hanging.Start();
-        await hung.WaitCall();
-        hanging.Dispose();
-        await hanging.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        // "No such vendor / request" (600 from obs-websocket, 604 from test servers): a minute, then 5 s again on success.
+        foreach (int code in new[] { 600, 604 })
+        {
+            var old = new Rig { Answer = () => Task.FromException<JsonObject>(new ObsError("CallVendorRequest", code, "No request was found by that name.")) };
+            var paused = old.Sender(); paused.Start();
+            long o1 = await old.Hello(1);
+            old.Answer = () => Task.FromResult(new JsonObject { ["ok"] = true });
+            long o2 = await old.Hello(2), o3 = await old.Hello(3);
+            Check(o2 - o1 == 60_000 && o3 - o2 == 5000, $"{code}: a minute's pause, then 5 s: {o2 - o1} {o3 - o2}");
+            paused.Dispose(); await paused.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        }
+        // Other failures, an answer refused or a call that throws at once, keep the 5 s.
+        var other = new Rig { Answer = () => Task.FromException<JsonObject>(new IOException("OBS is disconnected.")) };
+        var steadyFail = other.Sender(); steadyFail.Start();
+        long f1 = await other.Hello(1);
+        other.Answer = () => throw new IOException("gone");
+        long f2 = await other.Hello(2), f3 = await other.Hello(3);
+        Check(f2 - f1 == 5000 && f3 - f2 == 5000, $"other failures: 5 s: {f2 - f1} {f3 - f2}");
+        steadyFail.Dispose(); await steadyFail.Running.WaitAsync(TimeSpan.FromSeconds(4));
 
-        // The lowest priority: while the desk is busy with OBS the hello waits in short steps and goes once it is quiet.
-        bool deskBusy = true;
-        var shy = new FakeObs(); var shyDelays = new HandDelays();
-        var polite = new PresenceSender(shy.Call, "1.5.2", () => deskBusy, () => false, delay: shyDelays.Delay);
+        // The lowest priority: a desk busy for 400 ms at the due moment holds the hello until it is quiet.
+        var shy = new Rig();
+        long quietAt = 0;
+        var polite = shy.Sender(() => Interlocked.Read(ref shy.Now) < Interlocked.Read(ref quietAt), () => false);
         polite.Start();
-        var step = await shyDelays.Next();
-        Check(step.Ms == PresenceSender.BusyStepMs && shy.Count == 0, "busy: no hello, a short step");
-        step.Go.SetResult();
-        step = await shyDelays.Next();
-        Check(step.Ms == PresenceSender.BusyStepMs && shy.Count == 0, "still busy: still no hello");
-        deskBusy = false; step.Go.SetResult();
-        await shy.WaitCall();
-        Check((await shyDelays.Next()).Ms == 5000, "quiet: the hello goes, then the full interval");
-        polite.Dispose();
-        await polite.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        long q1 = await shy.Hello(1);
+        quietAt = q1 + 5000 + 400;
+        long q2 = await shy.Hello(2);
+        Check(q2 - q1 == 5400, "busy at the due moment: the hello waits for quiet, got " + (q2 - q1));
+        polite.Dispose(); await polite.Running.WaitAsync(TimeSpan.FromSeconds(4));
 
-        // A ramp that never leaves a quiet gap (busy always): the hello still goes once MaxQuietWaitMs has passed, at the
-        // first step with no desk request under way, and never while one is.
-        bool requestUnderWay = true;
-        var ramp = new FakeObs(); var rampDelays = new HandDelays();
-        var patient = new PresenceSender(ramp.Call, "1.5.2", () => true, () => requestUnderWay, delay: rampDelays.Delay);
+        // A ramp (never a quiet gap): past MaxQuietWaitMs the hello takes the first moment with no request under way.
+        var ramp = new Rig();
+        long freeAt = 0;
+        var patient = ramp.Sender(() => true, () => Interlocked.Read(ref ramp.Now) < Interlocked.Read(ref freeAt));
         patient.Start();
-        int extra = PresenceSender.MaxQuietWaitMs + 5 * PresenceSender.BusyStepMs;
-        for (int waited = 0; waited < extra; waited += PresenceSender.BusyStepMs)
-        {
-            var s = await rampDelays.Next();
-            Check(s.Ms == PresenceSender.BusyStepMs && ramp.Count == 0, "a request under way: no hello yet");
-            if (waited + PresenceSender.BusyStepMs >= extra) requestUnderWay = false;
-            s.Go.SetResult();
-        }
-        await ramp.WaitCall();
-        Check(ramp.Count == 1, "the hello goes in the ramp's gap between requests");
-        Check((await rampDelays.Next()).Ms == 5000, "then the normal interval");
-        patient.Dispose();
-        await patient.Running.WaitAsync(TimeSpan.FromSeconds(4));
-        // With busy always true and nothing under way, the hello goes right at MaxQuietWaitMs.
-        var steady = new FakeObs(); var steadyDelays = new HandDelays();
-        var late = new PresenceSender(steady.Call, "1.5.2", () => true, () => false, delay: steadyDelays.Delay);
-        late.Start();
-        for (int waited = 0; waited < PresenceSender.MaxQuietWaitMs; waited += PresenceSender.BusyStepMs)
-        {
-            var s = await steadyDelays.Next();
-            Check(s.Ms == PresenceSender.BusyStepMs && steady.Count == 0, "waiting for quiet first");
-            s.Go.SetResult();
-        }
-        await steady.WaitCall();
-        Check(steady.Count == 1, "busy always: a hello by MaxQuietWaitMs");
-        late.Dispose();
-        await late.Running.WaitAsync(TimeSpan.FromSeconds(4));
+        long r1 = await ramp.Hello(1);
+        freeAt = r1 + 5000 + 1200;
+        long r2 = await ramp.Hello(2);
+        Check(r2 - r1 == 6200, "a ramp: the hello goes between two of its requests, got " + (r2 - r1));
+        patient.Dispose(); await patient.Running.WaitAsync(TimeSpan.FromSeconds(4));
+
+        // The worst case: always busy, always a request under way, never an answer. The hellos still start at most
+        // IntervalMs + HardWaitMs apart, so two unanswered ones in a row never let the 20 s run out.
+        var worst = new Rig { Answer = () => new TaskCompletionSource<JsonObject>().Task };
+        var stubborn = worst.Sender(() => true, () => true);
+        stubborn.Start();
+        long w1 = await worst.Hello(1), w2 = await worst.Hello(2), w3 = await worst.Hello(3), w4 = await worst.Hello(4);
+        Check(w2 - w1 <= PresenceSender.IntervalMs + PresenceSender.HardWaitMs && w3 - w2 <= 6500 && w4 - w3 <= 6500,
+            $"worst case: starts at most 6.5 s apart: {w2 - w1} {w3 - w2} {w4 - w3}");
+        Check(w4 - w1 + ObsConnection.SendWaitMs < PresenceSender.TtlMs, $"worst case: the third hello after the last heard is inside the TTL: {w4 - w1} ms");
+        stubborn.Dispose(); await stubborn.Running.WaitAsync(TimeSpan.FromSeconds(4));
 
         // The traffic count: busy while a desk request or move is under way and for QuietMs after, and nothing reordered.
         long clock = 1;

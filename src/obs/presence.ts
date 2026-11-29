@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import { isObsVendorMissingError } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
+import { monotonicNow } from "../../packages/streamdeck-fadester-shared/src/cell-rate-limiter.js";
+import { isRunningInOpenDeck } from "../opendeck/starter.js";
+import { pluginVersion } from "../pi/plugin-version.js";
 
 /**
  * Presence (Midi Fadester docs/SCRIPTING.md, "Presence"): while a connection to OBS is up, Fadester for OBS tells
@@ -34,6 +37,7 @@ export interface PresenceRequestData {
 /** The part of an OBS connection a sender needs (ObsVendorClient has all of it). */
 export interface PresenceConnection {
   on(event: "statusChanged", listener: (status: { kind: string }) => void): unknown;
+  off?(event: "statusChanged", listener: (status: { kind: string }) => void): unknown;
   getStatus(): { kind: string };
   isIdentified(): boolean;
   callNamedVendor<T>(vendorName: string, requestType: string, requestData?: Record<string, unknown>): Promise<T>;
@@ -61,7 +65,8 @@ const realTimers: PresenceTimers = {
   clearInterval(handle) {
     clearInterval(handle as ReturnType<typeof setInterval>);
   },
-  now: () => Date.now()
+  // Monotonic: a clock set back during the minute's pause never stretches it.
+  now: monotonicNow
 };
 
 export interface PresenceSenderOptions {
@@ -110,9 +115,11 @@ export class PresenceSender {
     this.intervalMs = options.intervalMs ?? PRESENCE_INTERVAL_MS;
     this.timers = options.timers ?? realTimers;
     this.skip = options.skip ?? (() => false);
-    connection.on("statusChanged", (status) => this.follow(status.kind));
+    connection.on("statusChanged", this.onStatus);
     this.follow(connection.getStatus().kind);
   }
+
+  private readonly onStatus = (status: { kind: string }): void => this.follow(status.kind);
 
   public isRunning(): boolean {
     return this.timer !== null;
@@ -122,6 +129,7 @@ export class PresenceSender {
   public dispose(): void {
     this.stopped = true;
     this.stopTimer();
+    this.connection.off?.("statusChanged", this.onStatus);
   }
 
   private follow(kind: string): void {
@@ -195,14 +203,19 @@ export class PresenceSender {
 }
 
 function sameObs(a: PresenceEndpoint, b: PresenceEndpoint): boolean {
-  const host = (c: PresenceEndpoint) => c.getSettings().host.trim().toLowerCase().replace(/^localhost$/, "127.0.0.1");
+  const host = (c: PresenceEndpoint) => {
+    const h = c.getSettings().host.trim().toLowerCase();
+    return h === "localhost" || h === "::1" || h === "[::1]" ? "127.0.0.1" : h;
+  };
   return host(a) === host(b) && a.getActivePort() === b.getActivePort();
 }
 
 /**
  * The plugin's senders: one on the direct connection (always in use), one on the enhanced connection (in use only for
  * the optional Midi Fadester actions). Both connect to the same OBS from the same settings, so the enhanced one keeps
- * quiet while the direct one is identified on the same address: one hello per OBS, not two.
+ * quiet while the direct sender is running on the same address: one hello per OBS, not two. While the direct
+ * connection is identified but not yet "connected" (its first catalog read, a scene collection change), its sender is
+ * stopped, and the enhanced one speaks for both.
  */
 export function pluginPresenceSenders(options: {
   direct: PresenceEndpoint;
@@ -213,11 +226,29 @@ export function pluginPresenceSenders(options: {
 }): { direct: PresenceSender; enhanced: PresenceSender } {
   const app = () => presenceAppForPlugin(options.isOpenDeck());
   const timers = options.timers;
-  return {
-    direct: new PresenceSender(options.direct, app, options.version, { ...(timers ? { timers } : {}) }),
-    enhanced: new PresenceSender(options.enhanced, app, options.version, {
-      ...(timers ? { timers } : {}),
-      skip: () => options.direct.isIdentified() && sameObs(options.direct, options.enhanced)
-    })
-  };
+  const direct = new PresenceSender(options.direct, app, options.version, { ...(timers ? { timers } : {}) });
+  const enhanced = new PresenceSender(options.enhanced, app, options.version, {
+    ...(timers ? { timers } : {}),
+    skip: () => direct.isRunning() && options.direct.isIdentified() && sameObs(options.direct, options.enhanced)
+  });
+  return { direct, enhanced };
+}
+
+/**
+ * What src/plugin.ts starts, with what it passes: its two OBS clients, the folder the plugin runs from (OpenDeck is
+ * looked for there on each connect, read-only) and the version every settings page shows.
+ */
+export function startPluginPresence(
+  direct: PresenceEndpoint,
+  enhanced: PresenceEndpoint,
+  pluginDir: string,
+  timers?: PresenceTimers
+): { direct: PresenceSender; enhanced: PresenceSender } {
+  return pluginPresenceSenders({
+    direct,
+    enhanced,
+    isOpenDeck: () => isRunningInOpenDeck(pluginDir),
+    version: pluginVersion,
+    ...(timers ? { timers } : {})
+  });
 }

@@ -5,11 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ObsVendorError } from "../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
-import { isOpenDeckInstall } from "../src/opendeck/starter.js";
+import { isOpenDeckInstall, isRunningInOpenDeck } from "../src/opendeck/starter.js";
+import { pluginVersion } from "../src/pi/plugin-version.js";
 import {
   PRESENCE_INTERVAL_MS,
   PRESENCE_MISSING_BACKOFF_MS,
   pluginPresenceSenders,
+  startPluginPresence,
   PRESENCE_TTL_MS,
   PresenceSender,
   presenceAppForPlugin,
@@ -171,14 +173,28 @@ describe("Presence (Fadester for OBS tells Midi Fadester it is there)", () => {
     }).not.toThrow();
   });
 
-  it("skips a tick while the socket is not identified", () => {
+  it("skips a tick while the socket is not identified, and goes on once it is", async () => {
     const obs = new FakeConnection();
     const timers = new HandTimers();
     new PresenceSender(obs, () => "streamdeck", () => "1.5.2", { timers });
     obs.connect();
+    // The first answer is in, so nothing else holds the tick back: only the guard.
+    await flush();
     obs.identified = false;
     timers.tick();
+    await flush();
     expect(obs.calls).toHaveLength(1);
+    obs.identified = true;
+    timers.tick();
+    expect(obs.calls).toHaveLength(2);
+  });
+
+  it("lets go of the connection's status events when it is disposed", () => {
+    const obs = new FakeConnection();
+    const sender = new PresenceSender(obs, () => "streamdeck", () => "1.5.2", { timers: new HandTimers() });
+    expect(obs.listenerCount("statusChanged")).toBe(1);
+    sender.dispose();
+    expect(obs.listenerCount("statusChanged")).toBe(0);
   });
 });
 
@@ -204,66 +220,86 @@ describe("Presence over a real socket (fake OBS)", () => {
     }
   }
 
-  it("reaches Midi Fadester as a CallVendorRequest once the client is connected", async () => {
+  it("reaches Midi Fadester as the contract's CallVendorRequest, one per interval, and Midi Fadester takes it", async () => {
     server = new FakeObsServer({ obsVersion: "33.0.0", fadesterVersion: "1.5.2" });
     const port = await server.start();
     client = new DirectObsClient({ host: "127.0.0.1", port, password: "" });
-    sender = new PresenceSender(client, () => "streamdeck", () => "1.5.2", { ttlMs: 3000 });
+    sender = new PresenceSender(client, () => "streamdeck", () => "1.5.2", { intervalMs: 60 });
     client.start();
-    await waitUntil(() => server!.vendorCallLog.some((c) => c.requestType === "presence"));
-    expect(server.vendorCallLog.find((c) => c.requestType === "presence")).toEqual({
-      requestType: "presence",
-      requestData: { app: "streamdeck", version: "1.5.2", ttlMs: 3000 }
-    });
-    expect(sender.isRunning()).toBe(true);
+    const hellos = () => server!.vendorCallLog.filter((c) => c.requestType === "presence");
+    await waitUntil(() => hellos().length >= 3);
+    sender.dispose();
+    const sent = hellos().length;
+    await new Promise((r) => setTimeout(r, 150));
+    // Exactly what arrived: the same frame each time, nothing after the stop, and each one accepted.
+    expect(hellos()).toHaveLength(sent);
+    expect(hellos()).toEqual(Array(sent).fill({ requestType: "presence", requestData: { app: "streamdeck", version: "1.5.2", ttlMs: 20000 } }));
+    expect(server.presenceReplies).toEqual(Array(sent).fill({ ok: true, app: "streamdeck", ttlMs: 20000 }));
+    expect(server.refusedMidiFadesterCalls).toEqual([]);
   });
 
-  it("says nothing to the user when Midi Fadester does not know the request", async () => {
-    server = new FakeObsServer({ obsVersion: "33.0.0", fadesterVersion: "1.5.1" });
-    server.disabledMidiFadesterRequests.add("presence");
-    const port = await server.start();
-    client = new DirectObsClient({ host: "127.0.0.1", port, password: "" });
-    const vendorErrors: unknown[] = [];
-    const statuses: string[] = [];
-    client.on("vendorError", (e: unknown) => vendorErrors.push(e));
-    sender = new PresenceSender(client, () => "streamdeck", () => "1.5.1", { ttlMs: 3000 });
-    client.start();
-    await waitUntil(() => client!.isConnected());
-    client.on("statusChanged", (s: { kind: string }) => statuses.push(s.kind));
-    await new Promise((r) => setTimeout(r, 100));
-    expect(vendorErrors).toEqual([]);
-    expect(statuses).toEqual([]);
-    expect(client.getStatus().kind).toBe("connected");
-  });
+  for (const code of [600, 604] as const) {
+    it(`says nothing to the user when Midi Fadester does not know the request (${code}), and asks again only after a minute`, async () => {
+      server = new FakeObsServer({ obsVersion: "33.0.0", fadesterVersion: "1.5.1" });
+      server.disabledMidiFadesterRequests.add("presence");
+      server.missingRequestCode = code;
+      const port = await server.start();
+      client = new DirectObsClient({ host: "127.0.0.1", port, password: "" });
+      const vendorErrors: unknown[] = [];
+      const statuses: string[] = [];
+      client.on("vendorError", (e: unknown) => vendorErrors.push(e));
+      client.on("statusChanged", (st: { kind: string }) => statuses.push(st.kind));
+      sender = new PresenceSender(client, () => "streamdeck", () => "1.5.1", { intervalMs: 40 });
+      client.start();
+      await waitUntil(() => server!.refusedMidiFadesterCalls.length >= 1);
+      // Many intervals pass: the refused hello is not asked again (the minute's pause), and nobody is told.
+      await new Promise((r) => setTimeout(r, 300));
+      expect(server.refusedMidiFadesterCalls).toEqual([
+        { requestType: "presence", requestData: { app: "streamdeck", version: "1.5.1", ttlMs: 20000 }, code }
+      ]);
+      expect(server.vendorCallLog.filter((c) => c.requestType === "presence")).toEqual([]);
+      expect(vendorErrors).toEqual([]);
+      expect(statuses).toEqual(["connected"]);
+      expect(client.getStatus().kind).toBe("connected");
+      expect(sender.isRunning()).toBe(true);
+    });
+  }
 });
 
 describe("Presence: pauses, one hello per OBS, and the plugin's wiring", () => {
-  it("pauses a minute after 'no such vendor or request', and is back to 5 s on success or on a reconnect", async () => {
-    const obs = new FakeConnection();
-    const timers = new HandTimers();
-    obs.answer = () => Promise.reject(new ObsVendorError("No request was found by that name.", 600));
-    new PresenceSender(obs, () => "streamdeck", () => "1.5.2", { timers });
-    obs.connect();
-    await flush();
-    expect(obs.calls).toHaveLength(1);
-    for (let i = 0; i < 11; i++) { timers.clock += 5000; timers.tick(); await flush(); }
-    expect(obs.calls).toHaveLength(1);
-    timers.clock += PRESENCE_MISSING_BACKOFF_MS;
-    obs.answer = () => Promise.resolve({ ok: true });
-    timers.tick();
-    await flush();
-    expect(obs.calls).toHaveLength(2);
-    timers.clock += 5000; timers.tick(); await flush();
-    expect(obs.calls).toHaveLength(3);
-    // Paused again, then a reconnect (OBS restarted, maybe with a newer Midi Fadester) says hello at once.
-    obs.answer = () => Promise.reject(new ObsVendorError("No vendor was found by that name.", 600));
-    timers.clock += 5000; timers.tick(); await flush();
-    timers.clock += 5000; timers.tick(); await flush();
-    expect(obs.calls).toHaveLength(4);
-    obs.drop();
-    obs.connect();
-    expect(obs.calls).toHaveLength(5);
-  });
+  for (const code of [600, 604]) {
+    it(`pauses exactly a minute after 'no such vendor or request' (${code}), and is back to 5 s on success or on a reconnect`, async () => {
+      const obs = new FakeConnection();
+      const timers = new HandTimers();
+      obs.answer = () => Promise.reject(new ObsVendorError("No request was found by that name.", code));
+      new PresenceSender(obs, () => "streamdeck", () => "1.5.2", { timers });
+      obs.connect();
+      await flush();
+      expect(obs.calls).toHaveLength(1);
+      // 55 s of ticks: still paused.
+      for (let i = 0; i < 11; i++) { timers.clock += 5000; timers.tick(); await flush(); }
+      expect(obs.calls).toHaveLength(1);
+      timers.clock += 4999; timers.tick(); await flush();
+      expect(obs.calls).toHaveLength(1);
+      // 60 s exactly after the refusal: asked again.
+      expect(PRESENCE_MISSING_BACKOFF_MS).toBe(60_000);
+      timers.clock += 1;
+      obs.answer = () => Promise.resolve({ ok: true });
+      timers.tick();
+      await flush();
+      expect(obs.calls).toHaveLength(2);
+      timers.clock += 5000; timers.tick(); await flush();
+      expect(obs.calls).toHaveLength(3);
+      // Paused again, then a reconnect (OBS restarted, maybe with a newer Midi Fadester) says hello at once.
+      obs.answer = () => Promise.reject(new ObsVendorError("No vendor was found by that name.", code));
+      timers.clock += 5000; timers.tick(); await flush();
+      timers.clock += 5000; timers.tick(); await flush();
+      expect(obs.calls).toHaveLength(4);
+      obs.drop();
+      obs.connect();
+      expect(obs.calls).toHaveLength(5);
+    });
+  }
 
   it("other failures keep the 5 s cadence", async () => {
     const obs = new FakeConnection();
@@ -315,14 +351,60 @@ describe("Presence: pauses, one hello per OBS, and the plugin's wiring", () => {
     direct.connect();
     expect(direct.calls[1]?.requestData?.app).toBe("opendeck");
     expect(asked).toBe(2);
-    // plugin.ts hands the senders the same OpenDeck check as the Help link, live, and both of its OBS clients.
-    const plugin = readFileSync(join(import.meta.dirname, "..", "src", "plugin.ts"), "utf8");
-    const wiring = plugin.slice(plugin.indexOf("pluginPresenceSenders({"));
-    expect(wiring).toMatch(/^pluginPresenceSenders\(\{\s*direct: directClient,\s*enhanced: enhancedClient,\s*isOpenDeck\(\) \{ return isOpenDeckInstall\(pluginDir\); \},\s*version: pluginVersion\s*\}\);/);
+  });
+  it("lets the enhanced connection speak while the direct one is identified but not yet connected", async () => {
+    const direct = new FakeConnection();
+    const enhanced = new FakeConnection();
+    const timers = new HandTimers();
+    pluginPresenceSenders({ direct, enhanced, isOpenDeck: () => false, version: () => "1.5.2", timers });
+    // The direct client signed in and is reading its first catalog (or a scene collection is changing): no sender runs.
+    direct.identified = true;
+    direct.status = { kind: "obs_unreachable" };
+    enhanced.connect();
+    expect(direct.calls).toHaveLength(0);
+    expect(enhanced.calls).toHaveLength(1);
+    await flush();
+    timers.tick();
+    expect(enhanced.calls).toHaveLength(2);
+    // Once the direct one is connected it says hello and the enhanced one keeps quiet.
+    direct.connect();
+    await flush();
+    timers.tick();
+    expect(direct.calls.length).toBeGreaterThan(0);
+    expect(enhanced.calls).toHaveLength(2);
+  });
+
+  it("starts with what plugin.ts passes: its two clients, the plugin folder (OpenDeck looked for there) and the version", async () => {
+    const work = mkdtempSync(join(tmpdir(), "presence-plugin-"));
+    try {
+      const config = join(work, "opendeck");
+      const pluginDir = join(config, "plugins", "io.github.jbrick2070.fadester-for-obs.sdPlugin");
+      mkdirSync(pluginDir, { recursive: true });
+      const direct = new FakeConnection();
+      const enhanced = new FakeConnection();
+      const timers = new HandTimers();
+      startPluginPresence(direct, enhanced, pluginDir, timers);
+      direct.connect();
+      expect(direct.calls[0]?.requestData).toEqual(presenceRequestData("streamdeck", pluginVersion()));
+      // OpenDeck's own settings appear (its first run): the next connection says opendeck.
+      writeFileSync(join(config, "settings.json"), "{}");
+      await flush();
+      direct.drop();
+      direct.connect();
+      expect(direct.calls[1]?.requestData).toEqual(presenceRequestData("opendeck", pluginVersion()));
+      enhanced.connect();
+      expect(enhanced.calls).toHaveLength(0);
+      const plugin = readFileSync(join(import.meta.dirname, "..", "src", "plugin.ts"), "utf8");
+      expect(plugin).toContain("startPluginPresence(directClient, enhancedClient, pluginDir);");
+      expect(plugin).toContain("const pluginDir = fileURLToPath(new URL(\"../\", import.meta.url));");
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
   });
 });
 
-describe("Inside OpenDeck (isOpenDeckInstall)", () => {
+
+describe("Inside OpenDeck, for presence (isRunningInOpenDeck, read-only)", () => {
   let work = "";
   afterEach(() => { if (work) rmSync(work, { recursive: true, force: true }); work = ""; });
   const suite = "io.github.jbrick2070.fadester-for-obs.sdPlugin";
@@ -336,19 +418,19 @@ describe("Inside OpenDeck (isOpenDeckInstall)", () => {
 
   it("needs one thing OpenDeck itself makes, any one: a bare plugins folder is not OpenDeck", () => {
     const { config, pluginDir } = install();
-    expect(isOpenDeckInstall(pluginDir)).toBe(false);
+    expect(isRunningInOpenDeck(pluginDir)).toBe(false);
     writeFileSync(join(config, "settings.json"), "{}");
-    expect(isOpenDeckInstall(pluginDir)).toBe(true);
+    expect(isRunningInOpenDeck(pluginDir)).toBe(true);
     rmSync(join(config, "settings.json"));
     mkdirSync(join(config, "images"));
-    expect(isOpenDeckInstall(pluginDir)).toBe(true);
+    expect(isRunningInOpenDeck(pluginDir)).toBe(true);
     rmSync(join(config, "images"), { recursive: true });
     mkdirSync(join(config, "profiles"));
-    expect(isOpenDeckInstall(pluginDir)).toBe(true);
+    expect(isRunningInOpenDeck(pluginDir)).toBe(true);
     // A file where OpenDeck keeps a folder is not the marker.
     rmSync(join(config, "profiles"), { recursive: true });
     writeFileSync(join(config, "profiles"), "");
-    expect(isOpenDeckInstall(pluginDir)).toBe(false);
+    expect(isRunningInOpenDeck(pluginDir)).toBe(false);
   });
 
   it("follows a marker that is a link", () => {
@@ -360,7 +442,7 @@ describe("Inside OpenDeck (isOpenDeckInstall)", () => {
     } catch {
       return; // no links allowed here
     }
-    expect(isOpenDeckInstall(pluginDir)).toBe(true);
+    expect(isRunningInOpenDeck(pluginDir)).toBe(true);
   });
 
   it("is never the Stream Deck app's plugin folder", () => {
@@ -368,7 +450,26 @@ describe("Inside OpenDeck (isOpenDeckInstall)", () => {
     const elgato = join(work, "Elgato", "StreamDeck", "Plugins", suite);
     mkdirSync(elgato, { recursive: true });
     writeFileSync(join(work, "Elgato", "StreamDeck", "settings.json"), "{}");
-    expect(isOpenDeckInstall(elgato)).toBe(false);
-    expect(isOpenDeckInstall("relative/" + suite)).toBe(false);
+    expect(isRunningInOpenDeck(elgato)).toBe(false);
+    expect(isRunningInOpenDeck("relative/" + suite)).toBe(false);
+  });
+
+  it("leaves the write guard as strict as before: a real profiles folder, not a link, and nothing else", () => {
+    const { config, pluginDir } = install();
+    writeFileSync(join(config, "settings.json"), "{}");
+    mkdirSync(join(config, "images"));
+    expect(isRunningInOpenDeck(pluginDir)).toBe(true);
+    expect(isOpenDeckInstall(pluginDir)).toBe(false);
+    const real = join(work, "elsewhere-profiles");
+    mkdirSync(real);
+    let linked = true;
+    try { symlinkSync(real, join(config, "profiles"), "junction"); } catch { linked = false; }
+    if (linked) {
+      expect(isRunningInOpenDeck(pluginDir)).toBe(true);
+      expect(isOpenDeckInstall(pluginDir)).toBe(false);
+      rmSync(join(config, "profiles"), { recursive: true, force: true });
+    }
+    mkdirSync(join(config, "profiles"));
+    expect(isOpenDeckInstall(pluginDir)).toBe(true);
   });
 });

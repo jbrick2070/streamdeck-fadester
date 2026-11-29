@@ -167,10 +167,11 @@ internal static class Program
      */
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
         ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
-        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Action<StudioFader.Held?>? tbarJournal = null) =>
+        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Action<StudioFader.Held?, bool>? tbarJournal = null) =>
         new(cfg, GatedRpc(rpc, conn.Left.Token, conn.Abandon.Token), nativeMove: GatedMove(move, conn.Left.Token, conn.Abandon.Token), resume: memory,
             vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */,
-            tbarJournal: tbarJournal);
+            // A connection that was left never writes the T-bar journal again: the next connection's throw is its own.
+            tbarJournal: tbarJournal == null ? null : (held, durable) => { if (!conn.Left.IsCancellationRequested) tbarJournal(held, durable); });
 
     /**
      * Leaving a connection, for a stop or a reconnect. Nothing new starts: the mixer link takes no more requests and an
@@ -265,6 +266,7 @@ internal static class Program
         Check(job != IntPtr.Zero, "a job of the test's own");
         using var child = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c \"set /p line=\"")
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true })!;
+        Task<bool> adding = Task.FromResult(false);
         try
         {
             Check(PanelJob.Wait(child.Handle, null, 1000) && PanelJob.Wait(child.Handle, "", 1000), "not started by the panel: no wait");
@@ -272,12 +274,13 @@ internal static class Program
             var waited = Stopwatch.StartNew();
             Check(!PanelJob.Wait(child.Handle, name, 200) && waited.ElapsedMilliseconds >= 190, "outside the job: waited for, up to the limit");
             // Put in the job while the bridge waits, as the panel does a moment after the start.
-            var adding = Task.Run(async () => { await Task.Delay(100); return AssignProcessToJobObject(job, child.Handle); });
+            adding = Task.Run(async () => { await Task.Delay(100); return AssignProcessToJobObject(job, child.Handle); });
             waited.Restart();
             Check(PanelJob.Wait(child.Handle, name, 5000) && adding.Result && waited.ElapsedMilliseconds < 4000, "put in the job meanwhile: the wait ends");
             Check(PanelJob.Wait(child.Handle, name, 0), "in the job: no wait");
         }
-        finally { try { child.Kill(); } catch (Exception) { } CloseHandle(job); }
+        // The job handle stays open until the add has run, whatever failed.
+        finally { try { adding.Wait(5000); } catch (Exception) { } try { child.Kill(); } catch (Exception) { } CloseHandle(job); }
     }
 
     private static async Task CheckLeaveOrder()
@@ -2479,6 +2482,8 @@ internal static class Program
             }
         }
         Task vjTask = vjster?.Run(vjInput.Reader, stop.Token) ?? Task.CompletedTask;
+        // This port's T-bar journal: one bridge per port (the mutex above), and written out before that mutex goes (finally).
+        var tbarJournal = new TbarJournal(TbarJournal.Location(cfg.MixStateDirectory, cfg.Port));
         try
         {
             await keys.Ready;
@@ -2498,8 +2503,7 @@ internal static class Program
             // A duck, a cut's owed transition and a part-thrown T-bar outlive a dropped connection.
             DeskActions.Memory? memory = null;
             // A part-thrown T-bar outlives this bridge too (a crash, or ended with the panel): the last bridge's journal is
-            // read once, and this bridge's first connection closes it if OBS still holds it part-way (TbarJournal).
-            var tbarJournal = new TbarJournal(TbarJournal.Location(cfg.MixStateDirectory, cfg.Port));
+            // read once, and this bridge's first connection closes it if OBS still holds it open (TbarJournal).
             if (tbarJournal.Read() is { } leftBehind) memory = new DeskActions.Memory(StudioFader.Memory.FromJournal(leftBehind), null);
             // Console.WriteLine is queued for the whole run (ConsoleQueue), so the trace never holds up a request or a reply.
             Action<string>? traceLog = traceTransitions ? Console.WriteLine : null;
@@ -2528,7 +2532,7 @@ internal static class Program
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
                     var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
-                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), tbarJournal.Note); int mine = ++generation;
+                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), (held, durable) => tbarJournal.Note(held, durable)); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     // Presence sends nothing while a manual T-bar throw is open, so it can never end one.
@@ -2675,6 +2679,8 @@ internal static class Program
             vjInput.Writer.TryComplete();
             try { await vjTask; } catch (OperationCanceledException) { }
             if (vjster != null) await vjster.DisposeAsync();
+            // The T-bar journal's last entries on the disk before the port's mutex goes and the next bridge may read it.
+            try { await tbarJournal.Idle.WaitAsync(TimeSpan.FromSeconds(2)); } catch (TimeoutException) { }
         }
         Console.WriteLine("Bridge stopped.");
     }

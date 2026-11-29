@@ -1783,7 +1783,7 @@ namespace Fadester.TourBox {
       if(password.Text.Length!=0) pi.EnvironmentVariables["FADESTER_OBS_PASSWORD"]=password.Text;
       pi.EnvironmentVariables["FADESTER_PANEL"]="1";
       // The job the bridge waits to be in before it starts the OBS slider helper, so the helper ends with the app too (ChildJob).
-      string job=ChildJob.Name; if(job!=null) pi.EnvironmentVariables["FADESTER_PANEL_JOB"]=job;
+      string job=ChildJob.Name; if(job!=null) pi.EnvironmentVariables["FADESTER_PANEL_JOB"]=job; else pi.EnvironmentVariables.Remove("FADESTER_PANEL_JOB");
       return pi;
     }
     /** quiet: a refresh of the lists by itself (OBS connected, Assignments opened): Stop stays usable and success says nothing. */

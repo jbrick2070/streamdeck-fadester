@@ -1615,11 +1615,10 @@ private final class PillActionButton: NSControl {
     private func turnOnStudio() {
         guard !scanning && !previewMode && !invalidSettings else { return }
         let targetPort = host.running ? settings.port : (Int(port.stringValue.trimmingCharacters(in: .whitespaces)) ?? settings.port)
-        let secret: String, client: ObsDiscovery
-        do {
-            secret = try LocalFiles.password(port: targetPort, override: password.stringValue)
-            client = try ObsDiscovery(port: targetPort)
-        } catch { failure(error); return }
+        // As a scan: OBS's own answer says what to fix when no password is saved or typed (ObsDiscovery.authenticate).
+        let secret = (try? LocalFiles.password(port: targetPort, override: password.stringValue)) ?? ""
+        let client: ObsDiscovery
+        do { client = try ObsDiscovery(port: targetPort) } catch { failure(error); return }
         scanning = true; updateEnabled()
         Task { [weak self] in
             guard let self else { return }
@@ -1795,21 +1794,9 @@ private final class PillActionButton: NSControl {
             if !listsOnly { startAfterScan = false } // nothing was read: a later scan must not start the controls for this click
             return
         }
-        let secret: String
-        do {
-            secret = try LocalFiles.password(port: targetPort, override: password.stringValue)
-        } catch {
-            if listsOnly { if loud { failure(error) }; return } // a refresh changes no light
-            obsConnected = false
-            let desc = (error as? PanelFailure)?.description ?? L("macErrGeneric")
-            // OBS closed: no saved password is no WebSocket problem yet; the header says to open OBS (agy QA, step 2, finding 2).
-            obsProblem = obsRunning ? Readiness.obsProblem(from: (error as? PanelFailure)?.code ?? desc) : nil
-            refreshIndicators()
-            if !silentIfOffline { obsNote(desc) }
-            // As after any scan (Windows AfterScan): Try again still starts the controls for VJster without OBS's password.
-            afterScan()
-            return
-        }
+        // No password saved or typed: the scan still asks OBS, and OBS's own answer says what to fix (not answering,
+        // authentication off, a password needed, a wrong one: ObsDiscovery.authenticate). It never signs in without one.
+        let secret = (try? LocalFiles.password(port: targetPort, override: password.stringValue)) ?? ""
         let client: ObsDiscovery
         do { client = try ObsDiscovery(port: targetPort) }
         catch { if !silentIfOffline { failure(error) }; if !listsOnly { startAfterScan = false }; return }

@@ -192,7 +192,9 @@ internal static class PanelJob
             var waited = Stopwatch.StartNew();
             while (true)
             {
-                if (IsProcessInJob(process, job, out bool inJob) && inJob) return true;
+                // A question Windows cannot answer is not waited on for the whole limit.
+                if (!IsProcessInJob(process, job, out bool inJob)) return false;
+                if (inJob) return true;
                 if (waited.ElapsedMilliseconds >= timeoutMs) return false;
                 Thread.Sleep(10);
             }

@@ -46,15 +46,26 @@ final class ObsDiscovery {
     private func authenticate(_ password: String) async throws {
         socket.resume()
         let hello = try await receive()
-        guard hello["op"] as? Int == 0, let data = hello["d"] as? [String: Any], let auth = data["authentication"] as? [String: Any] else {
-            throw PanelFailure.obs(L("obsAuthOff"), code: "obs-auth-off")
+        // Not an OBS hello at all (another program on the port): OBS is not there, which is not "authentication off".
+        guard hello["op"] as? Int == 0, let data = hello["d"] as? [String: Any], data["rpcVersion"] is NSNumber else {
+            throw PanelFailure.message(L("obsUnavailable"))
         }
+        guard let auth = data["authentication"] as? [String: Any] else { throw PanelFailure.obs(L("obsAuthOff"), code: "obs-auth-off") }
         guard !password.isEmpty else { throw PanelFailure.obs(L("obsNoPassword"), code: "obs-no-password") }
         guard let salt = auth["salt"] as? String, let challenge = auth["challenge"] as? String else { throw PanelFailure.message(L("obsUnavailable")) }
         let secret = Data(SHA256.hash(data: Data((password + salt).utf8))).base64EncodedString()
         let proof = Data(SHA256.hash(data: Data((secret + challenge).utf8))).base64EncodedString()
         try await send(["op":1,"d":["rpcVersion":1,"authentication":proof,"eventSubscriptions":0]])
-        guard try await receive()["op"] as? Int == 2 else { throw PanelFailure.obs(L("obsBadPassword"), code: "obs-bad-password") }
+        let identified: [String: Any]
+        do { identified = try await receive() }
+        catch {
+            // obs-websocket refuses a wrong password by closing with 4009 (AuthenticationFailed), as ObsConnection reads it on
+            // Windows; the close code can follow the failed read by a moment.
+            for _ in 0..<10 where socket.closeCode == .invalid { try? await Task.sleep(nanoseconds: 20_000_000) }
+            if socket.closeCode.rawValue == 4009 { throw PanelFailure.obs(L("obsBadPassword"), code: "obs-bad-password") }
+            throw error
+        }
+        guard identified["op"] as? Int == 2 else { throw PanelFailure.obs(L("obsBadPassword"), code: "obs-bad-password") }
     }
     private func call(_ request: ReadRequest, _ arguments: [String: Any] = [:]) async throws -> [String: Any] {
         sequence += 1; let id = String(sequence)

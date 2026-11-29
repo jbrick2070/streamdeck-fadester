@@ -25,7 +25,7 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 - „Hilfe“ oben rechts im Fenster, F1 und das Menü des Symbols neben der Uhr öffnen die Fadester-Hilfe in Ihrer Sprache (13 Sprachen). Sie wird mit der App installiert und funktioniert daher ohne Internet.
 - Die Zeile oben im Fenster sagt, was wirklich los ist: Bei geschlossenem OBS steht dort „OBS läuft nicht. Klicken Sie unten auf ‚OBS öffnen‘.“, und die Schaltfläche „OBS öffnen“ ist direkt darunter.
 - Nutzen Sie den Controller, den Sie haben, oder keinen: Die TourBox-Leuchte zeigt grau „TourBox: nicht verwendet“, bis Sie eine TourBox verwenden, und verlangt nichts.
-- Wo die App sagt, wo Sie in OBS klicken sollen, verwendet sie die Wörter, die OBS in Ihrer Sprache zeigt.
+- Wenn die App sagt, wo Sie in OBS klicken sollen, verwendet sie die Wörter, die OBS in Ihrer Sprache zeigt.
 - Der T-Bar funktioniert wie bisher.
 
 **Product features**

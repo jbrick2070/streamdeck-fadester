@@ -465,6 +465,8 @@ namespace Fadester.TourBox {
         // The header is free then, but OBS is not connected: the controls' start does not say "Connected to OBS".
         w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32.");
         if (w.state.Text!=enText.Get("liCtlOn")) throw new Exception("status rule: the controls' start before OBS is connected");
+        // That line's hold ends here, so the launch steps below do not depend on it.
+        w.noteAt=DateTime.MinValue; w.noteHold=Readiness.HeadlineHoldSeconds;
         // Launch with OBS closed: the first look at the desktop, then the controls start by themselves for VJster. Their
         // chatter (starting, started, "The controls are on.", the VJster link) goes to Activity; the header keeps the closed
         // sentence the whole time, with no clock trick (agy QA, step 2, finding 3).

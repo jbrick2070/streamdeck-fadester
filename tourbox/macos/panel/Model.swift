@@ -760,6 +760,12 @@ enum ModelTests {
         log(rule.chatter(L("liCtlWaiting"), key: key(), keyText: words(key()), quitting: true, now: now)); update()
         try check(rule.header == L("quitting") && activity.last == L("liCtlWaiting"), "header rule: chatter while quitting stays out of the header")
         quitting = false
+        // A normal Stop (not Quit: the OBS rule still runs, host.isStopping is true): the host's own lines go to Activity and
+        // the header keeps "Stopping the controls…".
+        message(L("macHostStopping"))
+        log(rule.chatter(L("controlsOnObs"), key: key(), keyText: words(key()), quitting: true, now: now))
+        log(rule.chatter(L("macHostDisarmed"), key: key(), keyText: words(key()), quitting: true, now: now))
+        try check(rule.header == L("macHostStopping") && activity.last == L("macHostDisarmed"), "header rule: chatter during a normal Stop stays out of the header")
         // OBS opened moments ago (no problem shown during its first seconds): waiting, not the WebSocket steps.
         running = true; problem = nil; update()
         try check(rule.header == words("obsWaiting") && !activity.contains(webSocket), "header rule: OBS starting")

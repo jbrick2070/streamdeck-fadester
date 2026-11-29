@@ -188,7 +188,10 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     // ticked when Chrome or Edge is found (Edge installs it from the store page), untick to skip
     expect(page).toContain("VjsterBox.Checked := (ChromePresent() or EdgePresent()) and WizardIsTaskSelected('vjsterchrome');");
     // the Chrome sentence only when the entry will really be there
-    expect(page).toContain("ChromeLine := Plan <= 1;");
+    // never a Chrome promise without Chrome (an entry recorded before Chrome was removed still plans 1)
+    expect(page).toContain("ChromeLine := ChromePresent() and (Plan <= 1);");
+    expect(page).toContain("VjsterChromeWillOffer := ChromeLine;");
+    expect(page.indexOf("VjsterChromeWillOffer := ChromeLine;")).toBeLessThan(page.indexOf("for Pass := 1 to 5 do"));
     expect(page).toContain("if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');");
     expect(script).not.toMatch(/GetVjster|VjsterButton|VjsterNote=/);
     expect(message("en", "VjsterTick")).toBe("Add VJster to Chrome");
@@ -400,7 +403,10 @@ describe("Suite Setup: Sonnet round 6 on step 4", () => {
 
   it("with only Edge and Windows restarting now, leaves the tick off until the answer is No", () => {
     const answer = body("RestartAnswerClick");
-    expect(answer).toContain("if (VjsterBox = nil) or not VjsterBox.Visible or not VjsterEdgeOnly then Exit;");
+    // whenever Finish would do nothing while Windows restarts now: only Edge, or Chrome with no entry to offer VJster
+    // (a policy, VJster already there for someone, an entry that is not setup's), or no browser at all
+    expect(answer).toContain("if (VjsterBox = nil) or not VjsterBox.Visible or VjsterChromeWillOffer then Exit;");
+    expect(script).not.toContain("VjsterEdgeOnly");
     expect(answer).toMatch(/if WizardForm\.YesRadio\.Checked then\s+begin\s+VjsterBox\.Enabled := False;\s+VjsterBox\.Checked := False;/);
     expect(answer).toMatch(/else\s+begin\s+VjsterBox\.Enabled := True;\s+VjsterBox\.Checked := VjsterWanted;/);
     const page = body("ShowFinishedPage");
@@ -413,6 +419,8 @@ describe("Suite Setup: Sonnet round 6 on step 4", () => {
     const json = body("ExtensionSettingsMode");
     expect(json).toContain("if not ((Tok = 'true') or (Tok = 'false') or (Tok = 'null') or JsonNumber(Tok)) then");
     expect(json).toMatch(/else if Ch < ' ' then\s+begin\s+Result := 'invalid';/);
+    // and none inside a string either
+    expect(json).toMatch(/else if Json\[I\] < ' ' then\s+begin\s+\{[^}]*\}\s+Result := 'invalid';/);
     // a small mirror of JsonNumber's rules, run on the cases the Pascal function was run on locally
     const jsonNumber = (s: string) => /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$/.test(s);
     for (const ok of ["0", "-0.5E+3", "12.5e3", "7"]) expect(jsonNumber(ok), ok).toBe(true);

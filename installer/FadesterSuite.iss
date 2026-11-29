@@ -393,8 +393,9 @@ var
   { The last page's fixed area under the list. }
   VjsterBox: TNewCheckBox;
   VjsterNoteLabel: TNewStaticText;
-  { Edge only (no Chrome): the tick follows the restart answer; what the person had chosen before. }
-  VjsterEdgeOnly, VjsterWanted: Boolean;
+  { Chrome will offer VJster after a restart (Chrome installed and its entry written or there); when not, the tick
+    follows the restart answer. What the person had chosen before. }
+  VjsterChromeWillOffer, VjsterWanted: Boolean;
   TidyButton: TNewButton;
   HelpLabel: TNewLinkLabel;
   { Non-blocking tidy-ups (older copies, the old unpacked extension): behind the "Things to tidy up (N)" button. }
@@ -1523,6 +1524,12 @@ begin
               Exit;
             end;
           end;
+        end
+        else if Json[I] < ' ' then
+        begin
+          { A raw control character inside a string is not JSON. }
+          Result := 'invalid';
+          Exit;
         end
         else
           Tok := Tok + Json[I];
@@ -2792,11 +2799,13 @@ begin
   if VjsterBox.Enabled then VjsterWanted := VjsterBox.Checked;
 end;
 
-{ The restart question's answer, with only Edge: "Yes, restart now" leaves the VJster tick off and greyed (Finish
-  could add nothing to Edge then); "No, I will restart later" gives it back as it was. }
+{ The restart question's answer, when Finish would add nothing while Windows restarts now (no Chrome entry to offer
+  VJster after the restart: only Edge, no browser, a policy, VJster already there for someone, an entry that is not
+  setup's): "Yes, restart now" leaves the VJster tick off and greyed; "No, I will restart later" gives it back as it
+  was (then Finish opens the store page). }
 procedure RestartAnswerClick(Sender: TObject);
 begin
-  if (VjsterBox = nil) or not VjsterBox.Visible or not VjsterEdgeOnly then Exit;
+  if (VjsterBox = nil) or not VjsterBox.Visible or VjsterChromeWillOffer then Exit;
   if Sender = nil then VjsterWanted := VjsterBox.Checked;
   if WizardForm.YesRadio.Checked then
   begin
@@ -2943,7 +2952,9 @@ begin
   Finish := ButtonName(SetupMessage(msgButtonFinish));
   { Said only when Chrome's entry will really be written (or is there from an earlier run). }
   Plan := ChromeEntryPlan(Why);
-  ChromeLine := Plan <= 1;
+  { Never promise Chrome when Chrome is not installed (an entry recorded before Chrome was removed still plans 1). }
+  ChromeLine := ChromePresent() and (Plan <= 1);
+  VjsterChromeWillOffer := ChromeLine;
   NoteShown := VjsterBox.Visible;
   VjsterNoteLabel.Enabled := VjsterBox.Checked;
   TidyButton.Visible := GetArrayLength(TidyTexts) > 0;
@@ -3025,9 +3036,8 @@ begin
     if MemoHeight >= ScaleY(40) then Break;
     Log('FINISHED-PAGE: little room (pass ' + IntToStr(Pass) + ').');
   end;
-  { Edge only, and Windows restarting now: Finish would add nothing to Edge (no entry for Edge, no browser now), so
-    the tick follows the answer: off with "Yes, restart now", back as it was with "No, I will restart later". }
-  VjsterEdgeOnly := EdgeOnly;
+  { Windows restarting now and no Chrome entry to offer VJster afterwards: Finish would add nothing, so the tick
+    follows the answer: off with "Yes, restart now", back as it was with "No, I will restart later". }
   if Restart then
   begin
     WizardForm.YesRadio.OnClick := @RestartAnswerClick;

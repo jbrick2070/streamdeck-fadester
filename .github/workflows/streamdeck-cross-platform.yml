@@ -59,7 +59,7 @@ jobs:
           python-version: '3.12'
       # tests/demo-kit-media.test.ts runs demo-kit/build-kit.py's tests and fails on CI when these are missing.
       - name: Python for the demo-kit media tests (numpy and Pillow, pinned)
-        run: python -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 pillow==12.2.0
+        run: 'python -m pip install --disable-pip-version-check --only-binary=:all: numpy==2.2.6 pillow==12.2.0'
       - name: Install locked dependencies
         run: npm ci
       - name: Check committed suite assembly

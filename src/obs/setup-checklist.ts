@@ -884,7 +884,7 @@ export async function evaluateSetupChecklist(
           state: "fail",
           code: "studio_off",
           detail: "Off",
-          fix: "Only for the T-bar dial and Preview keys: turn on Studio Mode in OBS (View > Studio Mode).",
+          fix: "Only for the T-bar dial and Preview keys: turn on Studio Mode in OBS (the Studio Mode button under Controls, at the bottom right).",
           meta: {}
         };
 

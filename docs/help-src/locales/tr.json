@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "Fadester Desk'i gösterin",
-          "text": "Masa Midi Fadester ile birlikte gelir. OBS'de üstteki menü çubuğunda **{{ui:obsDocks}}** (Docks) menüsüne, ardından **Fadester Desk**'e tıklayın.",
+          "text": "Masa Midi Fadester ile birlikte gelir. OBS'de üstteki menü çubuğunda **{{ui:obsDocks}}** menüsüne, ardından **Fadester Desk**'e tıklayın.",
           "callout": "Fadester Desk'e tıklayın"
         },
         "place": {

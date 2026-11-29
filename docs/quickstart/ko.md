@@ -7,7 +7,7 @@
 <a id="fadester-for-obs"></a>
 ## Fadester for OBS
 
-Fadester for OBS는 OBS Studio를 Stream Deck에 올려 줍니다. 장면, 전환, 소스, 필터, 오디오를 키와 다이얼로 조작하세요.
+Fadester for OBS는 OBS Studio를 Stream Deck에 올려 줍니다. 장면, 화면 전환, 소스, 필터, 오디오를 키와 다이얼로 조작하세요.
 
 <img src="../../docs/images/first-key-steps.svg" alt="첫 키까지 세 단계: 1, .streamDeckPlugin 파일을 더블클릭해 설치; 2, OBS의 도구 → WebSocket 서버 설정에서 서버 켜기; 3, Stream Deck에서 장면을 키로 끌어다 놓고 누르면 OBS가 다음 장면으로 넘어감." width="900">
 

@@ -92,7 +92,7 @@ Vous avez une TourBox ? Le même companion la pilote aussi : le Dial est votre T
 
 Il continue de fonctionner quand OBS est au premier plan, ne communique qu’avec OBS et l’extension VJster sur votre propre ordinateur, et n’envoie rien sur Internet.
 
-Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres du serveur WebSocket). Le T-bar nécessite OBS Studio 33 en mode Studio. Gratuit et open source (GPL-2.0-or-later).
+Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres du serveur WebSocket). Le T-bar nécessite OBS Studio 33 en mode studio. Gratuit et open source (GPL-2.0-or-later).
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
 
@@ -106,7 +106,7 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **Product features**
 
-- La gâchette droite est un vrai T-bar pour le mode Studio d’OBS
+- La gâchette droite est un vrai T-bar pour le mode studio d’OBS
 - Maintenez A pour pousser le mélange ; relâchez pour le laisser à mi-chemin
 - Le haut et le bas du pavé directionnel parcourent votre liste de scènes
 - La gâchette gauche baisse la musique tant que vous la tenez
@@ -396,7 +396,7 @@ Tem um TourBox? O mesmo Companion também o opera: o Dial é o seu T-bar, o Scro
 
 Ele continua funcionando com o OBS na frente, conversa apenas com o OBS e com a extensão VJster no seu próprio computador e não envia nada para a internet.
 
-Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket). O T-bar precisa do OBS Studio 33 no Modo Estúdio. Gratuito e de código aberto (GPL-2.0-or-later).
+Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket). O T-bar precisa do OBS Studio 33 no Modo estúdio. Gratuito e de código aberto (GPL-2.0-or-later).
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
 
@@ -410,7 +410,7 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **Product features**
 
-- O gatilho direito é um T-bar de verdade para o Modo Estúdio do OBS
+- O gatilho direito é um T-bar de verdade para o Modo estúdio do OBS
 - Segure A para empurrar a mixagem; solte para deixá-la no meio
 - O direcional para cima e para baixo percorre a sua lista de cenas
 - O gatilho esquerdo abaixa a música enquanto você o segura

@@ -60,7 +60,7 @@ Four players have speed control: VJster in a Chrome tab, the VJster OBS page, Vi
 Do these once; the details are in [OBS-SETUP.md](OBS-SETUP.md). On Stream Deck or OpenDeck, the **Setup checklist** (click the line at the foot of any Fadester for OBS settings page) checks them for you.
 
 1. **Enable the WebSocket server** in OBS: **Tools > WebSocket Server Settings**, tick **Enable WebSocket server**. Fadester for OBS and Fadester Companion read the saved password themselves.
-2. **Turn on Studio Mode** (**View > Studio Mode**): **Preview** on the left, **Program** on the right. T-bar and Preview controls need it.
+2. **Turn on Studio Mode** (the **Studio Mode** button under **Controls**, at the bottom right): **Preview** on the left, **Program** on the right. T-bar and Preview controls need it.
 3. **Select the Fade transition** in OBS's **Scene Transitions** dock; OBS's T-bar mixes smoothly only with Fade.
 4. **Windows:** do not run OBS as administrator, and do not minimise it while driving its own T-bar without Midi Fadester.
 5. **TourBox:** click **Import into TourBox Console** in Fadester Companion, then turn **Auto Switch** off and select **OBS Fadester for TourBox**.

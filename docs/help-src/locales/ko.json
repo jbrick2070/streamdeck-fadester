@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "Fadester Desk 표시하기",
-          "text": "데스크는 Midi Fadester에 함께 들어 있어요. OBS 상단 메뉴 막대에서 **{{ui:obsDocks}}**(Docks)을 클릭한 다음 **Fadester Desk**를 클릭하세요.",
+          "text": "데스크는 Midi Fadester에 함께 들어 있어요. OBS 상단 메뉴 막대에서 **{{ui:obsDocks}}**을 클릭한 다음 **Fadester Desk**를 클릭하세요.",
           "callout": "Fadester Desk 클릭"
         },
         "place": {

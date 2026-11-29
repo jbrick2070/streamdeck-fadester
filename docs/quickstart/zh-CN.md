@@ -7,7 +7,7 @@
 <a id="fadester-for-obs"></a>
 ## Fadester for OBS
 
-Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场、来源、滤镜和音频都在按键和旋钮上。
+Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场、源、滤镜和音频都在按键和旋钮上。
 
 <img src="../../docs/images/first-key-steps.svg" alt="三步做出第一个按键：1，双击 .streamDeckPlugin 文件并安装；2，在 OBS 的工具 → WebSocket 服务器设置中启用服务器；3，在 Stream Deck 中把场景拖到一个按键上并按下：OBS 切换到下一场景。" width="900">
 

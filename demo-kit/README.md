@@ -65,7 +65,7 @@ VJster's: in OBS it plays the video at 0.25x to 2x, set from the deck while it p
 3. In OBS, set Settings > Video > Base (Canvas) Resolution to 1920x1080. Then choose
    Scene Collection > Import, pick `Suite Demo Kit.json`, press Import, and choose
    Scene Collection > Suite Demo Kit.
-4. Turn Studio Mode on (the Studio Mode button under the preview, or View > Studio Mode). The
+4. Turn Studio Mode on (the Studio Mode button under Controls, at the bottom right of the main window). The
    kit's scene keys put scenes in Preview and the Scene blend dial fades into Program; without Studio
    Mode the scene keys refuse and the dial shows that Studio Mode is off.
 5. Tools > WebSocket Server Settings: tick Enable WebSocket server. Put the address and password into

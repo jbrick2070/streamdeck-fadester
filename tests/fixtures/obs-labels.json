@@ -3,8 +3,10 @@
   "_source": {
     "OBS Studio": "33.0.1 (frontend/data/locale/<lang>.ini; the same as obsproject/obs-studio master e7f0b0d43c538f5d108aa4cbea473d57b3012a1a)",
     "obs-studio transitions": "plugins/obs-transitions/data/locale/<lang>.ini at obsproject/obs-studio e7f0b0d43c538f5d108aa4cbea473d57b3012a1a",
-    "obs-websocket": "data/locale/<lang>.ini at obsproject/obs-websocket master f11211a9835d6a4cc55f27297afc638758c1c4a5"
+    "obs-websocket": "data/locale/<lang>.ini at obsproject/obs-websocket master f11211a9835d6a4cc55f27297afc638758c1c4a5",
+    "obs-browser": "data/locale/<lang>.ini at obsproject/obs-browser master 9124be1070bb2e6249fbd5894596b404995d5ca6 (the Browser source and its Local file box)"
   },
+  "_quirks": "These are OBS's real words, odd ones included; do not correct them here or in the apps: tr OBSWebSocket.Settings.DialogTitle says 'Suncusu' (a typo for Sunucusu) and tr ServerEnable 'sunucuyu'; ru AuthRequired is 'Включить вход в аккаунт'; ja puts a space in 'WebSocket サーバー設定' but none in 'WebSocketサーバーを有効にする'; it File is 'Archivio'; de Fade is 'Überblende' (not Überblenden); ko Fade is '서서히 사라지기' and Transition '화면 전환'; zh-TW Program is '展示' (its scene-name label above the pane says '節目：' — OBS itself is inconsistent; the apps and help use 展示); zh-CN and zh-TW name the Scene Transitions dock with the Transition word (转场动画 / 轉場特效); nl, de and fr keep some English (Tools, Docks, Transition, Sources, Hotkeys) because OBS has no translation there; Qt's own OK button is not in OBS's files and is not snapshotted.",
   "labels": {
     "Mixer": {
       "en": "Audio Mixer",
@@ -305,6 +307,36 @@
       "tr": "Kes",
       "zh-CN": "直接切换",
       "zh-TW": "直接轉場"
+    },
+    "BrowserSource": {
+      "en": "Browser",
+      "de": "Browser",
+      "es": "Navegador",
+      "fr": "Navigateur web",
+      "it": "Browser",
+      "ja": "ブラウザ",
+      "ko": "브라우저",
+      "nl": "Browser",
+      "pt-BR": "Navegador",
+      "ru": "Браузер",
+      "tr": "Tarayıcı",
+      "zh-CN": "浏览器",
+      "zh-TW": "瀏覽器"
+    },
+    "LocalFile": {
+      "en": "Local file",
+      "de": "Lokale Datei",
+      "es": "Archivo local",
+      "fr": "Fichier local",
+      "it": "File locale",
+      "ja": "ローカルファイル",
+      "ko": "로컬 파일",
+      "nl": "Lokaal bestand",
+      "pt-BR": "Arquivo local",
+      "ru": "Локальный файл",
+      "tr": "Yerel dosya",
+      "zh-CN": "本地文件",
+      "zh-TW": "本機檔案"
     }
   }
 }

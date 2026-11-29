@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "Muestra el Fadester Desk",
-          "text": "La mesa viene con Midi Fadester. En OBS, haz clic en **{{ui:obsDocks}}** (Docks) en la barra de menús de arriba y luego en **Fadester Desk**.",
+          "text": "La mesa viene con Midi Fadester. En OBS, haz clic en **{{ui:obsDocks}}** en la barra de menús de arriba y luego en **Fadester Desk**.",
           "callout": "Haz clic en Fadester Desk"
         },
         "place": {

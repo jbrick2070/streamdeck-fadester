@@ -66,7 +66,7 @@
   "shared": {
     "websocket": {
       "title": "Fadester mit OBS verbinden",
-      "text": "Klicken Sie in OBS oben in der Menüleiste auf **{{ui:obsTools}}** und dann auf **{{ui:obsWebsocket}}**. Aktivieren Sie **{{ui:obsEnableWs}}** und klicken Sie auf **{{companion:obsUiOk}}**. Fadester liest das Passwort selbst aus OBS.",
+      "text": "Klicken Sie in OBS oben in der Menüleiste auf **{{ui:obsTools}}** und dann auf **{{ui:obsWebsocket}}**. Setzen Sie ein Häkchen bei **{{ui:obsEnableWs}}** und klicken Sie auf **{{companion:obsUiOk}}**. Fadester liest das Passwort selbst aus OBS.",
       "callout": "Dieses Kästchen aktivieren"
     },
     "studioMode": {

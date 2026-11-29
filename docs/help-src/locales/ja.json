@@ -367,7 +367,7 @@
       "steps": {
         "show": {
           "title": "Fadester Desk を表示する",
-          "text": "デスクは Midi Fadester に付属しています。OBS で、上部のメニューバーにある **{{ui:obsDocks}}**（Docks）をクリックし、**Fadester Desk** をクリックします。",
+          "text": "デスクは Midi Fadester に付属しています。OBS で、上部のメニューバーにある **{{ui:obsDocks}}**をクリックし、**Fadester Desk** をクリックします。",
           "callout": "Fadester Desk をクリック"
         },
         "place": {

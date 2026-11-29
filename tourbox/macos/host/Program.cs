@@ -225,6 +225,7 @@ internal static class MacDevelopmentHost
             {
                 await HostSelfTests.Run();
                 await BridgeSelfTests.RunAsync();
+                await PresenceSelfTests.RunAsync();
                 await StudioFaderSelfTests.RunAsync();
                 await ObsTransportChecks.RunAsync();
                 Log($"PASS: host ingress, generation, mutation guards, shared audio/mix/fader and authenticated fake OBS transport on {RuntimeInformation.OSDescription} / {RuntimeInformation.ProcessArchitecture} / {RuntimeInformation.FrameworkDescription}. No real OBS, AX, shortcuts or hardware used.");
@@ -406,15 +407,20 @@ internal static class MacDevelopmentHost
         using var obs = await Connect(config, stop);
         int generation = ingress.Activate();
         _ = obs.Disconnected.ContinueWith(_ => ingress.Disarm(generation), TaskScheduler.Default);
-        var desk = new DeskActions(config, obs.Call, nativeMove: (_, _) =>
+        // The desk's requests are counted (nothing else changes), so presence waits for quiet.
+        var traffic = new ObsTraffic();
+        var desk = new DeskActions(config, traffic.Wrap(obs.Call), nativeMove: (_, _) =>
             Task.FromException(new InvalidOperationException("Native T-bar control is unavailable in mix-only mode.")), allowAutoCloseout: false);
         obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
         desk.StartMixMonitor();
         var protocol = new MixProtocolServer(obs, desk, providerId: BridgeConfig.ResolveProviderId(config.MixStateDirectory));
         using var meter = await StartMeter(obs, false, stop);
+        // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the session.
+        using var presence = new PresenceSender(obs.Call, PresenceSender.CompanionVersion, () => traffic.Busy);
         try
         {
             WriteControl(Control.Ready, generation);
+            presence.Start(); // the first hello now, then every 5 s
             Log("The controls are on for Stream Deck, OpenDeck and MIDI only: no TourBox shortcuts, native T-bar or VJster.");
             while (!stop.IsCancellationRequested && !obs.Disconnected.IsCompleted)
             {
@@ -427,6 +433,7 @@ internal static class MacDevelopmentHost
         catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
         finally
         {
+            presence.Dispose(); // nothing more is said on this connection
             ingress.Disarm();
             WriteControl(Control.Disarmed, generation);
             await protocol.DisposeAsync();
@@ -580,7 +587,9 @@ internal static class MacDevelopmentHost
         // A late completion from an earlier helper must never disarm a new session.
         _ = obs.Disconnected.ContinueWith(_ => ingress.Disarm(generation), TaskScheduler.Default);
         if (shortcuts is not null) _ = shortcuts.Done.ContinueWith(_ => ingress.Disarm(generation), TaskScheduler.Default);
-        var session = new HostSession(config, ingress, generation, obs.Call, tbar.MoveAsync,
+        // The desk's requests and slider moves are counted (nothing else changes), so presence waits for quiet.
+        var traffic = new ObsTraffic();
+        var session = new HostSession(config, ingress, generation, traffic.Wrap(obs.Call), traffic.Wrap(tbar.MoveAsync),
             () => !obs.Disconnected.IsCompleted && (shortcuts is null || !shortcuts.Done.IsCompleted), stop, readOnly, native.ReadAsync, vjster,
             onPick: WritePick, resume: readOnly ? null : carried);
         var desk = session.Desk;
@@ -596,6 +605,8 @@ internal static class MacDevelopmentHost
         if (!readOnly && vjster is not null) obs.VendorEvent += new VjsterRemote(vjster, Log).OnVendorEvent;
         using var meter = await StartMeter(obs, readOnly, stop);
         MixProtocolServer? protocol = null;
+        // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the session. Not read-only.
+        using var presence = new PresenceSender(obs.Call, PresenceSender.CompanionVersion, () => traffic.Busy);
         bool reconnect = false;
         try
         {
@@ -607,6 +618,7 @@ internal static class MacDevelopmentHost
                 protocol = new MixProtocolServer(obs, desk, providerId: BridgeConfig.ResolveProviderId(config.MixStateDirectory));
             }
             WriteControl(Control.Ready, generation);
+            if (!readOnly) presence.Start(); // the first hello now, then every 5 s
             Log(readOnly ? "Read-only host ready; no OBS writes, native moves, mix provider or shortcut registration."
                 : "Host armed; native T-bar " + (tbarBlocked is null ? "available" : "waiting") + ", grouped mix " + (config.MixEnabled ? "enabled." : "disabled.") +
                   (shortcuts is null ? " Stdin input only." : " Exclusive Mac shortcuts enabled."));
@@ -652,6 +664,7 @@ internal static class MacDevelopmentHost
         }
         finally
         {
+            presence.Dispose(); // nothing more is said on this connection
             ingress.Disarm();
             WriteControl(Control.Disarmed, generation);
             if (shortcuts is not null)

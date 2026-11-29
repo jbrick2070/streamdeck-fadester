@@ -4,6 +4,14 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester for OBS and Fadester Companion say hello to Midi Fadester (onboarding design v2, step 6)
+
+Checked with the test suite, the Windows Companion's self-tests and the Mac host's self-tests against fake OBS connections. Not yet seen with a real Midi Fadester and its Fadester Desk dock.
+
+#### Added
+- **Fadester for OBS and Fadester Companion tell Midi Fadester they are connected to OBS**, so the Fadester Desk dock can say *Stream Deck connected · Fadester Companion connected* instead of warning about a MIDI controller nobody chose. Every 5 seconds while connected, each sends one small `presence` request (`app` is `streamdeck`, `opendeck` inside OpenDeck, or `companion`, with its version). It is about the app, not hardware: the Stream Deck app with no deck plugged in still says hello.
+- It is quiet: nothing new on screen, no setting, and no message when Midi Fadester is older (1.5.1 and before do not know the request) or not installed. Nothing is sent when the connection ends; the dock lets the hello run out after 10 seconds. Fadester Companion sends it only when the controls are not talking to OBS, so it never sits between the steps of a T-bar throw.
+
 ### Fadester Help: one help home, one click away (onboarding design v2, step 3)
 
 Built, checked and tested on Windows (the help check, the panel's `--self-test`, the test suite). The web copy goes live on GitHub Pages when this is merged. Every new picture needs the owner's look before release.

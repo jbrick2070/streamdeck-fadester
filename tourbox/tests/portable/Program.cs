@@ -40,6 +40,8 @@ internal static class CoreChecks
             await TbarSafetyVectorChecks.RunAsync(strictContract: strictContract);
             await TransitionTraceSelfTests.RunAsync();
             Console.WriteLine("PASS: transition trace attribution with a scripted OBS and clock.");
+            await PresenceSelfTests.RunAsync();
+            Console.WriteLine("PASS: presence hellos to Midi Fadester (shape, interval, lifecycle, quiet failures, lowest priority).");
             await ObsTransportChecks.RunAsync();
             Console.WriteLine("PASS: production OBS connection authentication, framing, correlation, events, errors and disconnect handling against a private loopback fake.");
             Console.WriteLine("PASS: all portable core checks. This is not a native macOS app or a hardware compatibility test.");

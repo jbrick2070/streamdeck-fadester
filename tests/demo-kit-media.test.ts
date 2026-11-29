@@ -13,19 +13,21 @@ const ROOT = process.cwd();
 const PYTHON = process.env.PYTHON ?? "python";
 const ON_CI = /^(true|1)$/i.test(process.env.CI ?? "");
 
-// Exit 4: Python is older than 3.10. Exit 3: a module is not installed (find_spec finds nothing). Any other
-// failure: it is installed but its import fails (a broken wheel, a numpy built for another Python), and Python's
-// own last line says why. PIL.Image is imported, not just PIL, so Pillow's compiled part is loaded too.
+// The probe names what is not installed on a sentinel line (DEMO-KIT-PROBE OLD: or MISSING:) and exits 12; the
+// classification needs both, so an exit 3 from a C runtime abort() inside a broken wheel is never taken for a
+// missing module. Any other failure: it is installed but its import fails (a broken wheel, a numpy built for another
+// Python), and Python's own last line says why. PIL.Image is imported, not just PIL, so Pillow's compiled part loads.
 const PROBE = [
   "import sys",
-  "if sys.version_info < (3, 10): print('.'.join(map(str, sys.version_info[:3]))); sys.exit(4)",
+  "if sys.version_info < (3, 10): print('DEMO-KIT-PROBE OLD: ' + '.'.join(map(str, sys.version_info[:3]))); sys.exit(12)",
   "import importlib.util",
   "missing = [m for m in ('numpy', 'PIL') if importlib.util.find_spec(m) is None]",
-  "if missing: print(' and '.join('Pillow' if m == 'PIL' else m for m in missing)); sys.exit(3)",
+  "if missing: print('DEMO-KIT-PROBE MISSING: ' + ' and '.join('Pillow' if m == 'PIL' else m for m in missing)); sys.exit(12)",
   "import numpy, PIL.Image"
 ].join("\n");
 const probe = spawnSync(PYTHON, ["-B", "-c", PROBE], { encoding: "utf8", timeout: 30_000 });
 const pythonReady = probe.status === 0;
+const sentinel = /^DEMO-KIT-PROBE (OLD|MISSING): (.+)$/m.exec(probe.stdout ?? "");
 const lastLine = (text: string | null | undefined): string | undefined =>
   (text ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).pop();
 let why = "";
@@ -36,8 +38,8 @@ if (!pythonReady) {
   else if (probe.error) why = `not installed: ${PYTHON} not found (${probe.error.message})`;
   // Windows' App Execution Alias (WindowsApps\python.exe) runs, says Python was not found and exits 9009.
   else if (probe.status === 9009 || /Python was not found|Microsoft Store/i.test(stderr)) why = `not installed: ${PYTHON} is the Windows Store stub, not a Python`;
-  else if (probe.status === 4) why = `not installed: ${PYTHON} is ${probe.stdout.trim()}, older than 3.10`;
-  else if (probe.status === 3) why = `not installed: ${PYTHON} has no ${probe.stdout.trim() || "numpy / Pillow"}`;
+  else if (probe.status === 12 && sentinel?.[1] === "OLD") why = `not installed: ${PYTHON} is ${sentinel[2].trim()}, older than 3.10`;
+  else if (probe.status === 12 && sentinel?.[1] === "MISSING") why = `not installed: ${PYTHON} has no ${sentinel[2].trim()}`;
   else if (probe.status === null) why = `installed but fails to import: ${PYTHON} was killed by ${probe.signal ?? "a signal"}${lastLine(stderr) ? ` (${lastLine(stderr)})` : ""}`;
   else why = `installed but fails to import: ${lastLine(stderr) ?? `${PYTHON} exited with ${probe.status}`}`;
   if (!ON_CI) console.warn(`demo-kit media tests skipped: numpy / Pillow ${why}; they need Python 3.10+ with numpy and Pillow (pip install numpy pillow).`);
@@ -131,7 +133,7 @@ function readWorkflow(text: string, file: string): Job[] {
 }
 // `npm test` or `npm run test` as a command in a run: script (not in a comment line of it)
 const runsFullSuite = (run: string | undefined): boolean =>
-  (run ?? "").split("\n").some((line) => !line.trim().startsWith("#") && /(^|[\s;&|(])npm (run )?test(\s|$|;|&|\|)/.test(line.trim()));
+  (run ?? "").split("\n").some((line) => !line.trim().startsWith("#") && /(^|[\s;&|(])npm (run )?test(\s|$|;|&|\||\))/.test(line.trim()));
 
 describe("demo-kit build-kit.py media", () => {
   it.skipIf(!pythonReady && !ON_CI)("passes its Python unit tests", () => {
@@ -162,7 +164,9 @@ describe("demo-kit build-kit.py media", () => {
       expect(jobs.length, `${file}: jobs read`).toBeGreaterThan(0);
       // every npm test line in the file is inside a step the reader found, so none is passed over
       const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => !l.trimStart().startsWith("#"));
-      const inFile = lines.filter((l) => runsFullSuite(l.replace(/^\s*-?\s*run:\s*/, ""))).length;
+      // a run: line is read as the reader reads it (comment cut, quotes taken off); block lines as they are
+      const asRun = (l: string): string => /^\s*-?\s*run:/.test(l) ? unquote(splitComment(l.replace(/^\s*-?\s*run:\s*/, ""))[0]) : l;
+      const inFile = lines.filter((l) => runsFullSuite(asRun(l))).length;
       const inSteps = jobs.flatMap((j) => j.steps).reduce((n, s) => n + (s.run ?? "").split("\n").filter((l) => runsFullSuite(l)).length, 0);
       expect(inSteps, `${file}: every npm test is in a run: step`).toBe(inFile);
       for (const job of jobs) {
@@ -207,6 +211,11 @@ describe("demo-kit build-kit.py media", () => {
     expect(runsFullSuite(job.steps[1].run)).toBe(true);
     expect(runsFullSuite("# npm test\nnpm ci")).toBe(false);
     expect(runsFullSuite("npm run test")).toBe(true);
+    expect(runsFullSuite("(cd sub && npm test)")).toBe(true);
+    expect(runsFullSuite("npm test && echo ok")).toBe(true);
+    expect(runsFullSuite("npm testing")).toBe(false);
+    const quoted = readWorkflow("jobs:\n  a:\n    steps:\n      - run: \"npm test\" # quoted\n      - run: echo ok # npm test\n", "t.yml");
+    expect(quoted[0].steps.map((st) => runsFullSuite(st.run))).toEqual([true, false]);
     expect(() => readWorkflow("jobs:\n  a:\n    steps:\n      - run: x\n     bad: y\n", "t.yml")).toThrow(/cannot place/);
   });
 });

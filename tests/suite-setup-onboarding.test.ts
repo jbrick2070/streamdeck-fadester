@@ -535,7 +535,11 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     expect(bounded).toContain("if ($r.Id -ne $p.Id -and $now -and (Find-ProcRecord $now $r.Id $r.Start)) { Stop-Process -Id $r.Id -Force -ErrorAction SilentlyContinue }");
     // the final list must be readable, or the browser check fails as unknown
     expect(bounded).toContain("$final = Get-ProcSnapshot -CommandLine");
-    expect(bounded).toContain("a scripted run started no browser (unknown: the process list could not be read: $script:snapshotError)");
+    expect(bounded).toContain("a scripted run started no browser (unknown: the process list could not be read: $script:snapshotError$also)");
+    // a list that cannot be read before the run is said, and a browser that started before the run is still not blamed
+    expect(bounded).toContain("if ($null -eq $before) {");
+    expect(bounded).toContain("Write-Warning \"${name}: the process list could not be read before the run ($beforeError)");
+    expect(bounded).toContain("$_.Start -ge $launched -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start)");
     // a browser of the run that is gone already is a failure, by ID and start time, never one that ran before
     expect(bounded).toContain("$gone = @($browsers | Where-Object { -not (Find-ProcRecord $final $_.Id $_.Start) -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) })");
   });
@@ -554,6 +558,74 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     const parse = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
       `$e = $null; $null = [System.Management.Automation.Language.Parser]::ParseFile('${file}', [ref]$null, [ref]$e); $e | ForEach-Object { $_.ToString() }; exit $e.Count`], { encoding: "utf8" });
     expect(parse.status, `${parse.stdout}\n${parse.stderr}`).toBe(0);
+  });
+
+  // The tree logic itself, run: Update-RunTree, Find-ProcRecord and New-ProcRecord are taken out of Test-Suite.ps1
+  // (nothing else of it runs, nothing is installed or started) and fed made-up process lists. Times are UTC ticks;
+  // one "second" here is 10,000,000.
+  it.skipIf(process.platform !== "win32")("Update-RunTree follows the run's tree on made-up process lists", () => {
+    const file = join(root, "installer", "tests", "Test-Suite.ps1").replace(/'/g, "''");
+    const script = `
+$ErrorActionPreference = 'Stop'
+$e = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile('${file}', [ref]$null, [ref]$e)
+foreach ($f in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
+  if ($f.Name -in 'New-ProcRecord', 'Find-ProcRecord', 'Update-RunTree') { . ([scriptblock]::Create($f.Extent.Text)) }
+}
+$script:sameStart = [long]10000
+$s = [long]10000000
+function P([int]$id, [int]$parent, [string]$n, [long]$at) { New-ProcRecord $id $parent $n ($at * $s) }
+function Ids($list) { @($list | ForEach-Object { $_.Id } | Sort-Object) -join ',' }
+$out = [ordered]@{}
+
+# a normal tree: setup (100) starts its .tmp (200), which starts a browser (300); others are not the run's
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 200 100 'setup.tmp' 11), (P 300 200 'chrome.exe' 12), (P 400 1 'chrome.exe' 13), (P 500 1 'other.exe' 14))
+$out.normal = "$(Ids $active)|$(Ids $browsers)"
+
+# a reused ID: a browser whose parent ID is the setup's but that started BEFORE the setup did is not the run's
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 600 100 'chrome.exe' 5))
+$out.olderChild = "$(Ids $active)|$(Ids $browsers)"
+
+# a reused ID: the run's 200 exited and its ID went to another program (started at 20), which starts a browser
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10)); $null = $active.Add((P 200 100 'setup.tmp' 11))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 200 1 'explorer.exe' 20), (P 700 200 'msedge.exe' 21))
+$out.reusedParent = "$(Ids $active)|$(Ids $browsers)"
+
+# an orphan: 200 starts 300 and exits before the next look; 300 is still the run's, 200 is dropped
+$active = New-Object System.Collections.ArrayList; $browsers = New-Object System.Collections.ArrayList
+$null = $active.Add((P 100 0 'setup.exe' 10))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 200 100 'setup.tmp' 11))
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10), (P 300 200 'chrome.exe' 12))
+$out.orphan = "$(Ids $active)|$(Ids $browsers)"
+
+# an exited child: the browser 300 is gone from the next list; it leaves the live tree but is remembered
+Update-RunTree $active $browsers @((P 100 1 'setup.exe' 10))
+$out.exited = "$(Ids $active)|$(Ids $browsers)"
+
+# a list that could not be read changes nothing
+Update-RunTree $active $browsers $null
+$out.unreadable = "$(Ids $active)|$(Ids $browsers)"
+
+# Find-ProcRecord needs the ID and the start time
+$out.find = "$([bool](Find-ProcRecord @((P 300 1 'x' 12)) 300 (12 * $s)))/$([bool](Find-ProcRecord @((P 300 1 'x' 12)) 300 (13 * $s)))"
+$out | ConvertTo-Json -Compress
+`;
+    const run = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { encoding: "utf8", timeout: 60_000 });
+    expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+    expect(JSON.parse(run.stdout.trim().split(/\r?\n/).pop()!)).toEqual({
+      normal: "100,200,300|300",
+      olderChild: "100|",
+      reusedParent: "100|",
+      orphan: "100,300|300",
+      exited: "100|300",
+      unreadable: "100|300",
+      find: "True/False"
+    });
   });
 });
 

@@ -99,10 +99,17 @@ function Update-RunTree([System.Collections.ArrayList]$active, [System.Collectio
 # looked at about every 0.4 s, up to 1 s on a slow box; a child that starts and exits between two looks is not seen,
 # nor are its children. Afterwards a chrome.exe or msedge.exe that was in that tree (still running, or gone already)
 # or whose command line names VJster's store page or ID is a failure and is ended; a browser that was running before
-# the run is never blamed. When the process list cannot be read at the end, the browser check fails as unknown.
+# the run is never blamed (it is on the list read before the run, and it started before the run did). When the list
+# cannot be read before the run, a warning says so; when it cannot be read at the end, the browser check fails as unknown.
 function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$log = '', [int]$minutes = 5) {
   $pollMs = 250
+  $script:snapshotError = ''
   $before = Get-ProcSnapshot
+  $beforeError = ''
+  if ($null -eq $before) {
+    $beforeError = $script:snapshotError
+    Write-Warning "${name}: the process list could not be read before the run ($beforeError); a browser that started before the run is still not blamed (by its start time)"
+  }
   $browsersBefore = @($before | Where-Object { $_.Name -match '^(chrome|msedge)\.exe$' })
   $active = New-Object System.Collections.ArrayList
   $browsers = New-Object System.Collections.ArrayList
@@ -145,12 +152,13 @@ function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$lo
   $script:snapshotError = ''
   $final = Get-ProcSnapshot -CommandLine
   if ($null -eq $final) {
-    Check $false "${name}: a scripted run started no browser (unknown: the process list could not be read: $script:snapshotError)"
+    $also = if ($beforeError) { "; before the run either: $beforeError" } else { '' }
+    Check $false "${name}: a scripted run started no browser (unknown: the process list could not be read: $script:snapshotError$also)"
     return [pscustomobject]@{ ExitCode = $code }
   }
   Update-RunTree $active $browsers $final
   $ours = @($final | Where-Object {
-      $_.Name -match '^(chrome|msedge)\.exe$' -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) -and
+      $_.Name -match '^(chrome|msedge)\.exe$' -and $_.Start -ge $launched -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) -and
       ((Find-ProcRecord $browsers $_.Id $_.Start) -or ($_.CommandLine -match 'chromewebstore\.google\.com|daohboebokfmamkblejcpbblfnaijgnb'))
     })
   $gone = @($browsers | Where-Object { -not (Find-ProcRecord $final $_.Id $_.Start) -and -not (Find-ProcRecord $browsersBefore $_.Id $_.Start) })

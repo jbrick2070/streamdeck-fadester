@@ -36,9 +36,13 @@ def _ffmpeg_need() -> str:
     if not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
         return "ffmpeg or ffprobe not on PATH"
     try:
-        listed = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=30)
+        listed = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, timeout=30,
+                                encoding="utf-8", errors="replace")
     except (OSError, subprocess.SubprocessError) as error:
-        return f"ffmpeg -encoders failed ({error})"
+        return f"ffmpeg -encoders could not run, so its encoders are unknown ({error})"
+    if listed.returncode != 0:
+        last = next((line.strip() for line in reversed(listed.stderr.splitlines()) if line.strip()), "no message")
+        return f"ffmpeg -encoders exited with {listed.returncode}, so its encoders are unknown ({last})"
     encoders = {line.split()[1] for line in listed.stdout.splitlines() if len(line.split()) > 1}
     missing = [name for name in ("libx264", "libopus") if name not in encoders]
     return f"ffmpeg has no {' or '.join(missing)} encoder (ffmpeg -encoders)" if missing else ""

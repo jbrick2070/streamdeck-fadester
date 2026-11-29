@@ -462,6 +462,9 @@ namespace Fadester.TourBox {
         // Before the desktop was read nothing is known about OBS: the header keeps its first line.
         w.ShowStatus();
         if (w.state.Text!=enText.Get("lookingForObs")) throw new Exception("status rule: before the desktop is read");
+        // The header is free then, but OBS is not connected: the controls' start does not say "Connected to OBS".
+        w.BridgeLine(null,"The controls are on. TourBox shortcuts: 32.");
+        if (w.state.Text!=enText.Get("liCtlOn")) throw new Exception("status rule: the controls' start before OBS is connected");
         // Launch with OBS closed: the first look at the desktop, then the controls start by themselves for VJster. Their
         // chatter (starting, started, "The controls are on.", the VJster link) goes to Activity; the header keeps the closed
         // sentence the whole time, with no clock trick (agy QA, step 2, finding 3).
@@ -1774,7 +1777,8 @@ namespace Fadester.TourBox {
       // the same as the OBS light, not the WebSocket steps Explain gives (finding 22, agy's second overwrite path).
       if(line.StartsWith("Offline:",StringComparison.OrdinalIgnoreCase)){ lastOffline=shown; ObsNote(shown,line); return; }
       // The controls saying they started: Activity only while OBS's sentence is up; in the header, words that assume no TourBox.
-      if(Readiness.IsChatter(line)){ Chatter(line,line.StartsWith("The controls are on",StringComparison.Ordinal) ? text.Get("controlsOnObs") : null); return; }
+      // "Connected to OBS" only when it is (the header can also be free before the desktop is read or with config.json unreadable).
+      if(Readiness.IsChatter(line)){ Chatter(line,line.StartsWith("The controls are on",StringComparison.Ordinal) ? text.Get(obsConnected ? "controlsOnObs" : "liCtlOn") : null); return; }
       Note(shown);
     }
     /** The last "Offline:" line as the window showed it, for the retry note that follows it. */

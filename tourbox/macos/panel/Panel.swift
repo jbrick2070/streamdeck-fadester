@@ -678,7 +678,8 @@ private final class PillActionButton: NSControl {
     /// What the panel and the host say by themselves (Readiness.isChatter): Activity only while OBS's sentence is up.
     private func chatter(_ text: String) {
         let key = headline()
-        let lines = rule.chatter(text, key: key, keyText: key.map { headlineText($0) } ?? "")
+        // While a stop or Quit waits, headline() is nil but "Stopping the controls…" must stay (Sonnet QA, step 2 r3).
+        let lines = rule.chatter(text, key: key, keyText: key.map { headlineText($0) } ?? "", quitting: terminating || host.isStopping)
         if status.stringValue != rule.header { showHeader(rule.header) }
         for line in lines { note(line) }
     }

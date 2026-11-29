@@ -389,7 +389,9 @@ enum Readiness {
             return []
         }
         /// What the panel or the host says by itself: Activity only while OBS's sentence is up, the header otherwise.
-        mutating func chatter(_ text: String, key: String?, keyText: String, now: Date = Date()) -> [String] {
+        /// quitting: a stop or Quit is under way; its "Stopping the controls…" stays and the chatter goes to Activity only.
+        mutating func chatter(_ text: String, key: String?, keyText: String, quitting: Bool = false, now: Date = Date()) -> [String] {
+            if quitting { return [text] }
             guard key != nil else { message(text, now: now); return [] }
             return apply(key: key, text: keyText, now: now) + [text]
         }
@@ -753,6 +755,10 @@ enum ModelTests {
         // Quitting keeps its line however long the stop takes.
         quitting = true; message(L("quitting")); now += 60; update()
         try check(rule.header == L("quitting") && rule.shownHeadline == nil, "header rule: quitting")
+        // The host's own lines while it stops (READY or waiting for OBS) go to Activity; "Stopping the controls…" stays.
+        log(rule.chatter(L("controlsOnObs"), key: key(), keyText: words(key()), quitting: true, now: now))
+        log(rule.chatter(L("liCtlWaiting"), key: key(), keyText: words(key()), quitting: true, now: now)); update()
+        try check(rule.header == L("quitting") && activity.last == L("liCtlWaiting"), "header rule: chatter while quitting stays out of the header")
         quitting = false
         // OBS opened moments ago (no problem shown during its first seconds): waiting, not the WebSocket steps.
         running = true; problem = nil; update()

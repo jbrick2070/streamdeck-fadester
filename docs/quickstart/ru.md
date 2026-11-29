@@ -60,7 +60,7 @@ Fadester for OBS выводит OBS Studio на ваш Stream Deck: сцены, 
 
 1. **Запустите OpenDeck.** Подключите пульт, закройте программу Stream Deck и запустите [OpenDeck](https://github.com/nekename/OpenDeck/releases). Этому плагину нужен [Node.js](https://nodejs.org/) 24 или новее.
 2. **Установите Fadester.** В менеджере плагинов OpenDeck установите **Fadester for OBS**, если он есть в списке, или нажмите кнопку установки из файла и выберите [загрузку Fadester](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin).
-3. **Выберите раскладку** в списке профилей под именем пульта: **Scene Desk + (Regular Mode)** для Plus, **Scene Desk 15 Keys (Regular Mode)** для 15 клавиш, **Source Desk Mini (Either Mode)** для Mini. На других моделях перетащите **Scene** на клавишу.
+3. **Выберите раскладку** в списке профилей под именем пульта: **Fadester Starter +** для Plus, **Fadester Starter 15 Keys** для 15 клавиш, **Fadester Starter Mini** для Mini. На других моделях перетащите **Scene** на клавишу.
 
 Готово, когда сервер WebSocket в OBS включён (**Сервис → Настройки сервера WebSocket**). Если OBS на этом же компьютере, Fadester подключится с сохранённым паролем.
 

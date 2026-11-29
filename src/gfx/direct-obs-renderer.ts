@@ -262,8 +262,10 @@ export function renderFilterDialSvg(input: FilterDialRenderInput): string {
   const problem = input.configured && (!input.connected || Boolean(input.problem));
   const border = !input.configured ? "#777b86" : problem ? "#df6d38" : accent;
   const position = Math.max(0, Math.min(1, input.position));
-  const title = input.configured ? input.title : t("dialChooseControl");
-  const footer = !input.configured ? t("dialOpenInspector")
+  // An unbound dial keeps its own name ("Effect mix", "Reactivity") and says what is missing underneath, as an unbound
+  // filter key does; only a dial with no name at all asks for an OBS control.
+  const title = input.configured ? input.title : input.title || t("dialChooseControl");
+  const footer = !input.configured ? (input.title ? t("filterChoose") : t("dialOpenInspector"))
     : !input.connected ? input.reason || t("obsNotConnected") : input.problem || input.hint;
   const head = boxText(input.configured ? `${title} · ${input.filterName}` : title, 11, 176);
   const value = boxText(input.configured && input.connected ? input.value : "—", 24, 96);

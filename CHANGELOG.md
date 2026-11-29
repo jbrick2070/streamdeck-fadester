@@ -4,6 +4,17 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester for OBS: Fadester Starter and layouts that explain themselves (onboarding step 1)
+
+Not yet tried in Stream Deck itself: how Stream Deck 7.6 offers the starter on install, on update and after a "no" is for the owner's hand test.
+
+#### Added
+- **Fadester Starter for each deck.** When Fadester for OBS is installed, Stream Deck now offers to add one ready-to-play layout for your deck: **Fadester Starter +** (Stream Deck +), **Fadester Starter 15 Keys** or **Fadester Starter Mini**. The Plus and 15-key starters switch scenes and handle your audio; the Mini's picks, shows and hides sources and fades audio. Nothing to set up. Stream Deck does not switch to it by itself. These are the layouts that were called Scene Desk +, Regular, Scene Desk 15 Keys, Regular and Source Desk Mini: same keys, same file paths and profile IDs, so an update adds no second copy. If you already added one of them, your copy keeps its old name (for example **Fadester — Scene Desk + (Regular Mode)**) and your edits. In OpenDeck, a starter made under the old name, also by the OpenDeck installer, is recognised and no second one is made. Every other layout still arrives only when you open it.
+- **Every ready-made layout explains itself** in the settings page's **Ready-made layouts** list (click the line at the foot of any Fadester for OBS key's settings): a small picture of its keys and dials, one line on what it is for, **Needs Studio Mode** where it does, and **You choose after loading: …** where keys ship without a Playlister source or filter. Your deck's Fadester Starter is first and already chosen, marked **Start here**; the others follow under **More layouts**, by their own names. Nothing switches until you press **Open this layout** under the list; the line above the list names that button as it reads for the chosen layout. The first line of a new settings page now reads **See the ready-made layouts**. In all 13 languages.
+
+#### Fixed
+- **The VJ Rig's two unbound filter dials no longer look the same.** Each keeps its own name (**Effect mix**, **Reactivity**) with **Choose a filter** under it, as an unbound filter key does, instead of two dials both saying **Choose OBS control**. The rig's other look-alike unbound controls carry their slot after the name until they get a filter: **Opacity A** and **Opacity B**, **Effect mix B** and **Effect mix C**, **Reactivity B** and **Reactivity C**, **Filter on/off 1** to **5**, and the A and B fade keys.
+
 ### Fadester Companion: fixes from the hand test of 2026-11-27
 
 None of these has been run on the owner's PC yet. Each has a test, listed with it, except where an entry says what is not tested.

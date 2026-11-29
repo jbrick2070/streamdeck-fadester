@@ -155,6 +155,17 @@ export function isGeneratedCaption(action: CaptionAction, settings: Readonly<Rec
   return [...entry.shipped, ...entry.legacy].some((known) => known.toLowerCase() === normalized);
 }
 
+/**
+ * The slot a shipped VJ-rig filter caption names: "Layer A fade" and "A fade in" → "A", "Mix B" and "React B" → "B",
+ * "Look 3" → "3"; "" for any other caption. An unbound control draws it after its translated name, so the rig's
+ * look-alike controls on one page stay told apart until each gets its filter.
+ */
+export function presetFilterSlot(settings: Readonly<Record<string, unknown>>): string {
+  const caption = typeof settings.labelOverride === "string" ? settings.labelOverride.trim() : "";
+  const match = /^(?:layer ([ab]) fade|mix ([bc])|react ([bc])|look ([1-9])|([ab]) fade (?:in|out))$/i.exec(caption);
+  return match ? match.slice(1).find(Boolean)!.toUpperCase() : "";
+}
+
 /** The caption to draw: empty for a generated default (the control draws its role), else as typed. */
 export function customCaption(action: CaptionAction, settings: Readonly<Record<string, unknown>>): string {
   const caption = typeof settings.labelOverride === "string" ? settings.labelOverride.trim() : "";

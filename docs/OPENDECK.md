@@ -8,13 +8,13 @@
 
 1. **Start OpenDeck.** Connect the deck, close Elgato's Stream Deck software and start [OpenDeck](https://github.com/nekename/OpenDeck/releases). It needs [Node.js](https://nodejs.org/) 24 or later to run this plugin.
 2. **Install Fadester.** In OpenDeck's plugin manager, install **Fadester for OBS** if it is listed, or use its local-file install button with the [Fadester download](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin). No terminal or source build is needed.
-3. **Pick your layout** in the profile list beneath the deck's name: **Scene Desk + (Regular Mode)** for the Plus, **Scene Desk 15 Keys (Regular Mode)** for a 15-key deck, or **Source Desk Mini (Either Mode)** for a Mini. On other models, drag **Scene** onto one key.
+3. **Pick your layout** in the profile list beneath the deck's name: **Fadester Starter +** for the Plus, **Fadester Starter 15 Keys** for a 15-key deck, or **Fadester Starter Mini** for a Mini. On other models, drag **Scene** onto one key.
 
 That's it, once OBS's WebSocket server is on (in OBS: **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**). With OBS on the same computer, Fadester signs in with the password OBS saved; there is nothing to type.
 
 Quick start in other languages: [Deutsch](quickstart/de.md#opendeck) · [Español](quickstart/es.md#opendeck) · [Français](quickstart/fr.md#opendeck) · [Italiano](quickstart/it.md#opendeck) · [日本語](quickstart/ja.md#opendeck) · [한국어](quickstart/ko.md#opendeck) · [Nederlands](quickstart/nl.md#opendeck) · [Português (Brasil)](quickstart/pt-BR.md#opendeck) · [Русский](quickstart/ru.md#opendeck) · [Türkçe](quickstart/tr.md#opendeck) · [简体中文](quickstart/zh-CN.md#opendeck) · [繁體中文](quickstart/zh-TW.md#opendeck)
 
-**Try it:** with at least two scenes in OBS and streaming and recording off, press **Next scene** on Scene Desk. OBS switches scenes and the deck shows the real scene names. On a Mini, press **Next source** to select a source and **Show/hide** to toggle it; press it again to put the source back.
+**Try it:** with at least two scenes in OBS and streaming and recording off, press **Next scene** on Fadester Starter. OBS switches scenes and the deck shows the real scene names. On a Mini, press **Next source** to select a source and **Show/hide** to toggle it; press it again to put the source back.
 
 ## Good to know
 

@@ -20,7 +20,7 @@ Quick start in other languages: [Deutsch](docs/quickstart/de.md#fadester-for-obs
 
 ### Then, if you like
 
-- **Fill the deck with a ready-made layout.** Click any Fadester for OBS key to open its settings. Once OBS is connected, the first line reads **New deck? Fill it with a ready-made layout**: click it, pick a layout and press **Open this layout**.
+- **Fill the deck with a ready-made layout.** Click any Fadester for OBS key to open its settings. Once OBS is connected, the first line reads **See the ready-made layouts**: click it, pick a layout (your deck's **Fadester Starter** is already chosen) and press **Open this layout** under the list.
 - **The plugin's own settings** are in the line at the foot of every settings page (it shows the version and the connection): **Language**, **OBS connection**, **Setup checklist** and **Ready-made layouts**, for every key and dial at once.
 - **OBS on another computer, or another port?** Click the foot line, open **OBS on another computer, or another port**, fill in the host, the port and OBS's password, and press **Save for all controls & test**.
 
@@ -28,21 +28,21 @@ Quick start in other languages: [Deutsch](docs/quickstart/de.md#fadester-for-obs
 
 - **Needs** Stream Deck 7.6 or later (6.x is not supported) on Windows 10 or later or macOS 13.5 or later, and OBS Studio with its WebSocket server on (tested with OBS 33). Works on a Stream Deck, Stream Deck +, Stream Deck Mini and Stream Deck Neo.
 - **One plugin, two products.** From 0.9.0 this plugin also carries [VJster](docs/vjster/README.md): speed and quality controls for the video playing in Chrome or in an OBS browser source, named **VJster Speed** and so on in the same action list ([docs/SUITE.md](docs/SUITE.md)). VJster is still released on its own for decks with no OBS.
-- **No profile appears by itself.** A layout arrives the first time you open it, so your profile list stays yours.
+- **Only Fadester Starter offers itself.** When the plugin installs, Stream Deck offers to add **Fadester Starter** for your deck (Stream Deck +, 15 keys or Mini); it does not switch to it by itself, and if you say no nothing is added. Every other layout arrives the first time you open it, so your profile list stays yours.
 - **Upgrading from 0.9.x or earlier?** Up to 0.9.x the plugin had another ID (`com.jbrick2070.fadester-for-obs`), and Stream Deck holds the old and the new one as two plugins, so uninstall the old one first, then install this one. In Stream Deck, click the gear icon (top right of the window) to open **Preferences**. Back up your profiles first (**Profiles** tab, **Create Backup…**) and note any settings you changed on the old keys; then choose the **Plugins** tab, select the older **Fadester for OBS** in the list (the lower version number) and click the minus button (**−**) at the bottom left of the list. (The **Plugins** tab in the main window's right-hand panel only lists Marketplace plugins and cannot uninstall.) Then install the `.streamDeckPlugin` from this page (Fadester Suite Setup adds no second copy while the old one is still there). The new plugin has settings of its own: let it sign in to OBS again. Keys and dials placed from the old plugin show a question mark and need placing again, or open a ready-made layout. The standalone VJster ID has not changed.
 
 ## Ready-made layouts
 
-All fourteen are in [DECK-LAYOUTS.md](DECK-LAYOUTS.md), key by key; the files are in the [profile library](profiles/README.md). The picker lists only the layouts for your deck, with the OBS mode in front, as in **[Studio Mode] Scene Desk +**.
+All fourteen are in [DECK-LAYOUTS.md](DECK-LAYOUTS.md), key by key; the files are in the [profile library](profiles/README.md). The list shows only the layouts for your deck: **Fadester Starter** first, marked **Start here**, then the others under **More layouts**. Each one shows a picture of its keys and dials, one line on what it is for, and **Needs Studio Mode** where it does.
 
 | You want to | Open | Stream Deck + | 15 keys | Mini |
 |---|---|---|---|---|
-| Choose scenes in Preview, then send Preview to Program with Cut, the transition or the T-bar | **[Studio Mode] Scene Desk** | yes | yes | |
-| Switch scenes directly, no Preview | **[Regular Mode] Scene Desk** | yes | yes | |
-| Show and hide the sources of one scene, fade audio | **[Either Mode] Source Desk**, or **Half Source Desk** | yes | yes | yes |
-| Try blend modes and layer order | **[Either Mode] Creative Layer Lab** | yes | yes | |
-| Drive a Playlister source (needs Playlister 0.5) | **[Either Mode] Playlister Transport +** | yes | | |
-| Run a VJ set: four pages with Panic on every page | **[Studio Mode] VJ Rig** | yes | yes | |
+| Choose scenes in Preview, then send Preview to Program with Cut, the transition or the T-bar | **Scene Desk** (needs Studio Mode) | yes | yes | |
+| Switch scenes directly, no Preview (the place to start) | **Fadester Starter** | yes | yes | |
+| Show and hide the sources of one scene, fade audio | **Source Desk**, or **Half Source Desk** (on the Mini: **Fadester Starter Mini**) | yes | yes | yes |
+| Try blend modes and layer order | **Creative Layer Lab** | yes | yes | |
+| Drive a Playlister source (needs Playlister 0.5) | **Playlister Transport +** | yes | | |
+| Run a VJ set: four pages with Panic on every page | **VJ Rig** (needs Studio Mode) | yes | yes | |
 
 Every layout is an editable copy, and it never contains your password. The Stream Deck XL and the Neo have no ready-made layout yet.
 

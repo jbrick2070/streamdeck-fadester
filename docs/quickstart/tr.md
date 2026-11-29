@@ -60,7 +60,7 @@ Bu kadar. OBS aynı bilgisayarda ve WebSocket sunucusu açıksa eklenti kendili�
 
 1. **OpenDeck'i başlatın.** Deck'i bağlayın, Stream Deck yazılımını kapatın ve [OpenDeck](https://github.com/nekename/OpenDeck/releases)'i başlatın. Bu eklenti için [Node.js](https://nodejs.org/) 24 veya üstü gerekir.
 2. **Fadester'i kurun.** OpenDeck'in eklenti yöneticisinde **Fadester for OBS** listedeyse kurun, değilse dosyadan kurma düğmesiyle [Fadester indirmesini](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin) seçin.
-3. Deck adının altındaki profil listesinden **düzeninizi seçin**: Plus için **Scene Desk + (Regular Mode)**, 15 tuş için **Scene Desk 15 Keys (Regular Mode)**, Mini için **Source Desk Mini (Either Mode)**. Diğer modellerde **Scene**'i bir tuşa sürükleyin.
+3. Deck adının altındaki profil listesinden **düzeninizi seçin**: Plus için **Fadester Starter +**, 15 tuş için **Fadester Starter 15 Keys**, Mini için **Fadester Starter Mini**. Diğer modellerde **Scene**'i bir tuşa sürükleyin.
 
 OBS'in WebSocket sunucusu açıksa (**Araçlar → WebSocket Sunucu Ayarları**) bu kadar. OBS aynı bilgisayardaysa Fadester kayıtlı parolayla bağlanır.
 

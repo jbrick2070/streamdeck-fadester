@@ -133,6 +133,25 @@ function englishLeft(document: MiniDocument, target: Record<string, string> = de
   return shown;
 }
 
+/** The layout list: the operator clicks a card, and what the list shows. */
+function choose(h: ReturnType<typeof openPage>, slug: string): void {
+  h.byId(`direct-layout-${slug}`).onchange?.();
+}
+function chosen(h: ReturnType<typeof openPage>): string {
+  return h.byId("direct-layout").dataset.value ?? "";
+}
+function listed(h: ReturnType<typeof openPage>): string[] {
+  return h.byId("direct-layout").querySelectorAll("input").map((radio) => radio.value);
+}
+function card(h: ReturnType<typeof openPage>, slug: string): MiniElement {
+  return h.byId(`direct-layout-${slug}`).parent!;
+}
+/** A card's texts as read: its name (with the badge), then each line under it. */
+function cardTexts(h: ReturnType<typeof openPage>, slug: string): string[] {
+  const text = card(h, slug).querySelectorAll("span").find((node) => node.className === "layout-text")!;
+  return text.children.map((node) => node.textContent);
+}
+
 function headings(document: MiniDocument): string[] {
   return document.querySelectorAll("h3").map((heading) => heading.textContent);
 }
@@ -404,77 +423,107 @@ describe("the shared sections say what happened", () => {
   it("a Studio Mode layout's button says why it is off while OBS is not connected", () => {
     const h = openPage("obs-fade-key.html");
     h.receive(state({ choice: "auto", resolved: "en" }, { ...offline, layouts: [studioLayout, regularLayout] }));
-    const picker = h.byId("direct-layout");
     const hint = h.byId("direct-layout-hint");
-    picker.value = studioLayout.slug;
-    picker.onchange?.();
+    choose(h, studioLayout.slug);
     expect(h.byId("direct-layout-open").disabled).toBe(true);
     expect(hint.textContent).toBe(en.layoutNeedsObs);
     expect(hint.style.display).toBe("");
     // A regular layout needs no OBS to open: no reason line.
-    picker.value = regularLayout.slug;
-    picker.onchange?.();
+    choose(h, regularLayout.slug);
     expect(h.byId("direct-layout-open").disabled).toBe(false);
     expect(hint.style.display).toBe("none");
     // Connected, the Studio layout's button is on and the line goes.
-    picker.value = studioLayout.slug;
+    choose(h, studioLayout.slug);
     h.receive(state({ choice: "auto", resolved: "en" }, { layouts: [studioLayout, regularLayout] }));
     expect(h.byId("direct-layout-open").disabled).toBe(false);
     expect(hint.textContent).toBe("");
     expect(hint.style.display).toBe("none");
   });
 
-  it("offers first, already chosen, the Scene Desk that fits OBS's mode, and keeps the operator's own choice (U2-04)", () => {
-    const sourceDesk = { slug: "plus-source-desk", name: "[Either Mode] Source Desk +", obsMode: "either" };
-    const all = [sourceDesk, studioLayout, regularLayout];
-    const options = (h: ReturnType<typeof openPage>) => h.byId("direct-layout").children.map((option) => option.value);
-    // Studio Mode off: the regular Scene Desk, with the button ready.
+  it("puts the deck's Fadester Starter first, chosen and marked Start here, and teaches what every layout does", () => {
+    const picture = "data:image/svg+xml;utf8,%3Csvg%3E%3C%2Fsvg%3E";
+    const starter = { slug: "plus-scene-regular", title: "Fadester Starter +", name: "Fadester Starter +", obsMode: "regular", deviceType: 7,
+      starter: true, purpose: "scenesDials", chooseAfter: [], dials: 4, picture };
+    const sourceDesk = { slug: "plus-source-desk", title: "Source Desk +", name: "[Either Mode] Source Desk +", obsMode: "either", purpose: "sources",
+      chooseAfter: [], dials: 4, picture };
+    const studio = { ...studioLayout, title: "Scene Desk +", purpose: "sceneStudioTbar", chooseAfter: [], dials: 4, picture };
+    const playlister = { slug: "plus-playlister-transport", title: "Playlister Transport +", name: "[Either Mode] Playlister Transport +",
+      obsMode: "either", purpose: "playlister", chooseAfter: ["playlister"], dials: 4, picture };
+    const rig = { slug: "plus-vj-rig", title: "VJ Rig +", name: "[Studio Mode] VJ Rig +", obsMode: "studio", purpose: "vjRig",
+      chooseAfter: ["playlister", "filter"], dials: 4, picture };
+    // The plugin sends the starter first; the page keeps it first whatever order arrives.
+    const all = [sourceDesk, studio, starter, playlister, rig];
     const h = openPage("obs-fade-key.html");
     h.receive(state({ choice: "auto", resolved: "en" }, { layouts: all }));
-    expect(options(h)).toEqual(["", regularLayout.slug, sourceDesk.slug, studioLayout.slug]);
-    expect(h.byId("direct-layout").value).toBe(regularLayout.slug);
+    expect(listed(h)).toEqual([starter.slug, sourceDesk.slug, studio.slug, playlister.slug, rig.slug]);
+    expect(chosen(h)).toBe(starter.slug);
     expect(h.byId("direct-layout-open").disabled).toBe(false);
     expect(h.byId("direct-layout-open").textContent).toBe(en.layoutOpen);
-    // Studio Mode is turned on in OBS while the page is open and nothing was picked by hand: the offer follows OBS.
+    expect(h.byId("direct-layouts-howto").textContent).toBe(en.layoutsHowTo.replace("{button}", en.layoutOpen));
+    // The starter's card: its picture, its name with "Start here", its one line; nothing to choose, no Studio Mode.
+    expect(cardTexts(h, starter.slug)).toEqual([`${starter.title} ${en.layoutStartHere}`, en.layoutLineScenesDials]);
+    expect(card(h, starter.slug).querySelector("img")?.getAttribute("src")).toBe(picture);
+    expect(card(h, starter.slug).className).toContain("layout-chosen");
+    // "More layouts" once, right after the starter; no other card says "Start here".
+    const list = h.byId("direct-layout");
+    expect(list.children.map((node) => node.tag === "label" ? node.querySelector("input")!.value : node.textContent))
+      .toEqual([starter.slug, en.layoutMoreHeading, sourceDesk.slug, studio.slug, playlister.slug, rig.slug]);
+    expect(list.querySelectorAll("span").filter((node) => node.className === "layout-badge")).toHaveLength(1);
+    // Every other card shows its own name (the full name with the mode is its tooltip), what it is for, "Needs Studio
+    // Mode" where true, and what is chosen after loading.
+    expect(cardTexts(h, sourceDesk.slug)).toEqual([sourceDesk.title, en.layoutLineSources]);
+    expect(card(h, sourceDesk.slug).getAttribute("title")).toBe(sourceDesk.name);
+    expect(cardTexts(h, studio.slug)).toEqual([studio.title, en.layoutLineSceneStudioTbar, en.layoutNeedsStudio]);
+    expect(cardTexts(h, playlister.slug)).toEqual([playlister.title, en.layoutLinePlaylister, en.layoutChooseAfterPlaylister]);
+    expect(cardTexts(h, rig.slug)).toEqual([rig.title, en.layoutLineVjRig, en.layoutNeedsStudio, en.layoutChooseAfterBoth]);
+    // The group is named by its heading for screen readers; "More layouts" is for the eye only.
+    expect(list.getAttribute("role")).toBe("radiogroup");
+    expect(list.getAttribute("aria-labelledby")).toBe("direct-layouts-summary");
+    expect(h.byId("direct-layouts-summary").textContent).toBe(en.layoutsSummary);
+    expect(list.children.find((node) => node.textContent === en.layoutMoreHeading)!.getAttribute("aria-hidden")).toBe("true");
+    // Studio Mode is turned on in OBS: the starter stays the choice (it works in either mode).
     h.receive(state({ choice: "auto", resolved: "en" }, { layouts: all, catalog: { inputVolumes: {}, studioMode: true } }));
-    expect(h.byId("direct-layout").value).toBe(studioLayout.slug);
-    // Opening the list and keeping what it shows is a choice too: it stays when OBS changes mode.
-    const kept = openPage("obs-fade-key.html");
-    kept.receive(state({ choice: "auto", resolved: "en" }, { layouts: all }));
-    kept.byId("direct-layout").onclick?.();
-    kept.receive(state({ choice: "auto", resolved: "en" }, { layouts: all, catalog: { inputVolumes: {}, studioMode: true } }));
-    expect(kept.byId("direct-layout").value).toBe(regularLayout.slug);
-    // Once the operator picked one, it stays whatever OBS does.
-    h.byId("direct-layout").value = sourceDesk.slug;
-    h.byId("direct-layout").onchange?.();
+    expect(chosen(h)).toBe(starter.slug);
+    // Once the operator picked one, it stays whatever OBS does, and the button follows it; so does the line above the
+    // list, which names the button as it reads now.
+    choose(h, studio.slug);
+    expect(h.byId("direct-layout-open").textContent).toBe(en.layoutOpenPrepare);
+    expect(h.byId("direct-layouts-howto").textContent).toBe(en.layoutsHowTo.replace("{button}", en.layoutOpenPrepare));
     h.receive(state({ choice: "auto", resolved: "en" }, { layouts: all }));
-    expect(h.byId("direct-layout").value).toBe(sourceDesk.slug);
-    // A page opened with Studio Mode on starts on the Studio Scene Desk.
-    const studio = openPage("obs-fade-key.html");
-    studio.receive(state({ choice: "auto", resolved: "en" }, { layouts: all, catalog: { inputVolumes: {}, studioMode: true } }));
-    expect(options(studio)).toEqual(["", studioLayout.slug, sourceDesk.slug, regularLayout.slug]);
-    expect(studio.byId("direct-layout").value).toBe(studioLayout.slug);
-    expect(studio.byId("direct-layout-open").textContent).toBe(en.layoutOpenPrepare);
-    // Not connected: the regular one, which opens without OBS.
-    const off = openPage("obs-fade-key.html");
-    off.receive(state({ choice: "auto", resolved: "en" }, { ...offline, layouts: all }));
-    expect(off.byId("direct-layout").value).toBe(regularLayout.slug);
-    expect(off.byId("direct-layout-open").disabled).toBe(false);
-    // A deck with no Scene Desk (the Mini): its either-mode layout.
+    expect(chosen(h)).toBe(studio.slug);
+    expect(h.byId("direct-layouts-howto").textContent).toBe(en.layoutsHowTo.replace("{button}", en.layoutOpenEnable));
+    expect(card(h, studio.slug).className).toContain("layout-chosen");
+    expect(card(h, starter.slug).className).not.toContain("layout-chosen");
+    // Opening it sends the chosen layout; while it is being prepared the line still names the button's own label.
+    h.byId("direct-layout-open").onclick?.();
+    expect(h.toPlugin().at(-1)).toMatchObject({ event: "directActivateLayout", slug: studio.slug, prepareStudio: true });
+    expect(h.byId("direct-layout-open").textContent).toBe(en.preparing);
+    expect(h.byId("direct-layouts-howto").textContent).toBe(en.layoutsHowTo.replace("{button}", en.layoutOpenEnable));
+    // The button row has the page's whole width (no empty label beside it).
+    expect(h.byId("direct-layout-open").parent!.className).toBe("editor-actions");
+    // A 15-key deck has no dials: its rig names keys only.
+    const keys = openPage("obs-fade-key.html");
+    const keysRig = { ...rig, slug: "buttons-vj-rig", title: "VJ Rig · 15 keys", dials: 0 };
+    keys.receive(state({ choice: "auto", resolved: "en" }, { layouts: [{ ...starter, slug: "buttons-scene-regular", dials: 0 }, keysRig] }));
+    expect(cardTexts(keys, keysRig.slug)).toEqual([keysRig.title, en.layoutLineVjRig, en.layoutNeedsStudio, en.layoutChooseAfterBothKeys]);
+    // Another language words the cards anew.
+    const german = openPage("obs-fade-key.html");
+    german.receive(state({ choice: "de", resolved: "de" }, { layouts: all }));
+    expect(cardTexts(german, starter.slug)).toEqual([`${starter.title} ${de.layoutStartHere}`, de.layoutLineScenesDials]);
+    expect(cardTexts(german, rig.slug)).toEqual([rig.title, de.layoutLineVjRig, de.layoutNeedsStudio, de.layoutChooseAfterBoth]);
+    // With the list filled, no English text the German table words is left on the page.
+    expect(englishLeft(german.document)).toEqual([]);
+    // The Mini's starter.
     const mini = openPage("obs-fade-key.html");
-    mini.receive(state({ choice: "auto", resolved: "en" }, { layouts: [{ slug: "mini-source-desk", name: "[Either Mode] Source Desk Mini", obsMode: "either" }] }));
-    expect(mini.byId("direct-layout").value).toBe("mini-source-desk");
-    // The operator picks "Choose a ready-made layout" again: the page does not put its suggestion back.
-    const picker = h.byId("direct-layout");
-    picker.value = "";
-    picker.onchange?.();
-    h.receive(state({ choice: "auto", resolved: "en" }, { layouts: all }));
-    expect(picker.value).toBe("");
-    expect(h.byId("direct-layout-open").disabled).toBe(true);
+    mini.receive(state({ choice: "auto", resolved: "en" }, { layouts: [{ slug: "mini-source-desk", title: "Fadester Starter Mini", name: "Fadester Starter Mini",
+      obsMode: "either", starter: true, purpose: "sources", chooseAfter: [], dials: 0, picture }] }));
+    expect(chosen(mini)).toBe("mini-source-desk");
+    expect(mini.byId("direct-layout").children.some((node) => node.textContent === en.layoutMoreHeading)).toBe(false);
     // No layout for this deck model: nothing is chosen and the page says so.
     const none = openPage("obs-fade-key.html");
     none.receive(state({ choice: "auto", resolved: "en" }, { layouts: [] }));
-    expect(none.byId("direct-layout").value).toBe("");
+    expect(chosen(none)).toBe("");
+    expect(none.byId("direct-layout-open").disabled).toBe(true);
     expect(none.byId("direct-layouts-none").style.display).toBe("");
   });
 
@@ -503,9 +552,7 @@ describe("the shared sections say what happened", () => {
   it("opening a layout and preparing Studio Mode each say what was done", () => {
     const h = openPage("obs-fader-dial.html", { settings: { target: "tbar" } });
     h.receive(state({ choice: "auto", resolved: "en" }, { layouts: [regularLayout] }));
-    const picker = h.byId("direct-layout");
-    picker.value = regularLayout.slug;
-    picker.onchange?.();
+    choose(h, regularLayout.slug);
     h.byId("direct-layout-open").onclick?.();
     const first = h.toPlugin().at(-1)!;
     expect(first).toEqual({ event: "directActivateLayout", slug: regularLayout.slug, prepareStudio: false, requestId: first.requestId });

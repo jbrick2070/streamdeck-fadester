@@ -1,7 +1,11 @@
 [
   {
     "slug": "plus-scene-regular",
-    "name": "Fadester — Scene Desk + (Regular Mode)",
+    "name": "Fadester Starter +",
+    "starter": true,
+    "formerNames": [
+      "Fadester — Scene Desk + (Regular Mode)"
+    ],
     "description": "Regular OBS mode: previous/next/random scenes transition directly to Program, with three scene shortcuts and mixer dials. No Preview or T-bar controls.",
     "obsMode": "regular",
     "deviceType": 7,
@@ -146,7 +150,11 @@
   },
   {
     "slug": "buttons-scene-regular",
-    "name": "Fadester — Scene Desk 15 Keys (Regular Mode)",
+    "name": "Fadester Starter 15 Keys",
+    "starter": true,
+    "formerNames": [
+      "Fadester — Scene Desk 15 Keys (Regular Mode)"
+    ],
     "description": "Regular OBS mode: direct scene transitions, Cut navigation and random selection, four scene shortcuts, and audio fade pairs. No Preview or T-bar controls.",
     "obsMode": "regular",
     "deviceType": 0,
@@ -313,7 +321,11 @@
   },
   {
     "slug": "mini-source-desk",
-    "name": "Fadester — Source Desk Mini (Either Mode)",
+    "name": "Fadester Starter Mini",
+    "starter": true,
+    "formerNames": [
+      "Fadester — Source Desk Mini (Either Mode)"
+    ],
     "description": "Studio or regular mode: source browsing and audio fades for Stream Deck Mini. Layer order stays fixed.",
     "obsMode": "either",
     "deviceType": 1,

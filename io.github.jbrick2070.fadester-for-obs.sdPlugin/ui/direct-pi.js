@@ -9,8 +9,11 @@
   let passwordDirty = false;
   let bindControls = null;
   let layoutBusy = false;
-  // The operator chose in the layout list (also "Choose a ready-made layout"): the page stops suggesting one.
+  // The operator chose in the layout list: the page stops suggesting one.
   let layoutPicked = false;
+  // The layout chosen in the list (its slug), and what the list was last drawn from (drawn again only when it changes).
+  let chosenLayout = "";
+  let layoutListKey = "";
   // What the last layout or Studio request was ("layout" or "studio"): its result says what was done.
   let setupAction = "layout";
   // The layout or Studio request now out: its id (only its own answer ends it), and the timer that ends the wait when
@@ -179,12 +182,16 @@
       '<div id="direct-checklist-list" class="checklist-list"></div>',
       '<div class="editor-actions"><button id="direct-checklist-refresh" class="btn secondary" type="button" data-i18n="chkCheckAgain">Check again</button></div>',
       '</details>',
-      '<details id="direct-elgato-layouts" class="editor"><summary data-i18n="layoutsSummary">Ready-made layouts</summary>',
+      '<details id="direct-elgato-layouts" class="editor"><summary id="direct-layouts-summary" data-i18n="layoutsSummary">Ready-made layouts</summary>',
       '<p class="muted" id="direct-layouts-none" style="display:none" data-i18n="layoutsNone">No ready-made layout for this deck yet. Drag Scene onto a key to begin.</p>',
       '<div id="direct-layouts-body">',
       '<p class="muted" data-i18n="layoutsIntro">Fills this deck with keys that already follow your scenes and audio. You can change every key.</p>',
-      '<div class="row"><label for="direct-layout" data-i18n="layoutLabel">Layout</label><select id="direct-layout"></select></div>',
-      '<div class="row"><label></label><button id="direct-layout-open" class="btn" type="button">Open this layout</button></div>',
+      // Worded with the button's own name, in the page's language (updateConnection).
+      '<p class="muted" id="direct-layouts-howto"></p>',
+      // One card per layout: its picture, what it is for, what it needs. The deck's Fadester Starter comes first.
+      '<div id="direct-layout" class="layout-list" role="radiogroup" aria-labelledby="direct-layouts-summary"></div>',
+      // The whole width, so a long translated label ("Turn on Studio Mode and open") is not squeezed.
+      '<div class="editor-actions"><button id="direct-layout-open" class="btn" type="button">Open this layout</button></div>',
       '<p class="muted" id="direct-layout-hint" style="display:none"></p>',
       '<p class="muted" data-i18n="layoutsInstallNote">The layout installs once as a profile you can edit. Layouts you changed earlier stay.</p>',
       '</div>',
@@ -256,8 +263,7 @@
     };
     const openLayout = $("direct-layout-open");
     if (openLayout) openLayout.onclick = function () {
-      const select = $("direct-layout");
-      const layout = currentState && (currentState.layouts || []).find(function (item) { return item.slug === (select && select.value); });
+      const layout = currentState && (currentState.layouts || []).find(function (item) { return item.slug === chosenLayout; });
       if (layout && !layoutBusy) {
         beginSetup("layout");
         updateLayoutButton();
@@ -265,10 +271,6 @@
         sendToPlugin({ event: "directActivateLayout", slug: layout.slug, prepareStudio: layout.obsMode === "studio", requestId: setupRequestId });
       }
     };
-    const layoutPicker = $("direct-layout");
-    if (layoutPicker) layoutPicker.onchange = function () { layoutPicked = true; updateLayoutButton(); };
-    // Opening the list and keeping the layout it shows is a choice too (no change event then): it stays.
-    if (layoutPicker) layoutPicker.onclick = function () { layoutPicked = true; };
     const prepareStudio = $("direct-studio-prepare");
     if (prepareStudio) prepareStudio.onclick = function () {
       if (layoutBusy) return;
@@ -314,15 +316,16 @@
 
   function updateLayoutButton() {
     const button = $("direct-layout-open");
-    const picker = $("direct-layout");
     const state = currentState || {};
-    const layout = (state.layouts || []).find(function (item) { return item.slug === (picker && picker.value); });
+    const layout = (state.layouts || []).find(function (item) { return item.slug === chosenLayout; });
     if (!button) return;
     const studio = layout && layout.obsMode === "studio";
     const needsObs = Boolean(studio && (!state.status || state.status.kind !== "connected"));
-    button.textContent = T(layoutBusy ? "preparing" : studio
-      ? (state.catalog && state.catalog.studioMode ? "layoutOpenPrepare" : "layoutOpenEnable")
-      : "layoutOpen");
+    const label = studio ? (state.catalog && state.catalog.studioMode ? "layoutOpenPrepare" : "layoutOpenEnable") : "layoutOpen";
+    button.textContent = T(layoutBusy ? "preparing" : label);
+    // The line above the list names the button by the label it has for the chosen layout (not "Preparing…").
+    const howTo = $("direct-layouts-howto");
+    if (howTo) howTo.textContent = T("layoutsHowTo", { button: T(label) });
     button.disabled = layoutBusy || !layout || needsObs;
     // A Studio Mode layout waits for OBS: say why its button is off.
     const hint = $("direct-layout-hint");
@@ -526,18 +529,122 @@
     if (fold && neededFails) fold.open = true;
   }
 
-  /**
-   * The ready-made layout to offer first: the Scene Desk for OBS's mode (Studio Mode on, or off), else a layout that
-   * works in either mode, else the first. studioMode is null while OBS is not connected: the regular Scene Desk then,
-   * which needs nothing from OBS to open.
-   */
-  function suggestedLayout(layouts, studioMode) {
-    if (!layouts || layouts.length === 0) return null;
-    const mode = studioMode ? "studio" : "regular";
-    const sceneDesk = function (layout) { return /(^|-)scene-(desk|regular)$/.test(layout.slug); };
-    return layouts.find(function (layout) { return layout.obsMode === mode && sceneDesk(layout); })
-      || layouts.find(function (layout) { return layout.obsMode === "either"; })
-      || layouts[0];
+  /** The layout chosen first: the deck's Fadester Starter (the build gives every supported deck one), else the first. */
+  function firstLayout(layouts) {
+    return layouts.find(function (layout) { return layout.starter === true; }) || layouts[0] || null;
+  }
+
+  // What each layout is for, in one plain line (the plugin says which; the page words it).
+  const LAYOUT_LINES = {
+    scenesDials: "layoutLineScenesDials",
+    scenes: "layoutLineScenes",
+    sceneStudioTbar: "layoutLineSceneStudioTbar",
+    sceneStudio: "layoutLineSceneStudio",
+    sources: "layoutLineSources",
+    sourcesHalf: "layoutLineSourcesHalf",
+    creative: "layoutLineCreative",
+    playlister: "layoutLinePlaylister",
+    vjRig: "layoutLineVjRig"
+  };
+
+  /** "You choose after loading: …" for the controls a layout ships without a source or filter, or "". */
+  function chooseAfterText(layout) {
+    const choices = layout.chooseAfter || [];
+    const playlister = choices.indexOf("playlister") >= 0;
+    const filter = choices.indexOf("filter") >= 0;
+    // A deck without dials (the 15-key deck) is told about its keys only.
+    const keysOnly = layout.dials === 0;
+    if (playlister && filter) return T(keysOnly ? "layoutChooseAfterBothKeys" : "layoutChooseAfterBoth");
+    if (playlister) return T("layoutChooseAfterPlaylister");
+    if (filter) return T(keysOnly ? "layoutChooseAfterFiltersKeys" : "layoutChooseAfterFilters");
+    return "";
+  }
+
+  function layoutText(className, text) {
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = text;
+    return span;
+  }
+
+  /** One card: the picture of its keys, its name (with "Start here" on the starter), what it is for and needs. */
+  function layoutCard(layout) {
+    const card = document.createElement("label");
+    card.className = "layout-card" + (layout.starter ? " layout-starter" : "");
+    card.setAttribute("for", "direct-layout-" + layout.slug);
+    const radio = document.createElement("input");
+    radio.setAttribute("type", "radio");
+    radio.setAttribute("name", "direct-layout");
+    radio.setAttribute("id", "direct-layout-" + layout.slug);
+    radio.value = layout.slug;
+    radio.onchange = function () {
+      layoutPicked = true;
+      chooseLayout(layout.slug);
+    };
+    card.appendChild(radio);
+    if (layout.picture) {
+      const picture = document.createElement("img");
+      picture.className = "layout-picture";
+      picture.setAttribute("src", layout.picture);
+      // The text beside it says what the picture shows.
+      picture.setAttribute("alt", "");
+      card.appendChild(picture);
+    }
+    const text = document.createElement("span");
+    text.className = "layout-text";
+    const name = layoutText("layout-name", layout.title || layout.name);
+    if (layout.name) card.setAttribute("title", layout.name);
+    if (layout.starter) {
+      name.appendChild(document.createTextNode(" "));
+      name.appendChild(layoutText("layout-badge", T("layoutStartHere")));
+    }
+    text.appendChild(name);
+    const line = LAYOUT_LINES[layout.purpose];
+    if (line) text.appendChild(layoutText("layout-line", T(line)));
+    if (layout.obsMode === "studio") text.appendChild(layoutText("layout-note", T("layoutNeedsStudio")));
+    const choose = chooseAfterText(layout);
+    if (choose) text.appendChild(layoutText("layout-note", choose));
+    card.appendChild(text);
+    return card;
+  }
+
+  /** The list shows which layout is chosen; the button follows it. */
+  function chooseLayout(slug) {
+    chosenLayout = slug;
+    const list = $("direct-layout");
+    if (list) {
+      list.dataset.value = slug;
+      list.querySelectorAll("label").forEach(function (card) {
+        const radio = card.querySelector("input");
+        const chosen = Boolean(radio) && radio.value === slug;
+        if (radio) radio.checked = chosen;
+        card.className = card.className.replace(/\s*layout-chosen/g, "") + (chosen ? " layout-chosen" : "");
+      });
+    }
+    updateLayoutButton();
+  }
+
+  /** Draws the layout list: the Fadester Starter first, marked "Start here", then "More layouts". */
+  function fillLayoutList(layouts, ordered) {
+    const list = $("direct-layout");
+    if (!list) return;
+    const key = window.FadesterI18n.language() + "|" + JSON.stringify(ordered.map(function (layout) {
+      return [layout.slug, layout.title, layout.name, layout.purpose, layout.obsMode, layout.starter, layout.chooseAfter, layout.dials,
+        layout.picture ? layout.picture.length : 0];
+    }));
+    if (key === layoutListKey) return;
+    layoutListKey = key;
+    list.innerHTML = "";
+    let moreShown = false;
+    ordered.forEach(function (layout) {
+      if (!layout.starter && !moreShown && layouts.some(function (item) { return item.starter === true; })) {
+        moreShown = true;
+        const more = layoutText("layout-more", T("layoutMoreHeading"));
+        more.setAttribute("aria-hidden", "true");
+        list.appendChild(more);
+      }
+      list.appendChild(layoutCard(layout));
+    });
   }
 
   /** Whether a ready-made layout was already offered and looked at on this computer. */
@@ -620,16 +727,13 @@
       topLayouts.textContent = T("layoutTopHint");
       topLayouts.style.display = offer ? "" : "none";
     }
-    // The layout that fits OBS as it is now comes first and is already chosen (U2-04): the Scene Desk for OBS's mode,
-    // Studio or regular. A choice the operator made stays; the other layouts follow in their own order.
-    const picker = $("direct-layout");
-    const suggested = suggestedLayout(layouts, state.catalog ? state.catalog.studioMode === true : null);
-    const ordered = suggested ? [suggested].concat(layouts.filter(function (layout) { return layout !== suggested; })) : layouts;
-    // Until the operator picks, the choice follows OBS (a page opened before OBS answered moves to the Studio desk
-    // when OBS says Studio Mode is on). The list is left alone while it has the focus (fillSelect).
-    const selected = layoutPicked ? (picker && picker.value || "") : (suggested ? suggested.slug : "");
-    fillSelect(picker, ordered.map(function (layout) { return { value: layout.slug, text: layout.name }; }), selected, T("layoutChoose"));
-    updateLayoutButton();
+    // The deck's Fadester Starter comes first and is already chosen (it works with Studio Mode on or off). A choice
+    // the operator made stays; the other layouts follow in their own order.
+    const first = firstLayout(layouts);
+    const ordered = first ? [first].concat(layouts.filter(function (layout) { return layout !== first; })) : layouts;
+    fillLayoutList(layouts, ordered);
+    const kept = layoutPicked && layouts.some(function (layout) { return layout.slug === chosenLayout; });
+    chooseLayout(kept ? chosenLayout : first ? first.slug : "");
     updateStudioSetup();
     updateSetupChecklist(state);
   }

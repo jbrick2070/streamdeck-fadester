@@ -44,9 +44,9 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); rmSync(config, { recursive: true, force: true }); });
 
 it.each([
-  [8, 4, "Fadester Scene Desk + (Regular Mode)"],
-  [15, 0, "Fadester Scene Desk 15 Keys (Regular Mode)"],
-  [6, 0, "Fadester Source Desk Mini (Either Mode)"]
+  [8, 4, "Fadester Starter +"],
+  [15, 0, "Fadester Starter 15 Keys"],
+  [6, 0, "Fadester Starter Mini"]
 ] as const)("selects a newly written starter for %i keys and %i dials without losing device metadata", (keys, dials, profile) => {
   deck(keys, dials);
   expect(install("--layout")).toBe(0);

@@ -7,9 +7,12 @@ import { FilterController } from "../src/control/filter-controller.js";
 import { ObsFilterControlAction, ObsFilterInstanceController } from "../src/actions/obs-filter-control.js";
 import { renderDirectDialSvg, renderDirectKeySvg, renderVisualPanicKeySvg } from "../src/gfx/direct-obs-renderer.js";
 import { ObsFilterSettings } from "../src/types/settings.js";
-import { setLanguage } from "../src/i18n/strings.js";
+import { setLanguage, t } from "../src/i18n/strings.js";
 import { FakeObsFilter, FakeObsServer, VS_MODULATOR_KIND, VS_SHADER_KIND } from "./helpers/fake-obs-server.js";
-import { deckTable } from "./helpers/languages.js";
+import { REQUIRED_LANGUAGES, deckTable } from "./helpers/languages.js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { presetPages, type Preset } from "../src/opendeck/starter-profile.js";
 
 /**
  * The OBS Filter action (PLAN.md 10.4, R-RIG-1, R-RIG-8): what its dial and
@@ -153,6 +156,40 @@ describe("OBS Filter control", () => {
     await full.waitImage((svg) => svg.includes('data-icon="full-react"'));
   });
 
+  it.each([...REQUIRED_LANGUAGES])("tells every unbound filter control of a VJ rig page apart, as shipped in layouts.json (%s)", async (language) => {
+    const { filters } = await setup();
+    if (language !== "en") setLanguage(language, deckTable(language));
+    const presets = JSON.parse(readFileSync(join(process.cwd(), "profiles", "layouts.json"), "utf8")) as Preset[];
+    const rigs = presets.filter((preset) => preset.rig);
+    expect(rigs.length).toBe(2);
+    let checked = 0;
+    for (const rig of rigs) {
+      for (const page of presetPages(rig)) {
+        const unbound = page.actions.filter((entry) => entry.kind === "filter" && !entry.settings.sourceUuid);
+        const drawn: Array<[string, string]> = [];
+        for (const entry of unbound) {
+          const dial = entry.controller === "Encoder";
+          const view = control(filters, dial, { ...entry.settings, labelOverride: entry.label } as ObsFilterSettings);
+          await view.waitImage((svg) => svg.length > 0);
+          const svg = view.last();
+          // A dial's heading is its first line; a key says its title and its line under it in <title>.
+          const title = dial ? /<text x="100" y="19"[^>]*>([^<]*)</.exec(svg)![1]! : /<title>([^<]*)</.exec(svg)![1]!;
+          // In this language: never the generic "Choose OBS control", always "Choose a filter" under the name.
+          expect(title, `${rig.slug} / ${page.name} / ${entry.label}`).not.toContain(t("dialChooseControl"));
+          expect(svg, `${rig.slug} / ${page.name} / ${entry.label}`).not.toContain(t("dialChooseControl"));
+          expect(svg, `${rig.slug} / ${page.name} / ${entry.label}`).toContain(t("filterChoose"));
+          drawn.push([`${entry.controller}`, title]);
+          checked++;
+        }
+        for (const controller of ["Encoder", "Keypad"]) {
+          const titles = drawn.filter(([kind]) => kind === controller).map(([, title]) => title);
+          expect(new Set(titles).size, `${rig.slug} / ${page.name} / ${controller}: ${titles.join(" | ")}`).toBe(titles.length);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+  });
+
   it("draws the value or the problem, never a blank control", async () => {
     const { server, client, filters, sceneUuid, aura } = await setup();
     const unboundDial = control(filters, true, {});
@@ -161,6 +198,15 @@ describe("OBS Filter control", () => {
     await unboundKey.waitImage((svg) => svg.includes(">Filter on/off<") && svg.includes(">Choose a filter<"));
     await unboundKey.controller.keyDown();
     expect(unboundKey.alerts()).toBe(1);
+    // The VJ rig's two unbound dials (agy 7): each keeps its own name, with "Choose a filter" under it, as a key does,
+    // never two identical "Choose OBS control" dials. Without a caption the setting's own name stands in.
+    const rigSettings = { sourceUuid: "", filterName: "", filterKind: VS_SHADER_KIND, dialPress: "drop_return" } as const;
+    const mix = control(filters, true, { ...rigSettings, setting: "vs_effect_mix_pct", labelOverride: "Effect mix" });
+    await mix.waitImage((svg) => svg.includes(">Effect mix<") && svg.includes(">Choose a filter<") && !svg.includes("Choose OBS control"));
+    const reactivity = control(filters, true, { ...rigSettings, setting: "vs_audio_reactivity_pct", labelOverride: "Reactivity" });
+    await reactivity.waitImage((svg) => svg.includes(">Reactivity<") && svg.includes(">Choose a filter<") && !svg.includes("Choose OBS control"));
+    const uncaptioned = control(filters, true, { ...rigSettings, setting: "vs_effect_mix_pct" });
+    await uncaptioned.waitImage((svg) => svg.includes(">Choose a filter<") && !svg.includes("Choose OBS control") && !svg.includes(">No setting<"));
 
     const settings: ObsFilterSettings = { sourceUuid: sceneUuid, filterName: "Aura", filterKind: VS_SHADER_KIND, setting: "vs_effect_mix_pct" };
     const dial = control(filters, true, settings);

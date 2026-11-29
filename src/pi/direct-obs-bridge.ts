@@ -12,7 +12,10 @@ import {
   type SetupChecklistOptions,
   type SetupChecklistReport
 } from "../obs/setup-checklist.js";
-import { READY_LAYOUTS, readyLayoutName } from "../types/layouts.js";
+import { READY_LAYOUTS, isStarterLayout, readyLayoutName, type ReadyLayout } from "../types/layouts.js";
+import { LAYOUT_GUIDE } from "../types/layout-guide.generated.js";
+import { renderLayoutPictureSvg } from "../gfx/layout-picture.js";
+import { toSvgDataUri } from "../gfx/direct-obs-renderer.js";
 import { LocalText, errorLocalText, errorText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { statusCellReason, statusSentence } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
 import { currentLanguage, translate } from "../i18n/strings.js";
@@ -145,6 +148,44 @@ export interface DirectPiTransport {
   checklistOptions?: SetupChecklistOptions;
 }
 
+/** One layout in the settings page's list: what it is for, a picture of its keys, what is chosen after loading. */
+export interface InspectorLayout {
+  slug: string;
+  title: string;
+  deviceType: number;
+  obsMode: ReadyLayout["obsMode"];
+  purpose: ReadyLayout["purpose"];
+  /** The full name in the plugin's language ("[Studio Mode] Scene Desk +"): the card's tooltip; the card shows `title`. */
+  name: string;
+  /** The deck's Fadester Starter: first in the list, marked "Start here". */
+  starter: boolean;
+  pages: number;
+  /** How many dials the layout's deck has: 0 on the 15-key deck and the Mini (their texts then name keys only). */
+  dials: number;
+  chooseAfter: Array<"playlister" | "filter">;
+  /** The layout's keys and dials as an SVG data URI. */
+  picture: string;
+}
+
+const layoutPictures = new Map<string, string>();
+
+/** The layouts for this deck, its Fadester Starter first; none when the deck is unknown or has none. */
+export function inspectorLayouts(deviceType: number | undefined): InspectorLayout[] {
+  const own = READY_LAYOUTS.filter((layout) => layout.deviceType === deviceType);
+  return [...own.filter(isStarterLayout), ...own.filter((layout) => !isStarterLayout(layout))].map((layout) => {
+    const guide = LAYOUT_GUIDE[layout.slug];
+    if (!guide) throw new Error(`No layout guide for ${layout.slug}; run npm run build:profiles.`);
+    // The picture never changes while the plugin runs (no words in it): drawn once per layout.
+    let picture = layoutPictures.get(layout.slug);
+    if (!picture) layoutPictures.set(layout.slug, picture = toSvgDataUri(renderLayoutPictureSvg(guide)));
+    return {
+      slug: layout.slug, title: layout.title, deviceType: layout.deviceType, obsMode: layout.obsMode, purpose: layout.purpose,
+      name: readyLayoutName(layout), starter: isStarterLayout(layout), pages: guide.pages, dials: guide.dials, chooseAfter: [...guide.chooseAfter],
+      picture
+    };
+  });
+}
+
 /**
  * Separate bridge and event namespace for the primary Direct OBS inspectors.
  * It never sends the stored OBS password back to a browser inspector.
@@ -246,8 +287,7 @@ export class DirectObsPropertyInspectorBridge {
           }
         : {}),
       openDeckStarter: this.transport.getOpenDeckStarter?.(),
-      layouts: READY_LAYOUTS.filter((layout) => layout.deviceType === this.transport.getDeviceType?.())
-        .map((layout) => ({ ...layout, name: readyLayoutName(layout) })),
+      layouts: inspectorLayouts(this.transport.getDeviceType?.()),
       language: this.transport.getLanguage?.() ?? { choice: "auto", resolved: currentLanguage() }
     });
   }

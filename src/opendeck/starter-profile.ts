@@ -25,6 +25,10 @@ export type PresetPage = {
 export type Preset = {
   slug: string;
   name: string;
+  /** The device's Fadester Starter: Stream Deck offers it when the plugin installs (AutoInstall), OpenDeck creates it. */
+  starter?: boolean;
+  /** Names this layout shipped under before; an OpenDeck starter made under one of them is still this layout's. */
+  formerNames?: string[];
   description: string;
   obsMode: "either" | "studio" | "regular";
   deviceType: 0 | 1 | 7;
@@ -86,6 +90,13 @@ const FADESTER_ACTIONS: Record<Exclude<PresetKind, "page">, string> = {
 
 export function actionUuidFor(kind: PresetKind, pluginUuid: string): string {
   return kind === "page" ? NEXT_PAGE_ACTION : `${pluginUuid}.${FADESTER_ACTIONS[kind]}`;
+}
+
+/** What the person chooses after loading: a Playlister key with no source, or a filter control with no filter. */
+export function unboundChoice(entry: PresetAction): "playlister" | "filter" | undefined {
+  if (entry.kind === "playlister" && !entry.settings.inputUuid) return "playlister";
+  if (entry.kind === "filter" && !entry.settings.sourceUuid) return "filter";
+  return undefined;
 }
 
 /** Every page of a preset; a single-page preset is one page named as the profile. */

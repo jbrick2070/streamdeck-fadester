@@ -98,6 +98,8 @@ const PLUGIN_EN = {
   tdDialHint: "Push: {op} · Turn: speed",
   // OBS Filter keys and dials
   filterChoose: "Choose a filter",
+  // An unbound VJ-rig control: its translated name, then the slot its shipped caption names ("Effect mix B", "Opacity A").
+  filterSlotTitle: "{name} {slot}",
   filterReading: "Reading OBS…",
   filterOn: "ON",
   filterOff: "OFF",

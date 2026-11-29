@@ -2,22 +2,31 @@
 
 Fourteen layouts for the Stream Deck +, the 15-key Stream Deck and the Stream Deck Mini. Each one opens as a Stream Deck profile you can edit.
 
+## Start here: Fadester Starter
+
+Each deck has one layout that works the moment it opens, with nothing to set up: **Fadester Starter +** for the Stream Deck +, **Fadester Starter 15 Keys** for the 15-key deck and **Fadester Starter Mini** for the Mini. When you install Fadester for OBS, Stream Deck offers to add the starter for your deck; it does not switch to it by itself. Choose it in Stream Deck's profile list (top of the Stream Deck window), or open it as below: it is first in the list, marked **Start here**.
+
+- **Fadester Starter +** and **Fadester Starter 15 Keys** switch scenes with one press (previous, next, random and numbered scenes) and handle your audio; see [Scene Desk (Regular Mode)](#scene-desk-regular-mode).
+- **Fadester Starter Mini** picks a source, shows or hides it and fades your audio; see [Source Desk](#source-desk-either-mode).
+
 ## Open one
 
 <img src="docs/images/open-layout-steps.svg" alt="Open a ready-made layout in three steps: 1, click any Fadester for OBS key to open its settings; 2, click the line at the foot of the page, then Ready-made layouts; 3, choose a layout and press Open this layout." width="900">
 
 1. **Click any Fadester for OBS key** in Stream Deck to open its settings.
 2. **Click the line at the foot of the page** (it shows the version and the connection) and open **Ready-made layouts**.
-3. **Choose a layout and press Open this layout.** Your deck switches to it.
+3. **Choose a layout and press Open this layout** (the button under the list). Your deck switches to it.
+
+Each layout in the list shows a picture of its keys and dials, one line on what it is for, **Needs Studio Mode** where it does, and **You choose after loading: …** where some keys ship without a source or filter.
 
 That's it. The plugin connects to OBS by itself when OBS runs on the same computer with its WebSocket server on ([README, *Three steps to the first working key*](README.md#three-steps-to-the-first-working-key)); every layout uses that one connection.
 
 Quick start in other languages: [Deutsch](docs/quickstart/de.md#layouts) · [Español](docs/quickstart/es.md#layouts) · [Français](docs/quickstart/fr.md#layouts) · [Italiano](docs/quickstart/it.md#layouts) · [日本語](docs/quickstart/ja.md#layouts) · [한국어](docs/quickstart/ko.md#layouts) · [Nederlands](docs/quickstart/nl.md#layouts) · [Português (Brasil)](docs/quickstart/pt-BR.md#layouts) · [Русский](docs/quickstart/ru.md#layouts) · [Türkçe](docs/quickstart/tr.md#layouts) · [简体中文](docs/quickstart/zh-CN.md#layouts) · [繁體中文](docs/quickstart/zh-TW.md#layouts)
 
-- **The first time**, a line at the top of the settings page, **New deck? Fill it with a ready-made layout**, leads to the same place.
+- **The first time**, a line at the top of the settings page, **See the ready-made layouts**, leads to the same place.
 - **A Studio Mode layout** offers **Turn on Studio Mode and open** (or **Prepare Preview and open** when Studio Mode is already on) and prepares Preview for you.
 - **The second time**, the same button returns to your edited copy.
-- **Names:** the picker lists the layouts for your deck with the OBS mode in front, as in **[Studio Mode] Scene Desk +**; in Stream Deck's own profile list the same layout is called **Fadester — Scene Desk + (Studio Mode)**.
+- **Names:** the list shows the layouts for your deck by their own names, the Fadester Starter first, as in **Scene Desk +** with **Needs Studio Mode** under it; in Stream Deck's own profile list the same layout is called **Fadester — Scene Desk + (Studio Mode)**. A Fadester Starter has the same name in both.
 - **By hand:** double-click a `.streamDeckProfile` file linked below; Stream Deck imports it as a new profile. The [profile library](profiles/README.md) lists every file.
 
 ## Which one
@@ -25,7 +34,7 @@ Quick start in other languages: [Deutsch](docs/quickstart/de.md#layouts) · [Esp
 | You want to | Layout | Mode |
 |---|---|---|
 | Choose scenes in Preview, then send Preview to Program with Cut, the transition or the T-bar dial | [Scene Desk](#scene-desk-studio-mode) | Studio |
-| Switch scenes directly, no Preview | [Scene Desk, Regular](#scene-desk-regular-mode) | Regular |
+| Start here: switch scenes directly, no Preview | [Fadester Starter](#start-here-fadester-starter) (Plus, 15 keys) | Regular |
 | One scene with many sources: show, hide and fade audio | [Source Desk](#source-desk-either-mode) | Either |
 | The same with half the deck free for other plugins | [Half Source Desk](#half-source-desk-either-mode) | Either |
 | Blend modes and layer order | [Creative Layer Lab](#creative-layer-lab-either-mode) | Either |
@@ -50,7 +59,7 @@ The T-bar's optional **Scene loop** queues the next scene after each transition 
 
 ## Scene Desk (Regular Mode)
 
-[Scene Desk +, Regular](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/plus-scene-regular-v3.streamDeckProfile) and [Scene Desk 15 Keys, Regular](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/buttons-scene-regular-v2.streamDeckProfile).
+[Fadester Starter +](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/plus-scene-regular-v3.streamDeckProfile) and [Fadester Starter 15 Keys](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/buttons-scene-regular-v2.streamDeckProfile): these are the Plus's and the 15-key deck's starters.
 
 **Previous**, **Next**, **Random** and the numbered keys change Program at once with OBS's current transition. The Plus layout has **Scene 1-3** and mixer dials; the 15-key layout has **Scene 1-4** plus **Cut previous** and **Cut next**. No Preview and no T-bar.
 
@@ -66,7 +75,7 @@ The T-bar's optional **Scene loop** queues the next scene after each transition 
 
 The free key is ready for a recording, replay or chat action from another plugin.
 
-Buttons only: [Source Desk 15 Keys](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/buttons-source-desk-v4.streamDeckProfile) has source selection and visibility on the first row, then three audio fade pairs (main audio, microphone, Aux), with six keys free. [Source Desk Mini](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/mini-source-desk-v2.streamDeckProfile) uses five of six keys: previous and next source, show/hide, one audio fade pair.
+Buttons only: [Source Desk 15 Keys](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/buttons-source-desk-v4.streamDeckProfile) has source selection and visibility on the first row, then three audio fade pairs (main audio, microphone, Aux), with six keys free. [Fadester Starter Mini](io.github.jbrick2070.fadester-for-obs.sdPlugin/profiles/mini-source-desk-v2.streamDeckProfile), the Mini's starter, uses five of six keys: previous and next source, show/hide, one audio fade pair.
 
 A fade pair is a **0 %** key and a **100 %** key, so every audio job works without a dial.
 

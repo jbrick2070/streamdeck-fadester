@@ -366,3 +366,128 @@ details.fold > summary {
   color: var(--purple-light);
   padding: 4px 0;
 }
+/* The ready-made layout list: one card per layout, its picture, what it is for, what it needs. */
+.layout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 8px 0;
+}
+.layout-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid #352546;
+  cursor: pointer;
+}
+.layout-card:hover {
+  background: var(--surface-hover);
+}
+.layout-card.layout-chosen {
+  border-color: var(--purple-light);
+  box-shadow: inset 0 0 0 1px var(--purple);
+}
+/* The chosen card also carries a tick, so the choice is not told by colour alone. */
+.layout-card.layout-chosen::after {
+  content: "\2713";
+  /* Seen, not read out: the radio already says it is chosen. */
+  content: "\2713" / "";
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--purple-light);
+}
+/* High Contrast (forced colours) drops the shadow and the colours: a system-coloured outline marks the choice. */
+@media (forced-colors: active) {
+  /* The border stays 1px (the card does not move); an inset outline doubles it. */
+  .layout-card.layout-chosen {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
+  .layout-card.layout-chosen::after {
+    color: Highlight;
+  }
+}
+/* The radio stays for the keyboard and screen readers; the whole card is what is clicked. */
+.layout-card input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+/* The keyboard focus ring sits on the card; :focus-within works where :has() does not, :has() narrows it to the
+   keyboard where it is available. */
+.layout-card:focus-within {
+  outline: 2px solid var(--yellow);
+  outline-offset: 1px;
+}
+@supports selector(:has(*)) {
+  .layout-card:focus-within:not(:has(input:focus-visible)) {
+    outline: none;
+  }
+}
+@media (forced-colors: active) {
+  .layout-card:focus-within {
+    outline: 2px solid CanvasText;
+  }
+}
+/* The layout list's Open button has the row to itself, so a long translated label fits on one line. */
+#direct-layout-open {
+  flex: 1;
+}
+.layout-picture {
+  flex-shrink: 0;
+  width: 72px;
+  height: auto;
+  margin-top: 1px;
+}
+.layout-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.35;
+  /* Long German or Russian words wrap inside the card instead of pushing it wider. */
+  overflow-wrap: anywhere;
+  /* Room for the chosen card's tick. */
+  padding-right: 12px;
+}
+.layout-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.layout-badge {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #F97316;
+  color: #09070D;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.layout-line {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.layout-note {
+  font-size: 11px;
+  color: #FFF49A;
+}
+.layout-more {
+  margin: 6px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}

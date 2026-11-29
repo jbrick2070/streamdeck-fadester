@@ -29,11 +29,9 @@ export function isOpenDeckInstall(pluginDir: string): boolean {
     && basename(config).toLowerCase() === "opendeck" && lstatSync(join(config, "profiles"), { throwIfNoEntry: false })?.isDirectory() === true;
 }
 
-export function starterSlugForDevice(deviceType: number): string | undefined {
-  if (deviceType === 7) return "plus-scene-regular";
-  if (deviceType === 0) return "buttons-scene-regular";
-  if (deviceType === 1) return "mini-source-desk";
-  return undefined;
+/** The deck's Fadester Starter in the packaged starters (profiles/layouts.json, `"starter": true`), if it has one. */
+export function starterForDevice(starters: readonly Preset[], deviceType: number): Preset | undefined {
+  return starters.find(preset => preset.starter === true && preset.deviceType === deviceType);
 }
 
 function json(file: string): unknown {
@@ -64,6 +62,25 @@ export function starterProfileName(folder: string, canonicalName: string): strin
     // An unrecognised user profile still owns its name.
   }
   return canonicalName;
+}
+
+/**
+ * A starter this plugin made under one of the layout's earlier names (or the OpenDeck installer wrote, which leaves no
+ * marker), if there is one. A profile of that name that holds the old-ID plugin's actions is the old plugin's, not ours.
+ */
+function earlierStarter(folder: string, names: readonly string[]): string | undefined {
+  for (const name of names) {
+    if (!hasProfile(folder, name)) continue;
+    if (name.endsWith(" (New ID)")) return name;
+    try {
+      const old = json(join(folder, name + ".json")) as Partial<Record<"keys" | "sliders" | "infobars", Array<SavedSlot | null>>>;
+      if ([...(old.keys ?? []), ...(old.sliders ?? []), ...(old.infobars ?? [])].some(usesOldPlugin)) continue;
+    } catch {
+      // Unreadable, or only a recovery file: it still owns its name.
+    }
+    return name;
+  }
+  return undefined;
 }
 
 /** OpenDeck also sees its backup/recovery files as real profiles. */
@@ -110,10 +127,11 @@ function readCurrentProfile(config: string, folder: string, deviceId: string): P
 
 export function provisionOpenDeckStarter(device: OpenDeckStarterDevice): OpenDeckStarterResult {
   if (!isOpenDeckInstall(device.pluginDir)) return { status: "skipped", reason: "not-opendeck" };
-  const slug = starterSlugForDevice(device.deviceType);
-  if (!slug) return { status: "skipped", reason: "unsupported-device" };
-  if (!/^[A-Za-z0-9]{2}-[A-Za-z0-9_-]{1,100}$/.test(device.deviceId)) return { status: "skipped", reason: "store-not-ready" };
   const plugin = realpathSync(device.pluginDir);
+  const archive = json(join(plugin, "opendeck", "starters.json")) as Preset[];
+  const preset = starterForDevice(archive, device.deviceType);
+  if (!preset) return { status: "skipped", reason: "unsupported-device" };
+  if (!/^[A-Za-z0-9]{2}-[A-Za-z0-9_-]{1,100}$/.test(device.deviceId)) return { status: "skipped", reason: "store-not-ready" };
   const config = dirname(dirname(plugin));
   const folder = join(config, "profiles", device.deviceId);
   if (!lstatSync(folder, { throwIfNoEntry: false })?.isDirectory()) return { status: "skipped", reason: "store-not-ready" };
@@ -121,20 +139,30 @@ export function provisionOpenDeckStarter(device: OpenDeckStarterDevice): OpenDec
   if (installed?.UUID !== BUNDLE_ID) return { status: "skipped", reason: "not-opendeck" };
   const markers = join(config, "fadester-starters");
   const marker = join(markers, device.deviceId + ".json");
-  const archive = json(join(plugin, "opendeck", "starters.json")) as Preset[];
-  const preset = archive.find(p => p.slug === slug && p.deviceType === device.deviceType);
-  if (!preset) throw new Error("Packaged OpenDeck starter is missing: " + slug);
   if ((device.rows !== undefined && device.rows !== preset.rows) || (device.columns !== undefined && device.columns !== preset.columns)) {
     return { status: "skipped", reason: "unsupported-device" };
   }
   const [page] = presetPages(preset);
   const canonicalName = profileNameFor(preset, page, 1);
+  // A starter made under the layout's earlier name (before it was called Fadester Starter) is still this one.
+  const formerNames = (preset.formerNames ?? [])
+    .map((name) => profileNameFor({ ...preset, name }, page, 1))
+    .flatMap((name) => [name, name + " (New ID)"]);
+  const known = [canonicalName, canonicalName + " (New ID)", ...formerNames];
   if (existsSync(markers) && !lstatSync(markers).isDirectory()) return { status: "skipped", reason: "store-not-ready" };
   if (existsSync(marker)) {
     const offered = lstatSync(marker).isFile() ? (json(marker) as { name?: string })?.name : undefined;
-    if ((offered === canonicalName || offered === canonicalName + " (New ID)") && hasProfile(folder, offered)) return { status: "exists", name: offered };
+    if (offered !== undefined && known.includes(offered) && hasProfile(folder, offered)) return { status: "exists", name: offered };
     // Respect an owner who renamed or removed the starter.
     return { status: "skipped", reason: "already-offered" };
+  }
+  // No marker yet, but the starter is there under an earlier name (an update, or the OpenDeck installer wrote it):
+  // it is remembered as this deck's starter and no second one is made.
+  const earlier = earlierStarter(folder, formerNames);
+  if (earlier) {
+    mkdirSync(markers, { recursive: true });
+    createOnce(marker, JSON.stringify({ name: earlier }));
+    return { status: "exists", name: earlier };
   }
   const current = readCurrentProfile(config, folder, device.deviceId);
   if (!current) return { status: "skipped", reason: "store-not-ready" };

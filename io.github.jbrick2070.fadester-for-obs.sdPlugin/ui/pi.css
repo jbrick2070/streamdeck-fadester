@@ -394,6 +394,8 @@ details.fold > summary {
 /* The chosen card also carries a tick, so the choice is not told by colour alone. */
 .layout-card.layout-chosen::after {
   content: "\2713";
+  /* Seen, not read out: the radio already says it is chosen. */
+  content: "\2713" / "";
   position: absolute;
   top: 5px;
   right: 7px;
@@ -403,8 +405,11 @@ details.fold > summary {
 }
 /* High Contrast (forced colours) drops the shadow and the colours: a system-coloured outline marks the choice. */
 @media (forced-colors: active) {
+  /* The border stays 1px (the card does not move); an inset outline doubles it. */
   .layout-card.layout-chosen {
-    border: 2px solid Highlight;
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
   }
   .layout-card.layout-chosen::after {
     color: Highlight;
@@ -433,6 +438,10 @@ details.fold > summary {
   .layout-card:focus-within {
     outline: 2px solid CanvasText;
   }
+}
+/* The layout list's Open button has the row to itself, so a long translated label fits on one line. */
+#direct-layout-open {
+  flex: 1;
 }
 .layout-picture {
   flex-shrink: 0;

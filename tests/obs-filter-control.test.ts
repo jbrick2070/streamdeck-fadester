@@ -7,9 +7,9 @@ import { FilterController } from "../src/control/filter-controller.js";
 import { ObsFilterControlAction, ObsFilterInstanceController } from "../src/actions/obs-filter-control.js";
 import { renderDirectDialSvg, renderDirectKeySvg, renderVisualPanicKeySvg } from "../src/gfx/direct-obs-renderer.js";
 import { ObsFilterSettings } from "../src/types/settings.js";
-import { setLanguage } from "../src/i18n/strings.js";
+import { setLanguage, t } from "../src/i18n/strings.js";
 import { FakeObsFilter, FakeObsServer, VS_MODULATOR_KIND, VS_SHADER_KIND } from "./helpers/fake-obs-server.js";
-import { deckTable } from "./helpers/languages.js";
+import { REQUIRED_LANGUAGES, deckTable } from "./helpers/languages.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { presetPages, type Preset } from "../src/opendeck/starter-profile.js";
@@ -156,7 +156,7 @@ describe("OBS Filter control", () => {
     await full.waitImage((svg) => svg.includes('data-icon="full-react"'));
   });
 
-  it.each(["en", "de", "ja"])("tells every unbound filter control of a VJ rig page apart, as shipped in layouts.json (%s)", async (language) => {
+  it.each([...REQUIRED_LANGUAGES])("tells every unbound filter control of a VJ rig page apart, as shipped in layouts.json (%s)", async (language) => {
     const { filters } = await setup();
     if (language !== "en") setLanguage(language, deckTable(language));
     const presets = JSON.parse(readFileSync(join(process.cwd(), "profiles", "layouts.json"), "utf8")) as Preset[];
@@ -174,7 +174,10 @@ describe("OBS Filter control", () => {
           const svg = view.last();
           // A dial's heading is its first line; a key says its title and its line under it in <title>.
           const title = dial ? /<text x="100" y="19"[^>]*>([^<]*)</.exec(svg)![1]! : /<title>([^<]*)</.exec(svg)![1]!;
-          expect(title, `${rig.slug} / ${page.name} / ${entry.label}`).not.toContain("Choose OBS control");
+          // In this language: never the generic "Choose OBS control", always "Choose a filter" under the name.
+          expect(title, `${rig.slug} / ${page.name} / ${entry.label}`).not.toContain(t("dialChooseControl"));
+          expect(svg, `${rig.slug} / ${page.name} / ${entry.label}`).not.toContain(t("dialChooseControl"));
+          expect(svg, `${rig.slug} / ${page.name} / ${entry.label}`).toContain(t("filterChoose"));
           drawn.push([`${entry.controller}`, title]);
           checked++;
         }

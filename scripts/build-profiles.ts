@@ -41,7 +41,7 @@ writeFileSync(join(openDeckOutput, "starters.json"), JSON.stringify(starters, nu
 
 // The plugin manifest's Profiles list is this output, entry for entry (AutoInstall only on the starters). Only that
 // list is rewritten, and only when it differs; its copy for OpenAction (assets/manifest.json) follows, as
-// `npm run suite:assemble` writes it. tests/suite-assemble.test.ts and tests/manifest-hygiene.test.ts check both.
+// `npm run suite:assemble` writes it. tests/manifest-hygiene.test.ts checks the list; tests/suite-assemble.test.ts checks the copy.
 const manifestPath = join(pluginDirectory, "manifest.json");
 const manifestText = readFileSync(manifestPath, "utf8");
 const liveManifest = JSON.parse(manifestText) as Record<string, unknown>;

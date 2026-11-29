@@ -956,7 +956,7 @@
       "chkFixPassword": "在“OBS 连接”下输入 OBS 的 WebSocket 密码，或在那里按“使用 OBS 自己的密码”。",
       "chkFixObsVersion": "已在 OBS 33 上测试。其他版本通常也能用；T 杆旋钮只有在 OBS 33 上才会移动 OBS 自己的滑块。",
       "chkFixStudioMode": "仅 T 杆旋钮和预览按键需要：在 OBS 中开启工作室模式（视图 > 工作室模式）。",
-      "chkFixFade": "仅 T 杆旋钮需要：在 OBS 的“转场特效”停靠窗口中选择淡入淡出。",
+      "chkFixFade": "仅 T 杆旋钮需要：在 OBS 的“转场动画”停靠窗口中选择淡入淡出。",
       "chkFixElevated": "请关闭 OBS 并以普通方式重新启动，不要勾选“以管理员身份运行”。",
       "chkFixMinimised": "请从任务栏还原 OBS 主窗口，以便原生 T 形推杆能够访问它。",
       "chkFixMacAx": "请在“系统设置 > 隐私与安全性 > 辅助功能”中允许 Stream Deck（或 OpenDeck）。",

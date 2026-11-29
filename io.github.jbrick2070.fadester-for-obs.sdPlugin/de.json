@@ -956,7 +956,7 @@
       "chkFixPassword": "Geben Sie unter OBS-Verbindung das WebSocket-Passwort von OBS ein, oder drücken Sie dort „Passwort von OBS selbst verwenden“.",
       "chkFixObsVersion": "Getestet mit OBS 33. Andere Versionen funktionieren meist; der T-Bar-Drehregler bewegt den eigenen Regler von OBS nur unter OBS 33.",
       "chkFixStudioMode": "Nur für den T-Bar-Drehregler und Vorschau-Tasten: Studio-Modus in OBS einschalten (Ansicht > Studio-Modus).",
-      "chkFixFade": "Nur für den T-Bar-Drehregler: im OBS-Dock „Szenenübergänge“ den Übergang Überblenden wählen.",
+      "chkFixFade": "Nur für den T-Bar-Drehregler: im OBS-Dock „Szenenübergänge“ den Übergang „Überblende“ wählen.",
       "chkFixElevated": "Schließen Sie OBS und starten Sie es normal ohne Als Administrator ausführen.",
       "chkFixMinimised": "Stellen Sie das OBS-Hauptfenster aus der Taskleiste wieder her, damit die native T-Bar es erreicht.",
       "chkFixMacAx": "Erlauben Sie Stream Deck (oder OpenDeck) unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen.",

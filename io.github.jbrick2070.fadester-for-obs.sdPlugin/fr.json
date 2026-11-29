@@ -956,7 +956,7 @@
       "chkFixPassword": "Saisissez le mot de passe WebSocket d’OBS sous Connexion OBS, ou appuyez-y sur Utiliser le mot de passe d’OBS lui-même.",
       "chkFixObsVersion": "Testé avec OBS 33. Les autres versions fonctionnent en général ; le bouton rotatif du T-bar ne déplace le curseur d’OBS que sous OBS 33.",
       "chkFixStudioMode": "Seulement pour le bouton rotatif du T-bar et les touches d’aperçu : activez le mode studio dans OBS (Affichage > Mode studio).",
-      "chkFixFade": "Seulement pour le bouton rotatif du T-bar : choisissez la transition Fondu dans le dock Transitions de scène d’OBS.",
+      "chkFixFade": "Seulement pour le bouton rotatif du T-bar : choisissez la transition Fondu dans le dock Transition de scènes d’OBS.",
       "chkFixElevated": "Fermez OBS et relancez-le normalement sans Exécuter en tant qu’administrateur.",
       "chkFixMinimised": "Restaurez la fenêtre principale d’OBS depuis la barre des tâches pour que la T-bar native puisse l’atteindre.",
       "chkFixMacAx": "Autorisez Stream Deck (ou OpenDeck) dans Réglages Système > Confidentialité et sécurité > Accessibilité.",

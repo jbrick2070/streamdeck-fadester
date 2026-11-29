@@ -4,6 +4,14 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion and Fadester for OBS name OBS's buttons and menus in OBS's own words
+
+#### Changed
+- **Wherever Fadester Companion or Fadester for OBS tells you what to click in OBS, it now uses the exact words OBS shows in your language**, as the help already does: for example *WebSocket 서버 사용* in Korean, *Studio-Modus* in German, *Передача* (Program) in Russian, *展示* in Traditional Chinese and *输出* in Simplified Chinese, *Tools* and *WebSocket Server Instellingen* in Dutch. Short key, dial and Info Bar labels keep their shortened words.
+
+#### For developers
+- `tests/fixtures/obs-labels.json` is a snapshot of OBS 33.0.1's and obs-websocket's own words (sources and commits inside). `tests/obs-labels.test.ts` fails when a Companion, Fadester for OBS or VJster text whose English names an OBS label (or that the test lists) says it differently in any of the 13 languages; the help check (`npm run check:help`) holds the help's `ui.obs…` words to the same snapshot.
+
 ### Test hardening (CI only)
 
 #### For developers

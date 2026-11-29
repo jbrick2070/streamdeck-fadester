@@ -956,7 +956,7 @@
       "chkFixPassword": "Escribe la contraseña WebSocket de OBS en Conexión con OBS, o pulsa allí Usar la contraseña propia de OBS.",
       "chkFixObsVersion": "Probado con OBS 33. Otras versiones suelen funcionar; el dial del T-bar solo mueve el deslizador propio de OBS en OBS 33.",
       "chkFixStudioMode": "Solo para el dial del T-bar y las teclas de vista previa: activa el Modo Estudio en OBS (Vista > Modo Estudio).",
-      "chkFixFade": "Solo para el dial del T-bar: elige la transición Desvanecer en el panel Transiciones de escena de OBS.",
+      "chkFixFade": "Solo para el dial del T-bar: elige la transición Desvanecimiento en el panel Transiciones de escena de OBS.",
       "chkFixElevated": "Cierra OBS e inícialo normalmente sin Ejecutar como administrador.",
       "chkFixMinimised": "Restaura la ventana principal de OBS desde la barra de tareas para que la T-bar nativa pueda alcanzarla.",
       "chkFixMacAx": "Permite Stream Deck (u OpenDeck) en Ajustes del Sistema > Privacidad y seguridad > Accesibilidad.",

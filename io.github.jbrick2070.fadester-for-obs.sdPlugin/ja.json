@@ -131,9 +131,9 @@
     "Tooltip": "動画を再生または一時停止します。"
   },
   "Localization": {
-    "statusUnreachable": "OBS が起動していないか、WebSocket サーバーがオフです。OBS で：ツール > WebSocket サーバー設定 > WebSocket サーバーを有効にする。",
+    "statusUnreachable": "OBS が起動していないか、WebSocket サーバーがオフです。OBS で：ツール > WebSocket サーバー設定 > WebSocketサーバーを有効にする。",
     "statusUnreachableShort": "OBS 未接続",
-    "statusWebsocketOff": "OBS の WebSocket サーバーがオフです。OBS で：ツール > WebSocket サーバー設定 > WebSocket サーバーを有効にする。",
+    "statusWebsocketOff": "OBS の WebSocket サーバーがオフです。OBS で：ツール > WebSocket サーバー設定 > WebSocketサーバーを有効にする。",
     "statusWebsocketOffShort": "OBS WebSocket をオンに",
     "statusObsNotRunning": "OBS が応答しません。OBS を起動してください。",
     "statusObsNotRunningShort": "OBS を起動",
@@ -952,7 +952,7 @@
       "chkDetailPortSelf": "{holder}（ポート {port}）",
       "chkDetailPortOther": "{holder} が使用中",
       "chkDetailPortInUse": "ポート {port} 使用中",
-      "chkFixReachable": "OBS を起動し、ツール > WebSocket サーバー設定 > WebSocket サーバーを有効にする にチェックを入れてください。",
+      "chkFixReachable": "OBS を起動し、ツール > WebSocket サーバー設定 > WebSocketサーバーを有効にする にチェックを入れてください。",
       "chkFixPassword": "「OBS 接続」に OBS の WebSocket パスワードを入力するか、そこで「OBS 自身のパスワードを使う」を押してください。",
       "chkFixObsVersion": "OBS 33 でテスト済みです。他のバージョンも多くの場合動作しますが、T バーのダイヤルが OBS 自身のスライダーを動かすのは OBS 33 のみです。",
       "chkFixStudioMode": "T バーのダイヤルとプレビューのキーにのみ必要：OBS でスタジオモードをオンにしてください（表示 > スタジオモード）。",

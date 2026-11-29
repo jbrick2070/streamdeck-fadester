@@ -4,7 +4,7 @@
   "Category": "Fadester for OBS",
   "io.github.jbrick2070.fadester-for-obs.obs-neo-infobar": {
     "Name": "場景資訊欄",
-    "Tooltip": "在 Stream Deck Neo 資訊欄上顯示 OBS 連線、輸出場景，以及工作室模式下的預覽場景。"
+    "Tooltip": "在 Stream Deck Neo 資訊欄上顯示 OBS 連線、展示場景，以及工作室模式下的預覽場景。"
   },
   "io.github.jbrick2070.fadester-for-obs.layer-control": {
     "Name": "來源與圖層",
@@ -19,10 +19,10 @@
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fader": {
     "Name": "音量與 T 桿",
-    "Tooltip": "調整音效來源的音量，或用 T 桿將預覽淡入輸出。",
+    "Tooltip": "調整音效來源的音量，或用 T 桿將預覽淡入展示。",
     "Encoder": {
       "TriggerDescription": {
-        "Rotate": "調整音量，或將預覽淡入輸出",
+        "Rotate": "調整音量，或將預覽淡入展示",
         "Push": "執行設定中選擇的按下動作"
       }
     }

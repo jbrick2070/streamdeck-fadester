@@ -2268,7 +2268,7 @@ internal static class Program
             if (command == "--self-test")
             {
                 var bindings = Binding.Load(map); await BridgeSelfTests.RunAsync(); await StudioFaderSelfTests.RunAsync(); GamepadSelfTests.Run();
-                await TransitionTraceSelfTests.RunAsync(); await PresenceSelfTests.RunAsync(); ConsoleQueue.SelfTest(); CheckRetryWaits(); await CheckLeaveOrder();
+                await TransitionTraceSelfTests.RunAsync(); await PresenceSelfTests.RunAsync(); await ObsTransportChecks.PresenceKeepsConnectionAsync(); ConsoleQueue.SelfTest(); CheckRetryWaits(); await CheckLeaveOrder();
                 // The packaged panel reads the controller map from here; a source checkout without it skips the check.
                 var padFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(map))!, "gamepad.json");
                 if (File.Exists(padFile)) GamepadSelfTests.CheckPresetFile(padFile);
@@ -2475,8 +2475,10 @@ internal static class Program
                     // The desk's requests and slider moves are counted (nothing else changes), so presence waits for quiet.
                     var traffic = new ObsTraffic();
                     rpc = traffic.Wrap(rpc);
-                    // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the connection.
-                    using var presence = new PresenceSender(obs.Call, PresenceSender.CompanionVersion, () => traffic.Busy);
+                    // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the connection, and
+                    // the moment Quit is asked for, before anything else of the stop.
+                    using var presence = PresenceSender.For(obs, traffic);
+                    using var presenceOnStop = stop.Token.Register(presence.Dispose);
                     // This connection's gate and stop state (LeaveAsync, StopConnectionAsync): the gate closes once it is left,
                     // so nothing of this desk reaches OBS after, and on the way out in any case, also when the setup throws.
                     using var conn = new ConnectionStop();

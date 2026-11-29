@@ -10,7 +10,10 @@ Checked with the test suite, the Windows Companion's self-tests and the Mac host
 
 #### Added
 - **Fadester for OBS and Fadester Companion tell Midi Fadester they are connected to OBS**, so the Fadester Desk dock can say *Stream Deck connected · Fadester Companion connected* instead of warning about a MIDI controller nobody chose. Every 5 seconds while connected, each sends one small `presence` request (`app` is `streamdeck`, `opendeck` inside OpenDeck, or `companion`, with its version). It is about the app, not hardware: the Stream Deck app with no deck plugged in still says hello.
-- It is quiet: nothing new on screen, no setting, and no message when Midi Fadester is older (1.5.1 and before do not know the request) or not installed. Nothing is sent when the connection ends; the dock lets the hello run out after 10 seconds. Fadester Companion sends it only when the controls are not talking to OBS, so it never sits between the steps of a T-bar throw.
+- It is quiet: nothing new on screen, no setting, and no message when Midi Fadester is older (1.5.1 and before do not know the request) or not installed; then Fadester for OBS asks only once a minute until OBS reconnects. Nothing is sent when the connection ends or on Quit. When both of the plugin's connections reach the same OBS, only one says hello.
+- Each hello counts for 20 seconds though one goes every 5 seconds (Midi Fadester's contract suggests every 10 s for that), so one or two late hellos never make the dock drop the line.
+- Fadester Companion waits for a moment when the controls are not talking to OBS, so a hello does not sit between the steps of a T-bar throw; during a long audio or mixer fade, which never pauses that long, it goes after 3 seconds between two of the fade's steps. A hello Midi Fadester does not answer is given up after 4 seconds and never closes the connection to OBS.
+- Fadester for OBS tells OpenDeck from the Stream Deck app again on each connection, and also recognises an OpenDeck that has not made its profiles folder yet (its settings or images are enough).
 
 ### Fadester Help: one help home, one click away (onboarding design v2, step 3)
 

@@ -245,5 +245,91 @@ internal static class ObsTransportChecks
             try { await server; }
             catch (OperationCanceledException) when (deadline.IsCancellationRequested) { }
         }
+        await PresenceKeepsConnectionAsync();
+    }
+
+    /**
+     * Presence over the production connection: a hello Midi Fadester never answers (its engine busy) is given up after
+     * its own wait, and the connection stays open: the next request still goes through and comes back.
+     */
+    public static async Task PresenceKeepsConnectionAsync()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var stop = deadline.Token;
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        string password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        string salt = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        string challenge = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        var hellos = new List<JsonObject>();
+        var server = Task.Run(async () =>
+        {
+            using var tcp = await listener.AcceptTcpClientAsync(stop);
+            using var stream = tcp.GetStream();
+            using var socket = await Upgrade(stream, stop);
+            await Send(socket, new() { ["op"] = 0, ["d"] = new JsonObject { ["rpcVersion"] = 1,
+                ["authentication"] = new JsonObject { ["salt"] = salt, ["challenge"] = challenge } } }, stop);
+            var identify = await Receive(socket, stop);
+            Check((string?)identify["d"]?["authentication"] == Hash(Hash(password + salt) + challenge), "presence fixture: authentication proof differs");
+            await Send(socket, new() { ["op"] = 2, ["d"] = new JsonObject { ["negotiatedRpcVersion"] = 1 } }, stop);
+            while (true)
+            {
+                var request = Request(await Receive(socket, stop));
+                switch ((string?)request["requestType"])
+                {
+                    case "CallVendorRequest":
+                        // Never answered, as a Midi Fadester holding its engine lock would.
+                        lock (hellos) hellos.Add(request["requestData"]!.DeepClone().AsObject());
+                        break;
+                    case "GetVersion":
+                        await Reply(socket, request, new() { ["obsVersion"] = "fixture-33" }, stop);
+                        break;
+                    case "GetStreamStatus":
+                        await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Fixture complete", stop);
+                        return;
+                    default: throw new InvalidOperationException("Unexpected presence fixture request: " + request["requestType"]);
+                }
+            }
+        }, stop);
+
+        string? previous = Environment.GetEnvironmentVariable("FADESTER_OBS_PASSWORD");
+        Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", password);
+        try
+        {
+            var cfg = new BridgeConfig { Host = "127.0.0.1", Port = port };
+            using var obs = await ObsConnection.Connect(cfg, stop);
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                await obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.5.2"), 300).WaitAsync(stop);
+                throw new InvalidOperationException("An unanswered hello succeeded.");
+            }
+            catch (IOException) { }
+            Check(started.ElapsedMilliseconds < 3000, "the unanswered hello was not given up after its own wait");
+            Check(!obs.Disconnected.IsCompleted, "an unanswered hello closed the connection");
+            lock (hellos) Check(hellos.Count == 1 && hellos[0].ToJsonString() == PresenceSender.Request("1.5.2").ToJsonString(),
+                "the hello did not reach OBS as the contract names it");
+            // A sender on this connection, through the same path: still nothing closes.
+            using (var sender = PresenceSender.For(obs, new ObsTraffic()))
+            {
+                sender.Start();
+                var wait = System.Diagnostics.Stopwatch.StartNew();
+                while (true) { lock (hellos) if (hellos.Count >= 2) break; Check(wait.ElapsedMilliseconds < 4000, "the sender sent no hello"); await Task.Delay(10, stop); }
+            }
+            Check((string?)(await obs.Call("GetVersion").WaitAsync(stop))["obsVersion"] == "fixture-33", "the next request did not come back after an unanswered hello");
+            Check(!obs.Disconnected.IsCompleted, "the connection closed");
+            try { await obs.Call("GetStreamStatus").WaitAsync(stop); } catch (IOException) { }
+            await obs.Disconnected.WaitAsync(stop);
+            await server.WaitAsync(stop);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", previous);
+            deadline.Cancel();
+            listener.Stop();
+            try { await server; }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested) { }
+        }
     }
 }

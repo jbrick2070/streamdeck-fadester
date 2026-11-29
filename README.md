@@ -74,7 +74,7 @@ None of these is needed for scenes, transitions, sources, audio or filters.
 | [Visual Sidechain](https://github.com/jbrick2070/midi-fadester/blob/main/docs/VISUAL-SIDECHAIN.md), part of Midi Fadester 0.9.0 or later | Visual Panic, Visual Sidechain Meter, Tape Deck, quantized beat/bar fades, and the Effect mix and Reactivity dials of the VJ Rig. |
 | [Midi Fadester](https://github.com/jbrick2070/midi-fadester) | The two actions labelled *(optional)*, for an APC40 or another MIDI controller. |
 
-While it is connected to OBS, Fadester for OBS tells Midi Fadester every 5 seconds that it is there (its `presence` request, as `streamdeck` or, inside OpenDeck, `opendeck`), so the Fadester Desk dock can say *Stream Deck connected*. Nothing is shown when Midi Fadester is older or not installed.
+While it is connected to OBS, Fadester for OBS tells Midi Fadester every 5 seconds that it is there (its `presence` request, as `streamdeck` or, inside OpenDeck, `opendeck`, counting for 20 seconds), so the Fadester Desk dock can say *Stream Deck connected*. Nothing is shown when Midi Fadester is older or not installed.
 
 The [Suite Demo Kit](demo-kit/README.md) is one OBS scene collection with media and two Stream Deck + profiles that show the plugins working together.
 

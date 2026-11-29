@@ -416,7 +416,8 @@ internal static class MacDevelopmentHost
         var protocol = new MixProtocolServer(obs, desk, providerId: BridgeConfig.ResolveProviderId(config.MixStateDirectory));
         using var meter = await StartMeter(obs, false, stop);
         // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the session.
-        using var presence = new PresenceSender(obs.Call, PresenceSender.CompanionVersion, () => traffic.Busy);
+        using var presence = PresenceSender.For(obs, traffic);
+        using var presenceOnStop = stop.Register(presence.Dispose);
         try
         {
             WriteControl(Control.Ready, generation);
@@ -606,7 +607,8 @@ internal static class MacDevelopmentHost
         using var meter = await StartMeter(obs, readOnly, stop);
         MixProtocolServer? protocol = null;
         // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the session. Not read-only.
-        using var presence = new PresenceSender(obs.Call, PresenceSender.CompanionVersion, () => traffic.Busy);
+        using var presence = PresenceSender.For(obs, traffic);
+        using var presenceOnStop = stop.Register(presence.Dispose);
         bool reconnect = false;
         try
         {

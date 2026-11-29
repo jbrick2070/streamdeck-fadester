@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import { randomUUID } from "node:crypto";
-import { closeSync, existsSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, linkSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { buildPageProfile, fits, presetPages, profileNameFor, type PluginManifest, type Preset, type Profile } from "./starter-profile.js";
 
@@ -19,14 +19,33 @@ export type OpenDeckStarterResult =
   | { status: "created" | "exists"; name: string }
   | { status: "skipped"; reason: "not-opendeck" | "unsupported-device" | "store-not-ready" | "already-offered" };
 
+/**
+ * What OpenDeck itself keeps in its config folder (seen in a real OpenDeck 2.x install on Windows: `settings.json`,
+ * `settings/`, `profiles/`, `images/`, `applications.json`). A fresh install may make `profiles/` only when its first
+ * device connects, so any one of them will do; a bare "opendeck/plugins" that Fadester Suite Setup made has none.
+ */
+const OPENDECK_MARKERS: ReadonlyArray<{ name: string; dir: boolean }> = [
+  { name: "profiles", dir: true }, { name: "settings.json", dir: false }, { name: "settings", dir: true },
+  { name: "images", dir: true }, { name: "applications.json", dir: false }
+];
+
 /** Scope writes to the actual OpenDeck installation containing this running suite. */
 export function isOpenDeckInstall(pluginDir: string): boolean {
-  if (!isAbsolute(pluginDir) || basename(pluginDir) !== BUNDLE_ID + ".sdPlugin" || !existsSync(pluginDir)) return false;
-  const canonical = realpathSync(pluginDir);
-  const plugins = dirname(canonical);
-  const config = dirname(plugins);
-  return basename(canonical) === BUNDLE_ID + ".sdPlugin" && basename(plugins).toLowerCase() === "plugins"
-    && basename(config).toLowerCase() === "opendeck" && lstatSync(join(config, "profiles"), { throwIfNoEntry: false })?.isDirectory() === true;
+  try {
+    if (!isAbsolute(pluginDir) || basename(pluginDir) !== BUNDLE_ID + ".sdPlugin" || !existsSync(pluginDir)) return false;
+    const canonical = realpathSync(pluginDir);
+    const plugins = dirname(canonical);
+    const config = dirname(plugins);
+    if (basename(canonical) !== BUNDLE_ID + ".sdPlugin" || basename(plugins).toLowerCase() !== "plugins"
+      || basename(config).toLowerCase() !== "opendeck") return false;
+    // stat, not lstat: a marker that is a link (a synced or moved config folder) still counts.
+    return OPENDECK_MARKERS.some(({ name, dir }) => {
+      const found = statSync(join(config, name), { throwIfNoEntry: false });
+      return found !== undefined && (dir ? found.isDirectory() : found.isFile());
+    });
+  } catch {
+    return false;
+  }
 }
 
 /** The deck's Fadester Starter in the packaged starters (profiles/layouts.json, `"starter": true`), if it has one. */

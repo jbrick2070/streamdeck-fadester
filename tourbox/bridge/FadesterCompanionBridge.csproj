@@ -12,4 +12,5 @@
   </PropertyGroup>
   <ItemGroup><Compile Include="../tests/StudioFaderSelfTests.cs" Link="StudioFaderSelfTests.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../tests/StudioFaderFuzz.cs" Link="StudioFaderFuzz.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../tests/portable/ObsTransportChecks.cs" Link="ObsTransportChecks.cs" /></ItemGroup>
 </Project>

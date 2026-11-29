@@ -134,6 +134,7 @@
         { "id": "show", "picture": "desk-show" },
         { "id": "place", "picture": "desk-place" },
         { "id": "parts", "picture": "desk-parts", "parts": ["onair", "scenes", "fade", "blackout", "bpm", "speed"] },
+        { "id": "studio", "picture": "desk-studio" },
         { "id": "try", "picture": "desk-try", "try": true }
       ]
     },

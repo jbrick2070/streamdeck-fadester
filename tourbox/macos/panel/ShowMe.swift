@@ -877,6 +877,47 @@ private final class SheetBackground: NSView {
     }
 }
 
+/// One painted diagram button as VoiceOver and the keyboard see it (agy full QA, note 13; review round 1, finding 3): a
+/// see-through view over the button the diagram draws, so it is a real key view (Tab and Shift-Tab reach it through the
+/// window's key-view loop, with the system focus ring), Space or Return presses it, and VoiceOver finds the same button
+/// object each time it asks, pressing it with its own press. A click passes to the diagram, which shows it pressed.
+@MainActor final class DiagramButtonProxy: NSView {
+    private(set) var id = ""
+    private(set) var title = ""
+    private(set) var enabled = true
+    var press: ((String) -> Void)?
+    override var isFlipped: Bool { true }
+    func show(id: String, title: String, enabled: Bool, frame: NSRect) {
+        self.id = id; self.title = title; self.enabled = enabled; self.frame = frame
+        setAccessibilityLabel(title)
+        window?.invalidateCursorRects(for: self)
+        noteFocusRingMaskChanged()
+    }
+    override var acceptsFirstResponder: Bool { enabled }
+    override var canBecomeKeyView: Bool { enabled && !isHiddenOrHasHiddenAncestor }
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5).fill() }
+    override func keyDown(with event: NSEvent) {
+        // Space (49), Return (36) and keypad Enter (76) press it, as they press a standard button.
+        if enabled && [49, 36, 76].contains(Int(event.keyCode)) { press?(id) } else { super.keyDown(with: event) }
+    }
+    override func mouseDown(with event: NSEvent) {
+        superview?.mouseDown(with: event)
+        // A click is not keyboard use: no focus ring stays on the button afterwards (review round 2).
+        if window?.firstResponder === self { window?.makeFirstResponder(nil) }
+    }
+    override func resetCursorRects() { if enabled { addCursorRect(bounds, cursor: .pointingHand) } }
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { title }
+    override func isAccessibilityEnabled() -> Bool { enabled }
+    override func accessibilityPerformPress() -> Bool {
+        guard enabled else { return false }
+        press?(id)
+        return true
+    }
+}
+
 /// Live interactive architecture & signal-flow diagram at the top of the Setup tab.
 @MainActor final class SetupDiagramView: NSView {
     struct State: Equatable {
@@ -948,10 +989,15 @@ private final class SheetBackground: NSView {
             guard oldValue != state else { return }
             window?.invalidateCursorRects(for: self)
             needsDisplay = true
+            syncButtons()
         }
     }
     var onAction: ((String) -> Void)?
     private var pressedId: String?
+    /// One DiagramButtonProxy per painted button, kept by the button's id so VoiceOver and the keyboard keep the same object.
+    private var proxies: [String: DiagramButtonProxy] = [:]
+    /// The proxies in the order the diagram paints its buttons (the key-view order).
+    private(set) var buttonViews: [DiagramButtonProxy] = []
 
     override var isFlipped: Bool { true }
     /// 30 + 142 + 8: the caption strip, the boxes and the bottom margin.
@@ -1280,6 +1326,35 @@ private final class SheetBackground: NSView {
         }
     }
 
+    // The painted buttons for VoiceOver and the keyboard: one DiagramButtonProxy over each, kept in step with the diagram.
+    override func isAccessibilityElement() -> Bool { false }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { L("dgHeader") }
+    override func layout() { super.layout(); syncButtons() }
+
+    /// Puts one proxy over each painted button (same id: same object), in paint order, and tells VoiceOver when the set of
+    /// buttons changed. Tab reaches them through the window's own key-view loop (Panel sets autorecalculatesKeyViewLoop). A focused button that went away or was greyed
+    /// gives the focus back to the window.
+    func syncButtons() {
+        let buttons = geometry(for: bounds.width).buttons
+        var next: [DiagramButtonProxy] = []
+        for btn in buttons {
+            let proxy = proxies[btn.id] ?? DiagramButtonProxy()
+            if proxy.superview !== self { addSubview(proxy) }
+            proxy.press = { [weak self] id in self?.onAction?(id) }
+            proxy.show(id: btn.id, title: btn.title, enabled: btn.enabled, frame: btn.rect)
+            proxies[btn.id] = proxy; next.append(proxy)
+        }
+        let changed = next.map(\.id) != buttonViews.map(\.id)
+        for (id, proxy) in proxies where !next.contains(where: { $0 === proxy }) {
+            if window?.firstResponder === proxy { window?.makeFirstResponder(nil) }
+            proxy.removeFromSuperview(); proxies[id] = nil
+        }
+        for proxy in next where !proxy.enabled && window?.firstResponder === proxy { window?.makeFirstResponder(nil) }
+        buttonViews = next
+        if changed { NSAccessibility.post(element: self, notification: .layoutChanged) }
+    }
+
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         guard let hit = geometry(for: bounds.width).buttons.first(where: { $0.enabled && $0.rect.contains(pt) }) else { return }
@@ -1469,7 +1544,37 @@ private final class SheetBackground: NSView {
         return problems
     }
 
-    /// Measures every diagram label and button in all 10 panel languages, in every state that changes a label,
+    /// What the button proxies get wrong for the diagram as it is now (selfTest).
+    func buttonProblems() -> [String] {
+        syncButtons()
+        let painted = geometry(for: bounds.width).buttons
+        let before = buttonViews.map { ObjectIdentifier($0) }
+        syncButtons()
+        var problems: [String] = []
+        if buttonViews.map({ ObjectIdentifier($0) }) != before { problems.append("the button objects change when the diagram is laid out again") }
+        if buttonViews.count != painted.count { problems.append("\(buttonViews.count) button views for \(painted.count) buttons"); return problems }
+        let saved = onAction
+        defer { onAction = saved }
+        var pressed: String?
+        onAction = { pressed = $0 }
+        let space = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                                     characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)
+        for (proxy, btn) in zip(buttonViews, painted) {
+            if proxy.accessibilityRole() != .button || proxy.accessibilityLabel() != btn.title || btn.title.isEmpty || proxy.frame != btn.rect || proxy.superview !== self {
+                problems.append("“\(btn.title)” is not a VoiceOver button with its words over the button")
+            }
+            if proxy.canBecomeKeyView != btn.enabled { problems.append("“\(btn.title)” takes the keyboard focus \(btn.enabled ? "not " : "")as it should") }
+            pressed = nil
+            let pressedByVoiceOver = proxy.accessibilityPerformPress()
+            if pressedByVoiceOver != btn.enabled || pressed != (btn.enabled ? btn.id : nil) { problems.append("VoiceOver's press on “\(btn.title)” does not act as a click") }
+            pressed = nil
+            if let space { proxy.keyDown(with: space) }
+            if pressed != (btn.enabled ? btn.id : nil) { problems.append("Space on “\(btn.title)” does not act as a click") }
+        }
+        return problems
+    }
+
+    /// Measures every diagram label and button in all 13 panel languages, in every state that changes a label,
     /// at the narrowest diagram (700 points) and a wide one. Runs in --self-test; no window is shown.
     static func selfTest() throws {
         let previous = PanelText.locale
@@ -1493,6 +1598,10 @@ private final class SheetBackground: NSView {
             PanelText.use(locale)
             for state in states {
                 view.state = state
+                // Every painted button has its proxy: a VoiceOver button with its words, over the button, the same object
+                // when the diagram is laid out again, linked in paint order for Tab, and pressed by VoiceOver and by
+                // Space as by a click (review round 1, finding 3).
+                for line in view.buttonProblems() where seen.insert("\(locale): \(line)").inserted { problems.append("\(locale): \(line)") }
                 for width in [700, 940] as [CGFloat] {
                     for problem in view.layoutProblems(width: width) {
                         let line = "\(locale) at \(Int(width)) points: \(problem)"
@@ -1501,7 +1610,32 @@ private final class SheetBackground: NSView {
                 }
             }
         }
+        // The real Tab order: the diagram in a window (never shown) whose key-view loop AppKit works out, as the panel's
+        // window does (autorecalculatesKeyViewLoop): Tab from the first button reaches every button that can be pressed.
+        PanelText.use("en")
+        _ = NSApplication.shared
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 260), styleMask: [.titled], backing: .buffered, defer: true)
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 760, height: 260))
+        let before = NSTextField(string: ""), after = NSTextField(string: "")
+        before.frame = NSRect(x: 10, y: 225, width: 60, height: 24); after.frame = NSRect(x: 10, y: 4, width: 60, height: 24)
+        let host = SetupDiagramView(frame: NSRect(x: 30, y: 36, width: 700, height: 180))
+        host.translatesAutoresizingMaskIntoConstraints = true
+        for each in [before, host, after] as [NSView] { content.addSubview(each) }
+        window.contentView = content
+        for state in states {
+            host.state = state; host.syncButtons()
+            window.autorecalculatesKeyViewLoop = true; window.recalculateKeyViewLoop()
+            let pressable = host.buttonViews.filter { $0.enabled }
+            var reached = Set<ObjectIdentifier>(), view: NSView? = before
+            for _ in 0..<64 {
+                guard let at = view?.nextValidKeyView, at !== before else { break }
+                if let proxy = at as? DiagramButtonProxy { reached.insert(ObjectIdentifier(proxy)) }
+                view = at
+            }
+            let missed = pressable.filter { !reached.contains(ObjectIdentifier($0)) }.map { $0.title }
+            if !missed.isEmpty { problems.append("Tab never reaches \(missed.joined(separator: ", "))") }
+        }
         if !problems.isEmpty { throw PanelFailure.message("Self-test: setup diagram text does not fit:\n" + problems.joined(separator: "\n")) }
-        print("PASS: setup diagram labels and buttons fit in all \(PanelStrings.locales.count) panel languages at 700 and 940 points.")
+        print("PASS: setup diagram labels and buttons fit in all \(PanelStrings.locales.count) panel languages at 700 and 940 points; every button is a VoiceOver button and Tab reaches each one.")
     }
 }

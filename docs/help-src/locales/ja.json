@@ -42,6 +42,8 @@
     "deskHoldBpm": "BPM 固定",
     "deskSpeed": "動画速度",
     "deskShowSpeed": "ドックに動画速度コントロールを表示",
+    "deskStudioOff": "スタジオモードはオフです。",
+    "deskTurnOnStudio": "スタジオモードをオンにする",
     "tbKnob": "ノブ",
     "tbDial": "ダイヤル",
     "tbScroll": "スクロールホイール",
@@ -207,7 +209,7 @@
     },
     "deck": {
       "layoutsHeading": "各レイアウトの内容",
-      "layoutsIntro": "このデバイス用に用意されたすべてのレイアウトです。切り替えるには、Fadester のキーをどれかクリックし、設定の一番下にある **{{pi:layoutsSummary}}** を開いて、レイアウトを選び **{{pi:layoutOpen}}** を押します。あとからどのキーでも変更できます。"
+      "layoutsIntro": "このデバイス用に用意されたすべてのレイアウトです。切り替えるには、Fadester のキーをどれかクリックし、設定の一番下にある **Fadester for OBS** の行をクリックして、**{{pi:layoutsSummary}}** を開き、レイアウトを選んで **{{pi:layoutOpen}}** を押します。**{{ui:obsStudioMode}}** が必要なレイアウトでは、このボタンは **{{pi:layoutOpenEnable}}** または **{{pi:layoutOpenPrepare}}** になります。あとからどのキーでも変更できます。"
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +257,7 @@
           "title": "Fadester のプリセットを追加する",
           "text": {
             "windows": "Fadester Companion の **{{companion:setup}}** タブで **{{companion:openPreset}}** をクリックします。[TourBox Console](ext:tourboxConsole) で、プリセット一覧の上にある **Import** をクリックし、Ctrl+V を押してから Enter を押します。**Auto Switch** をオフにして、**OBS Fadester for TourBox** を選びます。",
-            "mac": "Fadester Companion で **{{companion:openPreset}}** をクリックします。[TourBox Console](ext:tourboxConsole) で、プリセット一覧の横にある **Import** をクリックし、⌘⇧G を押してから ⌘V と Return を押して、ファイルを開きます。**Auto Switch** をオフにして、**OBS Fadester for TourBox** を選びます。"
+            "mac": "Fadester Companion の **{{companion:setup}}** タブで **{{companion:openPreset}}** をクリックします。[TourBox Console](ext:tourboxConsole) で、プリセット一覧の横にある **Import** をクリックし、⌘⇧G を押してから ⌘V と Return を押して、ファイルを開きます。**Auto Switch** をオフにして、**OBS Fadester for TourBox** を選びます。"
           },
           "callout": "ここをクリック"
         },
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "YouTube の速度をコントローラーで",
       "title": "VJster",
-      "lead": "VJster は無料の Chrome 拡張機能です。Stream Deck、TourBox、Fadester Desk から YouTube 動画の速度と画質を変えられます。",
+      "lead": "VJster は無料の Chrome 拡張機能です。Stream Deck、TourBox、Fadester Desk から YouTube 動画の速度と画質を変えられます。コントローラーがなければマウスで操作できます。",
       "steps": {
         "add": {
           "title": "VJster を Chrome に追加する",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "操作用のキーやダイヤルを用意する",
-          "text": "Stream Deck では、VJster のキーとダイヤルが Fadester for OBS に含まれています。TourBox では、Fadester Companion が **{{ui:tbKnob}}** を使います。OBS では、Fadester Desk に動画速度ボタンがあります。",
-          "callout": "速度"
+          "text": {
+            "windows": "Stream Deck では、Fadester for OBS に VJster のコントロールが入っています。ダイヤルには **{{action:vjster-speed}}**、15 キーのデッキや Mini のキーには **{{action:vjster-speed-step}}** と **{{action:vjster-speed-preset}}** を使います。Fadester Companion を起動していれば、TourBox の **{{ui:tbKnob}}**、Xbox コントローラーの右スティック、Fadester Desk の **{{ui:deskSpeed}}** の行も使えます。この行は最初は非表示です。**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れてください。",
+            "mac": "Stream Deck では、Fadester for OBS に VJster のコントロールが入っています。ダイヤルには **{{action:vjster-speed}}**、15 キーのデッキや Mini のキーには **{{action:vjster-speed-step}}** と **{{action:vjster-speed-preset}}** を使います。Fadester Companion を起動していれば、TourBox の **{{ui:tbKnob}}**、Fadester Desk の **{{ui:deskSpeed}}** の行も使えます。この行は最初は非表示です。**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れてください。"
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "YouTube 動画を再生する",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "速度を変える",
-          "text": "Stream Deck を使っている場合はその VJster 速度ダイヤル、または TourBox の **{{ui:tbKnob}}** を回します。",
+          "text": {
+            "windows": "Stream Deck の **{{action:vjster-speed}}** を回すか、**{{action:vjster-speed-step}}** を押します。または TourBox の **{{ui:tbKnob}}** を回す、Xbox コントローラーの右スティックを左右に倒す、Fadester Desk の **{{ui:deskSpeed}}** の行で速度をクリックします。",
+            "mac": "Stream Deck の **{{action:vjster-speed}}** を回すか、**{{action:vjster-speed-step}}** を押します。または TourBox の **{{ui:tbKnob}}** を回す、Fadester Desk の **{{ui:deskSpeed}}** の行で速度をクリックします。"
+          },
           "see": "動画が速く、または遅く再生されます。Stream Deck では、新しい速度がキーまたはダイヤルの上に表示されます。",
           "callout": "回して速度を変更"
         }
@@ -388,8 +396,13 @@
             "speed": "**{{ui:deskSpeed}}**（オプション）: VJster 動画の速度です。表示するには、**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れます。"
           }
         },
+        "studio": {
+          "title": "{{ui:obsStudioMode}} をオンにする",
+          "text": "**{{ui:deskFade}}** には **{{ui:obsStudioMode}}** が必要です。オフの間は、ドックの上部に黄色でそう表示されます。その横の **{{ui:deskTurnOnStudio}}** をクリックします。または、OBS の右下にある **{{ui:obsStudioMode}}** をクリックします。",
+          "callout": "{{ui:deskTurnOnStudio}}"
+        },
         "try": {
-          "title": "シーンをクリックしてからフェード",
+          "title": "シーンをクリックしてから{{ui:deskFade}}",
           "text": "デスクのシーンボタンをクリックしてから、**{{ui:deskFade}}** をクリックします。",
           "see": "そのシーンが **{{ui:obsProgram}}** にフェードし、**{{ui:deskOnAir}}** にシーン名が表示されます。",
           "callout": "{{ui:deskFade}}をクリック"

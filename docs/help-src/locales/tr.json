@@ -42,6 +42,8 @@
     "deskHoldBpm": "BPM sabitle",
     "deskSpeed": "Video hızı",
     "deskShowSpeed": "Video hızı denetimlerini panelde göster",
+    "deskStudioOff": "Stüdyo Modu kapalı.",
+    "deskTurnOnStudio": "Stüdyo Modunu Aç",
     "tbKnob": "Yüksek düğme",
     "tbDial": "Düz kadran",
     "tbScroll": "Kaydırma tekerleği",
@@ -207,7 +209,7 @@
     },
     "deck": {
       "layoutsHeading": "Her düzen ne yapar",
-      "layoutsIntro": "Bu cihaz için tüm hazır düzenler. Değiştirmek için herhangi bir Fadester tuşuna tıklayın, ayarlarının altındaki **{{pi:layoutsSummary}}** bölümünü açın, birini seçin ve **{{pi:layoutOpen}}** düğmesine basın. Sonra her tuşu değiştirebilirsiniz."
+      "layoutsIntro": "Bu cihaz için tüm hazır düzenler. Değiştirmek için herhangi bir Fadester tuşuna tıklayın, ayarlarının altındaki **Fadester for OBS** satırına tıklayın, **{{pi:layoutsSummary}}** bölümünü açın, birini seçin ve **{{pi:layoutOpen}}** düğmesine basın. **{{ui:obsStudioMode}}** gereken bir düzende bu düğmenin adı **{{pi:layoutOpenEnable}}** veya **{{pi:layoutOpenPrepare}}** olur. Sonra her tuşu değiştirebilirsiniz."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +257,7 @@
           "title": "Fadester ön ayarını ekleyin",
           "text": {
             "windows": "Fadester Companion'ın **{{companion:setup}}** sekmesinde **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin üstündeki **Import**'a tıklayın, Ctrl+V'ye ve ardından Enter'a basın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin.",
-            "mac": "Fadester Companion'da **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin yanındaki **Import**'a tıklayın, ⌘⇧G'ye, ardından ⌘V'ye ve Return'e basın ve dosyayı açın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin."
+            "mac": "Fadester Companion'ın **{{companion:setup}}** sekmesinde **{{companion:openPreset}}** düğmesine tıklayın. [TourBox Console](ext:tourboxConsole)'da ön ayar listesinin yanındaki **Import**'a tıklayın, ⌘⇧G'ye, ardından ⌘V'ye ve Return'e basın ve dosyayı açın. **Auto Switch**'i kapatın ve **OBS Fadester for TourBox**'ı seçin."
           },
           "callout": "Buraya tıklayın"
         },
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "Denetimlerinizden YouTube hızı",
       "title": "VJster",
-      "lead": "VJster ücretsiz bir Chrome uzantısıdır: bir YouTube videosunun hızını ve kalitesini Stream Deck, TourBox veya Fadester Desk'ten değiştirin.",
+      "lead": "VJster ücretsiz bir Chrome uzantısıdır: bir YouTube videosunun hızını ve kalitesini Stream Deck, TourBox veya Fadester Desk ile değiştirin; kumandanız yoksa fareyle.",
       "steps": {
         "add": {
           "title": "VJster'ı Chrome'a ekleyin",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "Denetimler",
-          "text": "VJster'ın tuşları ve kadranları Stream Deck'te Fadester for OBS ile birlikte gelir. TourBox'ta Fadester Companion **{{ui:tbKnob}}** öğesini kullanır. OBS'de Fadester Desk'te video hızı düğmeleri vardır.",
-          "callout": "Hız"
+          "text": {
+            "windows": "Stream Deck'te VJster denetimleri Fadester for OBS ile gelir: kadran için **{{action:vjster-speed}}**, 15 tuşlu bir deck'te veya Mini'de tuşlar için **{{action:vjster-speed-step}}** ve **{{action:vjster-speed-preset}}**. Fadester Companion çalışırken: TourBox'ta **{{ui:tbKnob}}**, Xbox kumandasında sağ çubuk ve Fadester Desk'teki **{{ui:deskSpeed}}** satırı; bu satır başta gizlidir: **{{ui:obsTools}} → Midi Fadester** penceresinin **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin.",
+            "mac": "Stream Deck'te VJster denetimleri Fadester for OBS ile gelir: kadran için **{{action:vjster-speed}}**, 15 tuşlu bir deck'te veya Mini'de tuşlar için **{{action:vjster-speed-step}}** ve **{{action:vjster-speed-preset}}**. Fadester Companion çalışırken: TourBox'ta **{{ui:tbKnob}}** ve Fadester Desk'teki **{{ui:deskSpeed}}** satırı; bu satır başta gizlidir: **{{ui:obsTools}} → Midi Fadester** penceresinin **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin."
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "Bir YouTube videosu oynatın",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "Hızı değiştirin",
-          "text": "Kullanıyorsanız Stream Deck'inizdeki bir VJster hız kadranını veya TourBox'taki **{{ui:tbKnob}}** öğesini çevirin.",
+          "text": {
+            "windows": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** öğesini çevirin, Xbox kumandasının sağ çubuğunu sola veya sağa itin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın.",
+            "mac": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** öğesini çevirin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın."
+          },
           "see": "Video daha hızlı veya daha yavaş oynar. Stream Deck'te yeni hız tuşta veya kadranın üstünde görünür.",
           "callout": "Hızı değiştirmek için çevirin"
         }
@@ -372,7 +380,7 @@
         },
         "place": {
           "title": "İstediğiniz yere koyun",
-          "text": "Masayı **{{ui:obsScenes}}** yanına yerleştirmek için başlık çubuğunu sürükleyin veya serbest bırakın. OBS onu nereye koyduğunuzu hatırlar.",
+          "text": "Masayı **{{ui:obsScenes}}** yanına yerleştirmek için başlık çubuğunu sürükleyin ya da yüzen bir pencere olarak bırakın. OBS onu nereye koyduğunuzu hatırlar.",
           "callout": "Başlık çubuğunu sürükleyin"
         },
         "parts": {
@@ -388,8 +396,13 @@
             "speed": "**{{ui:deskSpeed}}** (isteğe bağlı): bir VJster videosunun hızı. Göstermek için **{{ui:obsTools}} → Midi Fadester** içindeki **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin."
           }
         },
+        "studio": {
+          "title": "{{ui:obsStudioMode}}'nu açın",
+          "text": "**{{ui:deskFade}}** için **{{ui:obsStudioMode}}** gerekir. Kapalıyken masa bunu üstte sarı renkle söyler: yanındaki **{{ui:deskTurnOnStudio}}** düğmesine tıklayın. Ya da OBS'nin sağ altındaki **{{ui:obsStudioMode}}** düğmesine tıklayın.",
+          "callout": "{{ui:deskTurnOnStudio}}"
+        },
         "try": {
-          "title": "Bir sahneye, sonra Geçiş'e tıklayın",
+          "title": "Bir sahneye, sonra {{ui:deskFade}}'e tıklayın",
           "text": "Masadaki bir sahne düğmesine, ardından **{{ui:deskFade}}** düğmesine tıklayın.",
           "see": "O sahne yavaşça **{{ui:obsProgram}}**'a geçer ve **{{ui:deskOnAir}}** adını gösterir.",
           "callout": "{{ui:deskFade}}'e tıklayın"

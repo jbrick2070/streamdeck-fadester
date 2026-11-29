@@ -42,6 +42,8 @@
     "deskHoldBpm": "固定 BPM",
     "deskSpeed": "视频速度",
     "deskShowSpeed": "在停靠窗口中显示视频速度控件",
+    "deskStudioOff": "工作室模式已关闭。",
+    "deskTurnOnStudio": "开启工作室模式",
     "tbKnob": "旋钮",
     "tbDial": "转盘",
     "tbScroll": "滚轮",
@@ -207,7 +209,7 @@
     },
     "deck": {
       "layoutsHeading": "各布局的作用",
-      "layoutsIntro": "这款设备的全部现成布局。要切换，点按任意一个 Fadester 按键，打开其设置底部的 **{{pi:layoutsSummary}}**，选择一个布局并按 **{{pi:layoutOpen}}**。之后每个按键都可以修改。"
+      "layoutsIntro": "这款设备的全部现成布局。要切换，点按任意一个 Fadester 按键，点按其设置底部的 **Fadester for OBS** 一行，打开 **{{pi:layoutsSummary}}**，选择一个布局并按 **{{pi:layoutOpen}}**。需要 **{{ui:obsStudioMode}}** 的布局，这个按钮会显示为 **{{pi:layoutOpenEnable}}** 或 **{{pi:layoutOpenPrepare}}**。之后每个按键都可以修改。"
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +257,7 @@
           "title": "添加 Fadester 预设",
           "text": {
             "windows": "在 Fadester Companion 的 **{{companion:setup}}** 标签页上，点击 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点击预设列表上方的 **Import**，按 Ctrl+V，再按 Enter。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。",
-            "mac": "在 Fadester Companion 中点按 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点按预设列表旁的 **Import**，按 ⌘⇧G，再按 ⌘V 和 Return，然后打开文件。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。"
+            "mac": "在 Fadester Companion 的 **{{companion:setup}}** 标签页上，点按 **{{companion:openPreset}}**。在 [TourBox Console](ext:tourboxConsole) 中，点按预设列表旁的 **Import**，按 ⌘⇧G，再按 ⌘V 和 Return，然后打开文件。关闭 **Auto Switch**，然后选择 **OBS Fadester for TourBox**。"
           },
           "callout": "点按这里"
         },
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "用控制器调 YouTube 速度",
       "title": "VJster",
-      "lead": "VJster 是一款免费的 Chrome 扩展程序：用 Stream Deck、TourBox 或 Fadester Desk 调整 YouTube 视频的速度和画质。",
+      "lead": "VJster 是一款免费的 Chrome 扩展：用 Stream Deck、TourBox 或 Fadester Desk 改变 YouTube 视频的速度和画质；没有控制器时用鼠标即可。",
       "steps": {
         "add": {
           "title": "将 VJster 添加到 Chrome",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "准备控件",
-          "text": "在 Stream Deck 上，VJster 的按键和旋钮随 Fadester for OBS 一起提供。在 TourBox 上，Fadester Companion 使用 **{{ui:tbKnob}}**。在 OBS 中，Fadester Desk 有视频速度按钮。",
-          "callout": "速度"
+          "text": {
+            "windows": "在 Stream Deck 中，Fadester for OBS 自带 VJster 控件：旋钮用 **{{action:vjster-speed}}**，15 键设备或 Mini 的按键用 **{{action:vjster-speed-step}}** 和 **{{action:vjster-speed-preset}}**。Fadester Companion 运行时，还可以用 TourBox 的 **{{ui:tbKnob}}**、Xbox 手柄的右摇杆，以及 Fadester Desk 的 **{{ui:deskSpeed}}** 一行；这一行起初是隐藏的：在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**。",
+            "mac": "在 Stream Deck 中，Fadester for OBS 自带 VJster 控件：旋钮用 **{{action:vjster-speed}}**，15 键设备或 Mini 的按键用 **{{action:vjster-speed-step}}** 和 **{{action:vjster-speed-preset}}**。Fadester Companion 运行时，还可以用 TourBox 的 **{{ui:tbKnob}}**，以及 Fadester Desk 的 **{{ui:deskSpeed}}** 一行；这一行起初是隐藏的：在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**。"
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "播放 YouTube 视频",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "调整速度",
-          "text": "转动 Stream Deck 上的 VJster 速度旋钮（如果你在用），或 TourBox 上的 **{{ui:tbKnob}}**。",
+          "text": {
+            "windows": "转动 Stream Deck 上的 **{{action:vjster-speed}}**，或按 **{{action:vjster-speed-step}}**。也可以转动 TourBox 的 **{{ui:tbKnob}}**，向左或向右推 Xbox 手柄的右摇杆，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 一行点按一个速度。",
+            "mac": "转动 Stream Deck 上的 **{{action:vjster-speed}}**，或按 **{{action:vjster-speed-step}}**。也可以转动 TourBox 的 **{{ui:tbKnob}}**，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 一行点按一个速度。"
+          },
           "see": "视频播放变快或变慢。在 Stream Deck 上，新的速度显示在按键上或旋钮上方。",
           "callout": "转动以调整速度"
         }
@@ -388,8 +396,13 @@
             "speed": "**{{ui:deskSpeed}}**（可选）：VJster 视频的速度。要显示它，请在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**。"
           }
         },
+        "studio": {
+          "title": "开启{{ui:obsStudioMode}}",
+          "text": "**{{ui:deskFade}}** 需要 **{{ui:obsStudioMode}}**。它关闭时，面板顶部会用黄色提示：点按旁边的 **{{ui:deskTurnOnStudio}}**。也可以点按 OBS 右下角的 **{{ui:obsStudioMode}}**。",
+          "callout": "{{ui:deskTurnOnStudio}}"
+        },
         "try": {
-          "title": "点按场景，再点按淡变",
+          "title": "点按场景，再点按{{ui:deskFade}}",
           "text": "点按控制台上的一个场景按钮，然后点按 **{{ui:deskFade}}**。",
           "see": "该场景淡变到**{{ui:obsProgram}}**，**{{ui:deskOnAir}}** 显示它的名称。",
           "callout": "点按{{ui:deskFade}}"

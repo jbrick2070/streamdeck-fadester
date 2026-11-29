@@ -737,7 +737,7 @@
       "exactScene": "Genauer Szenenname",
       "layerHasAudio": "{layer} (mit Audio)",
       "unassignedNote": "Der Slot tut nichts, bis er wieder eingerichtet ist.",
-      "tbarOn": "Blendet vom Programm zur Vorschau über, wie die T-Bar von OBS. Keine Auswahl nötig.",
+      "tbarOn": "Blendet die Vorschau ins Programm über, wie die T-Bar von OBS. Keine Auswahl nötig.",
       "tbarOff": "Der Studio-Modus ist aus. Schalten Sie ihn in OBS ein (Schaltfläche „Studio-Modus“ unter Steuerung, unten rechts), damit das funktioniert.",
       "leftLayer": "Linke Ebene",
       "layer": "Ebene",

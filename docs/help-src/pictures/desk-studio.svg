@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Studio Mode off: the Fadester Desk says so in yellow at the top, with Turn on Studio Mode beside it; Fade waits.
+     The dock has both on one row; here the words sit above the button so the longest languages fit. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="24" y="24" width="340" height="352" rx="16"/>
+<path class="win-bar" d="M24 40a16 16 0 0 1 16-16h308a16 16 0 0 1 16 16v12H24z"/>
+<text class="tx-b" x="42" y="44" style="font-size:13px">Fadester Desk</text>
+<text class="tx-b" x="40" y="78" style="font-size:12px;fill:var(--orange)" data-fit="308">{{ui:deskStudioOff}}</text>
+<rect class="hl" x="40" y="90" width="200" height="30" rx="8"/>
+<text class="tx-on" x="140" y="110" text-anchor="middle" style="font-size:12px" data-fit="192">{{ui:deskTurnOnStudio}}</text>
+<rect class="hl-ring pulse" x="34" y="84" width="212" height="42" rx="11"/>
+<rect class="win-btn" x="40" y="138" width="150" height="30" rx="8"/>
+<text class="tx" x="50" y="158" style="font-size:12px" data-fit="132">{{ui:deskOnAir}}</text>
+<rect class="win-btn" x="40" y="182" width="56" height="34" rx="8"/><rect class="win-btn" x="102" y="182" width="56" height="34" rx="8"/><rect class="win-btn" x="164" y="182" width="56" height="34" rx="8"/><rect class="win-btn" x="226" y="182" width="56" height="34" rx="8"/><rect class="win-btn" x="288" y="182" width="60" height="34" rx="8"/>
+<rect class="win-btn" x="40" y="230" width="150" height="38" rx="10" opacity=".5"/>
+<text class="tx" x="115" y="254" text-anchor="middle" data-fit="138" opacity=".6">{{ui:deskFade}}</text>
+<rect class="win-btn" x="198" y="230" width="150" height="38" rx="10"/>
+<text class="tx-b" x="273" y="254" text-anchor="middle" data-fit="138">{{ui:deskBlackout}}</text>
+<rect class="win-btn" x="40" y="288" width="308" height="12" rx="6"/><rect class="win-btn" x="40" y="314" width="240" height="12" rx="6"/>
+<rect class="win-btn" x="40" y="340" width="280" height="12" rx="6"/>
+<callout x="372" y="140" tx="250" ty="105"/>
+</svg>

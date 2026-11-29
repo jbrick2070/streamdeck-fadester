@@ -118,7 +118,8 @@ const FOUND_BY_ENGLISH = Object.keys(LABELS)
 const PHRASES: Array<[RegExp, string]> = [
   [/(?<![\p{L}-])Fade (?:transition|among\b)/u, "FadeTransition"],
   [/(?<![\p{L}-])Cut (?:transition|or Transition\b)/u, "CutTransition"],
-  [/(?<![\p{L}-])[Aa]dd an? (?:OBS )?Browser [Ss]ource/u, "BrowserSource"], // "add a Browser source": the source type in OBS's Add list
+  // "a Browser Source", "Copy OBS Browser Source URL": the source type in OBS's Add list, wherever a text names it (agy owner QA, 6)
+  [/(?<![\p{L}-])Browser [Ss]ource/u, "BrowserSource"],
   [/(?<![\p{L}-])Local file\b/u, "LocalFile"],
   [/(?<![\p{L}-])File > Exit\b/u, "Basic.MainMenu.File.Exit"]
 ];

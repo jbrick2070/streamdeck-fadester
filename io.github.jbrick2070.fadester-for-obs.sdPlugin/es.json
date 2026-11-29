@@ -737,7 +737,7 @@
       "exactScene": "Nombre exacto de la escena",
       "layerHasAudio": "{layer} (tiene audio)",
       "unassignedNote": "El slot no hará nada hasta que se vuelva a configurar.",
-      "tbarOn": "Funde Programa con Vista previa como la T-bar de OBS. No hay nada que elegir.",
+      "tbarOn": "Funde la vista previa en el programa como la T-bar de OBS. No hay nada que elegir.",
       "tbarOff": "El Modo Estudio está apagado. Actívalo en OBS (botón Modo Estudio en Controles, abajo a la derecha) para que esto funcione.",
       "leftLayer": "Capa izquierda",
       "layer": "Capa",

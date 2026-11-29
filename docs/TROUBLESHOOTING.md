@@ -16,7 +16,7 @@ When OBS goes away, the plugin reconnects by itself and every key shows the same
 | **Choose a different Preview** | The T-bar needs Preview and Program to be two different scenes. Pick another scene in Preview. |
 | **Not set up**, **Choose a source**, **Choose a filter**, **Choose a Playlister** | That key or dial is not bound yet. Click it in Stream Deck to open its settings and pick the control, source, filter or Playlister. VJ Rig and Playlister Transport keys ship unbound on purpose. |
 | **Needs Midi Fadester**, **Playlister missing** | Install that OBS plugin (Visual Sidechain comes with Midi Fadester 0.9.0 or newer), or switch to the scene collection that has the source. |
-| **Companion offline**, **Whole mix is off** | An **All OBS mixer inputs** key or dial needs Fadester Companion. Start it, connect it to the same OBS, and turn on **All OBS mixer inputs** there. |
+| **Companion offline**, **Whole mix is off** | An **All OBS mixer inputs** key or dial needs Fadester Companion. Start it and connect it to the same OBS. Then, on its **Setup** tab, click **Show ▾** on the **Optional   Fade all OBS mixer inputs** line and tick **Enable All OBS mixer inputs**. |
 | **PANIC SENT** | Visual Sidechain's Panic is on. Hold **Restore visuals** for 0.8 s to bring the effects back. |
 | **NOT LOADED**, **NO DECK** (Tape Deck) | Visual Sidechain is not in OBS, or no Tape Deck filter was found. See [ACTIONS.md](ACTIONS.md#tape-deck). |
 

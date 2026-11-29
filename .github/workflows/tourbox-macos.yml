@@ -9,11 +9,19 @@ on:
       - tourbox/macos/**
       - tourbox/tests/portable/**
       - tourbox/tests/StudioFaderSelfTests.cs
+      - tourbox/tests/StudioFaderFuzz.cs
+      - tourbox/tests/TbarSafetyVectorChecks.cs
+      - tests/vectors/**
+      - installer/*.iss
+      - installer/lang/**
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**
+      - tourbox/store/assets/Square44x44Logo.targetsize-256.png
       - docs/help-src/**
       - scripts/help/**
+      - tests/fixtures/obs-labels.json
+      - tests/fixtures/mf-labels.json
       - profiles/layouts.json
       - src/types/layouts.ts
       - src/types/layout-guide.generated.ts
@@ -37,11 +45,19 @@ on:
       - tourbox/macos/**
       - tourbox/tests/portable/**
       - tourbox/tests/StudioFaderSelfTests.cs
+      - tourbox/tests/StudioFaderFuzz.cs
+      - tourbox/tests/TbarSafetyVectorChecks.cs
+      - tests/vectors/**
+      - installer/*.iss
+      - installer/lang/**
       - tourbox/presets/**
       - tourbox/MACOS.md
       - tourbox/artwork/**
+      - tourbox/store/assets/Square44x44Logo.targetsize-256.png
       - docs/help-src/**
       - scripts/help/**
+      - tests/fixtures/obs-labels.json
+      - tests/fixtures/mf-labels.json
       - profiles/layouts.json
       - src/types/layouts.ts
       - src/types/layout-guide.generated.ts

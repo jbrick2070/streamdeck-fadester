@@ -606,7 +606,7 @@
       "exactScene": "Tam sahne adı",
       "layerHasAudio": "{layer} (sesli)",
       "unassignedNote": "Yuva yeniden ayarlanana kadar hiçbir şey yapmaz.",
-      "tbarOn": "OBS'in T-bar'ı gibi Program'dan Önizleme'ye yumuşak geçer. Seçilecek bir şey yok.",
+      "tbarOn": "OBS'in T-bar'ı gibi Önizleme'yi Program'a yumuşak geçirir. Seçilecek bir şey yok.",
       "tbarOff": "Stüdyo Modu kapalı. Bunun çalışması için OBS'te açın (sağ alttaki Kontroller bölümünde Stüdyo Modu düğmesi).",
       "leftLayer": "Katman 1",
       "layer": "Katman",

@@ -35,13 +35,15 @@
     "mfAdvanced": "Дополнительно",
     "deskOnAir": "В ЭФИРЕ",
     "deskPreview": "ПРЕДПРОСМОТР",
-    "deskFade": "Затухание",
+    "deskFade": "Переход",
     "deskBlackout": "Затемнение",
     "deskEndBlackout": "Вернуть экран",
     "deskTap": "Тап",
     "deskHoldBpm": "Держать BPM",
     "deskSpeed": "Скорость видео",
     "deskShowSpeed": "Показывать на док-панели управление скоростью видео",
+    "deskStudioOff": "Режим студии выключен.",
+    "deskTurnOnStudio": "Включить режим студии",
     "tbKnob": "Высокая ручка",
     "tbDial": "Плоский диск",
     "tbScroll": "Колесо прокрутки",
@@ -207,7 +209,7 @@
     },
     "deck": {
       "layoutsHeading": "Что делает каждая раскладка",
-      "layoutsIntro": "Все готовые раскладки для этого устройства. Чтобы переключиться, нажмите любую клавишу Fadester, откройте **{{pi:layoutsSummary}}** внизу её настроек, выберите раскладку и нажмите **{{pi:layoutOpen}}**. Потом любую клавишу можно изменить."
+      "layoutsIntro": "Все готовые раскладки для этого устройства. Чтобы переключиться, нажмите любую клавишу Fadester, нажмите строку **Fadester for OBS** внизу её настроек, откройте **{{pi:layoutsSummary}}**, выберите раскладку и нажмите **{{pi:layoutOpen}}**. Для раскладки, которой нужен **{{ui:obsStudioMode}}**, эта кнопка называется **{{pi:layoutOpenEnable}}** или **{{pi:layoutOpenPrepare}}**. Потом любую клавишу можно изменить."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +257,7 @@
           "title": "Добавьте пресет Fadester",
           "text": {
             "windows": "На вкладке **{{companion:setup}}** в Fadester Companion нажмите **{{companion:openPreset}}**. В [TourBox Console](ext:tourboxConsole) нажмите **Import** над списком пресетов, нажмите Ctrl+V, затем Enter. Выключите **Auto Switch** и выберите **OBS Fadester for TourBox**.",
-            "mac": "В Fadester Companion нажмите **{{companion:openPreset}}**. В [TourBox Console](ext:tourboxConsole) нажмите **Import** рядом со списком пресетов, нажмите ⌘⇧G, затем ⌘V и Return и откройте файл. Выключите **Auto Switch** и выберите **OBS Fadester for TourBox**."
+            "mac": "На вкладке **{{companion:setup}}** в Fadester Companion нажмите **{{companion:openPreset}}**. В [TourBox Console](ext:tourboxConsole) нажмите **Import** рядом со списком пресетов, нажмите ⌘⇧G, затем ⌘V и Return и откройте файл. Выключите **Auto Switch** и выберите **OBS Fadester for TourBox**."
           },
           "callout": "Нажмите здесь"
         },
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "Скорость YouTube с ваших контроллеров",
       "title": "VJster",
-      "lead": "VJster — бесплатное расширение для Chrome: меняйте скорость и качество видео на YouTube со Stream Deck, TourBox или Fadester Desk.",
+      "lead": "VJster — бесплатное расширение Chrome: меняйте скорость и качество видео YouTube со Stream Deck, TourBox или Fadester Desk, а без контроллера — мышью.",
       "steps": {
         "add": {
           "title": "Добавьте VJster в Chrome",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "Где управление",
-          "text": "Клавиши и регуляторы VJster входят в Fadester for OBS для Stream Deck. На TourBox Fadester Companion использует регулятор **{{ui:tbKnob}}**. В OBS у Fadester Desk есть кнопки скорости видео.",
-          "callout": "Скорость"
+          "text": {
+            "windows": "В Stream Deck элементы VJster входят в Fadester for OBS: **{{action:vjster-speed}}** для регулятора, **{{action:vjster-speed-step}}** и **{{action:vjster-speed-preset}}** для клавиш на деке с 15 клавишами или Mini. Когда запущен Fadester Companion: **{{ui:tbKnob}}** на TourBox, правый стик контроллера Xbox и строка **{{ui:deskSpeed}}** в Fadester Desk, которая сначала скрыта: отметьте **{{ui:deskShowSpeed}}** на вкладке **{{ui:mfAdvanced}}** в окне **{{ui:obsTools}} → Midi Fadester**.",
+            "mac": "В Stream Deck элементы VJster входят в Fadester for OBS: **{{action:vjster-speed}}** для регулятора, **{{action:vjster-speed-step}}** и **{{action:vjster-speed-preset}}** для клавиш на деке с 15 клавишами или Mini. Когда запущен Fadester Companion: **{{ui:tbKnob}}** на TourBox и строка **{{ui:deskSpeed}}** в Fadester Desk, которая сначала скрыта: отметьте **{{ui:deskShowSpeed}}** на вкладке **{{ui:mfAdvanced}}** в окне **{{ui:obsTools}} → Midi Fadester**."
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "Включите видео на YouTube",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "Измените скорость",
-          "text": "Поверните регулятор скорости VJster на Stream Deck, если он у вас есть, или регулятор **{{ui:tbKnob}}** на TourBox.",
+          "text": {
+            "windows": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните элемент **{{ui:tbKnob}}** на TourBox, отклоните правый стик контроллера Xbox влево или вправо, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk.",
+            "mac": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните элемент **{{ui:tbKnob}}** на TourBox, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk."
+          },
           "see": "Видео идёт быстрее или медленнее. На Stream Deck новая скорость видна на клавише или над регулятором.",
           "callout": "Поверните, чтобы изменить скорость"
         }
@@ -363,7 +371,7 @@
       "tile": "Fadester Desk в OBS",
       "tileNote": "Полноценный пульт внутри OBS",
       "title": "Fadester Desk в OBS",
-      "lead": "Для начала работы он не нужен. Он добавляет в OBS полноценный пульт: что в эфире, ваши сцены, затухание и затемнение, а также темп. Он работает с любым контроллером или просто с мышью.",
+      "lead": "Для начала работы он не нужен. Он добавляет в OBS полноценный пульт: что в эфире, ваши сцены, переход и затемнение, а также темп. Он работает с любым контроллером или просто с мышью.",
       "steps": {
         "show": {
           "title": "Покажите Fadester Desk",
@@ -388,8 +396,13 @@
             "speed": "**{{ui:deskSpeed}}** (необязательно): скорость видео VJster. Чтобы показать её, отметьте **{{ui:deskShowSpeed}}** на вкладке **{{ui:mfAdvanced}}** в окне **{{ui:obsTools}} → Midi Fadester**."
           }
         },
+        "studio": {
+          "title": "Включите {{ui:obsStudioMode}}",
+          "text": "Для кнопки **{{ui:deskFade}}** нужен **{{ui:obsStudioMode}}**. Пока он выключен, пульт пишет об этом жёлтым вверху: нажмите **{{ui:deskTurnOnStudio}}** рядом. Или нажмите **{{ui:obsStudioMode}}** внизу справа в OBS.",
+          "callout": "{{ui:deskTurnOnStudio}}"
+        },
         "try": {
-          "title": "Нажмите сцену, затем «Затухание»",
+          "title": "Нажмите сцену, затем «{{ui:deskFade}}»",
           "text": "Нажмите кнопку сцены на пульте, затем нажмите **{{ui:deskFade}}**.",
           "see": "Сцена плавно переходит в область **{{ui:obsProgram}}**, а в поле **{{ui:deskOnAir}}** видно её название.",
           "callout": "Нажмите {{ui:deskFade}}"

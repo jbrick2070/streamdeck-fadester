@@ -16,7 +16,7 @@ final class ObsDiscovery {
     private let socket: URLSessionWebSocketTask
     private var sequence = 0
     init(port: Int) throws {
-        guard (1...65535).contains(port) else { throw PanelFailure.message("Invalid local OBS port.") }
+        guard (1...65535).contains(port) else { throw PanelFailure.message(L("macErrPortRange")) }
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 8; config.timeoutIntervalForResource = 30
         session = URLSession(configuration: config)
@@ -35,29 +35,29 @@ final class ObsDiscovery {
         defer { timer.cancel() }
         let message = try await socket.receive()
         let data: Data
-        switch message { case .data(let value): data = value; case .string(let value): data = Data(value.utf8); @unknown default: throw PanelFailure.message("Unexpected OBS message.") }
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw PanelFailure.message("Invalid OBS response.") }
+        switch message { case .data(let value): data = value; case .string(let value): data = Data(value.utf8); @unknown default: throw PanelFailure.message(L("obsUnavailable")) }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw PanelFailure.message(L("obsUnavailable")) }
         return json
     }
     private func authenticate(_ password: String) async throws {
-        guard !password.isEmpty else { throw PanelFailure.message("OBS authentication is required.") }
+        guard !password.isEmpty else { throw PanelFailure.obs(L("obsNoPassword"), code: "obs-no-password") }
         socket.resume()
         let hello = try await receive()
         guard hello["op"] as? Int == 0, let data = hello["d"] as? [String: Any],
               let auth = data["authentication"] as? [String: Any], let salt = auth["salt"] as? String, let challenge = auth["challenge"] as? String else {
-            throw PanelFailure.message("OBS must have WebSocket authentication enabled.")
+            throw PanelFailure.obs(L("obsAuthOff"), code: "obs-auth-off")
         }
         let secret = Data(SHA256.hash(data: Data((password + salt).utf8))).base64EncodedString()
         let proof = Data(SHA256.hash(data: Data((secret + challenge).utf8))).base64EncodedString()
         try await send(["op":1,"d":["rpcVersion":1,"authentication":proof,"eventSubscriptions":0]])
-        guard try await receive()["op"] as? Int == 2 else { throw PanelFailure.message("OBS did not accept authentication.") }
+        guard try await receive()["op"] as? Int == 2 else { throw PanelFailure.obs(L("obsBadPassword"), code: "obs-bad-password") }
     }
     private func call(_ request: ReadRequest, _ arguments: [String: Any] = [:]) async throws -> [String: Any] {
         sequence += 1; let id = String(sequence)
         try await send(["op":6,"d":["requestType":request.rawValue,"requestId":id,"requestData":arguments]])
         let response = try await receive()
         guard response["op"] as? Int == 7, let data = response["d"] as? [String: Any], data["requestId"] as? String == id,
-              let status = data["requestStatus"] as? [String: Any] else { throw PanelFailure.message("Unexpected OBS discovery reply.") }
+              let status = data["requestStatus"] as? [String: Any] else { throw PanelFailure.message(L("obsUnavailable")) }
         guard status["result"] as? Bool == true else { throw ObsReadFailure(code: status["code"] as? Int ?? 0) }
         return data["responseData"] as? [String: Any] ?? [:]
     }
@@ -69,20 +69,20 @@ final class ObsDiscovery {
         try await authenticate(password)
         let scenes = try await call(.scenes), inputs = try await call(.inputs), studio = try await call(.studio)
         guard let sceneRows = scenes["scenes"] as? [[String: Any]], let inputRows = inputs["inputs"] as? [[String: Any]],
-              sceneRows.count <= 500, inputRows.count <= 1000 else { throw PanelFailure.message("OBS discovery exceeded its bounded catalog size.") }
+              sceneRows.count <= 500, inputRows.count <= 1000 else { throw PanelFailure.message(L("obsUnavailable")) }
         var result = Catalog()
         result.program = scenes["currentProgramSceneName"] as? String ?? "—"
         result.preview = scenes["currentPreviewSceneName"] as? String ?? "—"
         result.studio = studio["studioModeEnabled"] as? Bool == true
         for row in sceneRows.sorted(by: { ($0["sceneIndex"] as? Int ?? 0) > ($1["sceneIndex"] as? Int ?? 0) }) {
-            guard let name = row["sceneName"] as? String else { throw PanelFailure.message("OBS scene name is missing.") }
+            guard let name = row["sceneName"] as? String else { throw PanelFailure.message(L("obsUnavailable")) }
             result.scenes.append(name)
             let response = try await call(.items, ["sceneName":name])
-            guard let items = response["sceneItems"] as? [[String: Any]], items.count <= 5000 else { throw PanelFailure.message("OBS scene items were unavailable.") }
+            guard let items = response["sceneItems"] as? [[String: Any]], items.count <= 5000 else { throw PanelFailure.message(L("obsUnavailable")) }
             result.items[name] = Array(Set(items.compactMap { $0["sourceName"] as? String })).sorted()
         }
         for row in inputRows {
-            guard let name = row["inputName"] as? String else { throw PanelFailure.message("OBS input name is missing.") }
+            guard let name = row["inputName"] as? String else { throw PanelFailure.message(L("obsUnavailable")) }
             do { _ = try await call(.volume, ["inputName":name]); result.audio.append(name) }
             catch let error as ObsReadFailure where [600,602,604,605,606].contains(error.code) { }
             do {
@@ -109,7 +109,7 @@ final class ObsDiscovery {
         let response = try await receive()
         guard response["op"] as? Int == 7, let data = response["d"] as? [String: Any], data["requestId"] as? String == id,
               let status = data["requestStatus"] as? [String: Any], status["result"] as? Bool == true else {
-            throw PanelFailure.message("OBS did not turn Studio Mode on.")
+            throw PanelFailure.message(L("macStudioNotOn", L("obsUiStudio")) + " " + L("showStudioHint"))
         }
     }
 

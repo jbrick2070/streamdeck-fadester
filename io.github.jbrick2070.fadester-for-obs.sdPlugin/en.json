@@ -737,7 +737,7 @@
       "exactScene": "Exact scene name",
       "layerHasAudio": "{layer} (has audio)",
       "unassignedNote": "The slot will do nothing until it is set up again.",
-      "tbarOn": "Fades Program to Preview like OBS’s T-bar. Nothing to pick.",
+      "tbarOn": "Fades Preview into Program like OBS’s T-bar. Nothing to pick.",
       "tbarOff": "Studio Mode is off. Turn it on in OBS (the Studio Mode button under Controls, at the bottom right) for this to work.",
       "leftLayer": "Layer 1",
       "layer": "Layer",

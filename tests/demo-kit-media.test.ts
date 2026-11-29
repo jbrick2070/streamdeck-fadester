@@ -48,7 +48,7 @@ if (!pythonReady) {
 // A small reader for GitHub workflow files: the jobs, and each job's steps with their uses:, with: and run: (a
 // one-line run: or a | / > block). It reads the layout these files use (two-space nesting, steps as "- " items);
 // comment lines are skipped, and anything it cannot place fails the test rather than being passed over.
-interface Step { uses?: string; usesComment?: string; with: Record<string, string>; run?: string }
+interface Step { uses?: string; usesComment?: string; with: Record<string, string>; env: Record<string, string>; run?: string }
 interface Job { name: string; steps: Step[] }
 const indentOf = (line: string): number => line.length - line.trimStart().length;
 const unquote = (value: string): string => value.trim().replace(/^(['"])(.*)\1$/, "$2");
@@ -97,7 +97,7 @@ function readWorkflow(text: string, file: string): Job[] {
         if (l.trimStart().startsWith("- ")) {
           if (itemIndent < 0) itemIndent = indentOf(l);
           if (indentOf(l) !== itemIndent) throw new Error(`${file}:${i + 2 + k}: cannot place "${l.trim()}"`);
-          step = { with: {} };
+          step = { with: {}, env: {} };
           job.steps.push(step);
           keyIndent = itemIndent + 2;
           rest = l.trimStart().slice(2);
@@ -119,10 +119,10 @@ function readWorkflow(text: string, file: string): Job[] {
         } else if (key === "uses") {
           step.uses = unquote(value);
           step.usesComment = comment;
-        } else if (key === "with") {
+        } else if (key === "with" || key === "env") {
           for (const w of block.filter(isContent)) {
             const wm = /^([A-Za-z0-9_-]+):(.*)$/.exec(w.trim());
-            if (wm) step.with[wm[1]] = unquote(splitComment(wm[2].trim())[0]);
+            if (wm) step[key][wm[1]] = unquote(splitComment(wm[2].trim())[0]);
           }
         }
       }
@@ -134,6 +134,24 @@ function readWorkflow(text: string, file: string): Job[] {
 // `npm test` or `npm run test` as a command in a run: script: each line's comment (a " #" outside quotes, or a
 // whole comment line) is cut first, as the shell would; the command may sit in a subshell, braces, backticks or a
 // quoted bash -c "...".
+// A run: script's commands, each line's comment cut as the shell would.
+const commands = (run: string | undefined): string => (run ?? "").split("\n").map((line) => splitComment(line.trim())[0]).join("\n");
+// What is wrong with a job's ffmpeg set-up for the encode tests (review rounds 1 and 2): a step installs ffmpeg on both
+// systems, the full suite runs after it with FADESTER_REQUIRE_FFMPEG=1 on that very step, and no ffmpeg or ffprobe
+// output is piped into head (a SIGPIPE under pipefail fails the step). Comments do not count.
+function ffmpegProblems(job: Job): string[] {
+  const problems: string[] = [];
+  const install = job.steps.findIndex((s) => /choco install ffmpeg --version\b/.test(commands(s.run)) && /brew install ffmpeg\b/.test(commands(s.run)));
+  const test = job.steps.findIndex((s) => runsFullSuite(s.run));
+  if (install < 0) problems.push("no step installs ffmpeg (choco, pinned, and brew)");
+  if (test < 0) problems.push("no step runs npm test");
+  else {
+    if (install >= 0 && test < install) problems.push("npm test runs before ffmpeg is installed");
+    if (job.steps[test]!.env.FADESTER_REQUIRE_FFMPEG !== "1") problems.push("the npm test step does not set FADESTER_REQUIRE_FFMPEG: '1'");
+  }
+  if (job.steps.some((s) => /ff(?:mpeg|probe)\b[^\n]*\|\s*head\b/.test(commands(s.run)))) problems.push("ffmpeg or ffprobe output is piped into head");
+  return problems;
+}
 const runsFullSuite = (run: string | undefined): boolean =>
   (run ?? "").split("\n").some((line) =>
     /(^|[\s;&|({`'"])npm (run )?test(\s|$|[;&|)}`'"])/.test(splitComment(line.trim())[0]));
@@ -150,9 +168,16 @@ describe("demo-kit build-kit.py media", () => {
     });
     const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
     expect(run.error, `test_build_kit.py did not finish: ${run.error?.message}\n${output}`).toBeUndefined();
-    // A test that skips (no ffmpeg or its encoders, no fonts, no stock folder) is said out loud, here and on CI.
+    // A test that skips (no ffmpeg or its encoders, no fonts, no stock folder) is said out loud, here and on CI. The
+    // combined suite's jobs (streamdeck-cross-platform.yml) install ffmpeg with libx264 and libopus, so the encode tests
+    // run there; the release jobs may still skip them, and say so.
     for (const reason of output.match(/^skipped: .*$/gm) ?? []) {
       console.warn(`demo-kit media tests ${reason}`);
+    }
+    // A job that installed ffmpeg sets FADESTER_REQUIRE_FFMPEG=1 (streamdeck-cross-platform.yml): there an encode test that
+    // skips is a broken install step, not a missing tool, and fails (review round 1, finding 7).
+    if (process.env.FADESTER_REQUIRE_FFMPEG === "1") {
+      expect(output.match(/^skipped: .*ffmpeg.*$/gm) ?? [], "ffmpeg was installed for this job, so the encode tests must run").toEqual([]);
     }
     expect(run.status, `${run.signal ? `killed by ${run.signal}\n` : ""}${output}`).toBe(0);
     expect(output).toMatch(/Ran \d+ tests/);
@@ -197,6 +222,26 @@ describe("demo-kit build-kit.py media", () => {
     for (const f of found) expect(f.version, `${f.name}: python-version`).toBe("3.12");
     expect(new Set(found.map((f) => f.sha)).size, "one setup-python commit everywhere").toBe(1);
     expect(new Set(found.map((f) => f.pins)).size, "one pinned numpy / Pillow pair everywhere").toBe(1);
+  });
+
+  it("has ffmpeg installed in the combined suite's jobs, and their npm test requiring the encode tests", () => {
+    const file = "streamdeck-cross-platform.yml";
+    const jobs = readWorkflow(readFileSync(join(ROOT, ".github", "workflows", file), "utf8"), file);
+    const suite = jobs.filter((job) => job.steps.some((s) => runsFullSuite(s.run)));
+    expect(suite.length).toBeGreaterThan(0);
+    for (const job of suite) expect(ffmpegProblems(job), `${file} ${job.name}`).toEqual([]);
+    // the check sees each way it can go wrong, and leaves comments alone
+    const job = (steps: string[]): Job => readWorkflow(["jobs:", "  a:", "    steps:", ...steps, ""].join("\n"), "t.yml")[0]!;
+    const install = ["      - run: |", "          choco install ffmpeg --version 7.1.1 -y", "          brew install ffmpeg"];
+    const test = ["      - env:", "          FADESTER_REQUIRE_FFMPEG: '1'", "        run: npm test"];
+    expect(ffmpegProblems(job([...install, ...test]))).toEqual([]);
+    expect(ffmpegProblems(job([...test, ...install]))).toEqual(["npm test runs before ffmpeg is installed"]);
+    expect(ffmpegProblems(job([...install, "      - run: npm test"]))).toEqual(["the npm test step does not set FADESTER_REQUIRE_FFMPEG: '1'"]);
+    expect(ffmpegProblems(job([...install, "      - env:", "          FADESTER_REQUIRE_FFMPEG: '1'", "        run: echo ready", "      - run: npm test"])))
+      .toEqual(["the npm test step does not set FADESTER_REQUIRE_FFMPEG: '1'"]);
+    expect(ffmpegProblems(job([...install, "          ffprobe -version | head -n 1", ...test]))).toEqual(["ffmpeg or ffprobe output is piped into head"]);
+    expect(ffmpegProblems(job(["      - run: |", "          # choco install ffmpeg --version 7.1.1 brew install ffmpeg", ...test]))).toContain("no step installs ffmpeg (choco, pinned, and brew)");
+    expect(ffmpegProblems(job([...install, "          echo ok # ffmpeg -version | head", ...test]))).toEqual([]);
   });
 
   it("reads multi-line run: blocks and comments in a workflow as GitHub does", () => {

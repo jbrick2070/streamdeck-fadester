@@ -48,10 +48,12 @@ import AppKit
                     try PanelText.selfTest()
                     try RuntimePaths.selfTest(resources: Bundle.main.resourceURL ?? Bundle.main.bundleURL)
                     try SetupDiagramView.selfTest()
+                    try LightStripLayout.selfTest()
                     // The checks compare English words, whatever language this Mac uses.
                     PanelText.use("en")
                     try ModelTests.run()
                     try LocalFiles.presetSaveSelfTest()
+                    try LocalFiles.obsTokenSelfTest()
                     try await LifecycleTests.run(executable: URL(fileURLWithPath: CommandLine.arguments[0]))
                     exit(0)
                 } catch { fputs("\(error)\n", stderr); exit(1) }

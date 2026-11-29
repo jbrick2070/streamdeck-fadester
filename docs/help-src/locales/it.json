@@ -42,6 +42,8 @@
     "deskHoldBpm": "Blocca BPM",
     "deskSpeed": "Velocità video",
     "deskShowSpeed": "Mostra i controlli di velocità video sul pannello",
+    "deskStudioOff": "La modalità studio è spenta.",
+    "deskTurnOnStudio": "Attiva modalità studio",
     "tbKnob": "Manopola rialzata",
     "tbDial": "Ghiera piatta",
     "tbScroll": "Rotella di scorrimento",
@@ -207,7 +209,7 @@
     },
     "deck": {
       "layoutsHeading": "Cosa fa ogni layout",
-      "layoutsIntro": "Tutti i layout già pronti per questo deck. Per cambiarlo, fai clic su un tasto Fadester qualsiasi, apri **{{pi:layoutsSummary}}** in fondo alle sue impostazioni, scegline uno e premi **{{pi:layoutOpen}}**. Dopo puoi modificare ogni tasto."
+      "layoutsIntro": "Tutti i layout già pronti per questo deck. Per cambiarlo, fai clic su un tasto Fadester qualsiasi, fai clic sulla riga **Fadester for OBS** in fondo alle sue impostazioni, apri **{{pi:layoutsSummary}}**, scegline uno e premi **{{pi:layoutOpen}}**. Per un layout che richiede **{{ui:obsStudioMode}}**, quel pulsante si chiama **{{pi:layoutOpenEnable}}** o **{{pi:layoutOpenPrepare}}**. Dopo puoi modificare ogni tasto."
     },
     "opendeck": {
       "tile": "OpenDeck",
@@ -255,7 +257,7 @@
           "title": "Aggiungi il preset di Fadester",
           "text": {
             "windows": "Nella scheda **{{companion:setup}}** di Fadester Companion, fai clic su **{{companion:openPreset}}**. In [TourBox Console](ext:tourboxConsole), fai clic su **Import** sopra l'elenco dei preset, premi Ctrl+V e poi Invio. Disattiva **Auto Switch** e seleziona **OBS Fadester for TourBox**.",
-            "mac": "In Fadester Companion, fai clic su **{{companion:openPreset}}**. In [TourBox Console](ext:tourboxConsole), fai clic su **Import** accanto all'elenco dei preset, premi ⌘⇧G, poi ⌘V e Invio, e apri il file. Disattiva **Auto Switch** e seleziona **OBS Fadester for TourBox**."
+            "mac": "Nella scheda **{{companion:setup}}** di Fadester Companion, fai clic su **{{companion:openPreset}}**. In [TourBox Console](ext:tourboxConsole), fai clic su **Import** accanto all'elenco dei preset, premi ⌘⇧G, poi ⌘V e Invio, e apri il file. Disattiva **Auto Switch** e seleziona **OBS Fadester for TourBox**."
           },
           "callout": "Fai clic qui"
         },
@@ -334,7 +336,7 @@
       "tile": "VJster",
       "tileNote": "La velocità di YouTube dai tuoi comandi",
       "title": "VJster",
-      "lead": "VJster è un'estensione gratuita per Chrome: cambia la velocità e la qualità di un video di YouTube da uno Stream Deck, una TourBox o dal Fadester Desk.",
+      "lead": "VJster è un'estensione gratuita di Chrome: cambia la velocità e la qualità di un video di YouTube da uno Stream Deck, un TourBox o il Fadester Desk, con il mouse se non hai un controller.",
       "steps": {
         "add": {
           "title": "Aggiungi VJster a Chrome",
@@ -343,8 +345,11 @@
         },
         "controls": {
           "title": "Ottieni i comandi",
-          "text": "I tasti e le manopole di VJster sono inclusi in Fadester for OBS in Stream Deck. Su una TourBox, Fadester Companion usa la **{{ui:tbKnob}}**. In OBS, il Fadester Desk ha i pulsanti per la velocità video.",
-          "callout": "Velocità"
+          "text": {
+            "windows": "In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** per i tasti di un deck da 15 tasti o di un Mini. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox, la levetta destra di un controller Xbox e la riga **{{ui:deskSpeed}}** del Fadester Desk, nascosta all'inizio: seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**.",
+            "mac": "In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}** e **{{action:vjster-speed-preset}}** per i tasti di un deck da 15 tasti o di un Mini. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox e la riga **{{ui:deskSpeed}}** del Fadester Desk, nascosta all'inizio: seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**."
+          },
+          "callout": "{{action:vjster-speed}}"
         },
         "play": {
           "title": "Riproduci un video di YouTube",
@@ -353,7 +358,10 @@
         },
         "try": {
           "title": "Cambia la velocità",
-          "text": "Ruota una manopola di velocità di VJster sul tuo Stream Deck, se ne usi uno, oppure la **{{ui:tbKnob}}** su una TourBox.",
+          "text": {
+            "windows": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota la **{{ui:tbKnob}}** di un TourBox, spingi la levetta destra di un controller Xbox a sinistra o a destra, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk.",
+            "mac": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota la **{{ui:tbKnob}}** di un TourBox, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk."
+          },
           "see": "Il video va più veloce o più lento. Su uno Stream Deck, la nuova velocità appare sul tasto o sopra la manopola.",
           "callout": "Ruota per cambiare la velocità"
         }
@@ -388,8 +396,13 @@
             "speed": "**{{ui:deskSpeed}}** (facoltativo): la velocità di un video di VJster. Per mostrarla, seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**."
           }
         },
+        "studio": {
+          "title": "Attiva la {{ui:obsStudioMode}}",
+          "text": "**{{ui:deskFade}}** richiede la **{{ui:obsStudioMode}}**. Finché è spenta, il pannello lo dice in giallo in alto: fai clic su **{{ui:deskTurnOnStudio}}** lì accanto. Oppure fai clic su **{{ui:obsStudioMode}}** in basso a destra in OBS.",
+          "callout": "{{ui:deskTurnOnStudio}}"
+        },
         "try": {
-          "title": "Fai clic su una scena, poi su Sfuma",
+          "title": "Fai clic su una scena, poi su {{ui:deskFade}}",
           "text": "Fai clic su un pulsante di scena sul Desk, poi su **{{ui:deskFade}}**.",
           "see": "Quella scena sfuma nel **{{ui:obsProgram}}** e **{{ui:deskOnAir}}** mostra il suo nome.",
           "callout": "Fai clic su {{ui:deskFade}}"

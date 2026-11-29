@@ -99,7 +99,7 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 **What's new:** Version 1.5.2 :
 
 - T-bar : quand OBS avait accepté la fin d’un fondu mais que la vérification de son curseur échouait ensuite, l’application pouvait revenir à l’ancienne scène ou mettre l’aperçu à l’antenne. Elle garde désormais ce qu’OBS a fait, et Activité le signale.
-- Copier l’URL pour la source navigateur OBS construit le lien à partir de vos réglages enregistrés et indique quand arrêter et redémarrer les commandes.
+- Copier l’URL pour la source Navigateur web d’OBS construit le lien à partir de vos réglages enregistrés et indique quand arrêter et redémarrer les commandes.
 - VJster avec les deux cibles : les pas de vitesse et de qualité ne vont que là où une vidéo peut les suivre ; la page OBS ne signale donc plus d’erreur à chaque pas de qualité.
 - Quand les actions VJster de Stream Deck occupent le port VJster, Activité et Montrez-moi disent maintenant ce qui le libère : décochez Garder la liaison active sous Page OBS dans les réglages d’une action VJster, puis retirez les actions ; ou quittez Stream Deck.
 - La page VJster dans OBS continue de fonctionner après qu’OBS l’a actualisée.

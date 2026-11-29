@@ -606,7 +606,7 @@
       "exactScene": "Nome exato da cena",
       "layerHasAudio": "{layer} (tem áudio)",
       "unassignedNote": "O slot não fará nada até ser configurado de novo.",
-      "tbarOn": "Faz o fade do Programa para a Pré-visualização como o T-bar do OBS. Nada a escolher.",
+      "tbarOn": "Faz o fade da Pré-visualização para o Programa como o T-bar do OBS. Nada a escolher.",
       "tbarOff": "O modo estúdio está desligado. Ligue-o no OBS (botão Modo estúdio em Controles, no canto inferior direito) para isto funcionar.",
       "leftLayer": "Camada 1",
       "layer": "Camada",

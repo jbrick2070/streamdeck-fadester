@@ -27,16 +27,30 @@ on:
       - tourbox/panel/**
       - tourbox/native/**
       - tourbox/presets/**
+      - src/**
+      - vjster-page/**
+      - vjster-extension/**
+      - vjster-plugin/**
+      - suite-plugin/**
+      - com.jbrick2070.vjster.sdPlugin/**
+      - io.github.jbrick2070.fadester-for-obs.sdPlugin/**
+      - rollup.config.mjs
+      - scripts/build-profiles.ts
+      - scripts/profile-checks.ts
+      - scripts/vjster/**
+      - packages/streamdeck-fadester-shared/**
+      - tourbox/artwork/**
+      - tourbox/tests/**
+      - tourbox/*.md
+      - tourbox/companion-steps.svg
+      - LICENSE
       - docs/help-src/**
       - scripts/help/**
+      - tests/fixtures/obs-labels.json
+      - tests/fixtures/mf-labels.json
       - tourbox/macos/panel/make-strings.cjs
       - tourbox/macos/panel/mac-strings.json
       - profiles/layouts.json
-      - src/types/layouts.ts
-      - src/types/layout-guide.generated.ts
-      - src/gfx/layout-picture.ts
-      - packages/streamdeck-fadester-shared/src/palette.ts
-      - io.github.jbrick2070.fadester-for-obs.sdPlugin/*.json
       - tests/helpers/take-verbs.ts
       - package.json
       - package-lock.json
@@ -263,7 +277,7 @@ jobs:
             echo "| A TourBox | \`${win}\` | \`${arm}\` (Apple silicon) or \`${intel}\` (Intel) |"
             echo "| An Xbox or other game controller | \`${win}\` | Not on the Mac yet |"
             echo '| A MIDI controller (any) | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases) | Midi Fadester, from that same page |'
-            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page adds it, ticked by default), or \`${extension}\` for all sites (Load unpacked) | The same |"
+            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page opens its store page when you click Finish, ticked by default, and if you skip that page Chrome offers VJster the next time it starts), or \`${extension}\` for all sites (Load unpacked) | The same |"
             echo
             echo 'The suite setup installs each part with its own installer, so each keeps its own entry in Windows **Installed apps**. It is not code-signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**). The `.msix` is the Microsoft Store package and is not needed for a download from this page.'
             echo '<!-- /which-file -->'

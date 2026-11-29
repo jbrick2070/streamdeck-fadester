@@ -216,7 +216,7 @@ describe("German on the deck", () => {
   it.each([
     ["it", "PROGRAMMA", "ANTEPRIMA", "Premi: anteprima in Programma", "Programma · Taglio"],
     ["pt_BR", "PROGRAMA", "PRÉ-VIS.", "Aperte: pré-visualização para o Programa", "Programa · Corte"],
-    ["ru", "ПЕРЕДАЧА", "ПРЕДПРОСМОТР", "Нажать: предпросмотр в передачу", "В передачу · Обрезка"],
+    ["ru", "ПЕРЕДАЧА", "ПРЕДПРОСМОТР", "Нажать: Предпросмотр в Передачу", "В Передачу · Обрезка"],
     ["tr", "PROGRAM", "ÖNİZLEME", "Bas: Önizleme Program'a", "Program'a · Kes"]
   ])("%s draws OBS's own words for Program and Preview, and no word that means \"take\"", (language, program, preview, press, subtitle) => {
     useLanguage(language);

@@ -323,7 +323,7 @@
     "layerRolePreview": "미리보기",
     "layerRoleScene": "장면",
     "layerHeader": "{role}: {scene}",
-    "layerHeaderNone": "OBS 소스",
+    "layerHeaderNone": "OBS 소스 목록",
     "layerFooterConnect": "제어하려면 OBS 연결",
     "layerFooterChooseScene": "인스펙터에서 장면 선택",
     "layerFooterWaiting": "OBS 소스 기다리는 중",

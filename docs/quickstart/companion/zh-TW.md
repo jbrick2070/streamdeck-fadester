@@ -13,7 +13,7 @@ Fadester Companion 讓你在 Windows 上用 Xbox 或其他 XInput 遊戲控制�
 <img src="../../../tourbox/companion-steps.svg" alt="Fadester Companion 三步驟：1，安裝並開啟；2，在 OBS 啟用 WebSocket 伺服器，Fadester Companion 的 OBS 指示燈變綠；3，把下一個場景放入預覽，然後扣右扳機或轉動 TourBox 的 Dial：OBS 的 T-bar 會跟著移動。" width="900">
 
 1. **安裝並開啟。** 從 [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 取得 **Fadester Companion**，再從開始功能表開啟。（使用 ZIP：把全部內容解壓縮到會保留的資料夾，然後開啟 **Fadester Companion.exe**。）
-2. **連接 OBS。** 在 OBS 開啟 **工具 → WebSocket 伺服器設定**，勾選 **啟用 WebSocket 伺服器**，保持 **啟用認證** 開啟，然後按一下 **確定**。Fadester Companion 頂端的 **OBS** 指示燈會變綠。是琥珀色？按一下旁邊的按鈕：**開啟** 會打開工作室模式，**示範給我看** 會示範在 OBS 要按哪裡。
+2. **連接 OBS。** 在 OBS 開啟 **工具 → WebSocket 伺服器設定**，勾選 **啟用 WebSocket 伺服器** 與 **啟用認證**，然後按一下 **確定**。Fadester Companion 頂端的 **OBS** 指示燈會變綠。是琥珀色？按一下旁邊的按鈕：**開啟** 會打開工作室模式，**示範給我看** 會示範在 OBS 要按哪裡。
 3. **選擇控制器並轉場。** 在 **設定** 分頁的 **2 選擇控制器** 下，勾選 **使用 Xbox 或 XInput 遊戲控制器**（保持 **簡易模式**），然後按一下左下角的 **停止**，再按一下 **啟動**。使用 TourBox 時，請改照 [連接 TourBox](../../../tourbox/README.md#connect-a-tourbox)（英文）操作。按十字鍵下（TourBox：轉動 **Scroll**）把下一個場景放入預覽，然後扣右扳機（TourBox：轉動平面 **Dial**）：OBS 的 T-bar 會跟著移動，扣到底時預覽切換到展示。
 
 就這樣。
@@ -28,9 +28,9 @@ Fadester Companion 讓你在 Windows 上用 Xbox 或其他 XInput 遊戲控制�
 
 <img src="../../gamepad/controller-map.svg" alt="XInput 控制器的預設按鍵：右扳機是 T-bar，A 把預覽切換到展示，B 直接切換，十字鍵上下把上一個或下一個場景放入預覽，左右調整音樂，左扳機壓低音樂，View 取消手動淡變，Menu 把展示場景設為預覽。" width="900">
 
-1. **接上控制器並開啟 OBS 的連線。** 接上控制器（USB 或 Xbox 無線；Windows 不需要額外驅動程式）。在 OBS 開啟 **工具 → WebSocket 伺服器設定**，勾選 **啟用 WebSocket 伺服器**，保持勾選 **啟用認證**，然後按一下 **確定**。
+1. **接上控制器並開啟 OBS 的連線。** 接上控制器（USB 或 Xbox 無線；Windows 不需要額外驅動程式）。在 OBS 開啟 **工具 → WebSocket 伺服器設定**，勾選 **啟用 WebSocket 伺服器** 與 **啟用認證**，然後按一下 **確定**。
 2. **開啟 Fadester Companion**（從 [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 取得，再從開始功能表開啟；[設定指南（英文）](../../../tourbox/README.md)）。頂端的 **OBS** 指示燈會變綠（琥珀色：按一下旁邊的 **示範給我看**）。如果 **控制器** 指示燈顯示已插入但未使用，請按一下 **使用**。否則在 **設定** 分頁的 **2 選擇控制器** 下勾選 **使用 Xbox 或 XInput 遊戲控制器**，保持勾選 **簡易模式**，若 **控制** 指示燈不是綠色，就按一下 **啟動**。
-3. **轉場。** 在 OBS 33 開啟 **工作室模式**，選擇 **淡入淡出**轉場，然後按十字鍵下把下一個場景放入預覽。把右扳機扣到一半：OBS 的 T-bar 會跟著移動。放開：它會退回。扣到底：預覽切換到展示。
+3. **轉場。** 在 OBS 33 開啟 **工作室模式**，選擇 **淡入淡出** 轉場，然後按十字鍵下把下一個場景放入預覽。把右扳機扣到一半：OBS 的 T-bar 會跟著移動。放開：它會退回。扣到底：預覽切換到展示。
 
 就這樣。頂端的指示燈會顯示 *控制器：已連線* 和 *控制：已開啟*。
 

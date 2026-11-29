@@ -3,7 +3,7 @@
 TypeCustom=选择组件
 CompObs=OBS Studio 33 插件（每个插件保留各自的卸载条目）
 CompMf=Midi Fadester %1：适用于任何 MIDI 控制器（含 Visual Sidechain）
-CompPl=Playlister %1：把视频和音频文件的播放列表作为 OBS 来源
+CompPl=Playlister %1：把视频和音频文件的播放列表作为 OBS 源
 CompCo=Fadester Companion %1：用于 TourBox 或游戏手柄（也可控制整体混音）
 CompSd=Fadester for OBS %1：用于 Stream Deck 或 OpenDeck（包含 VJster）
 TaskOpenDeck=将 Fadester for OBS 添加到 OpenDeck
@@ -24,7 +24,7 @@ StopCompanionRunning=Fadester Companion 正在运行。请在时钟旁的通知�
 StopOpenDeckOpen=OpenDeck 正在运行。请关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择“Quit”。然后重新运行安装程序。
 DoneInstalled=%1 已安装。
 DoneNextMf=启动 OBS，然后打开 工具 > Midi Fadester。
-DoneNextPl=启动 OBS，然后用“来源”下方的 + 添加一个 Playlister 来源。
+DoneNextPl=启动 OBS，然后用“源”下方的 + 添加一个 Playlister 源。
 DoneNextCo=从开始菜单打开 Fadester Companion：它会自动找到 OBS 并自动启动控制。
 DoneFailed=%1 未能安装（退出代码 %2）。之后没有再做任何更改。请重新运行安装程序，或单独安装 %1。
 DoneKept=已保留 %1 %2（比 %3 新）。

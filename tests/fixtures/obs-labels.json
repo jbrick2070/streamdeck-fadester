@@ -158,6 +158,21 @@
       "zh-CN": "文件",
       "zh-TW": "檔案"
     },
+    "Basic.MainMenu.File.Exit": {
+      "en": "Exit",
+      "de": "Beenden",
+      "es": "Salir",
+      "fr": "Quitter",
+      "it": "Esci",
+      "ja": "終了",
+      "ko": "끝내기",
+      "nl": "Afsluiten",
+      "pt-BR": "Encerrar OBS",
+      "ru": "Выход",
+      "tr": "Çıkış",
+      "zh-CN": "退出",
+      "zh-TW": "離開"
+    },
     "Basic.MainMenu.Tools": {
       "en": "Tools",
       "de": "Werkzeuge",

@@ -2268,7 +2268,7 @@ internal static class Program
             if (command == "--self-test")
             {
                 var bindings = Binding.Load(map); await BridgeSelfTests.RunAsync(); await StudioFaderSelfTests.RunAsync(); GamepadSelfTests.Run();
-                await TransitionTraceSelfTests.RunAsync(); ConsoleQueue.SelfTest(); CheckRetryWaits(); await CheckLeaveOrder();
+                await TransitionTraceSelfTests.RunAsync(); await PresenceSelfTests.RunAsync(); await ObsTransportChecks.PresenceKeepsConnectionAsync(); ConsoleQueue.SelfTest(); CheckRetryWaits(); await CheckLeaveOrder();
                 // The packaged panel reads the controller map from here; a source checkout without it skips the check.
                 var padFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(map))!, "gamepad.json");
                 if (File.Exists(padFile)) GamepadSelfTests.CheckPresetFile(padFile);
@@ -2472,6 +2472,13 @@ internal static class Program
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;
                     Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc = obs.Call;
                     if (trace != null) { obs.TransitionEvent += trace.OnEvent; rpc = trace.Call; }
+                    // The desk's requests and slider moves are counted (nothing else changes), so presence waits for quiet.
+                    var traffic = new ObsTraffic();
+                    rpc = traffic.Wrap(rpc);
+                    // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the connection, and
+                    // the moment Quit is asked for, before anything else of the stop.
+                    using var presence = PresenceSender.For(obs, traffic);
+                    using var presenceOnStop = stop.Token.Register(presence.Dispose);
                     // This connection's gate and stop state (LeaveAsync, StopConnectionAsync): the gate closes once it is left,
                     // so nothing of this desk reaches OBS after, and on the way out in any case, also when the setup throws.
                     using var conn = new ConnectionStop();
@@ -2479,7 +2486,7 @@ internal static class Program
                     vsMonitor.Attach(obs);
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
-                    var desk = ConnectionDesk(cfg, rpc, native.MoveAsync, conn, memory, vsMonitor, Console.WriteLine,
+                    var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
                         (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source))); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
@@ -2502,6 +2509,8 @@ internal static class Program
                         tbarMail.Fail(); // a trigger held across a reconnect must return to rest before it can throw on the new connection
                         // LT let go while OBS was away: its release runs now, after the duck it ends was carried over; not after a Quit.
                         if (!stop.IsCancellationRequested) await RunReleaseAsync(desk, obs);
+                        // After what the last connection left behind is done: the first hello now, then every 5 s.
+                        presence.Start();
                         using var wait = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                         long lastHeldTurn = 0, ordinaryPressedAt = 0;
                         while (!stop.IsCancellationRequested && !obs.Disconnected.IsCompleted)
@@ -2590,6 +2599,7 @@ internal static class Program
                     }
                     finally
                     {
+                        presence.Dispose(); // nothing more is said on this connection, also while it is being left
                         Volatile.Write(ref current, 0);
                         tbarMail.Fail();
                         await StopConnectionAsync(Task.CompletedTask, desk, protocol.StopTaking, () => protocol.DisposeAsync().AsTask(),

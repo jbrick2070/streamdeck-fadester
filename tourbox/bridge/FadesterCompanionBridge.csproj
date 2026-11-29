@@ -12,4 +12,7 @@
   </PropertyGroup>
   <ItemGroup><Compile Include="../tests/StudioFaderSelfTests.cs" Link="StudioFaderSelfTests.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../tests/StudioFaderFuzz.cs" Link="StudioFaderFuzz.cs" /></ItemGroup>
+  <!-- Test code in the shipped bridge, as StudioFaderSelfTests and StudioFaderFuzz above: its self-test option runs the presence
+       connection check (ObsTransportChecks.PresenceKeepsConnectionAsync) against a private loopback fake, never a real OBS. -->
+  <ItemGroup><Compile Include="../tests/portable/ObsTransportChecks.cs" Link="ObsTransportChecks.cs" /></ItemGroup>
 </Project>

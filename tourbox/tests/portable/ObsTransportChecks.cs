@@ -245,5 +245,118 @@ internal static class ObsTransportChecks
             try { await server; }
             catch (OperationCanceledException) when (deadline.IsCancellationRequested) { }
         }
+        await PresenceKeepsConnectionAsync();
+    }
+
+    /**
+     * Presence over the production connection (ObsConnection.CallKeepingConnection and PresenceSender.For): a hello
+     * Midi Fadester never answers is given up after its own wait and the connection stays open, a late answer to it is
+     * dropped without disturbing the next request's, obs-websocket's 600 comes back as an ObsError, and a sender made
+     * by For leaves the connection open past Call's own 5 s timeout (which would have closed it), and a 600 that comes
+     * back over the socket a moment after its hello pauses that sender for the minute.
+     */
+    public static async Task PresenceKeepsConnectionAsync()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        var stop = deadline.Token;
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        string password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        string salt = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        string challenge = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        var hellos = new List<JsonObject>();
+        int Hellos() { lock (hellos) return hellos.Count; }
+        var server = Task.Run(async () =>
+        {
+            using var tcp = await listener.AcceptTcpClientAsync(stop);
+            using var stream = tcp.GetStream();
+            using var socket = await Upgrade(stream, stop);
+            await Send(socket, new() { ["op"] = 0, ["d"] = new JsonObject { ["rpcVersion"] = 1,
+                ["authentication"] = new JsonObject { ["salt"] = salt, ["challenge"] = challenge } } }, stop);
+            var identify = await Receive(socket, stop);
+            Check((string?)identify["d"]?["authentication"] == Hash(Hash(password + salt) + challenge), "presence fixture: authentication proof differs");
+            await Send(socket, new() { ["op"] = 2, ["d"] = new JsonObject { ["negotiatedRpcVersion"] = 1 } }, stop);
+            JsonObject? held = null;
+            while (true)
+            {
+                var request = Request(await Receive(socket, stop));
+                switch ((string?)request["requestType"])
+                {
+                    case "CallVendorRequest":
+                        int n;
+                        lock (hellos) { hellos.Add(request["requestData"]!.DeepClone().AsObject()); n = hellos.Count; }
+                        if (n == 1) held = request; // answered late, after the caller gave up
+                        else if (n == 2) await Reply(socket, request, new(), stop, code: 600); // Midi Fadester missing
+                        else if (n == 4) { await Task.Delay(50, stop); await Reply(socket, request, new(), stop, code: 600); } // a moment later
+                        // Every other one: never answered, as a Midi Fadester holding its engine lock would.
+                        break;
+                    case "GetVersion":
+                        // The late answer to the first hello comes first: it must find nothing waiting.
+                        if (held is not null) { await Reply(socket, held, new() { ["ok"] = true }, stop); held = null; }
+                        await Reply(socket, request, new() { ["obsVersion"] = "fixture-33" }, stop);
+                        break;
+                    case "GetStreamStatus":
+                        await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Fixture complete", stop);
+                        return;
+                    default: throw new InvalidOperationException("Unexpected presence fixture request: " + request["requestType"]);
+                }
+            }
+        }, stop);
+
+        string? previous = Environment.GetEnvironmentVariable("FADESTER_OBS_PASSWORD");
+        Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", password);
+        try
+        {
+            var cfg = new BridgeConfig { Host = "127.0.0.1", Port = port };
+            using var obs = await ObsConnection.Connect(cfg, stop);
+            var hello = PresenceSender.Request("1.5.2");
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                await obs.CallKeepingConnection("CallVendorRequest", hello, 300).WaitAsync(stop);
+                throw new InvalidOperationException("An unanswered hello succeeded.");
+            }
+            catch (IOException) { }
+            Check(started.ElapsedMilliseconds < 3000, "the unanswered hello was not given up after its own wait");
+            Check(!obs.Disconnected.IsCompleted, "an unanswered hello closed the connection");
+            lock (hellos) Check(hellos.Count == 1 && hellos[0].ToJsonString() == hello.ToJsonString(), "the hello did not reach OBS as the contract names it");
+            Check((string?)(await obs.Call("GetVersion").WaitAsync(stop))["obsVersion"] == "fixture-33", "a late answer to a given-up hello disturbed the next request");
+            try
+            {
+                await obs.CallKeepingConnection("CallVendorRequest", hello, 2000).WaitAsync(stop);
+                throw new InvalidOperationException("A refused hello succeeded.");
+            }
+            catch (ObsError e) when (e.Code == 600) { }
+            Check(!obs.Disconnected.IsCompleted, "a refused hello closed the connection");
+
+            // A sender as the Companion makes it. Its hellos go unanswered; past ObsConnection.Call's 5 s timeout (which
+            // closes the connection) the connection is still open: For uses the call that keeps it.
+            using (var sender = PresenceSender.For(obs, new ObsTraffic(), answerWaitMs: 250))
+            {
+                sender.Start();
+                var wait = System.Diagnostics.Stopwatch.StartNew();
+                while (Hellos() < 3) { Check(wait.ElapsedMilliseconds < 4000, "the sender sent no hello"); await Task.Delay(10, stop); }
+                await Task.Delay(5600, stop);
+                Check(!obs.Disconnected.IsCompleted, "a sender made by For closed the connection over an unanswered hello");
+                Check(Hellos() == 4, "the sender's next hello did not come 5 s after the last one, hellos: " + Hellos());
+                // That fourth hello was refused (600) 50 ms after it went: no hello for the minute, not one 5 s later.
+                await Task.Delay(5600, stop);
+                Check(Hellos() == 4, "a refusal over the socket did not pause the sender, hellos: " + Hellos());
+                Check(!obs.Disconnected.IsCompleted, "the connection closed");
+            }
+            Check((string?)(await obs.Call("GetVersion").WaitAsync(stop))["obsVersion"] == "fixture-33", "the next request did not come back after unanswered hellos");
+            try { await obs.Call("GetStreamStatus").WaitAsync(stop); } catch (IOException) { }
+            await obs.Disconnected.WaitAsync(stop);
+            await server.WaitAsync(stop);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", previous);
+            deadline.Cancel();
+            listener.Stop();
+            try { await server; }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested) { }
+        }
     }
 }

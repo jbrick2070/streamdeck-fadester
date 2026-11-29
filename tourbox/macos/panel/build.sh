@@ -83,7 +83,8 @@ if [[ "$mode" != --ui-only ]]; then
   fi
   cp "$vjster_obs/player.html" "$vjster_obs/player.js" "$resources/vjster/obs/"
   "$dotnet" publish "$repo/tourbox/macos/host/FadesterMacHost.csproj" -c Release -r "$rid" --self-contained true \
-    -p:PublishSingleFile=true -p:DebugType=None -o "$resources/runtime" --nologo
+    -p:PublishSingleFile=true -p:DebugType=None "-p:Version=$companion_version" -p:IncludeSourceRevisionInInformationalVersion=false \
+    -o "$resources/runtime" --nologo
   bash "$repo/tourbox/macos/native/build.sh"
   bash "$repo/tourbox/macos/input/build.sh"
   /usr/bin/ditto "$repo/tourbox/macos/native/build/Fadester Companion T-bar.app" "$resources/runtime/Fadester Companion T-bar.app"

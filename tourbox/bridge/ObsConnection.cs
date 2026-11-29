@@ -154,6 +154,39 @@ internal sealed class ObsConnection : IDisposable
         finally { Close(); }
     }
 
+    /**
+     * A request whose answer may never come without that saying anything about the link (presence: Midi Fadester busy
+     * with its engine): after timeoutMs the caller stops waiting and the request is forgotten, but the connection stays
+     * open, unlike Call, which closes it on a timeout. A write is never cut short (a frame half sent would break the
+     * socket): instead it is not started when another write holds the socket for more than SendWaitMs (a peer that has
+     * stopped reading), so this call never queues behind it or holds the send lock past its own bound. A late answer
+     * finds nothing waiting and is dropped.
+     */
+    internal const int SendWaitMs = 250;
+
+    public async Task<JsonObject> CallKeepingConnection(string request, JsonObject? args, int timeoutMs)
+    {
+        if (Disconnected.IsCompleted) throw ObsCall.NotSent(new IOException("OBS is disconnected."));
+        string id = Guid.NewGuid().ToString("N");
+        var wait = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+        pending[id] = wait;
+        try
+        {
+            var packet = new JsonObject { ["op"] = 6, ["d"] = new JsonObject { ["requestType"] = request, ["requestId"] = id, ["requestData"] = args?.DeepClone() ?? new JsonObject() } };
+            if (!await send.WaitAsync(SendWaitMs, lifetime.Token)) throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection is busy writing."));
+            try { await socket.SendAsync(Encoding.UTF8.GetBytes(packet.ToJsonString()), WebSocketMessageType.Text, true, lifetime.Token); }
+            finally { send.Release(); }
+            JsonObject reply;
+            try { reply = await wait.Task.WaitAsync(TimeSpan.FromMilliseconds(timeoutMs), lifetime.Token); }
+            catch (TimeoutException) { throw new IOException($"{request} was not answered in {timeoutMs} ms; the connection is kept."); }
+            var status = reply["requestStatus"]!.AsObject();
+            if (!status["result"]!.GetValue<bool>()) throw new ObsError(request, status["code"]!.GetValue<int>(), status["comment"]?.GetValue<string>() ?? "request refused");
+            return reply["responseData"] as JsonObject ?? new JsonObject();
+        }
+        catch (OperationCanceledException) { throw new IOException("OBS disconnected."); }
+        finally { pending.TryRemove(id, out _); }
+    }
+
     public async Task<JsonObject> Call(string request, JsonObject? args = null)
     {
         if (Disconnected.IsCompleted) throw ObsCall.NotSent(new IOException("OBS is disconnected.")); // nothing was written

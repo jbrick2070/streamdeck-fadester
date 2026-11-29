@@ -669,6 +669,10 @@ export class FakeObsServer {
     requestType: string;
     requestData?: Record<string, unknown>;
   }> = [];
+  /** `midi-fadester` requests refused as missing (`disabledMidiFadesterRequests`), as received. */
+  public refusedMidiFadesterCalls: Array<{ requestType: string; requestData: Record<string, unknown>; code: number }> = [];
+  /** The answer to every `presence` hello (Midi Fadester docs/SCRIPTING.md, "Presence"), in order. */
+  public presenceReplies: Array<Record<string, unknown>> = [];
   public directCallLog: Array<{
     requestType: string;
     requestData?: Record<string, unknown>;
@@ -2209,6 +2213,7 @@ export class FakeObsServer {
       }
 
       if (this.disabledMidiFadesterRequests.has(vReqType)) {
+        this.refusedMidiFadesterCalls.push({ requestType: vReqType, requestData: vReqData, code: this.missingRequestCode });
         this.sendResponse(
           ws,
           requestId,
@@ -2234,12 +2239,38 @@ export class FakeObsServer {
     this.sendResponse(ws, requestId, requestType, false, 204, "Your request type is not valid.");
   }
 
+  private notePresence(reply: Record<string, unknown>): Record<string, unknown> {
+    this.presenceReplies.push(reply);
+    return reply;
+  }
+
   private handleVendorCall(
     vReqType: string,
     vReqData: Record<string, unknown>
   ): Record<string, unknown> {
     if (vReqType === "get_state") {
       return this.getStatePayload() as unknown as Record<string, unknown>;
+    }
+
+    if (vReqType === "presence") {
+      // As Midi Fadester 1.5.2 validates it (src/core/presence.c).
+      const refuse = (code: string, sentence: string): Record<string, unknown> =>
+        ({ ok: false, error: sentence, comment: sentence, error_code: code });
+      const app = vReqData.app;
+      if (app !== "streamdeck" && app !== "opendeck" && app !== "companion") {
+        return this.notePresence(refuse("invalid_app", "Parameter 'app' must be \"streamdeck\", \"opendeck\" or \"companion\"."));
+      }
+      if ("version" in vReqData && typeof vReqData.version !== "string") {
+        return this.notePresence(refuse("invalid_version", "Parameter 'version' must be a string."));
+      }
+      let ttlMs = 10000;
+      if ("ttlMs" in vReqData) {
+        if (typeof vReqData.ttlMs !== "number") return this.notePresence(refuse("invalid_parameter", "Parameter 'ttlMs' must be a number."));
+        // mfd_presence_clamp_ttl_ms: not finite gives the default; clamped, then truncated like C's (int).
+        const t = vReqData.ttlMs;
+        ttlMs = !Number.isFinite(t) ? 10000 : t <= 3000 ? 3000 : t >= 30000 ? 30000 : Math.trunc(t);
+      }
+      return this.notePresence({ ok: true, app, ttlMs });
     }
 
     if (vReqType === "load_profile") {

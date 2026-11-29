@@ -91,10 +91,15 @@ $notices=Join-Path $bundle 'runtime-notices'; $null=New-Item -ItemType Directory
 foreach($doc in 'LICENSE.txt','ThirdPartyNotices.txt'){Copy-Item -LiteralPath (Join-Path $sdkroot $doc) -Destination $notices}
 # Include human-editable corresponding source, excluding any SDK output or machine config.
 foreach($file in Get-ChildItem -LiteralPath $PSScriptRoot -File) {if($file.Extension -in '.ps1','.md','.cjs','.txt') {Copy-Item -LiteralPath $file.FullName -Destination $sources}}
-foreach($sub in 'presets','bridge','panel','tests','native'){
+foreach($sub in 'presets','bridge','panel','tests','tests\portable','native'){
   $src=Join-Path $PSScriptRoot $sub; $dest=Join-Path $sources $sub
   $null=New-Item -ItemType Directory -Force $dest
   foreach($file in Get-ChildItem -LiteralPath $src -File){if($file.Extension -in '.tb','.json','.py','.cjs','.mjs','.cs','.csproj','.cpp','.vcxproj','.md','.ps1','.txt','.js','.xml','.ico','.manifest'){Copy-Item -LiteralPath $file.FullName -Destination $dest}}
+}
+# The packaged source must build as it is: every file the bridge project links from outside its folder ships too.
+foreach($link in [regex]::Matches((Get-Content -Raw -LiteralPath $csproj),'Compile Include="([^"]+)"')){
+  $rel=$link.Groups[1].Value.Replace('/',[IO.Path]::DirectorySeparatorChar)
+  if(!(Test-Path -LiteralPath (Join-Path (Join-Path $sources 'bridge') $rel))){throw "The packaged source lacks $rel, which the bridge project builds."}
 }
 foreach($rel in 'vjster-page','vjster-page\src','src\vjster\shared','vjster-extension\src'){
   $src=Join-Path $repoRoot $rel; $dest=Join-Path (Join-Path $bundle 'source') $rel

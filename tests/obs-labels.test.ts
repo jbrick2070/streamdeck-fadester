@@ -234,19 +234,27 @@ const NOT_IN_WORD = "\\p{Script=Latin}\\p{Script=Cyrillic}";
 const COMPOUND_START = LANGUAGES.map((lang) => LABELS.BrowserSource![lang]!);
 
 /** Russian case endings a label's word may take in a sentence (Передача → Передачу, Передачей; Режим → Режиме). */
-function russian(label: string): RegExp {
-  const words = quotes(label).split(/\s+/).map((word) => {
+function russian(label: string, anyCase = false): RegExp {
+  const parts = quotes(label).split(/\s+/);
+  const words = parts.map((word, i) => {
+    // Only Cyrillic words decline; WebSocket stays WebSocket.
+    if (!/[\p{Script=Cyrillic}]$/u.test(word)) return escape(word);
     const stem = word.replace(/[аяоеыийь]$/u, "");
-    const endings = /[ая]$/u.test(word) ? "(?:а|я|ы|и|е|у|ю|ой|ей|ою|ею)" : /и$/u.test(word) ? "(?:и|я|ю|ей|ям|ями|ях)" : "(?:|а|я|у|ю|е|ом|ем|ы|и|ов|ей)";
-    return escape(stem) + endings;
+    const endings = /[ая]$/u.test(word) ? "(?:а|я|ы|и|е|у|ю|ой|ей|ою|ею)" : /и$/u.test(word) ? "(?:и|я|ю|ей|ям|ями|ях|ам|ами|ах)" : "(?:|а|я|у|ю|е|ом|ем|ы|и|ов|ей)";
+    // A sentence may lower the label's first letter, as in holds(), when no later letter is a capital.
+    const lowerFirst = i === 0 && !anyCase && lowerable(label);
+    const head = lowerFirst ? `[${stem[0]!.toLowerCase()}${stem[0]!.toUpperCase()}]${escape(stem.slice(1))}` : escape(stem);
+    return head + endings;
   });
-  return new RegExp(`(?<![${NOT_IN_WORD}])${words.join("\\s+")}(?![${NOT_IN_WORD}])`, "iu");
+  return new RegExp(`(?<![${NOT_IN_WORD}])${words.join("\\s+")}(?![${NOT_IN_WORD}])`, anyCase ? "iu" : "u");
 }
 
-/**
- * The label as whole words, in OBS's case except that a sentence may lower its first letter ("le mode studio" holds
- * "Mode studio", "Mode Studio" does not). Where the English shouts the label in capitals, any case holds.
- */
+/** A label whose first letter a sentence may lower: no later capital (Mode studio, Режим студии; not Modo Estudio, Studio-Modus). */
+function lowerable(label: string): boolean {
+  const rest = label.slice(1);
+  return rest === rest.toLowerCase();
+}
+
 function holds(text: string, label: string, lang: Language, anyCase = false): boolean {
   if (anyCase) {
     // Shouted in capitals, with each language's own capitals (Turkish Önizleme → ÖNİZLEME); Turkish adds its endings to a
@@ -256,12 +264,12 @@ function holds(text: string, label: string, lang: Language, anyCase = false): bo
     if (upper.test(quotes(text).toLocaleUpperCase(locale))) return true;
   }
   const first = label[0]!, rest = label.slice(1);
-  const firstLetter = first.toLowerCase() !== first.toUpperCase() ? `[${escape(first.toLowerCase())}${escape(first.toUpperCase())}]` : escape(first);
+  const firstLetter = first.toLowerCase() !== first.toUpperCase() && lowerable(label) ? `[${escape(first.toLowerCase())}${escape(first.toUpperCase())}]` : escape(first);
   // A source type may start a compound word: Browserquelle, browserbron (OBS's Browser).
   const end = COMPOUND_START.includes(label) ? "" : `(?![${NOT_IN_WORD}])`;
   const words = new RegExp(`(?<![${NOT_IN_WORD}])${firstLetter}${escape(quotes(rest))}${end}`, anyCase ? "iu" : "u");
   if (words.test(quotes(text))) return true;
-  return lang === "ru" && russian(label).test(quotes(text));
+  return lang === "ru" && russian(label, anyCase).test(quotes(text));
 }
 
 /** `short` shortens `label`: its start cut with a full stop (at least 3 letters), or one of its words (in Russian, with any ending). */
@@ -269,7 +277,7 @@ function shortens(short: string, label: string, lang: Language): boolean {
   const cut = /\.$/.test(short) ? normal(short.slice(0, -1)) : "";
   if (cut.length >= 3 && normal(label).startsWith(cut) && cut !== normal(label)) return true;
   if (cut) return false;
-  return quotes(label).split(/\s+/).some((word) => normal(word) === normal(short) || (lang === "ru" && russian(word).test(short)));
+  return quotes(label).split(/\s+/).some((word) => normal(word) === normal(short) || (lang === "ru" && russian(word, true).test(short)));
 }
 
 /**
@@ -491,6 +499,13 @@ describe("OBS's on-screen labels in the apps' texts", () => {
     expect(holds("Überblenden", "Überblende", "de")).toBe(false);
     expect(holds("в Передачу", "Передача", "ru")).toBe(true);
     expect(holds("в Передачаааа", "Передача", "ru")).toBe(false);
+    expect(holds("включите Режим Студии", "Режим студии", "ru")).toBe(false);
+    expect(holds("включите режим студии", "Режим студии", "ru")).toBe(true);
+    expect(holds("настройки сервера websocket", "Настройки сервера WebSocket", "ru")).toBe(false);
+    expect(holds("в «Настройках сервера WebSocket»", "Настройки сервера WebSocket", "ru")).toBe(true);
+    expect(holds("WebSocketов", "WebSocket", "ru")).toBe(false);
+    expect(holds("activa el modo Estudio", "Modo Estudio", "es")).toBe(false);
+    expect(holds("activa el Modo Estudio", "Modo Estudio", "es")).toBe(true);
     expect(inContext("始终跟随输出", "StudioMode.Program", "zh-CN")).toBe(false);
     expect(inContext("（始终跟随输出）", "StudioMode.Program", "zh-CN")).toBe(false);
     expect(inContext("始终跟随“输出”", "StudioMode.Program", "zh-CN")).toBe(true);
@@ -562,6 +577,25 @@ describe("OBS's on-screen labels in the quick starts and the store listing", () 
       // The game controller guide says where the scene goes (Preview) and where it ends (Program).
       for (const obs of ["StudioMode.Preview", "StudioMode.Program"]) expect(holds(text, label(obs, lang), lang), `${where}: ${label(obs, lang)}`).toBe(true);
     }
+  });
+
+  it("names Studio Mode and Preview in the store listing in OBS's words and case", () => {
+    for (const { where, lang, text } of docs.filter((doc) => doc.kind === "listing")) {
+      for (const obs of ["Basic.TogglePreviewProgramMode", "StudioMode.Preview"]) expect(holds(text, label(obs, lang), lang), `${where}: ${label(obs, lang)}`).toBe(true);
+    }
+  });
+
+  it("spells OBS's labels as OBS does, uses no other word for them and adds no English gloss, in the help too", () => {
+    const wrong: string[] = [];
+    for (const lang of LANGUAGES.filter((code) => code !== "en")) {
+      for (const [path, raw] of flatten(loadLocale(lang), "", new Map())) {
+        const text = raw.replace(/\{\{[^}]+\}\}/g, " ");
+        const where = `docs/help-src/locales/${lang}.json ${path}`;
+        if (GLOSS.test(text)) wrong.push(`${where} glosses a label in English: ${GLOSS.exec(text)![0]}`);
+        for (const problem of [...misspelt(text, lang), ...notObsWords(text, lang, where)]) wrong.push(`${where} writes ${problem}`);
+      }
+    }
+    expect(wrong.join("\n")).toBe("");
   });
 
   it("spells OBS's labels as OBS does, uses no other word for them and adds no English gloss", () => {

@@ -136,7 +136,7 @@ namespace Fadester.TourBox {
           { "lastAction", "Fadester Companion · letzte Aktion" },
           { "obsNoAnswer", "OBS antwortet nicht. Öffnen Sie in OBS Werkzeuge → WebSocket-Servereinstellungen und setzen Sie ein Häkchen bei „WebSocket-Server aktivieren“. Klicken Sie dann auf „Szenen und Eingänge aus OBS lesen“." },
           { "obsNoPassword", "OBS hat noch kein WebSocket-Passwort. Öffnen Sie in OBS Werkzeuge → WebSocket-Servereinstellungen. Setzen Sie Häkchen bei „WebSocket-Server aktivieren“ und „Authentifizierung aktivieren“ und klicken Sie auf OK. Klicken Sie dann auf „Szenen und Eingänge aus OBS lesen“." },
-          { "obsAuthOff", "In OBS ist die Authentifizierung aus. Öffnen Sie in OBS Werkzeuge → WebSocket-Servereinstellungen und aktivieren Sie „Authentifizierung aktivieren“. Klicken Sie dann auf „Szenen und Eingänge aus OBS lesen“." },
+          { "obsAuthOff", "In OBS ist die Authentifizierung aus. Öffnen Sie in OBS Werkzeuge → WebSocket-Servereinstellungen und setzen Sie ein Häkchen bei „Authentifizierung aktivieren“. Klicken Sie dann auf „Szenen und Eingänge aus OBS lesen“." },
           { "obsBadPassword", "OBS hat das Passwort nicht angenommen. Öffnen Sie in OBS Werkzeuge → WebSocket-Servereinstellungen und klicken Sie auf „Verbindungsinformationen anzeigen“. Geben Sie dieses Passwort auf der Registerkarte Einrichtung unter „OBS-Passwort (aus OBS gelesen)“ ein." },
           { "keepOpen", "Das Schließen dieses Fensters stoppt die Steuerung nicht: Fadester Companion bleibt im Infobereich neben der Uhr. Zum Stoppen klicken Sie auf „Stoppen“, oder klicken Sie mit der rechten Maustaste auf dieses Symbol und wählen Sie „Fadester Companion beenden“." },
           { "liObsOn", "OBS: verbunden" },

@@ -1160,7 +1160,7 @@ const KOREAN_PARTICLES: Array<[string, string]> = [["이라고", "라고"], ["�
 export function koreanParticles(text: string, label: (kind: string, key: string) => string): string[] {
   const found: string[] = [];
   const all = KOREAN_PARTICLES.flat().sort((a, b) => b.length - a.length).join("|");
-  // A gloss in brackets between the words and the particle, **독**(Docks)을, does not change it: it follows the words.
+  // A gloss in brackets between the words and the particle, **페이드**(Fade)를, would not change it: it follows the words.
   for (const match of text.matchAll(new RegExp(`\\{\\{([a-z]+):([A-Za-z0-9_.-]+)\\}\\}(\\*\\*)?(?:\\s?\\([^)]*\\))?(${all})(?![가-힣])`, "g"))) {
     let words: string;
     try { words = label(match[1]!, match[2]!); } catch { continue; }

@@ -54,7 +54,7 @@ Aprieta el gatillo derecho de un mando de Xbox u otro mando XInput como si fuera
 
 Sigue funcionando con OBS en primer plano, solo se comunica con OBS y con la extensión VJster en tu propio ordenador y no envía nada a internet.
 
-Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket). El T-bar necesita OBS Studio 33 en modo Estudio. Gratuito y de código abierto (GPL-2.0-or-later).
+Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket). El T-bar necesita OBS Studio 33 en Modo Estudio. Gratuito y de código abierto (GPL-2.0-or-later).
 
 **Short description:** Tu mando de juego, ahora un mezclador de vídeo para OBS Studio: un T-bar de verdad en el gatillo derecho, escenas en la cruceta y música en el gatillo izquierdo.
 
@@ -68,7 +68,7 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **Product features**
 
-- El gatillo derecho es un T-bar de verdad para el modo Estudio de OBS
+- El gatillo derecho es un T-bar de verdad para el Modo Estudio de OBS
 - Mantén A para avanzar la mezcla; suéltalo para dejarla a medio camino
 - Arriba y abajo en la cruceta recorren tu lista de escenas
 - El gatillo izquierdo baja la música mientras lo mantienes

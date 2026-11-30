@@ -311,6 +311,10 @@ public sealed class StudioFader
         this.allowAutoCloseout = allowAutoCloseout;
         if (resume == null) return;
         owed = resume.Owed; sweep = resume.Sweep; takeAt = resume.TakeAt;
+        // Kept as remembered, not rounded to a whole tick (Sonnet QA round 14 nit, left on purpose): the journal spots and the
+        // restore rule compare the exact values the fader sent, and rounding here would change what a restored fader proves.
+        // A memory on a rail tick (a throw that never left tick 0, say) makes a move to exactly 0 or 1 a no-op: it writes
+        // nothing, and Cancel or the restore rule then closes the throw. A no-op is the safe side of the contract.
         Position = sweep != null ? resume.Position : 0;
         held = resume.Held;
         leftToOperator = resume.LeftToOperator;
@@ -1315,11 +1319,11 @@ public sealed class StudioFader
         double raw = Math.Clamp(Math.Round(Position + delta, 12), 0, 1);
         double next = snapToRail ? SnapStep(Position, delta, raw) : raw;
         // Rails and rest by slider tick, as everywhere else (agy QA round 12): a target that rounds to tick 1023 is a finish, one
-        // that rounds to tick 0 from an open throw is a cancel (both released), and a step forward from rest moves at least one
+        // that rounds to tick 0 from an open throw is a cancel (both released), and a Dial or key step forward from rest moves at least one
         // tick (a step smaller than a tick would write nothing and leave a throw that never started).
         if (ToSliderTick(next) == SliderMax) next = 1;
         else if (ToSliderTick(next) == 0 && ToSliderTick(Position) > 0) next = 0;
-        else if (ToSliderTick(next) == 0 && ToSliderTick(Position) == 0 && next > Position) next = 1.0 / SliderMax;
+        else if (ToSliderTick(next) == 0 && ToSliderTick(Position) == 0 && next > Position && snapToRail) next = 1.0 / SliderMax; // a step, not the trigger (agy QA round 14)
         // A step smaller than a tick mid-throw (a Dial or key step) moves one tick its way; an absolute move (the trigger) to the
         // same tick moves nothing. So no move is ever written with equal ticks, which the helper would take for a read
         // (agy QA round 13).

@@ -114,7 +114,8 @@ const sentences = keys(panel, /TbarSentenceKeys = \{([^}]*)\}/);
 const prefixes = keys(panel, /TbarPrefixKeys = \{([^}]*)\}/);
 const wholes = keys(panel, /TbarWholeKeys = \{([^}]*)\}/);
 const readouts = keys(panel, /TbarReadoutKeys = \{([^}]*)\}/);
-const all = [...sentences, ...prefixes, ...wholes, ...readouts];
+const outers = keys(panel, /TbarOuterKeys = \{([^}]*)\}/);
+const all = [...sentences, ...prefixes, ...wholes, ...readouts, ...outers];
 
 function shown(): Array<{ file: string; text: string }> {
   const out: Array<{ file: string; text: string }> = [];
@@ -177,6 +178,7 @@ describe("Companion T-bar lines", () => {
     expect(keys(mac, /tbarSentenceKeys = \[([^\]]*)\]/)).toEqual(sentences);
     expect(keys(mac, /tbarPrefixKeys = \[([^\]]*)\]/)).toEqual(prefixes);
     expect(keys(mac, /tbarWholeKeys = \[([^\]]*)\]/)).toEqual(wholes);
+    expect(keys(mac, /tbarOuterKeys = \[([^\]]*)\]/)).toEqual(outers);
     expect(keys(mac, /tbarReadoutKeys = \[([^\]]*)\]/)).toEqual(readouts);
   });
 });

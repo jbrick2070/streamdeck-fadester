@@ -55,9 +55,15 @@ enum PanelText {
     static let tbarSentenceKeys = ["tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn", "tbHostArmedReadyOn", "tbHostArmedReadyOff", "tbHostArmedWaitOn", "tbHostArmedWaitOff", "tbHostStdin", "tbHostShortcuts", "tbTcpTable", "tbLsofMeta", "tbLsofRecord", "tbLsofPid", "tbLsofFd", "tbLsofEndpoint", "tbNativeNoWindow", "tbNativeNoTbar", "tbMacAx", "tbObsExited", "tbObsExitedIdentity", "tbPadRemap", "tbPadLeftAt", "tbPadTriggerWaits", "tbPadHold", "tbNativeMoved", "tbMacMoved", "tbPadFiresOnRelease", "tbPadLetGoTooSoon", "tbPadTooBrief", "tbNoFocusChange", "tbObs33"]
     static let tbarReadoutKeys = ["tbStatusThrow", "tbStatusOn", "tbStatusOff", "tbResult"]
     static let tbarPrefixKeys = ["tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix", "tbHostPrefix", "tbSliderPrefix"]
+    /// Prefixes said in this language only when the line after them has a known T-bar sentence (as on Windows).
+    static let tbarOuterKeys = ["tbErrorPrefix", "tbNotReloadedPrefix"]
     static let tbarWholeKeys = ["tbPadSecondPull", "tbPadTook", "tbPadBack"]
     static func tbar(_ line: String) -> String {
         guard index != 0, !line.isEmpty else { return line }
+        for key in tbarOuterKeys where line.hasPrefix(english(key) + " ") {
+            let inner = String(line.dropFirst(english(key).count + 1)), said = tbar(inner)
+            return said == inner ? line : L(key) + " " + said
+        }
         var head = "", rest = line
         // The host's own tags ("REFUSED fader.cancel: ", "RESULT take: ", "DROPPED: ") are kept as they are, before the rest.
         if let tag = rest.range(of: #"^(?:(?:RESULT|REFUSED) [A-Za-z0-9.]+|DROPPED): "#, options: .regularExpression) {
@@ -158,14 +164,16 @@ enum PanelText {
             parts.append(String(en[from..<r.lowerBound])); numbers.append(String(en[n])); from = r.upperBound
         }
         parts.append(String(en[from...]))
-        var out = parts[0].isEmpty && !numbers.isEmpty ? "^" : ""
+        // A sentence that starts with a value, or with a mark before it ("`{0}`"), starts the line (as on Windows).
+        let lead = !numbers.isEmpty && parts[0].rangeOfCharacter(from: .alphanumerics) == nil
+        var out = lead ? "^" : ""
         var seen = Set<String>()
         for (i, part) in parts.enumerated() {
             out += NSRegularExpression.escapedPattern(for: part)
             if i == parts.count - 1 { break }
             let n = numbers[i], next = parts[i + 1]
             if !seen.insert(n).inserted { out += "\\k<p\(n)>"; continue }
-            let body = i == 0 && parts[0].isEmpty ? "[^:]+?" : next.isEmpty ? ".+" : "(?:.+?)"
+            let body = i == 0 && lead ? "[^:]+?" : next.isEmpty ? ".+" : "(?:.+?)"
             let after = next.isEmpty ? "$" : next.hasPrefix(".") ? "(?=\\.(?:\\s|$))" : ""
             out += "(?<p\(n)>\(body))\(after)"
         }
@@ -217,7 +225,10 @@ enum PanelText {
             // A value with a full stop inside it, a value said twice, the helpers' own refusals, and the version refusal.
             let cases: [(String, String)] = [
                 ("The selected OBS transition changed to Mr. Cam.", L("tbTransitionChangedTo", "Mr. Cam")),
-                ("Left trigger fires when the trigger is let go, so it cannot be Cut. Put Cut on a press.", L("tbPadFiresOnRelease", "Left trigger", "Cut")),
+                ("ERROR: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.", L("tbErrorPrefix") + " " + L("tbPadFiresOnRelease", "LTRelease", "take")),
+                ("Settings not reloaded: `Shift+LTRelease` fires when the trigger is let go, so it cannot be `take.cut`. Put `take.cut` on a press.", L("tbNotReloadedPrefix") + " " + L("tbPadFiresOnRelease", "Shift+LTRelease", "take.cut")),
+                ("Some prefix: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.", "Some prefix: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press."),
+                ("ERROR: OBS did not answer.", "ERROR: OBS did not answer."),
                 ("T-bar moved; actual 512", L("tbNativeMoved", "512")),
                 ("guard: external movement: actual 512, expected 400", L("tbMacMoved", "512", "400")),
                 ("UI Automation would change focus", L("tbNoFocusChange")),

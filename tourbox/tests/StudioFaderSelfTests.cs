@@ -1683,6 +1683,17 @@ internal static class StudioFaderSelfTests
                     $"a move within the same tick is no move (calls +{obs.NativeCalls.Count - calls}, writes +{obs.Writes.Count - writes})");
                 await fader.CancelAsync();
             }
+            // The trigger a hair off rest (tick 0) from rest is no move: nothing to OBS or the slider, and nothing held or made durable in
+            // the journal (agy QA round 14).
+            {
+                var obs = new Obs();
+                int rpcs = 0, notes = 0;
+                var fader = new StudioFader((a, d) => { rpcs++; return obs.Call(a, d); }, nativeMove: obs.NativeMove)
+                    { Journal = (h, durable) => { if (h != null || durable) notes++; return true; }, DelayAsync = NoWait }; // every lock's end says "nothing held"
+                bool moved = await fader.MoveToAsync(0.0004);
+                Check(moved && rpcs == 0 && obs.NativeCalls.Count == 0 && notes == 0 && fader.Position == 0 && !fader.HasRememberedSweep,
+                    $"a pull to tick 0 from rest is no move (OBS calls {rpcs}, slider calls {obs.NativeCalls.Count}, journal {notes})");
+            }
             // A full pull judged by tick: 0.9996 (tick 1023) right after a take is the second pull and writes nothing (agy QA round 13).
             {
                 var obs = new Obs();

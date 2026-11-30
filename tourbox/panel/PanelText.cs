@@ -243,10 +243,12 @@ namespace Fadester.TourBox {
       { "tbPadHold", new[] { "Hold {0} to carry on, press {1} to finish at once or {2} to go back to Program.", "Mantén {0} para continuar, pulsa {1} para terminar de inmediato o {2} para volver a Programa.", "Maintenez {0} pour continuer, appuyez sur {1} pour terminer tout de suite ou sur {2} pour revenir au Programme.", "按住 {0} 继续，按 {1} 立即完成，或按 {2} 回到输出。" } },
       { "tbNativeMoved", new[] { "T-bar moved; actual {0}", "El T-bar se movió a mano (está en {0}); no se tocó", "Le T-bar a été déplacé à la main (il est à {0}) ; il n’a pas été touché", "T-bar 已被手动移动（现在在 {0}）；未作改动" } },
       { "tbMacMoved", new[] { "guard: external movement: actual {0}, expected {1}", "el T-bar se movió a mano: está en {0}, se esperaba {1}", "le T-bar a été déplacé à la main : il est à {0}, {1} était attendu", "T-bar 已被手动移动：现在在 {0}，预期 {1}" } },
-      { "tbPadFiresOnRelease", new[] { "{0} fires when the trigger is let go, so it cannot be {1}. Put {1} on a press.", "{0} actúa al soltar el gatillo, así que no puede ser {1}. Asigna {1} a una pulsación.", "{0} agit quand la gâchette est relâchée, donc ce ne peut pas être {1}. Mettez {1} sur un appui.", "{0} 在松开扳机时触发，因此不能是 {1}。请把 {1} 设为按下时触发。" } },
+      { "tbPadFiresOnRelease", new[] { "`{0}` fires when the trigger is let go, so it cannot be `{1}`. Put `{1}` on a press.", "`{0}` actúa al soltar el gatillo, así que no puede ser `{1}`. Asigna `{1}` a una pulsación.", "`{0}` agit quand la gâchette est relâchée, donc ce ne peut pas être `{1}`. Mettez `{1}` sur un appui.", "`{0}` 在松开扳机时触发，因此不能是 `{1}`。请把 `{1}` 设为按下时触发。" } },
       { "tbPadLetGoTooSoon", new[] { "Game controller: {0} was let go too soon. OBS plays its own transition here, so Preview to Program needs a {1} s hold (easy mode).", "Mando: {0} se soltó demasiado pronto. Aquí OBS hace su propia transición, así que «Vista previa a Programa» necesita mantener {1} s (modo fácil).", "Manette : {0} a été relâché trop tôt. Ici OBS joue sa propre transition, donc « Aperçu en Programme » demande un maintien de {1} s (mode facile).", "手柄：{0} 松开得太早。这里由 OBS 播放它自己的过渡，所以“预览推至输出”需要按住 {1} 秒（简易模式）。" } },
       { "tbPadTooBrief", new[] { "Game controller: {0} was pressed too briefly. Hold it for {1} s for {2} (easy mode).", "Mando: {0} se pulsó demasiado poco. Mantenlo {1} s para {2} (modo fácil).", "Manette : {0} a été appuyé trop brièvement. Maintenez-le {1} s pour {2} (mode facile).", "手柄：{0} 按得太短。要执行 {2}，请按住 {1} 秒（简易模式）。" } },
       { "tbNoFocusChange", new[] { "UI Automation would change focus", "Leer el T-bar habría quitado el foco a OBS, así que no se tocó", "Lire le T-bar aurait retiré le focus à OBS ; il n’a donc pas été touché", "读取 T-bar 会让 OBS 失去焦点，因此没有动它" } },
+      { "tbErrorPrefix", new[] { "ERROR:", "ERROR:", "ERREUR :", "错误:" } },
+      { "tbNotReloadedPrefix", new[] { "Settings not reloaded:", "Ajustes no recargados:", "Paramètres non rechargés :", "设置未重新载入:" } },
       { "activity", new[] { "Activity", "Actividad", "Activité", "活动" } },
       { "saveStart", new[] { "Start", "Iniciar", "Démarrer", "启动" } },
       { "save", new[] { "Save assignments", "Guardar asignaciones", "Enregistrer les affectations", "保存分配" } },
@@ -445,12 +447,21 @@ namespace Fadester.TourBox {
     internal static readonly string[] TbarSentenceKeys = { "tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn", "tbHostArmedReadyOn", "tbHostArmedReadyOff", "tbHostArmedWaitOn", "tbHostArmedWaitOff", "tbHostStdin", "tbHostShortcuts", "tbTcpTable", "tbLsofMeta", "tbLsofRecord", "tbLsofPid", "tbLsofFd", "tbLsofEndpoint", "tbNativeNoWindow", "tbNativeNoTbar", "tbMacAx", "tbObsExited", "tbObsExitedIdentity", "tbPadRemap", "tbPadLeftAt", "tbPadTriggerWaits", "tbPadHold", "tbNativeMoved", "tbMacMoved", "tbPadFiresOnRelease", "tbPadLetGoTooSoon", "tbPadTooBrief", "tbNoFocusChange", "tbObs33" };
     internal static readonly string[] TbarReadoutKeys = { "tbStatusThrow", "tbStatusOn", "tbStatusOff", "tbResult" };
     internal static readonly string[] TbarPrefixKeys = { "tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix", "tbHostPrefix", "tbSliderPrefix" };
+    /** Prefixes the bridge and host put before many lines (a refused configuration): said in this language only when the
+     *  line after them has a known T-bar sentence, else the whole line stays as it was (agy QA round 14). */
+    internal static readonly string[] TbarOuterKeys = { "tbErrorPrefix", "tbNotReloadedPrefix" };
     internal static readonly string[] TbarWholeKeys = { "tbPadSecondPull", "tbPadTook", "tbPadBack" };
 
     /** A bridge line with its known T-bar sentences and prefix in this language; English, or a line with none, as it is.
      *  A sentence with values ({0}: a scene, a transition, an action) is matched around them, and they stay as they are. */
     internal string Tbar(string line) {
       if (String.IsNullOrEmpty(line) || Array.IndexOf(Locales, Locale) == 0) return line;
+      foreach (var key in TbarOuterKeys) {
+        string en = Messages[key][0];
+        if (!line.StartsWith(en + " ", StringComparison.Ordinal)) continue;
+        string inner = line.Substring(en.Length + 1), said = Tbar(inner);
+        return said == inner ? line : Get(key) + " " + said;
+      }
       string head = "", rest = line;
       // The Mac host's own tags ("REFUSED fader.cancel: ", "RESULT take: ", "DROPPED: ") are kept as they are, before the rest.
       var tag = HostTag.Match(rest);
@@ -550,14 +561,16 @@ namespace Fadester.TourBox {
     internal static string TbarPattern(string en) {
       var marks = Regex.Matches(en, @"\{(\d)\}").Cast<Match>().ToList();
       var parts = Regex.Split(en, @"\{\d\}");
-      var sb = new System.Text.StringBuilder(parts[0].Length == 0 && marks.Count > 0 ? "^" : "");
+      // A sentence that starts with a value, or with a mark before it ("`{0}`"), starts the line (agy QA round 14).
+      bool lead = marks.Count > 0 && !parts[0].Any(Char.IsLetterOrDigit);
+      var sb = new System.Text.StringBuilder(lead ? "^" : "");
       var seen = new HashSet<string>();
       for (int i = 0; i < parts.Length; i++) {
         sb.Append(Regex.Escape(parts[i]));
         if (i == parts.Length - 1) break;
         string n = marks[i].Groups[1].Value, next = parts[i + 1];
         if (!seen.Add(n)) { sb.Append(@"\k<p" + n + ">"); continue; }
-        string body = i == 0 && parts[0].Length == 0 ? "[^:]+?" : next.Length == 0 ? ".+" : "(?:.+?)";
+        string body = i == 0 && lead ? "[^:]+?" : next.Length == 0 ? ".+" : "(?:.+?)";
         string after = next.Length == 0 ? "$" : next[0] == '.' ? @"(?=\.(?:\s|$))" : "";
         sb.Append("(?<p" + n + ">" + body + ")" + after);
       }

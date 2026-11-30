@@ -742,7 +742,10 @@ namespace Fadester.TourBox {
         // Sonnet QA round 13).
         string[] cases={
           "The selected OBS transition changed to Mr. Cam.", lt.Get("tbTransitionChangedTo","Mr. Cam"),
-          "Left trigger fires when the trigger is let go, so it cannot be Cut. Put Cut on a press.", lt.Get("tbPadFiresOnRelease","Left trigger","Cut"),
+          "ERROR: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.", lt.Get("tbErrorPrefix")+" "+lt.Get("tbPadFiresOnRelease","LTRelease","take"),
+          "Settings not reloaded: `Shift+LTRelease` fires when the trigger is let go, so it cannot be `take.cut`. Put `take.cut` on a press.", lt.Get("tbNotReloadedPrefix")+" "+lt.Get("tbPadFiresOnRelease","Shift+LTRelease","take.cut"),
+          "Some prefix: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.", "Some prefix: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.",
+          "ERROR: OBS did not answer.", "ERROR: OBS did not answer.",
           "T-bar moved; actual 512", lt.Get("tbNativeMoved","512"),
           "guard: external movement: actual 512, expected 400", lt.Get("tbMacMoved","512","400"),
           "UI Automation would change focus", lt.Get("tbNoFocusChange"),

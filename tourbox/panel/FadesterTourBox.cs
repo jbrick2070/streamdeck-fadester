@@ -713,6 +713,11 @@ namespace Fadester.TourBox {
         string want=lt.Get("tbPrefix")+" "+lt.Get("tbLeftPartWay"), wantComposite=lt.Get("tbPrefix")+" "+lt.Get("tbCouldNotBack")+" Some OBS error. "+lt.Get("tbCheckCancel");
         if (lt.Tbar(line)!=want || lt.Tbar(composite)!=wantComposite || lt.Tbar("Connected to OBS at 127.0.0.1:4455.")!="Connected to OBS at 127.0.0.1:4455.")
           throw new Exception("T-bar line translation: "+locale+": "+lt.Tbar(composite));
+        // Nested prefixes, and a sentence with values (kept as the bridge said them).
+        string nested="After reconnecting: T-bar: "+en.Get("tbFinishedReconnect"), valued="OBS is still on Stinger 2. Choose Fade in OBS, or press Cancel to try again.";
+        string wantNested=locale=="en" ? nested : lt.Get("tbAfterReconnectPrefix")+" "+lt.Get("tbPrefix")+" "+lt.Get("tbFinishedReconnect");
+        string wantValued=locale=="en" ? valued : lt.Get("tbStillOn","Stinger 2","Fade");
+        if (lt.Tbar(nested)!=wantNested || lt.Tbar(valued)!=wantValued) throw new Exception("T-bar line translation (nested or with values): "+locale+": "+lt.Tbar(nested)+" | "+lt.Tbar(valued));
       }
       // While Quit waits it says so, in every language, within the tooltip's 63 characters.
       foreach (var locale in PanelText.AllLocales) {

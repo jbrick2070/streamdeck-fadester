@@ -1636,12 +1636,12 @@ internal static class StudioFaderSelfTests
             {
                 var obs = new Obs();
                 var durables = new List<StudioFader.Held?>();
-                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = (h, d) => { if (d) durables.Add(h); return true; }, DelayAsync = NoWait };
-                await Said(() => fader.MoveToAsync(0.0004));
-                durables.Clear();
-                await Said(() => fader.MoveToAsync(0.3));
+                // A throw at 0.0004 (tick 0): a move there writes nothing to the slider, so it is seeded as the fader's memory.
+                var atTickZero = new StudioFader.Memory { Sweep = new(new("a", "b"), "Fondu-id"), Position = 0.0004 };
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: atTickZero) { Journal = (h, d) => { if (d) durables.Add(h); return true; }, DelayAsync = NoWait };
+                string moved = await Said(() => fader.MoveToAsync(0.3));
                 Check(durables.Count > 0 && durables[0] is { Position: 0.3, LateTarget: 0.3 } first && !first.Spots().Any(at => StudioFader.ToSliderTick(at) == 0),
-                    "a move from a position at tick 0 is a first move: " + string.Join(" | ", durables));
+                    "a move from a position at tick 0 is a first move: " + moved + " " + string.Join(" | ", durables));
             }
             // Reading a file held for a moment by another program: read again; held past the tries: none (agy QA round 8).
             {

@@ -52,20 +52,55 @@ enum PanelText {
 
     /// The host's T-bar lines (StudioFader, the same words as on Windows: PanelText.cs Tbar), by their exact English words:
     /// each known sentence, and the prefix before it, in the panel's language; anything else stays as the host said it.
-    static let tbarSentenceKeys = ["tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay"]
-    static let tbarPrefixKeys = ["tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix"]
+    static let tbarSentenceKeys = ["tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbObs33", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn"]
+    static let tbarPrefixKeys = ["tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix", "tbHostPrefix", "tbSliderPrefix"]
+    static let tbarWholeKeys = ["tbPadSecondPull", "tbPadTook", "tbPadBack"]
     static func tbar(_ line: String) -> String {
         guard index != 0, !line.isEmpty else { return line }
         var head = "", rest = line
-        for key in tbarPrefixKeys {
-            guard let en = table[key]?.first else { continue }
-            if rest.hasPrefix(en + " ") { head = L(key) + " "; rest = String(rest.dropFirst(en.count + 1)); break }
+        // Prefixes may nest ("After reconnecting: T-bar: ..."): each is taken off and said in this language, outermost first.
+        let prefixes = tbarPrefixKeys.sorted(by: { (table[$0]?.first?.count ?? 0) > (table[$1]?.first?.count ?? 0) })
+        var found = true
+        while found {
+            found = false
+            for key in prefixes {
+                guard let en = table[key]?.first, rest.hasPrefix(en + " ") else { continue }
+                head += L(key) + " "; rest = String(rest.dropFirst(en.count + 1)); found = true; break
+            }
         }
+        for key in tbarWholeKeys where rest == table[key]?.first { return head + L(key) }
         for key in tbarSentenceKeys.sorted(by: { (table[$0]?.first?.count ?? 0) > (table[$1]?.first?.count ?? 0) }) {
-            guard let en = table[key]?.first, rest.contains(en) else { continue }
-            rest = rest.replacingOccurrences(of: en, with: L(key))
+            guard let en = table[key]?.first else { continue }
+            if !en.contains("{") { if rest.contains(en) { rest = rest.replacingOccurrences(of: en, with: L(key)) }; continue }
+            // A sentence with values: matched around them; each value stays as the host said it.
+            guard let pattern = try? NSRegularExpression(pattern: tbarPattern(en)) else { continue }
+            var out = "", last = rest.startIndex
+            for match in pattern.matches(in: rest, range: NSRange(rest.startIndex..., in: rest)) {
+                guard let whole = Range(match.range, in: rest) else { continue }
+                let values: [Any] = (1..<match.numberOfRanges).compactMap { Range(match.range(at: $0), in: rest).map { String(rest[$0]) } }
+                out += String(rest[last..<whole.lowerBound]) + PanelText.text(key, values)
+                last = whole.upperBound
+            }
+            rest = out + String(rest[last...])
         }
         return head + rest
+    }
+
+    /// A sentence with values ({0}, {1}…) as a pattern, as on Windows (PanelText.cs TbarPattern).
+    static func tbarPattern(_ en: String) -> String {
+        let marks = try! NSRegularExpression(pattern: "\\{\\d\\}")
+        var parts: [String] = [], from = en.startIndex
+        for mark in marks.matches(in: en, range: NSRange(en.startIndex..., in: en)) {
+            guard let r = Range(mark.range, in: en) else { continue }
+            parts.append(String(en[from..<r.lowerBound])); from = r.upperBound
+        }
+        parts.append(String(en[from...]))
+        var out = ""
+        for (i, part) in parts.enumerated() {
+            out += NSRegularExpression.escapedPattern(for: part)
+            if i < parts.count - 1 { out += (i == parts.count - 2 && parts[i + 1].isEmpty) ? "(\\S+)" : "(.+?)" }
+        }
+        return out
     }
 
     static func selfTest() throws {
@@ -89,6 +124,12 @@ enum PanelText {
             try check(code == "en" ? tbar(line) == line : tbar(line) == "REFUSED fader.cancel: " + L("tbLeftPartWay"), "T-bar sentence: \(code)")
             try check(code == "en" ? tbar(prefixed) == prefixed : tbar(prefixed) == L("tbPrefix") + " " + L("tbStillPartWay"), "T-bar prefix: \(code)")
             try check(tbar("Connected to OBS at 127.0.0.1:4455.") == "Connected to OBS at 127.0.0.1:4455.", "other lines unchanged: \(code)")
+            let valued = "OBS is still on Stinger 2. Choose Fade in OBS, or press Cancel to try again."
+            try check(code == "en" ? tbar(valued) == valued : tbar(valued) == L("tbStillOn", "Stinger 2", "Fade"), "T-bar line with values: \(code)")
+            let nested = "After reconnecting: T-bar: " + (table["tbFinishedReconnect"]?.first ?? "")
+            try check(code == "en" ? tbar(nested) == nested : tbar(nested) == L("tbAfterReconnectPrefix") + " " + L("tbPrefix") + " " + L("tbFinishedReconnect"), "nested T-bar prefixes: \(code)")
+            let mac = "T-BAR: " + (table["tbHostNotParked"]?.first ?? "")
+            try check(code == "en" ? tbar(mac) == mac : tbar(mac) == L("tbHostPrefix") + " " + L("tbHostNotParked"), "Mac host T-bar line: \(code)")
         }
     }
 }

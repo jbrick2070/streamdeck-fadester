@@ -1335,7 +1335,7 @@ public sealed class StudioFader
             sweep = new Sweep(scenes, Field(transition, "transitionUuid"));
             held = null; leftToOperator = false;
         }
-        bool firstMove = Position == 0;
+        bool firstMove = ToSliderTick(Position) == 0; // from rest by tick (agy QA round 11)
         try
         {
             if (next == 0) { await CancelSweepAsync(); await RepayAsync(); return; }
@@ -1370,7 +1370,7 @@ public sealed class StudioFader
     {
         var own = sweep ?? throw new InvalidOperationException("No manual sweep.");
         double activePos = Position;
-        bool active = activePos > 0 || activeInObs;
+        bool active = ToSliderTick(activePos) > 0 || activeInObs; // at rest by tick, as Snapshot and Persist judge it
         bool rpcCompleted = false;
         try
         {
@@ -1400,7 +1400,7 @@ public sealed class StudioFader
         catch (OperationCanceledException) when (!rpcCompleted) { if (!active) sweep = null; throw; }
         catch
         {
-            if (!rpcCompleted && activePos > 0) held = HeldAt(own, activePos, null);
+            if (!rpcCompleted && ToSliderTick(activePos) > 0) held = HeldAt(own, activePos, null);
             Disarm();
             throw;
         }
@@ -1615,7 +1615,7 @@ public sealed class StudioFader
                 catch { nativeFailed = true; throw; }
             }
         }
-        catch (Exception ex) when (allowAutoCloseout && nativeFailed && activeSweep != null && (activePos > 0 || released) && !IsOperatorMovedSlider(ex) && !restoredUnconfirmed)
+        catch (Exception ex) when (allowAutoCloseout && nativeFailed && activeSweep != null && (ToSliderTick(activePos) > 0 || released) && !IsOperatorMovedSlider(ex) && !restoredUnconfirmed)
         {
             // A move that was not released may still land at value (agy QA round 5, findings 3 and 4). A refusal wrote
             // nothing: a late target an earlier write left stays (found by the fuzz self-test).
@@ -1631,7 +1631,7 @@ public sealed class StudioFader
             // 6, finding 5).
             // Not while a held sweep is being closed: there the refusal may be its own late landing, and the close decides
             // (LeaveToOperator) (agy QA round 7, finding 4).
-            if (activePos > 0 && IsOperatorMovedSlider(refused) && held == null) leftToOperator = true;
+            if (ToSliderTick(activePos) > 0 && IsOperatorMovedSlider(refused) && held == null) leftToOperator = true;
             // The helper wrote nothing: OBS is as it was, so the sweep ends without the latch and the next move or a
             // Cancel works at once. A T-bar left part-way by an earlier move stays there, as after any refusal.
             sweep = null; Position = 0;
@@ -1643,11 +1643,11 @@ public sealed class StudioFader
             // never written again, only waited for and closed out (contract section 3.1; found by the fuzz self-test:
             // the native write landed, the release's reply was lost, and the next Cancel released the throw again).
             if (activeSweep != null && (releaseSent || released)) held = new(activeSweep, value, true, null, activePos) { Also = SpotsOf(activeSweep) };
-            else if (activeSweep != null && activePos > 0) held = HeldAt(activeSweep, activePos, dispatched ? value : null);
+            else if (activeSweep != null && ToSliderTick(activePos) > 0) held = HeldAt(activeSweep, activePos, dispatched ? value : null);
             // A sweep's first write that may have reached OBS (sent, or cut short while the helper was writing): the
             // T-bar may now sit at value, so the sweep is remembered there; a later close reads the cursor first and
             // writes nothing if it is still at rest (Sonnet QA round 11, finding 4).
-            else if (activeSweep != null && activePos == 0 && !released && value > 0 && (sent || nativeFailed))
+            else if (activeSweep != null && ToSliderTick(activePos) == 0 && !released && ToSliderTick(value) > 0 && (sent || nativeFailed))
                 held = new(activeSweep, value, false, value);
             Disarm();
             throw;

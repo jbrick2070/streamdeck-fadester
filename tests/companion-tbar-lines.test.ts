@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Fadester Companion's T-bar lines in the panel's language (Sonnet QA round 10): the bridge (and the Mac host) speak English,
-// and both panels show each known T-bar sentence, and the prefix the bridge puts before it, in their language
-// (tourbox/panel/PanelText.cs Tbar, tourbox/macos/panel/PanelText.swift tbar), matching the bridge's exact English words.
-// These checks keep the three in step: every key has all 13 languages, every key's English is the bridge's own text, and
-// both panels translate the same keys.
+// Fadester Companion's T-bar lines in the panel's language (Sonnet QA rounds 10 and 11): the bridge (and the Mac host)
+// speak English, and both panels show each known T-bar sentence, and the prefixes before it, in their language
+// (tourbox/panel/PanelText.cs Tbar, tourbox/macos/panel/PanelText.swift tbar), matched by the sources' exact English words
+// (a sentence with a value in it, {0}, is matched around the value). These checks keep them in step both ways: every key
+// has all 13 languages and its English is in the sources, both panels translate the same keys, and every sentence the
+// sources can show the operator about the T-bar has a key or is on ENGLISH_ON_PURPOSE below, with the reason.
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,17 +21,120 @@ function keys(source: string, name: RegExp): string[] {
   return [...match![1]!.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]!);
 }
 
+/** C# string literals with their offsets (comments and char literals skipped; an interpolation's value becomes {}). */
+function literals(src: string): Array<{ text: string; at: number }> {
+  const out: Array<{ text: string; at: number }> = [];
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    const c = src[i]!;
+    if (src.startsWith("//", i)) { const e = src.indexOf("\n", i); i = e < 0 ? n : e; continue; }
+    if (src.startsWith("/*", i)) { const e = src.indexOf("*/", i + 2); i = e < 0 ? n : e + 2; continue; }
+    if (c === "'") { let j = i + 1; while (j < n && src[j] !== "'") j += src[j] === "\\" ? 2 : 1; i = j + 1; continue; }
+    if (c === '"' || ((c === "$" || c === "@") && /["$@]/.test(src[i + 1] ?? ""))) {
+      const start = i;
+      let j = i, interp = false, verbatim = false;
+      while (src[j] === "$" || src[j] === "@") { interp ||= src[j] === "$"; verbatim ||= src[j] === "@"; j++; }
+      if (src.startsWith('"""', j)) { const e = src.indexOf('"""', j + 3); out.push({ text: src.slice(j + 3, e), at: start }); i = e + 3; continue; }
+      j++;
+      let text = "";
+      while (j < n) {
+        const ch = src[j]!;
+        if (interp && ch === "{") {
+          if (src.startsWith("{{", j)) { text += "{"; j += 2; continue; }
+          let depth = 1; j++;
+          while (j < n && depth) {
+            if (src[j] === "{") depth++;
+            else if (src[j] === "}") depth--;
+            else if (src[j] === '"') { j++; while (j < n && src[j] !== '"') j += src[j] === "\\" ? 2 : 1; }
+            j++;
+          }
+          text += "{}"; continue;
+        }
+        if (interp && src.startsWith("}}", j)) { text += "}"; j += 2; continue; }
+        if (verbatim) { if (src.startsWith('""', j)) { text += '"'; j += 2; continue; } if (ch === '"') break; }
+        else { if (ch === "\\") { text += src.slice(j, j + 2); j += 2; continue; } if (ch === '"') break; }
+        text += ch; j++;
+      }
+      out.push({ text, at: start }); i = j + 1; continue;
+    }
+    i++;
+  }
+  return out;
+}
+
+const norm = (text: string): string => text.replace(/\{\d?\}/g, "{}").replace(/\\"/g, '"').trim();
+const sentence = (text: string): boolean => text.length > 12 && text.includes(" ") && /[a-z]{3}/.test(text);
+
+/** Files whose every sentence can reach the operator (exceptions and lines about the T-bar and its slider helper). */
+const WHOLE_FILES = ["tourbox/bridge/StudioFader.cs", "tourbox/bridge/NativeTBar.cs", "tourbox/macos/native/MacNativeTBar.cs", "tourbox/macos/host/HostSession.cs"];
+/** Files with many other lines (self-tests, other controls): their sentences that name the T-bar, on a line that says them. */
+const TBAR_FILES = ["tourbox/bridge/Program.cs", "tourbox/bridge/DeskActions.cs", "tourbox/macos/host/Program.cs"];
+const SAYS = /Console\.WriteLine\(|\bLog\(|\blog\(|const string|Exception\(|return /;
+
+/** Sentences that stay English on purpose, each with why. Not T-bar lines an operator reads in normal use. */
+const ENGLISH_ON_PURPOSE: Record<string, string> = {
+  "actual (\\d+(?:\\.\\d+)?)": "a regular expression reading the helper's refusal, never shown",
+  "guard: external movement": "the Mac helper's refusal prefix, matched, never shown by itself",
+  "Unknown Studio fader action:": "a programming error (an action id the dispatcher does not know)",
+  "No manual sweep.": "an internal invariant (an ownership check with no throw open), never reached from a control",
+  "Synthetic write failure.": "the self-tests' disk seam",
+  "Synthetic removal failure.": "the self-tests' disk seam",
+  "Invalid TCP listener table.": "a malformed Windows TCP table (an OS fault), with no step an operator can take",
+  "write unconfirmed": "the slider helper's protocol word, read by the bridge",
+  "prior write unconfirmed": "the slider helper's protocol word, read by the bridge",
+  "Invalid local listener metadata.": "a malformed lsof record on the Mac (an OS fault)",
+  "Incomplete local listener record.": "a malformed lsof record on the Mac (an OS fault)",
+  "Invalid local listener PID.": "a malformed lsof record on the Mac (an OS fault)",
+  "Invalid local listener descriptor.": "a malformed lsof record on the Mac (an OS fault)",
+  "Listener is not a matching loopback endpoint.": "a malformed lsof record on the Mac (an OS fault)",
+  "Native T-bar adapter is disposed.": "a programming error (a call after the adapter was disposed)",
+  "Mac native slider requires macOS.": "a platform guard, never reached on a Mac",
+  "Read-only session refuses every OBS mutation, including event broadcasts.": "the developer --read-only mode",
+  "Read-only session refuses native slider moves.": "the developer --read-only mode",
+  "Read-only session accepts status actions only.": "the developer --read-only mode",
+  "Reconnect must be handled by the host.": "an internal invariant of the Mac host",
+  "VJster: disabled in read-only mode.": "not a T-bar line (VJster, in the developer --read-only mode)",
+  "VJster is disabled in Setup.": "not a T-bar line (VJster)",
+  "PASS: dispatcher, Studio T-bar, game controller and {} mapped shortcuts. No live OBS commands sent.": "the bridge's --self-test summary",
+  "Studio Mode · Bridge T-bar {}": "the fader.status readout (labels and a value), which the panels read by its English words",
+  "{} · T-bar {}": "an action's result readout (its label and the T-bar's percent), which both panels read by its English words (TbarHint, hostFeedback)",
+  "Host armed; native T-bar": "the Mac host's start-up status line for the panel's log"
+};
+
 const panel = read("tourbox/panel/PanelText.cs");
 const mac = read("tourbox/macos/panel/PanelText.swift");
 const sentences = keys(panel, /TbarSentenceKeys = \{([^}]*)\}/);
 const prefixes = keys(panel, /TbarPrefixKeys = \{([^}]*)\}/);
-const bridge = read("tourbox/bridge/StudioFader.cs") + read("tourbox/bridge/Program.cs");
+const wholes = keys(panel, /TbarWholeKeys = \{([^}]*)\}/);
+const all = [...sentences, ...prefixes, ...wholes];
+
+function shown(): Array<{ file: string; text: string }> {
+  const out: Array<{ file: string; text: string }> = [];
+  for (const file of [...WHOLE_FILES, ...TBAR_FILES]) {
+    const src = read(file);
+    for (const { text, at } of literals(src)) {
+      if (!sentence(text)) continue;
+      if (TBAR_FILES.includes(file)) {
+        if (!/t-bar/i.test(text)) continue;
+        // The line it is on, and the one before (a call that starts a line above its text).
+        const lineStart = src.lastIndexOf("\n", at) + 1, prevStart = src.lastIndexOf("\n", Math.max(0, lineStart - 2)) + 1;
+        const lines = src.slice(prevStart, src.indexOf("\n", at));
+        if (lines.includes("Check(") || !SAYS.test(lines)) continue;
+      }
+      out.push({ file, text: norm(text) });
+    }
+  }
+  return out;
+}
 
 describe("Companion T-bar lines", () => {
+  const catalog = generator.catalog();
+  const english = all.map((key) => norm(catalog.get(key)?.[0] ?? ""));
+
   it("has all 13 languages for every T-bar line", () => {
-    const catalog = generator.catalog();
     expect(generator.LOCALES).toHaveLength(13);
-    for (const key of [...sentences, ...prefixes]) {
+    for (const key of all) {
       const row = catalog.get(key);
       expect(row, key).toBeDefined();
       expect(row!.length, key).toBe(13);
@@ -38,14 +142,26 @@ describe("Companion T-bar lines", () => {
     }
   });
 
-  it("matches the bridge's own English words", () => {
-    const catalog = generator.catalog();
-    for (const key of sentences) expect(bridge.includes(catalog.get(key)![0]!), key).toBe(true);
-    for (const key of prefixes) expect(bridge.includes(`"${catalog.get(key)![0]!} `), key).toBe(true);
+  it("keeps every key's English in the sources (no key for a line nobody says)", () => {
+    const said = [...WHOLE_FILES, ...TBAR_FILES].flatMap((file) => literals(read(file)).map(({ text }) => norm(text))).filter((t) => t.length > 0);
+    for (const [i, key] of all.entries()) {
+      const words = english[i]!;
+      expect(said.some((t) => t === words || t.includes(words) || (t.length > 5 && words.includes(t))), key).toBe(true);
+    }
+  });
+
+  it("has a key for every T-bar sentence the sources can show, or says why it stays English", () => {
+    const missing = shown().filter(({ text }) => !(text in ENGLISH_ON_PURPOSE) &&
+      !english.some((words) => text === words || text.includes(words) || words.includes(text)));
+    expect(missing).toEqual([]);
+    // Every reason on the list still names a sentence the sources say.
+    const texts = new Set(shown().map(({ text }) => text));
+    for (const text of Object.keys(ENGLISH_ON_PURPOSE)) expect(texts.has(text), text).toBe(true);
   });
 
   it("translates the same lines on Windows and on the Mac", () => {
     expect(keys(mac, /tbarSentenceKeys = \[([^\]]*)\]/)).toEqual(sentences);
     expect(keys(mac, /tbarPrefixKeys = \[([^\]]*)\]/)).toEqual(prefixes);
+    expect(keys(mac, /tbarWholeKeys = \[([^\]]*)\]/)).toEqual(wholes);
   });
 });

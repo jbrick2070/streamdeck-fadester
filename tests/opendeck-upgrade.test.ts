@@ -528,6 +528,18 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).keys[0].action.UUID).toBe(`${SUITE_PLUGIN_ID}.scene-transition`);
   });
 
+  it("says so in the result file and changes nothing when a folder given cannot be used at all", () => {
+    const f = fixture();
+    const before = snapshot(f.od);
+    const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", helper,
+      "-OpenDeck", f.od + "|bad", "-NewPlugin", f.newPlugin, "-Backup", f.backup, "-Result", f.result], { encoding: "utf8", timeout: 120_000 });
+    expect(r.status).toBe(2);
+    expect(readFileSync(f.result, "utf8")).toMatch(/^ERROR a folder given cannot be used: .*; nothing was changed/);
+    expect(snapshot(f.od)).toEqual(before);
+    // a drive root keeps its backslash ("C:\", never "C:")
+    expect(script).toContain("if ($at.Length -gt $root.Length) { $at = $at.TrimEnd([char]92) }");
+  });
+
   it("writes nothing for an empty VJster settings file", () => {
     const f = fixture();
     writeFileSync(join(f.od, "settings", `${VJSTER_PLUGIN_ID}.sdPlugin.json`), "{}");

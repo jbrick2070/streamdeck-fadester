@@ -52,13 +52,18 @@ function Long-Path([string]$path) {
   $at = $root
   foreach ($part in $parts) {
     $next = Join-Path $at $part
-    if ($part -notmatch '[\*\?]' -and (Test-Path -LiteralPath $next)) {
-      $found = @([IO.Directory]::GetFileSystemEntries($at, $part))
-      if ($found.Count -eq 1) { $next = Join-Path $at ([IO.Path]::GetFileName($found[0])) }
-    }
+    # A folder that cannot be listed keeps the name as given (the checks further on still see it as it is).
+    try {
+      if ($part -notmatch '[\*\?]' -and (Test-Path -LiteralPath $next)) {
+        $found = @([IO.Directory]::GetFileSystemEntries($at, $part))
+        if ($found.Count -eq 1) { $next = Join-Path $at ([IO.Path]::GetFileName($found[0])) }
+      }
+    } catch { }
     $at = $next
   }
-  return $at.TrimEnd([char]92)
+  # A drive root keeps its backslash ("C:\", never "C:", which means that drive's current folder).
+  if ($at.Length -gt $root.Length) { $at = $at.TrimEnd([char]92) }
+  return $at
 }
 try {
   $OpenDeck = Long-Path $OpenDeck
@@ -66,6 +71,8 @@ try {
   $Backup = Long-Path $Backup
   $Result = Long-Path $Result
 } catch {
+  # A path Windows cannot take at all: nothing was changed; said in the result file when it can be written.
+  try { [IO.File]::WriteAllLines($Result, [string[]]@('ERROR a folder given cannot be used: ' + $_.Exception.Message + '; nothing was changed'), (New-Object System.Text.UTF8Encoding($false))) } catch { }
   exit 2
 }
 

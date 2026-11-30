@@ -4,7 +4,7 @@
 // with OpenDeck closed; these tests run it on fixture folders only (never a real %APPDATA%), with Windows PowerShell
 // 5.1, which is what every Windows PC has.
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -64,7 +64,8 @@ function instance(uuid: string, plugin: string, page: string, extra: Json = {}, 
 
 /** An OpenDeck folder with the current plugin, both old plugins, a profile using them and their settings files. */
 function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: boolean; newSettings?: Json } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "od-upgrade-"));
+  // the long, canonical form (a runner's temp folder can be an 8.3 short path): what the helper reports
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "od-upgrade-")));
   dirs.push(dir);
   const od = join(dir, "opendeck");
   const newPlugin = join(od, "plugins", NEW_FOLDER);
@@ -504,6 +505,27 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     expect(spawnSync("cmd.exe", ["/c", "mklink", "/J", join(f.newPlugin, "linked"), elsewhere]).status).toBe(0);
     expect(run(f).code).toBe(0);
     expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).sliders[1].action.Icon).toBe("data:image/png;base64,AAAA");
+  });
+
+  it("works with folders given in another form (an 8.3 short name, ..\\ segments, forward slashes), and reports long paths", () => {
+    const f = fixture();
+    // the 8.3 short name of the fixture folder where the volume has them (GitHub's runners do), else ..\ and / forms
+    const short = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
+      `(New-Object -ComObject Scripting.FileSystemObject).GetFolder('${f.dir.replace(/'/g, "''")}').ShortPath`], { encoding: "utf8" }).stdout.trim();
+    const alias = short && short.toLowerCase() !== f.dir.toLowerCase() ? short : join(f.dir, "opendeck", "..").replace(/\\/g, "/") + "/.";
+    const other = (path: string) => alias + path.slice(f.dir.length);
+    const before = snapshot(join(f.od, "profiles"));
+    const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", helper,
+      "-OpenDeck", other(f.od), "-NewPlugin", other(f.newPlugin), "-Backup", other(f.backup), "-Result", other(f.result),
+      "-Old", `${OLD},${VJSTER_PLUGIN_ID}`], { encoding: "utf8", timeout: 120_000 });
+    const lines = readFileSync(f.result, "utf8").split(/\r?\n/).filter(Boolean);
+    expect(r.status, lines.join("\n")).toBe(0);
+    expect(lines).toContain(`CHANGED ${join(f.od, "profiles", "sd-ABC", "Default.json")}`);
+    expect(lines).toContain(`BACKUP ${f.backup}`);
+    // the backup mirrors profiles file for file
+    expect(Object.keys(snapshot(join(f.backup, "profiles"))).map((k) => k.slice(join(f.backup, "profiles").length)).sort())
+      .toEqual(Object.keys(before).map((k) => k.slice(join(f.od, "profiles").length)).sort());
+    expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).keys[0].action.UUID).toBe(`${SUITE_PLUGIN_ID}.scene-transition`);
   });
 
   it("writes nothing for an empty VJster settings file", () => {

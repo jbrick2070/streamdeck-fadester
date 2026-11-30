@@ -43,6 +43,32 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+# Every folder given, in one long canonical form: an 8.3 short name (C:\Users\RUNNER~1\...), "..\" or "/" become the
+# names Windows lists, so the paths this script builds, compares and reports all match the ones .NET lists back.
+function Long-Path([string]$path) {
+  $full = [IO.Path]::GetFullPath($path)
+  $root = [IO.Path]::GetPathRoot($full)
+  $parts = $full.Substring($root.Length).Split([char]92) | Where-Object { $_ }
+  $at = $root
+  foreach ($part in $parts) {
+    $next = Join-Path $at $part
+    if ($part -notmatch '[\*\?]' -and (Test-Path -LiteralPath $next)) {
+      $found = @([IO.Directory]::GetFileSystemEntries($at, $part))
+      if ($found.Count -eq 1) { $next = Join-Path $at ([IO.Path]::GetFileName($found[0])) }
+    }
+    $at = $next
+  }
+  return $at.TrimEnd([char]92)
+}
+try {
+  $OpenDeck = Long-Path $OpenDeck
+  $NewPlugin = Long-Path $NewPlugin
+  $Backup = Long-Path $Backup
+  $Result = Long-Path $Result
+} catch {
+  exit 2
+}
+
 $NewId = 'io.github.jbrick2070.fadester-for-obs'
 $NewFolder = $NewId + '.sdPlugin'
 $OldFadester = 'com.jbrick2070.fadester-for-obs'

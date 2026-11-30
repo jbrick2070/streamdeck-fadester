@@ -718,6 +718,26 @@ namespace Fadester.TourBox {
         string wantNested=locale=="en" ? nested : lt.Get("tbAfterReconnectPrefix")+" "+lt.Get("tbPrefix")+" "+lt.Get("tbFinishedReconnect");
         string wantValued=locale=="en" ? valued : lt.Get("tbStillOn","Stinger 2","Fade");
         if (lt.Tbar(nested)!=wantNested || lt.Tbar(valued)!=wantValued) throw new Exception("T-bar line translation (nested or with values): "+locale+": "+lt.Tbar(nested)+" | "+lt.Tbar(valued));
+        // Values with decimal points, commas and spaces; a sentence-initial value never takes in words before it (Sonnet QA round 12).
+        foreach (var cursor in new[]{"0.4","0,4"}) {
+          string reported="OBS reported Program Main Stage, Preview Guest Cam, cursor "+cursor+".";
+          if (lt.Tbar(reported)!=(locale=="en" ? reported : lt.Get("tbObsReported","Main Stage","Guest Cam",cursor))) throw new Exception("T-bar values with "+cursor+": "+locale+": "+lt.Tbar(reported));
+        }
+        string spaced="The selected OBS transition changed to Fade Slow 2.", unknown="Some prefix: Cut ignored: a double press, within 0.45 s of the last fade or cut.";
+        if (lt.Tbar(spaced)!=(locale=="en" ? spaced : lt.Get("tbTransitionChangedTo","Fade Slow 2")) || lt.Tbar(unknown)!=unknown)
+          throw new Exception("T-bar values with spaces, or an unknown prefix: "+locale+": "+lt.Tbar(spaced)+" | "+lt.Tbar(unknown));
+        // The fader.status readout a control shows, and an action's result readout (Sonnet QA round 12).
+        string status="Studio Mode · Bridge T-bar 25%", off="Studio Mode off · No bridge-owned manual fade", result="T-bar right · T-bar 25%";
+        if (lt.Tbar(status)!=(locale=="en" ? status : lt.Get("tbStatusThrow","25%")) || lt.Tbar(off)!=(locale=="en" ? off : lt.Get("tbStatusOff")) ||
+            lt.Tbar(result)!=(locale=="en" ? result : lt.Get("tbResult","T-bar right","25%")))
+          throw new Exception("T-bar readouts: "+locale+": "+lt.Tbar(status)+" | "+lt.Tbar(off)+" | "+lt.Tbar(result));
+        // Composite lines split at their sentences (agy QA round 12): a value never takes in the next sentence, and a sentence
+        // put inside another's brackets is said once, in this language.
+        string composite2="T-bar: could not go back to Program after the reconnect. OBS did not return transitionUuid. Check OBS, then press Cancel.";
+        string want2=locale=="en" ? composite2 : lt.Get("tbPrefix")+" "+lt.Get("tbCouldNotBack")+" "+lt.Get("tbNotReturned","transitionUuid")+" "+lt.Get("tbCheckCancel");
+        string wrapped="OBS's T-bar helper could not start (Invalid local listener PID.). Nothing was moved; turn the Dial again.";
+        string wantWrapped=locale=="en" ? wrapped : lt.Get("tbHelperStartFailed",lt.Get("tbLsofPid"));
+        if (lt.Tbar(composite2)!=want2 || lt.Tbar(wrapped)!=wantWrapped) throw new Exception("T-bar composite lines: "+locale+": "+lt.Tbar(composite2)+" | "+lt.Tbar(wrapped));
       }
       // While Quit waits it says so, in every language, within the tooltip's 63 characters.
       foreach (var locale in PanelText.AllLocales) {

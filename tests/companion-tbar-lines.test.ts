@@ -69,7 +69,11 @@ const sentence = (text: string): boolean => text.length > 12 && text.includes(" 
 /** Files whose every sentence can reach the operator (exceptions and lines about the T-bar and its slider helper). */
 const WHOLE_FILES = ["tourbox/bridge/StudioFader.cs", "tourbox/bridge/NativeTBar.cs", "tourbox/macos/native/MacNativeTBar.cs", "tourbox/macos/host/HostSession.cs"];
 /** Files with many other lines (self-tests, other controls): their sentences that name the T-bar, on a line that says them. */
-const TBAR_FILES = ["tourbox/bridge/Program.cs", "tourbox/bridge/DeskActions.cs", "tourbox/macos/host/Program.cs"];
+const TBAR_FILES = ["tourbox/bridge/Program.cs", "tourbox/bridge/DeskActions.cs", "tourbox/bridge/Gamepad.cs", "tourbox/macos/host/Program.cs"];
+/** The slider helpers (C++ and Swift): their sentences, which start with a capital (agy QA round 12). Their lower-case reasons
+ *  ("native T-bar disabled or range changed") are guard details: the bridge and host say a translated sentence of their own
+ *  for each case an operator can act on, and pass the reason on after it as it is. */
+const HELPER_FILES = ["tourbox/native/NativeSlider.cpp", "tourbox/macos/native/AXSlider.swift"];
 const SAYS = /Console\.WriteLine\(|\bLog\(|\blog\(|const string|Exception\(|return /;
 
 /** Sentences that stay English on purpose, each with why. Not T-bar lines an operator reads in normal use. */
@@ -80,14 +84,8 @@ const ENGLISH_ON_PURPOSE: Record<string, string> = {
   "No manual sweep.": "an internal invariant (an ownership check with no throw open), never reached from a control",
   "Synthetic write failure.": "the self-tests' disk seam",
   "Synthetic removal failure.": "the self-tests' disk seam",
-  "Invalid TCP listener table.": "a malformed Windows TCP table (an OS fault), with no step an operator can take",
-  "write unconfirmed": "the slider helper's protocol word, read by the bridge",
-  "prior write unconfirmed": "the slider helper's protocol word, read by the bridge",
-  "Invalid local listener metadata.": "a malformed lsof record on the Mac (an OS fault)",
-  "Incomplete local listener record.": "a malformed lsof record on the Mac (an OS fault)",
-  "Invalid local listener PID.": "a malformed lsof record on the Mac (an OS fault)",
-  "Invalid local listener descriptor.": "a malformed lsof record on the Mac (an OS fault)",
-  "Listener is not a matching loopback endpoint.": "a malformed lsof record on the Mac (an OS fault)",
+  "write unconfirmed": "the slider helper's protocol word the bridge matches (the helper's own sentence, not this literal, is what an operator could see)",
+  "prior write unconfirmed": "the slider helper's protocol word the bridge matches (as above)",
   "Native T-bar adapter is disposed.": "a programming error (a call after the adapter was disposed)",
   "Mac native slider requires macOS.": "a platform guard, never reached on a Mac",
   "Read-only session refuses every OBS mutation, including event broadcasts.": "the developer --read-only mode",
@@ -97,9 +95,11 @@ const ENGLISH_ON_PURPOSE: Record<string, string> = {
   "VJster: disabled in read-only mode.": "not a T-bar line (VJster, in the developer --read-only mode)",
   "VJster is disabled in Setup.": "not a T-bar line (VJster)",
   "PASS: dispatcher, Studio T-bar, game controller and {} mapped shortcuts. No live OBS commands sent.": "the bridge's --self-test summary",
-  "Studio Mode · Bridge T-bar {}": "the fader.status readout (labels and a value), which the panels read by its English words",
-  "{} · T-bar {}": "an action's result readout (its label and the T-bar's percent), which both panels read by its English words (TbarHint, hostFeedback)",
-  "Host armed; native T-bar": "the Mac host's start-up status line for the panel's log"
+  "Windows UI Automation 2 unavailable": "the helper's guard detail for a Windows component missing (an OS fault)",
+  "UI Automation would change focus": "the helper's guard detail (it refuses rather than take the focus)",
+  "OBS window no longer owned": "the helper's guard detail (OBS's window changed owner mid-call)",
+  "WebSocket port does not belong uniquely to the requested OBS PID": "the Mac helper's guard detail (the host says tbListenerMatch's sentence for it)",
+  "AXValue not settable": "the Mac helper's guard detail (an Accessibility attribute)"
 };
 
 const panel = read("tourbox/panel/PanelText.cs");
@@ -111,10 +111,11 @@ const all = [...sentences, ...prefixes, ...wholes];
 
 function shown(): Array<{ file: string; text: string }> {
   const out: Array<{ file: string; text: string }> = [];
-  for (const file of [...WHOLE_FILES, ...TBAR_FILES]) {
+  for (const file of [...WHOLE_FILES, ...TBAR_FILES, ...HELPER_FILES]) {
     const src = read(file);
     for (const { text, at } of literals(src)) {
       if (!sentence(text)) continue;
+      if (HELPER_FILES.includes(file) && (!/^[A-Z]/.test(text) || text.startsWith("ERR "))) continue;
       if (TBAR_FILES.includes(file)) {
         if (!/t-bar/i.test(text)) continue;
         // The line it is on, and the one before (a call that starts a line above its text).
@@ -143,7 +144,7 @@ describe("Companion T-bar lines", () => {
   });
 
   it("keeps every key's English in the sources (no key for a line nobody says)", () => {
-    const said = [...WHOLE_FILES, ...TBAR_FILES].flatMap((file) => literals(read(file)).map(({ text }) => norm(text))).filter((t) => t.length > 0);
+    const said = [...WHOLE_FILES, ...TBAR_FILES, ...HELPER_FILES].flatMap((file) => literals(read(file)).map(({ text }) => norm(text))).filter((t) => t.length > 0);
     for (const [i, key] of all.entries()) {
       const words = english[i]!;
       expect(said.some((t) => t === words || t.includes(words) || (t.length > 5 && words.includes(t))), key).toBe(true);

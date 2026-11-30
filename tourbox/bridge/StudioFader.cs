@@ -552,7 +552,7 @@ public sealed class StudioFader
         try
         {
             bool closed = false;
-            if (sweep != null && Position > 0) { await CancelSweepAsync(); needsReset = false; closed = true; }
+            if (sweep != null && ToSliderTick(Position) > 0) { await CancelSweepAsync(); needsReset = false; closed = true; }
             // A remembered sweep only where an automatic close-out is allowed: the Mac host keeps the latch, and the
             // operator's Cancel decides there (contract section 5, macos_host; agy QA round 4, finding 3).
             else if (sweep == null && held != null && allowAutoCloseout) closed = await CloseRememberedCoreAsync();
@@ -1211,7 +1211,7 @@ public sealed class StudioFader
     internal static string Named(string action) => action == "take.cut" ? "Cut" : action == "take" ? "Preview to Program" : action;
 
     private static string Field(JsonObject value, string key) =>
-        value[key]?.GetValue<string>() is { Length: > 0 } text ? text : throw new InvalidOperationException("OBS did not return " + key);
+        value[key]?.GetValue<string>() is { Length: > 0 } text ? text : throw new InvalidOperationException("OBS did not return " + key + ".");
 
     private async Task<Scenes> ReadScenesAsync()
     {
@@ -1314,6 +1314,12 @@ public sealed class StudioFader
     {
         double raw = Math.Clamp(Math.Round(Position + delta, 12), 0, 1);
         double next = snapToRail ? SnapStep(Position, delta, raw) : raw;
+        // Rails and rest by slider tick, as everywhere else (agy QA round 12): a target that rounds to tick 1023 is a finish, one
+        // that rounds to tick 0 from an open throw is a cancel (both released), and a step forward from rest moves at least one
+        // tick (a step smaller than a tick would write nothing and leave a throw that never started).
+        if (ToSliderTick(next) == SliderMax) next = 1;
+        else if (ToSliderTick(next) == 0 && ToSliderTick(Position) > 0) next = 0;
+        else if (ToSliderTick(next) == 0 && ToSliderTick(Position) == 0 && next > Position) next = 1.0 / SliderMax;
         if (next == Position) return; // Repeated ticks towards a parked rail cannot start a second take.
         if (sweep == null)
         {

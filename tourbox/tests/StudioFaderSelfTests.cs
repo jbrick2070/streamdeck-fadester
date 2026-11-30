@@ -1631,6 +1631,29 @@ internal static class StudioFaderSelfTests
                 Check(ours.All(f => !File.Exists(f)) && others.All(File.Exists), "only the journal's own leftovers are removed");
                 foreach (string f in others) File.Delete(f);
             }
+            // Rails by tick (agy QA round 12): a target that rounds to tick 0 from an open throw is a cancel, one that rounds to
+            // tick 1023 a finish, each with its release, and the journal is cleared only once the throw is closed; a step smaller
+            // than a tick from rest still starts the throw.
+            foreach (double target in new[] { 0.0004, 0.9996 })
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                var fader = Live(obs, journal);
+                await fader.MoveToAsync(0.5);
+                await fader.MoveToAsync(target);
+                await journal.Idle;
+                bool finish = target > 0.5;
+                Check(obs.Releases == 1 && obs.Origin == null && obs.Program == (finish ? "b" : "a") && !fader.HasRememberedSweep && !File.Exists(file),
+                    $"a move to {target} (tick {StudioFader.ToSliderTick(target)}) is a {(finish ? "finish" : "cancel")} with its release (releases {obs.Releases}, Program {obs.Program})");
+            }
+            {
+                var obs = new Obs();
+                var fader = new StudioFader(obs.Call, step: 0.001, nativeMove: obs.NativeMove) { DelayAsync = NoWait };
+                string said = await Said(() => fader.DispatchAsync("fader.fineForward"));
+                Check(said == "" && StudioFader.ToSliderTick(fader.Position) == 1 && StudioFader.ToSliderTick(obs.Slider) == 1 && obs.Origin == "a",
+                    "a step smaller than a tick from rest moves one tick: " + said);
+                await fader.CancelAsync();
+            }
             // A throw whose position rounds to tick 0 is still at rest: its next move is its first, journaled at the spot it goes
             // to and on the disk before it is sent, never naming tick 0 (Sonnet QA round 10).
             {

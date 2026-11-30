@@ -52,12 +52,16 @@ enum PanelText {
 
     /// The host's T-bar lines (StudioFader, the same words as on Windows: PanelText.cs Tbar), by their exact English words:
     /// each known sentence, and the prefix before it, in the panel's language; anything else stays as the host said it.
-    static let tbarSentenceKeys = ["tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbObs33", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn"]
+    static let tbarSentenceKeys = ["tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbObs33", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn", "tbStatusThrow", "tbStatusOn", "tbStatusOff", "tbResult", "tbHostArmedReadyOn", "tbHostArmedReadyOff", "tbHostArmedWaitOn", "tbHostArmedWaitOff", "tbHostStdin", "tbHostShortcuts", "tbTcpTable", "tbLsofMeta", "tbLsofRecord", "tbLsofPid", "tbLsofFd", "tbLsofEndpoint", "tbNativeNoWindow", "tbNativeNoTbar", "tbMacAx", "tbObsExited", "tbObsExitedIdentity", "tbPadRemap", "tbPadLeftAt", "tbPadTriggerWaits", "tbPadHold"]
     static let tbarPrefixKeys = ["tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix", "tbHostPrefix", "tbSliderPrefix"]
     static let tbarWholeKeys = ["tbPadSecondPull", "tbPadTook", "tbPadBack"]
     static func tbar(_ line: String) -> String {
         guard index != 0, !line.isEmpty else { return line }
         var head = "", rest = line
+        // The host's own tags ("REFUSED fader.cancel: ", "RESULT take: ", "DROPPED: ") are kept as they are, before the rest.
+        if let tag = rest.range(of: #"^(?:(?:RESULT|REFUSED) [A-Za-z0-9.]+|DROPPED): "#, options: .regularExpression) {
+            head = String(rest[tag]); rest = String(rest[tag.upperBound...])
+        }
         // Prefixes may nest ("After reconnecting: T-bar: ..."): each is taken off and said in this language, outermost first.
         let prefixes = tbarPrefixKeys.sorted(by: { (table[$0]?.first?.count ?? 0) > (table[$1]?.first?.count ?? 0) })
         var found = true
@@ -86,7 +90,9 @@ enum PanelText {
         return head + rest
     }
 
-    /// A sentence with values ({0}, {1}…) as a pattern, as on Windows (PanelText.cs TbarPattern).
+    /// A sentence with values ({0}, {1}…) as a pattern, as on Windows (PanelText.cs TbarPattern): a value before a full stop
+    /// runs to the stop that ends the sentence, a value at the end to the end of the line, a value the sentence starts with
+    /// starts the line and holds no colon.
     static func tbarPattern(_ en: String) -> String {
         let marks = try! NSRegularExpression(pattern: "\\{\\d\\}")
         var parts: [String] = [], from = en.startIndex
@@ -95,10 +101,15 @@ enum PanelText {
             parts.append(String(en[from..<r.lowerBound])); from = r.upperBound
         }
         parts.append(String(en[from...]))
-        var out = ""
+        var out = parts[0].isEmpty ? "^" : ""
         for (i, part) in parts.enumerated() {
             out += NSRegularExpression.escapedPattern(for: part)
-            if i < parts.count - 1 { out += (i == parts.count - 2 && parts[i + 1].isEmpty) ? "(\\S+)" : "(.+?)" }
+            if i == parts.count - 1 { break }
+            let next = parts[i + 1]
+            if i == 0 && parts[0].isEmpty { out += "([^:]+?)" }
+            else if next.isEmpty { out += "(.+)$" }
+            else if next.hasPrefix(".") { out += "(.+?)(?=\\.(?:\\s|$))" }
+            else { out += "(.+?)" }
         }
         return out
     }
@@ -128,6 +139,21 @@ enum PanelText {
             try check(code == "en" ? tbar(valued) == valued : tbar(valued) == L("tbStillOn", "Stinger 2", "Fade"), "T-bar line with values: \(code)")
             let nested = "After reconnecting: T-bar: " + (table["tbFinishedReconnect"]?.first ?? "")
             try check(code == "en" ? tbar(nested) == nested : tbar(nested) == L("tbAfterReconnectPrefix") + " " + L("tbPrefix") + " " + L("tbFinishedReconnect"), "nested T-bar prefixes: \(code)")
+            // Values with decimal points, commas, spaces; a sentence-initial value never takes in words before it.
+            for cursor in ["0.4", "0,4"] {
+                let line = "OBS reported Program Main Stage, Preview Guest Cam, cursor \(cursor)."
+                try check(code == "en" ? tbar(line) == line : tbar(line) == L("tbObsReported", "Main Stage", "Guest Cam", cursor), "values with \(cursor): \(code)")
+            }
+            let spaced = "The selected OBS transition changed to Fade Slow 2."
+            try check(code == "en" ? tbar(spaced) == spaced : tbar(spaced) == L("tbTransitionChangedTo", "Fade Slow 2"), "a value with spaces: \(code)")
+            let unknown = "Some prefix: Cut ignored: a double press, within 0.45 s of the last fade or cut."
+            try check(tbar(unknown) == unknown, "a sentence-initial value does not take in an unknown prefix: \(code)")
+            let refused = "REFUSED take.cut: Cut ignored: a double press, within 0.45 s of the last fade or cut."
+            try check(code == "en" ? tbar(refused) == refused : tbar(refused) == "REFUSED take.cut: " + L("tbDoublePress", "Cut"), "the host's tag is kept: \(code)")
+            let composite = "T-bar: could not go back to Program after the reconnect. OBS did not return transitionUuid. Check OBS, then press Cancel."
+            try check(code == "en" ? tbar(composite) == composite : tbar(composite) == L("tbPrefix") + " " + L("tbCouldNotBack") + " " + L("tbNotReturned", "transitionUuid") + " " + L("tbCheckCancel"), "a composite line: \(code)")
+            let wrapped = "OBS's T-bar helper could not start (Invalid local listener PID.). Nothing was moved; turn the Dial again."
+            try check(code == "en" ? tbar(wrapped) == wrapped : tbar(wrapped) == L("tbHelperStartFailed", L("tbLsofPid")), "a sentence inside another: \(code)")
             let mac = "T-BAR: " + (table["tbHostNotParked"]?.first ?? "")
             try check(code == "en" ? tbar(mac) == mac : tbar(mac) == L("tbHostPrefix") + " " + L("tbHostNotParked"), "Mac host T-bar line: \(code)")
         }

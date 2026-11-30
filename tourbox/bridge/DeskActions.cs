@@ -187,7 +187,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             case "fader.status":
                 {
                     bool enabled = (await Get("GetStudioModeEnabled"))["studioModeEnabled"]!.GetValue<bool>();
-                    return enabled && fader.Position > 0 ? $"Studio Mode · Bridge T-bar {fader.Position:P0}" : $"Studio Mode {(enabled ? "on" : "off")} · No bridge-owned manual fade";
+                    return enabled && fader.Position > 0 ? $"Studio Mode · Bridge T-bar {fader.Position:P0}" : (enabled ? "Studio Mode on · No bridge-owned manual fade" : "Studio Mode off · No bridge-owned manual fade");
                 }
             case "preview.status":
                 {
@@ -334,7 +334,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             throw new InvalidOperationException("Enable Studio Mode in OBS before using Preview or the T-bar.");
         var list = await Get("GetSceneList");
         if (Str(list, "currentProgramSceneUuid") == Str(list, "currentPreviewSceneUuid"))
-            return "Preview to Program ignored: Preview is the same scene as Program. Select another Preview scene first.";
+            return "Preview to Program ignored: Preview is the same scene as Program. Put another scene in Preview first.";
 
         return Arm(plan.DurationMs, plan.WaitMs);
     }

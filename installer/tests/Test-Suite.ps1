@@ -1389,45 +1389,85 @@ function Run-Left([string]$name, [string[]]$more = @(), [string]$root) {
   return Run-Setup $exe $argv $name
 }
 
+# The OpenDeck upgrade's fixture (upgrade-old-copies-design.md): this setup's Fadester for OBS with its real manifest
+# (every action the upgrade moves keys to), the older copies asked for, one profile in OpenDeck's own format whose keys
+# use the given action IDs, and the older Fadester for OBS's plugin-wide settings.
+function New-OpenDeckUpgradeFixture([string[]]$leftovers, [string[]]$uses, [switch]$Broken) {
+  $base = Join-Path $env:APPDATA 'opendeck'
+  $plugins = Join-Path $base 'plugins'
+  $own = Join-Path $plugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin'
+  $null = New-Item -ItemType Directory -Force -Path $own
+  Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\..\io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json') -Destination (Join-Path $own 'manifest.json')
+  foreach ($l in $leftovers) {
+    $dir = Join-Path $plugins $l
+    $null = New-Item -ItemType Directory -Force -Path $dir
+    Set-Content -LiteralPath (Join-Path $dir 'manifest.json') -Value '{ "Version": "0.9.1.0" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $dir 'plugin.js') -Value '// fixture' -Encoding ascii
+  }
+  $keys = @($uses | ForEach-Object {
+    $plugin = if ($_ -like 'com.jbrick2070.vjster.*') { 'com.jbrick2070.vjster.sdPlugin' } else { 'com.jbrick2070.fadester-for-obs.sdPlugin' }
+    [ordered]@{ action = [ordered]@{ name = 'Key'; uuid = $_; plugin = $plugin; property_inspector = (Join-Path $plugins "$plugin\ui\page.html") }
+      context = 'sd-FIXTURE.Default.Keypad.0.0'; states = @([ordered]@{ text = 'Mix'; show = $true }); current_state = 0
+      settings = [ordered]@{ levelDb = -3.5 }; children = $null }
+  })
+  $profiles = Join-Path $base 'profiles\sd-FIXTURE'
+  $null = New-Item -ItemType Directory -Force -Path $profiles
+  $json = [ordered]@{ keys = @($keys) + @($null); sliders = @() } | ConvertTo-Json -Depth 12
+  [IO.File]::WriteAllText((Join-Path $profiles 'Default.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
+  if ($Broken) { Set-Content -LiteralPath (Join-Path $profiles 'Broken.json') -Value '{ "keys": [' -Encoding ascii }
+  $settings = Join-Path $base 'settings'
+  $null = New-Item -ItemType Directory -Force -Path $settings
+  Set-Content -LiteralPath (Join-Path $settings 'com.jbrick2070.fadester-for-obs.sdPlugin.json') -Value '{ "host": "10.0.0.5", "port": 4460 }' -Encoding ascii
+  return $plugins
+}
+
 function Test-LeftAll {
-  Write-Host 'left-all: every leftover at once (test-only build): only lines whose layouts use nothing move, each to its own'
-  Write-Host '  dated folder, moved.txt says where from, layouts are never written, the live plugins never move, a second run does nothing'
+  Write-Host 'left-all: every leftover at once (test-only build): the Stream Deck VJster plugin nothing uses moves aside; the'
+  Write-Host '  OpenDeck line backs up the layouts, moves every key over to the current plugin, carries the settings over and moves'
+  Write-Host '  both older copies aside; Stream Deck''s layouts are never written, the live plugins never move, a second run does nothing'
   if (-not (Left-TestSetup)) { Check $false 'left-all needs the test-only build (-TestSetup)'; return }
   $root = New-LeftTestRoot 'all'
   try {
     Remove-LeftFixtures
     $sd = New-LeftFixture 'sd' @('com.jbrick2070.vjster.sdPlugin')
-    $od = New-LeftFixture 'od' @('com.jbrick2070.vjster.sdPlugin', 'com.jbrick2070.fadester-for-obs.sdPlugin') @('com.jbrick2070.fadester-for-obs.scene-transition', 'com.jbrick2070.fadester-for-obs.fader', 'com.jbrick2070.fadester-for-obs.fader')
+    $od = New-OpenDeckUpgradeFixture @('com.jbrick2070.vjster.sdPlugin', 'com.jbrick2070.fadester-for-obs.sdPlugin') @('com.jbrick2070.fadester-for-obs.scene-transition', 'com.jbrick2070.fadester-for-obs.fader', 'com.jbrick2070.fadester-for-obs.fader', 'com.jbrick2070.vjster.speed')
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $suiteDir 'vjster-extension')
     $sdProfiles = Folder-Hash (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')
     $odProfiles = Folder-Hash (Join-Path $env:APPDATA 'opendeck\profiles')
-    $r = Run-Left 'left-all' -root $root
+    $r = Run-Left 'left-all' @('/LEFTTESTSTAMP=fixed') -root $root
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    # Listed before the moves, and again after them from disk: then only what stayed (agy review 1, 4).
+    # Listed before the moves, and again after them from disk: then nothing is left (agy review 1, 4).
     Check ((Count $r.Log 'LEFTOVERS: LEFT-VJSTER-SD LEFT-VJSTER-OD LEFT-OLDID-OD') -ge 1) 'LEFTOVERS lists every line before the moves'
-    Check ($r.Log -cmatch 'LEFTOVERS: LEFT-OLDID-OD\r?\n') 'LEFTOVERS lists only what stayed after the moves'
-    $steps = @([regex]::Matches($r.Log, 'PROGRESS: Removing the old VJster plugin from (Stream Deck|OpenDeck)') | ForEach-Object { $_.Groups[1].Value })
-    Check (($steps -join '|') -eq 'Stream Deck|OpenDeck') 'each move is named on the installing page first (PROGRESS), in order'
-    Check ($r.Log -cmatch 'LEFT-SCAN: LEFT-OLDID-OD: 3 place\(s\)') 'the OpenDeck layouts are counted, every place'
+    Check ($r.Log -cmatch 'LEFTOVERS: \r?\n') 'LEFTOVERS lists nothing after the moves'
+    Check ($r.Log -cmatch 'PROGRESS: Replacing the separate VJster plugin in Stream Deck') 'the Stream Deck move is named on the installing page first'
+    Check ($r.Log -cmatch 'PROGRESS: Replacing your older plugins in OpenDeck') 'the OpenDeck upgrade is named on the installing page first'
+    Check ($r.Log -cmatch 'OD-UPGRADE: READY com\.jbrick2070\.fadester-for-obs 3') 'every key of the older Fadester for OBS moved over (3)'
+    Check ($r.Log -cmatch 'OD-UPGRADE: READY com\.jbrick2070\.vjster 1') 'the VJster key moved over (1)'
     Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-VJSTER-SD ') 'the old VJster plugin in Stream Deck is moved (nothing uses it)'
-    Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-VJSTER-OD ') 'the old VJster plugin in OpenDeck is moved (nothing uses it)'
-    Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-OLDID-OD: not ticked\.') 'the older OpenDeck copy that keys use stays unticked'
+    Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-VJSTER-OD ') 'the old VJster plugin in OpenDeck is moved once its keys moved over'
+    Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-OLDID-OD ') 'the older Fadester for OBS in OpenDeck is moved once its keys moved over'
+    $profile = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $env:APPDATA 'opendeck\profiles\sd-FIXTURE\Default.json')
+    Check ($profile -notmatch 'com\.jbrick2070\.' -and $profile -match 'io\.github\.jbrick2070\.fadester-for-obs\.vjster-speed' -and $profile -match 'io\.github\.jbrick2070\.fadester-for-obs\.scene-transition') 'the OpenDeck keys use the current plugin, none the old IDs'
+    Check ($profile -match '"levelDb":\s*-3\.5') 'each key keeps its settings'
+    Check ((Folder-Hash (Join-Path $root 'fixed\OpenDeck\profiles')) -eq $odProfiles) 'the backup holds the layouts as they were, outside profiles'
+    $settings = Get-Content -Raw -LiteralPath (Join-Path $env:APPDATA 'opendeck\settings\io.github.jbrick2070.fadester-for-obs.sdPlugin.json') -ErrorAction SilentlyContinue
+    Check ($settings -match '10\.0\.0\.5') 'the plugin-wide settings (OBS host) are carried over'
     Check (-not (Test-Path -LiteralPath (Join-Path $sd 'com.jbrick2070.vjster.sdPlugin'))) 'the Stream Deck folder is gone from Plugins'
-    Check (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.fadester-for-obs.sdPlugin\plugin.js')) 'the older OpenDeck copy is untouched'
-    $movedSd = @(Get-ChildItem -LiteralPath $root -Directory -Recurse -Filter 'com.jbrick2070.vjster.sdPlugin' | Where-Object { $_.Parent.Name -eq 'StreamDeck' })
-    $movedOd = @(Get-ChildItem -LiteralPath $root -Directory -Recurse -Filter 'com.jbrick2070.vjster.sdPlugin' | Where-Object { $_.Parent.Name -eq 'OpenDeck' })
-    Check ($movedSd.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $movedSd[0].FullName 'plugin.js'))) 'the Stream Deck folder is whole under <time>\StreamDeck'
-    Check ($movedOd.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $movedOd[0].FullName 'plugin.js'))) 'two same-named folders moved in the same second do not collide (<time>\OpenDeck)'
+    Check (-not (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.fadester-for-obs.sdPlugin')) -and -not (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.vjster.sdPlugin'))) 'both older OpenDeck copies are gone from plugins'
+    Check (Test-Path -LiteralPath (Join-Path $root 'fixed\StreamDeck\com.jbrick2070.vjster.sdPlugin\plugin.js')) 'the Stream Deck folder is whole under <time>\StreamDeck'
+    Check ((Test-Path -LiteralPath (Join-Path $root 'fixed\OpenDeck\com.jbrick2070.vjster.sdPlugin\plugin.js')) -and (Test-Path -LiteralPath (Join-Path $root 'fixed\OpenDeck\com.jbrick2070.fadester-for-obs.sdPlugin\plugin.js'))) 'both OpenDeck folders are whole under <time>\OpenDeck'
     $lines = @(Get-Content -LiteralPath (Join-Path $root 'moved.txt') -ErrorAction SilentlyContinue)
-    Check ($lines.Count -eq 2 -and ($lines -match 'LEFT-VJSTER-SD .*com\.jbrick2070\.vjster\.sdPlugin -> ').Count -eq 1 -and ($lines -match 'LEFT-VJSTER-OD ').Count -eq 1) 'moved.txt has one line per move, from -> to'
-    Check ((Folder-Hash (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')) -eq $sdProfiles -and (Folder-Hash (Join-Path $env:APPDATA 'opendeck\profiles')) -eq $odProfiles) 'the layouts are never written'
+    Check ($lines.Count -eq 4 -and ($lines -match 'LEFT-VJSTER-SD .*com\.jbrick2070\.vjster\.sdPlugin -> ').Count -eq 1 -and ($lines -match 'OD-UPGRADE ').Count -eq 1) 'moved.txt has one line per move and one for the layouts backup'
+    Check ((Folder-Hash (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')) -eq $sdProfiles) 'Stream Deck''s layouts are never written'
     Check ((Test-Path -LiteralPath (Join-Path $sd 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json')) -and (Test-Path -LiteralPath (Join-Path $od 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json'))) 'the live io.github plugin is never moved'
-    Check ($r.Log -cmatch 'Summary \[MOVED-LEFT-VJSTER-SD\]: VJster \(Stream Deck\): done\.') 'the result says what was moved and where'
-    Check ($r.Log -cmatch 'Summary \[FIN-OLDID-OD\] \(with Help: setup\.html#old-opendeck-copy\)') 'the last page says the older OpenDeck copy stays, with Help'
+    Check ($r.Log -cmatch 'Summary \[MOVED-LEFT-VJSTER-SD\]: Replaced the separate VJster plugin in Stream Deck') 'the result says what was replaced in Stream Deck, in plain words'
+    Check ($r.Log -cmatch 'Summary \[UPGRADED-OPENDECK\]: Replaced your older Fadester for OBS in OpenDeck with ') 'the result says the older Fadester for OBS was replaced'
+    Check ($r.Log -cmatch 'Summary \[UPGRADED-VJSTER-OD\]: Replaced the separate VJster plugin in OpenDeck') 'the result says the VJster plugin was replaced in OpenDeck'
+    Check ($r.Log -cnotmatch 'Summary \[[A-Z-]+\][^\r\n]*Moved aside') 'no result line names the backup folder (it is in the log and Help)'
+    Check ($r.Log -cnotmatch 'Summary \[FIN-(OLDID-OD|VJSTER-OD|OD-UPGRADE)') 'no OpenDeck leftover sentence on the last page'
     Check ($r.Log -cmatch 'Summary \[FIN-OLD-EXT\] \(with Help: setup\.html#old-extension\)') 'the last page says the old extension stays, with Help'
-    $again = Run-Left 'left-all-again' -root $root
-    Check ($again.Code -eq 0 -and $again.Log -cnotmatch 'LEFT-MOVED:') 'a second run moves nothing more'
-    Check ($again.Log -cmatch 'LEFTOVERS: LEFT-OLDID-OD') 'a second run finds only what stayed'
+    $again = Run-Left 'left-all-again' @('/LEFTTESTSTAMP=again') -root $root
+    Check ($again.Code -eq 0 -and $again.Log -cnotmatch 'LEFT-MOVED:' -and $again.Log -cnotmatch 'OD-UPGRADE:') 'a second run moves and writes nothing more'
   } finally {
     Remove-LeftFixtures
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
@@ -1535,6 +1575,81 @@ function Test-LeftGuards {
   }
 }
 
+function Test-LeftOpenDeck {
+  Write-Host 'left-opendeck: the OpenDeck line changes nothing while OpenDeck runs, or when a layout is not JSON, or for an old copy'
+  Write-Host '  a key uses an action of that the current plugin lacks; each time the last page says so in one sentence with Help'
+  if (-not (Left-TestSetup)) { Check $false 'left-opendeck needs the test-only build (-TestSetup)'; return }
+  $old = 'com.jbrick2070.fadester-for-obs.sdPlugin'
+  $vj = 'com.jbrick2070.vjster.sdPlugin'
+  $root = New-LeftTestRoot 'opendeck'
+  try {
+    # OpenDeck running: skipped before anything is copied or written
+    Remove-LeftFixtures
+    $od = New-OpenDeckUpgradeFixture @($old) @('com.jbrick2070.fadester-for-obs.fader')
+    $before = Folder-Hash (Join-Path $env:APPDATA 'opendeck')
+    $fake = Start-Pretend 'opendeck.exe'
+    try {
+      $r = Run-Left 'left-od-running' -root $root
+    } finally { Stop-Process -Id $fake.Id -Force -ErrorAction SilentlyContinue }
+    Check ($r.Code -eq 0 -and $r.Log -cmatch 'OD-UPGRADE: skipped: OpenDeck is running, or setup cannot tell; nothing was changed\.') 'a running OpenDeck: the upgrade is skipped (no dialog)'
+    Check ((Folder-Hash (Join-Path $env:APPDATA 'opendeck')) -eq $before) 'a running OpenDeck: nothing in OpenDeck changes'
+    Check ($r.Log -cmatch 'Summary \[FIN-OD-UPGRADE-OPEN\] \(with Help: setup\.html#opendeck-upgrade\): Your older plugins in OpenDeck weren''t replaced: OpenDeck was open\. Close OpenDeck and run setup again\.') 'a running OpenDeck: the last page says to close it and run setup again, with Help'
+    Check ($r.Log -cnotmatch 'Summary \[FIN-OLDID-OD\]') 'a running OpenDeck: one sentence only'
+    # a layout that is not JSON: nothing changes, the old copy stays
+    Remove-LeftFixtures
+    $od = New-OpenDeckUpgradeFixture @($old) @('com.jbrick2070.fadester-for-obs.fader') -Broken
+    $before = Folder-Hash (Join-Path $env:APPDATA 'opendeck\profiles')
+    $r = Run-Left 'left-od-broken' -root $root
+    Check ($r.Code -eq 0 -and $r.Log -cmatch 'OD-UPGRADE: ERROR .*Broken\.json is not valid JSON') 'a layout that is not JSON: the helper says so'
+    Check ((Folder-Hash (Join-Path $env:APPDATA 'opendeck\profiles')) -eq $before -and (Test-Path -LiteralPath (Join-Path $od "$old\plugin.js"))) 'a layout that is not JSON: no layout changes and the old copy stays'
+    Check ($r.Log -cmatch 'Summary \[FIN-OD-UPGRADE-FAILED\] \(with Help: setup\.html#opendeck-upgrade\)') 'a layout that is not JSON: the last page says it plainly, with Help'
+    # an action name the current plugin lacks: that old copy stays with its keys; the VJster one is replaced
+    Remove-LeftFixtures
+    $od = New-OpenDeckUpgradeFixture @($old, $vj) @('com.jbrick2070.fadester-for-obs.no-such-action', 'com.jbrick2070.vjster.pin')
+    $r = Run-Left 'left-od-unknown' -root $root
+    Check ($r.Log -cmatch 'OD-UPGRADE: BLOCKED com\.jbrick2070\.fadester-for-obs no current action for com\.jbrick2070\.fadester-for-obs\.no-such-action') 'an unknown action: that upgrade is skipped'
+    Check ((Test-Path -LiteralPath (Join-Path $od "$old\plugin.js")) -and -not (Test-Path -LiteralPath (Join-Path $od $vj))) 'an unknown action: that old copy stays, the other is replaced'
+    $profile = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $env:APPDATA 'opendeck\profiles\sd-FIXTURE\Default.json')
+    Check ($profile -match 'com\.jbrick2070\.fadester-for-obs\.no-such-action' -and $profile -match 'io\.github\.jbrick2070\.fadester-for-obs\.vjster-pin') 'an unknown action: its key is untouched, the VJster key moved over'
+    Check ($r.Log -cmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]' -and $r.Log -cmatch 'Summary \[UPGRADED-VJSTER-OD\]') 'an unknown action: the last page says what was replaced and what stays'
+  } finally {
+    Remove-LeftFixtures
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Uninstall-Suite 'left-opendeck-cleanup' | Out-Null
+  }
+}
+
+function Test-LeftSdPending {
+  Write-Host 'left-sd-pending: with Stream Deck closed, setup moves Stream Deck''s stale .uninstall folder of its own ID aside and'
+  Write-Host '  goes on as always (OD-B, test-only build); with Stream Deck running it stays and the last page says so'
+  if (-not (Left-TestSetup)) { Check $false 'left-sd-pending needs the test-only build (-TestSetup)'; return }
+  $name = 'io.github.jbrick2070.fadester-for-obs.sdPlugin.uninstall'
+  $root = New-LeftTestRoot 'pending'
+  try {
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @()
+    $pending = Join-Path $sd $name
+    $null = New-Item -ItemType Directory -Force -Path $pending
+    Set-Content -LiteralPath (Join-Path $pending 'manifest.json') -Value '{ "Version": "1.5.2.0" }' -Encoding ascii
+    $fake = Start-Pretend 'StreamDeck.exe'
+    try {
+      $r = Run-Left 'left-pending-running' -root $root
+    } finally { Stop-Process -Id $fake.Id -Force -ErrorAction SilentlyContinue }
+    Check ((Test-Path -LiteralPath (Join-Path $pending 'manifest.json')) -and $r.Log -cmatch 'LEFT-SKIPPED: LEFT-SD-PENDING: Stream Deck is running') 'Stream Deck running: its folder stays'
+    Check ($r.Log -cmatch 'Summary \[FIN-SD-PENDING\] \(with Help: setup\.html#finish-removal\)') 'Stream Deck running: the last page says what to do, with Help'
+    $r = Run-Left 'left-pending' @('/LEFTTESTSTAMP=fixed') -root $root
+    Check ($r.Code -eq 0 -and $r.Log -cmatch 'LEFT-MOVED: LEFT-SD-PENDING ') 'Stream Deck closed: the stale folder is moved aside'
+    Check (-not (Test-Path -LiteralPath $pending) -and (Test-Path -LiteralPath (Join-Path $root "fixed\StreamDeck\$name\manifest.json"))) 'it is whole under <time>\StreamDeck, never deleted'
+    Check ($r.Log -cnotmatch 'SD-PENDING: not handed off' -and $r.Log -cnotmatch 'Summary \[FIN-SD-PENDING\]') 'Fadester for OBS goes to Stream Deck as always (no pending sentence)'
+    Check ($r.Log -cmatch [regex]::Escape('Fadester for OBS is ready at ')) 'the update is handled as always'
+    Check ((Test-Path -LiteralPath (Join-Path $sd 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json'))) 'the live plugin is never moved'
+  } finally {
+    Remove-LeftFixtures
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Uninstall-Suite 'left-sd-pending-cleanup' | Out-Null
+  }
+}
+
 function Test-LeftSilentRelease {
   Write-Host 'left-silent: the release setup in a silent run moves nothing, and says why in the log'
   try {
@@ -1628,6 +1743,7 @@ $tests = [ordered]@{
   'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }
   'chrome-quiet' = { Test-ChromeQuietIgnored }; 'settings-quiet' = { Test-SettingsQuiet }
   'left-silent' = { Test-LeftSilentRelease }; 'left-all' = { Test-LeftAll }; 'left-guards' = { Test-LeftGuards }
+  'left-opendeck' = { Test-LeftOpenDeck }; 'left-sd-pending' = { Test-LeftSdPending }
 }
 # Mutation checks need their prerequisites in place first.
 $prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }

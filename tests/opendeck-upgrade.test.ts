@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Fadester Suite Setup's OpenDeck upgrade (installer/opendeck-upgrade.ps1): the older Fadester for OBS (before 0.10)
+// and the separate VJster plugin are replaced by the current Fadester for OBS, keeping every key. Setup runs the script
+// with OpenDeck closed; these tests run it on fixture folders only (never a real %APPDATA%), with Windows PowerShell
+// 5.1, which is what every Windows PC has.
+import { spawnSync } from "node:child_process";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { SUITE_PLUGIN_ID, VJSTER_KINDS, VJSTER_PLUGIN_ID } from "../src/suite/actions.js";
+
+const root = join(__dirname, "..");
+const helper = join(root, "installer", "opendeck-upgrade.ps1");
+const script = readFileSync(helper, "utf8");
+const OLD = "com.jbrick2070.fadester-for-obs";
+const NEW_FOLDER = `${SUITE_PLUGIN_ID}.sdPlugin`;
+
+describe("OpenDeck upgrade helper: the script itself", () => {
+  it("is plain ASCII, so Windows PowerShell 5.1 reads it as written", () => {
+    expect([...readFileSync(helper)].every((byte) => byte < 0x80)).toBe(true);
+  });
+
+  it("knows VJster's seven actions, the same list as src/suite/actions.ts", () => {
+    const match = /\$VjsterKinds = @\(([^)]*)\)/.exec(script);
+    expect(match).not.toBeNull();
+    const kinds = [...match![1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(kinds).toEqual([...VJSTER_KINDS]);
+    expect(script).toContain(`$NewId = '${SUITE_PLUGIN_ID}'`);
+    expect(script).toContain(`$OldVjster = '${VJSTER_PLUGIN_ID}'`);
+    expect(script).toContain(`$OldFadester = '${OLD}'`);
+  });
+
+  it("parses JSON, never replaces text, and writes UTF-8 without a byte order mark", () => {
+    expect(script).toContain("$json.DeserializeObject($text)");
+    expect(script).toContain("New-Object System.Text.UTF8Encoding($false)");
+    expect(script).not.toMatch(/-replace\s+'com\.jbrick|\.Replace\('com\.jbrick/);
+    expect(script).not.toMatch(/Set-Content|Out-File/);
+  });
+});
+
+type Json = Record<string, unknown>;
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) {
+    // a read-only file from the write-error case, and a junction, are removed without following the junction
+    spawnSync("cmd.exe", ["/c", "attrib", "-r", join(dir, "*"), "/s", "/d"]);
+    spawnSync("cmd.exe", ["/c", "rmdir", "/s", "/q", dir]);
+  }
+});
+
+const pi = (dir: string, plugin: string, page: string) => join(dir, "opendeck", "plugins", plugin, ...page.split("/"));
+function instance(uuid: string, plugin: string, page: string, extra: Json = {}, upper = false): Json {
+  return {
+    action: { name: "A", [upper ? "UUID" : "uuid"]: uuid, plugin, property_inspector: page, Icon: "data:image/png;base64,AAAA", Tooltip: "React −" },
+    context: `sd-ABC.Default.Keypad.${uuid.length}.0`,
+    states: [{ image: "data:image/png;base64,QUJD", text: "Mix −", show: true }],
+    current_state: 0,
+    settings: { inputName: "Mikrofon – Bühne", levelDb: -3.5, steps: [1, 2, 3] },
+    children: null,
+    ...extra
+  };
+}
+
+/** An OpenDeck folder with the current plugin, both old plugins, a profile using them and their settings files. */
+function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: boolean; newSettings?: Json } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "od-upgrade-"));
+  dirs.push(dir);
+  const od = join(dir, "opendeck");
+  const newPlugin = join(od, "plugins", NEW_FOLDER);
+  mkdirSync(newPlugin, { recursive: true });
+  cpSync(join(root, NEW_FOLDER, "manifest.json"), join(newPlugin, "manifest.json"));
+  for (const old of [`${OLD}.sdPlugin`, `${VJSTER_PLUGIN_ID}.sdPlugin`]) {
+    mkdirSync(join(od, "plugins", old), { recursive: true });
+    writeFileSync(join(od, "plugins", old, "manifest.json"), "{}");
+  }
+  const oldPage = (name: string) => pi(dir, `${OLD}.sdPlugin`, `ui/${name}.html`);
+  const vjPage = pi(dir, `${VJSTER_PLUGIN_ID}.sdPlugin`, "ui/vjster.html");
+  const vjName = options.vjsterName ?? "speed";
+  const other = instance("com.example.other.key", "com.example.other.sdPlugin", "C:\\x\\ui.html");
+  const multi = instance("opendeck.multiaction", "opendeck", "", {
+    children: [
+      instance(`${OLD}.obs-fade`, `${OLD}.sdPlugin`, oldPage("obs-fade-key")),
+      instance(`${VJSTER_PLUGIN_ID}.pin`, `${VJSTER_PLUGIN_ID}.sdPlugin`, vjPage, { children: [instance(`${OLD}.visual-panic`, `${OLD}.sdPlugin`, oldPage("visual-panic"))] })
+    ]
+  });
+  const profile = options.noRefs
+    ? { keys: [other, null], sliders: [null] }
+    : {
+        keys: [instance(`${OLD}.scene-transition`, `${OLD}.sdPlugin`, oldPage("obs-scene-transition-key"), {}, true), other, multi, null],
+        sliders: [instance(`${VJSTER_PLUGIN_ID}.${vjName}`, `${VJSTER_PLUGIN_ID}.sdPlugin`, vjPage), instance(`${OLD}.obs-fader`, `${OLD}.sdPlugin`, oldPage("obs-fader-dial"))],
+        infobars: [instance(`${OLD}.obs-neo-infobar`, `${OLD}.sdPlugin`, oldPage("obs-neo-infobar"))]
+      };
+  mkdirSync(join(od, "profiles", "sd-ABC"), { recursive: true });
+  writeFileSync(join(od, "profiles", "sd-ABC.json"), JSON.stringify({ selected_profile: "Default" }));
+  writeFileSync(join(od, "profiles", "sd-ABC", "Default.json"), JSON.stringify(profile, null, 2));
+  const second = options.noRefs ? other : instance(`${OLD}.fader`, `${OLD}.sdPlugin`, oldPage("fader-dial"));
+  writeFileSync(join(od, "profiles", "sd-ABC", "Zweite Seite.json"), JSON.stringify({ keys: [second], sliders: [] }));
+  // OpenDeck's own recovery file beside a profile is not a profile: never read, never written
+  writeFileSync(join(od, "profiles", "sd-ABC", "Default.json.bak"), "not json");
+  if (options.malformed) writeFileSync(join(od, "profiles", "sd-ABC", "Broken.json"), "{ \"keys\": [");
+  mkdirSync(join(od, "settings"), { recursive: true });
+  writeFileSync(join(od, "settings", `${OLD}.sdPlugin.json`), JSON.stringify({ host: "192.168.1.20", port: 4460, password: "pässword", vjster: { obsToken: "tok", port: 48150 } }));
+  writeFileSync(join(od, "settings", `${VJSTER_PLUGIN_ID}.sdPlugin.json`), JSON.stringify({ port: 48151, language: "de", target: "tab" }));
+  if (options.newSettings) writeFileSync(join(od, "settings", `${NEW_FOLDER}.json`), JSON.stringify(options.newSettings));
+  return { dir, od, newPlugin, backup: join(dir, "Moved aside", "stamp", "OpenDeck"), result: join(dir, "result.txt") };
+}
+
+function run(f: ReturnType<typeof fixture>, old = `${OLD},${VJSTER_PLUGIN_ID}`) {
+  const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", helper,
+    "-OpenDeck", f.od, "-NewPlugin", f.newPlugin, "-Backup", f.backup, "-Result", f.result, "-Old", old], { encoding: "utf8", timeout: 120_000 });
+  const lines = existsSync(f.result) ? readFileSync(f.result, "utf8").split(/\r?\n/).filter(Boolean) : [];
+  return { code: r.status, lines, stderr: r.stderr };
+}
+
+/** Every file under a folder with its bytes, to prove nothing changed. */
+function snapshot(dir: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile()) out[join(entry.parentPath, entry.name)] = readFileSync(join(entry.parentPath, entry.name)).toString("base64");
+  }
+  return out;
+}
+const readJson = (file: string): any => JSON.parse(readFileSync(file, "utf8"));
+const actions = (node: unknown, out: Json[] = []): Json[] => {
+  if (Array.isArray(node)) node.forEach((n) => actions(n, out));
+  else if (node && typeof node === "object") {
+    const o = node as Json;
+    if (o.action && typeof o.action === "object") out.push(o.action as Json);
+    Object.values(o).forEach((v) => actions(v, out));
+  }
+  return out;
+};
+
+describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixture folders", () => {
+  it("moves every key, slider, infobar and nested child to the current plugin, keeping its settings, states and icon", () => {
+    const f = fixture();
+    const before = readJson(join(f.od, "profiles", "sd-ABC", "Default.json"));
+    const r = run(f);
+    expect(r.code, r.stderr + r.lines.join("\n")).toBe(0);
+    expect(r.lines).toContain(`READY ${OLD} 6`);
+    expect(r.lines).toContain(`READY ${VJSTER_PLUGIN_ID} 2`);
+    const file = join(f.od, "profiles", "sd-ABC", "Default.json");
+    const bytes = readFileSync(file);
+    expect(bytes[0]).toBe(0x7b); // no byte order mark
+    const after = readJson(file);
+    const all = actions(after);
+    expect(all.filter((a) => JSON.stringify(a).includes("com.jbrick2070."))).toEqual([]);
+    // the key OpenDeck's starter wrote with "UUID" keeps that field name
+    expect(after.keys[0].action.UUID).toBe(`${SUITE_PLUGIN_ID}.scene-transition`);
+    expect(after.keys[0].action.uuid).toBeUndefined();
+    expect(after.keys[0].action.plugin).toBe(NEW_FOLDER);
+    expect(after.keys[0].action.property_inspector).toBe(join(f.newPlugin, "ui", "obs-scene-transition-key.html"));
+    expect(after.sliders[0].action.uuid).toBe(`${SUITE_PLUGIN_ID}.vjster-speed`);
+    expect(after.sliders[0].action.property_inspector).toBe(join(f.newPlugin, "ui", "vjster", "vjster.html"));
+    expect(after.sliders[1].action.uuid).toBe(`${SUITE_PLUGIN_ID}.obs-fader`);
+    expect(after.infobars[0].action.uuid).toBe(`${SUITE_PLUGIN_ID}.obs-neo-infobar`);
+    const kids = after.keys[2].children;
+    expect(kids[0].action.uuid).toBe(`${SUITE_PLUGIN_ID}.obs-fade`);
+    expect(kids[1].action.uuid).toBe(`${SUITE_PLUGIN_ID}.vjster-pin`);
+    expect(kids[1].children[0].action.uuid).toBe(`${SUITE_PLUGIN_ID}.visual-panic`);
+    // the Multi Action itself and another plugin's key are untouched
+    expect(after.keys[2].action).toEqual(before.keys[2].action);
+    expect(after.keys[1]).toEqual(before.keys[1]);
+    // settings, states, icons, context and the rest of the action stay as they were (non-ASCII text too)
+    for (const [i, slot] of [[0, "keys"], [0, "sliders"], [1, "sliders"], [0, "infobars"]] as const) {
+      const a = after[slot][i], b = before[slot][i];
+      expect(a.settings).toEqual(b.settings);
+      expect(a.states).toEqual(b.states);
+      expect(a.context).toBe(b.context);
+      expect(a.current_state).toBe(b.current_state);
+      expect(a.action.Icon).toBe(b.action.Icon);
+      expect(a.action.Tooltip).toBe("React −");
+    }
+    expect(readJson(join(f.od, "profiles", "sd-ABC", "Zweite Seite.json")).keys[0].action.uuid).toBe(`${SUITE_PLUGIN_ID}.fader`);
+    // OpenDeck's own files that are not profiles stay byte for byte
+    expect(readFileSync(join(f.od, "profiles", "sd-ABC", "Default.json.bak"), "utf8")).toBe("not json");
+    expect(readJson(join(f.od, "profiles", "sd-ABC.json"))).toEqual({ selected_profile: "Default" });
+    expect(r.lines.filter((l) => l.startsWith("CHANGED "))).toHaveLength(2);
+  });
+
+  it("carries the plugin-wide settings over, VJster's under vjster, never replacing a value that is there", () => {
+    const f = fixture({ newSettings: { port: 4455, vjster: { port: 48160 }, language: "fr" } });
+    const r = run(f);
+    expect(r.code).toBe(0);
+    const merged = readJson(join(f.od, "settings", `${NEW_FOLDER}.json`));
+    expect(merged).toEqual({ port: 4455, vjster: { port: 48160, obsToken: "tok", language: "de", target: "tab" }, language: "fr", host: "192.168.1.20", password: "pässword" });
+    // the old settings files stay as they are; copies of every settings file read are in the backup
+    expect(existsSync(join(f.od, "settings", `${OLD}.sdPlugin.json`))).toBe(true);
+    for (const name of [`${OLD}.sdPlugin.json`, `${VJSTER_PLUGIN_ID}.sdPlugin.json`, `${NEW_FOLDER}.json`]) {
+      expect(existsSync(join(f.backup, "settings", name)), name).toBe(true);
+    }
+    expect(readJson(join(f.backup, "settings", `${NEW_FOLDER}.json`))).toEqual({ port: 4455, vjster: { port: 48160 }, language: "fr" });
+  });
+
+  it("writes the current plugin's settings file when there is none yet", () => {
+    const f = fixture();
+    expect(run(f).code).toBe(0);
+    expect(readJson(join(f.od, "settings", `${NEW_FOLDER}.json`))).toEqual({ host: "192.168.1.20", port: 4460, password: "pässword", vjster: { obsToken: "tok", port: 48150, language: "de", target: "tab" } });
+  });
+
+  it("copies the whole profiles folder to the backup, outside profiles, before it writes", () => {
+    const f = fixture();
+    const before = snapshot(join(f.od, "profiles"));
+    const r = run(f);
+    expect(r.lines).toContain(`BACKUP ${f.backup}`);
+    const copy = snapshot(join(f.backup, "profiles"));
+    expect(Object.fromEntries(Object.entries(copy).map(([k, v]) => [k.replace(join(f.backup, "profiles"), join(f.od, "profiles")), v]))).toEqual(before);
+    expect(readdirSync(join(f.od, "profiles", "sd-ABC")).sort()).toEqual(["Default.json", "Default.json.bak", "Zweite Seite.json"]);
+  });
+
+  it("skips the upgrade of an old plugin with an action name the current plugin does not have, and only that one", () => {
+    const f = fixture({ vjsterName: "bogus" });
+    const r = run(f);
+    expect(r.code).toBe(0);
+    expect(r.lines).toContain(`BLOCKED ${VJSTER_PLUGIN_ID} no current action for ${VJSTER_PLUGIN_ID}.bogus`);
+    expect(r.lines.some((l) => l.startsWith(`READY ${VJSTER_PLUGIN_ID}`))).toBe(false);
+    expect(r.lines).toContain(`READY ${OLD} 6`);
+    const after = readJson(join(f.od, "profiles", "sd-ABC", "Default.json"));
+    expect(after.sliders[0].action.uuid).toBe(`${VJSTER_PLUGIN_ID}.bogus`);
+    expect(after.sliders[0].action.plugin).toBe(`${VJSTER_PLUGIN_ID}.sdPlugin`);
+    expect(after.keys[2].children[1].action.uuid).toBe(`${VJSTER_PLUGIN_ID}.pin`);
+    expect(after.keys[0].action.UUID).toBe(`${SUITE_PLUGIN_ID}.scene-transition`);
+    // its settings are not carried over either
+    expect(readJson(join(f.od, "settings", `${NEW_FOLDER}.json`)).vjster).toEqual({ obsToken: "tok", port: 48150 });
+  });
+
+  it("changes nothing when a profile file is not valid JSON", () => {
+    const f = fixture({ malformed: true });
+    const before = snapshot(f.od);
+    const r = run(f);
+    expect(r.code).toBe(2);
+    expect(r.lines.some((l) => l.startsWith("ERROR ") && l.includes("Broken.json is not valid JSON"))).toBe(true);
+    expect(snapshot(f.od)).toEqual(before);
+    expect(existsSync(f.backup)).toBe(false);
+  });
+
+  it("changes nothing when a folder under profiles is a link", () => {
+    const f = fixture();
+    const elsewhere = join(f.dir, "elsewhere");
+    mkdirSync(elsewhere);
+    writeFileSync(join(elsewhere, "Hidden.json"), JSON.stringify({ keys: [instance(`${OLD}.fader`, `${OLD}.sdPlugin`, "x")] }));
+    expect(spawnSync("cmd.exe", ["/c", "mklink", "/J", join(f.od, "profiles", "sd-LINK"), elsewhere]).status).toBe(0);
+    const before = snapshot(join(f.od, "settings"));
+    const profile = readFileSync(join(f.od, "profiles", "sd-ABC", "Default.json"), "utf8");
+    const r = run(f);
+    expect(r.code).toBe(2);
+    expect(r.lines.some((l) => l.includes("sd-LINK is a link"))).toBe(true);
+    expect(readFileSync(join(f.od, "profiles", "sd-ABC", "Default.json"), "utf8")).toBe(profile);
+    expect(snapshot(join(f.od, "settings"))).toEqual(before);
+  });
+
+  it("puts every file back when a write fails, and leaves no new settings file", () => {
+    const f = fixture();
+    const before = snapshot(f.od);
+    // the files are written in name order: Default.json first, then "Zweite Seite.json", which cannot be written
+    chmodSync(join(f.od, "profiles", "sd-ABC", "Zweite Seite.json"), 0o444);
+    const r = run(f);
+    expect(r.code, r.lines.join("\n")).toBe(3);
+    expect(r.lines).toContain(`CHANGED ${join(f.od, "profiles", "sd-ABC", "Default.json")}`);
+    expect(r.lines).toContain(`RESTORED ${join(f.od, "profiles", "sd-ABC", "Default.json")}`);
+    expect(r.lines.some((l) => l.startsWith("READY "))).toBe(false);
+    expect(snapshot(f.od)).toEqual(before);
+    expect(existsSync(join(f.od, "settings", `${NEW_FOLDER}.json`))).toBe(false);
+  });
+
+  it("does nothing at all when no key uses an old plugin and there are no settings to carry over", () => {
+    const f = fixture({ noRefs: true });
+    rmSync(join(f.od, "settings"), { recursive: true });
+    const before = snapshot(f.od);
+    const r = run(f);
+    expect(r.code).toBe(0);
+    expect(r.lines).toEqual([`READY ${OLD} 0`, `READY ${VJSTER_PLUGIN_ID} 0`]);
+    expect(snapshot(f.od)).toEqual(before);
+    expect(existsSync(f.backup)).toBe(false);
+  });
+
+  it("upgrades only the old plugins it is asked about", () => {
+    const f = fixture();
+    const r = run(f, OLD);
+    expect(r.code).toBe(0);
+    expect(r.lines).toContain(`READY ${OLD} 6`);
+    expect(r.lines.some((l) => l.includes(VJSTER_PLUGIN_ID))).toBe(false);
+    const after = readJson(join(f.od, "profiles", "sd-ABC", "Default.json"));
+    expect(after.sliders[0].action.uuid).toBe(`${VJSTER_PLUGIN_ID}.speed`);
+    expect(readJson(join(f.od, "settings", `${NEW_FOLDER}.json`)).vjster).toEqual({ obsToken: "tok", port: 48150 });
+  });
+
+  it("changes nothing when the current plugin lacks one of VJster's actions", () => {
+    const f = fixture();
+    const manifest = readJson(join(f.newPlugin, "manifest.json"));
+    manifest.Actions = manifest.Actions.filter((a: Json) => a.UUID !== `${SUITE_PLUGIN_ID}.vjster-quality-preset`);
+    writeFileSync(join(f.newPlugin, "manifest.json"), JSON.stringify(manifest));
+    const r = run(f);
+    expect(r.lines).toContain(`BLOCKED ${VJSTER_PLUGIN_ID} the current plugin has no ${SUITE_PLUGIN_ID}.vjster-quality-preset`);
+    expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).sliders[0].action.uuid).toBe(`${VJSTER_PLUGIN_ID}.speed`);
+  });
+});

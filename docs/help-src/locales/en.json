@@ -429,6 +429,10 @@
         "opendeck": {
           "title": "VJster in OpenDeck",
           "text": "Fadester for OBS works in OpenDeck as it is, VJster included. In OpenDeck's action list, the same VJster actions are under **Fadester for OBS**: drag **{{action:vjster-speed}}** onto a dial, or **{{action:vjster-speed-step}}** onto a key. To set OpenDeck up, see [OpenDeck](page:opendeck)."
+        },
+        "safe-browsing": {
+          "title": "Chrome says Enhanced Safe Browsing does not trust VJster",
+          "text": "When you add VJster, Chrome can show a shield saying that the extension is not trusted by Enhanced Safe Browsing. Chrome says this about extensions from publishers that are new to the Chrome Web Store. It is normal, and it does not stop VJster working: add VJster as usual."
         }
       }
     },
@@ -543,11 +547,11 @@
       "topics": {
         "choose": {
           "title": "Choose what to install",
-          "text": "Setup ticks what this PC needs. Untick what you don't want, tick anything else, then click **Install** at the bottom right. **Add Fadester for OBS to OpenDeck**, under the list, adds the plugin to OpenDeck too: quit OpenDeck first.\nUnder that, setup can list old copies it found, one line each, such as **Remove the old VJster plugin from Stream Deck (Fadester for OBS includes it)**. A ticked line moves that app's old folder to a dated backup folder, only while that app is closed. Nothing is deleted: you can [put it back](page:setup#put-back).\nA line can start unticked, with its reason under it: **3 places in your layouts use it: their keys would show a question mark.**, **Setup could not check whether keys use it.** or **Setup could not check whether Stream Deck is running.** Leave it unticked if your keys use that plugin. If the app is open when you click **Install**, setup asks you to close it first. Stream Deck: right-click its icon beside the clock → **Quit Stream Deck**. OpenDeck: close its window, then right-click its icon beside the clock → **Quit**. Then click **Try again**, or click **Install without removing**."
+          "text": "Setup ticks what this PC needs. Untick what you don't want, tick anything else, then click **Install** at the bottom right. **Add Fadester for OBS to OpenDeck**, under the list, adds the plugin to OpenDeck too: quit OpenDeck first.\nWhen setup finds an older copy that Fadester for OBS replaces, a ticked line under that says so. In OpenDeck: **Replace your older Fadester for OBS in OpenDeck with 1.6.0 and keep your keys** (or the same for the separate VJster plugin). During Install it moves your OpenDeck keys and settings over to the current Fadester for OBS, after a backup: see [Replace your older plugins in OpenDeck](page:setup#opendeck-upgrade). In Stream Deck: **Replace the separate VJster plugin in Stream Deck with Fadester for OBS**, shown only when no key in Stream Deck uses that plugin; it moves the old folder to a dated backup folder while Stream Deck is closed. Nothing is deleted: you can [put it back](page:setup#put-back).\nIf Stream Deck is open when you click **Install** with that line ticked, setup asks you to close it first: right-click its icon beside the clock → **Quit Stream Deck**. Then click **Try again**, or click **Install without replacing**. If setup could not tell whether Stream Deck is running, it unticks the line and says so under it: **Setup could not check whether Stream Deck is running.** Setup never asks about OpenDeck: if OpenDeck is open, the OpenDeck line changes nothing and the last page says what to do."
         },
         "install": {
           "title": "While it installs",
-          "text": "Setup installs the ticked parts one after another. The page names each one with its version and how far it is, for example (2 of 3). The old folders of ticked lines are moved here too, each one named as it goes.\nSetup never closes OBS, Stream Deck, OpenDeck or Fadester Companion. If one of them has to be closed first, setup says so before it changes anything."
+          "text": "Setup installs the ticked parts one after another. The page names each one with its version and how far it is, for example (2 of 3). Ticked lines that replace an older copy run here too, each one named as it goes.\nSetup never closes OBS, Stream Deck, OpenDeck or Fadester Companion. If one of them has to be closed first, setup says so before it changes anything."
         },
         "finish": {
           "title": "The last page",
@@ -555,7 +559,11 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS wasn't added",
-          "text": "Stream Deck hadn't finished removing an older Fadester for OBS, so setup did not add the new one. Quit Stream Deck (right-click its icon beside the clock → **Quit Stream Deck**), start it again, then run Fadester Suite Setup again."
+          "text": "Stream Deck hadn't finished removing an older Fadester for OBS, so setup did not add the new one. Quit Stream Deck (right-click its icon beside the clock → **Quit Stream Deck**), then run Fadester Suite Setup again. With Stream Deck closed, setup finishes that removal itself and adds Fadester for OBS."
+        },
+        "opendeck-upgrade": {
+          "title": "Replace your older plugins in OpenDeck",
+          "text": "When OpenDeck has the Fadester for OBS from before version 0.10 or the separate VJster plugin, setup shows one ticked line under **Add Fadester for OBS to OpenDeck**: **Replace your older Fadester for OBS in OpenDeck with 1.6.0 and keep your keys**. The current Fadester for OBS does everything those did, VJster too.\nDuring Install, with OpenDeck closed, setup first copies your OpenDeck layouts and settings into %LOCALAPPDATA%\\Fadester Suite\\Moved aside, in a folder named for the date and time, then OpenDeck. Then it moves every key and dial that used an older plugin over to the current Fadester for OBS, keeping its settings, title and picture, and carries that plugin's own settings over, such as the OBS connection and VJster's port. Last, it moves the older plugin's folder into the same backup folder. The last page says what was replaced.\nOpenDeck must be closed, because it writes its layouts back when it quits. If OpenDeck was open, nothing changed: close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose **Quit**. Then run Fadester Suite Setup again.\nIf setup could not replace a plugin, for example because a key uses an action the current Fadester for OBS does not have or a layout file could not be read, it changes nothing for that plugin and leaves it in OpenDeck, so your keys work as before. To go back to an older plugin later, see [Put a moved folder back](page:setup#put-back)."
         },
         "old-vjster-plugin": {
           "title": "The old VJster plugin",
@@ -563,7 +571,7 @@
         },
         "old-opendeck-copy": {
           "title": "The older Fadester for OBS in OpenDeck",
-          "text": "Before version 0.10, Fadester for OBS had another ID, so OpenDeck can hold an older copy beside the current one, and its actions show twice in OpenDeck's action list. Setup leaves this line unticked while your OpenDeck keys still use the older copy: removing it would turn them into question marks. Place those keys again from the current copy first.\nTo remove it: close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose **Quit**. In File Explorer, move the folder %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin to your Desktop, then start OpenDeck again. The current copy's folder starts with io.github: leave that one."
+          "text": "Before version 0.10, Fadester for OBS had another ID, so OpenDeck can hold an older copy beside the current one, and its actions show twice in OpenDeck's action list. Setup replaces it for you and keeps your keys: see [Replace your older plugins in OpenDeck](page:setup#opendeck-upgrade). If you remove it yourself instead, keys placed from it show a question mark: place them again from the current copy.\nTo remove it: close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose **Quit**. In File Explorer, move the folder %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin to your Desktop, then start OpenDeck again. The current copy's folder starts with io.github: leave that one."
         },
         "old-extension": {
           "title": "An older VJster in Chrome",
@@ -579,7 +587,7 @@
         },
         "put-back": {
           "title": "Put a moved folder back",
-          "text": "Setup never deletes an old plugin folder: it moves it to %LOCALAPPDATA%\\Fadester Suite\\Moved aside, into a folder named for the date and time, then StreamDeck or OpenDeck, then the plugin's own folder. The file moved.txt in Moved aside records where each folder came from.\nTo put one back, first quit the app it came from. Stream Deck: right-click its icon beside the clock → **Quit Stream Deck**. OpenDeck: close its window, then right-click its icon beside the clock, if it is there, and choose **Quit**.\nIn File Explorer, open the folder that moved.txt names for it. If a folder with the same name is already there, stop: leave both as they are, because the one there is in use. Otherwise move the folder back there and start the app again."
+          "text": "Setup never deletes an old plugin folder: it moves it to %LOCALAPPDATA%\\Fadester Suite\\Moved aside, into a folder named for the date and time, then StreamDeck or OpenDeck, then the plugin's own folder. The file moved.txt in Moved aside records where each folder came from.\nTo put one back, first quit the app it came from. Stream Deck: right-click its icon beside the clock → **Quit Stream Deck**. OpenDeck: close its window, then right-click its icon beside the clock, if it is there, and choose **Quit**.\nIn File Explorer, open the folder that moved.txt names for it. If a folder with the same name is already there, stop: leave both as they are, because the one there is in use. Otherwise move the folder back there and start the app again.\nAfter setup replaced your older plugins in OpenDeck, the same dated folder also holds OpenDeck\\profiles and, when settings were carried over, OpenDeck\\settings: your OpenDeck layouts and settings as they were before. To go back to the older plugin, quit OpenDeck, copy everything in those folders back into %APPDATA%\\opendeck\\profiles and %APPDATA%\\opendeck\\settings, replacing the files there, then put the plugin's folder back as above."
         },
         "uninstall": {
           "title": "Remove Fadester Suite",

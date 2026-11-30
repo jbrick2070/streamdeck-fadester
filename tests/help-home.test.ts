@@ -658,8 +658,13 @@ describe("help everywhere: each surface's page and anchor", () => {
     // The VJster OpenDeck note names Fadester for OBS in OpenDeck's action list; the troubleshooting note the port.
     expect(section(web.get("help/en/vjster.html")!, "opendeck")).toContain("Fadester for OBS");
     expect(section(web.get("help/en/vjster.html")!, "not-connected")).toContain("48150");
-    // finish-removal is the fallback's two sentences; the [OD-B] third one is not written yet.
-    expect((loadLocale("en") as any).pages.setup.topics["finish-removal"].text.split(". ")).toHaveLength(2);
+    // finish-removal: the fallback's two sentences and [OD-B]'s third (setup finishes the removal with Stream Deck closed).
+    const removal = (loadLocale("en") as any).pages.setup.topics["finish-removal"].text as string;
+    expect(removal.split(". ")).toHaveLength(3);
+    expect(removal).toContain("With Stream Deck closed, setup finishes that removal itself");
+    // VJster: Chrome's Enhanced Safe Browsing shield is normal for a new publisher and does not stop VJster.
+    expect(section(web.get("help/en/vjster.html")!, "safe-browsing")).toContain("Enhanced Safe Browsing");
+    expect(section(web.get("help/en/vjster.html")!, "safe-browsing")).toContain("does not stop VJster working");
   });
 
   it("names setup's own boxes and titles in setup's words, in every language", () => {
@@ -675,10 +680,15 @@ describe("help everywhere: each surface's page and anchor", () => {
       expect(topics.finish.text, language).toContain(`**${word("OpenCompanion")}**`);
       expect(topics.finish.text, language).toContain(`**${word("VjsterTick")}**`);
       expect(topics.finish.text, language).toContain(`**${word("HelpLink")}**`);
-      // The leftover lines, their reasons (a number, an app filled in) and the ask's buttons, as setup shows them.
+      // The lines that replace an older copy, the one reason left (an app filled in) and the ask's buttons, as setup
+      // shows them; the OpenDeck line with a version in %1, in the choose topic and in its own topic.
       expect(topics.choose.text, language).toContain(`**${word("LeftVjsterSd")}**`);
-      expect(topics.choose.text, language).toContain(`**${word("LeftWhyKeys").replace("%1", "3")}**`);
-      expect(topics.choose.text, language).toContain(`**${word("LeftWhyUnknown")}**`);
+      for (const part of word("LeftUpgradeOd").split("%1")) {
+        expect(topics.choose.text, language).toContain(part.trim());
+        expect(topics["opendeck-upgrade"].text, language).toContain(part.trim());
+      }
+      expect(topics["opendeck-upgrade"].text, language).toContain(`**${word("TaskOpenDeck")}**`);
+      expect(topics.choose.text, language).toContain("](page:setup#opendeck-upgrade)");
       expect(topics.choose.text, language).toContain(`**${word("LeftWhyNoCheck").replace("%1", "Stream Deck")}**`);
       expect(topics.choose.text, language).toContain(`**${word("LeftTryAgain")}**`);
       expect(topics.choose.text, language).toContain(`**${word("LeftInstallWithout")}**`);

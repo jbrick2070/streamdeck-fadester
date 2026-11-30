@@ -17,7 +17,8 @@ const read = (...path: string[]): string => readFileSync(join(__dirname, "..", .
 const script = read("installer", "FadesterSuite.iss");
 /** The body of one Pascal function or procedure of the script. */
 function body(name: string): string {
-  const start = script.search(new RegExp(`^(function|procedure) ${name}\\(`, "m"));
+  // the body, not a forward declaration
+  const start = script.search(new RegExp(`^(function|procedure) ${name}\\((?![^\\n]*forward;)`, "m"));
   expect(start, name).toBeGreaterThan(0);
   const end = script.indexOf("\nend;\n", start);
   return script.slice(start, end);

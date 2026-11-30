@@ -49,7 +49,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(release.slice(release.indexOf("function LeftSource("), release.indexOf("\nend;\n", release.indexOf("function LeftSource(")))).toMatch(
       /if LeftApp\(Id\) = LeftAppSd then Result := StreamDeckPluginsFolder\(\) \+ '\\' \+ LeftFolderName\(Id\)\s+else Result := OpenDeckPlugins\(''\) \+ '\\' \+ LeftFolderName\(Id\);\s*$/);
     expect(source).toContain("#ifdef LEFT_SILENT_TEST");
-    expect(body("LeftFolderName")).toContain("if Id = LOldIdOd then Result := OldPluginFolder else Result := VjsterPluginFolder;");
+    expect(body("LeftFolderName")).toMatch(/if Id = LOldIdOd then Result := OldPluginFolder\s+else if Id = LSdPending then Result := OwnPluginFolder \+ '\.uninstall'\s+else Result := VjsterPluginFolder;/);
     expect(script).toContain("VjsterPluginFolder = 'com.jbrick2070.vjster.sdPlugin';");
     expect(body("LeftAllowListed")).toContain("(CompareText(ExtractFileName(Source), OwnPluginFolder) <> 0)");
     expect(body("MoveAsideOwnPlugin").indexOf("LeftAllowListed(Id, Source)")).toBeGreaterThan(0);
@@ -107,14 +107,19 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(refs).toContain("UserAppData() + '\\opendeck\\profiles'");
     expect(body("LeftNeedle")).toContain("'\"com.jbrick2070.fadester-for-obs.'");
     expect(body("LeftNeedle")).toContain("'\"com.jbrick2070.vjster.'");
-    // ticked only after a complete scan found nothing; the person's own tick stands
-    expect(body("CollectLeftovers")).toContain("if not LeftUserSet[Id] then LeftTicked[Id] := Known and (Refs = 0) and not LeftNoCheck[Id];");
-    // the layouts again right before the move: nothing new may use it since the line was shown
+    // the Stream Deck line shows only after a complete scan found nothing (its layouts are never written); the
+    // person's own tick stands
+    const collect = body("CollectLeftovers");
+    expect(collect).toContain("LeftOffered[Id] := Known and (Refs = 0);");
+    expect(collect).toContain("else if not LeftUserSet[Id] then LeftTicked[Id] := not LeftNoCheck[Id];");
+    // the layouts again right before the move, after the OpenDeck upgrade: nothing may use it any more, and a count
+    // setup could not make keeps it (agy and Codex, upgrade design r1: never "more than the count shown")
     const move = body("MoveAsideOwnPlugin");
     expect(move).toContain("Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);");
-    expect(move).toContain("if (LeftKnown[Id] and not Known) or (LeftKnown[Id] and Known and (Refs > LeftRefs[Id])) then");
-    // setup never writes a profile
-    expect(script).not.toMatch(/SaveStringToFile\([^)]*[Pp]rofiles/);
+    expect(move).toContain("if not Known or (Refs > 0) then");
+    expect(move).not.toContain("LeftRefs[Id]");
+    // setup writes no layout itself: only the OpenDeck upgrade's helper does, after its backup
+    expect(script).not.toMatch(/SaveString\w*ToFile\([^)]*[Pp]rofiles/);
   });
 
   it("moves to a dated backup that is never overwritten, checks the move, records it, and cleans up only what it made", () => {
@@ -132,10 +137,13 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("MovedAsideRoot")).toContain("Result := SignedInLocalAppData + '\\Fadester Suite\\Moved aside';");
   });
 
-  it("asks to close an app only for the lines that are ticked, with Try again and Install without removing", () => {
+  it("asks to close Stream Deck only for its ticked VJster line, with Try again and Install without replacing; OpenDeck is never asked about", () => {
     const ask = body("LeftAppsClosed");
-    expect(ask).toContain("if LeftOffered[Id] and LeftTicked[Id] and not ((LeftApp(Id) = LeftAppOd) and OdGuarded) then");
-    expect(ask).toMatch(/if State = -1 then\s+begin\s+LeftTicked\[Id\] := False;\s+LeftUserSet\[Id\] := True;\s+LeftNoCheck\[Id\] := True;/);
+    expect(ask).toMatch(/if not \(LeftOffered\[LVjsterSd\] and LeftTicked\[LVjsterSd\]\) then State := 0\s+else State := ProcessState\(LeftAppExe\(LVjsterSd\)\);/);
+    expect(ask).toMatch(/if State = -1 then\s+begin\s+LeftTicked\[LVjsterSd\] := False;\s+LeftUserSet\[LVjsterSd\] := True;\s+LeftNoCheck\[LVjsterSd\] := True;/);
+    // no new dialogs (owner steer): the OpenDeck line and Stream Deck's unfinished removal never ask
+    expect(ask).not.toMatch(/LVjsterOd|LOldIdOd|LSdPending|LeftAppsOpenOd/);
+    expect(script).not.toContain("LeftAppsOpenOd");
     expect(body("LeftAppsAsk")).toContain("Again.ModalResult := mrRetry;");
     expect(body("LeftAppsAsk")).toContain("Without.ModalResult := mrIgnore;");
     expect(body("NextButtonClick")).toMatch(/if \(CurPageID = wpSelectComponents\) and not WizardSilent\(\) then\s+if not LeftAppsClosed\(\) then/);
@@ -150,6 +158,8 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     const collect = body("CollectLeftovers");
     expect(collect).toMatch(/if LeftScanned\[Id\] then\s+begin\s+Known := LeftKnown\[Id\];\s+Refs := LeftRefs\[Id\];/);
     expect(collect.match(/ProfileRefs\(/g)?.length).toBe(1);
+    // OpenDeck's layouts are not scanned for its line: it shows whenever an old copy is there
+    expect(collect.indexOf("if LeftApp(Id) = LeftAppOd then")).toBeLessThan(collect.indexOf("ProfileRefs("));
     // a line that stops being offered is scanned afresh when it comes back
     expect(collect.match(/LeftScanned\[Id\] := False;/g)?.length).toBe(3);
     // the move still scans right before it moves
@@ -176,13 +186,22 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(elevated).toContain("(Copy(Sid, Length(Sid) - 3, 4) = '-500')");
   });
 
-  it("says 1 place in the singular and more places in the plural", () => {
-    const reason = body("LeftReason");
-    expect(reason).toContain("else if LeftRefs[Id] = 1 then Result := CustomMessage('LeftWhyKeysOne')");
-    expect(reason).toContain("else if LeftRefs[Id] > 1 then Result := FmtMessage(CustomMessage('LeftWhyKeys'), [IntToStr(LeftRefs[Id])]);");
-    expect(message("en", "LeftWhyKeysOne")).toBe("1 place in your layouts uses it: its key would show a question mark.");
-    expect(message("en", "LeftWhyKeys")).toBe("%1 places in your layouts use it: their keys would show a question mark.");
-    for (const code of codes) expect(message(code, "LeftWhyKeysOne"), code).not.toContain("%1");
+  // Hand test 2026-11-30, F1: "assume they want to upgrade". No line that would turn keys into question marks, no
+  // "Remove ..." wording, no reason rows about keys: the only reason left is that setup could not check Stream Deck.
+  it("shows only what replaces something: no Remove wording, no key-count reasons", () => {
+    expect(body("LeftReason")).toMatch(/begin\s+Result := '';\s+if LeftNoCheck\[Id\] then Result := FmtMessage\(CustomMessage\('LeftWhyNoCheck'\), \[LeftAppName\(Id\)\]\);\s*$/);
+    for (const key of ["LeftWhyKeysOne", "LeftWhyKeys", "LeftWhyUnknown", "LeftVjsterOd", "LeftOldIdOd", "LeftDetailOldIdOd", "LeftMovedLine", "LeftStepVjsterOd", "LeftStepOldIdOd", "LeftSdPendingInfo"]) {
+      expect(script, key).not.toMatch(new RegExp(`^en\\.${key}=|'${key}'`, "m"));
+      for (const code of codes) expect(read(`installer/lang/${code}.isl`), `${code} ${key}`).not.toMatch(new RegExp(`^${key}=`, "m"));
+    }
+    for (const key of ["LeftVjsterSd", "LeftUpgradeOd", "LeftUpgradeOdVjster", "LeftStepVjsterSd", "LeftStepUpgradeOd", "LeftInstallWithout", "LeftAppsOpenSd"]) {
+      expect(message("en", key), key).not.toMatch(/\bremov/i);
+    }
+    expect(message("en", "LeftUpgradeOd")).toBe("Replace your older Fadester for OBS in OpenDeck with %1 and keep your keys");
+    expect(message("en", "DoneUpgradeOdVjster")).toBe("Replaced the separate VJster plugin in OpenDeck — Fadester for OBS includes it.");
+    for (const code of ["en", ...codes]) {
+      for (const key of ["LeftUpgradeOd", "LeftUpgradeOdVjster", "LeftDetailUpgradeOd", "DoneUpgradeOd"]) expect(message(code, key), `${code} ${key}`).toContain("%1");
+    }
   });
 
   // agy review round 1 on the build.
@@ -212,9 +231,9 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(ask).toMatch(/if NoCheck then\s+begin[\s\S]*?Result := False;/);
     expect(body("LeftListClickCheck")).toContain("(LeftList.Checked[I] <> LeftTicked[LeftRowId[I]])");
     expect(body("CollectLeftovers").match(/LeftScanned\[Id\] := False;\s+LeftUserSet\[Id\] := False;\s+LeftNoCheck\[Id\] := False;/g)?.length).toBe(3);
-    // the "could not check" reason goes when the app can be checked again, and every way out of the ask shows it
-    expect(ask).toMatch(/else\s+begin\s+\{[^}]*\}\s+LeftNoCheck\[Id\] := False;/);
-    expect(ask.match(/if NoCheck then\s+begin[\s\S]*?Result := False;/g)?.length).toBe(2);
+    // the "could not check" reason goes when Stream Deck can be checked again
+    expect(ask).toMatch(/else if LeftOffered\[LVjsterSd\] and LeftTicked\[LVjsterSd\] then\s+\{[^}]*\}\s+LeftNoCheck\[LVjsterSd\] := False;/);
+    expect(ask.match(/if NoCheck then\s+begin[\s\S]*?Result := False;/g)?.length).toBe(1);
     expect(ask).toMatch(/Log\('LEFT-ASK: closed; the choose page stays\.'\);\s+FillLeftList\(\);\s+LayoutLeftovers\(\);/);
   });
 
@@ -231,18 +250,91 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     // the page at 150 and 200 %), its text 9 pt Segoe UI (12 px), a tick box and its gap about 20 px; a reason row is
     // indented one level more. A long translation is shortened rather than wrapped.
     for (const code of ["en", ...codes]) {
-      for (const key of ["LeftVjsterSd", "LeftVjsterOd", "LeftOldIdOd"]) {
-        const text = message(code, key);
+      for (const key of ["LeftVjsterSd", "LeftUpgradeOd", "LeftUpgradeOdVjster"]) {
+        // with a long version in %1 (OpenDeck's manifest has four parts)
+        const text = message(code, key).replace("%1", "1.6.10.0");
         expect(textWidth(text, 12) + 20, `${code} ${key}: ${text}`).toBeLessThanOrEqual(530);
       }
-      for (const key of ["LeftWhyKeys", "LeftWhyKeysOne", "LeftWhyUnknown", "LeftWhyNoCheck", "LeftSdPendingInfo"]) {
-        // each with what really fills %1: a count for LeftWhyKeys, an app's name for LeftWhyNoCheck (agy review 1, 10)
-        const text = message(code, key).replace("%1", key === "LeftWhyKeys" ? "214" : "Stream Deck");
-        expect(textWidth(text, 12) + 40, `${code} ${key}: ${text}`).toBeLessThanOrEqual(540);
-      }
-      for (const key of ["LeftStepVjsterSd", "LeftStepVjsterOd", "LeftStepOldIdOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "LeftAppsOpenSd", "LeftAppsOpenOd", "LeftDetailVjster", "LeftDetailOldIdOd"]) {
+      // with what really fills %1, an app's name (agy review 1, 10)
+      const noCheck = message(code, "LeftWhyNoCheck").replace("%1", "Stream Deck");
+      expect(textWidth(noCheck, 12) + 40, `${code} LeftWhyNoCheck: ${noCheck}`).toBeLessThanOrEqual(540);
+      for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "LeftAppsOpenSd", "LeftDetailVjster", "LeftDetailUpgradeOd", "DoneVjsterSdReplaced", "DoneUpgradeOd", "DoneUpgradeOdVjster", "FinUpgradeOdRunning", "FinUpgradeOdFailed", "DoneSdStarter"]) {
         expect(message(code, key).trim(), `${code} ${key}`).not.toBe("");
       }
     }
+  });
+});
+
+// Hand test 2026-11-30 (F1-F4) and upgrade-old-copies-design.md with both design reviews: the OpenDeck line replaces the
+// old copies and keeps every key; the update to Stream Deck just happens; the last page says it in plain words.
+describe("Suite Setup: the simple OpenDeck upgrade", () => {
+  it("offers ONE ticked OpenDeck line whenever an old copy is there, standing for both", () => {
+    const collect = body("CollectLeftovers");
+    expect(collect).toMatch(/if LeftApp\(Id\) = LeftAppOd then\s+begin\s+\{[^}]*\}\s+LeftOffered\[Id\] := True;\s+if not LeftUserSet\[Id\] then LeftTicked\[Id\] := True;/);
+    const fill = body("FillLeftList");
+    expect(fill.match(/LeftList\.AddCheckBox\(/g)?.length).toBe(2);
+    expect(fill).toContain("I := LeftList.AddCheckBox(LeftCaption(LOldIdOd), '', 0, OdUpgradeTicked(), True, False, False, nil);");
+    expect(body("LeftListClickCheck")).toMatch(/LeftTicked\[LVjsterOd\] := LeftList\.Checked\[I\];\s+LeftTicked\[LOldIdOd\] := LeftList\.Checked\[I\];/);
+    expect(body("LeftCaption")).toContain("else if LeftOffered[LOldIdOd] then Result := FmtMessage(CustomMessage('LeftUpgradeOd'), [OdUpgradeVersion()])");
+  });
+
+  it("runs only with a person at the screen, with OpenDeck closed (checked twice, unknown = open), and asks nothing", () => {
+    const run = body("RunOpenDeckUpgrade");
+    const released = release.slice(release.indexOf("procedure RunOpenDeckUpgrade("), release.indexOf("\nend;\n", release.indexOf("procedure RunOpenDeckUpgrade(")));
+    expect(released).toContain("Interactive := not WizardSilent();");
+    expect(released).not.toMatch(/Interactive := True/);
+    expect(released).toContain("if not Interactive then Exit;");
+    expect(run.match(/if ProcessState\('opendeck\.exe'\) <> 0 then/g)?.length).toBe(2);
+    expect(run.lastIndexOf("ProcessState('opendeck.exe')")).toBeLessThan(run.indexOf("Exec(ExpandConstant('{sys}\\WindowsPowerShell\\v1.0\\powershell.exe')"));
+    expect(run).toMatch(/OdUpgradeState := 2;\s+Log\('OD-UPGRADE: skipped: OpenDeck is running, or setup cannot tell; nothing was changed\.'\);/);
+    expect(run).not.toMatch(/MsgBox|LeftAppsAsk|CreateCustomForm/);
+  });
+
+  it("uses the person's own folders with no link on the way, and a dated backup outside profiles", () => {
+    const run = body("RunOpenDeckUpgrade");
+    expect(run).toContain("if not LeftUserKnown() or (Profile = '') or");
+    expect(run).toContain("Profile + '\\AppData\\Roaming\\'");
+    expect(run).toContain("Profile + '\\AppData\\Local\\'");
+    for (const path of ["OpenDeckDir + '\\profiles'", "OpenDeckDir + '\\settings'", "OwnOpenDeckFolder() + '\\manifest.json'", "Root"]) {
+      expect(run, path).toContain(`PathChainSafe(${path}, Profile,`);
+    }
+    expect(run).toContain("Backup := Root + '\\' + LeftStamp + '\\OpenDeck';");
+    expect(run).toContain("OpenDeckDir := UserAppData() + '\\opendeck';");
+    expect(script).toContain('Source: "opendeck-upgrade.ps1"; Flags: dontcopy');
+  });
+
+  it("moves an old copy aside only when the helper finished and said it is ready, and then only when nothing uses it", () => {
+    const run = body("RunOpenDeckUpgrade");
+    expect(run).toContain("if Code <> 0 then Exit;");
+    expect(run.indexOf("if Code <> 0 then Exit;")).toBeLessThan(run.indexOf("MoveAsideOwnPlugin(LOldIdOd)"));
+    expect(run).toContain("(Pos('READY com.jbrick2070.fadester-for-obs ', Lines[I]) = 1)");
+    expect(run).toContain("(Pos('READY com.jbrick2070.vjster ', Lines[I]) = 1)");
+    // one place moves; the layouts are counted again there (Known and Refs = 0)
+    expect(body("MoveAsideOwnPlugin")).toContain("if not Known or (Refs > 0) then");
+  });
+
+  it("says it plainly on the last page: what was replaced, or one sentence with Help; the backup's path only in the log", () => {
+    const run = body("RunOpenDeckUpgrade");
+    expect(run).toContain("SetOutcome('UPGRADED-OPENDECK', FmtMessage(CustomMessage('DoneUpgradeOd'), [Version]))");
+    expect(run).toContain("SetOutcome('UPGRADED-VJSTER-OD', CustomMessage('DoneUpgradeOdVjster'))");
+    expect(run).toContain("Log('OD-UPGRADE: the helper ended with exit code ' + IntToStr(Code) + '; the backup is in ' + Backup + '.');");
+    const summary = body("BuildSummary");
+    expect(summary).toMatch(/if OdUpgradeState = 2 then\s+SetFinish\('FIN-OD-UPGRADE-OPEN', CustomMessage\('FinUpgradeOdRunning'\), 'opendeck-upgrade'\)/);
+    expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and \(LeftStays\(LVjsterOd\) or LeftStays\(LOldIdOd\)\) then\s+SetFinish\('FIN-OD-UPGRADE-FAILED', CustomMessage\('FinUpgradeOdFailed'\), 'opendeck-upgrade'\)/);
+    expect(body("RunLeftoverMoves")).toContain("SetOutcome('MOVED-' + LeftMarker(Id), CustomMessage('DoneVjsterSdReplaced'));");
+    // no outcome names a folder (F3): the moved-aside path is in the log and moved.txt
+    expect(script).not.toMatch(/SetOutcome\([^;]*LeftMovedTo/);
+    expect(message("en", "FinUpgradeOdRunning")).toContain("Close OpenDeck and run setup again.");
+  });
+
+  it("says to pick Fadester Starter only on a first install to Stream Deck (F4)", () => {
+    expect(message("en", "DoneSdImporting")).not.toContain("Fadester Starter");
+    expect(message("en", "DoneSdStarter")).toContain("Fadester Starter");
+    for (const code of codes) expect(message(code, "DoneSdImporting"), code).not.toContain("Fadester Starter");
+    const outcome = body("StreamDeckOutcome");
+    expect(outcome).toMatch(/if SdHadFadester then SetOutcome\('SD', CustomMessage\('DoneSdImporting'\)\)\s+else SetOutcome\('SD', CustomMessage\('DoneSdImporting'\) \+ ' ' \+ CustomMessage\('DoneSdStarter'\)\);/);
+    const wizard = body("InitializeWizard");
+    expect(wizard).toContain("SdHadFadester := FileExists(OwnStreamDeckManifest()) or OldIdPluginPresent() or SdPendingRemoval();");
+    expect(wizard.indexOf("SdHadFadester :=")).toBeLessThan(wizard.indexOf("DecideRows();"));
   });
 });

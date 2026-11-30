@@ -4,6 +4,18 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Suite Setup: old copies are replaced, and your keys come along (hand test 2026-11-30)
+
+#### Changed
+- **The choose page shows only what installs or updates.** No more "Remove …" rows. When OpenDeck has the Fadester for OBS from before 0.10 and/or the separate VJster plugin, one ticked line says **Replace your older Fadester for OBS in OpenDeck with 1.6.0 and keep your keys**. During Install, with OpenDeck closed, setup copies OpenDeck's layouts and settings to `%LOCALAPPDATA%\Fadester Suite\Moved aside\<date and time>\OpenDeck\`, moves every key, dial, infobar and Multi Action step over to the current Fadester for OBS with its settings, title and picture, carries the plugin-wide settings over (OBS connection, VJster's port and token; a value already there is kept), then moves the old copies into the same backup. If OpenDeck is open, nothing changes and the last page says to close OpenDeck and run setup again; anything else that goes wrong changes nothing for that copy and is said plainly, with Help. No new windows.
+- **The Stream Deck VJster line** says **Replace the separate VJster plugin in Stream Deck with Fadester for OBS** and shows only when no Stream Deck key uses it (Stream Deck's layouts are never written).
+- **Stream Deck's unfinished removal no longer holds the update back.** With Stream Deck closed, setup moves Stream Deck's stale `io.github.jbrick2070.fadester-for-obs.sdPlugin.uninstall` folder aside itself and hands Stream Deck the update as usual; the choose page has no row for it any more.
+- **The last page says it in plain words**, such as "Replaced the separate VJster plugin in OpenDeck — Fadester for OBS includes it."; where the backup is goes to the log and `moved.txt`. "Then pick Fadester Starter in the profile list" is said only on a first install, not on an update.
+- **Fadester Help:** the Suite Setup page explains the new lines, a new topic **Replace your older plugins in OpenDeck**, how to go back from the backup, and that setup now finishes Stream Deck's removal itself; the VJster page has a note that Chrome's "not trusted by Enhanced Safe Browsing" shield is normal for a new publisher and does not stop VJster. In 13 languages.
+
+#### Developer notes
+- `installer/opendeck-upgrade.ps1` (Windows PowerShell 5.1, plain ASCII, JSON through `JavaScriptSerializer`, UTF-8 without a BOM written in place, every file put back on a write error) does the OpenDeck rewrite; `RunOpenDeckUpgrade` in `FadesterSuite.iss` runs it (log `OD-UPGRADE`). `tests/opendeck-upgrade.test.ts` runs it on fixture folders; `Test-Suite.ps1` has new `left-opendeck` and `left-sd-pending` runs and a rewritten `left-all`. No new mutation builds.
+
 ## 1.6.0 - 2026-11-29
 Fadester 1.6.0: easier to start, easier to understand. Fadester Suite Setup, Fadester for OBS, Fadester Companion and Fadester Help now walk you from install to your first fade, whatever controller you use — or none — with Help one click away in 13 languages, and every label matching what OBS shows.
 

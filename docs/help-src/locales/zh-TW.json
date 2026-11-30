@@ -429,6 +429,10 @@
         "opendeck": {
           "title": "OpenDeck 中的 VJster",
           "text": "Fadester for OBS 在 OpenDeck 中照常運作，包括 VJster。在 OpenDeck 的動作清單中，同樣的 VJster 動作位於 **Fadester for OBS** 底下：把 **{{action:vjster-speed}}** 拖到旋鈕上，或把 **{{action:vjster-speed-step}}** 拖到按鍵上。設定 OpenDeck 請參閱 [OpenDeck](page:opendeck)。"
+        },
+        "safe-browsing": {
+          "title": "Chrome 說強化防護不信任 VJster",
+          "text": "加入 VJster 時，Chrome 可能會顯示一個盾牌，說強化防護不信任這個擴充功能。對於在 Chrome 線上應用程式商店中剛出現的發布者，Chrome 都會這樣說。這很正常，不會影響 VJster 運作：照常加入 VJster 即可。"
         }
       }
     },
@@ -543,11 +547,11 @@
       "topics": {
         "choose": {
           "title": "選擇要安裝的內容",
-          "text": "安裝程式會勾選這台電腦需要的內容。取消勾選不需要的，勾選其他想要的，然後按一下右下角的 **安裝**。清單下方的 **將 Fadester for OBS 加入 OpenDeck** 也會把外掛程式加入 OpenDeck：請先結束 OpenDeck。\n在它下面，安裝程式可能會列出找到的舊副本，每個一行，例如 **從 Stream Deck 移除舊的 VJster 外掛程式（Fadester for OBS 已內含）**。勾選的行會把該應用程式的舊資料夾移到一個附日期的備份資料夾中，而且只在該應用程式關閉時進行。不會刪除任何內容：你可以[把它放回去](page:setup#put-back)。\n某一行可能一開始未勾選，下面寫著原因：**你的版面配置中有 3 處在使用它：這些按鈕會顯示問號。**、**安裝程式無法檢查是否有按鈕在使用它。** 或 **安裝程式無法檢查 Stream Deck 是否正在執行。** 如果你的按鍵使用該外掛程式，請保持不勾選。如果按一下 **安裝** 時該應用程式是開啟的，安裝程式會請你先關閉它。Stream Deck：以滑鼠右鍵按一下時鐘旁的圖示 → **退出 Stream Deck**。OpenDeck：關閉它的視窗，然後以滑鼠右鍵按一下時鐘旁的圖示 → **Quit**。之後按一下 **重試**，或按一下 **不移除，直接安裝**。"
+          "text": "安裝程式會勾選這台電腦需要的內容。取消勾選不需要的，勾選其他想要的，然後按一下右下角的 **安裝**。清單下方的 **將 Fadester for OBS 加入 OpenDeck** 也會把外掛程式加入 OpenDeck：請先結束 OpenDeck。\n安裝程式找到 Fadester for OBS 可以取代的舊副本時，下方會出現一行已勾選的內容。在 OpenDeck 中：**用 1.6.0 取代 OpenDeck 中的舊版 Fadester for OBS，保留你的按鈕**（或針對單獨 VJster 外掛程式的同樣一行）。安裝時，它會先備份，再把你的 OpenDeck 按鍵和設定移到目前的 Fadester for OBS：請見[取代 OpenDeck 中的舊外掛程式](page:setup#opendeck-upgrade)。在 Stream Deck 中：**用 Fadester for OBS 取代 Stream Deck 中單獨的 VJster 外掛程式**，只有在 Stream Deck 中沒有任何按鍵使用該外掛程式時才會顯示；它會在 Stream Deck 關閉時把舊資料夾移到帶日期的備份資料夾。不會刪除任何東西：你可以[放回去](page:setup#put-back)。\n如果勾選了這一行並按一下 **安裝** 時 Stream Deck 是開著的，安裝程式會請你先關閉它：以滑鼠右鍵按一下時鐘旁的圖示 → **退出 Stream Deck**。然後按一下 **重試** 或 **不取代，直接安裝**。如果安裝程式無法判斷 Stream Deck 是否在執行，它會取消勾選這一行，並在下方說明：**安裝程式無法檢查 Stream Deck 是否正在執行。** 安裝程式從不詢問 OpenDeck：如果 OpenDeck 是開著的，OpenDeck 這一行不會改變任何東西，最後一頁會說明該怎麼做。"
         },
         "install": {
           "title": "安裝過程中",
-          "text": "安裝程式會依序安裝勾選的部分。頁面會顯示每個部分的名稱、版本和進度，例如 (2/3)。勾選行的舊資料夾也在這裡移動，每移動一個都會顯示名稱。\n安裝程式絕不會關閉 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先關閉其中某個，它會在做任何變更之前告訴你。"
+          "text": "安裝程式會依序安裝勾選的部分。頁面會顯示每個部分的名稱、版本和進度，例如 (2/3)。取代舊副本的勾選行也在這裡執行，每執行一行都會顯示名稱。\n安裝程式絕不會關閉 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先關閉其中某個，它會在做任何變更之前告訴你。"
         },
         "finish": {
           "title": "最後一頁",
@@ -555,7 +559,11 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS 沒有加入",
-          "text": "Stream Deck 還沒有完成移除舊版 Fadester for OBS，因此安裝程式沒有加入新版。請退出 Stream Deck（以滑鼠右鍵按一下時鐘旁的圖示 → **退出 Stream Deck**），再重新啟動它，然後再執行一次 Fadester Suite Setup。"
+          "text": "Stream Deck 還沒有完成移除舊版 Fadester for OBS，因此安裝程式沒有加入新版。請退出 Stream Deck（以滑鼠右鍵按一下時鐘旁的圖示 → **退出 Stream Deck**），然後再執行一次 Fadester Suite Setup。Stream Deck 關閉時，安裝程式會自己完成這次移除並加入 Fadester for OBS。"
+        },
+        "opendeck-upgrade": {
+          "title": "取代 OpenDeck 中的舊外掛程式",
+          "text": "當 OpenDeck 中有 0.10 版之前的 Fadester for OBS 或單獨的 VJster 外掛程式時，安裝程式會在 **將 Fadester for OBS 加入 OpenDeck** 下方顯示一行已勾選的內容：**用 1.6.0 取代 OpenDeck 中的舊版 Fadester for OBS，保留你的按鈕**。目前的 Fadester for OBS 能做它們能做的一切，包括 VJster。\n安裝時，在 OpenDeck 關閉的情況下，安裝程式會先把你的 OpenDeck 版面配置和設定複製到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中以日期和時間命名的資料夾裡的 OpenDeck 資料夾。然後把每個使用舊外掛程式的按鍵和旋鈕連同其設定、標題和圖片移到目前的 Fadester for OBS，並帶上該外掛程式自己的設定，例如 OBS 連線和 VJster 的連接埠。最後，把舊外掛程式的資料夾移到同一個備份資料夾。最後一頁會說明取代了什麼。\nOpenDeck 必須關閉，因為它結束時會把版面配置寫回去。如果 OpenDeck 當時是開著的，什麼都沒有改變：關閉 OpenDeck 視窗；如果時鐘旁仍有 OpenDeck 圖示，請以滑鼠右鍵按一下它並選擇 **Quit**。然後再執行一次 Fadester Suite Setup。\n如果安裝程式無法取代某個外掛程式，例如某個按鍵使用了目前 Fadester for OBS 沒有的動作，或某個版面配置檔案無法讀取，它不會對該外掛程式做任何變更，並把它留在 OpenDeck 中，所以你的按鍵照常運作。之後想回到舊外掛程式，請見[放回移走的資料夾](page:setup#put-back)。"
         },
         "old-vjster-plugin": {
           "title": "舊的 VJster 外掛程式",
@@ -563,7 +571,7 @@
         },
         "old-opendeck-copy": {
           "title": "OpenDeck 中的舊版 Fadester for OBS",
-          "text": "0.10 版之前的 Fadester for OBS 使用另一個 ID，所以 OpenDeck 中可能在目前副本旁還有一份舊副本，它的動作會在 OpenDeck 的動作清單中出現兩次。只要你的 OpenDeck 按鍵還在使用舊副本，安裝程式就會讓這一行保持不勾選：移除它會讓這些按鍵變成問號。請先從目前副本重新放置這些按鍵。\n要移除它：關閉 OpenDeck 視窗；如果時鐘旁仍有 OpenDeck 圖示，請以滑鼠右鍵按一下它並選擇 **Quit**。在檔案總管中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin 資料夾移到桌面，然後重新啟動 OpenDeck。目前副本的資料夾以 io.github 開頭：請保留它。"
+          "text": "0.10 版之前的 Fadester for OBS 使用另一個 ID，所以 OpenDeck 中可能在目前副本旁還有一份舊副本，它的動作會在 OpenDeck 的動作清單中出現兩次。安裝程式會替你取代它，並保留你的按鍵：請見[取代 OpenDeck 中的舊外掛程式](page:setup#opendeck-upgrade)。如果你自己移除它，從它放置的按鍵會顯示問號：請從目前副本重新放置。\n要移除它：關閉 OpenDeck 視窗；如果時鐘旁仍有 OpenDeck 圖示，請以滑鼠右鍵按一下它並選擇 **Quit**。在檔案總管中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin 資料夾移到桌面，然後重新啟動 OpenDeck。目前副本的資料夾以 io.github 開頭：請保留它。"
         },
         "old-extension": {
           "title": "Chrome 中的舊版 VJster",
@@ -579,7 +587,7 @@
         },
         "put-back": {
           "title": "放回移走的資料夾",
-          "text": "安裝程式絕不會刪除舊的外掛程式資料夾：它會把資料夾移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中一個以日期和時間命名的資料夾裡，其中是 StreamDeck 或 OpenDeck，再往裡是外掛程式自己的資料夾。Moved aside 中的 moved.txt 檔案記錄了每個資料夾原本的位置。\n要放回一個資料夾，請先結束它原本所在的應用程式。Stream Deck：以滑鼠右鍵按一下時鐘旁的圖示 → **退出 Stream Deck**。OpenDeck：關閉它的視窗，然後如果時鐘旁有它的圖示，請以滑鼠右鍵按一下並選擇 **Quit**。\n在檔案總管中，開啟 moved.txt 為它記下的那個資料夾。如果那裡已經有同名資料夾，請停下：兩個都保持原樣，因為那裡的那個正在使用。否則把資料夾移回那裡，並重新啟動應用程式。"
+          "text": "安裝程式絕不會刪除舊的外掛程式資料夾：它會把資料夾移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中一個以日期和時間命名的資料夾裡，其中是 StreamDeck 或 OpenDeck，再往裡是外掛程式自己的資料夾。Moved aside 中的 moved.txt 檔案記錄了每個資料夾原本的位置。\n要放回一個資料夾，請先結束它原本所在的應用程式。Stream Deck：以滑鼠右鍵按一下時鐘旁的圖示 → **退出 Stream Deck**。OpenDeck：關閉它的視窗，然後如果時鐘旁有它的圖示，請以滑鼠右鍵按一下並選擇 **Quit**。\n在檔案總管中，開啟 moved.txt 為它記下的那個資料夾。如果那裡已經有同名資料夾，請停下：兩個都保持原樣，因為那裡的那個正在使用。否則把資料夾移回那裡，並重新啟動應用程式。\n安裝程式取代了 OpenDeck 中的舊外掛程式後，同一個帶日期的資料夾裡還有 OpenDeck\\profiles，以及在帶上了設定時的 OpenDeck\\settings：這是取代前的 OpenDeck 版面配置和設定。要回到舊外掛程式，請結束 OpenDeck，把這些資料夾裡的所有內容複製回 %APPDATA%\\opendeck\\profiles 和 %APPDATA%\\opendeck\\settings，取代那裡的檔案，然後依上面的方法放回外掛程式的資料夾。"
         },
         "uninstall": {
           "title": "移除 Fadester Suite",

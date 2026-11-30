@@ -686,6 +686,16 @@ describe("help everywhere: each surface's page and anchor", () => {
       for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome, topics["uninstall-settings"].text]) expect(text, language).toContain(`**${word("UninstRemove")}**`);
       expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskDelete")}**`);
       expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskBack")}**`);
+      // The uninstall window's two reasons for leaving "Also remove VJster from Chrome" unticked, in both versions.
+      for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome]) {
+        expect(text, language).toContain(`**${word("UninstVjsterKeepWhy").replace("%1", "Fadester Companion")}**`);
+        expect(text, language).toContain(`**${word("UninstVjsterOthers")}**`);
+      }
+      // DoneOpenDeckUnsafe's Help opens setup.html#finish: the topic says what to do (OpenDeck's own Plugins, or run
+      // setup again as yourself), with a link to the OpenDeck guide's install step.
+      expect(word("DoneOpenDeckUnsafe"), language).toBeTruthy();
+      expect(topics.finish.text, language).toContain("](page:opendeck#install)");
+      expect(topics.finish.text, language).toContain("**Plugins**");
       // Chrome's menu Exit and the store's bar come from the ui table (one table for the installer's test too).
       // Chrome's menu Exit comes from chrome-strings.json; the version without Chrome's words quotes none.
       expect(topics.uninstall.text, language).toContain("{{chrome:exit}}");

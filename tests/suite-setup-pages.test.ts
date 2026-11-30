@@ -123,7 +123,8 @@ describe("Suite Setup 2: the pages", () => {
     expect(prepare).toContain("Running := (PartWillRun(PMf) or PartWillRun(PPl)) and ObsRunning();");
     expect(prepare).toContain("if PartWillRun(PCo) and (ProcessRunning('FadesterCompanionBridge.exe')");
     expect(prepare).not.toContain("WizardIsComponentSelected('companion') and (ProcessRunning");
-    expect(prepare).toMatch(/#ifndef BREAK_OPENDECK_GUARD\n\s*Running := OpenDeckChosen\(\) and \(OpenDeckDecide\(\) = 1\) and ProcessRunning\('opendeck\.exe'\);/);
+    // fail-safe: "cannot tell" counts as running (Sonnet review 1)
+    expect(prepare).toMatch(/#ifndef BREAK_OPENDECK_GUARD\n\s*\{[^}]*\}\n\s*Running := OpenDeckChosen\(\) and \(OpenDeckDecide\(\) = 1\) and \(ProcessState\('opendeck\.exe'\) <> 0\);/);
   });
 
   it("renders the result once: logged once after installing, shown in a box on the last page, no message box", () => {

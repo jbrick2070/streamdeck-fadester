@@ -759,7 +759,10 @@ function Test-SuiteUninstall {
     Check ($r.Log -cmatch 'OWNER: Fadester Companion new') 'Fadester Companion is recorded as the suite''s'
     Check ($r.Log -cmatch 'OWNER: OpenDeck copy new') 'the OpenDeck copy is recorded as the suite''s'
     $companionExe = Join-Path $companionDir 'Fadester Companion.exe'
+    Check ($r.Log -cmatch 'PROGRESS: part 1/3 Midi Fadester' -and $r.Log -cmatch 'PROGRESS: part 3/3 Fadester Companion') 'each part''s installer is named with k of N (PROGRESS: part 1/3 ... 3/3)'
     $u = Uninstall-Suite 'suite-uninstall'
+    $ustep = @([regex]::Matches($u.Log, 'PROGRESS: step (\d+)/(\d+) ') | ForEach-Object { "$($_.Groups[1].Value)/$($_.Groups[2].Value)" })
+    Check ($ustep.Count -ge 3 -and $ustep[0] -eq "1/$($ustep.Count)" -and $ustep[-1] -eq "$($ustep.Count)/$($ustep.Count)") 'the uninstall names each step with k of N, in order (PROGRESS: step k/N)'
     Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
     Check ($u.Log -cmatch 'UNINSTALLED: Midi Fadester') 'its log says it removed Midi Fadester'
     Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester removed (its entry)'
@@ -1400,7 +1403,11 @@ function Test-LeftAll {
     $odProfiles = Folder-Hash (Join-Path $env:APPDATA 'opendeck\profiles')
     $r = Run-Left 'left-all' -root $root
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    Check ((Count $r.Log 'LEFTOVERS: LEFT-VJSTER-SD LEFT-VJSTER-OD LEFT-OLDID-OD') -ge 2) 'LEFTOVERS lists every line, on the choose page and after installing'
+    # Listed before the moves, and again after them from disk: then only what stayed (agy review 1, 4).
+    Check ((Count $r.Log 'LEFTOVERS: LEFT-VJSTER-SD LEFT-VJSTER-OD LEFT-OLDID-OD') -ge 1) 'LEFTOVERS lists every line before the moves'
+    Check ($r.Log -cmatch 'LEFTOVERS: LEFT-OLDID-OD\r?\n') 'LEFTOVERS lists only what stayed after the moves'
+    $steps = @([regex]::Matches($r.Log, 'PROGRESS: Removing the old VJster plugin from (Stream Deck|OpenDeck)') | ForEach-Object { $_.Groups[1].Value })
+    Check (($steps -join '|') -eq 'Stream Deck|OpenDeck') 'each move is named on the installing page first (PROGRESS), in order'
     Check ($r.Log -cmatch 'LEFT-SCAN: LEFT-OLDID-OD: 3 place\(s\)') 'the OpenDeck layouts are counted, every place'
     Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-VJSTER-SD ') 'the old VJster plugin in Stream Deck is moved (nothing uses it)'
     Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-VJSTER-OD ') 'the old VJster plugin in OpenDeck is moved (nothing uses it)'

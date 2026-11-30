@@ -125,7 +125,9 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(move).toContain("ForceDirectories(ExtractFileDir(Dest))");
     expect(move).toContain("for I := 0 to GetArrayLength(Made) - 1 do RemoveDir(Made[I]);");
     expect(move).toContain("if DirExists(Source) or not DirExists(Dest) or (HadManifest and not FileExists(Dest + '\\manifest.json')) then");
-    expect(move).toContain("SaveStringToFile(Root + '\\moved.txt', Line, True)");
+    // UTF-8, so a profile folder with letters outside the ANSI code page is recorded as it is (Sonnet review 1)
+    expect(move).toContain("SaveStringsToUTF8File(Root + '\\moved.txt', Lines, True)");
+    expect(script).not.toMatch(/SaveStringToFile\([^)]*moved\.txt/);
     for (const marker of ["LEFT-MOVED: ", "LEFT-MOVE-FAILED: ", "LEFT-SKIPPED: "]) expect(move).toContain(marker);
     expect(body("MovedAsideRoot")).toContain("Result := SignedInLocalAppData + '\\Fadester Suite\\Moved aside';");
   });
@@ -139,6 +141,71 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("NextButtonClick")).toMatch(/if \(CurPageID = wpSelectComponents\) and not WizardSilent\(\) then\s+if not LeftAppsClosed\(\) then/);
     // setup never closes them: no process is ended anywhere in Suite Setup
     expect(script).not.toMatch(/taskkill|Terminate\(|TerminateProcess/i);
+  });
+
+  // Sonnet review round 1 on the build.
+  it("checks OpenDeck at install and uninstall the fail-safe way, and scans the layouts once per offered line", () => {
+    expect(body("PrepareToInstall")).toContain("Running := OpenDeckChosen() and (OpenDeckDecide() = 1) and (ProcessState('opendeck.exe') <> 0);");
+    expect(body("UninstallPreflight")).toContain("OpenDeckHolds := UOpenDeckSelected and (ProcessState('opendeck.exe') <> 0);");
+    const collect = body("CollectLeftovers");
+    expect(collect).toMatch(/if LeftScanned\[Id\] then\s+begin\s+Known := LeftKnown\[Id\];\s+Refs := LeftRefs\[Id\];/);
+    expect(collect.match(/ProfileRefs\(/g)?.length).toBe(1);
+    // a line that stops being offered is scanned afresh when it comes back
+    expect(collect.match(/LeftScanned\[Id\] := False;/g)?.length).toBe(3);
+    // the move still scans right before it moves
+    expect(body("MoveAsideOwnPlugin")).toContain("Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);");
+  });
+
+  it("knows the desktop's owner only when every Explorer of the session agrees, and deletes settings only for that person", () => {
+    const owner = body("DesktopOwnerSid");
+    expect(owner).toContain("for I := 0 to Found.Count - 1 do");
+    expect(owner).toMatch(/else if CompareText\(Result, Sid\) <> 0 then\s+begin\s+Result := '';/);
+    expect(owner).not.toContain("ItemIndex(0)");
+    expect(body("RecordPerson")).toContain("RegWriteStringValue(HKLM64, OwnerKey, 'InstallerByDesktop', YesNo(SignedInByDesktop and (SignedInSid <> '')));");
+    const atDesk = body("RecordedPersonAtDesktop");
+    expect(atDesk).toContain("if (URecordSid = '') or not RecordSays('InstallerByDesktop', 'yes') then Exit;");
+    expect(atDesk).toContain("Result := CompareText(DesktopOwnerSid(Session), URecordSid) = 0;");
+    expect(body("LoadUninstallPlan")).toMatch(/\(not UInstalled\[PCo\] or \(UExe\[PCo\] <> ''\)\) and\s+RecordedPersonAtDesktop\(\);/);
+    expect(body("SettingsDeleteAllowed")).toContain("else if not RecordedPersonAtDesktop() then");
+    // Help in the uninstall windows: an elevated desktop (UAC off, the built-in Administrator) gets the address
+    expect(body("OpenUrlUnelevated").indexOf("if DesktopRunsElevated(Me) then")).toBeLessThan(body("OpenUrlUnelevated").indexOf("Exec(ExpandConstant('{win}\\explorer.exe')"));
+    const elevated = body("DesktopRunsElevated");
+    expect(elevated).toContain("'EnableLUA'");
+    expect(elevated).toContain("'FilterAdministratorToken'");
+    expect(elevated).toContain("(Copy(Sid, Length(Sid) - 3, 4) = '-500')");
+  });
+
+  it("says 1 place in the singular and more places in the plural", () => {
+    const reason = body("LeftReason");
+    expect(reason).toContain("else if LeftRefs[Id] = 1 then Result := CustomMessage('LeftWhyKeysOne')");
+    expect(reason).toContain("else if LeftRefs[Id] > 1 then Result := FmtMessage(CustomMessage('LeftWhyKeys'), [IntToStr(LeftRefs[Id])]);");
+    expect(message("en", "LeftWhyKeysOne")).toBe("1 place in your layouts uses it: its key would show a question mark.");
+    expect(message("en", "LeftWhyKeys")).toBe("%1 places in your layouts use it: their keys would show a question mark.");
+    for (const code of codes) expect(message(code, "LeftWhyKeysOne"), code).not.toContain("%1");
+  });
+
+  // agy review round 1 on the build.
+  it("fails closed on a path: only a missing tail counts as missing, never an access error or the profile folder", () => {
+    const chain = body("PathChainSafe");
+    expect(chain).toContain("Err := DLLGetLastError();");
+    expect(chain).toContain("else if not AllowMissing or SeenExisting or (CompareText(Path, Stop) = 0) or ((Err <> 2) and (Err <> 3)) then");
+    expect(chain).toMatch(/if A <> InvalidAttributes then\s+begin\s+SeenExisting := True;/);
+  });
+
+  it("writes the OpenDeck copy only for a person known for sure, and removes only the recorded copy with its own token", () => {
+    const write = body("OpenDeckWriteSafe");
+    expect(write).toContain("if not SignedInByDesktop and (not WizardSilent() or (CompareText(UserAppData(), ExpandConstant('{userappdata}')) <> 0) or (SessionAccounts() > 1)) then");
+    const remove = body("OpenDeckRemoveSafe");
+    expect(remove).toContain("(CompareText(UOpenDeck, URecordAppData + '\\opendeck\\plugins\\' + OwnPluginFolder) = 0)");
+    expect(remove).toContain("(UOpenDeckToken <> '') and (OpenDeckMarkerToken(UOpenDeck) = UOpenDeckToken)");
+    expect(body("LoadUninstallPlan")).toMatch(/UOpenDeck := Recorded;\s+UOpenDeckToken := Token;/);
+  });
+
+  it("stays on the choose page once when a line was unticked because its app could not be checked, and keeps only the person's own ticks", () => {
+    const ask = body("LeftAppsClosed");
+    expect(ask).toMatch(/if NoCheck then\s+begin[\s\S]*?Result := False;/);
+    expect(body("LeftListClickCheck")).toContain("(LeftList.Checked[I] <> LeftTicked[LeftRowId[I]])");
+    expect(body("CollectLeftovers").match(/LeftScanned\[Id\] := False;\s+LeftUserSet\[Id\] := False;/g)?.length).toBe(3);
   });
 
   it("updates the lines when a tick changes, with the mouse or the space bar", () => {
@@ -158,9 +225,10 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
         const text = message(code, key);
         expect(textWidth(text, 12) + 20, `${code} ${key}: ${text}`).toBeLessThanOrEqual(530);
       }
-      for (const key of ["LeftWhyKeys", "LeftWhyUnknown", "LeftWhyNoCheck", "LeftSdPendingInfo"]) {
-        const text = message(code, key).replace("%1", "214").replace("%1", "Stream Deck");
-        expect(textWidth(text.replace("%1", "Stream Deck"), 12) + 40, `${code} ${key}: ${text}`).toBeLessThanOrEqual(540);
+      for (const key of ["LeftWhyKeys", "LeftWhyKeysOne", "LeftWhyUnknown", "LeftWhyNoCheck", "LeftSdPendingInfo"]) {
+        // each with what really fills %1: a count for LeftWhyKeys, an app's name for LeftWhyNoCheck (agy review 1, 10)
+        const text = message(code, key).replace("%1", key === "LeftWhyKeys" ? "214" : "Stream Deck");
+        expect(textWidth(text, 12) + 40, `${code} ${key}: ${text}`).toBeLessThanOrEqual(540);
       }
       for (const key of ["LeftStepVjsterSd", "LeftStepVjsterOd", "LeftStepOldIdOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "LeftAppsOpenSd", "LeftAppsOpenOd", "LeftDetailVjster", "LeftDetailOldIdOd"]) {
         expect(message(code, key).trim(), `${code} ${key}`).not.toBe("");

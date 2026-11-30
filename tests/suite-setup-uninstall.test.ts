@@ -36,7 +36,9 @@ describe("Fadester Suite uninstall", () => {
     expect(before).toContain("PresentBefore[P] := InstalledVersion(ProductAppId(P)) <> '';");
     // nothing is written before a part was installed: a failed first run leaves no record
     expect(before).not.toMatch(/RegWriteStringValue/);
-    expect(body("RecordPerson")).toMatch(/if RegValueExists\(HKLM64, OwnerKey, 'InstallerAppData'\) then Exit;[\s\S]*'InstallerSid'/);
+    expect(body("RecordPerson")).toMatch(/if RegValueExists\(HKLM64, OwnerKey, 'InstallerAppData'\) then\s+begin[\s\S]*?Exit;\s+end;[\s\S]*'InstallerSid'/);
+    // a 1.5.x record gets InstallerByDesktop only when the recorded person is, for sure, the one at the desktop now
+    expect(body("RecordPerson")).toContain("if SignedInByDesktop and (SignedInSid <> '') and (CompareText(Recorded, SignedInSid) = 0) then");
     const recorded = body("RecordInstalled");
     expect(recorded.indexOf("RecordPerson();")).toBeGreaterThan(0);
     expect(recorded).toContain("if not PresentBefore[P] then Value := 'new'");
@@ -125,7 +127,7 @@ describe("Fadester Suite uninstall", () => {
   it("refuses while OBS or OpenDeck runs, before anything is removed, and never closes them", () => {
     const preflight = body("UninstallPreflight");
     expect(preflight).toMatch(/#ifndef BREAK_OBS_GUARD\n\s*ObsHolds := \(USelected\[PMf\] or USelected\[PPl\]\) and ObsRunning\(\);/);
-    expect(preflight).toMatch(/#ifndef BREAK_OPENDECK_GUARD\n\s*OpenDeckHolds := UOpenDeckSelected and ProcessRunning\('opendeck\.exe'\);/);
+    expect(preflight).toMatch(/#ifndef BREAK_OPENDECK_GUARD\n\s*\{[^}]*\}\n\s*OpenDeckHolds := UOpenDeckSelected and \(ProcessState\('opendeck\.exe'\) <> 0\);/);
     expect(script).not.toMatch(/taskkill|Terminate\(|Stop-Process/i);
     const init = body("InitializeUninstall");
     expect(init.indexOf("LoadUninstallPlan();")).toBeLessThan(init.indexOf("UninstallPreflight()"));
@@ -175,9 +177,11 @@ describe("Fadester Suite uninstall", () => {
     // settings: offered only with a person at the screen, for the recorded person, when the Companion goes, and not
     // while a Store edition uses them
     expect(plan).toContain("USettingsOffered := not UninstallUnattended() and");
-    expect(plan).toContain("not StorePackageUnder(HKEY_USERS, URecordSid + '\\') and CompanionGoes;");
+    expect(plan).toContain("not StorePackageUnder(HKEY_USERS, URecordSid + '\\') and (not UInstalled[PCo] or (UExe[PCo] <> '')) and");
     // ticked while offered (owner decision 3), deleted only after the extra approval
-    expect(plan).toContain("USettingsSelected := USettingsOffered;");
+    expect(plan).toContain("USettingsSelected := USettingsOffered and CompanionGoes;");
+    // the list's Companion row turns the box on (ticked) and off
+    expect(body("UninstallListClick")).toContain("if CompanionGoes and not USettingsBox.Enabled then USettingsBox.Checked := True;");
     expect(plan).toContain("Log('UNINSTALL-PLAN: Companion settings offered ' + YesNo(USettingsOffered) + ', chosen ' + YesNo(USettingsSelected) + '.');");
     const step = body("CurUninstallStepChanged");
     const trees = [...step.matchAll(/DelTree\((\w+),/g)].map((m) => m[1]);

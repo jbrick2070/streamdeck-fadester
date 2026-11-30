@@ -77,3 +77,9 @@ describe("Help opens the page for what is in use (PanelText.HelpPage)", () => {
     expect(readFileSync(join(repo, "tourbox/build.ps1"), "utf8")).toContain("foreach($page in 'xbox','tourbox')");
   });
 });
+
+describe("the --after-setup balloon", () => {
+  it("opens the window when the balloon itself is clicked, as a click on the icon does (agy review 1, note 11)", () => {
+    expect(panel).toContain("tray.BalloonTipClicked+=(s,e)=>ShowFromTray();");
+  });
+});

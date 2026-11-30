@@ -1192,6 +1192,8 @@ namespace Fadester.TourBox {
         menu.Items.Add(text.Get("trayQuit"),null,delegate { QuitNow("Quit in the notification area"); });
         tray=new NotifyIcon {Icon=Icon ?? SystemIcons.Application,Text="Fadester Companion "+AppVersion(),ContextMenuStrip=menu,Visible=true};
         tray.MouseClick+=(s,e)=>{ if(e.Button==MouseButtons.Left) ShowFromTray(); };
+        // The --after-setup balloon ("Click its icon beside the clock") opens the window when it is clicked too.
+        tray.BalloonTipClicked+=(s,e)=>ShowFromTray();
       } catch(Exception e) { Entry.Log("tray: "+e.Message); tray=null; } // without an icon, closing the window stops the controls as before
     }
     void ShowFromTray() {

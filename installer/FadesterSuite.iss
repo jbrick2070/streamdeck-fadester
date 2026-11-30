@@ -294,7 +294,8 @@ en.LeftVjsterSd=Remove the old VJster plugin from Stream Deck (Fadester for OBS 
 en.LeftVjsterOd=Remove the old VJster plugin from OpenDeck (Fadester for OBS includes it)
 en.LeftOldIdOd=Remove the older Fadester for OBS (before 0.10) from OpenDeck
 en.LeftSdPendingInfo=Stream Deck is still removing an older copy, so this one is not added.
-en.LeftWhyKeys=%1 keys use it and would show a question mark.
+en.LeftWhyKeysOne=1 place in your layouts uses it: its key would show a question mark.
+en.LeftWhyKeys=%1 places in your layouts use it: their keys would show a question mark.
 en.LeftWhyUnknown=Setup could not check whether keys use it.
 en.LeftWhyNoCheck=Setup could not check whether %1 is running.
 en.LeftDetailVjster=Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older plugin is not needed. Ticked, setup moves it to %1 with %2 closed, so it can be put back; Help on the last page says how.
@@ -470,7 +471,7 @@ var
   ChooseBottom, ChooseMemoTop, ChooseListHeight, ChooseOpenDeckTop: Integer;
   { Each leftover line: on disk, offered, ticked, the tick changed by the person, its layouts counted (and how many
     places use it), its app could not be checked, and where it went. }
-  LeftDetected, LeftOffered, LeftTicked, LeftUserSet, LeftKnown, LeftNoCheck: TBoolList;
+  LeftDetected, LeftOffered, LeftTicked, LeftUserSet, LeftKnown, LeftNoCheck, LeftScanned: TBoolList;
   LeftRefs: array of Integer;
   LeftMovedTo: TArrayOfString;
   LeftStamp: String;
@@ -487,7 +488,7 @@ var
   { Uninstall: the plan, per part, and the other things the record names. }
   UInstalled, USelected: TBoolList;
   UOwner, UVersion, UExe, UAppPath: TArrayOfString;
-  UOpenDeck, URecordSid, URecordAppData, URecordLocalAppData, USettingsFolder: String;
+  UOpenDeck, UOpenDeckToken, URecordSid, URecordAppData, URecordLocalAppData, USettingsFolder: String;
   UOpenDeckSelected, USettingsOffered, USettingsSelected, UNeedRestart: Boolean;
   { The extra approval for deleting the Companion's settings (D2): given, for this folder, in this pass of the list. }
   USettingsConfirmed, USettingsDeleted: Boolean;
@@ -846,17 +847,34 @@ end;
 function DesktopOwnerSid(Session: DWORD): String;
 var
   Locator, Service, Found, Shell, Answer: Variant;
+  I: Integer;
+  Sid: String;
 begin
   Result := '';
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
     Found := Service.ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''explorer.exe'' AND SessionId = ' + IntToStr(Session));
-    if Found.Count > 0 then
+    { Every Explorer in this session must be the same account's (an Explorer started "as administrator" beside the
+      desktop's would make the first one found a guess): if they differ, or one cannot be asked, the owner is unknown. }
+    for I := 0 to Found.Count - 1 do
     begin
-      Shell := Found.ItemIndex(0);
+      Shell := Found.ItemIndex(I);
       Answer := Shell.ExecMethod_('GetOwnerSid');
-      if not VarIsNull(Answer.Sid) then Result := Answer.Sid;
+      if VarIsNull(Answer.Sid) then
+      begin
+        Result := '';
+        Log('The desktop''s owner cannot be told: an Explorer of this session does not say whose it is.');
+        Exit;
+      end;
+      Sid := Answer.Sid;
+      if Result = '' then Result := Sid
+      else if CompareText(Result, Sid) <> 0 then
+      begin
+        Result := '';
+        Log('The desktop''s owner cannot be told: Explorer runs under more than one account in this session.');
+        Exit;
+      end;
     end;
   except
     Log('Could not ask who owns the desktop: ' + GetExceptionMessage);
@@ -1304,7 +1322,8 @@ end;
 function PathChainSafe(Path: String; const Stop: String; AllowMissing: Boolean): Boolean;
 var
   A: DWORD;
-  Guard: Integer;
+  Guard, Err: Integer;
+  SeenExisting: Boolean;
 begin
   Result := False;
   Path := RemoveBackslash(Path);
@@ -1314,12 +1333,15 @@ begin
     Exit;
   end;
   Guard := 0;
+  SeenExisting := False;
   while Guard < 40 do
   begin
     Guard := Guard + 1;
     A := GetFileAttributesW(Path);
+    Err := DLLGetLastError();
     if A <> InvalidAttributes then
     begin
+      SeenExisting := True;
       if (A and ReparsePoint) <> 0 then
       begin
         Log('LEFT-PATH: ' + Path + ' is a junction or a symbolic link.');
@@ -1331,9 +1353,12 @@ begin
       Exit;
 #endif
     end
-    else if not AllowMissing then
+    { Fails closed: only the tail of a path still to be made may be missing, and only "not found" counts as missing
+      (an access error is not); once an existing folder was met, every folder above it, the profile folder included,
+      must be there and readable. }
+    else if not AllowMissing or SeenExisting or (CompareText(Path, Stop) = 0) or ((Err <> 2) and (Err <> 3)) then
     begin
-      Log('LEFT-PATH: ' + Path + ' is not there or cannot be read.');
+      Log('LEFT-PATH: ' + Path + ' is not there or cannot be read (error ' + IntToStr(Err) + ').');
       Exit;
     end;
     if CompareText(Path, Stop) = 0 then
@@ -1614,6 +1639,7 @@ begin
     SetArrayLength(LeftRefs, LeftCount);
     SetArrayLength(LeftNoCheck, LeftCount);
     SetArrayLength(LeftMovedTo, LeftCount);
+    SetArrayLength(LeftScanned, LeftCount);
   end;
   Interactive := not WizardSilent();
 #ifdef LEFT_SILENT_TEST
@@ -1630,9 +1656,16 @@ begin
     LeftDetected[Id] := LeftDetectedNow(Id);
     if LeftDetected[Id] then Ids := Ids + LeftMarker(Id) + ' ';
     LeftOffered[Id] := False;
-    if not LeftDetected[Id] then Continue;
+    if not LeftDetected[Id] then
+    begin
+      LeftScanned[Id] := False;
+      LeftUserSet[Id] := False;
+      Continue;
+    end;
     if not Interactive then
     begin
+      LeftScanned[Id] := False;
+      LeftUserSet[Id] := False;
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': silent (a silent run never moves folders).');
       Continue;
     end;
@@ -1643,13 +1676,26 @@ begin
     end;
     if not LeftReplacementThere(Id, False) then
     begin
+      LeftScanned[Id] := False;
+      LeftUserSet[Id] := False;
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': this setup''s Fadester for OBS is not in ' + LeftAppName(Id) + '.');
       Continue;
     end;
     LeftOffered[Id] := True;
-    Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);
-    LeftKnown[Id] := Known;
-    LeftRefs[Id] := Refs;
+    { The layouts are scanned once while the line stays offered (a tick elsewhere does not scan again); the move
+      scans them again right before it moves (MoveAsideOwnPlugin). }
+    if LeftScanned[Id] then
+    begin
+      Known := LeftKnown[Id];
+      Refs := LeftRefs[Id];
+    end
+    else
+    begin
+      Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);
+      LeftKnown[Id] := Known;
+      LeftRefs[Id] := Refs;
+      LeftScanned[Id] := True;
+    end;
     if not LeftUserSet[Id] then LeftTicked[Id] := Known and (Refs = 0) and not LeftNoCheck[Id];
     if Known then Log('LEFT-SCAN: ' + LeftMarker(Id) + ': ' + IntToStr(Refs) + ' place(s) in ' + LeftAppName(Id) + '''s layouts use it.')
     else Log('LEFT-SCAN: ' + LeftMarker(Id) + ': unknown.');
@@ -1673,7 +1719,8 @@ begin
   Result := '';
   if LeftNoCheck[Id] then Result := FmtMessage(CustomMessage('LeftWhyNoCheck'), [LeftAppName(Id)])
   else if not LeftKnown[Id] then Result := CustomMessage('LeftWhyUnknown')
-  else if LeftRefs[Id] > 0 then Result := FmtMessage(CustomMessage('LeftWhyKeys'), [IntToStr(LeftRefs[Id])]);
+  else if LeftRefs[Id] = 1 then Result := CustomMessage('LeftWhyKeysOne')
+  else if LeftRefs[Id] > 1 then Result := FmtMessage(CustomMessage('LeftWhyKeys'), [IntToStr(LeftRefs[Id])]);
 end;
 
 function LeftDetail(Id: Integer): String;
@@ -1695,9 +1742,9 @@ end;
   deletes, to a dated backup with no name taken twice; a failed move removes only the empty folders it made. }
 function MoveAsideOwnPlugin(Id: Integer): Boolean;
 var
-  Source, Profile, Root, Dest, Base, Folder, Line: String;
-  Made: TArrayOfString;
-  I, Refs, Entries: Integer;
+  Source, Profile, Root, Dest, Base, Folder: String;
+  Made, Lines: TArrayOfString;
+  I, Refs: Integer;
   Known, HadManifest: Boolean;
 begin
   Result := False;
@@ -1779,7 +1826,6 @@ begin
     Folder := ExtractFileDir(Folder);
   end;
   HadManifest := FileExists(Source + '\manifest.json');
-  Entries := 0;
   { Once more right before the move: an app started in the meantime is caught. }
   if ProcessState(LeftAppExe(Id)) <> 0 then
   begin
@@ -1798,8 +1844,10 @@ begin
     Log('LEFT-MOVE-FAILED: ' + LeftMarker(Id) + ': the folder is not where the move put it (' + Source + ' -> ' + Dest + ').');
     Exit;
   end;
-  Line := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + ' ' + LeftMarker(Id) + ' ' + Source + ' -> ' + Dest + #13#10;
-  if not SaveStringToFile(Root + '\moved.txt', Line, True) then Log('LEFT-MOVED: could not add the line to ' + Root + '\moved.txt');
+  { UTF-8, so a profile folder with letters outside the ANSI code page is written as it is. }
+  SetArrayLength(Lines, 1);
+  Lines[0] := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + ' ' + LeftMarker(Id) + ' ' + Source + ' -> ' + Dest;
+  if not SaveStringsToUTF8File(Root + '\moved.txt', Lines, True) then Log('LEFT-MOVED: could not add the line to ' + Root + '\moved.txt');
   LeftMovedTo[Id] := Dest;
   Log('LEFT-MOVED: ' + LeftMarker(Id) + ' ' + Source + ' -> ' + Dest);
   Result := True;
@@ -1808,6 +1856,22 @@ end;
 { The OpenDeck copy is written only where it is safe (Codex review of design v2, 5): when setup runs as another
   account, only for a person known for sure (the desktop's owner); and the folder and every folder above it, up to the
   person's profile folder, is no junction or symbolic link. Decided once; said in the log and on the last page. }
+{ How many accounts have this Windows session in their settings (Volatile Environment\<session>). }
+function SessionAccounts(): Integer;
+var
+  Names: TArrayOfString;
+  I: Integer;
+  Session: DWORD;
+begin
+  Result := 0;
+  Session := 0;
+  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
+  if not RegGetSubkeyNames(HKEY_USERS, '', Names) then Exit;
+  for I := 0 to GetArrayLength(Names) - 1 do
+    if ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) and (Pos('_Classes', Names[I]) = 0) and
+       RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then Result := Result + 1;
+end;
+
 function OpenDeckWriteSafe(): Boolean;
 var
   Profile: String;
@@ -1817,10 +1881,12 @@ begin
     OpenDeckSafe := 1;
     FindSignedInUser();
     Profile := ExtractFileDir(ExtractFileDir(UserAppData()));
-    if (CompareText(UserAppData(), ExpandConstant('{userappdata}')) <> 0) and not SignedInByDesktop then
+    { The person must be the desktop's owner for sure. Without that, only a silent run (a deployment tool, CI: no
+      desktop) with exactly one signed-in session on this PC, running as that same account, may write. }
+    if not SignedInByDesktop and (not WizardSilent() or (CompareText(UserAppData(), ExpandConstant('{userappdata}')) <> 0) or (SessionAccounts() > 1)) then
     begin
       OpenDeckSafe := 2;
-      Log('OPENDECK: not written: setup runs as another account and the person at this PC could not be told for sure.');
+      Log('OPENDECK: not written: the person at this PC could not be told for sure (setup may run as another account).');
     end
     else if not PathChainSafe(OwnOpenDeckFolder(), Profile, True) then
     begin
@@ -2756,7 +2822,7 @@ var
   I: Integer;
 begin
   for I := 0 to LeftList.Items.Count - 1 do
-    if (I < GetArrayLength(LeftRowId)) and (LeftRowId[I] >= 0) then
+    if (I < GetArrayLength(LeftRowId)) and (LeftRowId[I] >= 0) and (LeftList.Checked[I] <> LeftTicked[LeftRowId[I]]) then
     begin
       LeftTicked[LeftRowId[I]] := LeftList.Checked[I];
       LeftUserSet[LeftRowId[I]] := True;
@@ -2966,13 +3032,31 @@ end;
 { The installing person, kept from the first run that recorded something. Written with the first value, never
   before a part was installed. }
 procedure RecordPerson();
+var
+  Recorded: String;
 begin
   { An earlier Suite Setup that kept no record: said in the record, so a part this run cannot install now is still
     "unknown" (not "present") when a later run installs it. }
   if LegacySuite and not RecordSays('Legacy', 'yes') then RegWriteStringValue(HKLM64, OwnerKey, 'Legacy', 'yes');
-  if RegValueExists(HKLM64, OwnerKey, 'InstallerAppData') then Exit;
+  if RegValueExists(HKLM64, OwnerKey, 'InstallerAppData') then
+  begin
+    { A record from Suite Setup 1.5.x has no InstallerByDesktop: it is added when the recorded person is, for sure,
+      the one at this desktop now. }
+    if not RegValueExists(HKLM64, OwnerKey, 'InstallerByDesktop') then
+    begin
+      FindSignedInUser();
+      Recorded := '';
+      RegQueryStringValue(HKLM64, OwnerKey, 'InstallerSid', Recorded);
+      if SignedInByDesktop and (SignedInSid <> '') and (CompareText(Recorded, SignedInSid) = 0) then
+        RegWriteStringValue(HKLM64, OwnerKey, 'InstallerByDesktop', 'yes');
+    end;
+    Exit;
+  end;
   FindSignedInUser();
   RegWriteStringValue(HKLM64, OwnerKey, 'InstallerSid', SignedInSid);
+  { Whether that person was found for sure, as the owner of the desktop (not guessed from the settings hives): the
+    uninstaller offers to delete their settings only then. }
+  RegWriteStringValue(HKLM64, OwnerKey, 'InstallerByDesktop', YesNo(SignedInByDesktop and (SignedInSid <> '')));
   RegWriteStringValue(HKLM64, OwnerKey, 'InstallerAppData', SignedInAppData);
   RegWriteStringValue(HKLM64, OwnerKey, 'InstallerLocalAppData', SignedInLocalAppData);
 end;
@@ -3273,11 +3357,12 @@ end;
 function LeftAppsClosed(): Boolean;
 var
   Id, Answer, State: Integer;
-  SdOpen, OdOpen, OdGuarded: Boolean;
+  SdOpen, OdOpen, OdGuarded, NoCheck: Boolean;
   Text, TryAgain: String;
 begin
   Result := True;
   if WizardSilent() or (LeftList = nil) then Exit;
+  NoCheck := False;
   OdGuarded := OpenDeckChosen() and (OpenDeckDecide() = 1);
   TryAgain := ButtonName(CustomMessage('LeftTryAgain'));
   while True do
@@ -3293,6 +3378,7 @@ begin
           LeftTicked[Id] := False;
           LeftUserSet[Id] := True;
           LeftNoCheck[Id] := True;
+          NoCheck := True;
           Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': setup could not check whether ' + LeftAppName(Id) + ' is running; unticked.');
         end
         else if State = 1 then
@@ -3304,6 +3390,13 @@ begin
     begin
       FillLeftList();
       LayoutLeftovers();
+      { A line just unticked because its app could not be checked: the page stays, so its reason is seen; Install
+        again goes on. }
+      if NoCheck then
+      begin
+        Log('LEFT-ASK: a line was unticked (its app could not be checked); the choose page stays to show why.');
+        Result := False;
+      end;
       Exit;
     end;
     Text := '';
@@ -3476,7 +3569,8 @@ begin
     Exit;
   end;
 #ifndef BREAK_OPENDECK_GUARD
-  Running := OpenDeckChosen() and (OpenDeckDecide() = 1) and ProcessRunning('opendeck.exe');
+  { Fails safe: "cannot tell" counts as running (ProcessState -1), as for the leftover moves. }
+  Running := OpenDeckChosen() and (OpenDeckDecide() = 1) and (ProcessState('opendeck.exe') <> 0);
 #else
   Running := False;
 #endif
@@ -4286,6 +4380,8 @@ begin
   end;
 end;
 
+function RecordedPersonAtDesktop(): Boolean; forward;
+
 procedure LoadUninstallPlan();
 var
   P: Integer;
@@ -4335,7 +4431,10 @@ begin
   begin
     if (URecordAppData <> '') and (CompareText(Recorded, URecordAppData + '\opendeck\plugins\' + OwnPluginFolder) = 0) and
        FileExists(Recorded + '\manifest.json') and (Token <> '') and (OpenDeckMarkerToken(Recorded) = Token) then
-      UOpenDeck := Recorded
+    begin
+      UOpenDeck := Recorded;
+      UOpenDeckToken := Token;
+    end
     else
       Log('UNINSTALL-PLAN: the recorded OpenDeck copy is not removed (moved, gone, replaced or not where the record says): ' + Recorded);
   end;
@@ -4384,9 +4483,11 @@ begin
   CompanionGoes := USelected[PCo] or not UInstalled[PCo];
   USettingsOffered := not UninstallUnattended() and (USettingsFolder <> '') and DirExists(USettingsFolder) and
                       (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and
-                      not StorePackageUnder(HKEY_USERS, URecordSid + '\') and CompanionGoes;
-  { Ticked while offered (owner decision 3); Remove then asks once more (ShowUninstallChoices). }
-  USettingsSelected := USettingsOffered;
+                      not StorePackageUnder(HKEY_USERS, URecordSid + '\') and (not UInstalled[PCo] or (UExe[PCo] <> '')) and
+                      RecordedPersonAtDesktop();
+  { Ticked while offered and the Companion goes (owner decision 3; the list's Companion row turns it on and off);
+    Remove then asks once more (ShowUninstallChoices). }
+  USettingsSelected := USettingsOffered and CompanionGoes;
   USettingsConfirmed := False;
   USettingsAskedFor := '';
   USettingsDeleted := False;
@@ -4485,6 +4586,23 @@ begin
   end;
 end;
 
+{ The desktop of account Sid runs with full administrator rights: UAC is off (EnableLUA 0), or Sid is the built-in
+  Administrator (RID 500) without Admin Approval Mode (FilterAdministratorToken not 1). A missing value is Windows' default. }
+function DesktopRunsElevated(const Sid: String): Boolean;
+var
+  Lua, Filter: Cardinal;
+  Policies: String;
+begin
+  Policies := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System';
+  if not RegQueryDWordValue(HKLM64, Policies, 'EnableLUA', Lua) then Lua := 1;
+  Result := Lua = 0;
+  if not Result and (Copy(Sid, Length(Sid) - 3, 4) = '-500') then
+  begin
+    if not RegQueryDWordValue(HKLM64, Policies, 'FilterAdministratorToken', Filter) then Filter := 0;
+    Result := Filter <> 1;
+  end;
+end;
+
 { Opens a web page from the uninstaller, which runs as administrator and where ShellExecAsOriginalUser is not
   supported (Inno Setup's help). Only when the uninstaller runs as the very account that owns this session's desktop
   (UAC's usual split token): then Explorer, started with the address, hands it to the person's running desktop shell,
@@ -4505,6 +4623,13 @@ begin
   if (Owner = '') or (Me = '') or (CompareText(Owner, Me) <> 0) then
   begin
     Log('HELP: the uninstaller does not run as the desktop''s owner (or it cannot be told); no browser is started, the address is shown.');
+    Exit;
+  end;
+  { With UAC off, or as the built-in Administrator without Admin Approval Mode, the desktop itself runs elevated, so
+    its Explorer would start an elevated browser too: the address is shown instead. }
+  if DesktopRunsElevated(Me) then
+  begin
+    Log('HELP: the desktop itself runs elevated (UAC off, or the built-in Administrator); no browser is started, the address is shown.');
     Exit;
   end;
   Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + Url + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
@@ -4531,6 +4656,19 @@ begin
   Result.UseVisualStyle := HighContrastActive;
   Result.OnLinkClick := @UninstHelpClick;
   Result.Left := ScaleX(12);
+end;
+
+{ The recorded person is the one at this desktop now, for sure: setup found them as the desktop's owner when it
+  recorded them, and the desktop's owner now is the same account. Deleting their settings needs this. }
+function RecordedPersonAtDesktop(): Boolean;
+var
+  Session: DWORD;
+begin
+  Result := False;
+  if (URecordSid = '') or not RecordSays('InstallerByDesktop', 'yes') then Exit;
+  Session := 0;
+  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
+  Result := CompareText(DesktopOwnerSid(Session), URecordSid) = 0;
 end;
 
 { Local and Microsoft accounts with a profile on this PC (the system's own list). }
@@ -4602,6 +4740,8 @@ begin
   ListChoices(CompanionGoes, OpenDeckGoes);
   if USettingsBox <> nil then
   begin
+    { Ticked whenever the Companion goes, unless the person unticked it; never while the Companion stays. }
+    if CompanionGoes and not USettingsBox.Enabled then USettingsBox.Checked := True;
     USettingsBox.Enabled := CompanionGoes;
     if not CompanionGoes then USettingsBox.Checked := False;
   end;
@@ -4990,7 +5130,8 @@ begin
   ObsHolds := False;
 #endif
 #ifndef BREAK_OPENDECK_GUARD
-  OpenDeckHolds := UOpenDeckSelected and ProcessRunning('opendeck.exe');
+  { Fails safe: "cannot tell" counts as running (ProcessState -1). }
+  OpenDeckHolds := UOpenDeckSelected and (ProcessState('opendeck.exe') <> 0);
 #else
   OpenDeckHolds := False;
 #endif
@@ -5213,6 +5354,7 @@ begin
           (CompareText(USettingsFolder, URecordLocalAppData + '\FadesterTourBox') <> 0) then Why := 'not the folder that was approved'
   else if (URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or StorePackageUnder(HKEY_USERS, URecordSid + '\') then
     Why := 'the person''s settings are not loaded, or a Store edition uses the settings'
+  else if not RecordedPersonAtDesktop() then Why := 'the recorded person is not the one at this desktop for sure'
   else if (URecordLocalAppData = '') or not PathChainSafe(USettingsFolder, Profile, False) then Why := 'a link or an unreadable folder is on the way'
   else if (ProcessState('Fadester Companion.exe') <> 0) or (ProcessState('FadesterCompanionBridge.exe') <> 0) or
           (ProcessState('FadesterNativeSlider.exe') <> 0) or (ProcessState('FadesterTourBoxBridge.exe') <> 0) or
@@ -5233,8 +5375,9 @@ var
 begin
   { From the copy up to the folder above the recorded AppData (the profile folder, or where AppData is redirected). }
   Profile := ExtractFileDir(ExtractFileDir(URecordAppData));
-  Result := (URecordAppData <> '') and PathChainSafe(UOpenDeck, Profile, False) and
-            FileExists(UOpenDeck + '\manifest.json') and (OpenDeckMarkerToken(UOpenDeck) <> '');
+  Result := (URecordAppData <> '') and (CompareText(UOpenDeck, URecordAppData + '\opendeck\plugins\' + OwnPluginFolder) = 0) and
+            PathChainSafe(UOpenDeck, Profile, False) and FileExists(UOpenDeck + '\manifest.json') and
+            (UOpenDeckToken <> '') and (OpenDeckMarkerToken(UOpenDeck) = UOpenDeckToken);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

@@ -695,7 +695,7 @@ public sealed class StudioFader
         if (!(now.Program == h.Sweep.Scenes.Program || now.Program == h.Sweep.Scenes.Preview) || now.Preview != h.Sweep.Scenes.Preview)
         {
             held = null; needsReset = false;
-            throw new InvalidOperationException("Program or Preview changed. Fader stopped without taking the new target.");
+            throw new InvalidOperationException("Program or Preview changed. Fader stopped without going to the new target.");
         }
         // OBS's transition changed meanwhile (a Cut chosen across a reconnect): the throw path cannot run (its ownership
         // check refuses), so it is closed out over the WebSocket as a lost slider (contract section 6). So is a finish of a
@@ -1390,7 +1390,7 @@ public sealed class StudioFader
             if (!programMatches || current.Preview != own.Scenes.Preview ||
                 currentTransition != own.Transition ||
                 (active && cursor is not (> 0 and < 1)))
-                throw new InvalidOperationException("Program, Preview or transition changed. Fader stopped without taking the new target.");
+                throw new InvalidOperationException("Program, Preview or transition changed. Fader stopped without going to the new target.");
         }
         // Only reads, cut short (a stop step past its cap, or an action given up at the stop's deadline) before any of
         // them answered: nothing changed in OBS or here, so the sweep stays as it was and the stop's cancel still closes

@@ -1790,7 +1790,7 @@ namespace Fadester.TourBox {
           { "tbNoRelease", "De T-bar in OBS staat halverwege en is niet losgelaten. Sleep hem in OBS naar een van beide uiteinden." },
           { "tbInProgress", "In OBS loopt al een overgang. Zit de T-bar halverwege vast, druk dan op 'Handmatige fade annuleren'." },
           { "tbLatched", "De vorige overgang is veranderd of kon niet worden bevestigd. Controleer OBS en annuleer of reset de fader voordat u hem opnieuw gebruikt." },
-          { "tbChanged", "Programma, Voorvertoning of de overgang is veranderd. De fader is gestopt zonder het nieuwe doel te nemen." },
+          { "tbChanged", "Programma, Voorvertoning of de overgang is veranderd. De fader is gestopt zonder naar het nieuwe doel te gaan." },
           { "tbStillPartWay", "na het opnieuw verbinden nog halverwege. Draai aan de Dial om door te gaan, of druk op 'Handmatige fade annuleren' om terug te gaan naar Programma." },
           { "tbPrefix", "T-bar:" },
           { "tbPadPrefix", "T-bar van de controller:" },

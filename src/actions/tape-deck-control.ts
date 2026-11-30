@@ -194,7 +194,8 @@ export class TapeDeckInstanceController {
         : "";
     const input = {
       state: sampled.state,
-      reason: obsCellReason(this.client.getStatus(), translate),
+      // The dial draws the state in its large 18 px line.
+      reason: obsCellReason(this.client.getStatus(), translate, this.form === "dial" ? "large" : "press"),
       title,
       subtitle,
       speedPercent: sampled.speedPercent,

@@ -445,6 +445,7 @@
     "ptoSentenceNotFound": "在这台电脑上未找到 OBS。请从 obsproject.com 安装 OBS Studio，然后再按一次按键。便携版 OBS 或其他文件夹中的 OBS 无法通过按键打开：请自行启动，或在本页“OBS 连接”下取消勾选“OBS 未运行时，按下按键即可打开 OBS”。如果页面底部有“Fadester for OBS”一行，请先展开它。",
     "ptoSentenceOpenFailed": "无法打开 OBS。请自行启动 OBS；按键会自动连接。若不想再尝试，请在本页“OBS 连接”下取消勾选“OBS 未运行时，按下按键即可打开 OBS”。如果页面底部有“Fadester for OBS”一行，请先展开它。",
     "ptoSentenceNotAnswering": "OBS 正在运行，但尚未响应。如果 OBS 显示了一个提问窗口，请先回答：按键会自动连接。否则，在 OBS 中：工具 > WebSocket 服务器设置 > 开启 WebSocket 服务器。",
+    "ptoOpenFailedShort": "无法打开 OBS",
     "pi": {
       "helpLink": "帮助",
       "scopeThisKey": "此按键",

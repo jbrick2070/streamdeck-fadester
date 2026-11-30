@@ -314,6 +314,7 @@
     "ptoSentenceNotFound": "O OBS não foi encontrado neste computador. Instale o OBS Studio pelo obsproject.com e pressione uma tecla de novo. Um OBS portátil, ou em outra pasta, não pode ser aberto por uma tecla: abra-o você mesmo ou desmarque “Pressionar uma tecla abre o OBS quando ele não está aberto” em “Conexão com o OBS” nesta página. Se a página tiver uma linha “Fadester for OBS” no rodapé, abra-a primeiro.",
     "ptoSentenceOpenFailed": "Falha ao abrir o OBS. Abra o OBS você mesmo; as teclas se conectam sozinhas. Para não tentar mais, desmarque “Pressionar uma tecla abre o OBS quando ele não está aberto” em “Conexão com o OBS” nesta página. Se a página tiver uma linha “Fadester for OBS” no rodapé, abra-a primeiro.",
     "ptoSentenceNotAnswering": "O OBS está aberto, mas ainda não responde. Se o OBS mostrar uma janela com uma pergunta, responda: as teclas se conectam sozinhas. Senão, no OBS: Ferramentas > Configurações do servidor WebSocket > Ativar servidor WebSocket.",
+    "ptoOpenFailedShort": "Falha ao abrir o OBS",
     "pi": {
       "helpLink": "Ajuda",
       "scopeThisKey": "esta tecla",

@@ -322,7 +322,7 @@ describe("macOS: not found only when open said so (agy 9)", () => {
     };
     expect(await run(exit)).toEqual({ kind: "not_found" });
     // Round 2: a timed-out open may still be opening OBS, so it counts as started (never a second open).
-    expect(await run(timeout)).toEqual({ kind: "started" });
+    expect(await run(timeout)).toEqual({ kind: "started", possibly: true });
     expect(await run(missing)).toEqual({ kind: "failed", detail: "ENOENT" });
   });
 });

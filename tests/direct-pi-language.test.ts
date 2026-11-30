@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The Language section of the direct settings pages (PLAN.md 11.3, step L.2; R-LANG-3, R-LANG-4).
-// Each test runs a whole shipped page, i18n.js and direct-pi.js included, in a vm with a small DOM.
+// Each test runs a whole shipped page, i18n.js and direct-pi.js included, in a vm with a small DOM. This executes the shipped
+// ui/direct-pi.js itself, the switch "Press a key to open OBS when it isn't running" included (see its describe at the end).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createContext, runInContext } from "node:vm";

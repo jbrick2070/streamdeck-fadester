@@ -445,6 +445,7 @@
     "ptoSentenceNotFound": "이 컴퓨터에서 OBS를 찾을 수 없습니다. obsproject.com에서 OBS Studio를 설치한 뒤 키를 다시 누르세요. 포터블 OBS나 다른 폴더에 있는 OBS는 키로 열 수 없습니다. 직접 실행하거나, 이 페이지의 'OBS 연결'에서 'OBS가 실행 중이 아닐 때 키를 눌러 OBS 열기' 체크를 해제하세요. 페이지 맨 아래에 'Fadester for OBS' 줄이 있으면 먼저 여세요.",
     "ptoSentenceOpenFailed": "OBS를 열 수 없었습니다. OBS를 직접 실행하세요. 키는 자동으로 연결됩니다. 더 이상 시도하지 않으려면 이 페이지의 'OBS 연결'에서 'OBS가 실행 중이 아닐 때 키를 눌러 OBS 열기' 체크를 해제하세요. 페이지 맨 아래에 'Fadester for OBS' 줄이 있으면 먼저 여세요.",
     "ptoSentenceNotAnswering": "OBS가 실행 중이지만 아직 응답하지 않습니다. OBS에 질문 창이 떠 있으면 답하세요. 키는 자동으로 연결됩니다. 그렇지 않으면 OBS에서: 도구 > WebSocket 서버 설정 > WebSocket 서버 사용.",
+    "ptoOpenFailedShort": "OBS를 열 수 없음",
     "pi": {
       "helpLink": "도움말",
       "scopeThisKey": "이 키",

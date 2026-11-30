@@ -213,9 +213,9 @@ describe("the Scene key never hides the prompt behind an error from before (agy 
     vi.spyOn(client, "runSceneAction").mockImplementation(async () => { connected = false; throw new Error("Disconnected from OBS."); });
     controller.appear();
     await controller.handleKeyDown();
-    controller.updateSettings({ sceneTarget: "Scene 2", operation: "cut", durationMs: 0 });
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(images.some((svg) => svg.includes("Disconnected from OBS.") || svg.includes("Start OBS") || svg.includes("OBS not connected"))).toBe(true);
+    // The request's own error is what the key draws now, as in 1.5.x.
+    expect(images.at(-1)).toContain("Disconnected from OBS.");
     expect(images.at(-1)).not.toContain("Press to open OBS");
     controller.disappear();
   });
@@ -321,7 +321,7 @@ describe("macOS: never two opens, not found only when nothing anywhere (agy r2 #
 
   it("open -b timed out: it may still be opening OBS, so it counts as started and nothing is opened again", async () => {
     const deps = macDeps({ bundle: timeout, apps: ["/Applications/OBS.app"] });
-    expect(await start(deps)).toEqual({ kind: "started" });
+    expect(await start(deps)).toEqual({ kind: "started", possibly: true });
     expect(deps.runs.filter((run) => run[0] === "/usr/bin/open")).toHaveLength(1);
   });
 
@@ -332,9 +332,9 @@ describe("macOS: never two opens, not found only when nothing anywhere (agy r2 #
   });
 
   it("open -b exit 1 with OBS.app elsewhere (Spotlight knows it): that copy is opened", async () => {
-    const deps = macDeps({ bundle: exit1, spotlight: "/Volumes/Tools/OBS.app\n" });
+    const deps = macDeps({ bundle: exit1, spotlight: "/Users/me/Tools/OBS.app\n" });
     expect(await start(deps)).toEqual({ kind: "started" });
-    expect(deps.runs.at(-1)).toEqual(["/usr/bin/open", "/Volumes/Tools/OBS.app"]);
+    expect(deps.runs.at(-1)).toEqual(["/usr/bin/open", "/Users/me/Tools/OBS.app"]);
   });
 
   it("exit 1 and Spotlight found nothing: not found; Spotlight could not answer: couldn't open", async () => {
@@ -344,7 +344,7 @@ describe("macOS: never two opens, not found only when nothing anywhere (agy r2 #
 
   it("opening OBS.app by its path timed out: started, never a second copy", async () => {
     const deps = macDeps({ bundle: exit1, apps: ["/Applications/OBS.app", "/Users/me/Applications/OBS.app"], pathOpen: timeout });
-    expect(await start(deps)).toEqual({ kind: "started" });
+    expect(await start(deps)).toEqual({ kind: "started", possibly: true });
     expect(deps.runs.filter((run) => run[0] === "/usr/bin/open")).toHaveLength(2);
   });
 });

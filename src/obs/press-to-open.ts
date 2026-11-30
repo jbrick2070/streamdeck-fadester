@@ -88,8 +88,12 @@ export const MAX_SLOW_POLL_MS = 10000;
 export const DEFAULT_STARTING_MS = 60000;
 export const DEFAULT_NUDGE_MS = 1500;
 
-/** How a control's surface draws a press-to-open state: a pressable control, or the Neo Info Bar (no press). */
-export type PressToOpenSurface = "press" | "info";
+/**
+ * How a control's surface draws a press-to-open state: a pressable control, the Neo Info Bar (no press), or the large
+ * 18 px state line of the meter and Tape Deck dials (pressable; "Couldn't open OBS" in its short form there, where a
+ * language's full form does not fit: French).
+ */
+export type PressToOpenSurface = "press" | "info" | "large";
 
 type SurfaceState = "press" | "busy" | "none";
 
@@ -111,6 +115,8 @@ export class PressToOpenObs {
   private generation = 0;
   /** The generation the listing now running started in. */
   private probingGeneration = -1;
+  /** Counts the starts: a timeout belongs to the start that set it, never to a later one. */
+  private startingId = 0;
   private inFlight = false;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   /** Equal process answers in a row while polling (the refresh slows down after a few). */
@@ -149,6 +155,7 @@ export class PressToOpenObs {
     this.inFlight = false;
     this.steadyPolls = 0;
     this.settingsKey = "";
+    this.startingId = 0;
     this.latches.clear();
   }
 
@@ -226,7 +233,7 @@ export class PressToOpenObs {
       case "not_found":
         return ownText("ptoNotFound");
       case "launch_failed":
-        return ownText("ptoOpenFailed");
+        return ownText(surface === "large" ? "ptoOpenFailedShort" : "ptoOpenFailed");
       default:
         break;
     }
@@ -452,7 +459,8 @@ export class PressToOpenObs {
 
   /** Refreshes the display's process state (one listing at a time). */
   public refreshProcess(): void {
-    if (!this.stillAllowed() || this.inFlight) return;
+    // While a launch checks or OBS starts, the launch's and the timeout's own fresh listings decide.
+    if (!this.stillAllowed() || this.inFlight || this.phase === "checking" || this.phase === "starting") return;
     // A listing from before the last change is left to finish, but a new one is started in its place.
     if (this.probing && this.probingGeneration === this.generation) return;
     const generation = this.generation;
@@ -542,6 +550,8 @@ export class PressToOpenObs {
         this.setPhase("idle");
         return;
       }
+      // The launch's listing is the newest: any display listing still out started before it and is dropped.
+      this.generation++;
       this.processState = fresh;
       if (fresh === "present") {
         options.log?.("Open OBS: OBS is already running; not started again");
@@ -577,7 +587,7 @@ export class PressToOpenObs {
         this.setPhase("launch_failed");
         return;
       }
-      options.log?.("Open OBS: started");
+      options.log?.(result.possibly ? "Open OBS: possibly started (open ran out of time; it may still be opening OBS)" : "Open OBS: started");
       this.beginStarting();
     } finally {
       this.inFlight = false;
@@ -594,7 +604,8 @@ export class PressToOpenObs {
     this.nudgeRunningLinks();
     this.nudgeTimer = setInterval(() => this.nudgeRunningLinks(), options.nudgeMs);
     this.nudgeTimer.unref?.();
-    this.startingTimer = setTimeout(() => void this.startingTimedOut(), options.startingMs);
+    const id = ++this.startingId;
+    this.startingTimer = setTimeout(() => void this.startingTimedOut(id), options.startingMs);
     this.startingTimer.unref?.();
   }
 
@@ -609,12 +620,16 @@ export class PressToOpenObs {
    * OBS did not answer in time. A fresh listing decides what the keys say: OBS running (a dialog on screen, its
    * WebSocket off) gives today's guidance, never "Press to open OBS"; OBS gone gives the press again.
    */
-  private async startingTimedOut(): Promise<void> {
+  private async startingTimedOut(id: number): Promise<void> {
+    if (id !== this.startingId || this.phase !== "starting") return;
     this.stopStarting();
-    if (this.phase !== "starting") return;
     const fresh = await this.freshProbe();
-    if (this.phase !== "starting") return;
-    if (this.stillAllowed()) this.processState = fresh;
+    // Another start began meanwhile (OBS connected, closed, and was opened again): this timeout is not its.
+    if (id !== this.startingId || this.phase !== "starting") return;
+    if (this.stillAllowed()) {
+      this.generation++;
+      this.processState = fresh;
+    }
     this.setPhase("idle");
   }
 }

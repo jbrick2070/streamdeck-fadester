@@ -239,7 +239,7 @@ export class VisualMeterInstanceController {
         : "";
     const input = {
       state: sampled.state,
-      reason: obsCellReason(this.client.getStatus(), translate, this.form === "infobar" ? "info" : "press"),
+      reason: obsCellReason(this.client.getStatus(), translate, this.form === "infobar" ? "info" : this.form === "dial" ? "large" : "press"),
       title,
       subtitle,
       bpm: sampled.bpm,

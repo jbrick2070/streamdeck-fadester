@@ -281,6 +281,8 @@ const PLUGIN_EN = {
   ptoStarting: "Starting OBS…",
   ptoNotFound: "OBS not found",
   ptoOpenFailed: "Couldn't open OBS",
+  // The same, for the 18 px state line of the meter and Tape Deck dials: shorter only where a language needs it.
+  ptoOpenFailedShort: "Couldn't open OBS",
   ptoSentencePress: "OBS isn't running. Press a Fadester for OBS key or dial to open it.",
   ptoSentenceStarting: "Starting OBS… The keys work again as soon as OBS answers.",
   ptoSentenceNotFound: "OBS was not found on this computer. Install OBS Studio from obsproject.com, then press a key again. A portable OBS, or one in another folder, can't be opened from a key: start it yourself, or untick “Press a key to open OBS when it isn't running” under “OBS connection” on this page. If the page has a Fadester for OBS line at its foot, open it first.",

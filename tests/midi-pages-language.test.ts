@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The two Midi Fadester settings pages follow the plugin's one Language choice (UI review U2-19; R-LANG-3, PLAN.md
 // step L.6). Until now they stayed in Stream Deck's language. Each test runs a whole shipped page, i18n.js and
-// pi-common.js included, in a vm with a small DOM, and feeds it the state the plugin's own bridge builds.
+// pi-common.js included, in a vm with a small DOM, and feeds it the state the plugin's own bridge builds. This executes the
+// shipped ui/pi-common.js itself, the switch "Press a key to open OBS when it isn't running" included.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createContext, runInContext } from "node:vm";

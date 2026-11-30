@@ -314,6 +314,7 @@
     "ptoSentenceNotFound": "OBS bu bilgisayarda bulunamadı. OBS Studio'yu obsproject.com'dan kurun, sonra bir tuşa yeniden basın. Taşınabilir bir OBS veya başka bir klasördeki OBS bir tuşla açılamaz: onu kendiniz başlatın ya da bu sayfadaki \"OBS bağlantısı\" altında \"OBS çalışmıyorken bir tuşa basmak onu açar\" işaretini kaldırın. Sayfanın altında \"Fadester for OBS\" satırı varsa önce onu açın.",
     "ptoSentenceOpenFailed": "OBS açılamadı. OBS'i kendiniz başlatın; tuşlar kendiliğinden bağlanır. Artık denenmemesi için bu sayfadaki \"OBS bağlantısı\" altında \"OBS çalışmıyorken bir tuşa basmak onu açar\" işaretini kaldırın. Sayfanın altında \"Fadester for OBS\" satırı varsa önce onu açın.",
     "ptoSentenceNotAnswering": "OBS çalışıyor ama henüz yanıt vermiyor. OBS soru soran bir pencere gösteriyorsa yanıtlayın: tuşlar kendiliğinden bağlanır. Aksi halde OBS'te: Araçlar > WebSocket Suncusu Ayarları > WebSocket sunucuyu etkinleştir.",
+    "ptoOpenFailedShort": "OBS açılamadı",
     "pi": {
       "helpLink": "Yardım",
       "scopeThisKey": "bu tuş",

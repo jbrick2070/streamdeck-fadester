@@ -31,8 +31,8 @@ function drawn(svg: string): string {
 const whole = (word: string): string => word.replace(/\s+/g, "");
 
 /** Every renderer that draws OBS's short status on a pressable control, with `reason` as that status. */
-function pressRenderers(reason: string): Array<[string, string]> {
-  return [
+function pressRenderers(reason: string, large: string): Array<[string, string, string]> {
+  return ([
     ["direct key (title area)", renderDirectKeySvg({ connected: false, reason, title: "Scene 1", configured: true })],
     ["direct dial", renderDirectDialSvg({ connected: false, reason, label: "Mic", value: 0.5, configured: true, target: "input_volume" })],
     ["scene mixer", renderDirectDialSvg({ connected: false, reason, label: "", value: 0, configured: true, target: "tbar", studioMode: true })],
@@ -40,14 +40,15 @@ function pressRenderers(reason: string): Array<[string, string]> {
     ["Panic key", renderVisualPanicKeySvg({ operation: "panic", connected: false, reason, latched: false })],
     ["Restore key", renderVisualPanicKeySvg({ operation: "restore", connected: false, reason, latched: false })],
     ["meter key", renderVisualMeterKeySvg({ state: "disconnected", reason, bpm: 0, bpmLocked: false, beatIndex: 0, subBass: 0, bass: 0, mid: 0, high: 0 })],
-    ["meter dial", renderVisualMeterDialSvg({ state: "disconnected", reason, bpm: 0, bpmLocked: false, beatIndex: 0, subBass: 0, bass: 0, mid: 0, high: 0 })],
+    ["meter dial", renderVisualMeterDialSvg({ state: "disconnected", reason: large, bpm: 0, bpmLocked: false, beatIndex: 0, subBass: 0, bass: 0, mid: 0, high: 0 })],
     ["Tape Deck key", renderTapeDeckKeySvg({ state: "disconnected", reason, speedPercent: 100, speedLabel: "100%", transport: "paused" })],
-    ["Tape Deck dial", renderTapeDeckDialSvg({ state: "disconnected", reason, speedPercent: 100, speedLabel: "100%", transport: "paused" })],
+    ["Tape Deck dial", renderTapeDeckDialSvg({ state: "disconnected", reason: large, speedPercent: 100, speedLabel: "100%", transport: "paused" })],
     // The Source & Layer dial draws its status row with boxText(reason, 13, 176) (obs-layer-control.ts).
     ["Source & layer dial status row", `<svg><text>${boxText(reason, 13, 176).text}</text></svg>`],
     ["Midi Fadester fader", renderDialCellSvg({ status: { kind: "obs_unreachable" }, slotId: "crossfader", statusReason: reason, t: translate })],
     ["Midi Fadester auto-fade", renderAutoFadeKeySvg({ status: { kind: "obs_unreachable" }, slotId: "fader_1", to: 1, durationMs: 1000, statusReason: reason, t: translate })]
-  ];
+  ] as Array<[string, string]>).map(([where, svg]): [string, string, string] =>
+    [where, svg, where === "meter dial" || where === "Tape Deck dial" ? large : reason]);
 }
 
 afterEach(() => setLanguage("en", null));
@@ -62,8 +63,10 @@ describe("drawn whole on every renderer, in every language", () => {
     const cut: string[] = [];
     for (const key of PRESS_WORDS) {
       const word = t(key);
-      for (const [where, svg] of pressRenderers(word)) {
-        if (!drawn(svg).includes(whole(word))) cut.push(`${where}: ${key} "${word}"`);
+      // The meter and Tape Deck dials' 18 px line draws "Couldn't open OBS" in its short form (press-to-open.ts).
+      const large = key === "ptoOpenFailed" ? t("ptoOpenFailedShort") : word;
+      for (const [where, svg, shown] of pressRenderers(word, large)) {
+        if (!drawn(svg).includes(whole(shown))) cut.push(`${where}: ${key} "${shown}"`);
       }
     }
     for (const key of INFO_WORDS) {

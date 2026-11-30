@@ -71,9 +71,12 @@ function drawnTexts(): Array<{ key: StringKey; params?: TextParams; boxes: Box[]
   add("statusVersionMismatchShort", reasons, { surface: "Fadester for OBS" });
   // Press a key to open OBS when it isn't running (press-to-open.ts): everywhere a control draws OBS's status. A direct
   // key draws it in its title's place; the meter and Tape Deck dials large; the scene mixer in its caption.
-  for (const key of ["ptoPressToOpen", "ptoStarting", "ptoNotFound", "ptoOpenFailed"] as const) {
+  for (const key of ["ptoPressToOpen", "ptoStarting", "ptoNotFound"] as const) {
     add(key, [...reasons, B.keyTitle, B.dialHint, B.mixerCaption, B.stateDial]);
   }
+  // "Couldn't open OBS" in full everywhere but the meter / Tape Deck dial's 18 px line, which has its short form.
+  add("ptoOpenFailed", [...reasons, B.keyTitle, B.dialHint, B.mixerCaption]);
+  add("ptoOpenFailedShort", [B.stateDial]);
   // The Neo Info Bars have no press: they say OBS isn't running, or how the launch stands.
   for (const key of ["ptoNotRunning", "ptoStarting", "ptoNotFound", "ptoOpenFailed"] as const) add(key, [B.infobarStatus, B.stateNeo]);
   // OBS running but not answering: the Neo Info Bars say "OBS not connected" too.

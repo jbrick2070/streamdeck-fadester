@@ -314,6 +314,7 @@
     "ptoSentenceNotFound": "OBS is niet gevonden op deze computer. Installeer OBS Studio via obsproject.com en druk daarna opnieuw op een toets. Een draagbare OBS, of een in een andere map, kan niet via een toets openen: start die zelf, of vink „Een toets opent OBS als het niet draait” uit onder „OBS-verbinding” op deze pagina. Heeft de pagina onderaan een regel „Fadester for OBS”, open die dan eerst.",
     "ptoSentenceOpenFailed": "OBS kon niet openen. Start OBS zelf; de toetsen verbinden vanzelf. Wil je dat het niet meer geprobeerd wordt, vink dan „Een toets opent OBS als het niet draait” uit onder „OBS-verbinding” op deze pagina. Heeft de pagina onderaan een regel „Fadester for OBS”, open die dan eerst.",
     "ptoSentenceNotAnswering": "OBS draait, maar antwoordt nog niet. Toont OBS een venster met een vraag, beantwoord die dan: de toetsen verbinden vanzelf. Anders in OBS: Tools > WebSocket Server Instellingen > WebSocket server inschakelen.",
+    "ptoOpenFailedShort": "OBS kon niet openen",
     "pi": {
       "helpLink": "Help",
       "scopeThisKey": "deze toets",

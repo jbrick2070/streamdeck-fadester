@@ -2508,8 +2508,8 @@ internal static class Program
             // A duck, a cut's owed transition and a part-thrown T-bar outlive a dropped connection.
             DeskActions.Memory? memory = null;
             // A part-thrown T-bar outlives this bridge too (a crash, or ended with the panel): the last bridge's journal is
-            // read once, and this bridge's first connection closes it if OBS still holds it open (TbarJournal).
-            if (tbarJournal.Read() is { } leftBehind) memory = new DeskActions.Memory(StudioFader.Memory.FromJournal(leftBehind), null);
+            // read once and looked at on the first connection, for the same OBS only and only when recent (TbarJournal).
+            TbarJournal.Entry? leftBehind = tbarJournal.Read();
             // Console.WriteLine is queued for the whole run (ConsoleQueue), so the trace never holds up a request or a reply.
             Action<string>? traceLog = traceTransitions ? Console.WriteLine : null;
             while (!stop.IsCancellationRequested)
@@ -2518,6 +2518,22 @@ internal static class Program
                 {
                     using var obs = await ObsConnection.Connect(cfg, stop.Token, traceTransitions, vendorEvents: true); lastError = null; retryMs = RetryMs;
                     using var native = new NativeTBar(cfg.Port);
+                    // The OBS this connection's journal entries are for: this host and port, and the OBS process listening there.
+                    string obsProcess = native.Identity();
+                    tbarJournal.Obs = obsProcess.Length > 0 ? $"{cfg.Host}:{cfg.Port}/{obsProcess}" : "";
+                    if (leftBehind is { } journaled)
+                    {
+                        leftBehind = null;
+                        if (TbarJournal.Usable(journaled, tbarJournal.Obs, DateTime.UtcNow)) memory = new DeskActions.Memory(StudioFader.Memory.FromJournal(journaled.Held), null);
+                        else
+                        {
+                            // Another OBS, or long ago: never acted on; the operator is told, nothing is written to OBS, and
+                            // no Cancel of this bridge releases a T-bar it may have left (the operator's).
+                            memory = new DeskActions.Memory(new StudioFader.Memory { LeftToOperator = true }, null);
+                            tbarJournal.Note(null, durable: true);
+                            Console.WriteLine("T-bar: " + StudioFader.JournalLeftToOperator);
+                        }
+                    }
                     // --trace-transitions: the desk's requests pass through the trace, which only reads and prints.
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;
                     Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc = obs.Call;

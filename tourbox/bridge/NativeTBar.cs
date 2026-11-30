@@ -86,6 +86,20 @@ internal sealed class NativeTBar(int port) : IDisposable
 
     private static int Tick(double normalized) => StudioFader.ToSliderTick(normalized);
 
+    /// <summary>
+    /// The OBS process listening on this port, as "pid@start" (its start time in UTC ticks), for the T-bar journal: a journal
+    /// is acted on after a restart only for the same OBS process. Empty when it cannot be told (then never acted on).
+    /// </summary>
+    public string Identity()
+    {
+        try
+        {
+            using var obs = Process.GetProcessById(ListenerPid());
+            return string.Create(CultureInfo.InvariantCulture, $"{obs.Id}@{obs.StartTime.ToUniversalTime().Ticks}");
+        }
+        catch (Exception e) when (e is not OperationCanceledException) { return ""; }
+    }
+
     private async Task<int> RequestAsync(string request)
     {
         await serial.WaitAsync();

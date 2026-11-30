@@ -1012,34 +1012,54 @@ internal static class StudioFaderSelfTests
     /**
      * A bridge ended mid-throw (a crash, or ended with the panel by its kill-on-close job) and a fresh bridge started
      * against the same OBS (the review of 1.6.0). The fresh bridge has nothing in memory and a journal object of its own,
-     * as after a real restart; the T-bar journal (TbarJournal) the last one left lets its first connection close the throw
-     * by the one rule (contract section 6): back to Program below half, Preview finished at half and above, at most one
-     * release per throw, no write replayed. A kill is a call that never returns (the old fader never touches OBS or the
-     * journal again): before a release, right after it, between a rail move and its release, mid-throw. Without a journal,
-     * with a hand on the T-bar, with OBS at rest or Studio Mode off, or on the Mac host, nothing is written.
+     * as after a real restart. It writes to OBS from the journal only when OBS proves the throw is the fader's and still
+     * open (cursor part-way and steady, the slider on one of the journal's own part-way positions, Program, Preview and the
+     * transition still the throw's): then it closes it once by the one rule (contract section 6). Everything else (a rail,
+     * a released throw, a moving cursor, a hand, an unreadable slider, OBS at rest, Studio Mode off, the Mac host) is left to
+     * the operator with zero writes. A kill is a call that never returns (the old fader never touches OBS or the journal
+     * again).
      */
     private static async Task FreshStartAsync()
     {
         static Task NoWait(int ms) => Task.CompletedTask;
         static int Moves(IEnumerable<(double From, double To)> calls) => calls.Count(c => StudioFader.ToSliderTick(c.From) != StudioFader.ToSliderTick(c.To));
+        static async Task<string> Said(Func<Task> act) { try { await act(); return ""; } catch (Exception e) when (e is InvalidOperationException or IOException) { return e.Message; } }
         string dir = Path.Combine(Path.GetTempPath(), "fadester-tbar-journal-" + Guid.NewGuid().ToString("N"));
         string file = TbarJournal.Location(dir, 4455);
         var never = new TaskCompletionSource<JsonObject>().Task;
-        static async Task<string> Said(Func<Task> act) { try { await act(); return ""; } catch (Exception e) when (e is InvalidOperationException or IOException) { return e.Message; } }
+        const string Left = "T-bar: " + StudioFader.JournalLeftToOperator;
         // A fresh bridge on the same OBS: a journal object of its own, reading what the last one left on the disk.
         (StudioFader Fader, TbarJournal Journal) Fresh(Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move, bool autoCloseout = true)
         {
             var journal = new TbarJournal(file);
             var left = journal.Read();
             Check(left != null, "a journal was left");
-            return (new StudioFader(rpc, nativeMove: move, resume: StudioFader.Memory.FromJournal(left!), allowAutoCloseout: autoCloseout)
+            return (new StudioFader(rpc, nativeMove: move, resume: StudioFader.Memory.FromJournal(left!.Held), allowAutoCloseout: autoCloseout)
                 { Journal = (h, d) => journal.Note(h, d), DelayAsync = NoWait }, journal);
         }
         StudioFader Live(Obs obs, TbarJournal journal, Func<string, JsonObject?, Task<JsonObject>>? rpc = null, Func<double, double, Task>? move = null) =>
             new(rpc ?? obs.Call, nativeMove: move ?? obs.NativeMove) { Journal = (h, d) => journal.Note(h, d), DelayAsync = NoWait };
+        // Nothing written to OBS from the restored journal, the operator told, the journal gone.
+        async Task LeftAlone(Obs obs, Func<string, JsonObject?, Task<JsonObject>> rpc, string why, Action? since = null, Action? beforeCancel = null)
+        {
+            since?.Invoke();
+            int writes = obs.Writes.Count, moves = Moves(obs.NativeCalls), releases = obs.Releases;
+            var (fresh, freshJournal) = Fresh(rpc, obs.NativeMove);
+            string said = await fresh.ResumeAsync();
+            await freshJournal.Idle;
+            Check(said == Left && obs.Writes.Count == writes && Moves(obs.NativeCalls) == moves && obs.Releases == releases &&
+                  !fresh.HasRememberedSweep && !File.Exists(file),
+                $"{why}: left to the operator, nothing written (writes +{obs.Writes.Count - writes}, moves +{Moves(obs.NativeCalls) - moves}): " + said);
+            // A later Cancel writes nothing of it either (the T-bar is the operator's now), also after the operator moved it.
+            beforeCancel?.Invoke();
+            string cancel = await Said(() => fresh.CancelAsync());
+            Check(obs.Releases == releases && !obs.Writes.Skip(writes).Any(w => w is "SetTBarPosition" or "SetStudioModeEnabled" or "SetCurrentProgramScene" or "SetCurrentPreviewScene"),
+                $"{why}: a later Cancel writes nothing of it: " + cancel);
+            new TbarJournal(file).Note(null, durable: true);
+        }
         try
         {
-            // Ended between moves, at 0.3 and at 0.7 (after the state was written out).
+            // Ended between moves, at 0.3 and at 0.7: OBS proves the throw (part-way, steady, the slider on its spot): closed.
             foreach (double at in new[] { 0.3, 0.7 })
             {
                 var obs = new Obs();
@@ -1062,8 +1082,8 @@ internal static class StudioFaderSelfTests
                 await freshJournal.Idle;
                 Check(obs.Program == (finish ? "b" : "a") && obs.Origin == null && !File.Exists(file), "a fresh bridge's next throw after the close-out at " + at);
             }
-            // Ended during a move between the rails (its entry may still be on the way to the disk; here it landed): closed
-            // from where the move landed, one release, the move not repeated.
+            // Ended during a move between the rails (here its entry was taken just before it was sent; it landed): closed from
+            // where the move landed, one release, the move not repeated.
             {
                 var obs = new Obs();
                 StudioFader.Held? noted = null, atEnd = null;
@@ -1079,9 +1099,8 @@ internal static class StudioFaderSelfTests
                 Check(obs.Program == "a" && obs.Origin == null && obs.Slider == 0 && obs.Releases == releases + 1 && Moves(after) == 1 && after.Contains((0.45, 0d)),
                     "a move cut short by the end is closed from where it landed: " + said + " " + string.Join(",", after));
             }
-            // Killed between a move to a rail and its release, OBS reporting the rail (the transition still open there, its
-            // Transition button locked): the rail move was on the disk before it was sent, and the fresh bridge sends the
-            // throw's one release there: a cancel at 0, a finish at 1023 (agy QA, MUST 2).
+            // Killed between a move to a rail and its release, OBS reporting the rail: a rail is never proof across a restart
+            // (an idle OBS can look the same): left to the operator, nothing written (agy QA round 3, finding 1).
             foreach (double rail in new[] { 0d, 1d })
             {
                 var obs = new Obs { ReportRails = true };
@@ -1091,23 +1110,17 @@ internal static class StudioFaderSelfTests
                 var fader = Live(obs, journal, move: async (f, t) =>
                 {
                     await obs.NativeMove(f, t);
-                    if (f == from && t == rail) { onDisk = new TbarJournal(file).Read(); await never; } // killed here
+                    if (f == from && t == rail) { onDisk = new TbarJournal(file).Read()?.Held; await never; } // killed here
                 });
                 await fader.MoveToAsync(from);
                 Task pending = rail == 0 ? fader.CancelAsync() : fader.MoveToAsync(1);
                 Check(onDisk is { Released: false } d && d.Spots().Any(at => at == rail) && obs.Cursor == rail && obs.Releases == 0,
                     $"the move to the rail {rail} is on the disk before it is sent");
-                var (fresh, freshJournal) = Fresh(obs.Call, obs.NativeMove);
-                string said = await fresh.ResumeAsync();
-                await freshJournal.Idle;
-                Check(obs.Releases == 1 && obs.Origin == null && obs.Program == (rail == 1 ? "b" : "a") && obs.Preview == (rail == 1 ? "a" : "b") &&
-                      !obs.Writes.Contains("SetStudioModeEnabled") && !File.Exists(file),
-                    $"a throw left open on the rail {rail} gets its one release (releases {obs.Releases}, Program {obs.Program}): " + said);
+                await LeftAlone(obs, obs.Call, $"a throw left on the rail {rail}");
             }
-            // Killed right after the release went out (OBS ran it, its cursor still lagging where the throw was; or OBS took
-            // it and had not run it yet): the release was on the disk before it was sent, so the fresh bridge never sends a
-            // second one (contract section 3.1).
-            // With OBS reporting the rails too (agy QA round 2, finding 4).
+            // Killed right after the release went out (run, with the cursor lagging where the throw was; or taken and not run
+            // yet), with and without OBS reporting the rails: the release was on the disk before it was sent, and a released
+            // throw is never written to again across a restart: no second release, no Studio Mode toggle (contract 3.1).
             foreach (bool rails in new[] { false, true })
             foreach (bool ran in new[] { true, false })
                 foreach (double at in new[] { 0.4, 0.6 })
@@ -1121,7 +1134,7 @@ internal static class StudioFaderSelfTests
                         if (name == "GetCurrentSceneTransitionCursor" && lagReads > 0) { lagReads--; return new JsonObject { ["transitionCursor"] = lag }; }
                         if (!killed && name == "SetTBarPosition" && (bool?)data?["release"] == true)
                         {
-                            killed = true; onDisk = new TbarJournal(file).Read();
+                            killed = true; onDisk = new TbarJournal(file).Read()?.Held;
                             if (ran) { await obs.Call(name, data); lagReads = 3; } else obs.Releases++;
                             return await never; // killed here
                         }
@@ -1130,90 +1143,64 @@ internal static class StudioFaderSelfTests
                     var fader = Live(obs, journal, rpc: Rpc);
                     await fader.MoveToAsync(at);
                     Task pending = at < 0.5 ? fader.CancelAsync() : fader.MoveToAsync(1);
-                    Check(killed && onDisk is { Released: true }, $"the release is on the disk before it is sent ({at})");
-                    int releases = obs.Releases;
-                    var (fresh, freshJournal) = Fresh(Rpc, obs.NativeMove);
-                    string said = await fresh.ResumeAsync();
-                    if (fresh.HasRememberedSweep) said += " | " + await Said(() => fresh.CancelOwnedAsync());
-                    await freshJournal.Idle;
-                    Check(obs.Releases == releases && obs.Origin == null && obs.Program == (at >= 0.5 ? "b" : "a") && !fresh.HasRememberedSweep,
-                        $"no second release after a kill right after the release ({(ran ? "run, cursor lagging" : "not run yet")}, {at}, rails {rails}; releases +{obs.Releases - releases}, Program {obs.Program}): " + said);
+                    Check(killed && onDisk is { Released: true } r && !r.Spots().Any(s => StudioFader.ToSliderTick(s) == 0 && at >= 0.5),
+                        $"the release is on the disk before it is sent ({at})");
+                    await LeftAlone(obs, Rpc, $"a kill right after the release ({(ran ? "run, cursor lagging" : "not run yet")}, {at}, rails {rails})");
                 }
-            // A journal only claims a throw is open where it was moved away from rest: killed right after the first move's
-            // entry went to the disk, the move never landing, OBS idle at rest with the destination as both Program and Preview
-            // (the operator's guard). Nothing is written, no Preview is cued, and the next Cancel changes nothing on Program
-            // (agy QA round 2, finding 1).
+            // Killed right after the first move's entry went to the disk, the move never landing, OBS idle at rest with the
+            // destination as both Program and Preview: nothing written, no cue, Program unchanged on Cancel (agy QA round 2,
+            // finding 1). The entry names the spot the move goes to, never tick 0.
             {
                 var obs = new Obs();
                 var journal = new TbarJournal(file);
                 StudioFader.Held? onDisk = null;
                 var gone = Live(obs, journal, move: async (f, t) =>
                 {
-                    if (f == 0 && t == 0.4) { onDisk = new TbarJournal(file).Read(); await never; } // killed before the move landed
+                    if (f == 0 && t == 0.4) { onDisk = new TbarJournal(file).Read()?.Held; await never; }
                     await obs.NativeMove(f, t);
                 });
                 Task pending = gone.MoveToAsync(0.4);
                 Check(onDisk is { Position: 0.4, LateTarget: 0.4, Released: false } d && !d.Spots().Any(at => StudioFader.ToSliderTick(at) == 0),
                     "a first move is journaled at the spot it goes to, never at tick 0");
-                obs.Program = "b"; // the destination as both, OBS idle at rest
-                int writes = obs.Writes.Count, moves = Moves(obs.NativeCalls);
-                var (fresh, freshJournal) = Fresh(obs.Call, obs.NativeMove);
-                string said = await fresh.ResumeAsync();
-                await freshJournal.Idle;
-                string cancel = await Said(() => fresh.CancelAsync());
-                Check(said == "" && cancel == "" && obs.Writes.Count == writes && Moves(obs.NativeCalls) == moves && obs.Releases == 0 &&
-                      obs.Program == "b" && obs.Preview == "b" && !File.Exists(file),
-                    $"an idle OBS is not a throw open at 0 (writes +{obs.Writes.Count - writes}, Program {obs.Program}): " + said + " | " + cancel);
+                await LeftAlone(obs, obs.Call, "an idle OBS at rest", () => obs.Program = "b");
+                Check(obs.Program == "b" && obs.Preview == "b", "Program unchanged");
             }
-            // Evidence on a rail that is not definite keeps the journaled throw (latch and journal too), says why, and writes
-            // nothing until it is (agy QA round 2, finding 4; Sonnet QA round 2): OBS's cursor still at 1 after the first move
-            // landed (its rest after the last finish), and the helper unable to read the slider.
-            foreach (string evidence in new[] { "cursor behind", "slider unreadable" })
+            // Not proof: OBS's cursor behind the slider on a rail (then the operator finishes it to the destination as both and
+            // presses Cancel); the slider out of the helper's reach; the finish rail with the cursor behind; a transition of
+            // OBS's own moving through the throw's spot onto a rail while it is looked at (agy QA round 3, finding 2).
             {
                 var obs = new Obs();
                 var journal = new TbarJournal(file);
                 await Live(obs, journal).MoveToAsync(0.4);
                 await journal.Idle;
-                obs.Cursor = evidence == "cursor behind" ? 1 : 0;
-                if (evidence == "slider unreadable") obs.SliderOffscreen = true;
-                int writes = obs.Writes.Count, moves = Moves(obs.NativeCalls);
-                var (fresh, freshJournal) = Fresh(obs.Call, obs.NativeMove);
-                string said = await fresh.ResumeAsync();
-                await freshJournal.Idle;
-                Check(obs.Writes.Count == writes && Moves(obs.NativeCalls) == moves && fresh.HasRememberedSweep && File.Exists(file) &&
-                      said.Contains(evidence == "cursor behind" ? StudioFader.RailNotParked : StudioFader.SliderUnreachable),
-                    $"{evidence}: kept and said, nothing written: " + said);
-                // Once OBS shows it (the cursor caught up, the slider readable), the next Cancel closes it by the one rule.
-                obs.SliderOffscreen = false; obs.Cursor = 0.4;
-                string cancel = await Said(() => fresh.CancelAsync());
-                await freshJournal.Idle;
-                Check(cancel == "" && obs.Releases == 1 && obs.Program == "a" && obs.Origin == null && !fresh.HasRememberedSweep && !File.Exists(file),
-                    $"{evidence}: closed once OBS shows it (releases {obs.Releases}): " + cancel);
+                // Then the operator finishes it by hand with "swap scenes" off (the destination as both) and presses Cancel.
+                await LeftAlone(obs, obs.Call, "the cursor behind on a rail", () => obs.Cursor = 1,
+                    () => { obs.Origin = null; obs.Cursor = 1; obs.Slider = 0; obs.SwapOff = true; });
             }
-            // The slider on the journal's finish rail with OBS's cursor still at 0: the throw is open there, and gets its one
-            // release (a finish).
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                await Live(obs, journal).MoveToAsync(0.4);
+                await journal.Idle;
+                await LeftAlone(obs, obs.Call, "an unreadable slider", () => obs.SliderOffscreen = true);
+            }
             {
                 var obs = new Obs();
                 var journal = new TbarJournal(file);
                 var fader = Live(obs, journal, move: async (f, t) => { await obs.NativeMove(f, t); if (t == 1) await never; });
                 await fader.MoveToAsync(0.6);
                 Task pending = fader.MoveToAsync(1);
-                obs.Cursor = 0; // OBS's cursor not caught up with the slider at tick 1023
-                var (fresh, freshJournal) = Fresh(obs.Call, obs.NativeMove);
-                string said = await fresh.ResumeAsync();
-                await freshJournal.Idle;
-                Check(obs.Releases == 1 && obs.Program == "b" && obs.Preview == "a" && obs.Origin == null && !File.Exists(file),
-                    $"the finish rail with the cursor behind gets its one release (releases {obs.Releases}): " + said);
+                await LeftAlone(obs, obs.Call, "the finish rail with the cursor behind", () => obs.Cursor = 0);
             }
-            // A durable entry that cannot be saved while an older one stays: the move or release it guards is not sent.
             {
-                var obs = new Obs();
-                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = (_, durable) => !durable, DelayAsync = NoWait };
-                string first = await Said(() => fader.MoveToAsync(0.4));
-                Check(first == StudioFader.JournalUnwritable && Moves(obs.NativeCalls) == 0 && obs.Writes.Count == 0 && obs.Cursor == 0,
-                    "a first move whose entry cannot be saved is not sent: " + first);
-                await fader.CancelAsync(); // clears the latch, writes nothing
-                Check(Moves(obs.NativeCalls) == 0 && obs.Writes.Count == 0, "and Cancel writes nothing");
+                var obs = new Obs { SwapOff = true };
+                var journal = new TbarJournal(file);
+                await Live(obs, journal).MoveToAsync(0.4);
+                await journal.Idle;
+                int reads = 0;
+                Task<JsonObject> Moving(string name, JsonObject? data) =>
+                    name == "GetCurrentSceneTransitionCursor" ? Task.FromResult(new JsonObject { ["transitionCursor"] = Math.Min(0.4 + 0.02 * reads++, 1.0) }) : obs.Call(name, data);
+                await LeftAlone(obs, Moving, "a transition of OBS's own moving through the spot");
             }
             // No journal: a fresh bridge cannot tell a T-bar left part-way from a hand on it, and writes nothing.
             {
@@ -1224,32 +1211,86 @@ internal static class StudioFaderSelfTests
                 Check(await fresh.ResumeAsync() == "" && obs.Writes.Count == writes && Moves(obs.NativeCalls.Skip(calls)) == 0 && obs.Cursor == 0.3,
                     "without a journal nothing is written");
             }
-            // Read-only cases: a hand moved the T-bar since; OBS at rest by now; Studio Mode turned off since; the Mac host
-            // (no automatic close-out). Nothing is written; the journal goes when OBS is at rest.
-            foreach (string since in new[] { "hand", "rest", "studio off", "mac" })
+            // Other cases left alone: a hand moved the T-bar since; OBS at rest by now; Studio Mode turned off since.
+            foreach (string since in new[] { "hand", "rest", "studio off" })
             {
                 var obs = new Obs();
                 var journal = new TbarJournal(file);
                 await Live(obs, journal).MoveToAsync(0.3);
                 await journal.Idle;
-                if (since == "hand") { obs.Slider = 0.6; obs.Cursor = 0.6; }
-                if (since == "rest") { obs.Program = obs.Origin!; obs.Origin = null; obs.Cursor = 0; obs.Slider = 0; }
-                if (since == "studio off") await obs.Call("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false });
-                int writes = obs.Writes.Count, calls = Moves(obs.NativeCalls);
-                var (fresh, freshJournal) = Fresh(obs.Call, obs.NativeMove, autoCloseout: since != "mac");
-                string said = await fresh.ResumeAsync();
+                await LeftAlone(obs, obs.Call, since, () =>
+                {
+                    if (since == "hand") { obs.Slider = 0.6; obs.Cursor = 0.6; }
+                    if (since == "rest") { obs.Program = obs.Origin!; obs.Origin = null; obs.Cursor = 0; obs.Slider = 0; }
+                    if (since == "studio off") obs.Call("SetStudioModeEnabled", new() { ["studioModeEnabled"] = false }).Wait();
+                });
+            }
+            // The Mac host (no automatic close-out): nothing written, nothing said.
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                await Live(obs, journal).MoveToAsync(0.3);
+                await journal.Idle;
+                int writes = obs.Writes.Count, moves = Moves(obs.NativeCalls);
+                var (fresh, freshJournal) = Fresh(obs.Call, obs.NativeMove, autoCloseout: false);
+                Check(await fresh.ResumeAsync() == "" && obs.Writes.Count == writes && Moves(obs.NativeCalls) == moves, "the Mac host writes nothing");
                 await freshJournal.Idle;
-                Check(obs.Writes.Count == writes && Moves(obs.NativeCalls) == calls &&
-                      (since == "hand" ? said.Contains(StudioFader.LeftPartWay) : said == "") &&
-                      (since is "rest" or "studio off" ? !File.Exists(file) && !fresh.HasRememberedSweep : true),
-                    $"{since}: nothing written: " + said);
-                if (since == "rest") { await fresh.MoveToAsync(0.2); await fresh.CancelAsync(); await freshJournal.Idle; } // no latch left
                 new TbarJournal(file).Note(null, durable: true);
+            }
+            // A full pull from rest whose release confirmation fails: no entry ever names tick 0 or an earlier spot.
+            {
+                var obs = new Obs();
+                var noted = new List<StudioFader.Held>();
+                var fader = new StudioFader(obs.Call, nativeMove: async (f, t) =>
+                {
+                    if (f == 0 && t == 0 && obs.Releases > 0) throw new IOException("The slider helper did not confirm the parked slider.");
+                    await obs.NativeMove(f, t);
+                }) { Journal = (h, _) => { if (h != null) noted.Add(h); return true; }, DelayAsync = NoWait };
+                await Said(() => fader.MoveToAsync(1));
+                var spots = noted.Concat(fader.Leave().Held is { } m ? new[] { m } : Array.Empty<StudioFader.Held>()).ToList();
+                Check(obs.Releases == 1 && spots.Count > 0 && spots.All(h => h.EarlierTarget == null && !h.Spots().Any(at => StudioFader.ToSliderTick(at) == 0)),
+                    "a full pull from rest never names tick 0: " + string.Join(" | ", spots));
+            }
+            // An entry that cannot be saved while an older one may stay: what it guards is not sent, and memory is not marked
+            // as if it had been (agy QA round 3, finding 3): a first move; a move to the finish rail mid-throw; a release in
+            // the rail close (the slider landed on the finish rail unconfirmed).
+            {
+                var obs = new Obs();
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = (_, durable) => !durable, DelayAsync = NoWait };
+                string first = await Said(() => fader.MoveToAsync(0.4));
+                Check(first == StudioFader.JournalUnwritable && Moves(obs.NativeCalls) == 0 && obs.Writes.Count == 0 && obs.Cursor == 0,
+                    "a first move whose entry cannot be saved is not sent: " + first);
+                await fader.CancelAsync();
+                Check(Moves(obs.NativeCalls) == 0 && obs.Writes.Count == 0, "and Cancel writes nothing");
+            }
+            {
+                var obs = new Obs();
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = (h, durable) => !(durable && h?.LateTarget == 1), DelayAsync = NoWait };
+                await fader.MoveToAsync(0.4);
+                int moves = Moves(obs.NativeCalls);
+                string said = await Said(() => fader.MoveToAsync(1));
+                Check(said == StudioFader.JournalUnwritable && Moves(obs.NativeCalls) == moves && obs.Releases == 0 && obs.Slider == 0.4 &&
+                      fader.Leave().Held is { Released: false, LateTarget: null, Position: 0.4 },
+                    "a rail move whose entry cannot be saved is not sent and is not remembered as sent: " + said);
+            }
+            {
+                var obs = new Obs { ReportRails = true };
+                bool landedOnce = false;
+                var fader = new StudioFader(obs.Call, nativeMove: async (f, t) =>
+                {
+                    await obs.NativeMove(f, t);
+                    if (f == 0.6 && t == 1 && !landedOnce) { landedOnce = true; throw new IOException("The slider helper did not confirm the move."); }
+                }) { Journal = (h, durable) => !(durable && h is { Released: true }), DelayAsync = NoWait };
+                await fader.MoveToAsync(0.6);
+                string said = await Said(() => fader.MoveToAsync(1));
+                said += " | " + await Said(() => fader.CancelAsync());
+                Check(obs.Releases == 0 && fader.Leave().Held is not { Released: true },
+                    "a rail release whose entry cannot be saved is not sent and memory is not marked released: " + said);
             }
             // A file cut short on the disk is none, and the fresh bridge's first action removes it.
             {
                 Directory.CreateDirectory(dir);
-                File.WriteAllText(file, "{\"version\":1,\"program\":\"a\",");
+                File.WriteAllText(file, "{\"version\":2,\"program\":\"a\",");
                 var journal = new TbarJournal(file);
                 Check(journal.Read() == null, "a journal cut short reads as none");
                 var obs = new Obs();
@@ -1258,9 +1299,21 @@ internal static class StudioFaderSelfTests
                 await journal.Idle;
                 Check(!File.Exists(file), "and it is removed");
             }
-            // The journal itself (agy QA round 2, findings 2, 3 and 5): the newest entry always wins, whatever path it came by;
-            // a write a scanner refused is tried again, durable ones too; a durable entry that cannot be written removes the
-            // file, and says false only when an older entry may still be there; a left connection changes nothing.
+            // Which journal may be acted on: the same OBS (known), and recent (Sonnet QA round 3).
+            {
+                var held = new StudioFader.Held(new(new("p", "q"), "t"), 0.25, false, null);
+                var now = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
+                var e = new TbarJournal.Entry(held, now.AddMinutes(-5), "127.0.0.1:4455/42@7");
+                Check(TbarJournal.Usable(e, "127.0.0.1:4455/42@7", now), "the same OBS, recent");
+                Check(!TbarJournal.Usable(e, "127.0.0.1:4455/43@9", now) && !TbarJournal.Usable(e, "", now) && !TbarJournal.Usable(e with { Obs = "" }, "", now),
+                    "another OBS, or one that cannot be told");
+                Check(!TbarJournal.Usable(e with { SavedUtc = now - TbarJournal.MaxAge - TimeSpan.FromMinutes(1) }, e.Obs, now) &&
+                      !TbarJournal.Usable(e with { SavedUtc = now.AddMinutes(10) }, e.Obs, now), "too old, or from the future");
+            }
+            // The journal itself (agy QA rounds 2 and 3): the newest entry always wins whatever path it came by; refused
+            // writes are tried again, durable ones too; a durable entry that cannot be written removes the file, and says
+            // false only when an older entry may still be there; a left connection never changes the file, also an entry
+            // of its own still waiting to be written.
             {
                 var held = new StudioFader.Held(new(new("p", "q"), "t"), 0.25, false, 0.5);
                 StudioFader.Held T(double at) => held with { Position = at };
@@ -1273,67 +1326,74 @@ internal static class StudioFaderSelfTests
                         BeforeBackgroundWrite = () => { if (pausing) { pause.Wait(); pause.Release(); } }
                     }
                 };
+                StudioFader.Held? OnDisk() => journal.Read()?.Held;
                 journal.Note(T(0.1));
                 Check(journal.Note(held with { Released = true }, durable: true), "a durable entry is written");
                 await journal.Idle;
-                Check(journal.Read() is { Released: true, Position: 0.25 }, "an older entry never replaces a newer one");
-                // T1, T2, T1 with T2 on its way: T1 wins.
+                Check(OnDisk() is { Released: true, Position: 0.25 }, "an older entry never replaces a newer one");
+                // T1, T2, T1 with T2 waiting: T1 wins.
                 journal.Note(T(0.1)); await journal.Idle;
                 pause.Wait(); pausing = true;
-                journal.Note(T(0.2));              // taken by the journal's thread, which waits before writing it
-                await Task.Delay(50);
-                journal.Note(T(0.1));              // the same as the disk holds, but newer than T2
+                journal.Note(T(0.2)); await Task.Delay(30);
+                journal.Note(T(0.1));
                 pausing = false; pause.Release(); await journal.Idle;
-                Check(journal.Read() is { Position: 0.1 }, "T1, T2, T1: the last one wins");
-                // A removal on its way, then a durable entry, then a removal: the file goes.
+                Check(OnDisk() is { Position: 0.1 }, "T1, T2, T1: the last one wins");
+                // A removal waiting, then a durable entry, then a removal: the file goes.
                 pause.Wait(); pausing = true;
-                journal.Note(null); await Task.Delay(50);
+                journal.Note(null); await Task.Delay(30);
                 Check(journal.Note(T(0.3), durable: true), "a durable entry while a removal waits");
                 journal.Note(null);
                 pausing = false; pause.Release(); await journal.Idle;
                 Check(!File.Exists(file), "the last removal wins over the durable entry and the older removal");
-                // A background write that fails while a durable entry lands: the older one is not written after it.
+                // A background entry waiting while a durable entry lands: the older one is never written after it.
                 journal.Note(T(0.4)); await journal.Idle;
-                failures = 1;
-                journal.Note(T(0.5));
-                Check(journal.Note(T(0.6), durable: true), "a durable entry while a background write fails");
-                await journal.Idle;
-                Check(journal.Read() is { Position: 0.6 }, "the failed older entry is not written after the durable one");
-                // Refused twice, then written: background and durable alike.
+                pause.Wait(); pausing = true;
+                journal.Note(T(0.5)); await Task.Delay(30);
+                Check(journal.Note(T(0.6), durable: true), "a durable entry while a background entry waits");
+                pausing = false; pause.Release(); await journal.Idle;
+                Check(OnDisk() is { Position: 0.6 }, "the waiting older entry is not written after the durable one");
+                // Refused twice, then written: background and durable alike; a newer entry starts its own tries.
                 failures = 2; journal.Note(null); await journal.Idle;
                 Check(!File.Exists(file), "a removal refused twice is tried again");
                 failures = 2;
-                Check(journal.Note(T(0.7), durable: true) && journal.Read() is { Position: 0.7 }, "a durable entry refused twice is tried again");
-                // Never written: the file is removed and that is safe (true); neither written nor removed: false, and the
-                // journal fences off every older entry.
+                Check(journal.Note(T(0.7), durable: true) && OnDisk() is { Position: 0.7 }, "a durable entry refused twice is tried again");
+                // Never written: the file is removed and that is safe (true); neither written nor removed: false, fenced.
                 failures = 4;
                 Check(journal.Note(T(0.8), durable: true) && !File.Exists(file), "a durable entry never written removes the file");
                 journal.Note(T(0.7), durable: true);
                 failures = 100;
-                Check(!journal.Note(T(0.9), durable: true) && journal.Read() is { Position: 0.7 }, "neither written nor removed: false");
+                Check(!journal.Note(T(0.9), durable: true) && OnDisk() is { Position: 0.7 }, "neither written nor removed: false");
                 failures = 0;
                 journal.Note(T(0.5)); await journal.Idle;
-                Check(journal.Read() is { Position: 0.5 }, "and the journal writes again afterwards");
-                // A left connection changes nothing, durable or not.
+                Check(OnDisk() is { Position: 0.5 }, "and the journal writes again afterwards");
+                // A left connection changes nothing: durable, background, or an entry of its own still waiting.
                 using (var left = new CancellationTokenSource())
                 {
+                    Check(journal.Note(null, durable: true, left.Token) && !File.Exists(file), "a connection not yet left writes");
+                    journal.Note(T(0.5)); await journal.Idle;
+                    pause.Wait(); pausing = true;
+                    journal.Note(null, left: left.Token); await Task.Delay(30);
                     left.Cancel();
+                    pausing = false; pause.Release(); await journal.Idle;
+                    Check(OnDisk() is { Position: 0.5 }, "an entry of a connection left while it waited is never written");
                     Check(journal.Note(null, durable: true, left.Token), "a left connection is refused quietly");
                     journal.Note(null, left: left.Token); await journal.Idle;
-                    Check(journal.Read() is { Position: 0.5 }, "a left connection never clears or overwrites the journal");
+                    Check(OnDisk() is { Position: 0.5 }, "a left connection never clears or overwrites the journal");
                 }
                 journal.Note(null); await journal.Idle;
                 Check(!File.Exists(file), "cleared");
             }
-            // The file: read back whole, and nothing from one cut short or of another shape.
+            // The file: read back whole (the OBS and when), and nothing from one cut short or of another shape.
             {
                 var held = new StudioFader.Held(new(new("p", "q"), "t"), 0.25, true, 0.5, 0.125) { Also = [0.25, 0.75] };
-                string text = TbarJournal.Serialize(held);
+                var saved = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
+                string text = TbarJournal.Serialize(held, saved, "127.0.0.1:4455/42@7");
                 var back = TbarJournal.Parse(text);
-                Check(back is { Position: 0.25, Released: true, LateTarget: 0.5, EarlierTarget: 0.125 } && back.Sweep == held.Sweep && back.Also.SequenceEqual(held.Also),
+                Check(back is { Obs: "127.0.0.1:4455/42@7" } && back.SavedUtc == saved &&
+                      back.Held is { Position: 0.25, Released: true, LateTarget: 0.5, EarlierTarget: 0.125 } b && b.Sweep == held.Sweep && b.Also.SequenceEqual(held.Also),
                     "the journal reads back what was written");
                 Check(TbarJournal.Parse(text[..(text.Length / 2)]) == null && TbarJournal.Parse("") == null && TbarJournal.Parse("[1]") == null &&
-                      TbarJournal.Parse(text.Replace("\"version\":1", "\"version\":2")) == null && TbarJournal.Parse(text.Replace("\"position\":0.25", "\"position\":1.5")) == null,
+                      TbarJournal.Parse(text.Replace("\"version\":2", "\"version\":1")) == null && TbarJournal.Parse(text.Replace("\"position\":0.25", "\"position\":1.5")) == null,
                     "a journal cut short or of another shape is none");
             }
         }

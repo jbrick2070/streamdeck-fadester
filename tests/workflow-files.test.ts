@@ -157,7 +157,8 @@ const INNO_CALL = /^&\s+\.[\\/]installer[\\/]install-inno\.ps1\s+-Version\s+(?:\
 const INNO_DIRECT = /\b(?:choco|cinst|winget|scoop)\b.*\binno\.?setup\b|innosetup-[\d.]+\.exe|jrsoftware\.org\/download/i;
 // The compiler at work: build-suite.ps1 run (not -DownloadOnly), ISCC run as a command, or the installed ISCC's path.
 const COMMAND_START = String.raw`(?:^|[;|{(]\s*|&\s*)["']?`;
-const RUNS_BUILD = new RegExp(`${COMMAND_START}(?:\\.?[\\\\/])?(?:[\\w.-]+[\\\\/])*build-suite\\.ps1["']?(?![\\w.-])`, "i");
+// Its path may be relative, absolute, or built from a variable (& "$dir\build-suite.ps1").
+const RUNS_BUILD = new RegExp(`${COMMAND_START}(?:[^\\s"'\\\\/]*[\\\\/])*build-suite\\.ps1["']?(?![\\w.-])`, "i");
 const RUNS_ISCC = new RegExp(`${COMMAND_START}(?:[^\\s"']*[\\\\/])?iscc(?:\\.exe)?["']?(?:\\s|$)`, "i");
 const compiles = (line: string): boolean =>
   (RUNS_BUILD.test(line) && !/-DownloadOnly\b/i.test(line)) || RUNS_ISCC.test(line) || /\$env:INNO_ISCC\b/.test(line);
@@ -176,8 +177,12 @@ function innoProblems(text: string, file: string): { problems: string[]; jobs: s
         if (INNO_SCRIPT.test(line)) {
           if (install < 0) install = at;
           if (!INNO_CALL.test(line)) problems.push(`${name} runs installer/install-inno.ps1 with anything but a pinned -Version: ${line}`);
-          const shell = step.shell ?? job.shell ?? wf.shell ?? (/windows/i.test(job.runsOn) ? "pwsh" : "bash");
-          if (!/^(pwsh|powershell)$/.test(shell)) problems.push(`${name} runs installer/install-inno.ps1 in ${shell}, not PowerShell`);
+          // With no shell: the runner's default decides (pwsh on Windows, bash elsewhere). A runs-on that is an expression
+          // (a matrix value) cannot be told here, so then the step must name its shell.
+          const shell = step.shell ?? job.shell ?? wf.shell ??
+            (job.runsOn.includes("${{") ? undefined : /windows/i.test(job.runsOn) ? "pwsh" : "bash");
+          if (shell === undefined) problems.push(`${name} runs installer/install-inno.ps1 with no shell: and runs-on ${job.runsOn}`);
+          else if (!/^(pwsh|powershell)$/.test(shell)) problems.push(`${name} runs installer/install-inno.ps1 in ${shell}, not PowerShell`);
           if (/\$env:INNO_VERSION\b/.test(line) && !/^\d+\.\d+\.\d+$/.test(step.env.INNO_VERSION ?? job.env.INNO_VERSION ?? wf.env.INNO_VERSION ?? ""))
             problems.push(`${name} has no pinned INNO_VERSION: 'x.y.z' for its installer/install-inno.ps1 step`);
         } else if (compiles(line) && use < 0) use = at;
@@ -256,6 +261,13 @@ describe("GitHub workflow files", () => {
     expect(problems(...install.map((l) => l.replace(`run: '${call}'`, `run: |\n          ${call}`)), ...build)).toEqual([]);
     expect(problems(...install.filter((l) => !l.includes("shell:")), ...build)).toEqual([]); // Windows' default shell is pwsh
     expect(problems(...build)).toEqual(["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"]);
+    expect(problems("      - run: '& \"$dir\\build-suite.ps1\" -CompanionBuild x'"))
+      .toEqual(["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"]);
+    expect(problems("      - run: '& C:\\a\\b\\build-suite.ps1'")).toEqual(["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"]);
+    const matrixRunner = (...steps: string[]): string => wf(...steps).replace("runs-on: windows-2025", "runs-on: ${{ matrix.os }}");
+    expect(innoProblems(matrixRunner(...install.filter((l) => !l.includes("shell:")), ...build), "t.yml").problems)
+      .toEqual(["t.yml a runs installer/install-inno.ps1 with no shell: and runs-on ${{ matrix.os }}"]);
+    expect(innoProblems(matrixRunner(...install, ...build), "t.yml").problems).toEqual([]);
     expect(problems("      - run: '& .\\installer\\build-suite.ps1 -DownloadOnly'", "      - run: echo build-suite.ps1 ISCC")).toEqual([]);
     expect(problems("      - run: iscc /Q setup.iss")).toEqual(["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"]);
     expect(problems("      - run: |", "          choco install innosetup --version 6.7.1 -y", ...build)).toEqual([
@@ -372,5 +384,5 @@ describe("GitHub workflow files", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 120_000); // about 13 PowerShell starts one after another: over 6 s under Windows PowerShell 5.1
 });

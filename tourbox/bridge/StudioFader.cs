@@ -309,7 +309,9 @@ public sealed class StudioFader
         held = resume.Held;
         leftToOperator = resume.LeftToOperator;
         restored = resume.Restored && held != null;
-        journalOpen = held != null || sweep != null; // what the journal holds for it, cleared through when it ends
+        // What the journal holds for it, cleared through when it ends; a T-bar left to the operator is cleared through at the
+        // first action too, in case the last connection's clearing was refused as it left (Sonnet QA round 5).
+        journalOpen = held != null || sweep != null || resume.LeftToOperator;
         // The debt crosses a reconnect (a dropped connection is the likeliest reason both writes failed), with its time:
         // repaid only before the next T-bar action, within the same 30 s (Sonnet QA round 17, finding 7).
         if (resume.StudioOwedAt != 0) { studioOwed = true; studioOwedAt = resume.StudioOwedAt; }
@@ -436,11 +438,22 @@ public sealed class StudioFader
             var clean = new Held(h.Sweep, from, false, null);
             restoredUnconfirmed = true;
             Exception? failure;
-            try { failure = await TryCloseHeld(clean, from, halfWay && from >= 0.5, _ => { }); }
-            finally { restoredUnconfirmed = false; }
+            Held? attempt = null;
+            bool confirmed;
+            try { failure = await TryCloseHeld(clean, from, halfWay && from >= 0.5, a => attempt = a); }
+            finally { confirmed = !restoredUnconfirmed; restoredUnconfirmed = false; }
             if (failure == null) { held = null; return true; }
             if (failure is OperationCanceledException) throw failure;
-            throw LeaveRestored(failure);
+            if (!confirmed) throw LeaveRestored(failure);
+            // The helper confirmed the close's first move: the fader's own throw from here on, its failure handled as any
+            // close that failed (agy QA round 5, finding 1): a recovery that closed it is a close.
+            if (failure is InvalidOperationException { Message: LeftPartWay } && held == null) throw failure;
+            if (sweep == null && held == null) return true;
+            sweep = null; Position = 0;
+            if (held == null || ReferenceEquals(held, attempt)) held = clean;
+            needsReset = true;
+            if (failure is NativeRefusal operators && IsOperatorMovedSlider(operators)) throw LeaveToOperator(operators);
+            throw failure;
         }
         catch (OperationCanceledException) { LeaveRestoredToOperator(); throw; }
         finally { restored = false; }
@@ -1563,7 +1576,9 @@ public sealed class StudioFader
                 try { await nativeMove(Position, value); }
                 catch { nativeFailed = true; throw; }
                 sent = true;
-                restoredUnconfirmed = false; // the helper confirmed the move
+                // The helper confirmed the move: a restored throw is the fader's own from here on, so a recovery after it
+                // runs as for any throw (agy QA round 5, finding 1).
+                if (restoredUnconfirmed) { restoredUnconfirmed = false; restored = false; }
             }
             if (nativeMove == null || release)
             {
@@ -2047,6 +2062,7 @@ internal sealed class TbarJournal
     private string? onDisk;                    // under gate: what the file holds ("" none, null not known)
     private (string Text, long Sequence, CancellationToken Left)? latest; // under gate: the newest background entry to write
     private bool writing;                      // under gate: the background writer runs
+    private int durableActive;                 // under gate: durable notes under way (numbered, not yet done)
     private const int Tries = 3, RetryMs = 20;
 
     /** The self-tests only: a disk operation that fails (true: fail this one), and a pause before a background write. */
@@ -2090,7 +2106,10 @@ internal sealed class TbarJournal
                 return true;
             }
             latest = null; // older than this one, which goes to the disk now
+            durableActive++; // Idle waits for it from here, also before it takes the disk lock (agy QA round 5, note 2)
         }
+        try
+        {
         lock (disk)
         {
             for (int attempt = 1; ; attempt++)
@@ -2111,6 +2130,8 @@ internal sealed class TbarJournal
             Record(null, mine); // fenced: nothing older is written after this; what the file holds is not known
             return false;
         }
+        }
+        finally { lock (gate) { durableActive--; Monitor.PulseAll(gate); } }
     }
 
     /** Under disk: a newer entry is on the disk already, or the connection was left. */
@@ -2120,7 +2141,7 @@ internal sealed class TbarJournal
     private void Record(string? text, long mine) { lock (gate) if (mine > onDiskSequence) { onDisk = text; onDiskSequence = mine; } }
 
     /** Every entry noted so far is on the disk, or given up after its tries; includes a durable write under way. */
-    internal Task Idle => Task.Run(() => { lock (disk) { } lock (gate) { while (writing) Monitor.Wait(gate); } });
+    internal Task Idle => Task.Run(() => { lock (gate) { while (writing || durableActive > 0) Monitor.Wait(gate); } });
 
     private void Flush()
     {

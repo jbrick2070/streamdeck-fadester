@@ -273,7 +273,22 @@ internal static class Program
     internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use) =>
         new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true }, null);
 
-    /** The bridge's handling of a journal the last bridge left (LeftJournalAsync, LeftJournalMemory): Sonnet QA round 4. */
+    /**
+     * The first connection's memory for a journal the last bridge left: the decision (LeftJournalAsync) applied, the journal
+     * removed when it is not acted on, and the operator told when there is something to tell. A decision that fails leaves
+     * the T-bar to the operator, so the one shot never depends on it (Sonnet QA round 5).
+     */
+    internal static async Task<DeskActions.Memory> TakeLeftJournalAsync(TbarJournal.Entry e, TbarJournal journal, Func<Task<(bool Use, string Say)>> decide, Action<string> say)
+    {
+        bool use; string words;
+        try { (use, words) = await decide(); }
+        catch (Exception) { (use, words) = (false, "T-bar: " + StudioFader.JournalLeftToOperator); } // a stop too: the stop goes on by its own token
+        if (!use) journal.Note(null, durable: true);
+        if (words.Length > 0) say(words);
+        return LeftJournalMemory(e, use);
+    }
+
+    /** The bridge's handling of a journal the last bridge left (LeftJournalAsync, LeftJournalMemory, TakeLeftJournalAsync). */
     private static async Task CheckLeftJournal()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Left journal self-test: " + message); }
@@ -305,6 +320,21 @@ internal static class Program
             var memory = LeftJournalMemory(e, false).Fader;
             Check(memory.Held == null && !memory.Restored && memory.LeftToOperator, why + ": the T-bar is left to the operator");
         }
+        // Taken: a decision that throws still leaves the T-bar to the operator and removes the journal.
+        string dir = Path.Combine(Path.GetTempPath(), "fadester-left-journal-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var journal = new TbarJournal(TbarJournal.Location(dir, 4455));
+            var said = new List<string>();
+            journal.Note(held, durable: true);
+            var failed = await TakeLeftJournalAsync(entry, journal, () => throw new InvalidOperationException("broken"), said.Add);
+            Check(failed.Fader.LeftToOperator && failed.Fader.Held == null && journal.Read() == null && said.Count == 1, "a decision that throws: left to the operator, journal removed, told");
+            journal.Note(held, durable: true); said.Clear();
+            var taken = await TakeLeftJournalAsync(entry, journal, () => Task.FromResult((true, "")), said.Add);
+            Check(taken.Fader.Restored && taken.Fader.Held == held && journal.Read() != null && said.Count == 0, "a usable journal: its throw goes on, the journal stays");
+            journal.Note(null, durable: true);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
@@ -2580,11 +2610,8 @@ internal static class Program
                     tbarJournal.Obs = obsProcess.Length > 0 ? $"{cfg.Host}:{cfg.Port}/{obsProcess}" : "";
                     if (leftBehind is { } journaled)
                     {
-                        leftBehind = null;
-                        var (use, say) = await LeftJournalAsync(journaled, tbarJournal.Obs, DateTime.UtcNow, obs.Call);
-                        memory = LeftJournalMemory(journaled, use);
-                        if (!use) tbarJournal.Note(null, durable: true);
-                        if (say.Length > 0) Console.WriteLine(say);
+                        memory = await TakeLeftJournalAsync(journaled, tbarJournal, () => LeftJournalAsync(journaled, tbarJournal.Obs, DateTime.UtcNow, obs.Call), Console.WriteLine);
+                        leftBehind = null; // only once its memory is set: one shot, whatever the decision did
                     }
                     // --trace-transitions: the desk's requests pass through the trace, which only reads and prints.
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;

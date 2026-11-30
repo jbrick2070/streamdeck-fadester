@@ -1240,6 +1240,58 @@ internal static class StudioFaderSelfTests
                 Check(obs.Writes.Count == writes && obs.Releases == 0 && obs.Program == "b", $"{stop}: a later Cancel and stop write nothing: " + cancel);
                 new TbarJournal(file).Note(null, durable: true);
             }
+            // The proven close's first move confirmed, then its release's parking check fails (OBS slow to park the slider, or
+            // the release taken and not run, the T-bar stuck on the rail): from there it is the fader's own throw, recovered as
+            // any (DEC-1), never left to the operator by mistake, with no second release (agy QA round 5, finding 1).
+            foreach (bool runs in new[] { true, false })
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                await Live(obs, journal).MoveToAsync(0.4);
+                await journal.Idle;
+                bool parkFails = true;
+                Task<JsonObject> Rpc(string name, JsonObject? data)
+                {
+                    if (!runs && name == "SetTBarPosition" && (bool?)data?["release"] == true) { obs.Releases++; return Task.FromResult(new JsonObject()); } // taken, not run
+                    return obs.Call(name, data);
+                }
+                Task Move(double f, double t)
+                {
+                    if (f == 0 && t == 0 && obs.Releases > 0 && parkFails) { parkFails = false; return Task.FromException(new IOException("OBS did not park the native slider at the expected position.")); }
+                    return obs.NativeMove(f, t);
+                }
+                var (fresh, freshJournal) = Fresh(Rpc, Move);
+                string said = await fresh.ResumeAsync();
+                await freshJournal.Idle;
+                var memory = fresh.Leave();
+                Check(obs.Releases == 1 && obs.Program == "a" && obs.Origin == null && !memory.LeftToOperator && memory.Held == null && !File.Exists(file) &&
+                      said == "T-bar: closed the T-bar the last run left part-way in OBS.",
+                    $"a confirmed restored close recovers as any throw ({(runs ? "slow park" : "stuck on the rail")}; releases {obs.Releases}, Program {obs.Program}): " + said);
+            }
+            // A T-bar left to the operator on the last connection: the next connection's first action clears the journal
+            // through, in case the clearing was refused as that connection left (Sonnet QA round 5).
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                journal.Note(new StudioFader.Held(new(new("a", "b"), "Fondu-id"), 0.4, false, null), durable: true);
+                var next = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: new StudioFader.Memory { LeftToOperator = true })
+                    { Journal = (h, d) => journal.Note(h, d), DelayAsync = NoWait };
+                Check(await next.ResumeAsync() == "" && !File.Exists(file) && obs.Writes.Count == 0, "the next connection clears it through at once, writing nothing to OBS");
+            }
+            // Idle waits for a durable note under way (agy QA round 5, note 2).
+            {
+                var gateOpen = new ManualResetEventSlim(false);
+                var journal = new TbarJournal(file) { TestSeams = new() { Fail = () => { gateOpen.Wait(); return false; } } };
+                var writing = Task.Run(() => journal.Note(new StudioFader.Held(new(new("a", "b"), "t"), 0.4, false, null), durable: true));
+                await Task.Delay(50);
+                var idle = journal.Idle;
+                await Task.Delay(50);
+                Check(!idle.IsCompleted, "Idle waits while a durable note is under way");
+                gateOpen.Set();
+                await writing; await idle;
+                Check(journal.Read() is { Held.Position: 0.4 }, "and completes once it is written");
+                journal.Note(null, durable: true);
+            }
             // No journal: a fresh bridge cannot tell a T-bar left part-way from a hand on it, and writes nothing.
             {
                 var obs = new Obs();

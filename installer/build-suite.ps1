@@ -18,7 +18,7 @@
 #    upgrade and uninstall entry in Windows Installed apps.
 # 4. Inno Setup: 6.7.0 or later ($MinInno). The compiler's exact version is logged ("Inno Setup compiler: ...") and
 #    an older one stops the build before anything is compiled. CI installs a pinned version
-#    (.github/workflows/suite-installer.yml).
+#    with installer/install-inno.ps1 (.github/workflows/suite-installer.yml).
 # Optional signing: set FADESTER_SIGN_CMD to a command that signs the file named by $f (for example
 #   signtool sign /fd SHA256 /tr http://timestamp.example /td SHA256 /n "Publisher" $f). Without it the build is unsigned.
 param(

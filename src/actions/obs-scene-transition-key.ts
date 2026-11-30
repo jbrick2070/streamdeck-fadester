@@ -39,7 +39,7 @@ import {
 } from "../gfx/direct-obs-renderer.js";
 import { DIAL_HOLD_THRESHOLD_MS } from "./dial-math.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
-import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
+import { obsCellReason, pressToOpenObs, pressToOpenReason } from "../obs/press-to-open.js";
 import { onLanguageChanged, t, translate } from "../i18n/strings.js";
 import { customCaption } from "../obs/preset-captions.js";
 
@@ -274,7 +274,10 @@ export class ObsSceneTransitionKeyInstanceController {
     // A shipped caption ("Scene 1", "Next scene") is a default: the key draws the live scene or its role.
     const customLabel = customCaption("scene", this.settings);
     let resolved = "";
-    let reason = wordText(this.lastError, translate) || obsCellReason(this.client.getStatus(), translate);
+    // While OBS isn't running (press-to-open active) the key says so, never an error from before: a press opens
+    // OBS then (src/obs/press-to-open.ts). Otherwise, as in 1.5.x, its last error first.
+    let reason = (!this.client.isConnected() && pressToOpenReason(this.client.getStatus(), translate)) ||
+      wordText(this.lastError, translate) || obsCellReason(this.client.getStatus(), translate);
     const needsStudio = this.settings.operation === "preview" || target === DIRECT_SCENE_CURRENT_PREVIEW;
     if (this.client.isConnected()) {
       if (needsStudio && !catalog.studioMode) reason = t("sceneEnableStudio");

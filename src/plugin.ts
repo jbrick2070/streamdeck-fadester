@@ -204,6 +204,10 @@ streamDeck.settings.onDidReceiveGlobalSettings<FadesterGlobalSettings>((ev) => {
   directBridge.broadcast();
 });
 
+// A control coming into view (a page or profile change, a new key) lists OBS's process at once, so a key that just
+// appeared says what is true about OBS now (press-to-open.ts), not what the last slow refresh found.
+streamDeck.actions.onWillAppear(() => pressToOpenObs.controlAppeared());
+
 streamDeck.ui.onDidAppear(() => {
   bridge.broadcast();
   directBridge.broadcast();

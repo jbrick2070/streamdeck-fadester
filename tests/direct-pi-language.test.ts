@@ -671,5 +671,8 @@ describe("the switch 'Press a key to open OBS when it isn't running' on the dire
     footer.open = false;
     h.receive(state({ choice: "auto", resolved: "en" }, { status: offline, pressToOpen: { enabled: true, available: true, why: "", phase: "not_found" } }));
     expect(footer.open).toBe(false);
+    // A start that failed opens it once more, as a new state.
+    h.receive(state({ choice: "auto", resolved: "en" }, { status: offline, pressToOpen: { enabled: true, available: true, why: "", phase: "launch_failed" } }));
+    expect(footer.open).toBe(true);
   });
 });

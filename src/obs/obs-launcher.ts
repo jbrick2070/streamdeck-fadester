@@ -8,8 +8,10 @@
  * wins, so a stale registry entry is skipped. OBS is started from `bin\64bit` (it needs that working folder).
  * A portable OBS, the Steam copy or a copy in another folder is not looked for: no disk scan, no guessing.
  *
- * macOS: `open -b com.obsproject.obs-studio`, then `/Applications/OBS.app` or `~/Applications/OBS.app` by path. Never
- * `open -a "OBS"`, which can match another app of that name.
+ * macOS: `open -b com.obsproject.obs-studio`, then OBS.app by path: `/Applications`, `~/Applications`, and every copy
+ * Spotlight (`mdfind`) knows by the bundle id. Never `open -a "OBS"`, which can match another app of that name. An
+ * `open` that timed out may still be opening OBS: it counts as started (the coordinator's fresh check after its wait
+ * decides), and nothing is opened a second time.
  *
  * Other systems (Linux): not supported in 1.6.0; the coordinator never asks.
  */
@@ -23,7 +25,14 @@ import { runProgram, type RunProgram } from "./obs-process.js";
 /** Where OBS is: a Windows executable, or the macOS ways to open it. */
 export type ObsTarget =
   | { kind: "windows"; exe: string; cwd: string }
-  | { kind: "mac"; bundleId: string; appPaths: string[] };
+  | {
+      kind: "mac";
+      bundleId: string;
+      /** OBS.app in /Applications, ~/Applications, and wherever Spotlight knows the bundle id. */
+      appPaths: string[];
+      /** Spotlight answered (even with nothing): only then may "no OBS.app anywhere" mean not found. */
+      searched: boolean;
+    };
 
 export type ObsStartResult =
   | { kind: "started" }
@@ -131,13 +140,27 @@ async function locateWindows(deps: LauncherDeps): Promise<ObsTarget | null> {
   return null;
 }
 
+/** The bundle's copies Spotlight knows, or null when `mdfind` could not answer. */
+async function spotlightCopies(deps: LauncherDeps): Promise<string[] | null> {
+  try {
+    const output = await deps.run("/usr/bin/mdfind", [`kMDItemCFBundleIdentifier == '${MAC_OBS_BUNDLE_ID}'`], RUN_TIMEOUT_MS);
+    return output.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.endsWith(".app"));
+  } catch {
+    return null;
+  }
+}
+
 async function locateMac(deps: LauncherDeps): Promise<ObsTarget> {
   const appPaths: string[] = [];
   for (const path of ["/Applications/OBS.app", posix.join(deps.homedir, "Applications", "OBS.app")]) {
     if (await deps.isDirectory(path)) appPaths.push(path);
   }
+  const found = await spotlightCopies(deps);
+  for (const path of found ?? []) {
+    if (!appPaths.includes(path) && await deps.isDirectory(path)) appPaths.push(path);
+  }
   // Whether Launch Services knows the bundle is only learnt by asking it to open OBS (start()).
-  return { kind: "mac", bundleId: MAC_OBS_BUNDLE_ID, appPaths };
+  return { kind: "mac", bundleId: MAC_OBS_BUNDLE_ID, appPaths, searched: found !== null };
 }
 
 /** Starts a Windows program detached, in its own folder, with its window shown as usual. */
@@ -181,18 +204,30 @@ export function isPlainExitFailure(error: unknown): boolean {
   return typeof e?.code === "number" && e.killed !== true && !e.signal;
 }
 
+/** `open` was stopped by its time limit (killed, or ended by a signal). */
+function timedOut(error: unknown): boolean {
+  const e = error as { killed?: unknown; signal?: unknown } | null;
+  return e?.killed === true || Boolean(e?.signal);
+}
+
 async function startMac(deps: LauncherDeps, target: Extract<ObsTarget, { kind: "mac" }>): Promise<ObsStartResult> {
   let bundleError: unknown;
   try {
     await deps.run("/usr/bin/open", ["-b", target.bundleId], RUN_TIMEOUT_MS);
     return { kind: "started" };
   } catch (error) {
-    // Launch Services does not know the bundle: try OBS.app by its path, when there is one.
     bundleError = error;
   }
+  if (!isPlainExitFailure(bundleError)) {
+    // `open` timed out: it may still be opening OBS, so nothing is opened a second time; the coordinator's fresh
+    // check after "Starting OBS…" decides. `open` that could not run at all: couldn't open.
+    if (timedOut(bundleError)) return { kind: "started" };
+    return { kind: "failed", detail: describeError(bundleError) };
+  }
+  // Launch Services answered that it does not know the bundle: try OBS.app by its path, when there is one.
   if (target.appPaths.length === 0) {
-    // Only an answer from `open` says OBS is not installed; `open` that could not run or timed out says nothing.
-    return isPlainExitFailure(bundleError) ? { kind: "not_found" } : { kind: "failed", detail: describeError(bundleError) };
+    // Not found only when Spotlight answered too; when it could not, nobody can tell: couldn't open.
+    return target.searched ? { kind: "not_found" } : { kind: "failed", detail: "OBS.app could not be looked for" };
   }
   let detail = "";
   for (const path of target.appPaths) {
@@ -200,6 +235,8 @@ async function startMac(deps: LauncherDeps, target: Extract<ObsTarget, { kind: "
       await deps.run("/usr/bin/open", [path], RUN_TIMEOUT_MS);
       return { kind: "started" };
     } catch (error) {
+      // Timed out: it may still be opening OBS; never a second copy.
+      if (timedOut(error)) return { kind: "started" };
       detail = describeError(error);
     }
   }

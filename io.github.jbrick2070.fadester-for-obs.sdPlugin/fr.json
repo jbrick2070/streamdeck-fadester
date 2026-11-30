@@ -439,7 +439,7 @@
     "ptoNotRunning": "OBS n’est pas lancé",
     "ptoStarting": "Lancement d’OBS…",
     "ptoNotFound": "OBS introuvable",
-    "ptoOpenFailed": "OBS non ouvert",
+    "ptoOpenFailed": "Échec ouverture OBS",
     "ptoSentencePress": "OBS n’est pas lancé. Appuyez sur une touche ou un bouton rotatif de Fadester for OBS pour l’ouvrir.",
     "ptoSentenceStarting": "Lancement d’OBS… Les touches fonctionnent de nouveau dès qu’OBS répond.",
     "ptoSentenceNotFound": "OBS est introuvable sur cet ordinateur. Installez OBS Studio depuis obsproject.com, puis appuyez de nouveau sur une touche. Un OBS portable, ou placé dans un autre dossier, ne peut pas être ouvert depuis une touche : lancez-le vous-même, ou décochez « Une touche ouvre OBS s’il n’est pas lancé » sous « Connexion à OBS » sur cette page. Si la page a une ligne « Fadester for OBS » en bas, ouvrez-la d’abord.",

@@ -98,6 +98,8 @@ describe("the settings pages' sentences and the switch", () => {
     for (const key of ["ptoSentenceNotFound", "ptoSentenceOpenFailed"]) {
       expect(table[key], `${language}.${key}`).toContain(pi.openObsLabel);
       expect(table[key], `${language}.${key}`).toContain(pi.connHeading);
+      // And the footer line it sits in on a Fadester for OBS key's page (round 1), by the product's own name.
+      expect(table[key], `${language}.${key}`).toContain("Fadester for OBS");
     }
     expect(table.ptoSentenceNotFound, language).toContain("obsproject.com");
     // The not-answering sentence names OBS's own menu path, as the WebSocket-off sentence does.

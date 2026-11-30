@@ -77,9 +77,14 @@ export interface PressToOpenOptions {
 }
 
 export const DEFAULT_POLL_MS = 4000;
-export const DEFAULT_SLOW_POLL_MS = 20000;
+export const DEFAULT_SLOW_POLL_MS = 10000;
 /** Equal answers in a row after which the refresh slows down. */
 export const POLLS_BEFORE_SLOW = 3;
+/**
+ * The slow refresh is never slower than this: "Press to open OBS" is the absent state itself, so an OBS started by
+ * hand shows its true words within about 10 s at worst (a control coming into view lists at once).
+ */
+export const MAX_SLOW_POLL_MS = 10000;
 export const DEFAULT_STARTING_MS = 60000;
 export const DEFAULT_NUDGE_MS = 1500;
 
@@ -99,6 +104,13 @@ export class PressToOpenObs {
   private phase: PressToOpenPhase = "idle";
   private processState: ObsProcessState = "unknown";
   private probing: Promise<void> | null = null;
+  /**
+   * Counts the events that make a process listing out of date (OBS answered, the feature went inactive, the settings
+   * changed): a listing that started before one of them never overwrites what is known since.
+   */
+  private generation = 0;
+  /** The generation the listing now running started in. */
+  private probingGeneration = -1;
   private inFlight = false;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   /** Equal process answers in a row while polling (the refresh slows down after a few). */
@@ -317,6 +329,17 @@ export class PressToOpenObs {
     this.restartPolling();
   }
 
+  /**
+   * A control came into view (willAppear: a page or profile change, a new key): its words must be true now, so the
+   * process state is listed again at once and the refresh goes back to its quick pace.
+   */
+  public controlAppeared(): void {
+    if (!this.isActive()) return;
+    this.steadyPolls = 0;
+    this.restartPolling();
+    this.refreshProcess();
+  }
+
   /** The control left the deck: a latched press is forgotten. */
   public forget(context: string): void {
     this.latches.delete(context);
@@ -339,6 +362,7 @@ export class PressToOpenObs {
     const key = this.currentSettingsKey();
     const changed = key !== this.settingsKey;
     this.settingsKey = key;
+    this.generation++;
     if (!this.isActive()) {
       this.goInactive();
       this.emit();
@@ -356,6 +380,7 @@ export class PressToOpenObs {
    * The process state goes back to unknown, so a return to this computer shows today's words until a fresh listing.
    */
   private goInactive(): void {
+    this.generation++;
     this.stopPolling();
     this.processState = "unknown";
     this.steadyPolls = 0;
@@ -366,13 +391,15 @@ export class PressToOpenObs {
   }
 
   private linkStatusChanged(): void {
-    if (this.obsAnswers()) {
+    this.generation++;
+    if (!this.isActive()) {
+      // First: an OBS on another computer that answers says nothing about this computer's processes.
+      this.goInactive();
+    } else if (this.obsAnswers()) {
       // OBS answered: whatever was going on is over, and OBS is running.
       this.stopStarting();
       if (this.phase !== "checking") this.phase = "idle";
       this.processState = "present";
-    } else if (!this.isActive()) {
-      this.goInactive();
     } else if (this.phase === "idle" || this.phase === "not_found" || this.phase === "launch_failed") {
       this.refreshProcess();
     }
@@ -425,13 +452,19 @@ export class PressToOpenObs {
 
   /** Refreshes the display's process state (one listing at a time). */
   public refreshProcess(): void {
-    if (!this.isActive() || this.probing || this.inFlight) return;
-    this.probing = (async () => {
+    if (!this.stillAllowed() || this.inFlight) return;
+    // A listing from before the last change is left to finish, but a new one is started in its place.
+    if (this.probing && this.probingGeneration === this.generation) return;
+    const generation = this.generation;
+    this.probingGeneration = generation;
+    let probing: Promise<void> | null = null;
+    probing = (async () => {
       const state = await this.freshProbe();
-      this.probing = null;
-      // A launch started meanwhile has its own fresh answer.
-      if (!this.inFlight && this.isActive()) this.setProcessState(state);
+      if (this.probing === probing) this.probing = null;
+      // Nothing changed meanwhile (OBS answering, the switch, the host), and no launch has its own fresh answer.
+      if (generation === this.generation && !this.inFlight && this.stillAllowed()) this.setProcessState(state);
     })();
+    this.probing = probing;
   }
 
   private wantsPolling(): boolean {
@@ -461,7 +494,7 @@ export class PressToOpenObs {
    */
   private schedulePoll(): void {
     const options = this.options!;
-    const delay = this.steadyPolls >= POLLS_BEFORE_SLOW ? options.slowPollMs : options.pollMs;
+    const delay = this.steadyPolls >= POLLS_BEFORE_SLOW ? Math.min(options.slowPollMs, MAX_SLOW_POLL_MS) : options.pollMs;
     this.pollTimer = setTimeout(() => {
       this.pollTimer = null;
       if (!this.wantsPolling()) return;
@@ -503,11 +536,13 @@ export class PressToOpenObs {
         return;
       }
       const fresh = await this.freshProbe();
-      this.processState = fresh;
+      // Checked before the answer is kept: a listing from before a change (switch off, another host, OBS answering)
+      // must not overwrite what is known since.
       if (!this.stillAllowed()) {
         this.setPhase("idle");
         return;
       }
+      this.processState = fresh;
       if (fresh === "present") {
         options.log?.("Open OBS: OBS is already running; not started again");
         this.nudgeRunningLinks();
@@ -579,7 +614,7 @@ export class PressToOpenObs {
     if (this.phase !== "starting") return;
     const fresh = await this.freshProbe();
     if (this.phase !== "starting") return;
-    this.processState = fresh;
+    if (this.stillAllowed()) this.processState = fresh;
     this.setPhase("idle");
   }
 }

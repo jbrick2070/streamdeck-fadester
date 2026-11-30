@@ -151,6 +151,8 @@ describe("finding OBS on macOS and Linux", () => {
       platform: "darwin", env: {}, homedir: "/Users/me", runs,
       run: async (file, args) => {
         runs.push([file, ...args]);
+        // Spotlight knows no other copy.
+        if (file === "/usr/bin/mdfind") return "";
         if (!openWorks(args)) throw Object.assign(new Error("open failed"), { code: 1 });
         return "";
       },
@@ -165,7 +167,7 @@ describe("finding OBS on macOS and Linux", () => {
     const launcher = createObsLauncher(deps);
     const target = await launcher.locate();
     expect(await launcher.start(target!)).toEqual({ kind: "started" });
-    expect(deps.runs).toEqual([["/usr/bin/open", "-b", "com.obsproject.obs-studio"]]);
+    expect(deps.runs.filter((run) => run[0] === "/usr/bin/open")).toEqual([["/usr/bin/open", "-b", "com.obsproject.obs-studio"]]);
   });
 
   it("falls back to OBS.app by path in /Applications or ~/Applications", async () => {

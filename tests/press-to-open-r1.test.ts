@@ -19,7 +19,7 @@ import type { LayerController } from "../src/control/layer-controller.js";
 import type { DirectObsClient } from "../src/obs/direct-obs-client.js";
 import type { VisualSafety } from "../src/control/visual-safety.js";
 import { ownText } from "../packages/streamdeck-fadester-shared/src/i18n.js";
-import { setLanguage } from "../src/i18n/strings.js";
+import { redrawAllControls, setLanguage } from "../src/i18n/strings.js";
 
 class FakeLink extends EventEmitter implements ObsLink {
   public status: ConnectionStatusInfo = { kind: "obs_unreachable", unreachableReason: "obs_not_running" };
@@ -207,23 +207,22 @@ describe("an OBS that appears without connecting (agy 3, Sonnet MUST)", () => {
 });
 
 describe("the refresh slows down while nothing changes (Sonnet NIT)", () => {
-  it("quick at first, then every 20 s; a press, a status or a setting brings the quick pace back", async () => {
+  it("quick at first, then slower (capped at 10 s); a turn brings the quick pace back", async () => {
     const r = rig({ pollMs: 4000, slowPollMs: 20000 });
     await settle();
-    r.probe.mockClear();
-    await vi.advanceTimersByTimeAsync(16100);
-    const quick = r.probe.mock.calls.length;
-    expect(quick).toBe(4);
-    await vi.advanceTimersByTimeAsync(19000);
-    expect(r.probe.mock.calls.length).toBe(quick);
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(r.probe.mock.calls.length).toBe(quick + 1);
+    const times: number[] = [];
+    const t0 = Date.now();
+    r.probe.mockImplementation(async () => { times.push(Date.now() - t0); return "absent"; });
+    await vi.advanceTimersByTimeAsync(40000);
+    // 4 s apart while new, then 10 s apart (the cap) once the answer stayed the same.
+    expect(times.slice(0, 4)).toEqual([4000, 8000, 12000, 16000]);
+    expect(times.slice(4)).toEqual([26000, 36000]);
     // A turn (taken over while the prompt shows) brings the quick pace back.
     r.pto.dialRotate("d", r.link, yes);
     await settle();
-    const afterTouch = r.probe.mock.calls.length;
+    const afterTouch = times.length;
     await vi.advanceTimersByTimeAsync(4100);
-    expect(r.probe.mock.calls.length).toBeGreaterThan(afterTouch);
+    expect(times.length).toBeGreaterThan(afterTouch);
   });
 });
 
@@ -255,6 +254,8 @@ describe("Source & Layer never hides the prompt behind an old error (agy 4)", ()
       links: [link], platform: "win32", launcher: { locate: async () => TARGET, start },
       probe: async () => "absent", settingsKnown: () => true, switchOn: () => true
     });
+    // As plugin.ts does: a change of the coordinator's state redraws every control.
+    pressToOpenObs.onChange(redrawAllControls);
     const { controller, images } = layerRig(link);
     controller.appear();
     await controller.press();
@@ -303,12 +304,13 @@ describe("macOS: not found only when open said so (agy 9)", () => {
   function deps(error: unknown): LauncherDeps {
     return {
       platform: "darwin", env: {}, homedir: "/Users/me",
-      run: async () => { throw error; },
+      // Spotlight answers with nothing: only `open` decides.
+      run: async (file) => { if (file === "/usr/bin/mdfind") return ""; throw error; },
       isFile: async () => false, isDirectory: async () => false, spawn: vi.fn() as never
     };
   }
 
-  it("a non-zero exit of open with no OBS.app: not found; a time-out or open that could not run: couldn't open", async () => {
+  it("a non-zero exit of open with no OBS.app: not found; open that could not run: couldn't open; a time-out: started", async () => {
     const exit = Object.assign(new Error("Unable to find application"), { code: 1 });
     const timeout = Object.assign(new Error("timed out"), { code: null, killed: true, signal: "SIGTERM" });
     const missing = Object.assign(new Error("spawn /usr/bin/open ENOENT"), { code: "ENOENT" });
@@ -319,7 +321,8 @@ describe("macOS: not found only when open said so (agy 9)", () => {
       return launcher.start((await launcher.locate())!);
     };
     expect(await run(exit)).toEqual({ kind: "not_found" });
-    expect(await run(timeout)).toMatchObject({ kind: "failed" });
+    // Round 2: a timed-out open may still be opening OBS, so it counts as started (never a second open).
+    expect(await run(timeout)).toEqual({ kind: "started" });
     expect(await run(missing)).toEqual({ kind: "failed", detail: "ENOENT" });
   });
 });

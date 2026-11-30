@@ -1246,13 +1246,6 @@ public sealed class StudioFader
         // OBS's release reads the Qt slider: one a hand holds part-way (or one the helper cannot see) is never released
         // (contract section 3.3; found by the fuzz self-test). Only a slider parked at zero is released, which cancels.
         if (!await SliderParkedAsync()) throw new InvalidOperationException(LeftPartWay);
-        // With a journal, this release has its entry too, on the disk before it is sent (refused if it cannot be): a later
-        // bridge then never releases the same stalled T-bar again (Sonnet QA round 8). Cleared once the action ends.
-        if (Journal != null)
-        {
-            var now = await ReadScenesAsync();
-            Note(new Held(new Sweep(now, Field(await rpc("GetCurrentSceneTransition", null), "transitionUuid")), 0, true, null), durable: true);
-        }
         // Still where it was: a T-bar OBS ended meanwhile (a hand let go at an end) gets no release (found by the fuzz
         // self-test).
         if (await ReadCursorAsync() != cursor) return;
@@ -1581,6 +1574,9 @@ public sealed class StudioFader
         }
     }
 
+    /** A move to a rail: to tick 0 or 1023, whatever the value that rounds there (agy QA round 9). */
+    private static bool IsRail(double value) => ToSliderTick(value) is 0 or SliderMax;
+
     private async Task WritePositionAsync(double value, bool release)
     {
         var activeSweep = sweep;
@@ -1594,7 +1590,7 @@ public sealed class StudioFader
             if (nativeMove != null)
             {
                 // The first move of a throw and a move to a rail are on the disk before they are sent.
-                Persist(value, durable: Position == 0 || value is 0 or 1);
+                Persist(value, durable: Position == 0 || IsRail(value));
                 dispatched = true;
                 try { await nativeMove(Position, value); }
                 catch { nativeFailed = true; throw; }
@@ -1605,7 +1601,7 @@ public sealed class StudioFader
             }
             if (nativeMove == null || release)
             {
-                Persist(value, releasing: release, durable: release || Position == 0 || value is 0 or 1);
+                Persist(value, releasing: release, durable: release || Position == 0 || IsRail(value));
                 if (nativeMove == null) { sent = true; dispatched = true; }
                 releaseSent = release;
                 await rpc("SetTBarPosition", new() { ["position"] = value, ["release"] = release });
@@ -2230,6 +2226,38 @@ internal sealed class TbarJournal
             finally { try { if (File.Exists(next)) File.Delete(next); } catch (Exception e) when (e is not OperationCanceledException) { } }
         }
         catch (Exception e) when (e is not OperationCanceledException) { return false; } // the writer never stops on a disk error
+    }
+
+    /**
+     * Whether the journal's folder can be written: one file written through and removed, beside the journal (never the
+     * journal itself), tried a few times. A bridge whose folder cannot be written runs without a journal, as before it
+     * (Sonnet QA round 9): otherwise every release would be refused for want of its entry.
+     */
+    internal bool Probe()
+    {
+        string? dir = Path.GetDirectoryName(path);
+        string probe = path + "." + Guid.NewGuid().ToString("N") + ".probe";
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (TestSeams?.Fail?.Invoke() == true) throw new IOException("Synthetic write failure.");
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                using (var file = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+                {
+                    file.WriteByte(0);
+                    file.Flush(flushToDisk: true);
+                }
+                File.Delete(probe);
+                return true;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                try { if (File.Exists(probe)) File.Delete(probe); } catch (Exception again) when (again is not OperationCanceledException) { }
+                if (attempt >= Tries) return false;
+            }
+            Thread.Sleep(RetryMs);
+        }
     }
 
     /** The throw a bridge left, or null: none, or a file that cannot be read whole. */

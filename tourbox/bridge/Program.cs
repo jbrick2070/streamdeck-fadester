@@ -269,6 +269,9 @@ internal static class Program
         return (false, "T-bar: " + StudioFader.JournalLeftToOperator);
     }
 
+    /** Said once when the journal's folder cannot be written (TbarJournal.Probe): the bridge runs as before the journal. */
+    internal const string JournalOffLine = "Fadester Companion cannot save its T-bar note in its settings folder, so for this run it cannot close a T-bar left part-way if it is ended during a T-bar move. The T-bar works as before.";
+
     /** The first connection's memory for a journal the last bridge left: its throw to look at, or the T-bar left to the operator. */
     /// <param name="cleared">Not acted on: whether its removal was written through (if not, the first connection tries again).</param>
     internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use, bool cleared = true) =>
@@ -2577,6 +2580,9 @@ internal static class Program
         Task vjTask = vjster?.Run(vjInput.Reader, stop.Token) ?? Task.CompletedTask;
         // This port's T-bar journal: one bridge per port (the mutex above), and written out before that mutex goes (finally).
         var tbarJournal = new TbarJournal(TbarJournal.Location(cfg.MixStateDirectory, cfg.Port));
+        // A folder that cannot be written: this bridge runs without a journal, as before it, and says so once.
+        bool journalOn = tbarJournal.Probe();
+        if (!journalOn) Console.WriteLine("T-bar: " + JournalOffLine);
         try
         {
             await keys.Ready;
@@ -2597,7 +2603,7 @@ internal static class Program
             DeskActions.Memory? memory = null;
             // A part-thrown T-bar outlives this bridge too (a crash, or ended with the panel): the last bridge's journal is
             // read once and looked at on the first connection, for the same OBS only and only when recent (TbarJournal).
-            TbarJournal.Entry? leftBehind = tbarJournal.Read();
+            TbarJournal.Entry? leftBehind = journalOn ? tbarJournal.Read() : null;
             // Console.WriteLine is queued for the whole run (ConsoleQueue), so the trace never holds up a request or a reply.
             Action<string>? traceLog = traceTransitions ? Console.WriteLine : null;
             while (!stop.IsCancellationRequested)
@@ -2633,7 +2639,7 @@ internal static class Program
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
                     var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
-                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), tbarJournal.Note); int mine = ++generation;
+                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), journalOn ? tbarJournal.Note : null); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     // Presence sends nothing while a manual T-bar throw is open, so it can never end one.

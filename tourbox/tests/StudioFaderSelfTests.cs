@@ -1592,26 +1592,32 @@ internal static class StudioFaderSelfTests
                 journal.Note(null); await journal.Idle;
                 Check(!File.Exists(file), "cleared");
             }
-            // Cancel with nothing of its own releases a T-bar stalled part-way with its slider at 0: with a journal, that release
-            // has its entry on the disk before it is sent (refused if it cannot be), cleared once it ends (Sonnet QA round 8).
-            foreach (bool writable in new[] { true, false })
+            // A move to a value that rounds to a rail tick is a rail move: its entry is on the disk before it is sent (agy QA
+            // round 9).
+            foreach (double near in new[] { 0.9996, 0.0004 })
             {
-                var obs = new Obs { Origin = "a", Program = "b", Cursor = 0.3, Slider = 0 };
+                var obs = new Obs();
+                var durables = new List<StudioFader.Held?>();
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = (h, d) => { if (d) durables.Add(h); return true; }, DelayAsync = NoWait };
+                await fader.MoveToAsync(0.5);
+                durables.Clear();
+                await Said(() => fader.MoveToAsync(near));
+                Check(durables.Count > 0 && durables[0] is { LateTarget: double late } && StudioFader.ToSliderTick(late) == StudioFader.ToSliderTick(near),
+                    $"a move to {near} (tick {StudioFader.ToSliderTick(near)}) is noted durable before it is sent");
+            }
+            // The journal folder: written and removed at the start (the probe never touches the journal); one that cannot be
+            // written runs without a journal (Sonnet QA round 9).
+            {
                 var journal = new TbarJournal(file);
-                StudioFader.Held? atRelease = null;
-                async Task<JsonObject> Rpc(string name, JsonObject? data)
-                {
-                    if (name == "SetTBarPosition" && (bool?)data?["release"] == true) atRelease = new TbarJournal(file).Read()?.Held;
-                    return await obs.Call(name, data);
-                }
-                var fader = new StudioFader(Rpc, nativeMove: obs.NativeMove) { Journal = (h, d) => (writable || !d) && journal.Note(h, d), DelayAsync = NoWait };
-                string said = await Said(() => fader.CancelAsync());
-                bool gone = !File.Exists(file);
-                await journal.Idle;
-                Check(writable ? said == "" && obs.Releases == 1 && atRelease is { Released: true } && gone && obs.Program == "a"
-                               : said == StudioFader.JournalUnwritable && obs.Releases == 0,
-                    $"a stalled release {(writable ? "has its entry first" : "whose entry cannot be saved is not sent")} (releases {obs.Releases}): " + said);
-                new TbarJournal(file).Note(null, durable: true);
+                journal.Note(new StudioFader.Held(new(new("p", "q"), "t"), 0.25, false, null), durable: true);
+                Check(journal.Probe() && journal.Read() is { Held.Position: 0.25 } && Directory.GetFiles(dir, "*.probe").Length == 0, "a writable folder: the probe leaves the journal and no probe file");
+                journal.Note(null, durable: true);
+                var refused = new TbarJournal(file) { TestSeams = new() { Fail = () => true } };
+                Check(!refused.Probe(), "a folder that cannot be written: the probe says so");
+                string blocker = Path.Combine(dir, "not-a-folder");
+                File.WriteAllText(blocker, "");
+                Check(!new TbarJournal(TbarJournal.Location(Path.Combine(blocker, "sub"), 4455)).Probe(), "a folder under a file cannot be made: the probe says so");
+                File.Delete(blocker);
             }
             // Reading a file held for a moment by another program: read again; held past the tries: none (agy QA round 8).
             {

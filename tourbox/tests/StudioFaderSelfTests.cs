@@ -1121,6 +1121,24 @@ internal static class StudioFaderSelfTests
                     $"the move to the rail {rail} is on the disk before it is sent");
                 await LeftAlone(obs, obs.Call, $"a throw left on the rail {rail}");
             }
+            // Killed before a move to a rail landed (0.4 to 0, 0.6 to 1, and a cancel from 0.6): the journal names the rail, so
+            // it is never proved, even with the slider still where it was: closing from there could replay that move or turn
+            // the cancel into a finish. Left to the operator, nothing written (agy QA round 8).
+            foreach (var (from, rail) in new[] { (0.4, 0d), (0.6, 1d), (0.6, 0d) })
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                var fader = Live(obs, journal, move: async (f, t) =>
+                {
+                    if (f == from && t == rail) await never; // killed before it landed
+                    await obs.NativeMove(f, t);
+                });
+                await fader.MoveToAsync(from);
+                Task pending = rail == 0 ? fader.CancelAsync() : fader.MoveToAsync(1);
+                Check(obs.Slider == from && new TbarJournal(file).Read()?.Held is { LateTarget: var late } && late == rail,
+                    $"the move from {from} to the rail {rail} is on the disk, the slider still at {from}");
+                await LeftAlone(obs, obs.Call, $"a throw killed before its move from {from} to the rail {rail} landed");
+            }
             // Killed right after the release went out (run, with the cursor lagging where the throw was; or taken and not run
             // yet), with and without OBS reporting the rails: the release was on the disk before it was sent, and a released
             // throw is never written to again across a restart: no second release, no Studio Mode toggle (contract 3.1).
@@ -1313,16 +1331,25 @@ internal static class StudioFaderSelfTests
                 var obs = new Obs();
                 int failures = 0;
                 var journal = new TbarJournal(file) { TestSeams = new() { Fail = () => failures-- > 0 } };
+                bool? goneWhenRefused = null;
                 var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove)
                 {
-                    Journal = (h, d) => { if (d && h is { Released: true }) failures = 3; return journal.Note(h, d); }, // its 3 writes fail, the removal works
+                    Journal = (h, d) =>
+                    {
+                        if (!(d && h is { Released: true })) return journal.Note(h, d);
+                        failures = 3; // its 3 writes fail, the removal works
+                        bool saved = journal.Note(h, d);
+                        if (!saved) goneWhenRefused = !File.Exists(file); // read at once, before any later background write
+                        return saved;
+                    },
                     DelayAsync = NoWait
                 };
                 await fader.MoveToAsync(0.4);
                 string said = await Said(() => fader.CancelAsync());
-                Check(said == StudioFader.JournalUnwritable && obs.Releases == 0 && fader.Leave().Held is not { Released: true } && !File.Exists(file),
-                    $"a release whose entry cannot be written is not sent (releases {obs.Releases}, held {fader.Leave().Held}): " + said);
                 await journal.Idle;
+                Check(said == StudioFader.JournalUnwritable && obs.Releases == 0 && fader.Leave().Held is not { Released: true } &&
+                      goneWhenRefused == true && journal.Read()?.Held is not { Released: true },
+                    $"a release whose entry cannot be written is not sent (releases {obs.Releases}, held {fader.Leave().Held}): " + said);
                 new TbarJournal(file).Note(null, durable: true);
             }
             // A clearing that cannot be written through is carried to the next connections until it is (agy QA round 7); an
@@ -1486,7 +1513,8 @@ internal static class StudioFaderSelfTests
             }
             // The journal itself (agy QA rounds 2 and 3): the newest entry always wins whatever path it came by; refused
             // writes are tried again, durable ones too; a durable entry that cannot be written removes the file, and says
-            // false only when an older entry may still be there; a left connection never changes the file, also an entry
+            // false when what it guards must not be sent (an older entry may still be there, a release not written, a left
+            // connection); a left connection never changes the file, also an entry
             // of its own still waiting to be written.
             {
                 var held = new StudioFader.Held(new(new("p", "q"), "t"), 0.25, false, 0.5);
@@ -1537,6 +1565,9 @@ internal static class StudioFaderSelfTests
                 journal.Note(T(0.7), durable: true);
                 failures = 100;
                 Check(!journal.Note(T(0.9), durable: true) && OnDisk() is { Position: 0.7 }, "neither written nor removed: false");
+                failures = 3;
+                Check(!journal.Note(held with { Released = true }, durable: true) && !File.Exists(file), "a release not written: false, even with the old file removed");
+                journal.Note(T(0.7), durable: true);
                 failures = 0;
                 journal.Note(T(0.5)); await journal.Idle;
                 Check(OnDisk() is { Position: 0.5 }, "and the journal writes again afterwards");
@@ -1560,6 +1591,41 @@ internal static class StudioFaderSelfTests
                 }
                 journal.Note(null); await journal.Idle;
                 Check(!File.Exists(file), "cleared");
+            }
+            // Cancel with nothing of its own releases a T-bar stalled part-way with its slider at 0: with a journal, that release
+            // has its entry on the disk before it is sent (refused if it cannot be), cleared once it ends (Sonnet QA round 8).
+            foreach (bool writable in new[] { true, false })
+            {
+                var obs = new Obs { Origin = "a", Program = "b", Cursor = 0.3, Slider = 0 };
+                var journal = new TbarJournal(file);
+                StudioFader.Held? atRelease = null;
+                async Task<JsonObject> Rpc(string name, JsonObject? data)
+                {
+                    if (name == "SetTBarPosition" && (bool?)data?["release"] == true) atRelease = new TbarJournal(file).Read()?.Held;
+                    return await obs.Call(name, data);
+                }
+                var fader = new StudioFader(Rpc, nativeMove: obs.NativeMove) { Journal = (h, d) => (writable || !d) && journal.Note(h, d), DelayAsync = NoWait };
+                string said = await Said(() => fader.CancelAsync());
+                bool gone = !File.Exists(file);
+                await journal.Idle;
+                Check(writable ? said == "" && obs.Releases == 1 && atRelease is { Released: true } && gone && obs.Program == "a"
+                               : said == StudioFader.JournalUnwritable && obs.Releases == 0,
+                    $"a stalled release {(writable ? "has its entry first" : "whose entry cannot be saved is not sent")} (releases {obs.Releases}): " + said);
+                new TbarJournal(file).Note(null, durable: true);
+            }
+            // Reading a file held for a moment by another program: read again; held past the tries: none (agy QA round 8).
+            {
+                var held = new StudioFader.Held(new(new("p", "q"), "t"), 0.25, false, null);
+                new TbarJournal(file).Note(held, durable: true);
+                FileStream? holder = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+                int attempts = 0;
+                var briefly = new TbarJournal(file) { TestSeams = new() { BeforeRead = n => { attempts = n; if (n == 2) { holder?.Dispose(); holder = null; } } } };
+                Check(briefly.Read() is { Held.Position: 0.25 } && attempts == 2, "a file held for a moment is read on the next try");
+                holder = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+                var tooLong = new TbarJournal(file) { TestSeams = new() { BeforeRead = n => attempts = n } };
+                try { Check(tooLong.Read() == null && attempts == 3, "a file held past the tries reads as none"); }
+                finally { holder.Dispose(); }
+                new TbarJournal(file).Note(null, durable: true);
             }
             // The file: read back whole (the OBS and when), and nothing from one cut short or of another shape.
             {

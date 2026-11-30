@@ -156,16 +156,17 @@ public sealed class StudioFader
      * or ended with the panel) leaves it for the next one (TbarJournal). Told before each slider move or release too, with
      * the position it goes to, so a move cut short by the end is known as the fader's own. Called under the fader's lock.
      * The flag asks for the entry on the disk before the call returns (durable): the first move of a throw, a move to a rail
-     * and a release. The call answers whether that held: the entry is on the disk, or no journal is left at all (a fresh
-     * bridge then writes nothing); false means an older entry may still be there, and then the move or release is not
-     * sent (Persist throws), so a bridge ended at any instant never leaves an entry that would let the next one release
-     * twice or replay a rail write (contract section 6). Every other entry may be written later: losing it can only leave
+     * and a release. The call answers whether what it guards may be sent: true when the entry is on the disk, or, for a
+     * move, when no journal is left at all (a fresh bridge then writes nothing); false when an older entry may still be
+     * there, when a release's entry is not on the disk (none would say it was sent), or when the connection was left. Then
+     * the move or release is not sent (Persist throws), so a bridge ended at any instant never leaves a journal that would
+     * let the next one release twice or replay a rail write (contract section 6). Every other entry may be written later: losing it can only leave
      * the journal one or more moves between the rails behind, and then a slider not on a position the journal holds is the
      * operator's (nothing written), and one on such a position is moved from exactly there, a new move towards a rail,
      * never the repeat of a lost one (rail moves and releases are never lost: they are durable).
      */
     internal Func<Held?, bool, bool>? Journal { get; init; }
-    /** The T-bar note could not be saved and an older one could not be removed: the move or release it guards is not sent. */
+    /** The T-bar note a move or release needs could not be saved (TbarJournal.Note said false): it is not sent. */
     internal const string JournalUnwritable = "Fadester Companion could not save its T-bar note (is the disk full, or the file held by another program?), so it leaves the T-bar as it is. Drag the T-bar in OBS to either end if it is part-way.";
     /** What OBS may hold now: an open sweep as a held one at its position (and the spot a move under way goes to, or its
      *  release), else the held sweep, else nothing. A throw at rest so far (Position 0) never names tick 0: its first move
@@ -483,7 +484,10 @@ public sealed class StudioFader
     /** The journal position OBS's slider sits on, when OBS proves the restored throw is the fader's and still open; else null. Only reads. */
     private async Task<double?> ProveRestoredAsync(Held h)
     {
-        if (h.Released || nativeMove == null) return null; // the proof needs the slider read exactly
+        // The proof needs the slider read exactly. An entry naming a rail (a move to tick 0 or 1023 that may or may not
+        // have landed) is never proved: closing it from where the slider sits could replay that move, or turn a cancel
+        // into a finish (agy QA round 8). Left to the operator.
+        if (h.Released || nativeMove == null || h.Spots().Any(at => ToSliderTick(at) is 0 or SliderMax)) return null;
         double first = await ReadCursorAsync();
         if (first is 0 or 1) return null;
         await DelayAsync(150);
@@ -1242,6 +1246,13 @@ public sealed class StudioFader
         // OBS's release reads the Qt slider: one a hand holds part-way (or one the helper cannot see) is never released
         // (contract section 3.3; found by the fuzz self-test). Only a slider parked at zero is released, which cancels.
         if (!await SliderParkedAsync()) throw new InvalidOperationException(LeftPartWay);
+        // With a journal, this release has its entry too, on the disk before it is sent (refused if it cannot be): a later
+        // bridge then never releases the same stalled T-bar again (Sonnet QA round 8). Cleared once the action ends.
+        if (Journal != null)
+        {
+            var now = await ReadScenesAsync();
+            Note(new Held(new Sweep(now, Field(await rpc("GetCurrentSceneTransition", null), "transitionUuid")), 0, true, null), durable: true);
+        }
         // Still where it was: a T-bar OBS ended meanwhile (a hand let go at an end) gets no release (found by the fuzz
         // self-test).
         if (await ReadCursorAsync() != cursor) return;
@@ -2054,8 +2065,9 @@ public sealed class StudioFader
 /// entry is on the disk already and that the noting connection has not been left, and right after it to record what the
 /// disk holds. So the newest entry always wins, by any path. A durable entry (the first move of a throw, every move to a
 /// rail, every release, and the clearing at a throw's end) is written through and replaced atomically inside Note, tried
-/// a few times (bounded: about 0.15 s at worst); if it cannot be, the file is removed (tried as often); Note says false
-/// only when neither held, and then what the entry guards is not sent. Other entries are written by a background writer
+/// a few times (bounded: about 0.15 s at worst); if it cannot be, the file is removed (tried as often). Note says false
+/// when what the entry guards must not be sent: a move whose entry could be neither written nor removed, a release whose
+/// entry was not written (removed or not), or a durable entry from a connection that was left. Other entries are written by a background writer
 /// that always writes the newest entry, retrying a refused write a few times. Tick 0 from rest is never written to the
 /// file (Serialize), whatever the fader's memory holds.
 /// WriteThrough and the atomic replace cover a process ended at any instant; after a power cut the disk keeps what it kept.
@@ -2082,6 +2094,7 @@ internal sealed class TbarJournal
     {
         public Func<bool>? Fail;
         public Action? BeforeBackgroundWrite;
+        public Action<int>? BeforeRead; // with the attempt's number
     }
     internal Seams? TestSeams { get; init; }
 
@@ -2226,8 +2239,10 @@ internal sealed class TbarJournal
         // parse, is none at once.
         for (int attempt = 1; ; attempt++)
         {
+            TestSeams?.BeforeRead?.Invoke(attempt);
             try { return File.Exists(path) ? Parse(File.ReadAllText(path)) : null; }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (attempt >= Tries) return null; }
+            catch (Exception e) when (e is not OperationCanceledException) { return null; } // an odd path: none, never the end of the bridge
             Thread.Sleep(RetryMs);
         }
     }
@@ -2243,10 +2258,10 @@ internal sealed class TbarJournal
         ["position"] = h.Position,
         ["released"] = h.Released,
         ["late"] = h.LateTarget,
-        // Tick 0 is never named as an earlier position in the file: from rest there is none (the fader's memory may hold 0
-        // there, as before the journal; the file never does).
-        ["earlier"] = h.EarlierTarget is double e && StudioFader.ToSliderTick(e) > 0 ? e : null,
-        ["also"] = new JsonArray(h.Also.Where(at => StudioFader.ToSliderTick(at) > 0).Select(at => (JsonNode?)JsonValue.Create(at)).ToArray())
+        // A released throw's earlier position at tick 0 is its rest, never written (the fader's memory may hold 0 there, as
+        // before the journal). An unreleased throw's tick 0 is a move to the cancel rail and stays named (agy QA round 8).
+        ["earlier"] = h.EarlierTarget is double e && (!h.Released || StudioFader.ToSliderTick(e) > 0) ? e : null,
+        ["also"] = new JsonArray(h.Also.Where(at => !h.Released || StudioFader.ToSliderTick(at) > 0).Select(at => (JsonNode?)JsonValue.Create(at)).ToArray())
     }.ToJsonString();
 
     internal static Entry? Parse(string text)

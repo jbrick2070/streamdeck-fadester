@@ -304,6 +304,16 @@
     "mfNeedsUpdate": "Midi Fadester eski",
     "mfNeedsUpdateSentence": "'{request}' için OBS'teki Midi Fadester'ı güncelleyin.",
     "vsNeedsUpdateSentence": "'{request}' için OBS'teki Midi Fadester'ı güncelleyin (Visual Sidechain onun içindedir).",
+    "ptoPressToOpen": "OBS'i açmak için basın",
+    "ptoNotRunning": "OBS çalışmıyor",
+    "ptoStarting": "OBS başlatılıyor…",
+    "ptoNotFound": "OBS bulunamadı",
+    "ptoOpenFailed": "OBS açılamadı",
+    "ptoSentencePress": "OBS çalışmıyor. OBS'i açmak için bir Fadester for OBS tuşuna veya kadranına basın.",
+    "ptoSentenceStarting": "OBS başlatılıyor… OBS yanıt verir vermez tuşlar yeniden çalışır.",
+    "ptoSentenceNotFound": "OBS bu bilgisayarda bulunamadı. OBS Studio'yu obsproject.com'dan kurun, sonra bir tuşa yeniden basın. Taşınabilir bir OBS veya başka bir klasördeki OBS bir tuşla açılamaz: onu kendiniz başlatın ya da bu sayfadaki \"OBS bağlantısı\" altında \"OBS çalışmıyorken bir tuşa basmak onu açar\" işaretini kaldırın.",
+    "ptoSentenceOpenFailed": "OBS açılamadı. OBS'i kendiniz başlatın; tuşlar kendiliğinden bağlanır. Artık denenmemesi için bu sayfadaki \"OBS bağlantısı\" altında \"OBS çalışmıyorken bir tuşa basmak onu açar\" işaretini kaldırın.",
+    "ptoSentenceNotAnswering": "OBS çalışıyor ama henüz yanıt vermiyor. OBS soru soran bir pencere gösteriyorsa yanıtlayın: tuşlar kendiliğinden bağlanır. Aksi halde OBS'te: Araçlar > WebSocket Suncusu Ayarları > WebSocket sunucuyu etkinleştir.",
     "pi": {
       "helpLink": "Yardım",
       "scopeThisKey": "bu tuş",
@@ -844,7 +854,11 @@
       "footerConnected": "{product} {version} · OBS {obsVersion} bağlı · Ayarlar",
       "footerNotConnected": "{product} {version} · OBS bağlı değil · Ayarlar",
       "foldTiming": "Zamanlama",
-      "foldAdvanced": "Gelişmiş"
+      "foldAdvanced": "Gelişmiş",
+      "openObsLabel": "OBS çalışmıyorken bir tuşa basmak onu açar",
+      "openObsNote": "OBS bu bilgisayarda çalışmıyorsa bir Fadester for OBS tuşuna veya kadranına basmak onu açar. Bu basış yalnızca OBS'i açar: tuşun eylemini çalıştırmaz. Bir kadranı çevirmek OBS'i asla açmaz.",
+      "openObsRemote": "Kullanılmıyor: OBS başka bir bilgisayara ayarlı.",
+      "openObsUnsupported": "Bu sistemde kullanılamaz."
     }
   }
 }

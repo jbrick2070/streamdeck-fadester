@@ -30,7 +30,7 @@ import {
   toSvgDataUri
 } from "../gfx/direct-obs-renderer.js";
 import { DIAL_HOLD_THRESHOLD_MS } from "./dial-math.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { formatNumber, onLanguageChanged, t, translate } from "../i18n/strings.js";
 
@@ -193,6 +193,11 @@ export class ObsFadeKeyInstanceController {
     await this.arm.handleKeyUp();
   }
 
+  /** The key draws OBS's status while OBS is away, so a press may open OBS (press-to-open.ts): it is bound. */
+  public takesPartInOpenObs(): boolean {
+    return this.settings.target === "all_inputs" || Boolean(this.settings.inputName);
+  }
+
   private syncMixObserver(): void {
     if (this.visible && this.settings.target === "all_inputs") {
       this.offMix ??= this.client.wholeMix.observe();
@@ -224,7 +229,7 @@ export class ObsFadeKeyInstanceController {
     this.rateLimiter.push(
       renderDirectKeySvg({
         connected: this.client.isConnected(),
-        reason: statusCellReason(this.client.getStatus(), translate),
+        reason: obsCellReason(this.client.getStatus(), translate),
         title,
         subtitle,
         icon: this.settings.to === 1 ? "volume-up" : "volume-down",
@@ -293,6 +298,7 @@ export class ObsFadeKeyAction extends SingletonAction<ObsFadeKeySettings> {
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<ObsFadeKeySettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     const controller = this.instances.get(ev.action.id);
     if (controller) {
       controller.disappear();
@@ -307,10 +313,14 @@ export class ObsFadeKeyAction extends SingletonAction<ObsFadeKeySettings> {
   }
 
   public override async onKeyDown(ev: KeyDownEvent<ObsFadeKeySettings>): Promise<void> {
-    await this.instances.get(ev.action.id)?.handleKeyDown();
+    const controller = this.instances.get(ev.action.id);
+    // OBS isn't running: the press opens OBS and does nothing else (press-to-open.ts).
+    if (pressToOpenObs.keyDown(ev.action.id, this.client, () => controller?.takesPartInOpenObs() ?? false)) return;
+    await controller?.handleKeyDown();
   }
 
   public override async onKeyUp(ev: KeyUpEvent<ObsFadeKeySettings>): Promise<void> {
+    if (pressToOpenObs.keyUp(ev.action.id)) return;
     await this.instances.get(ev.action.id)?.handleKeyUp();
   }
 }

@@ -29,7 +29,7 @@ import {
 import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { renderVisualPanicKeySvg, toSvgDataUri } from "../gfx/direct-obs-renderer.js";
 import { DIAL_HOLD_THRESHOLD_MS } from "./dial-math.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { onLanguageChanged, translate } from "../i18n/strings.js";
 
@@ -168,7 +168,7 @@ export class VisualPanicInstanceController {
     const svg = renderVisualPanicKeySvg({
       operation: this.settings.operation,
       connected: this.client.isConnected(),
-      reason: statusCellReason(this.client.getStatus(), translate),
+      reason: obsCellReason(this.client.getStatus(), translate),
       latched: this.safety.isLatched(),
       holding: this.holdTimer !== null,
       holdSeconds: this.holdMs / 1000,
@@ -212,6 +212,7 @@ export class VisualPanicKeyAction extends SingletonAction<VisualPanicSettings> {
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<VisualPanicSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     this.instances.get(ev.action.id)?.disappear();
     this.instances.delete(ev.action.id);
   }
@@ -221,10 +222,14 @@ export class VisualPanicKeyAction extends SingletonAction<VisualPanicSettings> {
   }
 
   public override async onKeyDown(ev: KeyDownEvent<VisualPanicSettings>): Promise<void> {
+    // OBS isn't running: Panic or Restore opens OBS and does nothing else, and Restore's hold never starts. A press
+    // while a socket is signed in is never taken over: Panic sends then (press-to-open.ts).
+    if (pressToOpenObs.keyDown(ev.action.id, this.client, () => this.instances.has(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.handleKeyDown();
   }
 
   public override async onKeyUp(ev: KeyUpEvent<VisualPanicSettings>): Promise<void> {
+    if (pressToOpenObs.keyUp(ev.action.id)) return;
     await this.instances.get(ev.action.id)?.handleKeyUp();
   }
 }

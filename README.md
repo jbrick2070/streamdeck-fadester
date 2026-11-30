@@ -12,7 +12,7 @@
 2. **Turn on OBS's WebSocket server.** In OBS's menu bar: **Tools > WebSocket Server Settings**, tick **Enable WebSocket server**, press **OK**. Leave **Enable Authentication** as it is: there is nothing to copy.
 3. **Drag Scene onto a key.** In Stream Deck's action list, open the category *Fadester for OBS* and drag **Scene** (the first action) onto a key. It starts as **Next scene**: press it, and OBS goes to the next scene in your list.
 
-That's it. With OBS on the same computer the plugin finds OBS's port and signs in with the password OBS saved. While OBS is not connected, the key and the first line of its settings page say what to do, for example **Turn on OBS WebSocket** or **Start OBS**.
+That's it. With OBS on the same computer the plugin finds OBS's port and signs in with the password OBS saved. While OBS is not connected, the key and the first line of its settings page say what to do, for example **Turn on OBS WebSocket**. When OBS is not running on this computer, the keys say **Press to open OBS**: one press opens OBS (and does nothing else), a dial turn never does. Untick **Press a key to open OBS when it isn't running** under **OBS connection** at the foot of any settings page to turn that off.
 
 Quick start in other languages: [Deutsch](docs/quickstart/de.md#fadester-for-obs) · [Español](docs/quickstart/es.md#fadester-for-obs) · [Français](docs/quickstart/fr.md#fadester-for-obs) · [Italiano](docs/quickstart/it.md#fadester-for-obs) · [日本語](docs/quickstart/ja.md#fadester-for-obs) · [한국어](docs/quickstart/ko.md#fadester-for-obs) · [Nederlands](docs/quickstart/nl.md#fadester-for-obs) · [Português (Brasil)](docs/quickstart/pt-BR.md#fadester-for-obs) · [Русский](docs/quickstart/ru.md#fadester-for-obs) · [Türkçe](docs/quickstart/tr.md#fadester-for-obs) · [简体中文](docs/quickstart/zh-CN.md#fadester-for-obs) · [繁體中文](docs/quickstart/zh-TW.md#fadester-for-obs)
 
@@ -89,7 +89,7 @@ The key says what is wrong, and the settings page's first line says it in full. 
 | The key or dial says | What to do |
 |---|---|
 | **Turn on OBS WebSocket** | In OBS: **Tools > WebSocket Server Settings**, tick **Enable WebSocket server**. |
-| **Start OBS** | Start OBS on this computer; the plugin connects by itself. |
+| **Press to open OBS** | OBS is not running on this computer. Press the key once: OBS opens, and the plugin connects by itself. That press does nothing else. |
 | **Choose a different Preview** | The T-bar needs Preview and Program to be two different scenes. Pick another scene in Preview. |
 
 Every other message (wrong password, Studio Mode, unbound keys, **PANIC SENT**, the plugin listed twice): [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).

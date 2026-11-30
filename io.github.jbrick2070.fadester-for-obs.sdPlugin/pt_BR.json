@@ -304,6 +304,16 @@
     "mfNeedsUpdate": "Atualize o Midi Fadester",
     "mfNeedsUpdateSentence": "Atualize o Midi Fadester no OBS para usar '{request}'.",
     "vsNeedsUpdateSentence": "Atualize o Midi Fadester no OBS (ele inclui o Visual Sidechain) para usar '{request}'.",
+    "ptoPressToOpen": "Pressione: abrir o OBS",
+    "ptoNotRunning": "O OBS não está aberto",
+    "ptoStarting": "Abrindo o OBS…",
+    "ptoNotFound": "OBS não encontrado",
+    "ptoOpenFailed": "Falha ao abrir o OBS",
+    "ptoSentencePress": "O OBS não está aberto. Pressione uma tecla ou um dial do Fadester for OBS para abri-lo.",
+    "ptoSentenceStarting": "Abrindo o OBS… As teclas voltam a funcionar assim que o OBS responder.",
+    "ptoSentenceNotFound": "O OBS não foi encontrado neste computador. Instale o OBS Studio pelo obsproject.com e pressione uma tecla de novo. Um OBS portátil, ou em outra pasta, não pode ser aberto por uma tecla: abra-o você mesmo ou desmarque “Pressionar uma tecla abre o OBS quando ele não está aberto” em “Conexão com o OBS” nesta página.",
+    "ptoSentenceOpenFailed": "Falha ao abrir o OBS. Abra o OBS você mesmo; as teclas se conectam sozinhas. Para não tentar mais, desmarque “Pressionar uma tecla abre o OBS quando ele não está aberto” em “Conexão com o OBS” nesta página.",
+    "ptoSentenceNotAnswering": "O OBS está aberto, mas ainda não responde. Se o OBS mostrar uma janela com uma pergunta, responda: as teclas se conectam sozinhas. Senão, no OBS: Ferramentas > Configurações do servidor WebSocket > Ativar servidor WebSocket.",
     "pi": {
       "helpLink": "Ajuda",
       "scopeThisKey": "esta tecla",
@@ -844,7 +854,11 @@
       "footerConnected": "{product} {version} · Conectado ao OBS {obsVersion} · Configurações",
       "footerNotConnected": "{product} {version} · OBS não conectado · Configurações",
       "foldTiming": "Tempos",
-      "foldAdvanced": "Avançado"
+      "foldAdvanced": "Avançado",
+      "openObsLabel": "Pressionar uma tecla abre o OBS quando ele não está aberto",
+      "openObsNote": "Quando o OBS não está aberto neste computador, pressionar uma tecla ou um dial do Fadester for OBS o abre. Esse toque só abre o OBS: não executa a ação da tecla. Girar um dial nunca abre o OBS.",
+      "openObsRemote": "Sem uso: o OBS está configurado em outro computador.",
+      "openObsUnsupported": "Indisponível neste sistema."
     }
   }
 }

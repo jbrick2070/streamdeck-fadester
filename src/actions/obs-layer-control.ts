@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {
-  action, DialDownEvent, DialRotateEvent, DialUpEvent, DidReceiveSettingsEvent, KeyDownEvent,
+  action, DialDownEvent, DialRotateEvent, DialUpEvent, DidReceiveSettingsEvent, KeyDownEvent, KeyUpEvent,
   SingletonAction, TouchTapEvent, WillAppearEvent, WillDisappearEvent
 } from "@elgato/streamdeck";
 import { logBindingSaveFailure } from "./binding-save.js";
@@ -10,7 +10,7 @@ import { accentColor, boxText, renderDirectKeySvg } from "../gfx/direct-obs-rend
 import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { PLAYLISTER_PALETTE as P } from "../../packages/streamdeck-fadester-shared/src/palette.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import { StringKey, onLanguageChanged, t, translate } from "../i18n/strings.js";
 import { customCaption } from "../obs/preset-captions.js";
 
@@ -178,7 +178,7 @@ export class ObsLayerInstanceController {
     const layer = state.layers.find((entry) => entry.sceneItemId === id &&
       (!fixedTarget || matchesLayerIdentity(entry, this.settings)));
     const reason = wordText(this.lastError ?? state.error, translate) ||
-      statusCellReason(this.layers.client.getStatus(), translate);
+      obsCellReason(this.layers.client.getStatus(), translate);
     const connected = this.layers.client.isConnected();
     const loaded = this.layers.hasScene(state.sceneName);
     const missingSource = t(!connected ? "layerConnectObs" : !state.sceneName ? "layerChooseScene" :
@@ -260,25 +260,37 @@ export class ObsLayerControlAction extends SingletonAction<LayerSettings> {
     controller.appear();
   }
   public override onWillDisappear(ev: WillDisappearEvent<LayerSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     this.instances.get(ev.action.id)?.disappear();
     this.instances.delete(ev.action.id);
   }
   public override onDidReceiveSettings(ev: DidReceiveSettingsEvent<LayerSettings>): void {
     this.instances.get(ev.action.id)?.updateSettings(ev.payload.settings);
   }
+  // Every Source & Layer control draws OBS's status while OBS is away, so while OBS isn't running a press, a release
+  // without a turn or a tap opens OBS and does nothing else; a turn never does (press-to-open.ts).
   public override async onKeyDown(ev: KeyDownEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.keyDown(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
   }
+  /** Only the release of a press that opened OBS: the key has no release action of its own. */
+  public override onKeyUp(ev: KeyUpEvent<LayerSettings>): void {
+    pressToOpenObs.keyUp(ev.action.id);
+  }
   public override onDialDown(ev: DialDownEvent<LayerSettings>): void {
+    if (pressToOpenObs.dialDown(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     this.instances.get(ev.action.id)?.dialDown();
   }
   public override async onDialUp(ev: DialUpEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.dialUp(ev.action.id)) return;
     await this.instances.get(ev.action.id)?.dialUp();
   }
   public override async onTouchTap(ev: TouchTapEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.touchTap(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
   }
   public override async onDialRotate(ev: DialRotateEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.dialRotate(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.rotate(ev.payload.ticks, ev.payload.pressed);
   }
 }

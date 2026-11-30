@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "Download OBS Studio",
-          "text": "Download **OBS Studio** 33 van [obsproject.com](ext:obs), installeer het en open het. De bediening die de T-balk van OBS beweegt, werkt alleen met OBS 33, totdat een nieuwere versie is getest. De eerste keer biedt OBS aan om zichzelf in te stellen: je mag nee zeggen.",
+          "text": "Download **OBS Studio** 33 van [obsproject.com](ext:obs), installeer het en open het. De bediening die de T-balk van OBS beweegt, werkt alleen met OBS 33, totdat een nieuwere versie is getest. De eerste keer biedt OBS aan om zichzelf in te stellen: je mag nee zeggen. Is OBS geïnstalleerd, dan toont een toets van Fadester for OBS **{{plugin:ptoPressToOpen}}** zolang OBS dicht is: één druk opent OBS. **{{plugin:ptoNotFound}}** betekent dat er geen geïnstalleerde OBS is gevonden (een draagbare kopie, bijvoorbeeld): start die OBS zelf, of vink **{{pi:openObsLabel}}** uit onder **{{pi:connHeading}}**, in de regel **Fadester for OBS** onderaan de instellingen van de toets.",
           "callout": "OBS Studio 33"
         },
         "scenes": {

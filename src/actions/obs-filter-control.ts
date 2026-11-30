@@ -13,7 +13,9 @@ import {
   DialUpEvent,
   DidReceiveSettingsEvent,
   KeyDownEvent,
+  KeyUpEvent,
   SingletonAction,
+  TouchTapEvent,
   WillAppearEvent,
   WillDisappearEvent
 } from "@elgato/streamdeck";
@@ -24,7 +26,7 @@ import { ObsFilterSettings, NormalizedObsFilterSettings, normalizeObsFilterSetti
 import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { DirectKeyIcon, renderDirectKeySvg, renderFilterDialSvg, toStripUri, toSvgDataUri } from "../gfx/direct-obs-renderer.js";
 import { computeDialDelta } from "./dial-math.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { StringKey, formatNumber, onLanguageChanged, t, translate } from "../i18n/strings.js";
 
@@ -218,6 +220,11 @@ export class ObsFilterInstanceController {
     this.render();
   }
 
+  /** A bound control draws OBS's status while OBS is away, so a press may open OBS (press-to-open.ts). */
+  public takesPartInOpenObs(): boolean {
+    return this.filters.getState(this.target()).availability !== "unbound";
+  }
+
   private target(): FilterTarget {
     const s = this.settings;
     // A key that toggles has no setting; a dial or a value key has one.
@@ -261,7 +268,7 @@ export class ObsFilterInstanceController {
     const target = this.target();
     const state = this.filters.getState(target);
     const connected = this.filters.client.isConnected();
-    const reason = statusCellReason(this.filters.client.getStatus(), translate);
+    const reason = obsCellReason(this.filters.client.getStatus(), translate);
     const configured = state.availability !== "unbound";
     const caption = customCaption("filter", { ...s, control: this.dial ? "dial" : "key" });
     const problem = configured && connected ? this.problem(state) : "";
@@ -364,6 +371,7 @@ export class ObsFilterControlAction extends SingletonAction<ObsFilterSettings> {
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<ObsFilterSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     this.instances.get(ev.action.id)?.disappear();
     this.instances.delete(ev.action.id);
   }
@@ -372,21 +380,42 @@ export class ObsFilterControlAction extends SingletonAction<ObsFilterSettings> {
     this.instances.get(ev.action.id)?.updateSettings(ev.payload.settings);
   }
 
+  // While OBS isn't running, a press (a key down, a dial's release without a turn, a strip tap) opens OBS and does
+  // nothing else; a turn never does (press-to-open.ts).
+  private takesPart(id: string): boolean {
+    return this.instances.get(id)?.takesPartInOpenObs() ?? false;
+  }
+
   public override async onDialRotate(ev: DialRotateEvent<ObsFilterSettings>): Promise<void> {
+    if (pressToOpenObs.dialRotate(ev.action.id, () => this.filters.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.rotate(ev.payload.ticks);
   }
 
   public override async onDialDown(ev: DialDownEvent<ObsFilterSettings>): Promise<void> {
+    if (pressToOpenObs.dialDown(ev.action.id, () => this.filters.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.dialDown();
   }
 
   public override async onDialUp(ev: DialUpEvent<ObsFilterSettings>): Promise<void> {
+    if (pressToOpenObs.dialUp(ev.action.id)) return;
     await this.instances.get(ev.action.id)?.dialUp();
   }
 
-  // No onTouchTap: a tap on the strip never moves a filter (no jumps, R-RIG-1).
+  /**
+   * A tap on the strip never moves a filter (no jumps, R-RIG-1): while OBS is there it does nothing. Only while OBS
+   * isn't running does it open OBS.
+   */
+  public override onTouchTap(ev: TouchTapEvent<ObsFilterSettings>): void {
+    pressToOpenObs.touchTap(ev.action.id, () => this.filters.client, () => this.takesPart(ev.action.id));
+  }
 
   public override async onKeyDown(ev: KeyDownEvent<ObsFilterSettings>): Promise<void> {
+    if (pressToOpenObs.keyDown(ev.action.id, () => this.filters.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.keyDown();
+  }
+
+  /** Only the release of a press that opened OBS: the key has no release action of its own. */
+  public override onKeyUp(ev: KeyUpEvent<ObsFilterSettings>): void {
+    pressToOpenObs.keyUp(ev.action.id);
   }
 }

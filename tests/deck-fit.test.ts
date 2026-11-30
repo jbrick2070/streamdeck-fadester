@@ -48,6 +48,8 @@ const B = {
   filterHead: line("filter dial head", 11, 120),
   filterBadge: line("filter key badge", 13, 96),
   infobarStatus: { kind: "native", name: "Info Bar status", size: 10, width: 220 } as Box,
+  stateDial: line("meter / Tape Deck dial state", 18, 176),
+  stateNeo: line("meter Neo Info Bar state", 14, 150),
   infobarLine: { kind: "native", name: "Info Bar Live/Preview", size: 13, width: 220 } as Box
 };
 
@@ -67,6 +69,13 @@ function drawnTexts(): Array<{ key: StringKey; params?: TextParams; boxes: Box[]
   for (const key of ["statusUnreachableShort", "statusWebsocketOffShort", "statusObsNotRunningShort", "statusWrongPasswordShort"] as const) add(key, reasons);
   add("statusMissingPlugin", reasons, { plugin: "Midi Fadester" });
   add("statusVersionMismatchShort", reasons, { surface: "Fadester for OBS" });
+  // Press a key to open OBS when it isn't running (press-to-open.ts): everywhere a control draws OBS's status. A direct
+  // key draws it in its title's place; the meter and Tape Deck dials large; the scene mixer in its caption.
+  for (const key of ["ptoPressToOpen", "ptoStarting", "ptoNotFound", "ptoOpenFailed"] as const) {
+    add(key, [...reasons, B.keyTitle, B.dialHint, B.mixerCaption, B.stateDial]);
+  }
+  // The Neo Info Bars have no press: they say OBS isn't running, or how the launch stands.
+  for (const key of ["ptoNotRunning", "ptoStarting", "ptoNotFound", "ptoOpenFailed"] as const) add(key, [B.infobarStatus, B.stateNeo]);
   for (const key of ["errorDisconnected", "errorConnectionReset"] as const) add(key, [B.keySub, B.layerStatus]);
   add("errorRequestFailed", [B.keySub, B.layerStatus], { code: 600 });
   add("errorRequestTimeout", [B.keySub, B.layerStatus], { request: "SetCurrentProgramScene", ms: 4000 });
@@ -208,6 +217,8 @@ const NOT_ON_DECK = new Set<StringKey>([
   "audioMainAutomatic", "audioMicAutomatic", "audioAuxAutomatic", "audioInputAutomatic",
   "setupErrorStudio", "setupErrorFallback", "piChooseSlot", "piEnabledNotApplied",
   "mfNeedsUpdateSentence", "vsNeedsUpdateSentence",
+  // The settings pages' status sentences while OBS isn't running (press-to-open.ts).
+  "ptoSentencePress", "ptoSentenceStarting", "ptoSentenceNotFound", "ptoSentenceOpenFailed", "ptoSentenceNotAnswering",
   "tierVerified", "tierBeta", "tierCustom", "profileGeneric",
   "modeUnassigned", "modeTbar", "modeCrossfade", "modeLayerOpacity", "modeAudioVolume", "modeFilterParam",
   "curveDipFree", "curveFullCenter", "curveEqualPower", "curveLinear", "curveCut",
@@ -225,8 +236,12 @@ function fits(text: string, box: Box): boolean {
       return fitsBox(text, box.size, box.width);
     case "native":
       return textWidth(text, box.size) <= box.width;
-    case "twoLines":
-      return splitTitle(text, box.size, box.width).every((part) => fitsBox(part, box.size, box.width) && !part.endsWith("…"));
+    case "twoLines": {
+      // A "…" ends a part only when it was cut, unless the text itself ends with one ("Starting OBS…").
+      const parts = splitTitle(text, box.size, box.width);
+      return parts.every((part, index) => fitsBox(part, box.size, box.width) &&
+        (!part.endsWith("…") || (index === parts.length - 1 && text.endsWith(part))));
+    }
     case "keyTitle": {
       const layout = keyTitleLines(text);
       return layout.lines.every((part) => fitsBox(part, layout.fontSize, 102) && !part.endsWith("…"));

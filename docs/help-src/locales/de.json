@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "OBS Studio herunterladen",
-          "text": "Laden Sie **OBS Studio** 33 von [obsproject.com](ext:obs) herunter, installieren und öffnen Sie es. Die Steuerungen, die den T-Bar von OBS bewegen, funktionieren nur mit OBS 33, bis eine neuere Version getestet ist. Beim ersten Start bietet OBS an, sich selbst einzurichten: Sie können ablehnen.",
+          "text": "Laden Sie **OBS Studio** 33 von [obsproject.com](ext:obs) herunter, installieren und öffnen Sie es. Die Steuerungen, die den T-Bar von OBS bewegen, funktionieren nur mit OBS 33, bis eine neuere Version getestet ist. Beim ersten Start bietet OBS an, sich selbst einzurichten: Sie können ablehnen. Ist OBS installiert, zeigt eine Taste von Fadester for OBS **{{plugin:ptoPressToOpen}}**, solange OBS geschlossen ist: Ein Druck öffnet OBS. **{{plugin:ptoNotFound}}** heißt, dass kein installiertes OBS gefunden wurde (etwa eine portable Kopie): Starten Sie dieses OBS selbst, oder entfernen Sie den Haken bei **{{pi:openObsLabel}}** unter **{{pi:connHeading}}** in der Zeile **Fadester for OBS** unten in den Einstellungen der Taste.",
           "callout": "OBS Studio 33"
         },
         "scenes": {

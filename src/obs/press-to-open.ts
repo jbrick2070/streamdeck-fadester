@@ -1,0 +1,519 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/**
+ * Press a key to open OBS when it isn't running (press-to-open-obs design v2). One coordinator for the whole plugin
+ * process: both OBS clients register with it, every Fadester for OBS action asks it first on each press, dial or tap
+ * event, and the settings pages read their status line and switch from it.
+ *
+ * Active only when the switch is on, the stored settings are known, every OBS client's host is this computer, and the
+ * system is Windows or macOS. Otherwise every control behaves as before (1.5.x): today's words, today's reconnect nudge
+ * and alert on a press.
+ *
+ * A press that opens OBS only opens OBS: the gesture (down, up, a turn while held) is used up and the control's action
+ * never runs. A dial turn never opens OBS. Before starting OBS the coordinator always lists the processes afresh, and
+ * starts only on a fresh `absent`; launches are single-flight. It never closes, kills, restarts or focuses OBS, and it
+ * writes nothing to OBS (the T-bar safety contract's reconnect rules run unchanged once OBS connects).
+ */
+import type { ConnectionStatusInfo } from "../../packages/streamdeck-fadester-shared/src/types.js";
+import { isLoopbackObsHost } from "../../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
+import { LocalText, Translate, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
+import { statusCellReason, statusSentence } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import type { ObsProcessState } from "./obs-process.js";
+import type { ObsLauncher } from "./obs-launcher.js";
+
+/** What the coordinator needs from an OBS client (DirectObsClient, FadesterClient, or a fake). */
+export interface ObsLink {
+  getStatus(): ConnectionStatusInfo;
+  getSettings(): { host: string };
+  isConnected(): boolean;
+  isIdentified(): boolean;
+  /** False for a client that was never started (the Midi Fadester client with no Midi Fadester control in use). */
+  isRunning?(): boolean;
+  nudgeReconnect(minIntervalMs?: number, now?: number): boolean;
+  on(event: "statusChanged", listener: () => void): unknown;
+  off(event: "statusChanged", listener: () => void): unknown;
+}
+
+/** A client, or how to get it (resolved only while the feature is active). */
+export type ObsLinkSource = ObsLink | (() => ObsLink);
+
+function resolveLink(source: ObsLinkSource): ObsLink {
+  return typeof source === "function" ? source() : source;
+}
+
+export type PressToOpenPhase = "idle" | "checking" | "starting" | "not_found" | "launch_failed";
+
+/** Why the switch is not in use here, for the settings page; "" when it is. */
+export type PressToOpenUnavailable = "" | "remote" | "unsupported";
+
+export interface PressToOpenPageState {
+  /** The switch as stored (on unless turned off). */
+  enabled: boolean;
+  /** It can work here: Windows or macOS, and OBS on this computer. */
+  available: boolean;
+  why: PressToOpenUnavailable;
+  /** Where a launch stands ("idle" while the feature is not active). */
+  phase: PressToOpenPhase;
+}
+
+export interface PressToOpenOptions {
+  links: readonly ObsLink[];
+  launcher: ObsLauncher;
+  /** One fresh, uncached process listing. */
+  probe(): Promise<ObsProcessState>;
+  /** The stored settings are known (GlobalSettingsStore.isKnown). */
+  settingsKnown(): boolean;
+  /** The switch's value (pressToOpenObsSetting of the stored settings). */
+  switchOn(): boolean;
+  platform: NodeJS.Platform;
+  log?(message: string): void;
+  /** How often the display's process state is refreshed while OBS is unreachable. */
+  pollMs?: number;
+  /** How long "Starting OBS…" lasts at most before the state is checked again. */
+  startingMs?: number;
+  /** How often every running client is asked to reconnect while OBS starts. */
+  nudgeMs?: number;
+}
+
+export const DEFAULT_POLL_MS = 4000;
+export const DEFAULT_STARTING_MS = 60000;
+export const DEFAULT_NUDGE_MS = 1500;
+
+/** How a control's surface draws a press-to-open state: a pressable control, or the Neo Info Bar (no press). */
+export type PressToOpenSurface = "press" | "info";
+
+type SurfaceState = "press" | "busy" | "none";
+
+interface Latch {
+  link: ObsLink;
+  dial: boolean;
+  turned: boolean;
+}
+
+export class PressToOpenObs {
+  private options: Required<Omit<PressToOpenOptions, "log">> & Pick<PressToOpenOptions, "log"> | null = null;
+  private phase: PressToOpenPhase = "idle";
+  private processState: ObsProcessState = "unknown";
+  private probing: Promise<void> | null = null;
+  private inFlight = false;
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private nudgeTimer: ReturnType<typeof setInterval> | null = null;
+  private startingTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly latches = new Map<string, Latch>();
+  private readonly listeners = new Set<() => void>();
+  private readonly onLinkStatus = (): void => this.linkStatusChanged();
+
+  /** Wires the coordinator to the plugin's clients and system access. Until then it is never active. */
+  public configure(options: PressToOpenOptions): void {
+    this.reset();
+    this.options = {
+      pollMs: DEFAULT_POLL_MS,
+      startingMs: DEFAULT_STARTING_MS,
+      nudgeMs: DEFAULT_NUDGE_MS,
+      ...options
+    };
+    for (const link of options.links) link.on("statusChanged", this.onLinkStatus);
+    this.settingsChanged();
+  }
+
+  /** Back to unconfigured (tests). */
+  public reset(): void {
+    if (this.options) for (const link of this.options.links) link.off("statusChanged", this.onLinkStatus);
+    this.stopStarting();
+    this.stopPolling();
+    this.options = null;
+    this.phase = "idle";
+    this.processState = "unknown";
+    this.probing = null;
+    this.inFlight = false;
+    this.latches.clear();
+  }
+
+  /** Called after any change the controls should be drawn again for; returns the unsubscribe. */
+  public onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  public getPhase(): PressToOpenPhase {
+    return this.phase;
+  }
+
+  public getProcessState(): ObsProcessState {
+    return this.processState;
+  }
+
+  /** Windows or macOS (Linux is disabled for 1.6.0). */
+  private supported(): boolean {
+    const platform = this.options?.platform;
+    return platform === "win32" || platform === "darwin";
+  }
+
+  private allLoopback(): boolean {
+    const links = this.options?.links ?? [];
+    return links.length > 0 && links.every((link) => isLoopbackObsHost(link.getSettings().host));
+  }
+
+  /** Switch on, settings known, OBS on this computer, a supported system. */
+  public isActive(): boolean {
+    const options = this.options;
+    if (!options) return false;
+    return options.settingsKnown() && options.switchOn() && this.supported() && this.allLoopback();
+  }
+
+  /** The switch for the settings pages. */
+  public pageState(): PressToOpenPageState {
+    const enabled = this.options ? this.options.switchOn() : true;
+    const why: PressToOpenUnavailable = !this.supported() ? "unsupported" : !this.allLoopback() ? "remote" : "";
+    return { enabled, available: why === "", why, phase: this.isActive() ? this.phase : "idle" };
+  }
+
+  /**
+   * OBS answers some client: connected, identified while its first sync runs, or a running client with any status but
+   * unreachable (a wrong password, a missing Midi Fadester: OBS itself is there).
+   */
+  private obsAnswers(): boolean {
+    return (this.options?.links ?? []).some((link) =>
+      link.isConnected() || link.isIdentified() || (this.isRunning(link) && link.getStatus().kind !== "obs_unreachable"));
+  }
+
+  private isRunning(link: ObsLink): boolean {
+    return link.isRunning?.() ?? true;
+  }
+
+  private surfaceState(link: ObsLink): SurfaceState {
+    if (!this.isActive() || link.getStatus().kind !== "obs_unreachable" || this.obsAnswers()) return "none";
+    if (this.phase === "checking" || this.phase === "starting") return "busy";
+    if (this.phase === "not_found" || this.phase === "launch_failed") return "press";
+    return this.processState === "absent" ? "press" : "none";
+  }
+
+  /**
+   * What a control draws in place of today's short status, or null for today's. The Neo Info Bar (no press) says
+   * OBS isn't running where a key says to press.
+   */
+  public cellText(status: ConnectionStatusInfo, surface: PressToOpenSurface = "press"): LocalText | null {
+    if (!this.isActive() || status.kind !== "obs_unreachable" || this.obsAnswers()) return null;
+    switch (this.phase) {
+      case "checking":
+      case "starting":
+        return ownText("ptoStarting");
+      case "not_found":
+        return ownText("ptoNotFound");
+      case "launch_failed":
+        return ownText("ptoOpenFailed");
+      default:
+        break;
+    }
+    if (this.processState === "absent") return ownText(surface === "info" ? "ptoNotRunning" : "ptoPressToOpen");
+    // OBS runs but does not answer: "Start OBS" would be untrue.
+    if (this.processState === "present" && status.unreachableReason === "obs_not_running") return ownText("statusUnreachableShort");
+    return null;
+  }
+
+  /** The settings pages' status sentence in place of today's, or null for today's. */
+  public sentenceText(status: ConnectionStatusInfo): LocalText | null {
+    if (!this.isActive() || status.kind !== "obs_unreachable" || this.obsAnswers()) return null;
+    switch (this.phase) {
+      case "checking":
+      case "starting":
+        return ownText("ptoSentenceStarting");
+      case "not_found":
+        return ownText("ptoSentenceNotFound");
+      case "launch_failed":
+        return ownText("ptoSentenceOpenFailed");
+      default:
+        break;
+    }
+    if (this.processState === "absent") return ownText("ptoSentencePress");
+    if (this.processState === "present" && status.unreachableReason === "obs_not_running") return ownText("ptoSentenceNotAnswering");
+    return null;
+  }
+
+  // ------------------------------------------------------------------ the gesture
+
+  /** A key went down. True: the press is used up (it opens OBS, or OBS is starting); the action must not run. */
+  public keyDown(context: string, source: ObsLinkSource, takesPart: () => boolean): boolean {
+    if (!this.isActive() || !takesPart()) return false;
+    const link = resolveLink(source);
+    const state = this.surfaceState(link);
+    if (state === "none") return false;
+    this.latches.set(context, { link, dial: false, turned: false });
+    if (state === "press") void this.requestLaunch();
+    return true;
+  }
+
+  /** A key came up. True when its down was used up here: the release is used up too. */
+  public keyUp(context: string): boolean {
+    return this.latches.delete(context);
+  }
+
+  /** A dial went down: latched, nothing starts until it comes up unturned. */
+  public dialDown(context: string, source: ObsLinkSource, takesPart: () => boolean): boolean {
+    if (!this.isActive() || !takesPart()) return false;
+    const link = resolveLink(source);
+    if (this.surfaceState(link) === "none") return false;
+    this.latches.set(context, { link, dial: true, turned: false });
+    return true;
+  }
+
+  /**
+   * A dial turned. A turn while a latched press is held is used up (and makes it a push-and-turn); a turn while the
+   * control draws a press-to-open state is used up without an alert and only nudges the reconnect. Never opens OBS.
+   */
+  public dialRotate(context: string, source: ObsLinkSource, takesPart: () => boolean): boolean {
+    const latch = this.latches.get(context);
+    if (latch) {
+      latch.turned = true;
+      return true;
+    }
+    if (!this.isActive() || !takesPart()) return false;
+    const link = resolveLink(source);
+    if (this.surfaceState(link) === "none") return false;
+    if (this.isRunning(link)) link.nudgeReconnect(2000);
+    this.refreshProcess();
+    return true;
+  }
+
+  /** A dial came up. True when its down was used up here; it opens OBS when it was not turned meanwhile. */
+  public dialUp(context: string): boolean {
+    const latch = this.latches.get(context);
+    if (!latch) return false;
+    this.latches.delete(context);
+    if (latch.dial && !latch.turned && this.surfaceState(latch.link) === "press") void this.requestLaunch();
+    return true;
+  }
+
+  /** A tap on the Stream Deck + strip. True when used up (it opens OBS, or OBS is starting). */
+  public touchTap(_context: string, source: ObsLinkSource, takesPart: () => boolean): boolean {
+    if (!this.isActive() || !takesPart()) return false;
+    const state = this.surfaceState(resolveLink(source));
+    if (state === "none") return false;
+    if (state === "press") void this.requestLaunch();
+    return true;
+  }
+
+  /** The control left the deck: a latched press is forgotten. */
+  public forget(context: string): void {
+    this.latches.delete(context);
+  }
+
+  // ------------------------------------------------------------------ state changes
+
+  /** The stored settings changed (read late, sent by Stream Deck, the switch, a host). */
+  public settingsChanged(): void {
+    if (!this.isActive()) {
+      this.stopPolling();
+      if (this.phase !== "idle" && !this.inFlight) {
+        this.stopStarting();
+        this.phase = "idle";
+      }
+      this.emit();
+      return;
+    }
+    if (this.phase === "not_found" || this.phase === "launch_failed") this.phase = "idle";
+    this.syncPolling();
+    this.refreshProcess();
+    this.emit();
+  }
+
+  private linkStatusChanged(): void {
+    if (this.obsAnswers()) {
+      // OBS answered: whatever was going on is over, and OBS is running.
+      this.stopStarting();
+      if (this.phase !== "checking") this.phase = "idle";
+      this.processState = "present";
+    } else if (this.isActive() && this.phase === "idle") {
+      this.refreshProcess();
+    }
+    this.syncPolling();
+    this.emit();
+  }
+
+  private emit(): void {
+    for (const listener of [...this.listeners]) {
+      try {
+        listener();
+      } catch {
+        // one listener's failure is not the coordinator's
+      }
+    }
+  }
+
+  private setPhase(next: PressToOpenPhase): void {
+    if (this.phase === next) return;
+    this.phase = next;
+    this.syncPolling();
+    this.emit();
+  }
+
+  private setProcessState(next: ObsProcessState): void {
+    if (this.processState === next) return;
+    this.processState = next;
+    this.emit();
+  }
+
+  private async freshProbe(): Promise<ObsProcessState> {
+    try {
+      return await this.options!.probe();
+    } catch {
+      return "unknown";
+    }
+  }
+
+  /** Refreshes the display's process state (one listing at a time). */
+  public refreshProcess(): void {
+    if (!this.isActive() || this.probing || this.inFlight) return;
+    this.probing = (async () => {
+      const state = await this.freshProbe();
+      this.probing = null;
+      // A launch started meanwhile has its own fresh answer.
+      if (!this.inFlight && this.isActive()) this.setProcessState(state);
+    })();
+  }
+
+  private wantsPolling(): boolean {
+    if (!this.options || !this.isActive() || this.obsAnswers()) return false;
+    if (this.phase === "checking" || this.phase === "starting") return false;
+    return this.options.links.some((link) => this.isRunning(link) && link.getStatus().kind === "obs_unreachable");
+  }
+
+  private syncPolling(): void {
+    if (!this.wantsPolling()) {
+      this.stopPolling();
+      return;
+    }
+    if (this.pollTimer) return;
+    this.pollTimer = setInterval(() => this.refreshProcess(), this.options!.pollMs);
+    this.pollTimer.unref?.();
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = null;
+  }
+
+  /** Still allowed to start OBS after waiting on something: active, and no client signed in. */
+  private stillAllowed(): boolean {
+    return this.isActive() && !this.obsAnswers();
+  }
+
+  private nudgeRunningLinks(minIntervalMs = 1000): void {
+    for (const link of this.options?.links ?? []) {
+      if (this.isRunning(link)) link.nudgeReconnect(minIntervalMs);
+    }
+  }
+
+  /**
+   * Opens OBS, single-flight: find it, list the processes afresh, check again that it may still start, start it.
+   * Only a fresh `absent` starts OBS; `present` reconnects, `unknown` does nothing (both logged).
+   */
+  public async requestLaunch(): Promise<void> {
+    const options = this.options;
+    if (!options || this.inFlight || this.phase === "checking" || this.phase === "starting") return;
+    this.inFlight = true;
+    this.setPhase("checking");
+    try {
+      const target = await options.launcher.locate().catch(() => null);
+      if (!this.stillAllowed()) {
+        this.setPhase("idle");
+        return;
+      }
+      const fresh = await this.freshProbe();
+      this.processState = fresh;
+      if (!this.stillAllowed()) {
+        this.setPhase("idle");
+        return;
+      }
+      if (fresh === "present") {
+        options.log?.("Open OBS: OBS is already running; not started again");
+        this.nudgeRunningLinks();
+        this.setPhase("idle");
+        return;
+      }
+      if (fresh === "unknown") {
+        options.log?.("Open OBS: could not tell whether OBS is running; not started");
+        this.setPhase("idle");
+        return;
+      }
+      if (!target) {
+        options.log?.("Open OBS: OBS was not found");
+        this.setPhase("not_found");
+        return;
+      }
+      const result = await options.launcher.start(target).catch((error: unknown): { kind: "failed"; detail: string } =>
+        ({ kind: "failed", detail: error instanceof Error ? error.message : String(error) }));
+      if (result.kind === "not_found") {
+        options.log?.("Open OBS: OBS was not found");
+        this.setPhase("not_found");
+        return;
+      }
+      if (result.kind === "failed") {
+        options.log?.(`Open OBS: could not start ${target.kind === "windows" ? target.exe : target.bundleId} (${result.detail})`);
+        this.setPhase("launch_failed");
+        return;
+      }
+      options.log?.("Open OBS: started");
+      this.beginStarting();
+    } finally {
+      this.inFlight = false;
+      this.syncPolling();
+    }
+  }
+
+  private beginStarting(): void {
+    const options = this.options!;
+    this.stopStarting();
+    this.setPhase("starting");
+    // OBS opens its WebSocket some seconds after it starts: ask every running client to reconnect often meanwhile,
+    // instead of waiting out a backoff of up to 10 s.
+    this.nudgeRunningLinks();
+    this.nudgeTimer = setInterval(() => this.nudgeRunningLinks(), options.nudgeMs);
+    this.nudgeTimer.unref?.();
+    this.startingTimer = setTimeout(() => void this.startingTimedOut(), options.startingMs);
+    this.startingTimer.unref?.();
+  }
+
+  private stopStarting(): void {
+    if (this.nudgeTimer) clearInterval(this.nudgeTimer);
+    if (this.startingTimer) clearTimeout(this.startingTimer);
+    this.nudgeTimer = null;
+    this.startingTimer = null;
+  }
+
+  /**
+   * OBS did not answer in time. A fresh listing decides what the keys say: OBS running (a dialog on screen, its
+   * WebSocket off) gives today's guidance, never "Press to open OBS"; OBS gone gives the press again.
+   */
+  private async startingTimedOut(): Promise<void> {
+    this.stopStarting();
+    if (this.phase !== "starting") return;
+    const fresh = await this.freshProbe();
+    if (this.phase !== "starting") return;
+    this.processState = fresh;
+    this.setPhase("idle");
+    this.emit();
+  }
+}
+
+/** The plugin's one coordinator (configured in plugin.ts; inactive until then, so tests and other hosts see 1.5.x). */
+export const pressToOpenObs = new PressToOpenObs();
+
+/** A control's short status: the press-to-open word when one applies, else today's (statusCellReason). */
+export function obsCellReason(status: ConnectionStatusInfo, t: Translate, surface: PressToOpenSurface = "press"): string {
+  const text = pressToOpenObs.cellText(status, surface);
+  return text ? wordText(text, t) : statusCellReason(status, t);
+}
+
+/** The press-to-open word alone, "" when none applies (for renderers that word the status themselves). */
+export function pressToOpenReason(status: ConnectionStatusInfo, t: Translate, surface: PressToOpenSurface = "press"): string {
+  const text = pressToOpenObs.cellText(status, surface);
+  return text ? wordText(text, t) : "";
+}
+
+/** The settings pages' status sentence: the press-to-open sentence when one applies, else today's (statusSentence). */
+export function obsStatusSentence(status: ConnectionStatusInfo, t: Translate): string {
+  const text = pressToOpenObs.sentenceText(status);
+  return text ? wordText(text, t) : statusSentence(status, t);
+}

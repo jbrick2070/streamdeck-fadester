@@ -273,6 +273,19 @@ const PLUGIN_EN = {
   infobarNoScene: "—",
   infobarUnavailable: "Unavailable",
   infobarStudioOff: "Studio Mode off",
+  // Press a key to open OBS when it isn't running (src/obs/press-to-open.ts): the deck's words, then the settings
+  // pages' status sentences. The two sentences that name the switch quote its label (pi.openObsLabel) and the
+  // OBS connection heading (pi.connHeading) exactly, in every language.
+  ptoPressToOpen: "Press to open OBS",
+  ptoNotRunning: "OBS isn't running",
+  ptoStarting: "Starting OBS…",
+  ptoNotFound: "OBS not found",
+  ptoOpenFailed: "Couldn't open OBS",
+  ptoSentencePress: "OBS isn't running. Press a Fadester for OBS key or dial to open it.",
+  ptoSentenceStarting: "Starting OBS… The keys work again as soon as OBS answers.",
+  ptoSentenceNotFound: "OBS was not found on this computer. Install OBS Studio from obsproject.com, then press a key again. A portable OBS, or one in another folder, can't be opened from a key: start it yourself, or untick “Press a key to open OBS when it isn't running” under “OBS connection” on this page.",
+  ptoSentenceOpenFailed: "OBS could not be opened. Start OBS yourself; the keys connect by themselves. To stop trying, untick “Press a key to open OBS when it isn't running” under “OBS connection” on this page.",
+  ptoSentenceNotAnswering: "OBS is running but does not answer yet. If OBS shows a window with a question, answer it: the keys connect by themselves. Otherwise, in OBS: Tools > WebSocket Server Settings > Enable WebSocket server.",
   // Midi Fadester dial hold labels and feature-detection gates (P1-5)
   holdCleanFx: "HOLD CLEAN FX",
   holdFinish: "HOLD FINISH",
@@ -363,6 +376,21 @@ export function onLanguageChanged(listener: (language: string) => void): () => v
   return () => {
     languageListeners.delete(listener);
   };
+}
+
+/**
+ * Redraws every visible control, as a language change does, when words drawn on every control changed without one:
+ * the press-to-open-obs state ("Press to open OBS", "Starting OBS…"). The listeners of `onLanguageChanged` are the
+ * controls' redraws, so they are called with the language in use.
+ */
+export function redrawAllControls(): void {
+  for (const listener of [...languageListeners]) {
+    try {
+      listener(activeLanguage);
+    } catch {
+      // One control's failed redraw does not stop the others.
+    }
+  }
 }
 
 /**

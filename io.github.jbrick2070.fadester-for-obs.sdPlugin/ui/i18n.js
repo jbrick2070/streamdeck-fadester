@@ -548,7 +548,11 @@
       "footerConnected": "{product} {version} · Connected to OBS {obsVersion} · Settings",
       "footerNotConnected": "{product} {version} · OBS not connected · Settings",
       "foldTiming": "Timing",
-      "foldAdvanced": "Advanced"
+      "foldAdvanced": "Advanced",
+      "openObsLabel": "Press a key to open OBS when it isn't running",
+      "openObsNote": "When OBS isn't running on this computer, pressing a Fadester for OBS key or dial opens it. That press only opens OBS: it doesn't run the key's action. Turning a dial never opens OBS.",
+      "openObsRemote": "Not in use: OBS is set to another computer.",
+      "openObsUnsupported": "Not available on this system."
     },
     "de": {
       "helpLink": "Hilfe",
@@ -1090,7 +1094,11 @@
       "footerConnected": "{product} {version} · Mit OBS {obsVersion} verbunden · Einstellungen",
       "footerNotConnected": "{product} {version} · OBS nicht verbunden · Einstellungen",
       "foldTiming": "Zeitablauf",
-      "foldAdvanced": "Erweitert"
+      "foldAdvanced": "Erweitert",
+      "openObsLabel": "Taste drücken öffnet OBS, wenn es nicht läuft",
+      "openObsNote": "Läuft OBS auf diesem Computer nicht, öffnet ein Druck auf eine Taste oder einen Drehregler von Fadester for OBS das Programm. Dieser Druck öffnet nur OBS: Die Aktion der Taste läuft nicht. Drehen öffnet OBS nie.",
+      "openObsRemote": "Nicht in Gebrauch: OBS ist auf einen anderen Computer eingestellt.",
+      "openObsUnsupported": "Auf diesem System nicht verfügbar."
     },
     "es": {
       "helpLink": "Ayuda",
@@ -1632,7 +1640,11 @@
       "footerConnected": "{product} {version} · Conectado a OBS {obsVersion} · Ajustes",
       "footerNotConnected": "{product} {version} · OBS no conectado · Ajustes",
       "foldTiming": "Tiempos",
-      "foldAdvanced": "Avanzado"
+      "foldAdvanced": "Avanzado",
+      "openObsLabel": "Pulsar una tecla abre OBS si no está abierto",
+      "openObsNote": "Si OBS no está abierto en este equipo, pulsar una tecla o un dial de Fadester for OBS lo abre. Esa pulsación solo abre OBS: no ejecuta la acción de la tecla. Girar un dial nunca abre OBS.",
+      "openObsRemote": "Sin uso: OBS está configurado en otro equipo.",
+      "openObsUnsupported": "No disponible en este sistema."
     },
     "fr": {
       "helpLink": "Aide",
@@ -2174,7 +2186,11 @@
       "footerConnected": "{product} {version} · Connecté à OBS {obsVersion} · Réglages",
       "footerNotConnected": "{product} {version} · OBS non connecté · Réglages",
       "foldTiming": "Minutage",
-      "foldAdvanced": "Avancé"
+      "foldAdvanced": "Avancé",
+      "openObsLabel": "Une touche ouvre OBS s’il n’est pas lancé",
+      "openObsNote": "Si OBS n’est pas lancé sur cet ordinateur, appuyer sur une touche ou un bouton rotatif de Fadester for OBS l’ouvre. Cet appui ouvre seulement OBS : il n’exécute pas l’action de la touche. Tourner un bouton n’ouvre jamais OBS.",
+      "openObsRemote": "Inutilisé : OBS est réglé sur un autre ordinateur.",
+      "openObsUnsupported": "Non disponible sur ce système."
     },
     "ja": {
       "helpLink": "ヘルプ",
@@ -2716,7 +2732,11 @@
       "footerConnected": "{product} {version} · OBS {obsVersion} に接続済み · 設定",
       "footerNotConnected": "{product} {version} · OBS 未接続 · 設定",
       "foldTiming": "タイミング",
-      "foldAdvanced": "詳細設定"
+      "foldAdvanced": "詳細設定",
+      "openObsLabel": "OBS が起動していないとき、キーを押して OBS を開く",
+      "openObsNote": "このコンピューターで OBS が起動していないとき、Fadester for OBS のキーかダイヤルを押すと OBS が開きます。その操作は OBS を開くだけで、キーの動作は実行しません。ダイヤルを回しても OBS は開きません。",
+      "openObsRemote": "使用されていません：OBS が別のコンピューターに設定されています。",
+      "openObsUnsupported": "このシステムでは使用できません。"
     },
     "ko": {
       "helpLink": "도움말",
@@ -3258,7 +3278,11 @@
       "footerConnected": "{product} {version} · OBS {obsVersion}에 연결됨 · 설정",
       "footerNotConnected": "{product} {version} · OBS 연결 안 됨 · 설정",
       "foldTiming": "타이밍",
-      "foldAdvanced": "고급"
+      "foldAdvanced": "고급",
+      "openObsLabel": "OBS가 실행 중이 아닐 때 키를 눌러 OBS 열기",
+      "openObsNote": "이 컴퓨터에서 OBS가 실행 중이 아닐 때 Fadester for OBS 키나 다이얼을 누르면 OBS가 열립니다. 그 누름은 OBS를 열기만 하고 키의 동작은 실행하지 않습니다. 다이얼을 돌려서는 OBS가 열리지 않습니다.",
+      "openObsRemote": "사용 안 함: OBS가 다른 컴퓨터로 설정되어 있습니다.",
+      "openObsUnsupported": "이 시스템에서는 사용할 수 없습니다."
     },
     "zh_CN": {
       "helpLink": "帮助",
@@ -3800,7 +3824,11 @@
       "footerConnected": "{product} {version} · 已连接 OBS {obsVersion} · 设置",
       "footerNotConnected": "{product} {version} · 未连接 OBS · 设置",
       "foldTiming": "时间",
-      "foldAdvanced": "高级"
+      "foldAdvanced": "高级",
+      "openObsLabel": "OBS 未运行时，按下按键即可打开 OBS",
+      "openObsNote": "当 OBS 未在这台电脑上运行时，按下 Fadester for OBS 的按键或旋钮会打开 OBS。这次按下只会打开 OBS，不会执行按键的操作。转动旋钮永远不会打开 OBS。",
+      "openObsRemote": "未使用：OBS 设置在另一台电脑上。",
+      "openObsUnsupported": "此系统上不可用。"
     },
     "zh_TW": {
       "helpLink": "說明",
@@ -4342,7 +4370,11 @@
       "footerConnected": "{product} {version} · 已連線 OBS {obsVersion} · 設定",
       "footerNotConnected": "{product} {version} · 未連線 OBS · 設定",
       "foldTiming": "時間",
-      "foldAdvanced": "進階"
+      "foldAdvanced": "進階",
+      "openObsLabel": "OBS 未執行時，按下按鍵即可開啟 OBS",
+      "openObsNote": "當 OBS 未在這台電腦上執行時，按下 Fadester for OBS 的按鍵或旋鈕會開啟 OBS。這次按下只會開啟 OBS，不會執行按鍵的動作。轉動旋鈕永遠不會開啟 OBS。",
+      "openObsRemote": "未使用：OBS 設定在另一台電腦上。",
+      "openObsUnsupported": "此系統上無法使用。"
     },
     "nl": {
       "helpLink": "Help",
@@ -4884,7 +4916,11 @@
       "footerConnected": "{product} {version} · Verbonden met OBS {obsVersion} · Instellingen",
       "footerNotConnected": "{product} {version} · OBS niet verbonden · Instellingen",
       "foldTiming": "Timing",
-      "foldAdvanced": "Geavanceerd"
+      "foldAdvanced": "Geavanceerd",
+      "openObsLabel": "Een toets opent OBS als het niet draait",
+      "openObsNote": "Als OBS niet draait op deze computer, opent een druk op een toets of draaiknop van Fadester for OBS het. Die druk opent alleen OBS: de actie van de toets wordt niet uitgevoerd. Aan een draaiknop draaien opent OBS nooit.",
+      "openObsRemote": "Niet in gebruik: OBS staat op een andere computer ingesteld.",
+      "openObsUnsupported": "Niet beschikbaar op dit systeem."
     },
     "it": {
       "helpLink": "Aiuto",
@@ -5426,7 +5462,11 @@
       "footerConnected": "{product} {version} · Collegato a OBS {obsVersion} · Impostazioni",
       "footerNotConnected": "{product} {version} · OBS non collegato · Impostazioni",
       "foldTiming": "Tempi",
-      "foldAdvanced": "Avanzate"
+      "foldAdvanced": "Avanzate",
+      "openObsLabel": "Un tasto apre OBS quando non è avviato",
+      "openObsNote": "Se OBS non è avviato su questo computer, premere un tasto o una manopola di Fadester for OBS lo apre. Quella pressione apre solo OBS: non esegue l'azione del tasto. Girare una manopola non apre mai OBS.",
+      "openObsRemote": "Non in uso: OBS è impostato su un altro computer.",
+      "openObsUnsupported": "Non disponibile su questo sistema."
     },
     "pt_BR": {
       "helpLink": "Ajuda",
@@ -5968,7 +6008,11 @@
       "footerConnected": "{product} {version} · Conectado ao OBS {obsVersion} · Configurações",
       "footerNotConnected": "{product} {version} · OBS não conectado · Configurações",
       "foldTiming": "Tempos",
-      "foldAdvanced": "Avançado"
+      "foldAdvanced": "Avançado",
+      "openObsLabel": "Pressionar uma tecla abre o OBS quando ele não está aberto",
+      "openObsNote": "Quando o OBS não está aberto neste computador, pressionar uma tecla ou um dial do Fadester for OBS o abre. Esse toque só abre o OBS: não executa a ação da tecla. Girar um dial nunca abre o OBS.",
+      "openObsRemote": "Sem uso: o OBS está configurado em outro computador.",
+      "openObsUnsupported": "Indisponível neste sistema."
     },
     "ru": {
       "helpLink": "Справка",
@@ -6510,7 +6554,11 @@
       "footerConnected": "{product} {version} · Подключено к OBS {obsVersion} · Настройки",
       "footerNotConnected": "{product} {version} · OBS не подключён · Настройки",
       "foldTiming": "Время",
-      "foldAdvanced": "Дополнительно"
+      "foldAdvanced": "Дополнительно",
+      "openObsLabel": "Клавиша открывает OBS, если он не запущен",
+      "openObsNote": "Если OBS не запущен на этом компьютере, нажатие клавиши или ручки Fadester for OBS открывает его. Это нажатие только открывает OBS: действие клавиши не выполняется. Поворот ручки никогда не открывает OBS.",
+      "openObsRemote": "Не используется: OBS указан на другом компьютере.",
+      "openObsUnsupported": "Недоступно в этой системе."
     },
     "tr": {
       "helpLink": "Yardım",
@@ -7052,7 +7100,11 @@
       "footerConnected": "{product} {version} · OBS {obsVersion} bağlı · Ayarlar",
       "footerNotConnected": "{product} {version} · OBS bağlı değil · Ayarlar",
       "foldTiming": "Zamanlama",
-      "foldAdvanced": "Gelişmiş"
+      "foldAdvanced": "Gelişmiş",
+      "openObsLabel": "OBS çalışmıyorken bir tuşa basmak onu açar",
+      "openObsNote": "OBS bu bilgisayarda çalışmıyorsa bir Fadester for OBS tuşuna veya kadranına basmak onu açar. Bu basış yalnızca OBS'i açar: tuşun eylemini çalıştırmaz. Bir kadranı çevirmek OBS'i asla açmaz.",
+      "openObsRemote": "Kullanılmıyor: OBS başka bir bilgisayara ayarlı.",
+      "openObsUnsupported": "Bu sistemde kullanılamaz."
     }
   };
   var EN = TABLES.en || {};

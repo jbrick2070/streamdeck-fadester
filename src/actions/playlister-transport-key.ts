@@ -14,6 +14,7 @@ import {
   action,
   DidReceiveSettingsEvent,
   KeyDownEvent,
+  KeyUpEvent,
   SingletonAction,
   WillAppearEvent,
   WillDisappearEvent
@@ -32,7 +33,7 @@ import {
 } from "../types/settings.js";
 import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { DirectKeyIcon, renderDirectKeySvg, toSvgDataUri } from "../gfx/direct-obs-renderer.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { StringKey, onLanguageChanged, t, translate } from "../i18n/strings.js";
 
@@ -238,6 +239,11 @@ export class PlaylisterTransportInstanceController {
     }
   }
 
+  /** A bound key draws OBS's status while OBS is away, so a press may open OBS (press-to-open.ts), Status included. */
+  public takesPartInOpenObs(): boolean {
+    return Boolean(this.settings.inputUuid);
+  }
+
   private acquireWatch(): void {
     this.releaseWatch = this.client.watchMedia(this.settings.inputUuid);
     this.releaseNowNext = this.nowNext?.watch(this.settings.inputUuid, () => this.renderNow()) ?? (() => {});
@@ -268,7 +274,7 @@ export class PlaylisterTransportInstanceController {
     const title = ownLabel || named.title || t(OPERATION_WORDS[operation]);
     const icon = OPERATION_ICONS[operation];
     const connected = this.client.isConnected();
-    const reason = statusCellReason(this.client.getStatus(), translate);
+    const reason = obsCellReason(this.client.getStatus(), translate);
     const pluginMissing = connected && this.playlisterPluginStatus === "missing";
     if (!uuid) {
       if (pluginMissing) {
@@ -346,6 +352,7 @@ export class PlaylisterTransportKeyAction extends SingletonAction<PlaylisterTran
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<PlaylisterTransportSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     const controller = this.instances.get(ev.action.id);
     if (controller) {
       controller.disappear();
@@ -360,6 +367,14 @@ export class PlaylisterTransportKeyAction extends SingletonAction<PlaylisterTran
   }
 
   public override async onKeyDown(ev: KeyDownEvent<PlaylisterTransportSettings>): Promise<void> {
-    await this.instances.get(ev.action.id)?.handleKeyDown();
+    const controller = this.instances.get(ev.action.id);
+    // OBS isn't running: the press opens OBS and does nothing else (press-to-open.ts).
+    if (pressToOpenObs.keyDown(ev.action.id, this.client, () => controller?.takesPartInOpenObs() ?? false)) return;
+    await controller?.handleKeyDown();
+  }
+
+  /** Only the release of a press that opened OBS: the key has no release action of its own. */
+  public override onKeyUp(ev: KeyUpEvent<PlaylisterTransportSettings>): void {
+    pressToOpenObs.keyUp(ev.action.id);
   }
 }

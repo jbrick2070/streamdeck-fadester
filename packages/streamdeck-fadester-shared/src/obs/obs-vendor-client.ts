@@ -318,6 +318,11 @@ export class ObsVendorClient<
     return this.ws !== null && (this.ws.readyState === WebSocket.CONNECTING || this.ws.readyState === WebSocket.OPEN);
   }
 
+  /** The client was started and not stopped: it reconnects by itself (a lazily started client may never have been). */
+  public isRunning(): boolean {
+    return !this.stopped;
+  }
+
   public getConnectAttemptCount(): number {
     return this.connectAttemptCount;
   }

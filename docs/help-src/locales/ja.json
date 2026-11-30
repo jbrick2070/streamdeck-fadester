@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "OBS Studio を入手する",
-          "text": "[obsproject.com](ext:obs) から **OBS Studio** 33 をダウンロードし、インストールして開きます。OBS の T バーを動かす操作は、新しいバージョンでのテストが済むまで OBS 33 でのみ動作します。初回は OBS が自動設定を勧めてきますが、断ってもかまいません。",
+          "text": "[obsproject.com](ext:obs) から **OBS Studio** 33 をダウンロードし、インストールして開きます。OBS の T バーを動かす操作は、新しいバージョンでのテストが済むまで OBS 33 でのみ動作します。初回は OBS が自動設定を勧めてきますが、断ってもかまいません。OBS をインストールすると、OBS が閉じている間、Fadester for OBS のキーに **{{plugin:ptoPressToOpen}}** と表示され、1 回押すと OBS が開きます。**{{plugin:ptoNotFound}}** は、インストールされた OBS が見つからなかったという意味です（ポータブル版など）。その OBS を自分で起動するか、キーの設定の下にある **Fadester for OBS** の行で、**{{pi:connHeading}}** の **{{pi:openObsLabel}}** のチェックを外してください。",
           "callout": "OBS Studio 33"
         },
         "scenes": {

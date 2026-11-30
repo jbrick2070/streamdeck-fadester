@@ -435,6 +435,16 @@
     "mfNeedsUpdate": "MF を更新",
     "mfNeedsUpdateSentence": "'{request}' を使うには OBS の Midi Fadester を更新してください。",
     "vsNeedsUpdateSentence": "'{request}' を使うには OBS の Midi Fadester（Visual Sidechain を含む）を更新してください。",
+    "ptoPressToOpen": "押すと OBS を開く",
+    "ptoNotRunning": "OBS 未起動",
+    "ptoStarting": "OBS を起動中…",
+    "ptoNotFound": "OBS が見つかりません",
+    "ptoOpenFailed": "OBS を開けません",
+    "ptoSentencePress": "OBS が起動していません。Fadester for OBS のキーかダイヤルを押すと OBS が開きます。",
+    "ptoSentenceStarting": "OBS を起動中… OBS が応答すると、キーはすぐにまた使えます。",
+    "ptoSentenceNotFound": "このコンピューターで OBS が見つかりません。obsproject.com から OBS Studio をインストールしてから、もう一度キーを押してください。ポータブル版や別のフォルダーにある OBS はキーから開けません。自分で起動するか、このページの「OBS 接続」にある「OBS が起動していないとき、キーを押して OBS を開く」のチェックを外してください。",
+    "ptoSentenceOpenFailed": "OBS を開けませんでした。OBS を自分で起動してください。キーは自動で接続します。今後試さないようにするには、このページの「OBS 接続」にある「OBS が起動していないとき、キーを押して OBS を開く」のチェックを外してください。",
+    "ptoSentenceNotAnswering": "OBS は起動していますが、まだ応答しません。OBS に質問のウィンドウが出ていたら答えてください。キーは自動で接続します。そうでなければ、OBS で：ツール > WebSocket サーバー設定 > WebSocketサーバーを有効にする。",
     "pi": {
       "helpLink": "ヘルプ",
       "scopeThisKey": "このキー",
@@ -975,7 +985,11 @@
       "footerConnected": "{product} {version} · OBS {obsVersion} に接続済み · 設定",
       "footerNotConnected": "{product} {version} · OBS 未接続 · 設定",
       "foldTiming": "タイミング",
-      "foldAdvanced": "詳細設定"
+      "foldAdvanced": "詳細設定",
+      "openObsLabel": "OBS が起動していないとき、キーを押して OBS を開く",
+      "openObsNote": "このコンピューターで OBS が起動していないとき、Fadester for OBS のキーかダイヤルを押すと OBS が開きます。その操作は OBS を開くだけで、キーの動作は実行しません。ダイヤルを回しても OBS は開きません。",
+      "openObsRemote": "使用されていません：OBS が別のコンピューターに設定されています。",
+      "openObsUnsupported": "このシステムでは使用できません。"
     }
   }
 }

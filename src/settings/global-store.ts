@@ -101,6 +101,14 @@ export class GlobalSettingsStore {
     return this.snapshot();
   }
 
+  /**
+   * The whole stored object is known (the start-up read answered, or Stream Deck sent the settings): a stored choice,
+   * such as an opt-out of opening OBS from a key, can be trusted. Before that, `snapshot()` holds defaults.
+   */
+  public isKnown(): boolean {
+    return this.known;
+  }
+
   /** A copy of the last known settings. */
   public snapshot(): FadesterGlobalSettings {
     return { ...this.current };

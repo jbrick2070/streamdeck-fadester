@@ -435,6 +435,16 @@
     "mfNeedsUpdate": "Actualiza Midi Fadester",
     "mfNeedsUpdateSentence": "Actualiza Midi Fadester en OBS para usar '{request}'.",
     "vsNeedsUpdateSentence": "Actualiza Midi Fadester en OBS (incluye Visual Sidechain) para usar '{request}'.",
+    "ptoPressToOpen": "Pulsa para abrir OBS",
+    "ptoNotRunning": "OBS no está abierto",
+    "ptoStarting": "Abriendo OBS…",
+    "ptoNotFound": "OBS no encontrado",
+    "ptoOpenFailed": "No se pudo abrir OBS",
+    "ptoSentencePress": "OBS no está abierto. Pulsa una tecla o un dial de Fadester for OBS para abrirlo.",
+    "ptoSentenceStarting": "Abriendo OBS… Las teclas vuelven a funcionar en cuanto OBS responda.",
+    "ptoSentenceNotFound": "No se encontró OBS en este equipo. Instala OBS Studio desde obsproject.com y vuelve a pulsar una tecla. Un OBS portátil, o en otra carpeta, no se puede abrir desde una tecla: ábrelo tú, o desmarca «Pulsar una tecla abre OBS si no está abierto» en «Conexión con OBS» en esta página.",
+    "ptoSentenceOpenFailed": "No se pudo abrir OBS. Ábrelo tú; las teclas se conectan solas. Para que no se intente más, desmarca «Pulsar una tecla abre OBS si no está abierto» en «Conexión con OBS» en esta página.",
+    "ptoSentenceNotAnswering": "OBS está abierto pero aún no responde. Si OBS muestra una ventana con una pregunta, respóndela: las teclas se conectan solas. Si no, en OBS: Herramientas > Ajustes del servidor WebSocket > Habilitar servidor WebSocket.",
     "pi": {
       "helpLink": "Ayuda",
       "scopeThisKey": "esta tecla",
@@ -975,7 +985,11 @@
       "footerConnected": "{product} {version} · Conectado a OBS {obsVersion} · Ajustes",
       "footerNotConnected": "{product} {version} · OBS no conectado · Ajustes",
       "foldTiming": "Tiempos",
-      "foldAdvanced": "Avanzado"
+      "foldAdvanced": "Avanzado",
+      "openObsLabel": "Pulsar una tecla abre OBS si no está abierto",
+      "openObsNote": "Si OBS no está abierto en este equipo, pulsar una tecla o un dial de Fadester for OBS lo abre. Esa pulsación solo abre OBS: no ejecuta la acción de la tecla. Girar un dial nunca abre OBS.",
+      "openObsRemote": "Sin uso: OBS está configurado en otro equipo.",
+      "openObsUnsupported": "No disponible en este sistema."
     }
   }
 }

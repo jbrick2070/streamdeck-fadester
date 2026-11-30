@@ -435,6 +435,16 @@
     "mfNeedsUpdate": "Midi Fadester updaten",
     "mfNeedsUpdateSentence": "Aktualisieren Sie Midi Fadester in OBS, um „{request}“ zu nutzen.",
     "vsNeedsUpdateSentence": "Aktualisieren Sie Midi Fadester in OBS (enthält Visual Sidechain), um „{request}“ zu nutzen.",
+    "ptoPressToOpen": "Drücken: OBS öffnen",
+    "ptoNotRunning": "OBS läuft nicht",
+    "ptoStarting": "OBS startet…",
+    "ptoNotFound": "OBS nicht gefunden",
+    "ptoOpenFailed": "OBS-Start misslungen",
+    "ptoSentencePress": "OBS läuft nicht. Drücken Sie eine Taste oder einen Drehregler von Fadester for OBS, um OBS zu öffnen.",
+    "ptoSentenceStarting": "OBS startet… Die Tasten funktionieren wieder, sobald OBS antwortet.",
+    "ptoSentenceNotFound": "OBS wurde auf diesem Computer nicht gefunden. Installieren Sie OBS Studio von obsproject.com und drücken Sie dann erneut eine Taste. Ein portables OBS oder eines in einem anderen Ordner lässt sich nicht per Taste öffnen: Starten Sie es selbst, oder entfernen Sie den Haken bei „Taste drücken öffnet OBS, wenn es nicht läuft“ unter „OBS-Verbindung“ auf dieser Seite.",
+    "ptoSentenceOpenFailed": "OBS ließ sich nicht öffnen. Starten Sie OBS selbst; die Tasten verbinden sich von allein. Damit es nicht mehr versucht wird, entfernen Sie den Haken bei „Taste drücken öffnet OBS, wenn es nicht läuft“ unter „OBS-Verbindung“ auf dieser Seite.",
+    "ptoSentenceNotAnswering": "OBS läuft, antwortet aber noch nicht. Zeigt OBS ein Fenster mit einer Frage, beantworten Sie sie: Die Tasten verbinden sich von allein. Sonst in OBS: Werkzeuge > WebSocket-Servereinstellungen > WebSocket-Server aktivieren.",
     "pi": {
       "helpLink": "Hilfe",
       "scopeThisKey": "diese Taste",
@@ -975,7 +985,11 @@
       "footerConnected": "{product} {version} · Mit OBS {obsVersion} verbunden · Einstellungen",
       "footerNotConnected": "{product} {version} · OBS nicht verbunden · Einstellungen",
       "foldTiming": "Zeitablauf",
-      "foldAdvanced": "Erweitert"
+      "foldAdvanced": "Erweitert",
+      "openObsLabel": "Taste drücken öffnet OBS, wenn es nicht läuft",
+      "openObsNote": "Läuft OBS auf diesem Computer nicht, öffnet ein Druck auf eine Taste oder einen Drehregler von Fadester for OBS das Programm. Dieser Druck öffnet nur OBS: Die Aktion der Taste läuft nicht. Drehen öffnet OBS nie.",
+      "openObsRemote": "Nicht in Gebrauch: OBS ist auf einen anderen Computer eingestellt.",
+      "openObsUnsupported": "Auf diesem System nicht verfügbar."
     }
   }
 }

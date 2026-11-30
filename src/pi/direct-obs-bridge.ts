@@ -17,7 +17,7 @@ import { LAYOUT_GUIDE } from "../types/layout-guide.generated.js";
 import { renderLayoutPictureSvg } from "../gfx/layout-picture.js";
 import { toSvgDataUri } from "../gfx/direct-obs-renderer.js";
 import { LocalText, errorLocalText, errorText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
-import { statusCellReason, statusSentence } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, obsStatusSentence, pressToOpenObs } from "../obs/press-to-open.js";
 import { currentLanguage, translate } from "../i18n/strings.js";
 import type { LanguageState } from "../i18n/language-choice.js";
 import { findOwner, isDeniedForFilter, tableSettings } from "../obs/filter-ranges.js";
@@ -245,8 +245,9 @@ export class DirectObsPropertyInspectorBridge {
       // Worded here, in the plugin's language; the inspectors compare only `kind`.
       status: {
         kind: status.kind,
-        sentence: statusSentence(status, translate),
-        cellReason: statusCellReason(status, translate),
+        // While OBS isn't running on this computer, the press-to-open sentence and word (press-to-open.ts).
+        sentence: obsStatusSentence(status, translate),
+        cellReason: obsCellReason(status, translate),
         obsVersion: status.obsVersion ?? ""
       },
       connection: {
@@ -260,6 +261,8 @@ export class DirectObsPropertyInspectorBridge {
         // Signed in with the password OBS saved on this computer (no password typed); the password itself never travels.
         obsSaved: this.client.usesSavedObsPassword?.() ?? false
       },
+      // "Press a key to open OBS when it isn't running": the switch, and whether it can work here.
+      pressToOpen: pressToOpenObs.pageState(),
       setupChecklist: this.lastChecklist,
       playlisterPlugin,
       catalog,

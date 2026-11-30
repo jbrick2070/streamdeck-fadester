@@ -25,6 +25,7 @@ import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { renderAutoFadeKeySvg, toSvgDataUri } from "../gfx/svg-renderer.js";
 import { isObsVendorRequestMissingError } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 import { onLanguageChanged, t, translate } from "../i18n/strings.js";
+import { pressToOpenObs, pressToOpenReason } from "../obs/press-to-open.js";
 import { DIAL_HOLD_THRESHOLD_MS, shouldReleaseRail } from "./dial-math.js";
 
 export interface KeyImageSink {
@@ -187,6 +188,8 @@ export class AutoFadeKeyInstanceController {
     const statusBanner = badge ? { text: badge.text, active: badge.on } : undefined;
     return renderAutoFadeKeySvg({
       status: this.store.getStatus(),
+      // While OBS isn't running: "Press to open OBS", "Starting OBS…" (press-to-open.ts).
+      statusReason: pressToOpenReason(this.store.getStatus(), translate),
       slot,
       slots: this.store.getSlots(),
       slotId: this.settings.slot,
@@ -265,6 +268,7 @@ export class AutoFadeKeyAction extends SingletonAction<AutoFadeKeySettings> {
   public override onWillDisappear(
     ev: WillDisappearEvent<AutoFadeKeySettings>
   ): void {
+    pressToOpenObs.forget(ev.action.id);
     const ctrl = this.instances.get(ev.action.id);
     if (ctrl) {
       ctrl.disappear();
@@ -285,6 +289,8 @@ export class AutoFadeKeyAction extends SingletonAction<AutoFadeKeySettings> {
     ev: KeyDownEvent<AutoFadeKeySettings>
   ): Promise<void> {
     const ctrl = this.instances.get(ev.action.id);
+    // OBS isn't running: the press opens OBS and does nothing else (press-to-open.ts).
+    if (pressToOpenObs.keyDown(ev.action.id, () => this.store.getClient(), () => ctrl !== undefined)) return;
     if (ctrl) {
       await ctrl.handleKeyDown();
     }
@@ -293,6 +299,7 @@ export class AutoFadeKeyAction extends SingletonAction<AutoFadeKeySettings> {
   public override async onKeyUp(
     ev: KeyUpEvent<AutoFadeKeySettings>
   ): Promise<void> {
+    if (pressToOpenObs.keyUp(ev.action.id)) return;
     const ctrl = this.instances.get(ev.action.id);
     if (ctrl) {
       await ctrl.handleKeyUp();

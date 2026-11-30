@@ -304,6 +304,16 @@
     "mfNeedsUpdate": "Werk Midi Fadester bij",
     "mfNeedsUpdateSentence": "Werk Midi Fadester in OBS bij om '{request}' te gebruiken.",
     "vsNeedsUpdateSentence": "Werk Midi Fadester in OBS bij (bevat Visual Sidechain) om '{request}' te gebruiken.",
+    "ptoPressToOpen": "Druk om OBS te openen",
+    "ptoNotRunning": "OBS draait niet",
+    "ptoStarting": "OBS wordt gestart…",
+    "ptoNotFound": "OBS niet gevonden",
+    "ptoOpenFailed": "OBS kon niet openen",
+    "ptoSentencePress": "OBS draait niet. Druk op een toets of draaiknop van Fadester for OBS om OBS te openen.",
+    "ptoSentenceStarting": "OBS wordt gestart… De toetsen werken weer zodra OBS antwoordt.",
+    "ptoSentenceNotFound": "OBS is niet gevonden op deze computer. Installeer OBS Studio via obsproject.com en druk daarna opnieuw op een toets. Een draagbare OBS, of een in een andere map, kan niet via een toets openen: start die zelf, of vink „Een toets opent OBS als het niet draait” uit onder „OBS-verbinding” op deze pagina.",
+    "ptoSentenceOpenFailed": "OBS kon niet openen. Start OBS zelf; de toetsen verbinden vanzelf. Wil je dat het niet meer geprobeerd wordt, vink dan „Een toets opent OBS als het niet draait” uit onder „OBS-verbinding” op deze pagina.",
+    "ptoSentenceNotAnswering": "OBS draait, maar antwoordt nog niet. Toont OBS een venster met een vraag, beantwoord die dan: de toetsen verbinden vanzelf. Anders in OBS: Tools > WebSocket Server Instellingen > WebSocket server inschakelen.",
     "pi": {
       "helpLink": "Help",
       "scopeThisKey": "deze toets",
@@ -844,7 +854,11 @@
       "footerConnected": "{product} {version} · Verbonden met OBS {obsVersion} · Instellingen",
       "footerNotConnected": "{product} {version} · OBS niet verbonden · Instellingen",
       "foldTiming": "Timing",
-      "foldAdvanced": "Geavanceerd"
+      "foldAdvanced": "Geavanceerd",
+      "openObsLabel": "Een toets opent OBS als het niet draait",
+      "openObsNote": "Als OBS niet draait op deze computer, opent een druk op een toets of draaiknop van Fadester for OBS het. Die druk opent alleen OBS: de actie van de toets wordt niet uitgevoerd. Aan een draaiknop draaien opent OBS nooit.",
+      "openObsRemote": "Niet in gebruik: OBS staat op een andere computer ingesteld.",
+      "openObsUnsupported": "Niet beschikbaar op dit systeem."
     }
   }
 }

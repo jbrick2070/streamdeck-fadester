@@ -271,7 +271,7 @@ internal static class Program
 
     /** The first connection's memory for a journal the last bridge left: its throw to look at, or the T-bar left to the operator. */
     internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use) =>
-        new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true }, null);
+        new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true, JournalLeft = true }, null);
 
     /**
      * The first connection's memory for a journal the last bridge left: the decision (LeftJournalAsync) applied, the journal
@@ -282,7 +282,7 @@ internal static class Program
     {
         bool use; string words;
         try { (use, words) = await decide(); }
-        catch (Exception) { (use, words) = (false, "T-bar: " + StudioFader.JournalLeftToOperator); } // a stop too: the stop goes on by its own token
+        catch (Exception x) { (use, words) = (false, $"T-bar: {StudioFader.JournalLeftToOperator} ({x.GetType().Name})"); } // a stop too: the stop goes on by its own token
         if (!use) journal.Note(null, durable: true);
         if (words.Length > 0) say(words);
         return LeftJournalMemory(e, use);

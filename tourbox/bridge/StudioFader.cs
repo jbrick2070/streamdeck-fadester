@@ -278,6 +278,9 @@ public sealed class StudioFader
          *  its T-bar part-way (ResumeAsync). */
         internal bool Restored;
 
+        /** A journaled throw was left to the operator: the journal is cleared through at the next connection's first action. */
+        internal bool JournalLeft;
+
         /** What a bridge that ended mid-throw left in its T-bar journal, for the next bridge's first connection. */
         internal static Memory FromJournal(Held held) => new() { Held = held, Restored = true };
     }
@@ -292,7 +295,8 @@ public sealed class StudioFader
         StudioOwedAt = studioOwed ? studioOwedAt : 0,
         Direction = direction,
         TakeAt = takeAt,
-        Restored = restored && sweep == null && held != null
+        Restored = restored && sweep == null && held != null,
+        JournalLeft = journalLeft
     };
 
     public StudioFader(Func<string, JsonObject?, Task<JsonObject>> rpc, double step = 0.05,
@@ -309,9 +313,9 @@ public sealed class StudioFader
         held = resume.Held;
         leftToOperator = resume.LeftToOperator;
         restored = resume.Restored && held != null;
-        // What the journal holds for it, cleared through when it ends; a T-bar left to the operator is cleared through at the
-        // first action too, in case the last connection's clearing was refused as it left (Sonnet QA round 5).
-        journalOpen = held != null || sweep != null || resume.LeftToOperator;
+        // What the journal holds for it, cleared through when it ends; a journaled T-bar left to the operator is cleared through
+        // at the first action too, in case the last connection's clearing was refused as it left (Sonnet QA rounds 5 and 6).
+        journalOpen = held != null || sweep != null || resume.JournalLeft; // not for an operator's hand within the run
         // The debt crosses a reconnect (a dropped connection is the likeliest reason both writes failed), with its time:
         // repaid only before the next T-bar action, within the same 30 s (Sonnet QA round 17, finding 7).
         if (resume.StudioOwedAt != 0) { studioOwed = true; studioOwedAt = resume.StudioOwedAt; }
@@ -429,6 +433,10 @@ public sealed class StudioFader
      */
     private async Task<bool> CloseRestoredAsync(Held h, bool halfWay)
     {
+        // Every way out is decided by this: before the helper confirms the close's first move, left to the operator; after
+        // it, the fader's own throw, a cancellation included (agy QA round 6: a cancel after the release went out must keep
+        // the released throw and its journal entry, or a later bridge could release it a second time).
+        bool confirmed = false;
         try
         {
             double? spot = null;
@@ -439,23 +447,26 @@ public sealed class StudioFader
             restoredUnconfirmed = true;
             Exception? failure;
             Held? attempt = null;
-            bool confirmed;
             try { failure = await TryCloseHeld(clean, from, halfWay && from >= 0.5, a => attempt = a); }
             finally { confirmed = !restoredUnconfirmed; restoredUnconfirmed = false; }
             if (failure == null) { held = null; return true; }
-            if (failure is OperationCanceledException) throw failure;
-            if (!confirmed) throw LeaveRestored(failure);
+            if (!confirmed)
+            {
+                if (failure is OperationCanceledException) throw failure; // left to the operator below
+                throw LeaveRestored(failure);
+            }
             // The helper confirmed the close's first move: the fader's own throw from here on, its failure handled as any
-            // close that failed (agy QA round 5, finding 1): a recovery that closed it is a close.
+            // close that failed (agy QA round 5, finding 1): a recovery that closed it is a close. A cancellation keeps what
+            // the close recorded (a released throw stays released, in memory and in the journal) and is rethrown.
             if (failure is InvalidOperationException { Message: LeftPartWay } && held == null) throw failure;
-            if (sweep == null && held == null) return true;
+            if (sweep == null && held == null) { if (failure is OperationCanceledException) throw failure; return true; }
             sweep = null; Position = 0;
             if (held == null || ReferenceEquals(held, attempt)) held = clean;
             needsReset = true;
             if (failure is NativeRefusal operators && IsOperatorMovedSlider(operators)) throw LeaveToOperator(operators);
             throw failure;
         }
-        catch (OperationCanceledException) { LeaveRestoredToOperator(); throw; }
+        catch (OperationCanceledException) when (!confirmed) { LeaveRestoredToOperator(); throw; }
         finally { restored = false; }
     }
 
@@ -466,7 +477,10 @@ public sealed class StudioFader
     }
 
     /** Forgotten, and the operator's from here on: no later Cancel or stop releases that T-bar (as for any left to them). */
-    private void LeaveRestoredToOperator() { sweep = null; Position = 0; held = null; needsReset = false; leftToOperator = true; }
+    private void LeaveRestoredToOperator() { sweep = null; Position = 0; held = null; needsReset = false; leftToOperator = true; journalLeft = true; }
+    /** A restored throw was left to the operator here: the next connection clears the journal through at its first action,
+     *  in case this one's clearing was refused as it left (Memory.JournalLeft; Sonnet QA rounds 5 and 6). */
+    private bool journalLeft;
 
     /** The journal position OBS's slider sits on, when OBS proves the restored throw is the fader's and still open; else null. Only reads. */
     private async Task<double?> ProveRestoredAsync(Held h)

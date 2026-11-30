@@ -1268,13 +1268,52 @@ internal static class StudioFaderSelfTests
                       said == "T-bar: closed the T-bar the last run left part-way in OBS.",
                     $"a confirmed restored close recovers as any throw ({(runs ? "slow park" : "stuck on the rail")}; releases {obs.Releases}, Program {obs.Program}): " + said);
             }
+            // A stop or reconnect cancels the proven close after the helper confirmed its first move (0.4 to 0): during the
+            // release, or while the release is confirmed. The released throw stays the fader's own, in memory and in the
+            // journal (Released), so a later bridge leaves it to the operator and never releases it a second time (agy QA
+            // round 6).
+            foreach (string when in new[] { "during the release", "confirming the release" })
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                await Live(obs, journal).MoveToAsync(0.4);
+                await journal.Idle;
+                bool released = false;
+                async Task<JsonObject> Rpc(string name, JsonObject? data)
+                {
+                    if (name == "SetTBarPosition" && (bool?)data?["release"] == true)
+                    {
+                        released = true;
+                        if (when == "during the release") { obs.Releases++; throw new OperationCanceledException(); } // sent, its answer cut off
+                        return await obs.Call(name, data);
+                    }
+                    if (released && when == "confirming the release" && name == "GetCurrentSceneTransitionCursor") throw new OperationCanceledException();
+                    return await obs.Call(name, data);
+                }
+                var (fresh, freshJournal) = Fresh(Rpc, obs.NativeMove);
+                bool cancelled = false;
+                try { await fresh.ResumeAsync(); } catch (OperationCanceledException) { cancelled = true; }
+                await freshJournal.Idle;
+                var memory = fresh.Leave();
+                var onDisk = new TbarJournal(file).Read();
+                Check(cancelled && memory.Held is { Released: true } && !memory.LeftToOperator && onDisk is { Held.Released: true } && obs.Releases == 1,
+                    $"{when}: a cancel after the confirmed move keeps the released throw and its journal (held {memory.Held}, on disk {onDisk?.Held})");
+                // A later bridge: the released throw is left to the operator, never released again.
+                int releases = obs.Releases;
+                var (later, laterJournal) = Fresh(obs.Call, obs.NativeMove);
+                string said = await later.ResumeAsync();
+                string cancel = await Said(() => later.CancelAsync());
+                await laterJournal.Idle;
+                Check(obs.Releases == releases && said == Left, $"{when}: a later bridge never releases it again (releases +{obs.Releases - releases}): " + said + " | " + cancel);
+                new TbarJournal(file).Note(null, durable: true);
+            }
             // A T-bar left to the operator on the last connection: the next connection's first action clears the journal
             // through, in case the clearing was refused as that connection left (Sonnet QA round 5).
             {
                 var obs = new Obs();
                 var journal = new TbarJournal(file);
                 journal.Note(new StudioFader.Held(new(new("a", "b"), "Fondu-id"), 0.4, false, null), durable: true);
-                var next = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: new StudioFader.Memory { LeftToOperator = true })
+                var next = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: new StudioFader.Memory { LeftToOperator = true, JournalLeft = true })
                     { Journal = (h, d) => journal.Note(h, d), DelayAsync = NoWait };
                 Check(await next.ResumeAsync() == "" && !File.Exists(file) && obs.Writes.Count == 0, "the next connection clears it through at once, writing nothing to OBS");
             }

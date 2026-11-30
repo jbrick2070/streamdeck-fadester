@@ -311,7 +311,7 @@ describe("macOS: not found only when open said so (agy 9)", () => {
   }
 
   it("a non-zero exit of open with no OBS.app: not found; open that could not run: couldn't open; a time-out: started", async () => {
-    const exit = Object.assign(new Error("Unable to find application"), { code: 1 });
+    const exit = Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio -- LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier com.obsproject.obs-studio."), { code: 1 });
     const timeout = Object.assign(new Error("timed out"), { code: null, killed: true, signal: "SIGTERM" });
     const missing = Object.assign(new Error("spawn /usr/bin/open ENOENT"), { code: "ENOENT" });
     expect(isPlainExitFailure(exit)).toBe(true);

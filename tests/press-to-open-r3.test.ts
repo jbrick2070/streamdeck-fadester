@@ -151,7 +151,10 @@ describe("macOS (agy r3 #3, Sonnet r3)", () => {
       spawn: vi.fn() as never
     };
   }
-  const unknownApp = Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio\nUnable to find application with identifier com.obsproject.obs-studio"), { code: 1 });
+  // What `open -b` prints for an unknown bundle on current macOS (checked on the Mac mini, macOS 27, exit 1).
+  const unknownApp = Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio\nLSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier com.obsproject.obs-studio."), { code: 1 });
+  // Older macOS's wording, still recognised.
+  const legacyUnknownApp = Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio\nUnable to find application with identifier com.obsproject.obs-studio"), { code: 1 });
   const otherExit = Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio\nLSOpenURLsWithRole() failed with error -600"), { code: 1 });
 
   async function start(deps: LauncherDeps): Promise<ObsStartResult> {
@@ -169,6 +172,10 @@ describe("macOS (agy r3 #3, Sonnet r3)", () => {
 
   it("not found only when open said it does not know OBS and Spotlight answered with nothing", async () => {
     expect(await start(macDeps({ bundle: unknownApp, spotlight: "" }))).toEqual({ kind: "not_found" });
+    expect(await start(macDeps({ bundle: legacyUnknownApp, spotlight: "" }))).toEqual({ kind: "not_found" });
+    // An unrecognised message from open, with Spotlight answering nothing: couldn't open.
+    const strange = Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio\nSomething else went wrong"), { code: 1 });
+    expect(await start(macDeps({ bundle: strange, spotlight: "" }))).toMatchObject({ kind: "failed" });
     // An empty answer is not trusted alone: another exit of open (Spotlight off or indexing tells nothing).
     expect(await start(macDeps({ bundle: otherExit, spotlight: "" }))).toMatchObject({ kind: "failed" });
     expect(await start(macDeps({ bundle: unknownApp, spotlight: null }))).toMatchObject({ kind: "failed" });

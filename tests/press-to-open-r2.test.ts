@@ -310,7 +310,7 @@ describe("macOS: never two opens, not found only when nothing anywhere (agy r2 #
       spawn: vi.fn() as never
     };
   }
-  const exit1 = Object.assign(new Error("Unable to find application"), { code: 1 });
+  const exit1 = Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio -- LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier com.obsproject.obs-studio."), { code: 1 });
   const timeout = Object.assign(new Error("timed out"), { code: null, killed: true, signal: "SIGTERM" });
   const enoent = Object.assign(new Error("spawn ENOENT"), { code: "ENOENT" });
 

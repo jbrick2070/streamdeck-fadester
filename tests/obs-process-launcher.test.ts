@@ -153,7 +153,7 @@ describe("finding OBS on macOS and Linux", () => {
         runs.push([file, ...args]);
         // Spotlight knows no other copy.
         if (file === "/usr/bin/mdfind") return "";
-        if (!openWorks(args)) throw Object.assign(new Error("Command failed: open -- Unable to find application named OBS"), { code: 1 });
+        if (!openWorks(args)) throw Object.assign(new Error("Command failed: /usr/bin/open -b com.obsproject.obs-studio -- LSCopyApplicationURLsForBundleIdentifier() failed while trying to determine the application with bundle identifier com.obsproject.obs-studio."), { code: 1 });
         return "";
       },
       isFile: async () => false,

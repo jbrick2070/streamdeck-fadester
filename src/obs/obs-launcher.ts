@@ -172,10 +172,15 @@ async function locateMac(): Promise<ObsTarget> {
   return { kind: "mac", bundleId: MAC_OBS_BUNDLE_ID };
 }
 
-/** `open -b`'s own words for an unknown bundle ("Unable to find application named…" / "…with identifier…"). */
-function saysUnknownApplication(error: unknown): boolean {
+/**
+ * `open -b`'s own words for an unknown bundle. Current macOS (checked on macOS 27, exit 1): "LSCopyApplicationURLsFor
+ * BundleIdentifier() failed while trying to determine the application with bundle identifier …". Older macOS:
+ * "Unable to find application named…" / "…with identifier…". Any other text says nothing about OBS being installed.
+ */
+export function saysUnknownApplication(error: unknown): boolean {
   const e = error as { message?: unknown; stderr?: unknown } | null;
-  return /unable to find application/i.test(`${String(e?.message ?? "")} ${String(e?.stderr ?? "")}`);
+  const text = `${String(e?.message ?? "")} ${String(e?.stderr ?? "")}`;
+  return /LSCopyApplicationURLsForBundleIdentifier\(\) failed/.test(text) || /unable to find application/i.test(text);
 }
 
 /** Starts a Windows program detached, in its own folder, with its window shown as usual. */

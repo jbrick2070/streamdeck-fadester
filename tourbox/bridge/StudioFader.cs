@@ -314,7 +314,9 @@ public sealed class StudioFader
         // Kept as remembered, not rounded to a whole tick (Sonnet QA round 14 nit, left on purpose): the journal spots and the
         // restore rule compare the exact values the fader sent, and rounding here would change what a restored fader proves.
         // A memory on a rail tick (a throw that never left tick 0, say) makes a move to exactly 0 or 1 a no-op: it writes
-        // nothing, and Cancel or the restore rule then closes the throw. A no-op is the safe side of the contract.
+        // nothing, and Cancel or the restore rule then closes the throw. A no-op is the safe side of the contract. The stop path
+        // (CancelOwnedAsync) closes a sweep only when ToSliderTick(Position) > 0, so a restored sweep at a tick-0 Position is left
+        // as it is there too, with nothing written (Sonnet QA round 15).
         Position = sweep != null ? resume.Position : 0;
         held = resume.Held;
         leftToOperator = resume.LeftToOperator;

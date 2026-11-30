@@ -312,7 +312,7 @@ en.DoneUpgradeOdVjster=Replaced the separate VJster plugin in OpenDeck — Fades
 en.FinVjsterLeft=The old VJster plugin is still in %1.
 en.FinOldIdOdLeft=The older Fadester for OBS is still in OpenDeck, so its actions show twice.
 en.FinSdPending=Fadester for OBS wasn't added: Stream Deck hasn't finished removing an older copy.
-en.FinVjsterSdRunning=The separate VJster plugin in Stream Deck wasn't replaced: Stream Deck was open. Close Stream Deck and run setup again.
+en.FinVjsterSdRunning=The separate VJster plugin in Stream Deck wasn't replaced: Stream Deck was open, or setup could not tell. Close Stream Deck and run setup again.
 en.FinUpgradeOdRunning=Your older plugins in OpenDeck weren't replaced: OpenDeck was open. Close OpenDeck and run setup again.
 en.FinUpgradeOdFailed=An older plugin is still in OpenDeck: setup could not replace it. Your keys work as before.
 en.FinUpgradeOdRestoreFailed=Setup could not finish replacing your older plugins in OpenDeck, and some OpenDeck keys may not work. Your layouts as they were are in %1: copy them back with OpenDeck closed.
@@ -1294,7 +1294,8 @@ begin
 #endif
 end;
 
-{ Its version in brackets with a space before, for a sentence: ' (0.9.0.0)'. Nothing when it cannot be read. }
+{ Its version in brackets with a space before, for a sentence, in three parts: ' (0.9.0)'. Nothing when it cannot be
+  read. }
 function OldIdPluginInBrackets(): String;
 begin
   Result := ShownVersion(ManifestVersion(StreamDeckPluginsFolder() + '\' + OldPluginFolder + '\manifest.json', 'Version'));
@@ -2966,7 +2967,7 @@ end;
   Deck under Fadester for OBS, the older copies in OpenDeck under the OpenDeck line. }
 procedure ShowDetail(Row: Integer);
 var
-  Text: String;
+  Text, AllNotes: String;
 begin
   if DetailMemo = nil then Exit;
   Text := '';
@@ -2978,13 +2979,21 @@ begin
     if (Row = RowSd) and (GetArrayLength(LeftOffered) = LeftCount) and LeftOffered[LVjsterSd] then
       Text := Text + #13#10#13#10 + LeftDetail(LVjsterSd);
   end;
-  { The selected line's explanation first, then every note about this PC, so the notes never go out of sight. }
-  if (Text <> '') and (Notes <> '') then
-    DetailMemo.Text := Text + #13#10#13#10 + TrimText(Notes)
+  { The selected line's explanation first, then every note about this PC, so the notes never go out of sight. The
+    OpenDeck upgrade is one of those notes while the OpenDeck line is hidden or unticked (it still runs when OpenDeck
+    has this setup's copy already), so it is said beforehand whatever line is selected. }
+  AllNotes := TrimText(Notes);
+  if OdUpgradeOffered() and not (OpenDeckLineThere and WizardIsComponentSelected('opendeck')) and not (OpenDeckLineThere and (Row = RowOd)) then
+  begin
+    if AllNotes <> '' then AllNotes := AllNotes + #13#10#13#10;
+    AllNotes := AllNotes + LeftDetail(LOldIdOd);
+  end;
+  if (Text <> '') and (AllNotes <> '') then
+    DetailMemo.Text := Text + #13#10#13#10 + AllNotes
   else if Text <> '' then
     DetailMemo.Text := Text
-  else if Notes <> '' then
-    DetailMemo.Text := CustomMessage('ChooseHint') + #13#10#13#10 + TrimText(Notes)
+  else if AllNotes <> '' then
+    DetailMemo.Text := CustomMessage('ChooseHint') + #13#10#13#10 + AllNotes
   else
     DetailMemo.Text := CustomMessage('ChooseHint');
 end;
@@ -3035,20 +3044,19 @@ end;
 procedure BuildChoosePage();
 var
   List: TNewCheckListBox;
-  PageBottom, Y, I, Expected: Integer;
+  PageBottom, Y, I: Integer;
   Wanted, OpenDeckCaption: String;
   Named, OpenDeckTicked: Boolean;
 begin
   List := WizardForm.ComponentsList;
-  { The OpenDeck line is in the list when its Check (OpenDeckLineShown) let it in. }
-  Expected := RowCount;
-  if OpenDeckLineShown() then Expected := RowCount + 1;
-  if List.Items.Count <> Expected then
+  { The OpenDeck line is in the list when its Check (OpenDeckLineShown) let it in: the list itself says so (one row
+    more), rather than asking the Check again. }
+  if (List.Items.Count <> RowCount) and (List.Items.Count <> RowCount + 1) then
   begin
-    Log('The components list has ' + IntToStr(List.Items.Count) + ' rows, not ' + IntToStr(Expected) + '; captions left as they are.');
+    Log('The components list has ' + IntToStr(List.Items.Count) + ' rows, not ' + IntToStr(RowCount) + ' or ' + IntToStr(RowCount + 1) + '; captions left as they are.');
     Exit;
   end;
-  OpenDeckLineThere := Expected > RowCount;
+  OpenDeckLineThere := List.Items.Count = RowCount + 1;
   OpenDeckTicked := False;
   if OpenDeckLineThere then
   begin
@@ -3418,7 +3426,7 @@ begin
   else if NewerInstalled('Fadester Companion', '{#CoAppId}', '{#CoVersion}') then
     Note('SKIP-NEWER', 'Fadester Companion ' + InstalledVersion('{#CoAppId}') + ' is already installed; setup carries {#CoVersion}, so it is left as it is.',
       FmtMessage(CustomMessage('NoteNewer'), ['Fadester Companion', InstalledVersion('{#CoAppId}'), '{#CoVersion}']));
-  { Said in the log only: the choose page shows each as a line of its own, or the last page as a sentence (B1). }
+  { Said in the log only: Install replaces each where it can (no tick box, F5), or the last page says it stays (B1). }
   if StandaloneVjsterPresent() then
     Log('VJSTER-CLASH: the standalone VJster plugin is installed; Fadester for OBS includes VJster, and only one VJster link works at a time.');
   if OldIdInOpenDeck() then
@@ -3471,7 +3479,8 @@ begin
   begin
     if OpenDeckChosen() then WizardSelectTasks('opendeck') else WizardSelectTasks('!opendeck');
     CollectLeftovers();
-    Log('CHOSEN: ' + WizardSelectedComponents(False) + '; OpenDeck ' + YesNo(OpenDeckChosen()));
+    Log('CHOSEN: ' + WizardSelectedComponents(False) + '; OpenDeck ' + YesNo(OpenDeckChosen()) + ' (line ' +
+        YesNo(OpenDeckLineThere and WizardIsComponentSelected('opendeck')) + ', task ' + YesNo(WizardIsTaskSelected('opendeck')) + ')');
   end;
 end;
 

@@ -551,7 +551,7 @@
         },
         "install": {
           "title": "安装过程中",
-          "text": "安装程序会依次安装勾选的部分。页面会显示每个部分的名称、版本和进度，例如 (2/3)。Fadester for OBS 替换的旧副本也在这里替换，每替换一个都会显示名称。\n安装程序绝不会关闭 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先关闭其中某个，它会在做任何更改之前告诉你。"
+          "text": "安装程序会依次安装勾选的部分。页面会显示每个部分的名称、版本和进度，例如 (2/3)。Fadester for OBS 替换的旧副本也在这里替换，每替换一个都会显示名称。\n安装程序绝不会关闭 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先关闭 OBS 或 Fadester Companion（把 Fadester for OBS 添加到 OpenDeck 时还有 OpenDeck），它会在做任何更改之前告诉你。如果安装程序要替换旧副本时 Stream Deck 或 OpenDeck 是打开的，该副本会保留，最后一页会提示你关闭该应用并重新运行安装程序。"
         },
         "finish": {
           "title": "最后一页",

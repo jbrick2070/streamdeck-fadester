@@ -551,7 +551,7 @@
         },
         "install": {
           "title": "While it installs",
-          "text": "Setup installs the ticked parts one after another. The page names each one with its version and how far it is, for example (2 of 3). Older copies that Fadester for OBS replaces are replaced here too, each one named as it goes.\nSetup never closes OBS, Stream Deck, OpenDeck or Fadester Companion. If one of them has to be closed first, setup says so before it changes anything."
+          "text": "Setup installs the ticked parts one after another. The page names each one with its version and how far it is, for example (2 of 3). Older copies that Fadester for OBS replaces are replaced here too, each one named as it goes.\nSetup never closes OBS, Stream Deck, OpenDeck or Fadester Companion. If OBS or Fadester Companion has to be closed first (or OpenDeck, when Fadester for OBS is added to it), setup says so before it changes anything. If Stream Deck or OpenDeck is open when setup comes to replace an older copy, that copy stays and the last page says to close the app and run setup again."
         },
         "finish": {
           "title": "The last page",

@@ -147,6 +147,8 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     const summary = body("BuildSummary");
     expect(summary).toMatch(/if LeftStays\(LVjsterSd\) and LeftAppOpen\[LVjsterSd\] then\s+SetFinish\('FIN-VJSTER-SD-OPEN', CustomMessage\('FinVjsterSdRunning'\), 'old-vjster-plugin'\)\s+else if LeftStays\(LVjsterSd\) then\s+SetFinish\('FIN-VJSTER-SD', /);
     expect(message("en", "FinVjsterSdRunning")).toContain("Close Stream Deck and run setup again.");
+    // true whether Stream Deck was open or setup could not tell (Sonnet review of 0401003, S4)
+    expect(message("en", "FinVjsterSdRunning")).toContain("Stream Deck was open, or setup could not tell.");
     for (const code of codes) expect(message(code, "FinVjsterSdRunning"), code).toContain("Stream Deck");
     // the replacement runs for every offered Stream Deck leftover; nothing is "not ticked" any more
     expect(body("RunLeftoverMoves")).toContain("if (LeftApp(Id) = LeftAppSd) and LeftOffered[Id] then");
@@ -258,7 +260,10 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(script).toContain("RowOd = 5;");
     expect(body("OpenDeckLineShown")).toContain("Result := OpenDeckProgramPresent() or OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck();");
     const page = body("BuildChoosePage");
-    expect(page).toContain("if OpenDeckLineShown() then Expected := RowCount + 1;");
+    // the list itself says whether the line is there (Sonnet review of 0401003, S1), not a second call of the Check
+    expect(page).toContain("OpenDeckLineThere := List.Items.Count = RowCount + 1;");
+    expect(page).toContain("if (List.Items.Count <> RowCount) and (List.Items.Count <> RowCount + 1) then");
+    expect(page).not.toContain("OpenDeckLineShown()");
     expect(page).toContain("if OpenDeckLineThere then List.ItemCaption[RowOd] := OpenDeckCaption;");
     expect(page).not.toMatch(/AddCheckBox|TNewCheckBox|TNewCheckListBox\.Create/);
     // the same caption ends as the other lines, its version in three parts (F7)
@@ -270,8 +275,19 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     const chosen = body("OpenDeckChosen");
     expect(chosen).toContain("if WizardSilent() or not ChooseReady then");
     expect(chosen).toContain("Result := OpenDeckLineThere and WizardIsComponentSelected('opendeck');");
-    expect(body("NextButtonClick")).toContain("if OpenDeckChosen() then WizardSelectTasks('opendeck') else WizardSelectTasks('!opendeck');");
+    const next = body("NextButtonClick");
+    expect(next).toContain("if OpenDeckChosen() then WizardSelectTasks('opendeck') else WizardSelectTasks('!opendeck');");
+    // the log says whether the line and the task agree (S6)
+    expect(next).toContain("YesNo(OpenDeckLineThere and WizardIsComponentSelected('opendeck')) + ', task ' + YesNo(WizardIsTaskSelected('opendeck'))");
     expect(script).not.toMatch(/OpenDeckBox/);
+  });
+
+  // Sonnet review of 0401003, S2: with the OpenDeck line hidden or unticked, the upgrade still runs (OpenDeck has this
+  // setup's copy already), so the explanation box says it among the notes, whatever line is selected.
+  it("says the OpenDeck upgrade beforehand among the notes while the OpenDeck line is hidden or unticked", () => {
+    const detail = body("ShowDetail");
+    expect(detail).toMatch(/if OdUpgradeOffered\(\) and not \(OpenDeckLineThere and WizardIsComponentSelected\('opendeck'\)\) and not \(OpenDeckLineThere and \(Row = RowOd\)\) then\s+begin[^]*?AllNotes := AllNotes \+ LeftDetail\(LOldIdOd\);/);
+    expect(detail).toContain("DetailMemo.Text := CustomMessage('ChooseHint') + #13#10#13#10 + AllNotes");
   });
 
   // F7: "1.6.0.0" on the OpenDeck lines and their last-page sentence; every line shows three parts.
@@ -282,8 +298,29 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("OldIdPluginInBrackets")).toContain("ShownVersion(ManifestVersion(");
     expect(body("NewerOnDisk")).toContain("[ShownVersion(Have), Bundled]");
     expect(body("DecideRows")).toContain("ShownVersion(SdHave)");
+    expect(body("StreamDeckOutcome")).toContain("ShownVersion(ManifestVersion(OwnStreamDeckManifest(), 'Version'))");
     // what reaches the last page goes through OdUpgradeVersion
     expect(body("RunOpenDeckUpgrade")).toContain("Version := OdUpgradeVersion();");
+  });
+
+  // S5: what ShownVersion does, on the versions that matter. The function is a few lines of Pascal Script that cannot
+  // run here: this is its line-for-line mirror, held to the script's own text above (the Dots/Last test) and end to end
+  // on CI by Test-Suite.ps1 (old-id-plugin's "(0.8.0)" from a "0.8.0.0" manifest, left-all's three-part "with 1.6.0.").
+  it("keeps three parts, drops only a fourth part of 0, and keeps any other fourth part", () => {
+    const shownVersion = (version: string): string => {
+      let dots = 0;
+      let last = 0;
+      for (let i = 1; i <= version.length; i++) if (version[i - 1] === ".") { dots++; last = i; }
+      return dots === 3 && version.slice(last - 1) === ".0" ? version.slice(0, last - 1) : version;
+    };
+    expect(body("ShownVersion")).toMatch(/for I := 1 to Length\(Version\) do\s+if Version\[I\] = '\.' then\s+begin\s+Dots := Dots \+ 1;\s+Last := I;\s+end;/);
+    expect(shownVersion("1.6.0.0")).toBe("1.6.0");
+    expect(shownVersion("1.6.0.10")).toBe("1.6.0.10");
+    expect(shownVersion("1.6.0")).toBe("1.6.0");
+    expect(shownVersion("0.8.0.0")).toBe("0.8.0");
+    expect(shownVersion("1.6.10.0")).toBe("1.6.10");
+    expect(shownVersion("1.6.0.3")).toBe("1.6.0.3");
+    expect(shownVersion("")).toBe("");
   });
 
   it("has every step, detail and finish sentence in all 13 languages", () => {

@@ -551,7 +551,7 @@
         },
         "install": {
           "title": "Kurulum sürerken",
-          "text": "Kurulum işaretli parçaları birbiri ardına kurar. Sayfa her birini sürümü ve ne kadar ilerlediğiyle adlandırır, örneğin (2 / 3). Fadester for OBS'nin yerini aldığı eski kopyalar da burada değiştirilir; her biri değiştirilirken adı yazılır.\nKurulum OBS'yi, Stream Deck'i, OpenDeck'i ya da Fadester Companion'ı asla kapatmaz. Bunlardan birinin önce kapatılması gerekiyorsa, kurulum bir şeyi değiştirmeden önce bunu söyler."
+          "text": "Kurulum işaretli parçaları birbiri ardına kurar. Sayfa her birini sürümü ve ne kadar ilerlediğiyle adlandırır, örneğin (2 / 3). Fadester for OBS'nin yerini aldığı eski kopyalar da burada değiştirilir; her biri değiştirilirken adı yazılır.\nKurulum OBS'yi, Stream Deck'i, OpenDeck'i ya da Fadester Companion'ı asla kapatmaz. OBS'nin ya da Fadester Companion'ın önce kapatılması gerekiyorsa (veya Fadester for OBS OpenDeck'e eklenirken OpenDeck'in), kurulum bir şeyi değiştirmeden önce bunu söyler. Kurulum eski bir kopyayı değiştirmeye geldiğinde Stream Deck ya da OpenDeck açıksa o kopya kalır ve son sayfa uygulamayı kapatıp kurulumu yeniden çalıştırmanızı söyler."
         },
         "finish": {
           "title": "Son sayfa",

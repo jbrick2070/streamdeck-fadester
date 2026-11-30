@@ -551,7 +551,7 @@
         },
         "install": {
           "title": "설치하는 동안",
-          "text": "설치 프로그램은 선택된 부분을 하나씩 차례로 설치해요. 페이지에는 각 부분의 이름과 버전, 진행 상황(예: 2/3)이 나와요. Fadester for OBS가 대신하는 이전 사본도 여기서 바꾸며, 바꿀 때마다 이름이 나와요.\n설치 프로그램은 OBS, Stream Deck, OpenDeck, Fadester Companion을 절대 닫지 않아요. 그중 하나를 먼저 닫아야 하면 무엇을 바꾸기 전에 알려 줘요."
+          "text": "설치 프로그램은 선택된 부분을 하나씩 차례로 설치해요. 페이지에는 각 부분의 이름과 버전, 진행 상황(예: 2/3)이 나와요. Fadester for OBS가 대신하는 이전 사본도 여기서 바꾸며, 바꿀 때마다 이름이 나와요.\n설치 프로그램은 OBS, Stream Deck, OpenDeck, Fadester Companion을 절대 닫지 않아요. OBS나 Fadester Companion을 먼저 닫아야 하면(Fadester for OBS를 OpenDeck에 추가할 때는 OpenDeck도) 무엇을 바꾸기 전에 알려 줘요. 이전 사본을 바꿀 때 Stream Deck이나 OpenDeck이 열려 있으면 그 사본은 그대로 남고, 앱을 닫은 다음 설치 프로그램을 다시 실행하라고 마지막 페이지에 나와요."
         },
         "finish": {
           "title": "마지막 페이지",

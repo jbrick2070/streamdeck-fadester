@@ -551,7 +551,7 @@
         },
         "install": {
           "title": "Mientras instala",
-          "text": "El instalador instala las partes marcadas una tras otra. La página nombra cada una con su versión y por dónde va, por ejemplo (2 de 3). Aquí también se sustituyen las copias anteriores que Fadester for OBS reemplaza, cada una nombrada al hacerse.\nEl instalador nunca cierra OBS, Stream Deck, OpenDeck ni Fadester Companion. Si hay que cerrar alguno antes, lo dice antes de cambiar nada."
+          "text": "El instalador instala las partes marcadas una tras otra. La página nombra cada una con su versión y por dónde va, por ejemplo (2 de 3). Aquí también se sustituyen las copias anteriores que Fadester for OBS reemplaza, cada una nombrada al hacerse.\nEl instalador nunca cierra OBS, Stream Deck, OpenDeck ni Fadester Companion. Si hay que cerrar antes OBS o Fadester Companion (u OpenDeck, cuando se le añade Fadester for OBS), lo dice antes de cambiar nada. Si Stream Deck u OpenDeck está abierto cuando el instalador va a sustituir una copia anterior, esa copia se queda y la última página dice que cierres la aplicación y vuelvas a ejecutar el instalador."
         },
         "finish": {
           "title": "La última página",

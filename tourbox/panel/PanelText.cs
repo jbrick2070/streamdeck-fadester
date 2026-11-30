@@ -377,6 +377,7 @@ namespace Fadester.TourBox {
       { "trayOpen", new[] { "Open Fadester Companion", "Abrir Fadester Companion", "Ouvrir Fadester Companion", "打开 Fadester Companion" } },
       { "trayQuit", new[] { "Quit Fadester Companion", "Salir de Fadester Companion", "Quitter Fadester Companion", "退出 Fadester Companion" } },
       { "trayStillOn", new[] { "Fadester Companion is still running and the controls stay on. Click this icon to open the window; right-click it and choose Quit Fadester Companion to stop.", "Fadester Companion sigue abierto y los controles siguen activos. Haz clic en este icono para abrir la ventana; haz clic derecho en él y elige Salir de Fadester Companion para detenerlos.", "Fadester Companion tourne toujours et les commandes restent actives. Cliquez sur cette icône pour ouvrir la fenêtre ; faites un clic droit dessus et choisissez Quitter Fadester Companion pour arrêter.", "Fadester Companion 仍在运行，控制保持开启。点击此图标可打开窗口；要停止，请右键点击它并选择「退出 Fadester Companion」。" } },
+      { "afterSetupTray", new[] { "Fadester Companion is running. Click its icon beside the clock to open it.", "Fadester Companion se está ejecutando. Haz clic en su icono junto al reloj para abrirlo.", "Fadester Companion est en cours d’exécution. Cliquez sur son icône à côté de l’horloge pour l’ouvrir.", "Fadester Companion 正在运行。点击时钟旁边的图标即可打开它。" } },
       { "foldDetails", new[] { "Details", "Detalles", "Détails", "详情" } },
       { "foldShow", new[] { "Show", "Mostrar", "Afficher", "显示" } },
       { "foldHide", new[] { "Hide", "Ocultar", "Masquer", "隐藏" } },
@@ -395,24 +396,55 @@ namespace Fadester.TourBox {
       PanelExtraText.Messages.TryGetValue(Locale, out extra);
     }
 
-    static string Normalize(string locale) {
-      string code = (locale ?? "").Trim().Replace('_', '-').ToLowerInvariant();
-      if (code == "zh-tw" || code == "zh-hk" || code == "zh-mo" || code == "zh-cht" ||
-          code == "zh-hant" || code.StartsWith("zh-hant-", StringComparison.Ordinal)) return "zh-TW";
-      if (code == "zh" || code == "zh-cn" || code == "zh-sg" || code == "zh-chs" ||
-          code == "zh-hans" || code.StartsWith("zh-hans-", StringComparison.Ordinal)) return "zh-CN";
-      var primary = code.Split('-')[0];
+    /**
+     * A UI language to one of the 13 (the help folders too): the suite's one language rule (help everywhere, design v2,
+     * A0; midi-fadester's src/core/help-url.c). Case is ignored and _ is -. Chinese: the script decides first (Hans
+     * Simplified, Hant Traditional), else TW, HK or MO is Traditional and anything else Simplified; Windows' old
+     * zh-CHS and zh-CHT names say the script too. Any Portuguese is Brazilian Portuguese. Else the primary subtag when
+     * it is one of the 13, else English. tests/vectors/help-lang.tsv holds the rows every copy of the rule must give
+     * (HelpLangVectors below, checked by the self-test; tests/companion-help-lang.test.ts keeps the two the same).
+     */
+    internal static string Normalize(string locale) {
+      string[] tags = (locale ?? "").Trim().Replace('_', '-').ToLowerInvariant().Split('-');
+      string primary = tags[0];
+      if (primary == "zh") {
+        if (tags.Contains("hans") || tags.Contains("chs")) return "zh-CN";
+        if (tags.Contains("hant") || tags.Contains("cht") || tags.Contains("tw") || tags.Contains("hk") || tags.Contains("mo")) return "zh-TW";
+        return "zh-CN";
+      }
       // Portuguese is Brazilian Portuguese (pt-BR), for Portugal too: nearer than English.
       if (primary == "pt") return "pt-BR";
       return Locales.Contains(primary) || PanelExtraText.Messages.ContainsKey(primary) ? primary : "en";
     }
 
+    /**
+     * What --language may say: one of the 13 (or any language tag), or the code Fadester Suite Setup and the Companion's
+     * own installer use for a language (Inno Setup's names: ptbr, zhcn, zhtw), which Normalize alone reads as English.
+     */
+    internal static string LanguageArgument(string code) {
+      switch ((code ?? "").Trim().ToLowerInvariant()) {
+        case "ptbr": return "pt-BR";
+        case "zhcn": return "zh-CN";
+        case "zhtw": return "zh-TW";
+        default: return code;
+      }
+    }
+
+    /** tests/vectors/help-lang.tsv, row by row: a UI language (null: none at all) and the help folder it gives. */
+    internal static readonly string[][] HelpLangVectors = {
+      new[] { "en", "en" }, new[] { "de", "de" }, new[] { "es", "es" }, new[] { "fr", "fr" }, new[] { "it", "it" },
+      new[] { "ja", "ja" }, new[] { "ko", "ko" }, new[] { "nl", "nl" }, new[] { "pt-BR", "pt-BR" }, new[] { "ru", "ru" },
+      new[] { "tr", "tr" }, new[] { "zh-CN", "zh-CN" }, new[] { "zh-TW", "zh-TW" }, new[] { "pt-PT", "pt-BR" },
+      new[] { "pt_br", "pt-BR" }, new[] { "zh-HK", "zh-TW" }, new[] { "zh-Hant-TW", "zh-TW" }, new[] { "zh-Hans-TW", "zh-CN" },
+      new[] { "zh-Hant-HK", "zh-TW" }, new[] { "ZH-tw", "zh-TW" }, new[] { "xx", "en" }, new[] { "", "en" }, new[] { null, "en" },
+    };
+
     internal static PanelText FromArguments(string[] args, CultureInfo culture) {
       for (int i = 0; i < args.Length; i++) {
         if (args[i].Equals("--language", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
-          return new PanelText(args[i + 1]);
+          return new PanelText(LanguageArgument(args[i + 1]));
         if (args[i].StartsWith("--language=", StringComparison.OrdinalIgnoreCase))
-          return new PanelText(args[i].Substring("--language=".Length));
+          return new PanelText(LanguageArgument(args[i].Substring("--language=".Length)));
       }
       return new PanelText(culture.Name);
     }
@@ -616,16 +648,32 @@ namespace Fadester.TourBox {
     /** The help home on the web (GitHub Pages, built from docs/help-src): what Help opens when the offline copy is missing. */
     internal const string HelpSite = "https://jbrick2070.github.io/streamdeck-fadester/help/";
 
+    /** The help pages Help may open (HelpPage): the help home's start page, the game controller's and the TourBox's. */
+    internal static readonly string[] HelpPages = { "index", "xbox", "tourbox" };
+
     /**
-     * What Help opens (the header's Help button, the tray menu's Help and F1): the one place that names it. The help home's
-     * start page ("What do you have?") from the offline copy beside the app (help/<language>/index.html, written by
-     * scripts/help/build-help.ts) in this language, else its English page, else the same page on the web.
+     * What Help opens (the header's Help button, the tray menu's Help and F1): the one place that names it. The help page
+     * `page` (HelpPage) from the offline copy beside the app (help/<language>/<page>.html, written by
+     * scripts/help/build-help.ts) in this language, else the same page on the web in this language. Every build checks
+     * that the offline copy has all 13 languages, so there is no English step in between (design v2, A3).
      */
-    internal string HelpTarget(string folder) {
-      var localized = Path.Combine(folder, "help", Locale, "index.html");
-      if (File.Exists(localized)) return localized;
-      var english = Path.Combine(folder, "help", "en", "index.html");
-      return File.Exists(english) ? english : HelpSite + Locale + "/index.html";
+    internal string HelpTarget(string folder, string page) {
+      var localized = Path.Combine(folder, "help", Locale, page + ".html");
+      return File.Exists(localized) ? localized : HelpSite + Locale + "/" + page + ".html";
+    }
+
+    /**
+     * The help page for what is in use (design v2, A3), checked in this order: the Game controller tab selected (xbox),
+     * the Control map tab selected (tourbox), only the game controller ticked or connected (xbox), only TourBox used
+     * (tourbox); otherwise, with neither, both, mix-only (Stream Deck only) or VJster only, the help home (index).
+     */
+    internal static string HelpPage(bool padTab, bool mapTab, bool padUsed, bool tourBoxUsed, bool mixOnly) {
+      if (padTab) return "xbox";
+      if (mapTab) return "tourbox";
+      if (mixOnly) return "index";
+      if (padUsed && !tourBoxUsed) return "xbox";
+      if (tourBoxUsed && !padUsed) return "tourbox";
+      return "index";
     }
 
     internal static void Test() {
@@ -648,9 +696,57 @@ namespace Fadester.TourBox {
         throw new InvalidOperationException("Panel OBS problem texts failed.");
       var folder = Path.Combine(Path.GetTempPath(), "fadester-panel-test-" + Guid.NewGuid().ToString("N"));
       if (chinese.PresetFolder(folder) != Path.Combine(folder, "presets") ||
-          chinese.HelpTarget(folder) != HelpSite + "zh-CN/index.html" ||
+          chinese.HelpTarget(folder, "index") != HelpSite + "zh-CN/index.html" ||
           chinese.MapPath(folder) != Path.Combine(folder, "presets", "map.json"))
         throw new InvalidOperationException("Panel asset fallback failed.");
+      // The one language rule: every row of tests/vectors/help-lang.tsv.
+      foreach (var row in HelpLangVectors)
+        if (Normalize(row[0]) != row[1]) throw new InvalidOperationException("Help language: " + (row[0] ?? "<null>") + " gives " + Normalize(row[0]) + ", not " + row[1]);
+      // --language: the 13 as they are, and Inno Setup's codes for the three with a region (Fadester Suite Setup's --language).
+      foreach (var code in AllLocales) {
+        if (FromArguments(new[] { "--language", code }, CultureInfo.InvariantCulture).Locale != code ||
+            FromArguments(new[] { "--language=" + code }, CultureInfo.InvariantCulture).Locale != code)
+          throw new InvalidOperationException("--language " + code);
+      }
+      foreach (var pair in new[] { new[] { "ptbr", "pt-BR" }, new[] { "zhcn", "zh-CN" }, new[] { "zhtw", "zh-TW" }, new[] { "PTBR", "pt-BR" } }) {
+        if (FromArguments(new[] { "--language", pair[0], "--after-setup" }, CultureInfo.InvariantCulture).Locale != pair[1] ||
+            FromArguments(new[] { "--language=" + pair[0] }, CultureInfo.InvariantCulture).Locale != pair[1])
+          throw new InvalidOperationException("--language " + pair[0]);
+      }
+      if (Normalize("ptbr") != "en" || LanguageArgument("de") != "de" || LanguageArgument(null) != null)
+        throw new InvalidOperationException("--language: Inno Setup's codes are read only by --language");
+      // Help's page for what is in use (design v2, A3): padTab, mapTab, padUsed, tourBoxUsed, mixOnly.
+      var pages = new[] {
+        new object[] { true, true, false, true, true, "xbox" },       // the Game controller tab first, whatever else
+        new object[] { false, true, true, false, true, "tourbox" },   // then the Control map tab
+        new object[] { false, false, true, false, false, "xbox" },    // only the game controller
+        new object[] { false, false, false, true, false, "tourbox" }, // only TourBox
+        new object[] { false, false, false, false, false, "index" },  // neither (VJster only, or nothing yet)
+        new object[] { false, false, true, true, false, "index" },    // both
+        new object[] { false, false, true, false, true, "index" },    // mix-only
+        new object[] { false, false, false, true, true, "index" },    // mix-only with TourBox
+      };
+      foreach (var row in pages) {
+        string got = HelpPage((bool)row[0], (bool)row[1], (bool)row[2], (bool)row[3], (bool)row[4]);
+        if (got != (string)row[5] || Array.IndexOf(HelpPages, got) < 0) throw new InvalidOperationException("Help page: " + String.Join(",", row) + " gives " + got);
+      }
+      // Two steps: the offline page in this language, else the web page in this language (never another language's file).
+      try {
+        foreach (var lang in new[] { "de", "en" }) {
+          Directory.CreateDirectory(Path.Combine(folder, "help", lang));
+          foreach (var page in HelpPages) File.WriteAllText(Path.Combine(folder, "help", lang, page + ".html"), "x");
+        }
+        foreach (var page in HelpPages) {
+          if (new PanelText("de").HelpTarget(folder, page) != Path.Combine(folder, "help", "de", page + ".html") ||
+              new PanelText("fr").HelpTarget(folder, page) != HelpSite + "fr/" + page + ".html" ||
+              new PanelText("zh-TW").HelpTarget(Path.Combine(folder, "none"), page) != HelpSite + "zh-TW/" + page + ".html")
+            throw new InvalidOperationException("Help target: " + page);
+        }
+      } finally { try { Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+      // The balloon beside the clock after Fadester Suite Setup (--after-setup), in all 13 languages, each its own.
+      var balloons = new HashSet<string>(AllLocales.Select(code => new PanelText(code).Get("afterSetupTray")));
+      if (balloons.Count != 13 || balloons.Any(said => !said.Contains("Fadester Companion")))
+        throw new InvalidOperationException("afterSetupTray is not said in each of the 13 languages");
       foreach (var row in Messages) {
         if (row.Value.Length != Locales.Length) throw new InvalidOperationException("Incomplete panel message: " + row.Key);
         foreach (var value in row.Value) CheckTranslation(row.Key, row.Value[0], value);

@@ -15,6 +15,7 @@ import { Hub } from "./hub.js";
 import { DeckLanguage, normalizeChoice } from "./language.js";
 import { newObsToken, probeVjsterPortHolder, type VjsterLinkIdentity } from "./link-server.js";
 import { ObsKeepAlive } from "./obs-keepalive.js";
+import { runsInOpenDeck } from "./opendeck-host.js";
 import { loadObsPage, obsPageAddress, videoIdFrom } from "./obs-page.js";
 import { globalSettings, type GlobalSettings } from "./settings.js";
 
@@ -121,9 +122,15 @@ streamDeck.settings.onDidReceiveGlobalSettings<JsonObject>((ev) => {
   void apply(incoming);
 });
 
-/** The Language choice and the language the deck draws in, for the settings page (PLAN.md 9, design 4). */
+/**
+ * Whether VJster runs from OpenDeck's plugins folder, read once: the settings page's Help then opens the VJster help page's
+ * OpenDeck part (OpenDeck may tell the page it is Stream Deck).
+ */
+const inOpenDeck = runsInOpenDeck(dirname(fileURLToPath(import.meta.url))) || runsInOpenDeck(process.cwd());
+
+/** The Language choice and the language the deck draws in, for the settings page (PLAN.md 9, design 4); openDeck only in OpenDeck. */
 function sendLanguage(): void {
-  void streamDeck.ui.sendToPropertyInspector({ event: "language", choice: deck.choice, resolved: deck.resolved });
+  void streamDeck.ui.sendToPropertyInspector({ event: "language", choice: deck.choice, resolved: deck.resolved, ...(inOpenDeck ? { openDeck: true } : {}) });
 }
 
 /**

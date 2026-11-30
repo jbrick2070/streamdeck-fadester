@@ -80,14 +80,36 @@
   var EXTENSION_URL = "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb";
   /**
    * The Fadester help home (docs/help-src, built by scripts/help/build-help.ts): Help opens its VJster page in the
-   * page's language, on the web (tests/help-home.test.ts keeps the address and the languages the help home's).
+   * page's language, on the web (tests/help-home.test.ts keeps the address and the languages the help home's). In
+   * OpenDeck it opens that page's OpenDeck part (vjster.html#opendeck; tests/vjster-pi-help.test.ts).
    */
   var HELP_SITE = "https://jbrick2070.github.io/streamdeck-fadester/help/";
   var HELP_LANGUAGES = ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"];
+  /**
+   * Whether the page runs in OpenDeck, as the Fadester for OBS pages' Help link tells (ui/help-link.js): the registration
+   * info names OpenDeck, or the plugin says so (its folder is OpenDeck's; OpenDeck may report itself as Stream Deck).
+   * A "no" from one never undoes the other's "yes".
+   */
+  var openDeck = { info: false, plugin: false };
+
+  function inOpenDeck() {
+    return openDeck.info || openDeck.plugin;
+  }
+
+  /** Whether Stream Deck's registration info names OpenDeck as the host. */
+  function infoSaysOpenDeck(inInfo) {
+    try {
+      var application = JSON.parse(inInfo).application;
+      return Boolean(application) && /opendeck/i.test(JSON.stringify(application));
+    } catch (e) {
+      return false;
+    }
+  }
 
   function helpUrl() {
     var code = lang.replace("_", "-");
     if (HELP_LANGUAGES.indexOf(code) === -1) code = "en";
+    if (inOpenDeck()) return HELP_SITE + code + "/vjster.html#opendeck";
     return HELP_SITE + code + "/vjster.html";
   }
   /** The OBS page section opens by itself when this control drives the OBS page; after that it is the user's. */
@@ -391,6 +413,11 @@
     var picker = document.getElementById("language");
     picker.value = PLUGIN_LANGUAGES.indexOf(m.choice) !== -1 ? m.choice : "auto";
     picker.disabled = false;
+    // The plugin says with every answer whether it runs in OpenDeck: Help follows.
+    if (typeof m.openDeck === "boolean" && m.openDeck !== openDeck.plugin) {
+      openDeck.plugin = m.openDeck;
+      document.getElementById("help").setAttribute("href", helpUrl());
+    }
     if (typeof m.resolved !== "string" || PLUGIN_LANGUAGES.indexOf(m.resolved) === -1 || m.resolved === lang) return;
     lang = m.resolved;
     translatePage();
@@ -460,6 +487,7 @@
       lang = "en";
     }
     translatePage();
+    openDeck.info = infoSaysOpenDeck(inInfo);
     var info = {};
     try {
       info = JSON.parse(inActionInfo);

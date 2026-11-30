@@ -69,6 +69,10 @@ finally { Pop-Location }
 if($LASTEXITCODE){throw 'Offline help generation failed (run npm ci first).'}
 foreach($locale in 'en','de','es','fr','it','ja','ko','nl','pt-BR','ru','tr','zh-CN','zh-TW'){
   if (!(Test-Path -LiteralPath (Join-Path $bundle "help\$locale\index.html") -PathType Leaf)) {throw "Missing offline help for $locale"}
+  # Every page Help can open (PanelText.HelpPage): a missing one would open on the web, not in English.
+  foreach($page in 'xbox','tourbox'){
+    if (!(Test-Path -LiteralPath (Join-Path $bundle "help\$locale\$page.html") -PathType Leaf)) {throw "Missing offline help for $locale ($page.html)"}
+  }
 }
 # The help's source (docs/help-src, scripts/help and what they read from the rest of the repository) is not copied
 # into source\: it cannot be rebuilt from a part of it, and the Mac bundle does not carry it either. The repository

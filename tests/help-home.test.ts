@@ -675,6 +675,17 @@ describe("help everywhere: each surface's page and anchor", () => {
       expect(topics.finish.text, language).toContain(`**${word("OpenCompanion")}**`);
       expect(topics.finish.text, language).toContain(`**${word("VjsterTick")}**`);
       expect(topics.finish.text, language).toContain(`**${word("HelpLink")}**`);
+      // The leftover lines, their reasons (a number, an app filled in) and the ask's buttons, as setup shows them.
+      expect(topics.choose.text, language).toContain(`**${word("LeftVjsterSd")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftWhyKeys").replace("%1", "3")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftWhyUnknown")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftWhyNoCheck").replace("%1", "Stream Deck")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftTryAgain")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftInstallWithout")}**`);
+      // The uninstall window's Remove, and the approval's Delete settings and remove and Go back.
+      for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome, topics["uninstall-settings"].text]) expect(text, language).toContain(`**${word("UninstRemove")}**`);
+      expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskDelete")}**`);
+      expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskBack")}**`);
       // Chrome's menu Exit and the store's bar come from the ui table (one table for the installer's test too).
       // Chrome's menu Exit comes from chrome-strings.json; the version without Chrome's words quotes none.
       expect(topics.uninstall.text, language).toContain("{{chrome:exit}}");

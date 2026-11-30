@@ -16,7 +16,20 @@
   var fill = nav.querySelector(".progress-fill");
   var current = 0;
 
-  function show(index, focus) {
+  // A step's address: #step-N, or its own id (#hotkeys, an <a class="anchor"> in that step), which stays the same when
+  // steps are added. -1 for anything else (a note after the steps: the browser scrolls to it as usual).
+  function stepFromHash(hash) {
+    var numbered = /^#step-(\d+)$/.exec(hash || "");
+    if (numbered) return Number(numbered[1]) - 1;
+    if (!/^#[A-Za-z][A-Za-z0-9_-]*$/.test(hash || "")) return -1;
+    for (var i = 0; i < steps.length; i++) {
+      var anchor = steps[i].querySelector("a.anchor");
+      if (anchor && anchor.id === hash.slice(1)) return i;
+    }
+    return -1;
+  }
+
+  function show(index, focus, keepHash) {
     current = Math.max(0, Math.min(steps.length - 1, index));
     steps.forEach(function (step, i) { step.classList.toggle("current", i === current); });
     links.forEach(function (link, i) {
@@ -30,7 +43,7 @@
     fill.style.width = ((current + 1) / steps.length) * 100 + "%";
     // Safari refuses replaceState on file:// pages (the Mac's offline help): the step still changes.
     try {
-      if (history.replaceState) history.replaceState(null, "", "#step-" + (current + 1));
+      if (!keepHash && history.replaceState) history.replaceState(null, "", "#step-" + (current + 1));
     } catch (error) {
       /* the address keeps its old step; nothing else depends on it */
     }
@@ -63,6 +76,20 @@
     event.preventDefault();
     show(current + (event.key === "ArrowRight" ? 1 : -1), true);
   });
-  var hash = /^#step-(\d+)$/.exec(location.hash);
-  show(hash ? Number(hash[1]) - 1 : 0, false);
+  // A link to another step of this page (#playlist) shows that step.
+  if (window.addEventListener) {
+    window.addEventListener("hashchange", function () {
+      var at = stepFromHash(location.hash);
+      if (at >= 0) show(at, true, true);
+    });
+  }
+  var start = stepFromHash(location.hash);
+  // #<stepId> and a note's address stay in the address bar; no address (or #step-N) gets #step-N.
+  var own = location.hash && !/^#step-\d+$/.test(location.hash);
+  show(start >= 0 ? start : 0, false, own);
+  if (start < 0 && own && document.getElementById) {
+    // A note after the steps (vjster.html#not-connected): hiding the other steps moved it, so it is scrolled to again.
+    var target = document.getElementById(location.hash.slice(1));
+    if (target && target.scrollIntoView) target.scrollIntoView();
+  }
 })();

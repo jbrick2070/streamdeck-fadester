@@ -72,7 +72,33 @@
     "tbOtherWay": "時計回り",
     "tbResult": "動作",
     "tbMenuHeading": "Tour メニュー",
-    "tbMenuNote": "Tour を押すと、ポインターの位置にこのメニューが開きます。スクロールホイールを回して項目を選び、Tall を押すと実行します。Short を押すとメニューが閉じます。"
+    "tbMenuNote": "Tour を押すと、ポインターの位置にこのメニューが開きます。スクロールホイールを回して項目を選び、Tall を押すと実行します。Short を押すとメニューが閉じます。",
+    "onThisPage": "このページの内容",
+    "obsFilters": "フィルタ",
+    "obsEffectFilters": "エフェクトフィルタ",
+    "obsBrowserSource": "ブラウザ",
+    "obsAddFiles": "ファイルを追加",
+    "obsAddDir": "ディレクトリを追加",
+    "obsAddUrl": "パス/URLを追加",
+    "plPlaylist": "プレイリスト",
+    "plPlayItem": "項目を再生",
+    "plPlayNow": "今すぐ再生",
+    "plPlayPause": "再生/一時停止",
+    "plRefresh": "更新",
+    "mfFadeFilter": "Midi Fadester フェード (オンのままに)",
+    "mfShaderFilter": "Visual Sidechain: シェーダーフィルタ",
+    "mfModulator": "Visual Sidechain: 音声モジュレーター",
+    "mfTapeDeck": "Visual Sidechain: テープデッキ",
+    "mfEffect": "エフェクト",
+    "mfEffectMix": "エフェクトミックス (ドライ / ウェット)",
+    "mfAudioReactivity": "音声反応度",
+    "mfFilterToMove": "動かすフィルタ",
+    "mfSettingToMove": "動かす設定",
+    "mfFollows": "追従する信号",
+    "mfTape": "テープ（動画ファイル）",
+    "mfTapeSpeed": "速度",
+    "mfPanic": "Visual Sidechain: パニック (すべてのエフェクトをオフ)",
+    "plHelp": "ヘルプ"
   },
   "shared": {
     "websocket": {
@@ -389,6 +415,21 @@
           "see": "動画が速く、または遅く再生されます。Stream Deck では、新しい速度がキーまたはダイヤルの上に表示されます。",
           "callout": "回して速度を変更"
         }
+      },
+      "notesHeading": "うまくいかないときは",
+      "notes": {
+        "enable": {
+          "title": "ストアのページに無効と表示される",
+          "text": "VJster のストアのページで、バーに「{{chrome:inactive}}」と表示されたら、そのバーの **{{chrome:enableNow}}** をクリックします。"
+        },
+        "not-connected": {
+          "title": "VJster が接続されていないと表示する",
+          "text": "Chrome のツールバーにある VJster のアイコン（なければパズルのピースのアイコンの中）をクリックし、下の **オプション** をクリックします。一番上の行に VJster が接続されているかどうかが表示されます。\n**接続されていません。** は、このコンピューターで VJster を持つプログラムが応答していないという意味です。Fadester Companion を起動してコントロールがオンになっているか確かめるか、Fadester for OBS の入った Stream Deck か OpenDeck を開き、VJster のボタンかダイヤルがあるページを表示してください。\nオプションページの **接続ポート** は、そのプログラムの VJster 設定と同じでなければなりません。変えていなければ 48150 です。"
+        },
+        "opendeck": {
+          "title": "OpenDeck での VJster",
+          "text": "Fadester for OBS は VJster も含めてそのまま OpenDeck で動きます。OpenDeck のアクション一覧では、同じ VJster のアクションが **Fadester for OBS** の下にあります。**{{action:vjster-speed}}** をダイヤルに、または **{{action:vjster-speed-step}}** をボタンにドラッグします。OpenDeck の準備は [OpenDeck](page:opendeck) を見てください。"
+        }
       }
     },
     "fadester-desk": {
@@ -430,6 +471,124 @@
           "text": "デスクのシーンボタンをクリックしてから、**{{ui:deskFade}}** をクリックします。",
           "see": "そのシーンが **{{ui:obsProgram}}** にフェードし、**{{ui:deskOnAir}}** にシーン名が表示されます。",
           "callout": "{{ui:deskFade}}をクリック"
+        }
+      }
+    },
+    "playlister": {
+      "tile": "Playlister",
+      "tileNote": "ファイルやプレイリストを順に再生",
+      "title": "Playlister",
+      "lead": "Playlister は、動画・音声・画像ファイル、フォルダー、プレイリストファイル、Web アドレスを順番に再生する無料の OBS ソースです。設定ウィンドウの一番下、バージョンの行の下にある **{{ui:plHelp}}** ボタンでこのページが開きます。",
+      "steps": {
+        "add": {
+          "title": "Playlister ソースを追加する",
+          "text": "OBS で **{{ui:obsSources}}** ボックスの下にある **+** をクリックし、**Playlister** を選び、名前を付けて **{{companion:obsUiOk}}** をクリックします。設定ウィンドウが開きます。",
+          "callout": "+ をクリック"
+        },
+        "playlist": {
+          "title": "{{ui:plPlaylist}}を埋める",
+          "text": "そのウィンドウで **{{ui:plPlaylist}}** の右にある **+** をクリックし、**{{ui:obsAddFiles}}**、**{{ui:obsAddDir}}**（フォルダー）、**{{ui:obsAddUrl}}**（Web アドレス）のどれかを選びます。いくつでも追加できます。上から順に再生されます。",
+          "callout": "ここの + をクリック"
+        },
+        "transport": {
+          "title": "再生するものを選ぶ",
+          "text": "**{{ui:plPlayItem}}** の一覧で項目を選び、**{{ui:plPlayNow}}** をクリックします。新しい項目がまだ一覧にないときは **{{ui:plRefresh}}** をクリックします。ソースが **{{ui:obsSources}}** で選択されている間は、画面の下にある OBS の再生・停止・前へ・次へのボタンでも操作できます。",
+          "callout": "{{ui:plPlayNow}}"
+        },
+        "hotkeys": {
+          "title": "キーを割り当てる（任意）",
+          "text": {
+            "windows": "OBS で、上部のメニューバーから **{{ui:obsFile}} → {{ui:obsSettings}}** を開き、**{{ui:obsHotkeys}}** をクリックします。Playlister ソースの名前の下で、**{{ui:plPlayPause}}** などの横にキーを入力し、**{{companion:obsUiOk}}** をクリックします。ソースが表示されている間だけ動作します。キーを押せるコントローラーならどれでも使えます。[すべてのヘルプ](page:index)を見てください。",
+            "mac": "OBS で、画面上部のメニューバーから **OBS → {{ui:obsSettings}}** を開き、**{{ui:obsHotkeys}}** をクリックします。Playlister ソースの名前の下で、**{{ui:plPlayPause}}** などの横にキーを入力し、**{{companion:obsUiOk}}** をクリックします。ソースが表示されている間だけ動作します。キーを押せるコントローラーならどれでも使えます。[すべてのヘルプ](page:index)を見てください。"
+          },
+          "callout": "ここにキーを入力"
+        },
+        "try": {
+          "title": "項目を再生する",
+          "text": "Playlister ソースのあるシーンを本番に出します。**{{ui:plPlayItem}}** で項目を選び、**{{ui:plPlayNow}}** をクリックします。",
+          "see": "その項目が OBS の画面で再生され、続いて一覧の次の項目が再生されます。",
+          "callout": "{{ui:plPlayNow}} をクリック"
+        }
+      }
+    },
+    "obs-filters": {
+      "tile": "Midi Fadester の OBS フィルタ",
+      "tileNote": "フェード、シェーダー、モジュレーター、テープデッキ",
+      "title": "Midi Fadester の OBS フィルタ",
+      "lead": "Midi Fadester は OBS にこれらのフィルタを追加します。ソースのフィルタを見るには、**{{ui:obsSources}}** でソースを選び、画面の下のバーで **{{ui:obsFilters}}** をクリックします。フィルタの **ヘルプ** ボタンを押すと、このページのそのフィルタの部分が開きます。",
+      "topics": {
+        "fade": {
+          "title": "{{ui:mfFadeFilter}}",
+          "text": "Midi Fadester は、フェーダーでフェードやミックスをするソースに、このフィルタを自動で追加します。OBS ではソースのフィルタの中に __midi_fadester_opacity__ という名前で表示されます。オンのまま、そのまま残してください。フェーダーはこのフィルタでソースをフェードします。100% では何もせず、自分でフィルタを追加するときの一覧には出てきません。"
+        },
+        "shader": {
+          "title": "{{ui:mfShaderFilter}}",
+          "text": "Midi Fadester に付いてくる Visual Sidechain の一部で、映像を音楽に合わせて動かします。**{{ui:obsEffectFilters}}** の下の **+** で追加し、**{{ui:mfEffect}}** で見た目を選びます。**{{ui:mfEffectMix}}** はエフェクトと元の映像を混ぜ、**{{ui:mfAudioReactivity}}** は音にどれだけ反応するかを決めます。\n本番の前に、OBS の **{{ui:obsSettings}} → {{ui:obsHotkeys}}** で **{{ui:mfPanic}}** にキーを割り当ててください。1 回押すと、すべてのシーンの Visual Sidechain のエフェクトがすべてオフになります。"
+        },
+        "modulator": {
+          "title": "{{ui:mfModulator}}",
+          "text": "同じソースにある別のフィルタの設定を、音楽やフェーダーに合わせて動かします。先にその別のフィルタを追加してください。モジュレーターには自分のソースのフィルタしか表示されません。各スロットで **{{ui:mfFilterToMove}}** と **{{ui:mfSettingToMove}}** を選び、**{{ui:mfFollows}}** で動かすもの（キック、ビート、音の帯域、Midi Fadester のフェーダー）を選びます。モジュレーターをオフにするか削除すると、各設定は元の値に戻ります。"
+        },
+        "tubester": {
+          "title": "{{ui:mfTapeDeck}}",
+          "text": "{{ui:obsBrowserSource}}ソースを、このコンピューターにある動画ファイル用のテープデッキに変えます。速度は 25% から 800% まで自由です。デッキ専用に新しい **{{ui:obsBrowserSource}}** ソースを追加し、**{{ui:obsEffectFilters}}** の下の **+** でこのフィルタを追加します。次に **{{ui:mfTape}}** で動画ファイルを選び、**{{ui:mfTapeSpeed}}** を動かします。デッキには専用の{{ui:obsBrowserSource}}ソースを使ってください。デッキはそのアドレスと他のいくつかの設定を変え、元に戻しません。"
+        }
+      }
+    },
+    "setup": {
+      "tile": "Fadester Suite Setup",
+      "tileNote": "スイートのインストール、整理、削除",
+      "title": "Fadester Suite Setup",
+      "lead": "Fadester Suite Setup の各ページの意味、見つかった古いコピーの整理のしかた、スイートをもう一度削除する方法です。",
+      "topics": {
+        "choose": {
+          "title": "インストールするものを選ぶ",
+          "text": "セットアップは、この PC に必要なものにチェックを入れます。不要なもののチェックを外し、ほかに欲しいものにチェックを入れて、右下の **インストール** をクリックします。一覧の下の **Fadester for OBS を OpenDeck に追加する** は、プラグインを OpenDeck にも追加します。先に OpenDeck を終了してください。\nその下に、見つかった古いコピーが 1 行ずつ表示されることがあります。たとえば **古い VJster プラグインを Stream Deck から削除（Fadester for OBS に含まれています）** です。チェックの入った行は、そのアプリの古いフォルダーを日付付きのバックアップフォルダーへ移動します。移動するのはそのアプリが閉じている間だけです。何も削除されないので、[元に戻す](page:setup#put-back)こともできます。\n行の下に理由が出て、チェックなしで始まることがあります。理由は、ボタンがそのプラグインを使っていて疑問符になってしまう、ボタンが使っているかどうかを確認できなかった、アプリが動いているかどうかを確認できなかった、のどれかです。ボタンがそのプラグインを使っているなら、チェックなしのままにしてください。**インストール** をクリックしたときにアプリが開いていると、先に閉じるよう求められます。Stream Deck は、時計の横のアイコンを右クリック → **Stream Deckを終了**。OpenDeck は、ウィンドウを閉じてから、時計の横のアイコンを右クリック → **Quit**。それから **再試行** か **削除せずにインストール** をクリックします。"
+        },
+        "install": {
+          "title": "インストール中",
+          "text": "セットアップは、チェックの入った部品を順番にインストールします。ページには、各部品の名前、バージョン、進み具合（たとえば 2/3）が表示されます。チェックの入った行の古いフォルダーもここで移動し、そのたびに名前が表示されます。\nセットアップが OBS、Stream Deck、OpenDeck、Fadester Companion を閉じることはありません。先にどれかを閉じる必要があるときは、何かを変える前にそう表示します。"
+        },
+        "finish": {
+          "title": "最後のページ",
+          "text": "部品ごとに 1 行で、何が起きたかが表示されます。\n**Fadester Companion を開く** にチェックが入っていると、**完了** で Fadester Companion が起動します。ストアのページも開くときは、ページを隠さないように、Companion は時計の横の通知領域で起動します。開くにはそこのアイコンをクリックします。\n**VJster を Chrome に追加** にチェックが入っていると、**完了** で Chrome ウェブストアの VJster のページが開きます。そこで **{{ui:addToChrome}}** をクリックします。ページに無効と表示されたら [VJster](page:vjster) を見てください。\nWindows の再起動が必要なときは、今すぐ再起動するかどうか尋ねられます。今すぐ再起動すると、ほかには何も開きません。\n古いプラグインなど、まだ残っているものには、**ヘルプ** で終わる文が 1 つずつ表示されます。クリックすると手順が見られます。"
+        },
+        "finish-removal": {
+          "title": "Fadester for OBS が追加されなかった",
+          "text": "Stream Deck が古い Fadester for OBS の削除を終えていなかったため、セットアップは新しいものを追加しませんでした。Stream Deck を終了し（時計の横にあるアイコンを右クリック → **Stream Deckを終了**）、もう一度起動してから、Fadester Suite Setup をもう一度実行してください。"
+        },
+        "old-vjster-plugin": {
+          "title": "古い VJster プラグイン",
+          "text": "Fadester for OBS には VJster のボタンとダイヤルがすでに含まれています。VJster の接続は一度に 1 つしか働かないので、古い VJster プラグインは必要ありません。そこから配置したボタンとダイヤルは、プラグインがなくなると疑問符になります。**Fadester for OBS** の下のアクションから配置し直してください。\nStream Deck では、歯車アイコン（ウィンドウの右上）をクリックして **環境設定** を開き、**プラグイン** タブを選び、一覧で **VJster** を選択して、一覧の左下にあるマイナスボタン（**−**）をクリックします。\nOpenDeck では、OpenDeck のウィンドウを閉じ、時計の横に OpenDeck のアイコンがまだある場合は、それを右クリックして **Quit** を選びます。エクスプローラーで %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin フォルダーをデスクトップに移動し、OpenDeck をもう一度起動します。"
+        },
+        "old-opendeck-copy": {
+          "title": "OpenDeck にある古い Fadester for OBS",
+          "text": "バージョン 0.10 より前の Fadester for OBS は別の ID だったため、OpenDeck に古いコピーが今のコピーと並んで入っていることがあり、そのアクションが OpenDeck のアクション一覧に 2 回表示されます。OpenDeck のボタンがまだ古いコピーを使っている間は、セットアップはこの行のチェックを外したままにします。削除するとボタンが疑問符になってしまうからです。先にそのボタンを今のコピーから配置し直してください。\n削除するには、OpenDeck のウィンドウを閉じ、時計の横に OpenDeck のアイコンがまだある場合は、それを右クリックして **Quit** を選びます。エクスプローラーで %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin フォルダーをデスクトップに移動し、OpenDeck をもう一度起動します。今のコピーのフォルダーは io.github で始まります。そちらは残してください。"
+        },
+        "old-extension": {
+          "title": "Chrome にある古い VJster",
+          "text": "以前の Fadester Suite Setup が展開済みの VJster を Chrome に入れており、削除するまで Chrome はそれを使い続けます。Chrome で chrome://extensions を開き、VJster を探して、その下の **削除** をクリックします。それから Chrome ウェブストアから VJster を追加してください。[VJster を Chrome に追加](page:vjster#add)"
+        },
+        "both-ids": {
+          "title": "Stream Deck に Fadester for OBS が 2 つある",
+          "text": "バージョン 0.10 より前の Fadester for OBS は別の ID だったため、Stream Deck に古いコピーが今のコピーと並んで入っていることがあり、そのアクションが 2 回表示されます。Stream Deck で歯車アイコン（ウィンドウの右上）をクリックして **環境設定** を開き、**プラグイン** タブを選び、一覧で古い Fadester for OBS（バージョン番号の小さいほう）を選択して、一覧の左下にあるマイナスボタン（**−**）をクリックします。古いコピーから配置したボタンとダイヤルには、その後疑問符が表示されます。今のコピーから配置し直してください。"
+        },
+        "old-stream-deck-copy": {
+          "title": "Stream Deck にある古い Fadester for OBS",
+          "text": "バージョン 0.10 より前の古い Fadester for OBS が Stream Deck にあるため、セットアップは 2 つ目を追加しませんでした。Stream Deck で歯車アイコン（ウィンドウの右上）をクリックして **環境設定** を開き、**プラグイン** タブを選び、一覧で古い Fadester for OBS を選択して、一覧の左下にあるマイナスボタン（**−**）をクリックします。そのあと Fadester Suite Setup をもう一度実行してください。古いコピーから配置したボタンとダイヤルには、その後疑問符が表示されるので、配置し直してください。"
+        },
+        "put-back": {
+          "title": "移動したフォルダーを元に戻す",
+          "text": "セットアップが古いプラグインのフォルダーを削除することはありません。%LOCALAPPDATA%\\Fadester Suite\\Moved aside の中の、日付と時刻の名前のフォルダー、その中の StreamDeck または OpenDeck、さらにその中のプラグイン自身のフォルダーへ移動します。Moved aside の中の moved.txt に、各フォルダーがどこから来たかが記録されています。\n元に戻すには、まずそのフォルダーがあったアプリを終了します。Stream Deck は、時計の横のアイコンを右クリック → **Stream Deckを終了**。OpenDeck は、ウィンドウを閉じてから、時計の横にアイコンがあればそれを右クリックして **Quit** を選びます。\nエクスプローラーで、moved.txt がそのフォルダーについて示している場所を開きます。そこに同じ名前のフォルダーがすでにあるなら、そこでやめてください。そこにあるほうが使われているので、両方ともそのままにします。なければフォルダーをそこへ戻し、アプリをもう一度起動します。"
+        },
+        "uninstall": {
+          "title": "Fadester Suite の削除",
+          "text": "Windows のインストール済みアプリから Fadester Suite をアンインストールすると、**Fadester Suite の削除** ウィンドウが開きます。チェックが入っているのは、このセットアップがインストールした部品です。チェックのない部品はインストールされたまま残り、それぞれ Windows のインストール済みアプリに項目があります。続けるには右下の **削除** をクリックします。\n**Chrome からも VJster を削除する** は、セットアップが Chrome に VJster を提供するよう頼んだときに表示されます。この依頼は PC 全体、つまりすべての Windows アカウントとすべての Chrome プロファイルに効きます。そのため、もう何も VJster を使っていないとセットアップが確信できるときだけチェックが入ります。Fadester Companion が削除される（またはインストールされていない）、Stream Deck にも OpenDeck にも Fadester for OBS と古い VJster プラグインが残らない、そしてこの PC の Windows アカウントがこれ 1 つだけ、という場合です。それ以外はチェックなしで始まり、下に理由（Fadester Companion がまだ VJster を使っている、この PC のほかの Windows アカウントが VJster を使っているかもしれない、など）が出ます。それでもチェックを入れることはできます。\nチェックを入れたままだと、Chrome を完全に閉じた（右上の **⋮** → **{{chrome:exit}}**）あとの次回起動時に、Chrome は VJster が入っているすべてのプロファイルから VJster を削除します。このウィンドウを出さないサイレントアンインストールでは、決して削除されません。\nFadester for OBS は、持ち主である Stream Deck に残ります。Stream Deck で歯車アイコン（ウィンドウの右上）をクリックして **環境設定** を開き、**プラグイン** タブを選び、Fadester for OBS を選択して、一覧の左下にあるマイナスボタン（**−**）をクリックします。",
+          "textNoChrome": "Windows のインストール済みアプリから Fadester Suite をアンインストールすると、**Fadester Suite の削除** ウィンドウが開きます。チェックが入っているのは、このセットアップがインストールした部品です。チェックのない部品はインストールされたまま残り、それぞれ Windows のインストール済みアプリに項目があります。続けるには右下の **削除** をクリックします。\n**Chrome からも VJster を削除する** は、セットアップが Chrome に VJster を提供するよう頼んだときに表示されます。この依頼は PC 全体、つまりすべての Windows アカウントとすべての Chrome プロファイルに効きます。そのため、もう何も VJster を使っていないとセットアップが確信できるときだけチェックが入ります。Fadester Companion が削除される（またはインストールされていない）、Stream Deck にも OpenDeck にも Fadester for OBS と古い VJster プラグインが残らない、そしてこの PC の Windows アカウントがこれ 1 つだけ、という場合です。それ以外はチェックなしで始まり、下に理由（Fadester Companion がまだ VJster を使っている、この PC のほかの Windows アカウントが VJster を使っているかもしれない、など）が出ます。それでもチェックを入れることはできます。\nチェックを入れたままだと、右上の **⋮** メニューから Chrome を完全に閉じたあとの次回起動時に、Chrome は VJster が入っているすべてのプロファイルから VJster を削除します。このウィンドウを出さないサイレントアンインストールでは、決して削除されません。\nFadester for OBS は、持ち主である Stream Deck に残ります。Stream Deck で歯車アイコン（ウィンドウの右上）をクリックして **環境設定** を開き、**プラグイン** タブを選び、Fadester for OBS を選択して、一覧の左下にあるマイナスボタン（**−**）をクリックします。"
+        },
+        "uninstall-settings": {
+          "title": "Fadester Companion の設定の削除",
+          "text": "**Fadester Companion の設定も削除する** にはチェックが入っています。**削除** をクリックすると、セットアップは 3 つのボタンでもう一度確認します。**設定を削除して続行** は設定を削除してチェックした部品を削除し、**戻る** は選んだ内容のまま一覧をもう一度表示し、**キャンセル** は何も削除しません。削除した設定は元に戻せません。残したいときは、**削除** をクリックする前にチェックを外してください。サイレントアンインストールでは決して削除されません。"
         }
       }
     }

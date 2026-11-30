@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Choose an item, click Play now: it plays in OBS's picture. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="24" y="60" width="284" height="280" rx="16"/>
+<path class="win-bar" d="M24 76a16 16 0 0 1 16-16h252a16 16 0 0 1 16 16v14H24z"/>
+<text class="tx-m" x="166" y="80" text-anchor="middle">Playlister</text>
+<text class="tx-b" x="42" y="120" data-fit="248">{{ui:plPlayItem}}</text>
+<rect class="win-panel" x="42" y="130" width="248" height="34" rx="7"/>
+<text class="tx" x="56" y="152">clip-02.mp4</text>
+<rect class="hl" x="42" y="182" width="248" height="38" rx="9"/>
+<text class="tx-on" x="166" y="207" text-anchor="middle" data-fit="236">{{ui:plPlayNow}}</text>
+<rect class="hl-ring pulse" x="36" y="176" width="260" height="50" rx="12"/>
+<rect class="win" x="332" y="60" width="284" height="280" rx="16"/>
+<path class="win-bar" d="M332 76a16 16 0 0 1 16-16h252a16 16 0 0 1 16 16v14H332z"/>
+<text class="tx-m" x="474" y="80" text-anchor="middle">OBS Studio</text>
+<rect class="scene-a" x="348" y="104" width="252" height="150" rx="10"/>
+<g class="fade-up"><rect class="scene-b" x="348" y="104" width="252" height="150" rx="10"/><path d="M460 158v42l34-21z" fill="#fff" opacity=".85"/></g>
+<rect class="win-btn" x="348" y="272" width="252" height="8" rx="4"/><rect class="ac slide" x="348" y="272" width="40" height="8" rx="4" style="--slide:120px"/>
+<callout x="42" y="268" tx="166" ty="228"/>
+</svg>

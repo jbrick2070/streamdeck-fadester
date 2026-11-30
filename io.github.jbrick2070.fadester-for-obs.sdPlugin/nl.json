@@ -316,7 +316,7 @@
     "ptoSentenceNotAnswering": "OBS draait, maar antwoordt nog niet. Toont OBS een venster met een vraag, beantwoord die dan: de toetsen verbinden vanzelf. Anders in OBS: Tools > WebSocket Server Instellingen > WebSocket server inschakelen.",
     "ptoOpenFailedShort": "OBS kon niet openen",
     "pi": {
-      "helpLink": "Help",
+      "helpLink": "Hulp",
       "scopeThisKey": "deze toets",
       "scopeThisDial": "deze draaiknop",
       "scopeThisControl": "deze toets of draaiknop",

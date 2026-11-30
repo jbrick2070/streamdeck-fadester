@@ -1,5 +1,5 @@
 {
-  "comment": "The Fadester help home: which pages exist, their steps and pictures. Texts are in locales/<language>.json, pictures in pictures/, the page frame in templates/. Built by scripts/help/build-help.ts (npm run build:help; --check is the CI gate). A step's text is pages.<page>.steps.<step> in each locale, or shared.<name> when the step names it in \"shared\".",
+  "comment": "The Fadester help home: which pages exist, their steps and pictures. Texts are in locales/<language>.json, pictures in pictures/, the page frame in templates/. Built by scripts/help/build-help.ts (npm run build:help; --check is the CI gate). A step's text is pages.<page>.steps.<step> in each locale, or shared.<name> when the step names it in \"shared\". A topics page's sections are pages.<page>.topics.<id>, a steps page's notes pages.<page>.notes.<id>; every step, topic and note id is also the page's #address.",
   "site": "https://jbrick2070.github.io/streamdeck-fadester/help/",
   "languages": ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"],
   "languageNames": {
@@ -24,7 +24,10 @@
   ],
   "also": [
     { "page": "obs", "icon": "tile-obs" },
-    { "page": "vjster", "icon": "tile-vjster" }
+    { "page": "vjster", "icon": "tile-vjster" },
+    { "page": "playlister", "icon": "tile-playlister" },
+    { "page": "obs-filters", "icon": "tile-obs-filters" },
+    { "page": "setup", "icon": "tile-setup", "platforms": ["windows"] }
   ],
   "desk": { "page": "fadester-desk", "icon": "tile-desk" },
   "pages": {
@@ -127,6 +130,29 @@
         { "id": "controls", "picture": "vjster-controls" },
         { "id": "play", "picture": "vjster-play" },
         { "id": "try", "picture": "vjster-try", "try": true }
+      ],
+      "notes": [{ "id": "enable" }, { "id": "not-connected" }, { "id": "opendeck" }]
+    },
+    "playlister": {
+      "kind": "steps",
+      "steps": [
+        { "id": "add", "picture": "playlister-add" },
+        { "id": "playlist", "picture": "playlister-playlist" },
+        { "id": "transport", "picture": "playlister-transport" },
+        { "id": "hotkeys", "picture": "playlister-hotkeys" },
+        { "id": "try", "picture": "playlister-try", "try": true }
+      ]
+    },
+    "obs-filters": {
+      "kind": "topics",
+      "topics": [{ "id": "fade" }, { "id": "shader" }, { "id": "modulator" }, { "id": "tubester" }]
+    },
+    "setup": {
+      "kind": "topics", "platforms": ["windows"],
+      "topics": [
+        { "id": "choose" }, { "id": "install" }, { "id": "finish" }, { "id": "finish-removal" },
+        { "id": "old-vjster-plugin" }, { "id": "old-opendeck-copy" }, { "id": "old-extension" }, { "id": "both-ids" },
+        { "id": "old-stream-deck-copy" }, { "id": "put-back" }, { "id": "uninstall" }, { "id": "uninstall-settings" }
       ]
     },
     "fadester-desk": {

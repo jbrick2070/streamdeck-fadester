@@ -72,7 +72,33 @@
     "tbOtherWay": "시계 방향",
     "tbResult": "기능",
     "tbMenuHeading": "Tour 메뉴",
-    "tbMenuNote": "Tour를 누르면 포인터 위치에 이 메뉴가 열려요. 스크롤 휠을 돌려 항목을 고르고 Tall을 누르면 실행돼요. Short를 누르면 메뉴가 닫혀요."
+    "tbMenuNote": "Tour를 누르면 포인터 위치에 이 메뉴가 열려요. 스크롤 휠을 돌려 항목을 고르고 Tall을 누르면 실행돼요. Short를 누르면 메뉴가 닫혀요.",
+    "onThisPage": "이 페이지의 내용",
+    "obsFilters": "필터",
+    "obsEffectFilters": "효과 필터",
+    "obsBrowserSource": "브라우저",
+    "obsAddFiles": "파일 추가",
+    "obsAddDir": "디렉토리 추가",
+    "obsAddUrl": "경로 또는 URL 추가",
+    "plPlaylist": "재생목록",
+    "plPlayItem": "항목 재생",
+    "plPlayNow": "지금 재생",
+    "plPlayPause": "재생/일시 정지",
+    "plRefresh": "새로고침",
+    "mfFadeFilter": "Midi Fadester 페이드 (켜 두세요)",
+    "mfShaderFilter": "Visual Sidechain: 셰이더 필터",
+    "mfModulator": "Visual Sidechain: 오디오 모듈레이터",
+    "mfTapeDeck": "Visual Sidechain: 테이프 데크",
+    "mfEffect": "효과",
+    "mfEffectMix": "효과 믹스 (드라이 / 웻)",
+    "mfAudioReactivity": "오디오 반응도",
+    "mfFilterToMove": "움직일 필터",
+    "mfSettingToMove": "움직일 설정",
+    "mfFollows": "따라갈 신호",
+    "mfTape": "테이프(비디오 파일)",
+    "mfTapeSpeed": "속도",
+    "mfPanic": "Visual Sidechain: 긴급 정지 (모든 효과 끄기)",
+    "plHelp": "도움말"
   },
   "shared": {
     "websocket": {
@@ -389,6 +415,21 @@
           "see": "동영상이 더 빠르거나 느리게 재생돼요. Stream Deck에서는 새 속도가 키나 다이얼 위에 표시돼요.",
           "callout": "돌려서 속도 변경"
         }
+      },
+      "notesHeading": "문제가 있을 때",
+      "notes": {
+        "enable": {
+          "title": "스토어 페이지에 비활성 항목이라고 나올 때",
+          "text": "VJster 스토어 페이지에서 막대에 “{{chrome:inactive}}”라고 나오면 그 막대의 **{{chrome:enableNow}}**를 클릭하세요."
+        },
+        "not-connected": {
+          "title": "VJster가 연결되지 않았다고 할 때",
+          "text": "Chrome 도구 모음에서 VJster 아이콘을 클릭하고(없으면 퍼즐 조각 아이콘 안에 있어요) 아래쪽의 **옵션**을 클릭하세요. 맨 위 줄에 VJster가 연결되었는지 나와요.\n**연결되지 않았습니다.**는 이 컴퓨터에서 VJster가 있는 프로그램이 하나도 응답하지 않는다는 뜻이에요. Fadester Companion을 시작하고 컨트롤이 켜져 있는지 확인하거나, Fadester for OBS가 있는 Stream Deck이나 OpenDeck을 열고 VJster 버튼이나 다이얼이 있는 페이지를 표시하세요.\n옵션 페이지의 **연결 포트**는 그 프로그램의 VJster 설정과 같아야 해요. 바꾸지 않았다면 48150이에요."
+        },
+        "opendeck": {
+          "title": "OpenDeck의 VJster",
+          "text": "Fadester for OBS는 VJster를 포함해 OpenDeck에서 그대로 작동해요. OpenDeck의 동작 목록에서 같은 VJster 동작이 **Fadester for OBS** 아래에 있어요. **{{action:vjster-speed}}**를 다이얼에, 또는 **{{action:vjster-speed-step}}**를 버튼에 끌어다 놓으세요. OpenDeck 설정은 [OpenDeck](page:opendeck)을 보세요."
+        }
       }
     },
     "fadester-desk": {
@@ -430,6 +471,124 @@
           "text": "데스크에서 장면 버튼을 클릭한 다음 **{{ui:deskFade}}**를 클릭하세요.",
           "see": "그 장면이 **{{ui:obsProgram}}**으로 페이드되고, **{{ui:deskOnAir}}**에 장면 이름이 표시돼요.",
           "callout": "{{ui:deskFade}} 클릭"
+        }
+      }
+    },
+    "playlister": {
+      "tile": "Playlister",
+      "tileNote": "파일과 재생목록을 차례로",
+      "title": "Playlister",
+      "lead": "Playlister는 비디오, 오디오, 이미지 파일과 폴더, 재생목록 파일, 웹 주소를 차례로 재생하는 무료 OBS 소스예요. 설정 창 맨 아래, 버전 줄 아래에 있는 **{{ui:plHelp}}** 버튼을 누르면 이 페이지가 열려요.",
+      "steps": {
+        "add": {
+          "title": "Playlister 소스 추가",
+          "text": "OBS에서 **{{ui:obsSources}}** 상자 아래쪽의 **+**를 클릭하고, **Playlister**를 고른 다음 이름을 붙이고 **{{companion:obsUiOk}}**을 클릭하세요. 설정 창이 열려요.",
+          "callout": "+ 클릭"
+        },
+        "playlist": {
+          "title": "{{ui:plPlaylist}} 채우기",
+          "text": "그 창에서 **{{ui:plPlaylist}}** 오른쪽의 **+**를 클릭하고 **{{ui:obsAddFiles}}**, **{{ui:obsAddDir}}**(폴더) 또는 **{{ui:obsAddUrl}}**(웹 주소)를 고르세요. 원하는 만큼 추가할 수 있어요. 위에서 아래로 재생돼요.",
+          "callout": "여기의 + 클릭"
+        },
+        "transport": {
+          "title": "재생할 것 고르기",
+          "text": "**{{ui:plPlayItem}}** 목록에서 항목을 고르고 **{{ui:plPlayNow}}**을 클릭하세요. 새 항목이 아직 목록에 없으면 **{{ui:plRefresh}}**을 클릭하세요. 소스가 **{{ui:obsSources}}**에서 선택되어 있는 동안에는 화면 아래의 OBS 재생, 정지, 이전, 다음 버튼으로도 조작할 수 있어요.",
+          "callout": "{{ui:plPlayNow}}"
+        },
+        "hotkeys": {
+          "title": "키 지정하기(선택)",
+          "text": {
+            "windows": "OBS 상단 메뉴 막대에서 **{{ui:obsFile}} → {{ui:obsSettings}}**을 열고 **{{ui:obsHotkeys}}**를 클릭하세요. Playlister 소스 이름 아래에서 **{{ui:plPlayPause}}** 등의 옆에 키를 입력한 다음 **{{companion:obsUiOk}}**을 클릭하세요. 소스가 표시되는 동안 작동해요. 키를 누를 수 있는 컨트롤러라면 무엇이든 쓸 수 있어요. [전체 도움말](page:index)을 보세요.",
+            "mac": "OBS에서 화면 상단 메뉴 막대의 **OBS → {{ui:obsSettings}}**을 열고 **{{ui:obsHotkeys}}**를 클릭하세요. Playlister 소스 이름 아래에서 **{{ui:plPlayPause}}** 등의 옆에 키를 입력한 다음 **{{companion:obsUiOk}}**을 클릭하세요. 소스가 표시되는 동안 작동해요. 키를 누를 수 있는 컨트롤러라면 무엇이든 쓸 수 있어요. [전체 도움말](page:index)을 보세요."
+          },
+          "callout": "여기에 키 입력"
+        },
+        "try": {
+          "title": "항목 재생하기",
+          "text": "Playlister 소스가 있는 장면을 송출하세요. **{{ui:plPlayItem}}**에서 항목을 고르고 **{{ui:plPlayNow}}**을 클릭하세요.",
+          "see": "그 항목이 OBS 화면에서 재생되고, 이어서 목록의 다음 항목이 재생돼요.",
+          "callout": "{{ui:plPlayNow}} 클릭"
+        }
+      }
+    },
+    "obs-filters": {
+      "tile": "Midi Fadester의 OBS 필터",
+      "tileNote": "페이드, 셰이더, 모듈레이터, 테이프 데크",
+      "title": "Midi Fadester의 OBS 필터",
+      "lead": "Midi Fadester는 OBS에 이 필터들을 추가해요. 소스의 필터를 보려면 **{{ui:obsSources}}**에서 소스를 선택하고 화면 아래 막대의 **{{ui:obsFilters}}**를 클릭하세요. 필터의 **도움말** 버튼은 이 페이지에서 그 필터 부분을 열어요.",
+      "topics": {
+        "fade": {
+          "title": "{{ui:mfFadeFilter}}",
+          "text": "Midi Fadester는 페이더로 페이드하거나 섞는 소스마다 이 필터를 스스로 추가해요. OBS는 소스의 필터 사이에 __midi_fadester_opacity__라는 이름으로 보여 줘요. 켜 둔 채 그대로 두세요. 페이더는 이 필터로 소스를 페이드해요. 100%에서는 아무 일도 하지 않고, 직접 필터를 추가할 때는 목록에 나오지 않아요."
+        },
+        "shader": {
+          "title": "{{ui:mfShaderFilter}}",
+          "text": "Midi Fadester와 함께 오는 Visual Sidechain의 일부로, 화면을 음악에 맞춰 움직여요. **{{ui:obsEffectFilters}}** 아래의 **+**로 추가한 다음 **{{ui:mfEffect}}**에서 모양을 고르세요. **{{ui:mfEffectMix}}**은 효과를 원래 화면과 섞고, **{{ui:mfAudioReactivity}}**는 소리를 얼마나 따라갈지 정해요.\n방송 전에 OBS의 **{{ui:obsSettings}} → {{ui:obsHotkeys}}**에서 **{{ui:mfPanic}}**에 키를 지정하세요. 한 번 누르면 모든 장면의 Visual Sidechain 효과가 모두 꺼져요."
+        },
+        "modulator": {
+          "title": "{{ui:mfModulator}}",
+          "text": "같은 소스에 있는 다른 필터의 설정을 음악이나 페이더에 맞춰 움직여요. 그 다른 필터를 먼저 추가하세요. 모듈레이터는 자기 소스의 필터만 보여 줘요. 슬롯마다 **{{ui:mfFilterToMove}}**와 **{{ui:mfSettingToMove}}**을 고르고, **{{ui:mfFollows}}**에서 그것을 움직일 것을 고르세요. 킥, 비트, 소리의 대역 또는 Midi Fadester 페이더예요. 모듈레이터를 끄거나 제거하면 각 설정은 원래 값으로 돌아가요."
+        },
+        "tubester": {
+          "title": "{{ui:mfTapeDeck}}",
+          "text": "{{ui:obsBrowserSource}} 소스를 이 컴퓨터에 있는 비디오 파일용 테이프 데크로 바꿔요. 속도는 25%에서 800%까지 마음대로예요. 데크 전용으로 새 **{{ui:obsBrowserSource}}** 소스를 추가하고 **{{ui:obsEffectFilters}}** 아래의 **+**로 이 필터를 추가하세요. 그다음 **{{ui:mfTape}}**에서 비디오 파일을 고르고 **{{ui:mfTapeSpeed}}**를 움직이세요. 데크에는 전용 {{ui:obsBrowserSource}} 소스를 주세요. 데크는 그 소스의 주소와 다른 몇 가지 설정을 바꾸고 되돌리지 않아요."
+        }
+      }
+    },
+    "setup": {
+      "tile": "Fadester Suite Setup",
+      "tileNote": "제품군 설치, 정리, 제거",
+      "title": "Fadester Suite Setup",
+      "lead": "Fadester Suite Setup의 각 페이지가 무슨 뜻인지, 찾아낸 오래된 사본을 정리하는 방법, 제품군을 다시 제거하는 방법이에요.",
+      "topics": {
+        "choose": {
+          "title": "설치할 것 고르기",
+          "text": "설치 프로그램은 이 PC에 필요한 것을 선택해 둬요. 원하지 않는 것은 선택을 해제하고, 그 밖에 원하는 것을 선택한 다음 오른쪽 아래의 **설치**를 클릭하세요. 목록 아래의 **Fadester for OBS를 OpenDeck에 추가**는 플러그인을 OpenDeck에도 추가해요. 먼저 OpenDeck을 종료하세요.\n그 아래에 설치 프로그램이 찾아낸 오래된 사본이 한 줄씩 나올 수 있어요. 예를 들면 **Stream Deck에서 오래된 VJster 플러그인 제거(Fadester for OBS에 포함됨)**예요. 선택된 줄은 그 앱의 오래된 폴더를 날짜가 붙은 백업 폴더로 옮겨요. 그 앱이 닫혀 있을 때만 옮겨요. 아무것도 지워지지 않으니 [다시 되돌릴](page:setup#put-back) 수 있어요.\n줄이 선택되지 않은 채로 시작하고 그 아래에 이유가 나올 수 있어요. 버튼이 그 플러그인을 써서 물음표가 표시된다거나, 버튼이 쓰는지 설치 프로그램이 확인하지 못했다거나, 앱이 실행 중인지 확인하지 못했다는 이유예요. 버튼이 그 플러그인을 쓴다면 선택하지 않은 채로 두세요. **설치**를 클릭할 때 앱이 열려 있으면 설치 프로그램이 먼저 닫아 달라고 해요. Stream Deck: 시계 옆 아이콘을 마우스 오른쪽 버튼으로 클릭 → **Stream Deck 종료**. OpenDeck: 창을 닫은 다음 시계 옆 아이콘을 마우스 오른쪽 버튼으로 클릭 → **Quit**. 그런 다음 **다시 시도**나 **제거하지 않고 설치**를 클릭하세요."
+        },
+        "install": {
+          "title": "설치하는 동안",
+          "text": "설치 프로그램은 선택된 부분을 하나씩 차례로 설치해요. 페이지에는 각 부분의 이름과 버전, 진행 상황(예: 2/3)이 나와요. 선택된 줄의 오래된 폴더도 여기서 옮기며, 옮길 때마다 이름이 나와요.\n설치 프로그램은 OBS, Stream Deck, OpenDeck, Fadester Companion을 절대 닫지 않아요. 그중 하나를 먼저 닫아야 하면 무엇을 바꾸기 전에 알려 줘요."
+        },
+        "finish": {
+          "title": "마지막 페이지",
+          "text": "부분마다 한 줄로 무슨 일이 있었는지 알려 줘요.\n**Fadester Companion 열기**가 선택되어 있으면 **마침**이 Fadester Companion을 시작해요. 스토어 페이지도 열릴 때는 페이지를 가리지 않도록 Companion이 시계 옆 알림 영역에서 시작해요. 열려면 거기서 아이콘을 클릭하세요.\n**Chrome에 VJster 추가**가 선택되어 있으면 **마침**이 Chrome 웹 스토어의 VJster 페이지를 열어요. 거기서 **{{ui:addToChrome}}**를 클릭하세요. 페이지에 비활성 항목이라고 나오면 [VJster](page:vjster)를 보세요.\nWindows를 다시 시작해야 하면 설치 프로그램이 지금 다시 시작할지 물어요. 지금 다시 시작하면 다른 것은 열리지 않아요.\n오래된 플러그인처럼 아직 남아 있는 것은 **도움말**로 끝나는 문장이 따로 나와요. 클릭하면 단계를 볼 수 있어요."
+        },
+        "finish-removal": {
+          "title": "Fadester for OBS가 추가되지 않았을 때",
+          "text": "Stream Deck이 이전 Fadester for OBS를 제거하는 일을 끝내지 못해서, 설치 프로그램이 새것을 추가하지 않았어요. Stream Deck을 종료하고(시계 옆 아이콘을 마우스 오른쪽 버튼으로 클릭 → **Stream Deck 종료**) 다시 시작한 다음 Fadester Suite Setup을 다시 실행하세요."
+        },
+        "old-vjster-plugin": {
+          "title": "오래된 VJster 플러그인",
+          "text": "Fadester for OBS에는 VJster의 버튼과 다이얼이 이미 들어 있어요. VJster 연결은 한 번에 하나만 작동하므로 오래된 VJster 플러그인은 필요 없어요. 그 플러그인에서 배치한 버튼과 다이얼은 플러그인이 없어지면 물음표가 돼요. **Fadester for OBS** 아래의 동작에서 다시 배치하세요.\nStream Deck에서: 톱니바퀴 아이콘(창 오른쪽 위)을 클릭해 **환경설정**을 열고, **플러그인** 탭을 선택한 뒤, 목록에서 **VJster**를 선택하고 목록 왼쪽 아래의 빼기 버튼(**−**)을 클릭하세요.\nOpenDeck에서: OpenDeck 창을 닫고, 시계 옆에 OpenDeck 아이콘이 아직 있으면 마우스 오른쪽 버튼으로 클릭해 **Quit**를 선택하세요. 파일 탐색기에서 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 폴더를 바탕 화면으로 옮긴 다음 OpenDeck을 다시 시작하세요."
+        },
+        "old-opendeck-copy": {
+          "title": "OpenDeck에 있는 이전 Fadester for OBS",
+          "text": "버전 0.10 이전의 Fadester for OBS는 ID가 달랐기 때문에 OpenDeck에 이전 사본이 현재 사본과 나란히 있을 수 있고, 그 동작이 OpenDeck 동작 목록에 두 번 나와요. OpenDeck 버튼이 아직 이전 사본을 쓰는 동안에는 설치 프로그램이 이 줄을 선택하지 않은 채로 둬요. 제거하면 버튼이 물음표로 바뀌기 때문이에요. 먼저 그 버튼들을 현재 사본에서 다시 배치하세요.\n제거하려면: OpenDeck 창을 닫고, 시계 옆에 OpenDeck 아이콘이 아직 있으면 마우스 오른쪽 버튼으로 클릭해 **Quit**를 선택하세요. 파일 탐색기에서 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin 폴더를 바탕 화면으로 옮긴 다음 OpenDeck을 다시 시작하세요. 현재 사본의 폴더는 io.github로 시작해요. 그 폴더는 그대로 두세요."
+        },
+        "old-extension": {
+          "title": "Chrome에 있는 이전 VJster",
+          "text": "이전 Fadester Suite Setup이 압축을 푼 VJster를 Chrome에 넣어 두었고, 제거할 때까지 Chrome이 계속 사용해요. Chrome에서 chrome://extensions를 열고 VJster를 찾아 그 아래의 **삭제**를 클릭하세요. 그런 다음 Chrome 웹 스토어에서 VJster를 추가하세요. [Chrome에 VJster 추가](page:vjster#add)"
+        },
+        "both-ids": {
+          "title": "Stream Deck에 Fadester for OBS가 두 개 있을 때",
+          "text": "버전 0.10 이전의 Fadester for OBS는 ID가 달랐기 때문에 Stream Deck에 이전 사본이 현재 사본과 나란히 있을 수 있고, 그 동작이 두 번 나와요. Stream Deck에서 톱니바퀴 아이콘(창 오른쪽 위)을 클릭해 **환경설정**을 열고, **플러그인** 탭을 선택한 뒤, 목록에서 이전 Fadester for OBS(버전 번호가 낮은 것)를 선택하고 목록 왼쪽 아래의 빼기 버튼(**−**)을 클릭하세요. 이전 사본에서 배치한 버튼과 다이얼에는 그 후 물음표가 표시돼요. 현재 사본에서 다시 배치하세요."
+        },
+        "old-stream-deck-copy": {
+          "title": "Stream Deck에 있는 이전 Fadester for OBS",
+          "text": "버전 0.10 이전의 오래된 Fadester for OBS가 Stream Deck에 있어서 설치 프로그램이 두 번째 사본을 추가하지 않았어요. Stream Deck에서 톱니바퀴 아이콘(창 오른쪽 위)을 클릭해 **환경설정**을 열고, **플러그인** 탭을 선택한 뒤, 목록에서 오래된 Fadester for OBS를 선택하고 목록 왼쪽 아래의 빼기 버튼(**−**)을 클릭하세요. 그런 다음 Fadester Suite Setup을 다시 실행하세요. 오래된 사본에서 배치한 버튼과 다이얼에는 그 후 물음표가 표시되므로 다시 배치해야 해요."
+        },
+        "put-back": {
+          "title": "옮긴 폴더 되돌리기",
+          "text": "설치 프로그램은 오래된 플러그인 폴더를 절대 지우지 않아요. %LOCALAPPDATA%\\Fadester Suite\\Moved aside 안의 날짜와 시각 이름의 폴더, 그 안의 StreamDeck 또는 OpenDeck, 그 안의 플러그인 자체 폴더로 옮겨요. Moved aside 안의 moved.txt 파일에 각 폴더가 어디서 왔는지 기록돼 있어요.\n되돌리려면 먼저 그 폴더가 있던 앱을 종료하세요. Stream Deck: 시계 옆 아이콘을 마우스 오른쪽 버튼으로 클릭 → **Stream Deck 종료**. OpenDeck: 창을 닫은 다음, 시계 옆에 아이콘이 있으면 마우스 오른쪽 버튼으로 클릭해 **Quit**를 선택하세요.\n파일 탐색기에서 moved.txt가 그 폴더에 대해 알려 주는 위치를 여세요. 거기에 같은 이름의 폴더가 이미 있으면 멈추세요. 거기 있는 폴더가 쓰이고 있으니 둘 다 그대로 두세요. 없으면 폴더를 그곳으로 되돌리고 앱을 다시 시작하세요."
+        },
+        "uninstall": {
+          "title": "Fadester Suite 제거",
+          "text": "Windows의 설치된 앱에서 Fadester Suite를 제거하면 **Fadester Suite 제거** 창이 열려요. 선택된 것은 이 설치 프로그램이 설치한 부분이에요. 선택하지 않은 부분은 설치된 채로 남고, 각각 Windows의 설치된 앱에 항목이 있어요. 계속하려면 오른쪽 아래의 **제거**를 클릭하세요.\n**Chrome에서도 VJster 제거**는 설치 프로그램이 Chrome에 VJster를 제공해 달라고 요청했을 때 나와요. 이 요청은 PC 전체, 즉 모든 Windows 계정과 모든 Chrome 프로필에 적용돼요. 그래서 VJster를 쓰는 것이 더 없다고 설치 프로그램이 확신할 때만 선택되어 있어요. Fadester Companion이 제거되고(또는 설치되어 있지 않고), Stream Deck이나 OpenDeck에 Fadester for OBS와 이전 VJster 플러그인이 남지 않으며, 이 PC의 Windows 계정이 이것 하나뿐일 때예요. 그렇지 않으면 선택되지 않은 채로 시작하고, Fadester Companion이 아직 VJster를 쓴다거나 이 PC의 다른 Windows 계정이 VJster를 쓸 수 있다는 이유가 아래에 나와요. 그래도 선택할 수 있어요.\n선택하면 Chrome을 완전히 닫은(오른쪽 위 **⋮** → **{{chrome:exit}}**) 뒤 다음에 Chrome이 시작될 때, VJster가 있는 모든 프로필에서 VJster를 제거해요. 이 창 없이 하는 자동 제거는 절대 VJster를 제거하지 않아요.\nFadester for OBS는 주인인 Stream Deck에 남아요. Stream Deck에서 톱니바퀴 아이콘(창 오른쪽 위)을 클릭해 **환경설정**을 열고, **플러그인** 탭을 선택한 뒤, Fadester for OBS를 선택하고 목록 왼쪽 아래의 빼기 버튼(**−**)을 클릭하세요.",
+          "textNoChrome": "Windows의 설치된 앱에서 Fadester Suite를 제거하면 **Fadester Suite 제거** 창이 열려요. 선택된 것은 이 설치 프로그램이 설치한 부분이에요. 선택하지 않은 부분은 설치된 채로 남고, 각각 Windows의 설치된 앱에 항목이 있어요. 계속하려면 오른쪽 아래의 **제거**를 클릭하세요.\n**Chrome에서도 VJster 제거**는 설치 프로그램이 Chrome에 VJster를 제공해 달라고 요청했을 때 나와요. 이 요청은 PC 전체, 즉 모든 Windows 계정과 모든 Chrome 프로필에 적용돼요. 그래서 VJster를 쓰는 것이 더 없다고 설치 프로그램이 확신할 때만 선택되어 있어요. Fadester Companion이 제거되고(또는 설치되어 있지 않고), Stream Deck이나 OpenDeck에 Fadester for OBS와 이전 VJster 플러그인이 남지 않으며, 이 PC의 Windows 계정이 이것 하나뿐일 때예요. 그렇지 않으면 선택되지 않은 채로 시작하고, Fadester Companion이 아직 VJster를 쓴다거나 이 PC의 다른 Windows 계정이 VJster를 쓸 수 있다는 이유가 아래에 나와요. 그래도 선택할 수 있어요.\n선택하면 오른쪽 위 **⋮** 메뉴에서 Chrome을 완전히 닫은 뒤 다음에 Chrome이 시작될 때, VJster가 있는 모든 프로필에서 VJster를 제거해요. 이 창 없이 하는 자동 제거는 절대 VJster를 제거하지 않아요.\nFadester for OBS는 주인인 Stream Deck에 남아요. Stream Deck에서 톱니바퀴 아이콘(창 오른쪽 위)을 클릭해 **환경설정**을 열고, **플러그인** 탭을 선택한 뒤, Fadester for OBS를 선택하고 목록 왼쪽 아래의 빼기 버튼(**−**)을 클릭하세요."
+        },
+        "uninstall-settings": {
+          "title": "Fadester Companion 설정 삭제",
+          "text": "**Fadester Companion 설정도 삭제**가 선택되어 있어요. **제거**를 클릭하면 설치 프로그램이 버튼 세 개로 한 번 더 물어요. **설정 삭제 후 제거**는 설정을 지우고 선택된 부분을 제거하고, **돌아가기**는 고른 내용을 그대로 둔 채 목록을 다시 보여 주고, **취소**는 아무것도 제거하지 않아요. 지운 설정은 되살릴 수 없어요. 남겨 두려면 **제거**를 클릭하기 전에 선택을 해제하세요. 자동 제거는 절대 설정을 지우지 않아요."
         }
       }
     }

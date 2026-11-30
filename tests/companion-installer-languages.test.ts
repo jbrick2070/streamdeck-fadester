@@ -27,7 +27,7 @@ function customMessages(text: string): Map<string, string> {
 }
 // Words that are rightly the same as English in a language: Windows' and most software's own word, not a missing
 // translation. Product and brand names are kept by the check below. Keep this list short and explicit.
-const sameAsEnglish: Record<string, string[]> = { nl: ["HelpLink"] };
+const sameAsEnglish: Record<string, string[]> = {};
 const placeholders = (text: string) => [...new Set(text.match(/%[1-9n]/g) ?? [])].sort().join(" ");
 
 const suite = readFileSync(join(installer, "FadesterSuite.iss"), "utf8");

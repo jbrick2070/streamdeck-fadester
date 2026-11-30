@@ -1,6 +1,6 @@
 {
   "ui": {
-    "siteName": "Fadester Help",
+    "siteName": "Fadester Hulp",
     "allHelp": "Alle hulp",
     "skip": "Naar de stappen",
     "language": "Taal",
@@ -13,7 +13,7 @@
     "windows": "Windows",
     "mac": "Mac",
     "offline": "Offline kopie",
-    "footer": "Fadester Help {version}. Communityproject van Jeffrey Brick.",
+    "footer": "Fadester Hulp {version}. Communityproject van Jeffrey Brick.",
     "moreHeading": "Meer hulp",
     "obsTools": "Tools",
     "obsWebsocket": "WebSocket Server Instellingen",
@@ -72,7 +72,33 @@
     "tbOtherWay": "Rechtsom",
     "tbResult": "Wat het doet",
     "tbMenuHeading": "Het Tour-menu",
-    "tbMenuNote": "Druk op Tour om dit menu bij de aanwijzer te openen. Draai aan Scroll naar een keuze en druk op Tall om die uit te voeren. Short sluit het menu."
+    "tbMenuNote": "Druk op Tour om dit menu bij de aanwijzer te openen. Draai aan Scroll naar een keuze en druk op Tall om die uit te voeren. Short sluit het menu.",
+    "onThisPage": "Op deze pagina",
+    "obsFilters": "Filters",
+    "obsEffectFilters": "Effect-filters",
+    "obsBrowserSource": "Browser",
+    "obsAddFiles": "Voeg bestanden toe",
+    "obsAddDir": "Voeg de directory toe",
+    "obsAddUrl": "Voeg pad/URL toe",
+    "plPlaylist": "Playlist",
+    "plPlayItem": "Item afspelen",
+    "plPlayNow": "Nu afspelen",
+    "plPlayPause": "Afspelen/pauzeren",
+    "plRefresh": "Vernieuwen",
+    "mfFadeFilter": "Midi Fadester-fade (aan laten)",
+    "mfShaderFilter": "Visual Sidechain: Shaderfilter",
+    "mfModulator": "Visual Sidechain: Audiomodulator",
+    "mfTapeDeck": "Visual Sidechain: Tapedeck",
+    "mfEffect": "Effect",
+    "mfEffectMix": "Effectmix (dry / wet)",
+    "mfAudioReactivity": "Audioreactiviteit",
+    "mfFilterToMove": "Te sturen filter",
+    "mfSettingToMove": "Te sturen instelling",
+    "mfFollows": "Volgt",
+    "mfTape": "Band (videobestand)",
+    "mfTapeSpeed": "Snelheid",
+    "mfPanic": "Visual Sidechain: Paniek (alle effecten uit)",
+    "plHelp": "Hulp"
   },
   "shared": {
     "websocket": {
@@ -389,6 +415,21 @@
           "see": "De video speelt sneller of langzamer. Op een Stream Deck staat de nieuwe snelheid op de toets of boven de draaiknop.",
           "callout": "Draai om de snelheid te veranderen"
         }
+      },
+      "notesHeading": "Als er iets niet klopt",
+      "notes": {
+        "enable": {
+          "title": "De storepagina zegt dat het item inactief is",
+          "text": "Als op de storepagina van VJster een balk ‘{{chrome:inactive}}’ meldt, klik dan in die balk op **{{chrome:enableNow}}**."
+        },
+        "not-connected": {
+          "title": "VJster zegt dat het niet verbonden is",
+          "text": "Klik op het pictogram van VJster in de werkbalk van Chrome (staat het er niet, dan onder het puzzelstukje) en daarna onderaan op **Opties**. De bovenste regel zegt of VJster verbonden is.\n**Niet verbonden.** betekent dat geen programma met VJster antwoordt op deze computer. Start Fadester Companion en controleer of de bediening aan staat, of open Stream Deck of OpenDeck met Fadester for OBS en toon een pagina met een VJster-toets of -draaiknop.\n**Verbindingspoort** op de optiepagina moet dezelfde zijn als in de VJster-instellingen van dat programma: 48150, tenzij je die hebt gewijzigd."
+        },
+        "opendeck": {
+          "title": "VJster in OpenDeck",
+          "text": "Fadester for OBS werkt zoals het is in OpenDeck, VJster inbegrepen. In de actielijst van OpenDeck staan dezelfde VJster-acties onder **Fadester for OBS**: sleep **{{action:vjster-speed}}** naar een draaiknop, of **{{action:vjster-speed-step}}** naar een toets. Hoe je OpenDeck instelt, lees je bij [OpenDeck](page:opendeck)."
+        }
       }
     },
     "fadester-desk": {
@@ -430,6 +471,124 @@
           "text": "Klik op een scèneknop op de desk en klik dan op **{{ui:deskFade}}**.",
           "see": "Die scène gaat over in het **{{ui:obsProgram}}**, en **{{ui:deskOnAir}}** toont de naam.",
           "callout": "Klik op {{ui:deskFade}}"
+        }
+      }
+    },
+    "playlister": {
+      "tile": "Playlister",
+      "tileNote": "Bestanden en playlists, na elkaar",
+      "title": "Playlister",
+      "lead": "Playlister is een gratis OBS-bron die video-, audio- en afbeeldingsbestanden, mappen, playlistbestanden en webadressen na elkaar afspeelt. De knop **{{ui:plHelp}}** onderaan het instellingenvenster, onder de versieregel, opent deze pagina.",
+      "steps": {
+        "add": {
+          "title": "Voeg een Playlister-bron toe",
+          "text": "Klik in OBS onderaan het vak **{{ui:obsSources}}** op **+**, kies **Playlister**, geef de bron een naam en klik op **{{companion:obsUiOk}}**. Het instellingenvenster gaat open.",
+          "callout": "Klik op +"
+        },
+        "playlist": {
+          "title": "Vul de {{ui:plPlaylist}}",
+          "text": "Klik in dat venster rechts van **{{ui:plPlaylist}}** op **+** en kies **{{ui:obsAddFiles}}**, **{{ui:obsAddDir}}** (een map) of **{{ui:obsAddUrl}}** (een webadres). Voeg er zoveel toe als je wilt: ze spelen van boven naar beneden.",
+          "callout": "Klik hier op +"
+        },
+        "transport": {
+          "title": "Kies wat er speelt",
+          "text": "Kies een item in de lijst **{{ui:plPlayItem}}** en klik op **{{ui:plPlayNow}}**. Staat een nieuw item nog niet in de lijst, klik dan op **{{ui:plRefresh}}**. Zolang de bron geselecteerd is in **{{ui:obsSources}}**, werken ook de knoppen van OBS voor afspelen, stoppen, vorige en volgende onder het beeld erop.",
+          "callout": "{{ui:plPlayNow}}"
+        },
+        "hotkeys": {
+          "title": "Geef toetsen (optioneel)",
+          "text": {
+            "windows": "Open in OBS **{{ui:obsFile}} → {{ui:obsSettings}}** in de menubalk bovenaan en klik op **{{ui:obsHotkeys}}**. Typ onder de naam van je Playlister-bron een toets naast **{{ui:plPlayPause}}** en de andere, en klik dan op **{{companion:obsUiOk}}**. Ze werken zolang de bron getoond wordt. Elke controller die een toets kan indrukken, kan ze gebruiken: zie [alle hulp](page:index).",
+            "mac": "Open in OBS **OBS → {{ui:obsSettings}}** in de menubalk bovenaan het scherm en klik op **{{ui:obsHotkeys}}**. Typ onder de naam van je Playlister-bron een toets naast **{{ui:plPlayPause}}** en de andere, en klik dan op **{{companion:obsUiOk}}**. Ze werken zolang de bron getoond wordt. Elke controller die een toets kan indrukken, kan ze gebruiken: zie [alle hulp](page:index)."
+          },
+          "callout": "Typ hier een toets"
+        },
+        "try": {
+          "title": "Speel een item af",
+          "text": "Zet de scène met je Playlister-bron in de uitzending. Kies een item in **{{ui:plPlayItem}}** en klik op **{{ui:plPlayNow}}**.",
+          "see": "Dat item speelt in het beeld van OBS, daarna het volgende in de lijst.",
+          "callout": "Klik op {{ui:plPlayNow}}"
+        }
+      }
+    },
+    "obs-filters": {
+      "tile": "De OBS-filters van Midi Fadester",
+      "tileNote": "Fade, shader, modulator, tapedeck",
+      "title": "De OBS-filters van Midi Fadester",
+      "lead": "Midi Fadester voegt deze filters aan OBS toe. Om de filters van een bron te zien, selecteer je die in **{{ui:obsSources}}** en klik je op **{{ui:obsFilters}}** in de balk onder het beeld. De knop **Hulp** van een filter opent zijn deel van deze pagina.",
+      "topics": {
+        "fade": {
+          "title": "{{ui:mfFadeFilter}}",
+          "text": "Midi Fadester voegt dit filter zelf toe aan elke bron die een van je faders laat vervagen of mengt. OBS toont het tussen de filters van de bron als __midi_fadester_opacity__. Laat het aan en laat het staan: zo laat de fader de bron vervagen. Op 100% doet het niets, en het wordt niet aangeboden als je zelf een filter toevoegt."
+        },
+        "shader": {
+          "title": "{{ui:mfShaderFilter}}",
+          "text": "Onderdeel van Visual Sidechain, dat bij Midi Fadester hoort: het laat het beeld bewegen op de muziek. Voeg het toe met **+** onder **{{ui:obsEffectFilters}}** en kies dan een look bij **{{ui:mfEffect}}**. **{{ui:mfEffectMix}}** mengt het effect met het onbewerkte beeld, en **{{ui:mfAudioReactivity}}** bepaalt hoe sterk het het geluid volgt.\nGeef voordat je live gaat **{{ui:mfPanic}}** een toets in **{{ui:obsSettings}} → {{ui:obsHotkeys}}** van OBS: één druk zet elk Visual Sidechain-effect uit, in elke scène."
+        },
+        "modulator": {
+          "title": "{{ui:mfModulator}}",
+          "text": "Het beweegt een instelling van een ander filter van dezelfde bron op de muziek of met een fader. Voeg dat andere filter eerst toe: de modulator toont alleen de filters van zijn eigen bron. Kies in elk slot een **{{ui:mfFilterToMove}}** en een **{{ui:mfSettingToMove}}**, en bij **{{ui:mfFollows}}** wat haar beweegt: de kick, de beat, een band van het geluid of een fader van Midi Fadester. Zet je de modulator uit of verwijder je hem, dan gaat elke instelling terug naar haar eigen waarde."
+        },
+        "tubester": {
+          "title": "{{ui:mfTapeDeck}}",
+          "text": "Het maakt van een {{ui:obsBrowserSource}}-bron een tapedeck voor een videobestand op deze computer, op elke snelheid van 25% tot 800%. Voeg alleen voor het deck een nieuwe **{{ui:obsBrowserSource}}**-bron toe en voeg er dit filter aan toe met **+** onder **{{ui:obsEffectFilters}}**. Kies dan een videobestand bij **{{ui:mfTape}}** en verschuif **{{ui:mfTapeSpeed}}**. Geef het deck een eigen {{ui:obsBrowserSource}}-bron: het deck wijzigt het adres en enkele andere instellingen ervan, en zet ze niet terug."
+        }
+      }
+    },
+    "setup": {
+      "tile": "Fadester Suite Setup",
+      "tileNote": "De suite installeren, opruimen en verwijderen",
+      "title": "Fadester Suite Setup",
+      "lead": "Wat elke pagina van Fadester Suite Setup betekent, hoe je de oude kopieën opruimt die het vindt, en hoe je de suite weer verwijdert.",
+      "topics": {
+        "choose": {
+          "title": "Kies wat er geïnstalleerd wordt",
+          "text": "Setup vinkt aan wat deze pc nodig heeft. Vink uit wat je niet wilt, vink al het andere aan en klik dan rechtsonder op **Installeren**. **Fadester for OBS aan OpenDeck toevoegen**, onder de lijst, voegt de plugin ook aan OpenDeck toe: sluit OpenDeck eerst af.\nDaaronder kan setup gevonden oude kopieën tonen, elk op een eigen regel, zoals **Verwijder de oude VJster-plugin uit Stream Deck (Fadester for OBS bevat hem)**. Een aangevinkte regel verplaatst de oude map van die app naar een back-upmap met datum, alleen terwijl die app gesloten is. Er wordt niets gewist: je kunt [hem terugzetten](page:setup#put-back).\nEen regel kan uitgevinkt beginnen, met de reden eronder: toetsen gebruiken de plugin en zouden een vraagteken tonen, setup kon niet controleren of toetsen hem gebruiken, of setup kon niet controleren of de app draait. Laat hem uitgevinkt als je toetsen die plugin gebruiken. Is de app geopend als je op **Installeren** klikt, dan vraagt setup je hem eerst te sluiten. Stream Deck: klik met de rechtermuisknop op het pictogram naast de klok → **Quit Stream Deck**. OpenDeck: sluit het venster en klik dan met de rechtermuisknop op het pictogram naast de klok → **Quit**. Klik daarna op **Opnieuw proberen**, of op **Installeren zonder verwijderen**."
+        },
+        "install": {
+          "title": "Tijdens het installeren",
+          "text": "Setup installeert de aangevinkte onderdelen na elkaar. De pagina noemt elk onderdeel met zijn versie en hoe ver het is, bijvoorbeeld (2 van 3). Ook de oude mappen van aangevinkte regels worden hier verplaatst, elk met zijn naam erbij.\nSetup sluit nooit OBS, Stream Deck, OpenDeck of Fadester Companion. Moet een daarvan eerst dicht, dan zegt setup dat voordat het iets wijzigt."
+        },
+        "finish": {
+          "title": "De laatste pagina",
+          "text": "Per onderdeel zegt één regel wat er gebeurd is.\nMet **Fadester Companion openen** aangevinkt start **Voltooien** Fadester Companion. Gaat ook de storepagina open, dan start de Companion naast de klok, in het systeemvak, zodat hij de pagina niet bedekt: klik daar op zijn pictogram om hem te openen.\nMet **VJster aan Chrome toevoegen** aangevinkt opent **Voltooien** de pagina van VJster in de Chrome Web Store: klik daar op **{{ui:addToChrome}}**. Zegt de pagina dat het item inactief is, zie dan [VJster](page:vjster).\nMoet Windows opnieuw opstarten, dan vraagt setup of dat nu moet. Start je nu opnieuw op, dan gaat er verder niets open.\nWat er nog over is, zoals een oude plugin, krijgt een eigen zin die eindigt op **Hulp**: klik erop voor de stappen."
+        },
+        "finish-removal": {
+          "title": "Fadester for OBS is niet toegevoegd",
+          "text": "Stream Deck was nog niet klaar met het verwijderen van een oudere Fadester for OBS, dus setup heeft de nieuwe niet toegevoegd. Sluit Stream Deck af (klik met de rechtermuisknop op het pictogram naast de klok → **Quit Stream Deck**), start het opnieuw en voer daarna Fadester Suite Setup nog een keer uit."
+        },
+        "old-vjster-plugin": {
+          "title": "De oude VJster-plugin",
+          "text": "Fadester for OBS bevat de toetsen en draaiknoppen van VJster al. Er werkt maar één VJster-verbinding tegelijk, dus de oudere VJster-plugin is niet nodig. Toetsen en draaiknoppen die vanuit die plugin zijn geplaatst, tonen een vraagteken zodra hij weg is: plaats ze opnieuw vanuit de acties onder **Fadester for OBS**.\nIn Stream Deck: klik op het tandwielpictogram (rechtsboven in het venster) om **Preferences** te openen, kies het tabblad **Plugins**, selecteer **VJster** in de lijst en klik op de minknop (**−**) linksonder de lijst.\nIn OpenDeck: sluit het venster van OpenDeck, en als OpenDeck daarna nog een pictogram naast de klok heeft, klik er dan met de rechtermuisknop op en kies **Quit**. Verplaats in Verkenner de map %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin naar je bureaublad en start OpenDeck daarna opnieuw."
+        },
+        "old-opendeck-copy": {
+          "title": "De oudere Fadester for OBS in OpenDeck",
+          "text": "Vóór versie 0.10 had Fadester for OBS een andere ID, dus OpenDeck kan een oudere kopie naast de huidige hebben, en de acties staan dan twee keer in de actielijst van OpenDeck. Setup laat deze regel uitgevinkt zolang je OpenDeck-toetsen de oudere kopie nog gebruiken: verwijderen zou er vraagtekens van maken. Plaats die toetsen eerst opnieuw vanuit de huidige kopie.\nVerwijderen: sluit het venster van OpenDeck, en als OpenDeck daarna nog een pictogram naast de klok heeft, klik er dan met de rechtermuisknop op en kies **Quit**. Verplaats in Verkenner de map %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin naar je bureaublad en start OpenDeck daarna opnieuw. De map van de huidige kopie begint met io.github: laat die staan."
+        },
+        "old-extension": {
+          "title": "Een oudere VJster in Chrome",
+          "text": "Een eerdere Fadester Suite Setup heeft een uitgepakte VJster in Chrome gezet, en Chrome blijft die gebruiken tot je hem verwijdert. Open in Chrome chrome://extensions, zoek VJster en klik eronder op **Verwijderen**. Voeg VJster daarna toe vanuit de Chrome Web Store: [VJster aan Chrome toevoegen](page:vjster#add)."
+        },
+        "both-ids": {
+          "title": "Fadester for OBS twee keer in Stream Deck",
+          "text": "Vóór versie 0.10 had Fadester for OBS een andere ID, dus Stream Deck kan een oudere kopie naast de huidige hebben, en de acties staan dan twee keer in de lijst. Klik in Stream Deck op het tandwielpictogram (rechtsboven in het venster) om **Preferences** te openen, kies het tabblad **Plugins**, selecteer de oudere Fadester for OBS (het lagere versienummer) in de lijst en klik op de minknop (**−**) linksonder de lijst. Toetsen en draaiknoppen die vanuit de oudere kopie zijn geplaatst, tonen dan een vraagteken: plaats ze opnieuw vanuit de huidige kopie."
+        },
+        "old-stream-deck-copy": {
+          "title": "Een oudere Fadester for OBS in Stream Deck",
+          "text": "Er staat een oudere Fadester for OBS van vóór versie 0.10 in Stream Deck, dus setup heeft geen tweede kopie toegevoegd. Klik in Stream Deck op het tandwielpictogram (rechtsboven in het venster) om **Preferences** te openen, kies het tabblad **Plugins**, selecteer de oudere Fadester for OBS in de lijst en klik op de minknop (**−**) linksonder de lijst. Voer daarna Fadester Suite Setup opnieuw uit. Toetsen en draaiknoppen die vanuit de oudere kopie zijn geplaatst, tonen dan een vraagteken en moeten opnieuw worden geplaatst."
+        },
+        "put-back": {
+          "title": "Een verplaatste map terugzetten",
+          "text": "Setup wist nooit een oude pluginmap: het verplaatst die naar %LOCALAPPDATA%\\Fadester Suite\\Moved aside, in een map met de datum en tijd, daarin StreamDeck of OpenDeck, daarin de eigen map van de plugin. Het bestand moved.txt in Moved aside houdt bij waar elke map vandaan kwam.\nOm er een terug te zetten, sluit je eerst de app af waar hij vandaan kwam. Stream Deck: klik met de rechtermuisknop op het pictogram naast de klok → **Quit Stream Deck**. OpenDeck: sluit het venster, klik dan met de rechtermuisknop op het pictogram naast de klok, als het er is, en kies **Quit**.\nOpen in Verkenner de map die moved.txt ervoor noemt. Staat daar al een map met dezelfde naam, stop dan: laat beide zoals ze zijn, want die daar is in gebruik. Verplaats de map anders terug en start de app opnieuw."
+        },
+        "uninstall": {
+          "title": "Fadester Suite verwijderen",
+          "text": "Als je Fadester Suite verwijdert via de geïnstalleerde apps van Windows, gaat het venster **Fadester Suite verwijderen** open. Aangevinkt: de onderdelen die deze setup heeft geïnstalleerd. Uitgevinkte onderdelen blijven geïnstalleerd, elk met een eigen vermelding in de geïnstalleerde apps van Windows. Klik rechtsonder op **Verwijderen** om verder te gaan.\n**VJster ook uit Chrome verwijderen** verschijnt als setup Chrome heeft gevraagd VJster aan te bieden. Dat verzoek geldt voor de hele pc: elk Windows-account en elk Chrome-profiel. Daarom is het vakje alleen aangevinkt als setup zeker weet dat niets VJster nog gebruikt: Fadester Companion gaat weg (of is niet geïnstalleerd), er blijft geen Fadester for OBS en geen oudere VJster-plugin in Stream Deck of OpenDeck, en dit is het enige Windows-account op de pc. Anders begint het uitgevinkt, met de reden eronder, bijvoorbeeld dat Fadester Companion VJster nog gebruikt of dat andere Windows-accounts op deze pc VJster kunnen gebruiken. Je kunt het toch aanvinken.\nAangevinkt verwijdert Chrome VJster uit elk profiel dat het heeft, de volgende keer dat Chrome start nadat je het helemaal hebt afgesloten (**⋮** rechtsboven → **{{chrome:exit}}**). Een stille verwijdering, zonder dit venster, verwijdert het nooit.\nFadester for OBS blijft in Stream Deck, dat de eigenaar is: klik in Stream Deck op het tandwielpictogram (rechtsboven in het venster) om **Preferences** te openen, kies het tabblad **Plugins**, selecteer Fadester for OBS en klik op de minknop (**−**) linksonder de lijst.",
+          "textNoChrome": "Als je Fadester Suite verwijdert via de geïnstalleerde apps van Windows, gaat het venster **Fadester Suite verwijderen** open. Aangevinkt: de onderdelen die deze setup heeft geïnstalleerd. Uitgevinkte onderdelen blijven geïnstalleerd, elk met een eigen vermelding in de geïnstalleerde apps van Windows. Klik rechtsonder op **Verwijderen** om verder te gaan.\n**VJster ook uit Chrome verwijderen** verschijnt als setup Chrome heeft gevraagd VJster aan te bieden. Dat verzoek geldt voor de hele pc: elk Windows-account en elk Chrome-profiel. Daarom is het vakje alleen aangevinkt als setup zeker weet dat niets VJster nog gebruikt: Fadester Companion gaat weg (of is niet geïnstalleerd), er blijft geen Fadester for OBS en geen oudere VJster-plugin in Stream Deck of OpenDeck, en dit is het enige Windows-account op de pc. Anders begint het uitgevinkt, met de reden eronder, bijvoorbeeld dat Fadester Companion VJster nog gebruikt of dat andere Windows-accounts op deze pc VJster kunnen gebruiken. Je kunt het toch aanvinken.\nAangevinkt verwijdert Chrome VJster uit elk profiel dat het heeft, de volgende keer dat Chrome start nadat je het via het menu **⋮** rechtsboven helemaal hebt afgesloten. Een stille verwijdering, zonder dit venster, verwijdert het nooit.\nFadester for OBS blijft in Stream Deck, dat de eigenaar is: klik in Stream Deck op het tandwielpictogram (rechtsboven in het venster) om **Preferences** te openen, kies het tabblad **Plugins**, selecteer Fadester for OBS en klik op de minknop (**−**) linksonder de lijst."
+        },
+        "uninstall-settings": {
+          "title": "De instellingen van Fadester Companion verwijderen",
+          "text": "**Ook de instellingen van Fadester Companion verwijderen** is aangevinkt. Als je op **Verwijderen** klikt, vraagt setup het nog één keer, met drie knoppen: **Instellingen wissen en verwijderen** wist de instellingen en verwijdert de aangevinkte onderdelen, **Terug** toont de lijst weer met je keuzes, en **Annuleren** verwijdert niets. Gewiste instellingen kunnen niet terug. Wil je ze houden, vink het vakje dan uit voordat je op **Verwijderen** klikt. Een stille verwijdering wist ze nooit."
         }
       }
     }

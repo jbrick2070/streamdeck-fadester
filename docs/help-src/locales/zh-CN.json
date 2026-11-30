@@ -72,7 +72,33 @@
     "tbOtherWay": "顺时针",
     "tbResult": "作用",
     "tbMenuHeading": "Tour 菜单",
-    "tbMenuNote": "按 Tour 会在指针处打开这个菜单。转动滚轮选择一项，按 Tall 执行；按 Short 关闭菜单。"
+    "tbMenuNote": "按 Tour 会在指针处打开这个菜单。转动滚轮选择一项，按 Tall 执行；按 Short 关闭菜单。",
+    "onThisPage": "本页内容",
+    "obsFilters": "滤镜",
+    "obsEffectFilters": "效果滤镜",
+    "obsBrowserSource": "浏览器",
+    "obsAddFiles": "添加文件",
+    "obsAddDir": "添加目录",
+    "obsAddUrl": "添加路径 /URL",
+    "plPlaylist": "播放列表",
+    "plPlayItem": "播放项目",
+    "plPlayNow": "立即播放",
+    "plPlayPause": "播放/暂停",
+    "plRefresh": "刷新",
+    "mfFadeFilter": "Midi Fadester 淡入淡出（请保持开启）",
+    "mfShaderFilter": "Visual Sidechain: 着色器滤镜",
+    "mfModulator": "Visual Sidechain: 音频调制器",
+    "mfTapeDeck": "Visual Sidechain: 磁带卡座",
+    "mfEffect": "效果",
+    "mfEffectMix": "效果混合（干 / 湿）",
+    "mfAudioReactivity": "音频响应度",
+    "mfFilterToMove": "要控制的滤镜",
+    "mfSettingToMove": "要控制的设置",
+    "mfFollows": "跟随",
+    "mfTape": "磁带（视频文件）",
+    "mfTapeSpeed": "速度",
+    "mfPanic": "Visual Sidechain: 紧急停止（关闭所有效果）",
+    "plHelp": "帮助"
   },
   "shared": {
     "websocket": {
@@ -389,6 +415,21 @@
           "see": "视频播放变快或变慢。在 Stream Deck 上，新的速度显示在按键上或旋钮上方。",
           "callout": "转动以调整速度"
         }
+      },
+      "notesHeading": "遇到问题时",
+      "notes": {
+        "enable": {
+          "title": "商店页面说该项目未启用",
+          "text": "在 VJster 的商店页面上，如果有一栏显示“{{chrome:inactive}}”，请点击该栏中的 **{{chrome:enableNow}}**。"
+        },
+        "not-connected": {
+          "title": "VJster 显示未连接",
+          "text": "点击 Chrome 工具栏中的 VJster 图标（如果不在那里，就在拼图图标里），再点击底部的 **选项**。最上面一行显示 VJster 是否已连接。\n**未连接。** 表示这台电脑上没有带 VJster 的程序在响应。请启动 Fadester Companion 并确认它的控制已打开，或者打开装有 Fadester for OBS 的 Stream Deck 或 OpenDeck，并显示一个有 VJster 按键或旋钮的页面。\n选项页面上的 **连接端口** 必须与那个程序的 VJster 设置相同：如果没有改过，就是 48150。"
+        },
+        "opendeck": {
+          "title": "OpenDeck 中的 VJster",
+          "text": "Fadester for OBS 在 OpenDeck 中照常运行，包括 VJster。在 OpenDeck 的动作列表中，同样的 VJster 动作位于 **Fadester for OBS** 下：把 **{{action:vjster-speed}}** 拖到旋钮上，或把 **{{action:vjster-speed-step}}** 拖到按键上。设置 OpenDeck 请参阅 [OpenDeck](page:opendeck)。"
+        }
       }
     },
     "fadester-desk": {
@@ -430,6 +471,124 @@
           "text": "点按控制台上的一个场景按钮，然后点按 **{{ui:deskFade}}**。",
           "see": "该场景淡变到**{{ui:obsProgram}}**，**{{ui:deskOnAir}}** 显示它的名称。",
           "callout": "点按{{ui:deskFade}}"
+        }
+      }
+    },
+    "playlister": {
+      "tile": "Playlister",
+      "tileNote": "文件和播放列表，依次播放",
+      "title": "Playlister",
+      "lead": "Playlister 是一个免费的 OBS 源，可依次播放视频、音频和图片文件、文件夹、播放列表文件和网址。设置窗口底部、版本行下方的 **{{ui:plHelp}}** 按钮会打开本页。",
+      "steps": {
+        "add": {
+          "title": "添加 Playlister 源",
+          "text": "在 OBS 中，点击 **{{ui:obsSources}}** 框底部的 **+**，选择 **Playlister**，给它起个名字，然后点击 **{{companion:obsUiOk}}**。它的设置窗口随即打开。",
+          "callout": "点击 +"
+        },
+        "playlist": {
+          "title": "填写{{ui:plPlaylist}}",
+          "text": "在该窗口中，点击 **{{ui:plPlaylist}}** 右侧的 **+**，选择 **{{ui:obsAddFiles}}**、**{{ui:obsAddDir}}**（文件夹）或 **{{ui:obsAddUrl}}**（网址）。想加多少就加多少：它们从上到下依次播放。",
+          "callout": "点击这里的 +"
+        },
+        "transport": {
+          "title": "选择要播放的内容",
+          "text": "在 **{{ui:plPlayItem}}** 列表中选择一个项目，然后点击 **{{ui:plPlayNow}}**。如果新项目还不在列表中，请点击 **{{ui:plRefresh}}**。当该源在 **{{ui:obsSources}}** 中被选中时，画面下方 OBS 的播放、停止、上一个和下一个按钮也能控制它。",
+          "callout": "{{ui:plPlayNow}}"
+        },
+        "hotkeys": {
+          "title": "设置按键（可选）",
+          "text": {
+            "windows": "在 OBS 中，从顶部菜单栏打开 **{{ui:obsFile}} → {{ui:obsSettings}}**，点击 **{{ui:obsHotkeys}}**。在你的 Playlister 源名称下，在 **{{ui:plPlayPause}}** 等旁边输入按键，然后点击 **{{companion:obsUiOk}}**。这些按键在源显示时有效。任何能按键的控制器都能使用它们：请参阅[全部帮助](page:index)。",
+            "mac": "在 OBS 中，从屏幕顶部的菜单栏打开 **OBS → {{ui:obsSettings}}**，点击 **{{ui:obsHotkeys}}**。在你的 Playlister 源名称下，在 **{{ui:plPlayPause}}** 等旁边输入按键，然后点击 **{{companion:obsUiOk}}**。这些按键在源显示时有效。任何能按键的控制器都能使用它们：请参阅[全部帮助](page:index)。"
+          },
+          "callout": "在这里输入按键"
+        },
+        "try": {
+          "title": "播放一个项目",
+          "text": "把包含 Playlister 源的场景切到直播输出。在 **{{ui:plPlayItem}}** 中选择一个项目，然后点击 **{{ui:plPlayNow}}**。",
+          "see": "该项目在 OBS 画面中播放，接着播放列表中的下一个。",
+          "callout": "点击 {{ui:plPlayNow}}"
+        }
+      }
+    },
+    "obs-filters": {
+      "tile": "Midi Fadester 的 OBS 滤镜",
+      "tileNote": "淡入淡出、着色器、调制器、磁带卡座",
+      "title": "Midi Fadester 的 OBS 滤镜",
+      "lead": "Midi Fadester 会向 OBS 添加这些滤镜。要查看某个源的滤镜，请在 **{{ui:obsSources}}** 中选中它，然后点击画面下方工具栏中的 **{{ui:obsFilters}}**。滤镜的 **帮助** 按钮会打开本页中对应的部分。",
+      "topics": {
+        "fade": {
+          "title": "{{ui:mfFadeFilter}}",
+          "text": "Midi Fadester 会自动把这个滤镜添加到你的推子淡入淡出或混合的每个源上。OBS 在该源的滤镜中以 __midi_fadester_opacity__ 的名称显示它。请保持开启并留在原处：推子就是靠它让源淡入淡出的。在 100% 时它什么也不做，而且你自己添加滤镜时不会出现在列表中。"
+        },
+        "shader": {
+          "title": "{{ui:mfShaderFilter}}",
+          "text": "这是 Midi Fadester 自带的 Visual Sidechain 的一部分：它让画面随音乐而动。在 **{{ui:obsEffectFilters}}** 下用 **+** 添加它，然后在 **{{ui:mfEffect}}** 中选择一种效果。**{{ui:mfEffectMix}}** 把效果与原始画面混合，**{{ui:mfAudioReactivity}}** 决定它跟随声音的程度。\n开播之前，请在 OBS 的 **{{ui:obsSettings}} → {{ui:obsHotkeys}}** 中为 **{{ui:mfPanic}}** 设置一个按键：按一下就会关闭所有场景中的全部 Visual Sidechain 效果。"
+        },
+        "modulator": {
+          "title": "{{ui:mfModulator}}",
+          "text": "它让同一个源上另一个滤镜的某项设置随音乐或推子变化。请先添加那个滤镜：调制器只列出它所在源上的滤镜。在每个槽位中，选择 **{{ui:mfFilterToMove}}** 和 **{{ui:mfSettingToMove}}**，并在 **{{ui:mfFollows}}** 中选择由什么驱动：底鼓、节拍、声音的某个频段或 Midi Fadester 的推子。关闭或移除调制器后，每项设置都会回到它原来的值。"
+        },
+        "tubester": {
+          "title": "{{ui:mfTapeDeck}}",
+          "text": "它把一个{{ui:obsBrowserSource}}源变成一台磁带卡座，播放这台电脑上的视频文件，速度可在 25% 到 800% 之间任意调整。专门为卡座添加一个新的 **{{ui:obsBrowserSource}}** 源，并在 **{{ui:obsEffectFilters}}** 下用 **+** 把这个滤镜添加给它。然后在 **{{ui:mfTape}}** 中选择一个视频文件，并拖动 **{{ui:mfTapeSpeed}}**。请给卡座一个专用的{{ui:obsBrowserSource}}源：卡座会改掉它的地址和其他一些设置，并且不会改回来。"
+        }
+      }
+    },
+    "setup": {
+      "tile": "Fadester Suite Setup",
+      "tileNote": "安装、整理和移除套件",
+      "title": "Fadester Suite Setup",
+      "lead": "Fadester Suite Setup 每一页的含义、如何整理它找到的旧副本，以及如何再次移除套件。",
+      "topics": {
+        "choose": {
+          "title": "选择要安装的内容",
+          "text": "安装程序会勾选这台电脑需要的内容。取消勾选不需要的，勾选其他想要的，然后点击右下角的 **安装**。列表下方的 **将 Fadester for OBS 添加到 OpenDeck** 也会把插件添加到 OpenDeck：请先退出 OpenDeck。\n在它下面，安装程序可能会列出找到的旧副本，每个一行，例如 **从 Stream Deck 移除旧的 VJster 插件（Fadester for OBS 已包含它）**。勾选的行会把该应用的旧文件夹移到一个带日期的备份文件夹中，且只在该应用关闭时进行。不会删除任何内容：你可以[把它放回去](page:setup#put-back)。\n某一行可能一开始未勾选，下面写着原因：有按键使用该插件，移除后会显示问号；安装程序无法检查是否有按键使用它；或者无法检查该应用是否正在运行。如果你的按键使用该插件，请保持不勾选。如果点击 **安装** 时该应用处于打开状态，安装程序会请你先关闭它。Stream Deck：右键点击时钟旁的图标 → **退出 Stream Deck**。OpenDeck：关闭它的窗口，然后右键点击时钟旁的图标 → **Quit**。之后点击 **重试**，或者点击 **安装但不移除**。"
+        },
+        "install": {
+          "title": "安装过程中",
+          "text": "安装程序会依次安装勾选的部分。页面会显示每个部分的名称、版本和进度，例如 (2/3)。勾选行的旧文件夹也在这里移动，每移动一个都会显示名称。\n安装程序绝不会关闭 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先关闭其中某个，它会在做任何更改之前告诉你。"
+        },
+        "finish": {
+          "title": "最后一页",
+          "text": "每个部分有一行说明发生了什么。\n勾选 **打开 Fadester Companion** 时，**完成** 会启动 Fadester Companion。如果商店页面也同时打开，Companion 会在时钟旁的通知区域启动，以免挡住页面：点击那里的图标即可打开它。\n勾选 **将 VJster 添加到 Chrome** 时，**完成** 会打开 Chrome 应用商店中的 VJster 页面：在那里点击 **{{ui:addToChrome}}**。如果页面说该项目未启用，请参阅 [VJster](page:vjster)。\n如果 Windows 需要重新启动，安装程序会询问是否现在重启。如果现在重启，就不会再打开其他内容。\n仍然遗留的内容（例如旧插件）各有一句说明，以 **帮助** 结尾：点击它即可查看步骤。"
+        },
+        "finish-removal": {
+          "title": "Fadester for OBS 没有添加",
+          "text": "Stream Deck 还没有完成移除旧版 Fadester for OBS，因此安装程序没有添加新版。请退出 Stream Deck（右键点击时钟旁的图标 → **退出 Stream Deck**），再重新启动它，然后再运行一次 Fadester Suite Setup。"
+        },
+        "old-vjster-plugin": {
+          "title": "旧的 VJster 插件",
+          "text": "Fadester for OBS 已经包含 VJster 的按键和旋钮。同一时间只有一个 VJster 连接能工作，所以不需要旧的 VJster 插件。从它放置的按键和旋钮在插件移除后会显示问号：请从 **Fadester for OBS** 下的动作中重新放置。\n在 Stream Deck 中：点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中 **VJster**，然后点击列表左下角的减号按钮（**−**）。\n在 OpenDeck 中：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。在文件资源管理器中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 文件夹移到桌面，然后重新启动 OpenDeck。"
+        },
+        "old-opendeck-copy": {
+          "title": "OpenDeck 中的旧版 Fadester for OBS",
+          "text": "0.10 版之前的 Fadester for OBS 使用另一个 ID，所以 OpenDeck 中可能在当前副本旁还有一份旧副本，它的动作会在 OpenDeck 的动作列表中出现两次。只要你的 OpenDeck 按键还在使用旧副本，安装程序就会让这一行保持不勾选：移除它会让这些按键变成问号。请先从当前副本重新放置这些按键。\n要移除它：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。在文件资源管理器中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin 文件夹移到桌面，然后重新启动 OpenDeck。当前副本的文件夹以 io.github 开头：请保留它。"
+        },
+        "old-extension": {
+          "title": "Chrome 中的旧版 VJster",
+          "text": "以前的 Fadester Suite Setup 在 Chrome 中放了一个解压的 VJster，在你移除之前 Chrome 会继续使用它。在 Chrome 中打开 chrome://extensions，找到 VJster，点击它下方的 **移除**。然后从 Chrome 应用商店添加 VJster：[将 VJster 添加到 Chrome](page:vjster#add)。"
+        },
+        "both-ids": {
+          "title": "Stream Deck 中有两个 Fadester for OBS",
+          "text": "0.10 版之前的 Fadester for OBS 使用另一个 ID，所以 Stream Deck 中可能在当前副本旁还有一份旧副本，它的动作会出现两次。请在 Stream Deck 中点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中旧版 Fadester for OBS（版本号较低的那个），然后点击列表左下角的减号按钮（**−**）。从旧版放置的按键和旋钮之后会显示问号：请从当前副本重新放置。"
+        },
+        "old-stream-deck-copy": {
+          "title": "Stream Deck 中的旧版 Fadester for OBS",
+          "text": "Stream Deck 中已有 0.10 版之前的旧版 Fadester for OBS，因此安装程序没有添加第二份。请在 Stream Deck 中点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中旧版 Fadester for OBS，然后点击列表左下角的减号按钮（**−**）。之后再次运行 Fadester Suite Setup。从旧版放置的按键和旋钮之后会显示问号，需要重新放置。"
+        },
+        "put-back": {
+          "title": "放回移走的文件夹",
+          "text": "安装程序绝不会删除旧的插件文件夹：它会把文件夹移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中一个以日期和时间命名的文件夹里，其中是 StreamDeck 或 OpenDeck，再往里是插件自己的文件夹。Moved aside 中的 moved.txt 文件记录了每个文件夹原来的位置。\n要放回一个文件夹，请先退出它原来所在的应用。Stream Deck：右键点击时钟旁的图标 → **退出 Stream Deck**。OpenDeck：关闭它的窗口，然后如果时钟旁有它的图标，请右键点击并选择 **Quit**。\n在文件资源管理器中，打开 moved.txt 为它记下的那个文件夹。如果那里已经有同名文件夹，请停下：两个都保持原样，因为那里的那个正在使用。否则把文件夹移回那里，并重新启动应用。"
+        },
+        "uninstall": {
+          "title": "移除 Fadester Suite",
+          "text": "在 Windows 的已安装应用中卸载 Fadester Suite 时，会打开 **移除 Fadester Suite** 窗口。勾选的是本安装程序安装的部分。未勾选的部分仍保持安装，每个都在 Windows 的已安装应用中有自己的条目。点击右下角的 **移除** 继续。\n当安装程序曾请求 Chrome 提供 VJster 时，会显示 **同时从 Chrome 移除 VJster**。这个请求对整台电脑有效：每个 Windows 帐户和每个 Chrome 配置文件。因此，只有在安装程序确定已没有任何内容在使用 VJster 时才会勾选：Fadester Companion 会被移除（或未安装），Stream Deck 和 OpenDeck 中不再留有任何 Fadester for OBS 和旧的 VJster 插件，并且这是电脑上唯一的 Windows 帐户。否则一开始不勾选，下面写着原因，例如 Fadester Companion 仍在使用 VJster，或这台电脑上的其他 Windows 帐户可能在使用 VJster。你仍然可以勾选它。\n勾选后，在你完全关闭 Chrome（右上角的 **⋮** → **{{chrome:exit}}**）后下一次启动时，Chrome 会从每个装有 VJster 的配置文件中移除它。不显示此窗口的静默卸载绝不会移除它。\nFadester for OBS 会留在拥有它的 Stream Deck 中：在 Stream Deck 中点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，选中 Fadester for OBS，然后点击列表左下角的减号按钮（**−**）。",
+          "textNoChrome": "在 Windows 的已安装应用中卸载 Fadester Suite 时，会打开 **移除 Fadester Suite** 窗口。勾选的是本安装程序安装的部分。未勾选的部分仍保持安装，每个都在 Windows 的已安装应用中有自己的条目。点击右下角的 **移除** 继续。\n当安装程序曾请求 Chrome 提供 VJster 时，会显示 **同时从 Chrome 移除 VJster**。这个请求对整台电脑有效：每个 Windows 帐户和每个 Chrome 配置文件。因此，只有在安装程序确定已没有任何内容在使用 VJster 时才会勾选：Fadester Companion 会被移除（或未安装），Stream Deck 和 OpenDeck 中不再留有任何 Fadester for OBS 和旧的 VJster 插件，并且这是电脑上唯一的 Windows 帐户。否则一开始不勾选，下面写着原因，例如 Fadester Companion 仍在使用 VJster，或这台电脑上的其他 Windows 帐户可能在使用 VJster。你仍然可以勾选它。\n勾选后，在你从右上角的 **⋮** 菜单完全关闭 Chrome 后下一次启动时，Chrome 会从每个装有 VJster 的配置文件中移除它。不显示此窗口的静默卸载绝不会移除它。\nFadester for OBS 会留在拥有它的 Stream Deck 中：在 Stream Deck 中点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，选中 Fadester for OBS，然后点击列表左下角的减号按钮（**−**）。"
+        },
+        "uninstall-settings": {
+          "title": "删除 Fadester Companion 的设置",
+          "text": "**同时删除 Fadester Companion 的设置** 已勾选。点击 **移除** 后，安装程序会用三个按钮再问一次：**删除设置并移除** 会删除设置并移除勾选的部分，**返回** 会保留你的选择并再次显示列表，**取消** 什么也不移除。删除的设置无法恢复。要保留它们，请在点击 **移除** 之前取消勾选该框。静默卸载绝不会删除它们。"
         }
       }
     }

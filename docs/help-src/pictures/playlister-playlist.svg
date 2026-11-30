@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Playlister's settings: the + at the right of Playlist offers Add Files, Add Directory and Add Path/URL. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="40" y="30" width="560" height="340" rx="16"/>
+<path class="win-bar" d="M40 46a16 16 0 0 1 16-16h528a16 16 0 0 1 16 16v14H40z"/>
+<text class="tx-m" x="320" y="50" text-anchor="middle">Playlister</text>
+<text class="tx-b" x="64" y="90" data-fit="300">{{ui:plPlaylist}}</text>
+<rect class="win-panel" x="64" y="100" width="420" height="120" rx="8"/>
+<rect class="win-btn" x="80" y="118" width="210" height="8" rx="4"/><rect class="win-btn" x="80" y="142" width="170" height="8" rx="4"/><rect class="win-btn" x="80" y="166" width="230" height="8" rx="4"/>
+<rect class="hl" x="500" y="102" width="30" height="26" rx="6"/><text class="tx-on" x="515" y="121" text-anchor="middle" style="font-size:16px">+</text>
+<rect class="hl-ring pulse" x="494" y="96" width="42" height="38" rx="9"/>
+<rect class="win-btn" x="500" y="138" width="30" height="20" rx="5"/><rect class="win-btn" x="500" y="164" width="30" height="20" rx="5"/>
+<rect class="win" x="276" y="150" width="308" height="108" rx="10" style="filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))"/>
+<rect class="hl-soft" x="284" y="158" width="292" height="28" rx="6"/>
+<text class="tx" x="294" y="177" data-fit="276">{{ui:obsAddFiles}}</text>
+<text class="tx" x="294" y="209" data-fit="276">{{ui:obsAddDir}}</text>
+<text class="tx" x="294" y="241" data-fit="276">{{ui:obsAddUrl}}</text>
+<rect class="win-btn" x="64" y="276" width="160" height="10" rx="5"/><rect class="win-btn" x="64" y="302" width="120" height="10" rx="5"/>
+<callout x="64" y="272" tx="515" ty="96"/>
+</svg>

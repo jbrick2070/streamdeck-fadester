@@ -469,7 +469,7 @@ window.VJSTER_PI_STRINGS = {
       "fieldStep": "Stap bij draaien",
       "fieldStepSize": "Stap",
       "getExtension": "VJster-extensie voor Chrome ophalen",
-      "help": "Help",
+      "help": "Hulp",
       "keepOn": "Verbinding aanhouden",
       "keepOnNote": "OBS laadt de pagina alleen bij het starten of als de bron vernieuwd wordt, dus de verbinding blijft aan zolang Stream Deck draait. Dit gaat vanzelf aan zodra een OBS-pagina voor het eerst verbindt.",
       "languageAuto": "Automatisch (taal van Stream Deck)",

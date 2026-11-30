@@ -157,8 +157,11 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(selected).toBeLessThan(newer);
     expect(newer).toBeLessThan(importing);
     // two copies fight over port 48150: a problem that stays on the last page, never behind "Things to tidy up"
-    expect(last).toMatch(/if BothIds then\s+(\{[^}]*\}\s+)?SetOutcome\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
-    expect(script).not.toContain("SetTidy('BOTH-IDS'");
+    expect(last).toMatch(/if BothIds then\s+begin\s+(\{[^}]*\}\s+)?SetOutcome\('BOTH-IDS', FmtMessage\(CustomMessage\('NoteBothSd'\)/);
+    // and its own sentence with Help on the last page (help everywhere, design v2, B6); there is no tidy window
+    expect(last).toContain("SetFinish('FIN-BOTH-IDS', CustomMessage('FinBothIds'), 'both-ids');");
+    expect(last).toContain("SetFinish('FIN-OLD-ID-SD', CustomMessage('FinOldIdSd'), 'old-stream-deck-copy');");
+    expect(script).not.toContain("SetTidy(");
   });
 
   it("keeps OpenDeck out of the Stream Deck guard, and warns about an older copy in OpenDeck", () => {
@@ -170,8 +173,9 @@ describe("Suite Setup and Fadester for OBS under its pre-0.10 ID", () => {
     expect(openDeckLine).toContain("Check: OpenDeckCopyWanted");
     expect(body("OpenDeckCopyWanted")).not.toContain("StreamDeckOffer");
     expect(body("OldIdInOpenDeck")).toContain("FolderHasEntries(OpenDeckPlugins('') + '\\' + OldPluginFolder)");
-    expect(body("InitializeWizard")).toContain("Note('OLD-ID-OPENDECK',");
-    expect(body("BuildSummary")).toContain("SetTidy('OLD-ID-OPENDECK'");
+    // said in the log; the choose page offers it as a leftover line, the last page says it stays (design v2, B1, B6)
+    expect(body("InitializeWizard")).toContain("Log('OLD-ID-OPENDECK: ");
+    expect(body("BuildSummary")).toContain("if LeftStays(LOldIdOd) then SetFinish('FIN-OLDID-OD', CustomMessage('FinOldIdOdLeft'), 'old-opendeck-copy');");
   });
 
   it("has a real run and a broken-guard run in the workflow", () => {

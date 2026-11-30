@@ -11,21 +11,27 @@
 ; and that no controller is needed; each line reads "<Product> <Version> (<short status>)" and claims only what setup
 ; can know ("Stream Deck app found", never a device). The box under the list explains the line that is selected, and
 ; lists every note setup has about this PC. The OpenDeck tick box under the list shows only when the OpenDeck program
-; is found. While Stream Deck is still removing an older copy of Fadester for OBS (its plugin folder with ".uninstall"
-; at the end, current or pre-0.10 ID, the signed-in person's), the choose page says how to restart Stream Deck, with a
-; Try again button that looks again, and Install waits while Fadester for OBS is ticked; setup never deletes Stream
-; Deck's folders. Seen only after installing (or in a silent run): the last page says to restart Stream Deck and run
-; setup again.
+; is found. Under it, one row per leftover setup may move aside (B1 in help-everywhere-and-tidy-design-v2.md: the
+; standalone VJster plugin in Stream Deck or OpenDeck, the pre-0.10 Fadester for OBS in OpenDeck), each ticked only
+; when a complete scan of that app's layouts found nothing that uses it, else unticked with the reason in a row of its
+; own. While Stream Deck is still removing an older copy of Fadester for OBS (its plugin folder with ".uninstall" at the
+; end, either ID), one row says so; Install is not blocked, Stream Deck is not handed this copy, and the last page says
+; what to do, with Help.
 ; The last page: one short line per part that was installed or handed off (unticked parts are not listed), every
-; problem that needs doing something with its next step (also Fadester for OBS twice in Stream Deck: the two fight
-; over port 48150), and the pure housekeeping (an older copy in OpenDeck, the old unpacked extension) behind one "Things to tidy up (N)" button. Under the list, in a fixed area: Open Fadester
-; Companion, "Add VJster to Chrome", and the tidy-up button with the Help link (the help home in setup's language).
+; problem that needs doing something with its next step, what was moved aside and where; then, in a fixed area, "Open
+; Fadester Companion" (when this run installed it), one sentence per leftover that stays, each with its own Help link
+; (the help's setup page, in setup's language), and "Add VJster to Chrome". The wizard's Help link is in the bottom
+; bar of every page.
 ;
-; Safety rules: never closes OBS, OpenDeck or Fadester Companion (asks you to), never replaces a newer installed
-; component (unless /ALLOWDOWNGRADE), never installs the standalone Companion beside the Microsoft Store edition (checked
-; again right before its installer runs, whatever the command line says), never adds Fadester for OBS to Stream Deck
-; beside its pre-0.10 copy, warns when the standalone VJster plugin would fight Fadester for OBS over port 48150, and
-; never deletes settings, scene collections or profiles.
+; Safety rules: never closes OBS, Stream Deck, OpenDeck or Fadester Companion (asks you to), never replaces a newer
+; installed component (unless /ALLOWDOWNGRADE), never installs the standalone Companion beside the Microsoft Store
+; edition (checked again right before its installer runs, whatever the command line says), never adds Fadester for OBS
+; to Stream Deck beside its pre-0.10 copy, and never deletes settings, scene collections or profiles.
+; Setup never deletes Stream Deck's or OpenDeck's folders. With a person at the screen, and only when they leave a line
+; ticked, it may move these exact folders of its own to a dated backup, with that app closed (MoveAsideOwnPlugin: the
+; allow-list, the person known for sure, no junction or link on the way, the app's state known and closed, the layouts
+; checked again, then a checked rename into <LocalAppData>\Fadester Suite\Moved aside\<date time>\<app>\, recorded in
+; moved.txt there). A silent run never moves anything.
 ; Visual Sidechain is part of Midi Fadester since 0.9.0: there is no separate component; Midi Fadester's own installer
 ; removes the old standalone plugin, and setup says so when Midi Fadester is not run (unticked or already newer).
 ; VJster in Chrome, both ways (owner decision 2026-11-28): (a) the last page's "Add VJster to Chrome", ticked when
@@ -37,9 +43,11 @@
 ; uninstalls what it installed or took over, Chromium's ExternalProviderManager::CheckExternalUninstall), when a
 ; Chrome policy blocks external extensions (setup never writes policy keys), when Chrome's UserDataDir policy moves its
 ; profiles where setup does not look, or when an entry is there already (not this setup's). The ownership record says
-; whether setup wrote it; the uninstaller then always offers "Also remove VJster from Chrome", unticked, and says
-; plainly what it does; it never removes the entry because no VJster was found (a --user-data-dir profile is unseen).
-; A quiet uninstall keeps it unless /REMOVEVJSTERCHROME. No Edge entry. The same tick decides both in the wizard;
+; whether setup wrote it; the uninstaller then always offers "Also remove VJster from Chrome", ticked only when setup
+; is sure nothing on this PC can still use VJster (this is the only account; the Companion goes; no Fadester for OBS
+; or older VJster plugin stays in Stream Deck or OpenDeck), and says plainly what it does; it never removes the entry
+; because no VJster was found (a --user-data-dir profile is unseen). A quiet uninstall never removes it:
+; /REMOVEVJSTERCHROME is ignored (said in the log). No Edge entry. The same tick decides both in the wizard;
 ; a silent run has the "vjsterchrome" task, on by default (/MERGETASKS="!vjsterchrome" skips it; /TASKS= replaces
 ; the list, so name it there to keep it). The old unpacked extension is not installed any more: "vjsterext" (or
 ; "vjster") on a command line is ignored with a log line.
@@ -80,8 +88,9 @@
 ; recorded as "new"; runs each part's own uninstaller found by its AppId under HKLM and inside its own folder (the
 ; Companion first), checks its exit code, keeps this entry and the record if one fails, and leaves an entry whose
 ; uninstaller is missing alone (said in the closing note), so it never blocks; removes only the recorded OpenDeck copy
-; while its marker matches; removes only empty folders the parts leave behind; keeps Fadester Companion's settings
-; unless asked (with a person at the screen only).
+; while its marker matches and no link is on its way; removes only empty folders the parts leave behind. Fadester
+; Companion's settings: ticked with a person at the screen, deleted only after one more approval (Delete settings and
+; remove / Go back / Cancel) and a check right before; never in a quiet uninstall. Each step is named with "k of N".
 ;
 ; Languages: the suite's 13. English is in [CustomMessages] below; the others are in installer\lang\<code>.isl, one
 ; file per language for this setup and FadesterCompanion.iss together (tests/companion-installer-languages.test.ts
@@ -89,13 +98,23 @@
 ; English whatever the language, except the summary lines, which are what the last page shows.
 ; Log markers (for tests and support): OBS-RUNNING, COMPANION-RUNNING, OPENDECK-RUNNING, OPENDECK, PROGRESS, SKIP-NEWER,
 ; STORE-EDITION, VJSTER-CLASH, OLD-ID-PLUGIN, OLD-ID-OPENDECK, BOTH-IDS, OLD-VS, ORIGINAL-USER, DETECTED, PRETICK,
-; VJSTER-EXT-IGNORED, SD-PENDING, CHROME-ENTRY, VJSTER-STORE, HELP, TIDY, INSTALLED, FAILED, OWNER, Summary [ID],
-; UNINSTALL-PLAN, UNINSTALLED, UNINSTALL-FAILED, UNINSTALL-OBS-RUNNING, UNINSTALL-OPENDECK-RUNNING, UNINSTALL-CANCELLED,
-; UNINSTALL-SUMMARY.
+; VJSTER-EXT-IGNORED, SD-PENDING, CHROME-ENTRY, VJSTER-STORE, HELP, COMPANION, LEFTOVERS, LEFT-SCAN, LEFT-PATH,
+; LEFT-ASK, LEFT-MOVED, LEFT-MOVE-FAILED, LEFT-SKIPPED, INSTALLED, FAILED, OWNER, Summary [ID], UNINSTALL-PLAN,
+; UNINSTALLED, UNINSTALL-FAILED, UNINSTALL-OBS-RUNNING, UNINSTALL-OPENDECK-RUNNING, UNINSTALL-CANCELLED,
+; UNINSTALL-SETTINGS-ASK, UNINSTALL-SETTINGS, UNINSTALL-SUMMARY.
 
 #ifndef SuiteVersion
   #error Build with installer\build-suite.ps1, which passes the component defines.
 #endif
+; VJster in Chrome when Finish opens its store page (owner decision pending, OD-A in the design): 1 writes Chrome's
+; external-extension entry as well (today's "both ways", the owner's standing decision); 0 writes it only when no store
+; page opens (a silent run, "Yes, restart now", or a browser that could not be started). Flipping it is this one line
+; plus the tests marked OD-A.
+#ifndef CHROME_ENTRY_WITH_STORE
+  #define CHROME_ENTRY_WITH_STORE 1
+#endif
+; /DCHROME_ENTRY_WITH_STORE=0 on the command line arrives as text: one number for the #if lines below.
+#define ChromeEntryWithStore Int(CHROME_ENTRY_WITH_STORE, 1)
 ; The wizard pictures are PNG files at the sizes Inno Setup 6.6 and later names, and the custom forms use its
 ; CreateCustomForm. build-suite.ps1 checks and logs the compiler's version before it compiles.
 #if Ver < EncodeVer(6, 7, 0)
@@ -203,19 +222,16 @@ en.NoteOldVs=The old separate Visual Sidechain plugin is installed. Visual Sidec
 en.NoteStore=The Microsoft Store edition of Fadester Companion is installed, so setup does not install the standalone copy: two copies would fight over the OBS connection and VJster port 48150. The Store edition updates itself. To switch to the standalone copy, uninstall the Store edition in Windows Installed apps, then run setup again.
 en.NoteOldIdSd=An older Fadester for OBS%1, from before version 0.10, is in Stream Deck, so setup adds no second copy (it carries %2). In Stream Deck, click the gear icon (top right of the window) to open Preferences, choose the Plugins tab, select the older Fadester for OBS in the list and click the minus button (−) at the bottom left of the list. Then run this setup again. Keys and dials placed from it then show a question mark and need placing again.
 en.NoteBothSd=Fadester for OBS is in Stream Deck twice: an older copy%1, from before version 0.10, and the current one. In Stream Deck, click the gear icon (top right of the window) to open Preferences, choose the Plugins tab, select the older Fadester for OBS (the lower version number) in the list and click the minus button (−) at the bottom left of the list. Keys and dials placed from it then show a question mark and need placing again.
-en.NoteOldIdOpenDeck=An older Fadester for OBS, from before version 0.10, is also in OpenDeck, so its actions show twice there. Close OpenDeck and delete this folder: %1
-en.NoteVjsterClash=The standalone VJster plugin is installed. Fadester for OBS already includes VJster; keeping both makes them fight over port 48150, so remove the standalone VJster plugin in Stream Deck or OpenDeck.
 en.NoteNoObs=OBS Studio was not found on this PC, so the OBS plugins start unticked. Tick them if your OBS is in another folder.
 en.NoteNoDeck=No Stream Deck app was found, so Fadester for OBS for Stream Deck starts unticked. Tick it if you want it anyway.
 en.NoteNoController=No TourBox Console and no game controller were found, so Fadester Companion starts unticked. Tick it if you want it anyway.
-en.NoteOldExt=The unpacked VJster extension from an earlier Suite Setup is still in %1, and Chrome keeps using it until you remove it. To switch: in Chrome open chrome://extensions, click Remove under VJster, then get VJster from the Chrome Web Store (YouTube only): close this window, tick Add VJster to Chrome at the bottom of this setup's last page, if it is there, and click %2, or load the all-sites build from the GitHub release page. The folder goes when you uninstall Fadester Suite.
 en.StopObsOpen=OBS Studio is open. Close OBS Studio (File > Exit), then run setup again. Setup never closes OBS for you, so a live show is never cut.
 en.StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
 en.StopOpenDeckOpen=OpenDeck is open. Close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose Quit. Then run setup again.
 en.StopCancelled=Setup stopped before the next part, as you asked. Parts installed before stay installed (they are not rolled back); run setup again to install the rest.
 en.ProgressTitle=Installing
 en.ProgressSub=Setup runs each part's own installer, one after the other. It may need a minute or so.
-en.StatusInstallingPart=Installing %1 %2...
+en.StatusInstallingPart=Installing %1 %2 (%3 of %4)...
 en.CancelAsk=Stop setup once the part being installed now has finished? Parts already installed stay installed; they are not rolled back.
 en.CancelWait=Setup stops once the part being installed now has finished.
 en.PartialDone=Done before setup stopped:
@@ -232,6 +248,7 @@ en.DoneSdOpen=Open %1 to add Fadester for OBS to Stream Deck.
 en.DoneSdReady=Fadester for OBS is ready at %1. Open it once Stream Deck is installed.
 en.DoneOpenDeckKept=OpenDeck already has a newer Fadester for OBS; it was kept.
 en.DoneOpenDeckAdded=Fadester for OBS was added to OpenDeck. Start OpenDeck to use it.
+en.DoneOpenDeckUnsafe=Fadester for OBS was not added to OpenDeck: its folder is a link, or setup could not tell for sure whose it is. Help on this page says more.
 en.DoneTourBox=TourBox: to add the Fadester preset to TourBox Console, open Fadester Companion, choose its Setup tab and click Import into TourBox Console.
 en.VjsterTick=Add VJster to Chrome
 en.VjsterTickNote=VJster sets YouTube's speed and quality from your controls. Clicking %1 opens its Chrome Web Store page: click Add to Chrome there.
@@ -240,17 +257,12 @@ en.VjsterTickNoteEdge=VJster sets YouTube's speed and quality from your controls
 en.DoneNothing=Everything was already up to date.
 en.VjsterRestartNote=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page now, choose "%1" above and click "%2".
 en.VjsterRestartEdge=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page in Edge now, choose "%1" above and click "%2".
-en.VjsterRestartChrome=Chrome offers VJster after the restart.
+en.VjsterRestartChrome=Chrome offers VJster the next time it starts after the restart.
 en.DoneNoneInstalled=Nothing was installed.
 en.VjsterShortNote=Clicking %1 opens its Chrome Web Store page.
 en.VjsterShortNoteEdge=Clicking %1 opens its Chrome Web Store page in Edge.
 en.VjsterShortRestart=To open its store page now, choose "%1" above.
 en.VjsterChromeNote=If you skip that page, Chrome offers VJster the next time it starts.
-en.SdPending=Stream Deck is still removing an older copy of Fadester for OBS. Quit Stream Deck (right-click its icon beside the clock → Quit Stream Deck), start it again, then click Try again. Or untick Fadester for OBS to install the rest.
-en.SdPendingAgain=Try again
-en.DoneSdPending=Stream Deck is still removing an older copy of Fadester for OBS, so it may not add this one. Quit Stream Deck (right-click its icon beside the clock → Quit Stream Deck), start it again, then run this setup again.
-en.TidyButton=Things to tidy up (%1)
-en.TidyIntro=Nothing here stops the suite from working. Tidy these up when you have a moment:
 en.HelpLink=Help
 en.VjsterOpenFailed=The browser could not be opened. Open this page yourself: %1
 en.UninstTitle=Remove Fadester Suite
@@ -268,16 +280,51 @@ en.UninstDoneNote=Fadester for OBS stays in Stream Deck, which owns it. To remov
 en.UninstKept=Still installed, each with its own entry in Windows Installed apps: %1
 en.UninstSettingsKept=Fadester Companion's settings were kept in %1.
 en.UninstLeftFolder=Left in place because it is not empty: %1
-en.UninstSettingsWhere=Kept unless ticked. They are in %1
+en.UninstSettingsWhere=Ticked: deleted after one more question. They are in %1
 en.UninstRowOrphan=%1 %2 (its uninstaller is missing: left alone)
 en.UninstOrphanNote=%1 was left alone because its uninstaller is missing. Install %1 again and uninstall it, or remove its leftover entry in Windows Installed apps.
 en.UninstFailedCompanion=Fadester Companion could not be removed (exit code %1). If it is still running, right-click its icon in the notification area (beside the clock), choose Quit Fadester Companion, then uninstall Fadester Suite again. Fadester Suite stays installed, and nothing else was removed yet.
 en.UninstRestartNote=Restart Windows to finish removing what was removed.
 en.UninstVjster=Also remove VJster from Chrome
-en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster. Ticked, that request goes, and Chrome then removes VJster the next time it starts, even if you added it from the Chrome Web Store. Unticked, VJster stays in Chrome.
+en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster, for every Windows account and Chrome profile on this PC. Ticked, that request goes, and Chrome removes VJster the next time it starts after you close it completely (⋮ at the top right of Chrome), even if you added it from the Chrome Web Store. Unticked, VJster stays in Chrome.
 en.UninstVjsterKept=VJster stays in Chrome. To remove it later, open chrome://extensions in Chrome and click Remove under VJster.
-en.UninstVjsterGone=Chrome removes VJster from every profile that has it the next time it starts.
+en.UninstVjsterGone=Chrome removes VJster from every profile that has it the next time it starts after you close it completely (⋮ at the top right of Chrome).
 en.ChooseLabel=Setup ticked what this PC needs. No controller is required — tick anything else you want, then click %1.
+en.LeftVjsterSd=Remove the old VJster plugin from Stream Deck (Fadester for OBS includes it)
+en.LeftVjsterOd=Remove the old VJster plugin from OpenDeck (Fadester for OBS includes it)
+en.LeftOldIdOd=Remove the older Fadester for OBS (before 0.10) from OpenDeck
+en.LeftSdPendingInfo=Stream Deck is still removing an older copy, so this one is not added.
+en.LeftWhyKeys=%1 keys use it and would show a question mark.
+en.LeftWhyUnknown=Setup could not check whether keys use it.
+en.LeftWhyNoCheck=Setup could not check whether %1 is running.
+en.LeftDetailVjster=Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older plugin is not needed. Ticked, setup moves it to %1 with %2 closed, so it can be put back; Help on the last page says how.
+en.LeftDetailOldIdOd=Fadester for OBS from before version 0.10 is in OpenDeck beside the current one, so its actions show twice. Keys placed from it show a question mark once it goes. Ticked, setup moves it to %1 with OpenDeck closed, so it can be put back; Help on the last page says how.
+en.LeftAppsOpenSd=To remove the old VJster plugin, Stream Deck must be closed: right-click its icon beside the clock and choose Quit Stream Deck. Then click %1.
+en.LeftAppsOpenOd=To remove these from OpenDeck, OpenDeck must be closed: close its window, and if OpenDeck still has an icon beside the clock, right-click it and choose Quit. Then click %1.
+en.LeftTryAgain=Try again
+en.LeftInstallWithout=Install without removing
+en.LeftStepVjsterSd=Removing the old VJster plugin from Stream Deck...
+en.LeftStepVjsterOd=Removing the old VJster plugin from OpenDeck...
+en.LeftStepOldIdOd=Removing the older Fadester for OBS from OpenDeck...
+en.LeftMovedLine=%1: done. It's in %2 if you want it back.
+en.FinVjsterLeft=The old VJster plugin is still in %1.
+en.FinOldIdOdLeft=The older Fadester for OBS is still in OpenDeck, so its actions show twice.
+en.FinSdPending=Fadester for OBS wasn't added: Stream Deck hasn't finished removing an older copy.
+en.FinOldExt=An older VJster from an earlier Suite Setup is still in Chrome.
+en.FinBothIds=Fadester for OBS is in Stream Deck twice: an older copy from before 0.10 and the current one.
+en.FinOldIdSd=An older Fadester for OBS from before 0.10 is in Stream Deck, so setup did not add this one.
+en.VjsterEnableNote=If the store page then says "%1", click %2 there.
+en.UninstStepPart=Removing %1... (%2 of %3)
+en.UninstStepOpenDeck=Removing Fadester for OBS from OpenDeck... (%1 of %2)
+en.UninstStepVjster=Removing VJster from Chrome... (%1 of %2)
+en.UninstStepSettings=Deleting Fadester Companion's settings... (%1 of %2)
+en.UninstVjsterKeepWhy=%1 still uses VJster, so this starts unticked.
+en.UninstVjsterOthers=Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.
+en.UninstSettingsAskTitle=Delete Fadester Companion's settings?
+en.UninstSettingsAskText=Fadester Companion's settings will be deleted from this folder. They cannot be brought back.
+en.UninstSettingsAskDelete=Delete settings and remove
+en.UninstSettingsAskBack=Go back
+en.UninstSettingsKeptWhy=Fadester Companion's settings were kept in %1, because setup could not make sure it was safe to delete them now.
 
 [Types]
 ; Hidden (the Types box is not shown). "full" stays first, so a silent run without /COMPONENTS installs every part as
@@ -299,11 +346,6 @@ Name: "opendeck"; Description: "{cm:TaskOpenDeck}"; Flags: unchecked
 ; VJster in Chrome (the store page and Chrome's external-extension entry). On by default; the last page's "Add VJster
 ; to Chrome" stands in for it in the wizard. A silent run skips it with /MERGETASKS="!vjsterchrome".
 Name: "vjsterchrome"; Description: "{cm:VjsterTick}"
-
-[Run]
-; The last page offers to open Fadester Companion when this run installed it (its own installer ran silently, so its
-; own "Open" tick box never showed). It opens as the person signed in, not as the administrator.
-Filename: "{code:CompanionExe}"; Description: "{cm:OpenCompanion}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: CompanionJustInstalled
 
 [Files]
 ; Standalone installers, extracted and run one by one while the progress page shows.
@@ -358,6 +400,19 @@ const
   OldVsAppId = '7C4A92E8-4B19-4F03-9A56-3D8E21B05C7F';
   { FILE_ATTRIBUTE_REPARSE_POINT: a junction or a symbolic link, never followed when empty folders are removed. }
   ReparsePoint = $400;
+  { GetFileAttributesW's answer when a path is not there or cannot be read. }
+  InvalidAttributes = $FFFFFFFF;
+  { The standalone VJster plugin's folder (Fadester for OBS includes VJster). }
+  VjsterPluginFolder = 'com.jbrick2070.vjster.sdPlugin';
+  { The leftover lines setup can move aside (B1), and the app each is in. }
+  LVjsterSd = 0;
+  LVjsterOd = 1;
+  LOldIdOd = 2;
+  LeftCount = 3;
+  LeftAppSd = 0;
+  LeftAppOd = 1;
+  { A SysLink control's height for a width (LM_GETIDEALHEIGHT): the last page's wrapped leftover sentences. }
+  LinkIdealHeight = $0701;
 
 type
   TBoolList = array of Boolean;
@@ -376,6 +431,8 @@ var
   { The person signed in at this PC, when setup was elevated with another account's credentials (FindSignedInUser). }
   SignedInChecked: Boolean;
   SignedInSid, SignedInAppData, SignedInLocalAppData: String;
+  { The person was found as the owner of this session's desktop (not guessed from the settings hives). }
+  SignedInByDesktop: Boolean;
   { Decided once per setup run: 0 not yet, 1 copy, 2 keep the newer copy that is installed. For StreamDeckOffer also
     3: Fadester for OBS under its pre-0.10 ID is in Stream Deck and this setup's is not, so no second copy is offered. }
   OpenDeckCopy, StreamDeckOffer: Integer;
@@ -398,14 +455,29 @@ var
   { Chrome will offer VJster after a restart (Chrome installed and its entry written or there); when not, the tick
     follows the restart answer. What the person had chosen before. }
   VjsterChromeWillOffer, VjsterWanted: Boolean;
-  TidyButton: TNewButton;
-  HelpLabel: TNewLinkLabel;
-  { Non-blocking tidy-ups (older copies, the old unpacked extension): behind the "Things to tidy up (N)" button. }
-  TidyIds, TidyTexts: TArrayOfString;
-  { Stream Deck still removing an older copy: the choose page's line and its Try again button. }
-  PendingLabel: TNewStaticText;
-  PendingButton: TNewButton;
+  { The last page: "Open Fadester Companion" (in place of Inno Setup's run list), and one sentence with its own Help
+    link per leftover that stays (B6). }
+  CompanionBox: TNewCheckBox;
+  FinIds, FinTexts, FinTopics: TArrayOfString;
+  FinLinks: array of TNewLinkLabel;
+  { The wizard's Help link, bottom left on every page, and the help page it opens for the page on screen (A4). }
+  HelpLink: TNewLinkLabel;
+  HelpPage, HelpAnchor: String;
+  { The choose page's leftover lines (B4): the list, and which line each of its rows is (-1 a reason, -2 the Stream
+    Deck information row). }
+  LeftList: TNewCheckListBox;
+  LeftRowId: array of Integer;
   ChooseBottom, ChooseMemoTop, ChooseListHeight, ChooseOpenDeckTop: Integer;
+  { Each leftover line: on disk, offered, ticked, the tick changed by the person, its layouts counted (and how many
+    places use it), its app could not be checked, and where it went. }
+  LeftDetected, LeftOffered, LeftTicked, LeftUserSet, LeftKnown, LeftNoCheck: TBoolList;
+  LeftRefs: array of Integer;
+  LeftMovedTo: TArrayOfString;
+  LeftStamp: String;
+  { Parts whose installer runs in this run, and how many ran so far ("Installing ... (k of N)"). }
+  PartsTotal, PartsDone: Integer;
+  { The OpenDeck copy's folder is safe to write to: 0 not looked yet, 1 yes, 2 no. }
+  OpenDeckSafe: Integer;
   { Per part, kept across a retry of the install step: 0 not run yet, 1 installed, 2 newer kept, 3 Store edition. }
   ChildState: array of Integer;
   ChildNeedsRestart, CancelRequested, InChain: Boolean;
@@ -417,6 +489,16 @@ var
   UOwner, UVersion, UExe, UAppPath: TArrayOfString;
   UOpenDeck, URecordSid, URecordAppData, URecordLocalAppData, USettingsFolder: String;
   UOpenDeckSelected, USettingsOffered, USettingsSelected, UNeedRestart: Boolean;
+  { The extra approval for deleting the Companion's settings (D2): given, for this folder, in this pass of the list. }
+  USettingsConfirmed, USettingsDeleted: Boolean;
+  USettingsAskedFor, USettingsKeptWhy: String;
+  { "Also remove VJster from Chrome": ticked only when nothing on this PC can still use VJster (D1), and why not. }
+  UChromeSafe, UChromeUserSet: Boolean;
+  UChromeWhy: String;
+  UChromeWhyLabel: TNewStaticText;
+  UChromeSetting: Boolean;
+  { The uninstall's steps ("Removing ... (k of N)"). }
+  UStepTotal, UStepNo: Integer;
   { Chrome's entry for VJster: this setup wrote it (the record says so and it is still the one it wrote), and whether
     it goes (the unticked "Also remove VJster from Chrome", or /REMOVEVJSTERCHROME in a quiet uninstall). }
   UChromeOwned, UChromeSelected, UChromeRemoved, UChromeInChrome: Boolean;
@@ -441,6 +523,10 @@ function GetSystemMetrics(Index: Integer): Integer;
   external 'GetSystemMetrics@user32.dll stdcall';
 function XInputGetState(Index: DWORD; var State: TPadState): DWORD;
   external 'XInputGetState@xinput1_4.dll stdcall delayload';
+{ A path's attributes as Windows has them, the path itself (not its contents): a junction or a symbolic link shows
+  FILE_ATTRIBUTE_REPARSE_POINT; InvalidAttributes when it is not there or cannot be read. }
+function GetFileAttributesW(Path: String): DWORD;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
 
 { ---------- the parts ---------- }
 
@@ -533,23 +619,26 @@ begin
   OutcomeTexts[I] := Shown;
 end;
 
-{ A tidy-up that does not stop anything from working (an older copy left somewhere, the old unpacked extension): kept
-  apart from the result, behind the last page's "Things to tidy up (N)" button. Same rule: one line per id. }
-procedure SetTidy(const Id, Shown: String);
+{ A leftover that stays (B6): one sentence on the last page, each ending in its own Help link to Topic (a section of
+  the help's setup page). Same rule: one sentence per id. Nothing on the last page acts on files. }
+procedure SetFinish(const Id, Shown, Topic: String);
 var
   I: Integer;
 begin
-  for I := 0 to GetArrayLength(TidyIds) - 1 do
-    if TidyIds[I] = Id then
+  for I := 0 to GetArrayLength(FinIds) - 1 do
+    if FinIds[I] = Id then
     begin
-      TidyTexts[I] := Shown;
+      FinTexts[I] := Shown;
+      FinTopics[I] := Topic;
       Exit;
     end;
-  I := GetArrayLength(TidyIds);
-  SetArrayLength(TidyIds, I + 1);
-  SetArrayLength(TidyTexts, I + 1);
-  TidyIds[I] := Id;
-  TidyTexts[I] := Shown;
+  I := GetArrayLength(FinIds);
+  SetArrayLength(FinIds, I + 1);
+  SetArrayLength(FinTexts, I + 1);
+  SetArrayLength(FinTopics, I + 1);
+  FinIds[I] := Id;
+  FinTexts[I] := Shown;
+  FinTopics[I] := Topic;
 end;
 
 { One line per entry, each with a bullet, no blank line between: the last page stays short (hand test finding 20). }
@@ -576,8 +665,8 @@ var
 begin
   for I := 0 to GetArrayLength(OutcomeTexts) - 1 do
     Log(Header + ' [' + OutcomeIds[I] + ']: ' + OutcomeTexts[I]);
-  for I := 0 to GetArrayLength(TidyTexts) - 1 do
-    Log(Header + ' [' + TidyIds[I] + '] (to tidy up): ' + TidyTexts[I]);
+  for I := 0 to GetArrayLength(FinTexts) - 1 do
+    Log(Header + ' [' + FinIds[I] + '] (with Help: setup.html#' + FinTopics[I] + '): ' + FinTexts[I]);
 end;
 
 function YesNo(const Value: Boolean): String;
@@ -809,12 +898,29 @@ begin
   { First choice: whoever owns the desktop of this session. An elevating administrator's settings can carry this
     session's key as well, so the first match in the list below could be the administrator. }
   Owner := DesktopOwnerSid(Session);
-  if (Owner <> '') and RegKeyExists(HKEY_USERS, Owner) then SignedInSid := Owner;
+  if (Owner <> '') and RegKeyExists(HKEY_USERS, Owner) then
+  begin
+    SignedInSid := Owner;
+    SignedInByDesktop := True;
+  end;
+#ifdef LEFT_SILENT_TEST
+  { CI only (a runner has no desktop of its own): the test names the person, so the moves' person check runs. }
+  if CmdValue('/LEFTTESTSID') <> '' then
+  begin
+    SignedInSid := CmdValue('/LEFTTESTSID');
+    SignedInByDesktop := True;
+    Log('LEFT-TEST: the person is ' + SignedInSid + ' (CI test build).');
+  end;
+#endif
   for I := 0 to GetArrayLength(Names) - 1 do
     if ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) and (Pos('_Classes', Names[I]) = 0) then
       if (SignedInSid = '') and RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then
         SignedInSid := Names[I];
-  if SignedInSid = '' then Exit;
+  if SignedInSid = '' then
+  begin
+    SignedInByDesktop := False;
+    Exit;
+  end;
   Profile := ProfileFolder(SignedInSid);
   if (Profile <> '') and DirExists(Profile + '\AppData\Roaming') then
     SignedInAppData := Profile + '\AppData\Roaming';
@@ -1098,10 +1204,13 @@ begin
   Result := OpenDeckCopy;
 end;
 
-{ [Files] asks once per file. }
+function OpenDeckWriteSafe(): Boolean; forward;
+
+{ [Files] asks once per file. Never into a folder that is a link, or for a person setup cannot tell for sure when it
+  runs as another account (OpenDeckWriteSafe). }
 function OpenDeckCopyWanted(): Boolean;
 begin
-  Result := OpenDeckChosen() and (OpenDeckDecide() = 1);
+  Result := OpenDeckChosen() and (OpenDeckDecide() = 1) and OpenDeckWriteSafe();
 end;
 
 { Up to 0.9.x Fadester for OBS had another ID, com.jbrick2070.fadester-for-obs. Stream Deck holds the two IDs as two
@@ -1135,10 +1244,14 @@ end;
 function SdPendingFolder(): String;
 begin
   Result := '';
+  { Each name on its own: both can be there. }
   if DirExists(StreamDeckPluginsFolder() + '\' + OwnPluginFolder + '.uninstall') then
-    Result := StreamDeckPluginsFolder() + '\' + OwnPluginFolder + '.uninstall'
-  else if DirExists(StreamDeckPluginsFolder() + '\' + OldPluginFolder + '.uninstall') then
-    Result := StreamDeckPluginsFolder() + '\' + OldPluginFolder + '.uninstall';
+    Result := StreamDeckPluginsFolder() + '\' + OwnPluginFolder + '.uninstall';
+  if DirExists(StreamDeckPluginsFolder() + '\' + OldPluginFolder + '.uninstall') then
+  begin
+    if Result <> '' then Result := Result + '; ';
+    Result := Result + StreamDeckPluginsFolder() + '\' + OldPluginFolder + '.uninstall';
+  end;
 #ifdef BREAK_PENDING_GUARD
   Result := '';
 #endif
@@ -1147,6 +1260,606 @@ end;
 function SdPendingRemoval(): Boolean;
 begin
   Result := SdPendingFolder() <> '';
+end;
+
+{ ---------- leftovers setup can move aside (help everywhere and tidy, design v2, B1-B3) ---------- }
+
+{ Whether a program is running: 0 no, 1 yes, -1 setup cannot tell (the query failed). Only 0 allows a move: unlike
+  ProcessRunning (kept for its old callers), this never takes "could not ask" for "not running". }
+function ProcessState(const Name: String): Integer;
+var
+  Locator, Service, Found: Variant;
+begin
+  Result := -1;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''' + Name + '''');
+    if Found.Count > 0 then Result := 1 else Result := 0;
+  except
+    Log('Could not check whether ' + Name + ' is running: ' + GetExceptionMessage);
+    Result := -1;
+  end;
+#ifdef LEFT_SILENT_TEST
+  { CI only: the query made to fail, so the guard below is tested on its own. }
+  if SwitchGiven('/LEFTTESTPROCUNKNOWN') then Result := -1;
+#endif
+#ifdef BREAK_LEFT_UNKNOWN_GUARD
+  if Result = -1 then Result := 0;
+#endif
+end;
+
+{ A file or folder that is there, can be read, and is no junction or symbolic link. }
+function AttributesSafe(const Path: String): Boolean;
+var
+  A: DWORD;
+begin
+  A := GetFileAttributesW(Path);
+  Result := (A <> InvalidAttributes) and ((A and ReparsePoint) = 0);
+end;
+
+{ Path and every folder above it, up to and including Stop (a profile folder), checked one by one: each is there, can
+  be read and is no link. With AllowMissing, parts at the end that are not there yet (a backup folder still to be
+  made) are passed over; what is there is still checked. Path must be inside Stop. }
+function PathChainSafe(Path: String; const Stop: String; AllowMissing: Boolean): Boolean;
+var
+  A: DWORD;
+  Guard: Integer;
+begin
+  Result := False;
+  Path := RemoveBackslash(Path);
+  if (Stop = '') or ((CompareText(Path, Stop) <> 0) and (CompareText(Copy(Path, 1, Length(Stop) + 1), AddBackslash(Stop)) <> 0)) then
+  begin
+    Log('LEFT-PATH: ' + Path + ' is not inside ' + Stop + '.');
+    Exit;
+  end;
+  Guard := 0;
+  while Guard < 40 do
+  begin
+    Guard := Guard + 1;
+    A := GetFileAttributesW(Path);
+    if A <> InvalidAttributes then
+    begin
+      if (A and ReparsePoint) <> 0 then
+      begin
+        Log('LEFT-PATH: ' + Path + ' is a junction or a symbolic link.');
+        Exit;
+      end;
+#ifdef BREAK_LEFT_REPARSE_GUARD
+      { CI's mutation run: only the path itself is checked, not the folders above it. }
+      Result := True;
+      Exit;
+#endif
+    end
+    else if not AllowMissing then
+    begin
+      Log('LEFT-PATH: ' + Path + ' is not there or cannot be read.');
+      Exit;
+    end;
+    if CompareText(Path, Stop) = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Path := ExtractFileDir(Path);
+    if Length(Path) < Length(Stop) then Exit;
+  end;
+end;
+
+{ Counts Needle in the .json files under Folder (and its folders, at most Depth 8 deep and 5000 files in all). False
+  (unknown) when anything could not be looked at: a link, a folder that cannot be listed, a file that cannot be read,
+  or a limit reached. Reads only. }
+function CountRefsIn(const Folder, Needle: String; Depth: Integer; var Count, Files: Integer): Boolean;
+var
+  Found: TFindRec;
+  Raw: AnsiString;
+  Text, Name: String;
+  Subs: TArrayOfString;
+  I: Integer;
+  Stop: Boolean;
+begin
+  Result := False;
+  if Depth > 8 then
+  begin
+    Log('LEFT-SCAN: too deep at ' + Folder + '; unknown.');
+    Exit;
+  end;
+  if not AttributesSafe(Folder) then
+  begin
+    Log('LEFT-SCAN: ' + Folder + ' is a link or cannot be read; unknown.');
+    Exit;
+  end;
+  if not FindFirst(Folder + '\*', Found) then
+  begin
+    Log('LEFT-SCAN: ' + Folder + ' cannot be listed; unknown.');
+    Exit;
+  end;
+  SetArrayLength(Subs, 0);
+  Stop := False;
+  try
+    repeat
+      Name := Found.Name;
+      if (Name <> '.') and (Name <> '..') then
+      begin
+        if (Found.Attributes and ReparsePoint) <> 0 then
+        begin
+          Log('LEFT-SCAN: ' + Folder + '\' + Name + ' is a junction or a symbolic link: not looked into; unknown.');
+          Stop := True;
+        end
+        else if (Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+        begin
+          I := GetArrayLength(Subs);
+          SetArrayLength(Subs, I + 1);
+          Subs[I] := Folder + '\' + Name;
+        end
+        else if CompareText(ExtractFileExt(Name), '.json') = 0 then
+        begin
+          Files := Files + 1;
+          if Files > 5000 then
+          begin
+            Log('LEFT-SCAN: more than 5000 files; unknown.');
+            Stop := True;
+          end
+          else if not LoadStringFromFile(Folder + '\' + Name, Raw) then
+          begin
+            Log('LEFT-SCAN: ' + Folder + '\' + Name + ' cannot be read; unknown.');
+            Stop := True;
+          end
+          else
+          begin
+            Text := String(Raw);
+            Count := Count + StringChangeEx(Text, Needle, '', True);
+          end;
+        end;
+      end;
+    until Stop or not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+  if Stop then Exit;
+  for I := 0 to GetArrayLength(Subs) - 1 do
+    if not CountRefsIn(Subs[I], Needle, Depth + 1, Count, Files) then Exit;
+  Result := True;
+end;
+
+{ How many places in one app's layouts use a plugin (Needle: its ID with the quote before it). Stream Deck: its
+  ProfilesV3 and ProfilesV2 folders; OpenDeck: its profiles folder. False (unknown) when the folder is missing while the
+  app is there, or anything could not be looked at. Setup never writes to profiles. }
+function ProfileRefs(App: Integer; const Needle: String; var Count: Integer): Boolean;
+var
+  Files: Integer;
+  Root: String;
+  Any: Boolean;
+begin
+  Count := 0;
+  Files := 0;
+  Result := False;
+  if App = LeftAppSd then
+  begin
+    Root := UserAppData() + '\Elgato\StreamDeck';
+    Any := False;
+    Result := True;
+    if DirExists(Root + '\ProfilesV3') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV3', Needle, 1, Count, Files); end;
+    if Result and DirExists(Root + '\ProfilesV2') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV2', Needle, 1, Count, Files); end;
+    if not Any then
+    begin
+      Log('LEFT-SCAN: Stream Deck has no ProfilesV3 or ProfilesV2 folder; unknown.');
+      Result := False;
+    end;
+  end
+  else
+  begin
+    Root := UserAppData() + '\opendeck\profiles';
+    if DirExists(Root) then Result := CountRefsIn(Root, Needle, 1, Count, Files)
+    else Log('LEFT-SCAN: OpenDeck has no profiles folder; unknown.');
+  end;
+#ifdef BREAK_LEFT_COUNT_GUARD
+  { CI's mutation run: "could not check" taken for "no keys use it". }
+  if not Result then
+  begin
+    Result := True;
+    Count := 0;
+  end;
+#endif
+end;
+
+function LeftApp(Id: Integer): Integer;
+begin
+  if Id = LVjsterSd then Result := LeftAppSd else Result := LeftAppOd;
+end;
+
+function LeftAppName(Id: Integer): String;
+begin
+  if LeftApp(Id) = LeftAppSd then Result := 'Stream Deck' else Result := 'OpenDeck';
+end;
+
+function LeftAppExe(Id: Integer): String;
+begin
+  if LeftApp(Id) = LeftAppSd then Result := 'StreamDeck.exe' else Result := 'opendeck.exe';
+end;
+
+function LeftMarker(Id: Integer): String;
+begin
+  case Id of
+    LVjsterSd: Result := 'LEFT-VJSTER-SD';
+    LVjsterOd: Result := 'LEFT-VJSTER-OD';
+  else
+    Result := 'LEFT-OLDID-OD';
+  end;
+end;
+
+function LeftFolderName(Id: Integer): String;
+begin
+  if Id = LOldIdOd then Result := OldPluginFolder else Result := VjsterPluginFolder;
+end;
+
+{ The allow-list: each line has exactly one folder, built from constants and the signed-in person's own AppData. The
+  live Fadester for OBS (io.github...sdPlugin) is never on it. }
+function LeftSource(Id: Integer): String;
+begin
+  if LeftApp(Id) = LeftAppSd then Result := StreamDeckPluginsFolder() + '\' + LeftFolderName(Id)
+  else Result := OpenDeckPlugins('') + '\' + LeftFolderName(Id);
+#ifdef LEFT_SILENT_TEST
+  { CI only: a wrong folder handed to the move, so the allow-list check is tested on its own. }
+  if (CmdValue('/LEFTTESTSOURCE') <> '') and (Id = LVjsterSd) then Result := CmdValue('/LEFTTESTSOURCE');
+#endif
+end;
+
+function LeftAllowListed(Id: Integer; const Source: String): Boolean;
+var
+  Wanted: String;
+begin
+  if LeftApp(Id) = LeftAppSd then Wanted := StreamDeckPluginsFolder() + '\' + LeftFolderName(Id)
+  else Wanted := OpenDeckPlugins('') + '\' + LeftFolderName(Id);
+  Result := (CompareText(Source, Wanted) = 0) and (CompareText(ExtractFileName(Source), OwnPluginFolder) <> 0);
+#ifdef BREAK_LEFT_ALLOWLIST_GUARD
+  { CI's mutation run: any plugin folder would do. }
+  Result := Pos('.sdplugin', Lowercase(Source)) > 0;
+#endif
+end;
+
+{ The ID a line's layouts are searched for. }
+function LeftNeedle(Id: Integer): String;
+begin
+  if Id = LOldIdOd then Result := '"com.jbrick2070.fadester-for-obs.' else Result := '"com.jbrick2070.vjster.';
+end;
+
+{ The person at this PC is known for sure: the owner of this session's desktop, with a profile folder in the system's
+  list. Moves need this; a guess (the first matching settings hive) is not enough. }
+function LeftUserKnown(): Boolean;
+begin
+  FindSignedInUser();
+  Result := SignedInByDesktop and (SignedInSid <> '') and (ProfileFolder(SignedInSid) <> '');
+#ifdef BREAK_LEFT_SILENT_GUARD
+  Result := True;
+#endif
+#ifdef BREAK_LEFT_USER_GUARD
+  { CI's mutation run: the account setup runs as, whoever it is. }
+  Result := True;
+#endif
+end;
+
+{ The person's profile folder (C:\Users\<name>): the system's list for a known person; for the mutation run, the
+  folder above the AppData setup uses. }
+function LeftProfile(): String;
+begin
+  FindSignedInUser();
+  Result := ProfileFolder(SignedInSid);
+#ifdef BREAK_LEFT_SILENT_GUARD
+  if Result = '' then Result := ExtractFileDir(ExtractFileDir(UserAppData()));
+#endif
+#ifdef BREAK_LEFT_USER_GUARD
+  if (Result = '') or (CompareText(UserAppData(), Result + '\AppData\Roaming') <> 0) then Result := ExtractFileDir(ExtractFileDir(UserAppData()));
+#endif
+end;
+
+{ The folder this run moves things to: <LocalAppData>\Fadester Suite\Moved aside. }
+function MovedAsideRoot(): String;
+begin
+  FindSignedInUser();
+  Result := SignedInLocalAppData + '\Fadester Suite\Moved aside';
+#ifdef BREAK_LEFT_USER_GUARD
+  Result := LeftProfile() + '\AppData\Local\Fadester Suite\Moved aside';
+#endif
+#ifdef LEFT_SILENT_TEST
+  { CI only: the tests' own folder, so a test never touches real backups. }
+  if CmdValue('/LEFTTESTROOT') <> '' then Result := RemoveBackslash(CmdValue('/LEFTTESTROOT'));
+#endif
+end;
+
+{ This setup's Fadester for OBS is in that app (or, for OpenDeck, written in this run): the replacement is there. }
+function LeftReplacementThere(Id: Integer; AfterFiles: Boolean): Boolean;
+var
+  Have: String;
+begin
+  if LeftApp(Id) = LeftAppSd then
+  begin
+    Have := ManifestVersion(OwnStreamDeckManifest(), 'Version');
+    Result := (Have <> '') and (CompareVersions(Have, '0.9.0') >= 0) and
+              not DirExists(StreamDeckPluginsFolder() + '\' + OwnPluginFolder + '.uninstall');
+  end
+  else
+  begin
+    Result := FileExists(OwnOpenDeckFolder() + '\manifest.json');
+    if not Result and not AfterFiles then Result := OpenDeckCopyWanted();
+  end;
+end;
+
+function LeftDetectedNow(Id: Integer): Boolean;
+begin
+  if Id = LOldIdOd then Result := FolderHasEntries(LeftSource(Id))
+  else Result := DirExists(LeftSource(Id));
+#ifdef BREAK_VJSTER_GUARD
+  if Id <> LOldIdOd then Result := False;
+#endif
+end;
+
+{ The one source of truth for the leftover lines: from disk, every time it is asked. Detected: on disk (logged, and
+  said on the last page when it stays). Offered: a line with a tick box, only with a person at the screen, the person
+  known for sure, and this setup's Fadester for OBS in that same app. A line starts ticked only when the layout scan
+  was complete and found nothing that uses it; a tick the person changed is kept while the line stays. }
+procedure CollectLeftovers();
+var
+  Id, Refs: Integer;
+  Known, Interactive: Boolean;
+  Ids: String;
+begin
+  if GetArrayLength(LeftDetected) <> LeftCount then
+  begin
+    SetArrayLength(LeftDetected, LeftCount);
+    SetArrayLength(LeftOffered, LeftCount);
+    SetArrayLength(LeftTicked, LeftCount);
+    SetArrayLength(LeftUserSet, LeftCount);
+    SetArrayLength(LeftKnown, LeftCount);
+    SetArrayLength(LeftRefs, LeftCount);
+    SetArrayLength(LeftNoCheck, LeftCount);
+    SetArrayLength(LeftMovedTo, LeftCount);
+  end;
+  Interactive := not WizardSilent();
+#ifdef LEFT_SILENT_TEST
+  { CI only: a silent run moves the lines that would start ticked, as a person who leaves them ticked. }
+  Interactive := True;
+#endif
+#ifdef BREAK_LEFT_SILENT_GUARD
+  { CI's mutation run: a release build that moves in a silent run. }
+  Interactive := True;
+#endif
+  Ids := '';
+  for Id := 0 to LeftCount - 1 do
+  begin
+    LeftDetected[Id] := LeftDetectedNow(Id);
+    if LeftDetected[Id] then Ids := Ids + LeftMarker(Id) + ' ';
+    LeftOffered[Id] := False;
+    if not LeftDetected[Id] then Continue;
+    if not Interactive then
+    begin
+      Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': silent (a silent run never moves folders).');
+      Continue;
+    end;
+    if not LeftUserKnown() then
+    begin
+      Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': the person at this PC could not be told for sure.');
+      Continue;
+    end;
+    if not LeftReplacementThere(Id, False) then
+    begin
+      Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': this setup''s Fadester for OBS is not in ' + LeftAppName(Id) + '.');
+      Continue;
+    end;
+    LeftOffered[Id] := True;
+    Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);
+    LeftKnown[Id] := Known;
+    LeftRefs[Id] := Refs;
+    if not LeftUserSet[Id] then LeftTicked[Id] := Known and (Refs = 0) and not LeftNoCheck[Id];
+    if Known then Log('LEFT-SCAN: ' + LeftMarker(Id) + ': ' + IntToStr(Refs) + ' place(s) in ' + LeftAppName(Id) + '''s layouts use it.')
+    else Log('LEFT-SCAN: ' + LeftMarker(Id) + ': unknown.');
+  end;
+  Log('LEFTOVERS: ' + TrimText(Ids));
+end;
+
+{ The caption, the reason under it, and the explanation box's text for a line. }
+function LeftCaption(Id: Integer): String;
+begin
+  case Id of
+    LVjsterSd: Result := CustomMessage('LeftVjsterSd');
+    LVjsterOd: Result := CustomMessage('LeftVjsterOd');
+  else
+    Result := CustomMessage('LeftOldIdOd');
+  end;
+end;
+
+function LeftReason(Id: Integer): String;
+begin
+  Result := '';
+  if LeftNoCheck[Id] then Result := FmtMessage(CustomMessage('LeftWhyNoCheck'), [LeftAppName(Id)])
+  else if not LeftKnown[Id] then Result := CustomMessage('LeftWhyUnknown')
+  else if LeftRefs[Id] > 0 then Result := FmtMessage(CustomMessage('LeftWhyKeys'), [IntToStr(LeftRefs[Id])]);
+end;
+
+function LeftDetail(Id: Integer): String;
+begin
+  if Id = LOldIdOd then Result := FmtMessage(CustomMessage('LeftDetailOldIdOd'), [MovedAsideRoot()])
+  else Result := FmtMessage(CustomMessage('LeftDetailVjster'), [MovedAsideRoot(), LeftAppName(Id)]);
+  if LeftReason(Id) <> '' then Result := LeftReason(Id) + #13#10#13#10 + Result;
+end;
+
+{ A leftover's short name for the result line ("VJster (Stream Deck): done. It's in ..."). }
+function LeftShortName(Id: Integer): String;
+begin
+  if Id = LOldIdOd then Result := 'Fadester for OBS 0.9 (OpenDeck)'
+  else Result := 'VJster (' + LeftAppName(Id) + ')';
+end;
+
+{ The only code that may move a folder of Stream Deck's or OpenDeck's. One line at a time; every check is made right
+  before the move, and when one fails nothing is moved: the line is said on the last page instead. Moves, never
+  deletes, to a dated backup with no name taken twice; a failed move removes only the empty folders it made. }
+function MoveAsideOwnPlugin(Id: Integer): Boolean;
+var
+  Source, Profile, Root, Dest, Base, Folder, Line: String;
+  Made: TArrayOfString;
+  I, Refs, Entries: Integer;
+  Known, HadManifest: Boolean;
+begin
+  Result := False;
+  Source := LeftSource(Id);
+  { 1. The allow-list. }
+  if not LeftAllowListed(Id, Source) then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': ' + Source + ' is not on the allow-list.');
+    Exit;
+  end;
+  if not DirExists(Source) then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': already gone.');
+    Exit;
+  end;
+  { 2. The right person: known for sure, the folders theirs. }
+  Profile := LeftProfile();
+  Root := MovedAsideRoot();
+  if not LeftUserKnown() or (Profile = '') or
+     (CompareText(Copy(Source, 1, Length(Profile) + 17), Profile + '\AppData\Roaming\') <> 0) or
+     (CompareText(Copy(Root, 1, Length(Profile) + 15), Profile + '\AppData\Local\') <> 0) then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': the folders are not the signed-in person''s for sure.');
+    Exit;
+  end;
+  { 3. No links, from the folder up to the profile folder, and on the way to the backup. }
+  if not PathChainSafe(Source, Profile, False) or not PathChainSafe(Root, Profile, True) then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': a junction, a link or an unreadable folder is on the way.');
+    Exit;
+  end;
+  { 4. The app closed, failing safe. }
+  if ProcessState(LeftAppExe(Id)) <> 0 then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': ' + LeftAppName(Id) + ' is running, or setup cannot tell.');
+    Exit;
+  end;
+  { The layouts again, with the app closed: nothing new uses it since the person saw the line. }
+  Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);
+  if (LeftKnown[Id] and not Known) or (LeftKnown[Id] and Known and (Refs > LeftRefs[Id])) then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': its layouts changed since the line was shown.');
+    Exit;
+  end;
+  { This setup's Fadester for OBS is really there (the OpenDeck copy was written by now). }
+  if not LeftReplacementThere(Id, True) then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': this setup''s Fadester for OBS is not in ' + LeftAppName(Id) + '.');
+    Exit;
+  end;
+  { 5. A dated backup, never overwritten. }
+  if LeftStamp = '' then LeftStamp := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', '.');
+#ifdef LEFT_SILENT_TEST
+  { CI only: a fixed name, so a backup that is there already can be tested ("(2)"). }
+  if CmdValue('/LEFTTESTSTAMP') <> '' then LeftStamp := CmdValue('/LEFTTESTSTAMP');
+#endif
+  if LeftApp(Id) = LeftAppSd then Base := Root + '\' + LeftStamp + '\StreamDeck\' + LeftFolderName(Id)
+  else Base := Root + '\' + LeftStamp + '\OpenDeck\' + LeftFolderName(Id);
+  Dest := Base;
+  I := 1;
+  while (DirExists(Dest) or FileExists(Dest)) and (I < 100) do
+  begin
+    I := I + 1;
+    Dest := Base + ' (' + IntToStr(I) + ')';
+  end;
+  if DirExists(Dest) or FileExists(Dest) then
+  begin
+    Log('LEFT-MOVE-FAILED: ' + LeftMarker(Id) + ': no free backup name under ' + Base);
+    Exit;
+  end;
+  { The folders this move makes, deepest first, so a failure removes only those (RemoveDir: only when empty). }
+  SetArrayLength(Made, 0);
+  Folder := ExtractFileDir(Dest);
+  while (Length(Folder) > Length(Profile)) and not DirExists(Folder) do
+  begin
+    I := GetArrayLength(Made);
+    SetArrayLength(Made, I + 1);
+    Made[I] := Folder;
+    Folder := ExtractFileDir(Folder);
+  end;
+  HadManifest := FileExists(Source + '\manifest.json');
+  Entries := 0;
+  { Once more right before the move: an app started in the meantime is caught. }
+  if ProcessState(LeftAppExe(Id)) <> 0 then
+  begin
+    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': ' + LeftAppName(Id) + ' started.');
+    Exit;
+  end;
+  if not ForceDirectories(ExtractFileDir(Dest)) or not PathChainSafe(ExtractFileDir(Dest), Profile, False) or not RenameFile(Source, Dest) then
+  begin
+    Log('LEFT-MOVE-FAILED: ' + LeftMarker(Id) + ': ' + SysErrorMessage(DLLGetLastError()));
+    for I := 0 to GetArrayLength(Made) - 1 do RemoveDir(Made[I]);
+    Exit;
+  end;
+  { The move is checked, not assumed. }
+  if DirExists(Source) or not DirExists(Dest) or (HadManifest and not FileExists(Dest + '\manifest.json')) then
+  begin
+    Log('LEFT-MOVE-FAILED: ' + LeftMarker(Id) + ': the folder is not where the move put it (' + Source + ' -> ' + Dest + ').');
+    Exit;
+  end;
+  Line := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + ' ' + LeftMarker(Id) + ' ' + Source + ' -> ' + Dest + #13#10;
+  if not SaveStringToFile(Root + '\moved.txt', Line, True) then Log('LEFT-MOVED: could not add the line to ' + Root + '\moved.txt');
+  LeftMovedTo[Id] := Dest;
+  Log('LEFT-MOVED: ' + LeftMarker(Id) + ' ' + Source + ' -> ' + Dest);
+  Result := True;
+end;
+
+{ The OpenDeck copy is written only where it is safe (Codex review of design v2, 5): when setup runs as another
+  account, only for a person known for sure (the desktop's owner); and the folder and every folder above it, up to the
+  person's profile folder, is no junction or symbolic link. Decided once; said in the log and on the last page. }
+function OpenDeckWriteSafe(): Boolean;
+var
+  Profile: String;
+begin
+  if OpenDeckSafe = 0 then
+  begin
+    OpenDeckSafe := 1;
+    FindSignedInUser();
+    Profile := ExtractFileDir(ExtractFileDir(UserAppData()));
+    if (CompareText(UserAppData(), ExpandConstant('{userappdata}')) <> 0) and not SignedInByDesktop then
+    begin
+      OpenDeckSafe := 2;
+      Log('OPENDECK: not written: setup runs as another account and the person at this PC could not be told for sure.');
+    end
+    else if not PathChainSafe(OwnOpenDeckFolder(), Profile, True) then
+    begin
+      OpenDeckSafe := 2;
+      Log('OPENDECK: not written: a junction, a link or an unreadable folder is on the way to ' + OwnOpenDeckFolder());
+    end;
+  end;
+  Result := OpenDeckSafe = 1;
+end;
+
+{ The ticked lines, after the parts were installed and the OpenDeck copy written, before Stream Deck is handed this
+  setup's plugin. Each move is named on the installing page first. A second run finds the folder gone and does nothing. }
+procedure RunLeftoverMoves();
+var
+  Id: Integer;
+  Step: String;
+begin
+  if GetArrayLength(LeftOffered) <> LeftCount then CollectLeftovers();
+  for Id := 0 to LeftCount - 1 do
+    if LeftOffered[Id] and LeftTicked[Id] then
+    begin
+      case Id of
+        LVjsterSd: Step := CustomMessage('LeftStepVjsterSd');
+        LVjsterOd: Step := CustomMessage('LeftStepVjsterOd');
+      else
+        Step := CustomMessage('LeftStepOldIdOd');
+      end;
+      if not WizardSilent() then
+      begin
+        WizardForm.StatusLabel.Caption := Step;
+        WizardForm.FilenameLabel.Caption := LeftSource(Id);
+        WizardForm.StatusLabel.Refresh;
+      end;
+      Log('PROGRESS: ' + Step);
+      if MoveAsideOwnPlugin(Id) then
+        SetOutcome('MOVED-' + LeftMarker(Id), FmtMessage(CustomMessage('LeftMovedLine'), [LeftShortName(Id), LeftMovedTo[Id]]));
+    end
+    else if LeftOffered[Id] then
+      Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': not ticked.');
 end;
 
 { ---------- VJster in Chrome ---------- }
@@ -1937,60 +2650,133 @@ begin
     DetailMemo.Text := CustomMessage('ChooseHint');
 end;
 
+{ The leftover lines (B4), one row each, from CollectLeftovers: its caption, and when it does not start ticked, the
+  reason as a row of its own right under it (always visible, so the choice never depends on the explanation box). When
+  Stream Deck has not finished removing an older Fadester for OBS, one information row says so (install is not
+  blocked: the last page says what to do). }
+procedure FillLeftList();
+var
+  Id, I: Integer;
+  Reason: String;
+begin
+  if LeftList = nil then Exit;
+  LeftList.Items.Clear;
+  SetArrayLength(LeftRowId, 0);
+  for Id := 0 to LeftCount - 1 do
+    if LeftOffered[Id] then
+    begin
+      I := LeftList.AddCheckBox(LeftCaption(Id), '', 0, LeftTicked[Id], True, False, False, nil);
+      SetArrayLength(LeftRowId, I + 1);
+      LeftRowId[I] := Id;
+      Reason := LeftReason(Id);
+      if Reason <> '' then
+      begin
+        I := LeftList.AddGroup(Reason, '', 1, nil);
+        SetArrayLength(LeftRowId, I + 1);
+        LeftRowId[I] := -1;
+      end;
+    end;
+  if WizardIsComponentSelected('streamdeck') and StreamDeckOfferWanted() and SdPendingRemoval() then
+  begin
+    I := LeftList.AddGroup(CustomMessage('LeftSdPendingInfo'), '', 0, nil);
+    SetArrayLength(LeftRowId, I + 1);
+    LeftRowId[I] := -2;
+    Log('SD-PENDING: Stream Deck is still removing an older copy of Fadester for OBS; said on the choose page, install goes on: ' + SdPendingFolder());
+  end;
+end;
+
+{ The leftover lines go between the OpenDeck tick box and the explanation box, up to 4 rows without scrolling (then
+  the list scrolls). Room comes first from the explanation box; when that leaves it less than ScaleY(48), the
+  components list gives up its empty last ScaleY(22) too; a box that cannot have ScaleY(24) is hidden, never drawn
+  over the lines. Everything goes back when the lines go. }
+procedure LayoutLeftovers();
+var
+  Rows, Shown, Shift, Y, LeftHeight: Integer;
+  List: TNewCheckListBox;
+begin
+  if (LeftList = nil) or (DetailMemo = nil) then Exit;
+  List := WizardForm.ComponentsList;
+  Rows := LeftList.Items.Count;
+  LeftList.Visible := Rows > 0;
+  Shown := Rows;
+  if Shown > 4 then Shown := 4;
+  LeftHeight := Shown * ScaleY(18) + ScaleY(4);
+  Shift := 0;
+  if LeftList.Visible and (ChooseBottom - ChooseMemoTop - LeftHeight - ScaleY(6) < ScaleY(48)) then Shift := ScaleY(22);
+  List.Height := ChooseListHeight - Shift;
+  if OpenDeckBox <> nil then OpenDeckBox.Top := ChooseOpenDeckTop - Shift;
+  Y := ChooseMemoTop - Shift;
+  if LeftList.Visible then
+  begin
+    LeftList.SetBounds(List.Left, Y, List.Width, LeftHeight);
+    Y := Y + LeftHeight + ScaleY(6);
+  end;
+  DetailMemo.Top := Y;
+  if ChooseBottom - Y >= ScaleY(24) then
+  begin
+    DetailMemo.Height := ChooseBottom - Y;
+    DetailMemo.Visible := True;
+  end
+  else
+  begin
+    DetailMemo.Visible := False;
+    Log('LEFTOVERS: no room for the explanation box beside the lines; it is hidden while they show.');
+  end;
+end;
+
+{ Again from disk: a line appears or goes when Fadester for OBS or the OpenDeck copy is ticked or unticked. }
+procedure RefreshLeftovers();
+begin
+  if LeftList = nil then Exit;
+  CollectLeftovers();
+  FillLeftList();
+  LayoutLeftovers();
+end;
+
 procedure ComponentsListClick(Sender: TObject);
 begin
   ShowDetail(WizardForm.ComponentsList.ItemIndex);
 end;
 
-{ Shows or hides the choose page's "Stream Deck is still removing an older copy" line and its Try again button, from
-  what is on disk now, laid out from the bottom of the page up. The box over them gives up the room they need; when
-  that leaves it less than ScaleY(48) (a long line, the OpenDeck tick box shown), the list gives up its empty last
-  ScaleY(22) too (five lines fit in ScaleY(90)). The box never reaches into the line: at most up to ScaleY(6) above
-  it; when even ScaleY(24) does not fit, it is hidden. Everything goes back when the line goes. }
-procedure LayoutPending();
-var
-  Pending: Boolean;
-  ButtonTop, LabelTop, Shift: Integer;
-  List: TNewCheckListBox;
+{ A tick changed (with the mouse or the space bar). }
+procedure ComponentsListClickCheck(Sender: TObject);
 begin
-  if (PendingLabel = nil) or (DetailMemo = nil) then Exit;
-  List := WizardForm.ComponentsList;
-  Pending := StreamDeckOfferWanted() and SdPendingRemoval();
-  PendingLabel.Visible := Pending;
-  PendingButton.Visible := Pending;
-  Shift := 0;
-  if Pending then
-  begin
-    PendingLabel.AdjustHeight;
-    ButtonTop := ChooseBottom - PendingButton.Height;
-    LabelTop := ButtonTop - ScaleY(4) - PendingLabel.Height;
-    PendingButton.Top := ButtonTop;
-    PendingLabel.Top := LabelTop;
-    if LabelTop - ScaleY(6) - ChooseMemoTop < ScaleY(48) then Shift := ScaleY(22);
-  end;
-  List.Height := ChooseListHeight - Shift;
-  if OpenDeckBox <> nil then OpenDeckBox.Top := ChooseOpenDeckTop - Shift;
-  DetailMemo.Top := ChooseMemoTop - Shift;
-  DetailMemo.Visible := True;
-  if not Pending then
-    DetailMemo.Height := ChooseBottom - DetailMemo.Top
-  else if LabelTop - ScaleY(6) - DetailMemo.Top >= ScaleY(24) then
-    DetailMemo.Height := LabelTop - ScaleY(6) - DetailMemo.Top
-  else
-  begin
-    { No room for it without covering the line: the box goes until the line does (never drawn over it). }
-    DetailMemo.Visible := False;
-    Log('SD-PENDING: no room for the explanation box beside the line; it is hidden until the line goes.');
-  end;
+  RefreshLeftovers();
+  ShowDetail(WizardForm.ComponentsList.ItemIndex);
 end;
 
-procedure PendingAgainClick(Sender: TObject);
+procedure OpenDeckBoxClick(Sender: TObject);
 begin
-  if SdPendingRemoval() then
-    Log('SD-PENDING: looked again: Stream Deck is still removing the older copy: ' + SdPendingFolder())
-  else
-    Log('SD-PENDING: looked again: the older copy is gone; Install can go on.');
-  LayoutPending();
+  RefreshLeftovers();
+end;
+
+{ The person's own tick on a line: kept while the line stays. }
+procedure LeftListClickCheck(Sender: TObject);
+var
+  I: Integer;
+begin
+  for I := 0 to LeftList.Items.Count - 1 do
+    if (I < GetArrayLength(LeftRowId)) and (LeftRowId[I] >= 0) then
+    begin
+      LeftTicked[LeftRowId[I]] := LeftList.Checked[I];
+      LeftUserSet[LeftRowId[I]] := True;
+    end;
+end;
+
+{ The selected line's detail in the explanation box: where the folder goes, and that Help says how to put it back. }
+procedure LeftListClick(Sender: TObject);
+var
+  I: Integer;
+begin
+  I := LeftList.ItemIndex;
+  if (I < 0) or (I >= GetArrayLength(LeftRowId)) or (DetailMemo = nil) then Exit;
+  if LeftRowId[I] = -2 then
+  begin
+    DetailMemo.Text := CustomMessage('LeftSdPendingInfo') + #13#10#13#10 + CustomMessage('FinSdPending');
+    Exit;
+  end;
+  while (I > 0) and (LeftRowId[I] < 0) do I := I - 1;
+  if LeftRowId[I] >= 0 then DetailMemo.Text := LeftDetail(LeftRowId[I]);
 end;
 
 { The components list, the OpenDeck tick box and the explanation box, laid out on Inno Setup's components page. }
@@ -2030,6 +2816,7 @@ begin
     List.ItemEnabled[I] := RowEnabled[I];
   end;
   List.OnClick := @ComponentsListClick;
+  List.OnClickCheck := @ComponentsListClickCheck;
   { Inno Setup's sentence over the list says "Click Next"; with no Ready page the button says Install. }
   Wanted := ButtonName(SetupMessage(msgButtonInstall));
   WizardForm.SelectComponentsLabel.Caption := FmtMessage(CustomMessage('ChooseLabel'), [Wanted]);
@@ -2052,6 +2839,7 @@ begin
   OpenDeckBox.Height := ScaleY(17);
   OpenDeckBox.Anchors := [akLeft, akTop, akRight];
   OpenDeckBox.Caption := CustomMessage('TaskOpenDeck');
+  OpenDeckBox.OnClick := @OpenDeckBoxClick;
   Named := OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck();
   OpenDeckBox.Visible := OpenDeckProgramPresent() or Named;
   OpenDeckBox.Checked := False;
@@ -2095,23 +2883,19 @@ begin
   ChooseListHeight := List.Height;
   ChooseOpenDeckTop := OpenDeckBox.Top;
 
-  { Stream Deck still removing an older copy: its line and Try again, at the bottom of the page, the box above them
-    made shorter. Hidden when there is nothing to say. }
-  PendingLabel := TNewStaticText.Create(WizardForm);
-  PendingLabel.Parent := WizardForm.SelectComponentsPage;
-  PendingLabel.Left := List.Left;
-  PendingLabel.AutoSize := False;
-  PendingLabel.WordWrap := True;
-  PendingLabel.Width := List.Width;
-  PendingLabel.Caption := CustomMessage('SdPending');
-  PendingButton := TNewButton.Create(WizardForm);
-  PendingButton.Parent := WizardForm.SelectComponentsPage;
-  PendingButton.Left := List.Left;
-  PendingButton.Caption := CustomMessage('SdPendingAgain');
-  PendingButton.Height := ScaleY(23);
-  PendingButton.Width := WizardForm.CalculateButtonWidth([PendingButton.Caption]);
-  PendingButton.OnClick := @PendingAgainClick;
-  LayoutPending();
+  { The leftover lines, borderless on the page's background so they look like the OpenDeck tick box; no heading. }
+  LeftList := TNewCheckListBox.Create(WizardForm);
+  LeftList.Parent := WizardForm.SelectComponentsPage;
+  LeftList.Left := List.Left;
+  LeftList.Width := List.Width;
+  LeftList.Top := DetailMemo.Top;
+  LeftList.Height := ScaleY(22);
+  LeftList.Anchors := [akLeft, akTop, akRight];
+  LeftList.BorderStyle := bsNone;
+  LeftList.ParentColor := True;
+  LeftList.OnClickCheck := @LeftListClickCheck;
+  LeftList.OnClick := @LeftListClick;
+  RefreshLeftovers();
 end;
 
 { ---------- the ownership record ---------- }
@@ -2351,6 +3135,22 @@ end;
 
 { ---------- wizard ---------- }
 
+procedure BuildHelpLink(); forward;
+
+{ The test-only build (LEFT_SILENT_TEST: silent moves, CI's own switches) runs only on CI. A release never has it. }
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+#ifdef LEFT_SILENT_TEST
+  if GetEnv('CI') <> 'true' then
+  begin
+    Log('LEFT-TEST: this test-only build runs only on CI (CI=true); stopped.');
+    SuppressibleMsgBox('This Fadester Suite Setup is a test-only build for CI. Use the release setup.', mbCriticalError, MB_OK, IDOK);
+    Result := False;
+  end;
+#endif
+end;
+
 procedure InitializeWizard();
 var
   P: Integer;
@@ -2376,11 +3176,11 @@ begin
   else if NewerInstalled('Fadester Companion', '{#CoAppId}', '{#CoVersion}') then
     Note('SKIP-NEWER', 'Fadester Companion ' + InstalledVersion('{#CoAppId}') + ' is already installed; setup carries {#CoVersion}, so it is left as it is.',
       FmtMessage(CustomMessage('NoteNewer'), ['Fadester Companion', InstalledVersion('{#CoAppId}'), '{#CoVersion}']));
+  { Said in the log only: the choose page shows each as a line of its own, or the last page as a sentence (B1). }
   if StandaloneVjsterPresent() then
-    Note('VJSTER-CLASH', 'The standalone VJster plugin is installed; with Fadester for OBS they fight over port 48150.', CustomMessage('NoteVjsterClash'));
+    Log('VJSTER-CLASH: the standalone VJster plugin is installed; Fadester for OBS includes VJster, and only one VJster link works at a time.');
   if OldIdInOpenDeck() then
-    Note('OLD-ID-OPENDECK', 'An older Fadester for OBS, from before version 0.10, is in OpenDeck: ' + OpenDeckPlugins('') + '\' + OldPluginFolder,
-      FmtMessage(CustomMessage('NoteOldIdOpenDeck'), [OpenDeckPlugins('') + '\' + OldPluginFolder]));
+    Log('OLD-ID-OPENDECK: an older Fadester for OBS, from before version 0.10, is in OpenDeck: ' + OpenDeckPlugins('') + '\' + OldPluginFolder);
   if SdPendingRemoval() then
     Log('SD-PENDING: Stream Deck is still removing an older copy of Fadester for OBS: ' + SdPendingFolder());
   { Decided here, before the page is built, so a newer copy that will be kept is on it too. }
@@ -2393,9 +3193,13 @@ begin
   begin
     BuildChoosePage();
     ProgressPage := CreateOutputProgressPage(CustomMessage('ProgressTitle'), CustomMessage('ProgressSub'));
+    BuildHelpLink();
   end
   else
+  begin
     Log('PRETICK: not applied (a silent run, the command line or a /LOADINF file decides).');
+    CollectLeftovers();
+  end;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -2405,25 +3209,147 @@ begin
 end;
 
 procedure FinishVjster(); forward;
+procedure FinishCompanion(); forward;
+
+{ The box that asks to close an app before its leftover lines can be moved: Try again (looks again) or Install without
+  removing (unticks those lines and goes on). mrRetry, mrIgnore, or mrCancel when the window is closed. }
+function LeftAppsAsk(const Text: String): Integer;
+var
+  Form: TSetupForm;
+  Words: TNewStaticText;
+  Again, Without: TNewButton;
+  Margin, FormWidth, W1, W2, Needed: Integer;
+begin
+  Margin := ScaleX(12);
+  FormWidth := ScaleX(460);
+  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+    FormWidth := GetSystemMetrics(16) - ScaleX(24);
+  Form := CreateCustomForm(FormWidth, ScaleY(160), True, True);
+  try
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Form.Caption := WizardForm.Caption;
+    Words := TNewStaticText.Create(Form);
+    Words.Parent := Form;
+    Words.Left := Margin;
+    Words.Top := ScaleY(12);
+    Words.AutoSize := False;
+    Words.WordWrap := True;
+    Words.Width := Form.ClientWidth - 2 * Margin;
+    Words.Caption := Text;
+    Words.AdjustHeight;
+    Again := TNewButton.Create(Form);
+    Again.Parent := Form;
+    Again.Caption := CustomMessage('LeftTryAgain');
+    Again.ModalResult := mrRetry;
+    Again.Default := True;
+    Without := TNewButton.Create(Form);
+    Without.Parent := Form;
+    Without.Caption := CustomMessage('LeftInstallWithout');
+    Without.ModalResult := mrIgnore;
+    { Each button as wide as its own caption. }
+    W1 := Form.CalculateButtonWidth([Again.Caption]);
+    W2 := Form.CalculateButtonWidth([Without.Caption]);
+    Again.Width := W1;
+    Without.Width := W2;
+    Again.Height := ScaleY(23);
+    Without.Height := ScaleY(23);
+    Needed := Words.Top + Words.Height + ScaleY(16) + ScaleY(23) + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    Without.Left := Form.ClientWidth - Margin - W2;
+    Again.Left := Without.Left - ScaleX(6) - W1;
+    Without.Top := Form.ClientHeight - ScaleY(12) - ScaleY(23);
+    Again.Top := Without.Top;
+    Form.FlipAndCenterIfNeeded(True, WizardForm, False);
+    Form.ActiveControl := Again;
+    Result := Form.ShowModal();
+  finally
+    Form.Free;
+  end;
+end;
+
+{ Install was clicked with leftover lines ticked: the apps they are in must be closed (F13). Setup never closes them; it
+  asks, and looks again. An app setup cannot check unticks its lines, with that reason. OpenDeck is not asked about
+  when its copy is written in this run: then setup stops anyway while it runs (StopOpenDeckOpen), one answer only. }
+function LeftAppsClosed(): Boolean;
+var
+  Id, Answer, State: Integer;
+  SdOpen, OdOpen, OdGuarded: Boolean;
+  Text, TryAgain: String;
+begin
+  Result := True;
+  if WizardSilent() or (LeftList = nil) then Exit;
+  OdGuarded := OpenDeckChosen() and (OpenDeckDecide() = 1);
+  TryAgain := ButtonName(CustomMessage('LeftTryAgain'));
+  while True do
+  begin
+    SdOpen := False;
+    OdOpen := False;
+    for Id := 0 to LeftCount - 1 do
+      if LeftOffered[Id] and LeftTicked[Id] and not ((LeftApp(Id) = LeftAppOd) and OdGuarded) then
+      begin
+        State := ProcessState(LeftAppExe(Id));
+        if State = -1 then
+        begin
+          LeftTicked[Id] := False;
+          LeftUserSet[Id] := True;
+          LeftNoCheck[Id] := True;
+          Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': setup could not check whether ' + LeftAppName(Id) + ' is running; unticked.');
+        end
+        else if State = 1 then
+        begin
+          if LeftApp(Id) = LeftAppSd then SdOpen := True else OdOpen := True;
+        end;
+      end;
+    if not SdOpen and not OdOpen then
+    begin
+      FillLeftList();
+      LayoutLeftovers();
+      Exit;
+    end;
+    Text := '';
+    if SdOpen then Text := FmtMessage(CustomMessage('LeftAppsOpenSd'), [TryAgain]);
+    if OdOpen then Text := Text + #13#10#13#10 + FmtMessage(CustomMessage('LeftAppsOpenOd'), [TryAgain]);
+    Log('LEFT-ASK: Stream Deck open ' + YesNo(SdOpen) + ', OpenDeck open ' + YesNo(OdOpen) + '.');
+    Answer := LeftAppsAsk(TrimText(Text));
+    if Answer = mrIgnore then
+    begin
+      for Id := 0 to LeftCount - 1 do
+        if LeftOffered[Id] and LeftTicked[Id] and (((LeftApp(Id) = LeftAppSd) and SdOpen) or ((LeftApp(Id) = LeftAppOd) and OdOpen)) then
+        begin
+          LeftTicked[Id] := False;
+          LeftUserSet[Id] := True;
+          Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': install without removing, as asked.');
+        end;
+      FillLeftList();
+      LayoutLeftovers();
+      Exit;
+    end
+    else if Answer <> mrRetry then
+    begin
+      Log('LEFT-ASK: closed; the choose page stays.');
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  { Stream Deck does not take Fadester for OBS while it is still removing an older copy: Install waits, and says how
-    to get past it (or untick Fadester for OBS to install the rest). Only with the wizard on screen: a silent run
-    (Inno Setup clicks Next for it) is never stopped; it installs and its last-page text says to restart Stream Deck
-    (StreamDeckOutcome). The same rule as that line: only when Stream Deck would be asked to take this copy. The
-    broken-guard build switches the detection off (SdPendingFolder). }
-  if (CurPageID = wpSelectComponents) and not WizardSilent() and WizardIsComponentSelected('streamdeck') and
-     StreamDeckOfferWanted() and SdPendingRemoval() then
+  { Stream Deck still removing an older copy no longer stops Install (hand test 2026-11-29, finding 1): the choose page
+    says it in a row of its own, and Stream Deck is not handed this copy (StreamDeckOutcome). }
+  if (CurPageID = wpSelectComponents) and not WizardSilent() then
+    if not LeftAppsClosed() then
+    begin
+      Result := False;
+      Exit;
+    end;
+  { The Companion first, in the notification area when the store page opens too, so it never covers that page. }
+  if (CurPageID = wpFinished) then
   begin
-    Log('SD-PENDING: Install waits: Stream Deck is still removing an older copy: ' + SdPendingFolder());
-    LayoutPending();
-    SuppressibleMsgBox(CustomMessage('SdPending'), mbInformation, MB_OK, IDOK);
-    Result := False;
-    Exit;
+    FinishCompanion();
+    FinishVjster();
   end;
-  if (CurPageID = wpFinished) then FinishVjster();
   if (CurPageID = wpSelectComponents) and (OpenDeckBox <> nil) then
   begin
     if OpenDeckBox.Visible and OpenDeckBox.Checked then WizardSelectTasks('opendeck') else WizardSelectTasks('!opendeck');
@@ -2450,8 +3376,11 @@ var
   Code: Integer;
 begin
   Result := '';
+  PartsDone := PartsDone + 1;
+  if PartsDone > PartsTotal then PartsTotal := PartsDone;
+  Log('PROGRESS: part ' + IntToStr(PartsDone) + '/' + IntToStr(PartsTotal) + ' ' + ProductName(P));
   if ProgressPage <> nil then
-    ProgressPage.SetText(FmtMessage(CustomMessage('StatusInstallingPart'), [ProductName(P), ProductVersion(P)]), '');
+    ProgressPage.SetText(FmtMessage(CustomMessage('StatusInstallingPart'), [ProductName(P), ProductVersion(P), IntToStr(PartsDone), IntToStr(PartsTotal)]), '');
   ExtractTemporaryFile(ProductFile(P));
   Log('Running ' + ProductFile(P));
   if not Exec(ExpandConstant('{tmp}\' + ProductFile(P)), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-', '', SW_HIDE, ewWaitUntilTerminated, Code) then
@@ -2523,6 +3452,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Running, Shown: Boolean;
   Done: String;
+  P: Integer;
 begin
   Result := '';
   CancelRequested := False;
@@ -2557,6 +3487,14 @@ begin
     Exit;
   end;
   CaptureBefore();
+  { "(k of N)": N is the parts whose installer really runs now (not a Store edition, a newer copy or one done before
+    a retry). }
+  PartsTotal := 0;
+  PartsDone := 0;
+  for P := 0 to ProductCount - 1 do
+    if PartWillRun(P) then PartsTotal := PartsTotal + 1;
+  HelpPage := 'setup';
+  HelpAnchor := 'install';
   Shown := (ProgressPage <> nil) and not WizardSilent();
   InChain := True;
   if Shown then
@@ -2621,11 +3559,15 @@ var
 begin
   StreamDeckOfferWanted();
   if BothIds then
-    { A real problem, not a tidy-up: the two copies fight over VJster's port 48150. It stays on the page. }
+  begin
+    { A real problem: it stays in the result, and its sentence with Help (setup never moves Stream Deck's own copy). }
     SetOutcome('BOTH-IDS', FmtMessage(CustomMessage('NoteBothSd'), [OldIdPluginInBrackets()]));
+    SetFinish('FIN-BOTH-IDS', CustomMessage('FinBothIds'), 'both-ids');
+  end;
   if StreamDeckOffer = 3 then
   begin
     SetOutcome('SD', FmtMessage(CustomMessage('NoteOldIdSd'), [OldIdPluginInBrackets(), '{#SdVersion}']));
+    SetFinish('FIN-OLD-ID-SD', CustomMessage('FinOldIdSd'), 'old-stream-deck-copy');
     Exit;
   end;
   if not WizardIsComponentSelected('streamdeck') then Exit;
@@ -2633,6 +3575,13 @@ begin
   Deck := StreamDeckExe();
   if not StreamDeckOfferWanted() then
     SetOutcome('SD', FmtMessage(CustomMessage('NoteNewerSd'), [ManifestVersion(OwnStreamDeckManifest(), 'Version'), '{#SdVersion}']))
+  else if SdPendingRemoval() then
+  begin
+    { Stream Deck would not take it now (hand test 2026-11-28, finding 24): it is not handed off, and the last page
+      says why, with Help. Install was not blocked (B4). The package stays in setup's folder. }
+    Log('SD-PENDING: not handed off: Stream Deck is still removing an older copy: ' + SdPendingFolder());
+    SetFinish('FIN-SD-PENDING', CustomMessage('FinSdPending'), 'finish-removal');
+  end
   else if (Deck <> '') and not WizardSilent() then
   begin
     { Stream Deck installs the plugin itself, as the signed-in user, so its own files are never written behind its
@@ -2647,12 +3596,19 @@ begin
   end
   else
     SetOutcome('SD', FmtMessage(CustomMessage('DoneSdReady'), [Package]));
-  { Seen only now (Stream Deck started removing a copy while setup ran), or in a silent run: what to do next. }
-  if StreamDeckOfferWanted() and SdPendingRemoval() then
-  begin
-    Log('SD-PENDING: Stream Deck is still removing an older copy after setup: ' + SdPendingFolder());
-    SetOutcome('SD-PENDING', CustomMessage('DoneSdPending'));
-  end;
+end;
+
+{ A leftover line's folder is still there, beside this setup's Fadester for OBS in that app (there, or handed to Stream
+  Deck in this run): then the last page says so. A standalone VJster with no Fadester for OBS beside it is that
+  person's only VJster, and is not mentioned. }
+function LeftStays(Id: Integer): Boolean;
+begin
+  Result := LeftDetectedNow(Id);
+  if not Result then Exit;
+  if LeftApp(Id) = LeftAppSd then
+    Result := FileExists(OwnStreamDeckManifest()) or (WizardIsComponentSelected('streamdeck') and (StreamDeckOffer = 1))
+  else
+    Result := FileExists(OwnOpenDeckFolder() + '\manifest.json');
 end;
 
 function VjsterHandOffWanted(): Boolean;
@@ -2699,7 +3655,7 @@ begin
   begin
     if OpenDeckDecide() = 2 then
       SetOutcome('OPENDECK', CustomMessage('DoneOpenDeckKept'))
-    else
+    else if OpenDeckWriteSafe() then
       SetOutcome('OPENDECK', CustomMessage('DoneOpenDeckAdded'));
   end;
   if OldVisualSidechainFolderPresent() then
@@ -2707,14 +3663,16 @@ begin
     Log('OLD-VS: the old separate Visual Sidechain plugin is still installed after setup.');
     SetOutcome('OLD-VS', CustomMessage('DoneOldVs'));
   end;
-  if StandaloneVjsterPresent() then
-    SetOutcome('VJSTER-CLASH', CustomMessage('NoteVjsterClash'));
-  { Tidy-ups: nothing stops working because of them, so they wait behind the "Things to tidy up (N)" button. }
-  if OldIdInOpenDeck() then
-    SetTidy('OLD-ID-OPENDECK', FmtMessage(CustomMessage('NoteOldIdOpenDeck'), [OpenDeckPlugins('') + '\' + OldPluginFolder]));
+  if OpenDeckChosen() and (OpenDeckDecide() = 1) and not OpenDeckWriteSafe() then
+    SetOutcome('OPENDECK', CustomMessage('DoneOpenDeckUnsafe'));
+  { The leftovers that stay (B6): one sentence each, with its own Help link. What was moved is in the result above. }
+  CollectLeftovers();
+  if LeftStays(LVjsterSd) then SetFinish('FIN-VJSTER-SD', FmtMessage(CustomMessage('FinVjsterLeft'), ['Stream Deck']), 'old-vjster-plugin');
+  if LeftStays(LVjsterOd) then SetFinish('FIN-VJSTER-OD', FmtMessage(CustomMessage('FinVjsterLeft'), ['OpenDeck']), 'old-vjster-plugin');
+  if LeftStays(LOldIdOd) then SetFinish('FIN-OLDID-OD', CustomMessage('FinOldIdOdLeft'), 'old-opendeck-copy');
   { The unpacked extension an earlier Suite Setup put here stays until Fadester Suite is uninstalled. }
   if DirExists(ExpandConstant('{app}\vjster-extension')) then
-    SetTidy('OLD-EXT', FmtMessage(CustomMessage('NoteOldExt'), [ExpandConstant('{app}\vjster-extension'), ButtonName(SetupMessage(msgButtonFinish))]));
+    SetFinish('FIN-OLD-EXT', CustomMessage('FinOldExt'), 'old-extension');
   { TourBox only for someone with TourBox Console (hand test: it showed with no TourBox at all), and without the
     folder: Fadester Companion's Import button finds the preset itself. }
   if TourBoxConsolePresent() and (InstalledVersion('{#CoAppId}') <> '') and DirExists(AddBackslash(CompanionFolder()) + 'presets') then
@@ -2747,6 +3705,9 @@ begin
       else Log('CHROME-ENTRY: not asked for in this run (the vjsterchrome task is off, or nothing of the suite uses VJster); nothing written.');
     end;
     RecordUntouched();
+    { The leftover moves: after the parts' checks and installers and the OpenDeck copy, before Stream Deck is handed
+      this setup's plugin (BuildSummary), so the hand-off still runs in this same run. }
+    RunLeftoverMoves();
     BuildSummary();
     UninstallOpensChecklist();
   end
@@ -2754,33 +3715,48 @@ begin
     UninstallOpensChecklist();
 end;
 
+{ The help's language folder for setup's language (one helper for every link and for the Companion's --language). }
+function HelpLangCode(): String;
+begin
+  Result := ActiveLanguage();
+  if Result = 'ptbr' then Result := 'pt-BR'
+  else if Result = 'zhcn' then Result := 'zh-CN'
+  else if Result = 'zhtw' then Result := 'zh-TW';
+end;
+
+{ VJster's Chrome Web Store page in setup's language (?hl=), so the store's words match what the last page quotes. }
+function VjsterStorePage(): String;
+begin
+  Result := VjsterStoreUrl + '?hl=' + HelpLangCode();
+end;
+
 { VJster's Chrome Web Store page, as the person signed in (not as the administrator setup runs as): in Chrome when it
   is installed, else in Edge (which installs it from that page too), else in the default browser. A failure is said,
-  never fatal. }
-procedure OpenVjsterStore();
+  never fatal. True when a browser was started. }
+function OpenVjsterStore(): Boolean;
 var
   Code: Integer;
   Browser: String;
-  Opened: Boolean;
 begin
+  Result := False;
   { Never in a silent run, whoever calls it; never waited on (ewNoWait). }
   if WizardSilent() then Exit;
-  Opened := False;
   Browser := ChromeExePath();
   if Browser = '' then Browser := EdgeExePath();
   if Browser <> '' then
   begin
-    Opened := ShellExecAsOriginalUser('open', Browser, VjsterStoreUrl, '', SW_SHOWNORMAL, ewNoWait, Code);
-    if Opened then Log('VJSTER-STORE: opened the Chrome Web Store page in ' + Browser)
+    Result := ShellExecAsOriginalUser('open', Browser, VjsterStorePage(), '', SW_SHOWNORMAL, ewNoWait, Code);
+    if Result then Log('VJSTER-STORE: opened the Chrome Web Store page in ' + Browser + ': ' + VjsterStorePage())
     else Log('VJSTER-STORE: could not start ' + Browser + ': ' + SysErrorMessage(Code) + '; trying the default browser.');
   end;
-  if Opened then Exit;
-  if ShellExecAsOriginalUser('open', VjsterStoreUrl, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+  if Result then Exit;
+  Result := ShellExecAsOriginalUser('open', VjsterStorePage(), '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  if Result then
     Log('VJSTER-STORE: opened the Chrome Web Store page in the default browser.')
   else
   begin
     Log('VJSTER-STORE: could not open the browser: ' + SysErrorMessage(Code));
-    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStoreUrl]), mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStorePage()]), mbError, MB_OK, IDOK);
   end;
 end;
 
@@ -2805,41 +3781,121 @@ begin
     { The same ownership record as a silent run: if this run installed nothing else, RecordUntouched wrote no part
       values; with Chrome's entry written it now does (else the next run would take the suite for one that kept no
       record, and the uninstaller would not know who installed what). }
-    if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
     { Windows restarts right after Finish: no browser now (it would be cut off); Chrome's entry, when written, still
       offers VJster when Chrome next starts. }
     if WizardForm.YesRadio.Visible and WizardForm.YesRadio.Checked then
-      Log('VJSTER-STORE: Windows restarts now, so the store page is not opened.')
+    begin
+      if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
+      Log('VJSTER-STORE: Windows restarts now, so the store page is not opened.');
+    end
     else
+    begin
+#if ChromeEntryWithStore == 1
+      { Both ways (the owner's standing decision): the entry and the store page. }
+      if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
       OpenVjsterStore();
+#else
+      { OD-A "A": the store page only; the entry only when no browser could be started. }
+      if not OpenVjsterStore() then
+        if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
+#endif
+    end;
   end
   else
     Log('VJSTER-STORE: Add VJster to Chrome was not ticked: no store page, and nothing written for Chrome.');
 end;
 
-{ The help home in setup's language (the help's language codes). }
-function HelpUrl(): String;
-var
-  Code: String;
+{ A help page in setup's language: Page.html, and #Anchor when given. }
+function HelpUrl(const Page, Anchor: String): String;
 begin
-  Code := ActiveLanguage();
-  if Code = 'ptbr' then Code := 'pt-BR'
-  else if Code = 'zhcn' then Code := 'zh-CN'
-  else if Code = 'zhtw' then Code := 'zh-TW';
-  Result := HelpSite + Code + '/index.html';
+  Result := HelpSite + HelpLangCode() + '/' + Page + '.html';
+  if Anchor <> '' then Result := Result + '#' + Anchor;
 end;
 
-procedure HelpLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+{ Opens a help page as the person signed in (setup only: not supported at uninstall time). A failure shows the address. }
+procedure OpenHelp(const Url: String);
 var
   Code: Integer;
 begin
-  if ShellExecAsOriginalUser('open', HelpUrl(), '', '', SW_SHOWNORMAL, ewNoWait, Code) then
-    Log('HELP: opened ' + HelpUrl())
+  if ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('HELP: opened ' + Url)
   else
   begin
     Log('HELP: could not open the browser: ' + SysErrorMessage(Code));
-    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [HelpUrl()]), mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [Url]), mbError, MB_OK, IDOK);
   end;
+end;
+
+{ The wizard's Help link: the help page for the page on screen. It changes nothing, so it is safe to click while a
+  part's installer runs. }
+procedure HelpLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+begin
+  if HelpPage = '' then OpenHelp(HelpUrl('index', '')) else OpenHelp(HelpUrl(HelpPage, HelpAnchor));
+end;
+
+{ A leftover sentence's Help: its own section of the help's setup page. }
+procedure FinLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+begin
+  OpenHelp(HelpUrl('setup', Link));
+end;
+
+{ One Help link in the wizard's bottom bar, on every page, left-aligned opposite the buttons (A4): as far from the
+  left edge as the Cancel button is from the right one. }
+procedure BuildHelpLink();
+begin
+  HelpLink := TNewLinkLabel.Create(WizardForm);
+  HelpLink.Parent := WizardForm;
+  HelpLink.AutoSize := True;
+  HelpLink.Caption := '<a id="help">' + CustomMessage('HelpLink') + '</a>';
+  HelpLink.UseVisualStyle := HighContrastActive;
+  HelpLink.OnLinkClick := @HelpLinkClick;
+  HelpLink.Left := WizardForm.ClientWidth - (WizardForm.CancelButton.Left + WizardForm.CancelButton.Width);
+  HelpLink.Top := WizardForm.CancelButton.Top + (WizardForm.CancelButton.Height - HelpLink.Height) div 2;
+  HelpLink.Anchors := [akLeft, akBottom];
+  if HelpLink.Left + HelpLink.Width > WizardForm.BackButton.Left - ScaleX(12) then
+    Log('HELP: the Help link comes closer than ScaleX(12) to the Back button.');
+  HelpPage := 'setup';
+  HelpAnchor := 'choose';
+end;
+
+{ Finish was clicked with "Open Fadester Companion" ticked: it starts as the person signed in, in setup's language.
+  When the store page opens too, it starts in the notification area (--after-setup), so it never covers that page;
+  there is nothing to wait for. Nothing in a silent run or with "Yes, restart now". }
+procedure FinishCompanion();
+var
+  Code: Integer;
+  Args: String;
+begin
+  if WizardSilent() then Exit;
+  if (CompanionBox = nil) or not CompanionBox.Visible or not CompanionBox.Checked then Exit;
+  if WizardForm.YesRadio.Visible and WizardForm.YesRadio.Checked then Exit;
+  Args := '--language ' + HelpLangCode();
+  if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';
+  if ExecAsOriginalUser(CompanionExe(''), Args, '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('COMPANION: started with ' + Args)
+  else
+    Log('COMPANION: could not start Fadester Companion: ' + SysErrorMessage(Code));
+end;
+
+{ The Chrome Web Store's own words for its inactive bar, in setup's language, only where they were read from the live
+  store page (docs/help-src/chrome-strings.json, "verified": true; a test holds this table to that file). Elsewhere
+  nothing is quoted. }
+function StoreWords(var Inactive, EnableNow: String): Boolean;
+begin
+  Result := False;
+  if ActiveLanguage() = 'en' then
+  begin
+    Inactive := 'This item is inactive';
+    EnableNow := 'Enable now';
+    Result := True;
+  end;
+end;
+
+{ A SysLink label's height for its width (it wraps), or a two-line guess when Windows does not say. }
+function LinkHeight(Link: TNewLinkLabel): Integer;
+begin
+  Result := SendMessage(Link.Handle, LinkIdealHeight, Link.Width, 0);
+  if Result <= 0 then Result := ScaleY(34);
 end;
 
 procedure VjsterBoxClick(Sender: TObject);
@@ -2869,88 +3925,26 @@ begin
   VjsterNoteLabel.Enabled := VjsterBox.Checked or not VjsterBox.Enabled;
 end;
 
-{ "Things to tidy up (N)": a small window with the tidy-ups, one per line, and OK. }
-procedure TidyButtonClick(Sender: TObject);
-var
-  Form: TSetupForm;
-  Intro: TNewStaticText;
-  Memo: TNewMemo;
-  OkButton: TNewButton;
-  Margin, FormWidth, W: Integer;
-  Text: String;
-begin
-  Margin := ScaleX(12);
-  FormWidth := ScaleX(480);
-  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
-    FormWidth := GetSystemMetrics(16) - ScaleX(24);
-  Form := CreateCustomForm(FormWidth, ScaleY(280), True, True);
-  try
-    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
-    Form.Height := Form.Height - (Form.ClientHeight - ScaleY(280));
-    Form.Caption := FmtMessage(CustomMessage('TidyButton'), [IntToStr(GetArrayLength(TidyTexts))]);
-    Intro := TNewStaticText.Create(Form);
-    Intro.Parent := Form;
-    Intro.Left := Margin;
-    Intro.Top := ScaleY(12);
-    Intro.AutoSize := False;
-    Intro.WordWrap := True;
-    Intro.Width := Form.ClientWidth - 2 * Margin;
-    Intro.Caption := CustomMessage('TidyIntro');
-    Intro.AdjustHeight;
-    OkButton := TNewButton.Create(Form);
-    OkButton.Parent := Form;
-    OkButton.Caption := SetupMessage(msgButtonOK);
-    OkButton.ModalResult := mrOk;
-    OkButton.Default := True;
-    OkButton.Cancel := True;
-    W := Form.CalculateButtonWidth([OkButton.Caption]);
-    OkButton.Width := W;
-    OkButton.Height := ScaleY(23);
-    OkButton.Left := Form.ClientWidth - Margin - W;
-    OkButton.Top := Form.ClientHeight - ScaleY(12) - OkButton.Height;
-    Memo := TNewMemo.Create(Form);
-    Memo.Parent := Form;
-    Memo.Left := Margin;
-    Memo.Top := Intro.Top + Intro.Height + ScaleY(8);
-    Memo.Width := Form.ClientWidth - 2 * Margin;
-    Memo.Height := OkButton.Top - ScaleY(8) - Memo.Top;
-    Memo.ReadOnly := True;
-    Memo.WordWrap := True;
-    Memo.ScrollBars := ssVertical;
-    Memo.WantReturns := False;
-    { A blank line between tidy-ups here: each is a few sentences with its own steps. }
-    Text := RenderLines(TidyTexts);
-    StringChangeEx(Text, #13#10 + '• ', #13#10#13#10 + '• ', True);
-    Memo.Text := Text;
-    Form.FlipAndCenterIfNeeded(True, WizardForm, False);
-    Form.ActiveControl := OkButton;
-    Log('TIDY: the tidy-up window was opened (' + IntToStr(GetArrayLength(TidyTexts)) + ').');
-    Form.ShowModal();
-  finally
-    Form.Free;
-  end;
-end;
-
 { The last page: the result in a box that can be focused and scrolled, then, in a fixed area at the bottom with at
   least ScaleY(18) of space above it (hand test finding 21: the tick box right under the list got clicked by
-  mistake), the tick box that opens Fadester Companion (or the restart question), "Add VJster to Chrome" (or "to Edge"
-  when Edge is the only one) with what it does, and the row with "Things to tidy up (N)" (only when there is
-  something) and the Help link. Laid out from the bottom up, so the bottom row always fits inside the page (ScaleY(10)
-  above its footer rule) whatever the language and display scaling; the box gets what is left. When that is too
-  little, step by step: the line about Chrome's offer goes, then the whole VJster note (the tick box stays), then the
-  gaps get smaller; a box that still cannot have ScaleY(24) is hidden rather than drawn over anything. }
+  mistake): "Open Fadester Companion" (when this run installed it; or the restart question), one sentence per leftover
+  that stays, each with its own Help link (B6), and "Add VJster to Chrome" (or "to Edge" when Edge is the only one)
+  with what it does. The wizard's Help link is in the bottom bar. Laid out from the bottom up (ScaleY(10) above the
+  footer rule) whatever the language and display scaling; the box gets what is left. When that is too little, step by
+  step: the line about Chrome's offer goes, then a short note, then the whole VJster note (the tick box stays), then
+  the gaps get smaller; the leftover sentences and their Help links always stay (they wrap). A box that still cannot
+  have ScaleY(24) is hidden rather than drawn over anything. }
 procedure ShowFinishedPage();
 var
   Page: TNewNotebookPage;
-  Gap, Top, Left, Width, MemoHeight, Y, Shift, ButtonHeight, Indent, Pass: Integer;
-  Finish, NoteText, Why, Caption: String;
+  Gap, Top, Left, Width, MemoHeight, Y, Shift, Indent, Pass, I, H: Integer;
+  Finish, NoteText, Why, Caption, Inactive, EnableNow: String;
   Plan: Integer;
-  EdgeOnly, ChromeLine, NoteShown, Restart: Boolean;
+  EdgeOnly, ChromeLine, NoteShown, Restart, EnableLine: Boolean;
 begin
   { Only with a person at the screen: a silent run shows no last page. }
   if WizardSilent() then Exit;
   Page := WizardForm.FinishedPage;
-  ButtonHeight := ScaleY(23);
   Indent := ScaleX(18);
   Left := WizardForm.FinishedLabel.Left;
   Width := WizardForm.FinishedLabel.Width;
@@ -2965,6 +3959,20 @@ begin
     SummaryMemo.ScrollBars := ssVertical;
     SummaryMemo.TabStop := True;
     SummaryMemo.WantReturns := False;
+    CompanionBox := TNewCheckBox.Create(WizardForm);
+    CompanionBox.Parent := Page;
+    CompanionBox.Caption := CustomMessage('OpenCompanion');
+    CompanionBox.Checked := True;
+    SetArrayLength(FinLinks, GetArrayLength(FinTexts));
+    for I := 0 to GetArrayLength(FinTexts) - 1 do
+    begin
+      FinLinks[I] := TNewLinkLabel.Create(WizardForm);
+      FinLinks[I].Parent := Page;
+      FinLinks[I].AutoSize := False;
+      FinLinks[I].UseVisualStyle := HighContrastActive;
+      FinLinks[I].Caption := FinTexts[I] + ' <a id="' + FinTopics[I] + '">' + CustomMessage('HelpLink') + '</a>';
+      FinLinks[I].OnLinkClick := @FinLinkClick;
+    end;
     VjsterBox := TNewCheckBox.Create(WizardForm);
     VjsterBox.Parent := Page;
     if EdgeOnly then VjsterBox.Caption := CustomMessage('VjsterTickEdge') else VjsterBox.Caption := CustomMessage('VjsterTick');
@@ -2973,21 +3981,15 @@ begin
     VjsterNoteLabel.Parent := Page;
     VjsterNoteLabel.AutoSize := False;
     VjsterNoteLabel.WordWrap := True;
-    TidyButton := TNewButton.Create(WizardForm);
-    TidyButton.Parent := Page;
-    TidyButton.OnClick := @TidyButtonClick;
-    HelpLabel := TNewLinkLabel.Create(WizardForm);
-    HelpLabel.Parent := Page;
-    HelpLabel.AutoSize := True;
-    HelpLabel.Caption := '<a id="help">' + CustomMessage('HelpLink') + '</a>';
-    HelpLabel.UseVisualStyle := HighContrastActive;
-    HelpLabel.OnLinkClick := @HelpLinkClick;
     { Ticked when Chrome or Edge is found and a silent-run switch did not turn it off; untick to skip both. }
     VjsterBox.Checked := (ChromePresent() or EdgePresent()) and WizardIsTaskSelected('vjsterchrome');
     Log('VJSTER-STORE: Add VJster to Chrome starts ' + YesNo(VjsterBox.Checked) + ' (Chrome ' + YesNo(ChromePresent()) + ', Edge ' + YesNo(EdgePresent()) + ').');
   end;
   SummaryMemo.Text := SummaryText;
   SummaryMemo.Visible := True;
+  { "Open Fadester Companion" when this run installed it; never beside the restart question (Inno Setup hid its run
+    list there too): Windows restarts, and nothing is started then. }
+  CompanionBox.Visible := CompanionJustInstalled() and not Restart;
   { Inno Setup's own sentence over the box, without its "Click Finish to exit Setup.", which the button says already:
     the box gets the room. Not when Windows must restart (then the sentence is Inno Setup's restart text). }
   if not Restart then
@@ -3003,22 +4005,31 @@ begin
   Finish := ButtonName(SetupMessage(msgButtonFinish));
   { Said only when Chrome's entry will really be written (or is there from an earlier run). }
   Plan := ChromeEntryPlan(Why);
-  { Never promise Chrome when Chrome is not installed (an entry recorded before Chrome was removed still plans 1). }
+  { Never promise Chrome when Chrome is not installed (an entry recorded before Chrome was removed still plans 1). With
+    CHROME_ENTRY_WITH_STORE 0 the entry is written only when no store page opens: after a restart. }
   ChromeLine := ChromePresent() and (Plan <= 1);
+#if ChromeEntryWithStore == 0
+  if not Restart then ChromeLine := False;
+#endif
   VjsterChromeWillOffer := ChromeLine;
+  { The store's inactive bar is seen only when the entry is written while the page opens: then, and only where the
+    store's own words for setup's language are known (StoreWords), the note says which button to click there. }
+  EnableLine := False;
+#if ChromeEntryWithStore == 1
+  EnableLine := ChromeLine and not Restart and StoreWords(Inactive, EnableNow);
+#endif
   NoteShown := VjsterBox.Visible;
   VjsterNoteLabel.Enabled := VjsterBox.Checked;
-  TidyButton.Visible := GetArrayLength(TidyTexts) > 0;
-  TidyButton.Caption := FmtMessage(CustomMessage('TidyButton'), [IntToStr(GetArrayLength(TidyTexts))]);
-  if WizardForm.RunList.Visible then
-    WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(20) + ScaleY(4);
   Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(8);
 
   for Pass := 1 to 5 do
   begin
-    { Pass 1 all of it, 2 without the Chrome-offer line, 3 a one-line short note, 4 without the note, 5 with smaller
-      gaps. }
-    if Pass = 2 then ChromeLine := False;
+    { Pass 1 all of it, 2 without the Chrome lines, 3 a one-line short note, 4 without the note, 5 with smaller gaps. }
+    if Pass = 2 then
+    begin
+      ChromeLine := False;
+      EnableLine := False;
+    end;
     if Pass = 4 then NoteShown := False;
     if Pass = 5 then Gap := ScaleY(4) else Gap := ScaleY(8);
     { What Finish does: with Windows restarting now, it opens no browser (FinishVjster); the note says how to get the
@@ -3033,7 +4044,8 @@ begin
     begin
       if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterTickNoteEdge'), [Finish])
       else NoteText := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
-      if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
+      if EnableLine then NoteText := NoteText + ' ' + FmtMessage(CustomMessage('VjsterEnableNote'), [Inactive, EnableNow])
+      else if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
     end;
     if Pass >= 3 then
     begin
@@ -3046,16 +4058,8 @@ begin
     VjsterNoteLabel.AdjustHeight;
     VjsterNoteLabel.Visible := NoteShown;
 
-    { From the bottom up: the row with the tidy-up button and Help, ScaleY(10) above the footer rule. }
-    Y := Page.Height - ScaleY(10) - ButtonHeight;
-    TidyButton.Height := ButtonHeight;
-    TidyButton.Width := WizardForm.CalculateButtonWidth([TidyButton.Caption]) + ScaleX(16);
-    if TidyButton.Width > Width div 2 then TidyButton.Width := Width div 2;
-    TidyButton.Left := Left;
-    TidyButton.Top := Y;
-    if TidyButton.Visible then HelpLabel.Left := Left + TidyButton.Width + ScaleX(16) else HelpLabel.Left := Left;
-    HelpLabel.Top := Y + (ButtonHeight - HelpLabel.Height) div 2;
-    Y := Y - Gap;
+    { From the bottom up, ScaleY(10) above the footer rule: the VJster tick box and its note. }
+    Y := Page.Height - ScaleY(10);
     if VjsterBox.Visible then
     begin
       if NoteShown then
@@ -3067,6 +4071,20 @@ begin
       VjsterBox.SetBounds(Left, Y - ScaleY(17), Width, ScaleY(17));
       Y := VjsterBox.Top - Gap;
     end;
+    { The leftover sentences, each with its Help link: wrapped to the page's width, never dropped. }
+    for I := GetArrayLength(FinLinks) - 1 downto 0 do
+    begin
+      FinLinks[I].Width := Width;
+      H := LinkHeight(FinLinks[I]);
+      FinLinks[I].SetBounds(Left, Y - H, Width, H);
+      Y := FinLinks[I].Top - ScaleY(2);
+    end;
+    if GetArrayLength(FinLinks) > 0 then Y := Y - Gap + ScaleY(2);
+    if CompanionBox.Visible then
+    begin
+      CompanionBox.SetBounds(Left, Y - ScaleY(17), Width, ScaleY(17));
+      Y := CompanionBox.Top - Gap;
+    end;
     if Restart then
     begin
       { The two answers right under each other in the last pass. }
@@ -3076,13 +4094,7 @@ begin
       WizardForm.NoRadio.Top := WizardForm.NoRadio.Top + Shift;
       Y := WizardForm.YesRadio.Top - Gap;
     end;
-    if WizardForm.RunList.Visible then
-    begin
-      if Pass = 5 then WizardForm.RunList.Height := WizardForm.RunList.Items.Count * ScaleY(18) + ScaleY(2);
-      WizardForm.RunList.Top := Y - WizardForm.RunList.Height;
-      Y := WizardForm.RunList.Top;
-    end;
-    { At least ScaleY(18) between the box and the first tick box under it (ScaleY(8) in the last pass). }
+    { At least ScaleY(18) between the box and the first line under it (ScaleY(8) in the last pass). }
     if Pass = 5 then MemoHeight := Y - ScaleY(8) - Top else MemoHeight := Y - ScaleY(18) - Top;
     if MemoHeight >= ScaleY(40) then Break;
     Log('FINISHED-PAGE: little room (pass ' + IntToStr(Pass) + ').');
@@ -3107,6 +4119,28 @@ end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
+  { The wizard's Help link follows the page on screen (A4): the choose page (and the Ready and Preparing pages, which
+    belong to it), the installing pages, and the last page. }
+  if (CurPageID = wpSelectComponents) or (CurPageID = wpReady) or (CurPageID = wpPreparing) then
+  begin
+    HelpPage := 'setup';
+    HelpAnchor := 'choose';
+  end
+  else if (CurPageID = wpInstalling) or ((ProgressPage <> nil) and (CurPageID = ProgressPage.ID)) then
+  begin
+    HelpPage := 'setup';
+    HelpAnchor := 'install';
+  end
+  else if CurPageID = wpFinished then
+  begin
+    HelpPage := 'setup';
+    HelpAnchor := 'finish';
+  end
+  else
+  begin
+    HelpPage := 'index';
+    HelpAnchor := '';
+  end;
   { With no Ready page, the choose page is the last one before installing: its button says Install (Inno Setup does
     not change it by itself). Every other page gets its own caption back, also after Back from an error. }
   { The Ready page shows only when no page comes before it (Inno Setup then ignores DisableReadyPage): its text says
@@ -3141,12 +4175,20 @@ begin
   end;
 end;
 
-{ The uninstaller talks to a person: started from Installed apps (/SILENT /FADESTERUI, no /VERYSILENT and no
-  /SUPPRESSMSGBOXES), or started by hand with no switches (then Inno Setup's own two boxes show as well). }
+{ Nobody is at the screen: /VERYSILENT, /SUPPRESSMSGBOXES (with or without /SILENT), or /SILENT without
+  /FADESTERUI. Installed apps runs the entry's own command, /SILENT /FADESTERUI: that is a person at the screen (the
+  reviews of design v2: the settings approval must work there). An unattended uninstall never deletes settings and
+  never removes browser data. }
+function UninstallUnattended(): Boolean;
+begin
+  Result := SwitchGiven('/VERYSILENT') or SwitchGiven('/SUPPRESSMSGBOXES') or (UninstallSilent() and not SwitchGiven('/FADESTERUI'));
+end;
+
+{ The uninstaller talks to a person: started from Installed apps (/SILENT /FADESTERUI), or by hand with no switches
+  (then Inno Setup's own two boxes show as well). }
 function UninstallInteractive(): Boolean;
 begin
-  Result := (not UninstallSilent()) or
-            (SwitchGiven('/FADESTERUI') and not SwitchGiven('/VERYSILENT') and not SwitchGiven('/SUPPRESSMSGBOXES'));
+  Result := not UninstallUnattended();
 end;
 
 { The uninstaller named in a command line, without its arguments ('' when it is not an existing unins*.exe inside
@@ -3300,16 +4342,28 @@ begin
   UOpenDeckSelected := UOpenDeck <> '';
   Log('UNINSTALL-PLAN: OpenDeck copy ' + YesNo(UOpenDeckSelected) + ' ' + UOpenDeck);
   { Chrome's entry for VJster: only the one this setup wrote (the record says so, and it still says what setup wrote).
-    It stays unless asked: removing it makes Chrome remove VJster at its next start, also a copy added from the store
-    after the entry was written (Chrome ties that copy to the entry). The window's line starts unticked and is shown
-    whenever this setup wrote the entry; a quiet uninstall removes it only with /REMOVEVJSTERCHROME. Never removed
-    because no VJster was found: Chrome's profiles can be elsewhere (--user-data-dir, the UserDataDir policy), where
-    setup does not look (Codex QA 2026-11-29). }
+    Removing it makes Chrome remove VJster at its next start, also a copy added from the store after the entry was
+    written (Chrome ties that copy to the entry), in every account and Chrome profile on this PC. Only the window's
+    "Also remove VJster from Chrome" removes it (D1): a quiet uninstall never removes browser data, and
+    /REMOVEVJSTERCHROME is ignored (owner rule; Codex review C8). Never removed because no VJster was found: Chrome's
+    profiles can be elsewhere (--user-data-dir, the UserDataDir policy), where setup does not look. }
   UChromeOwned := RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs();
 #ifdef BREAK_CHROMEOWNER_GUARD
   UChromeOwned := RegKeyExists(HKLM32, ChromeExtKey);
 #endif
-  UChromeSelected := UChromeOwned and not UninstallInteractive() and SwitchGiven('/REMOVEVJSTERCHROME');
+  UChromeSelected := False;
+  UChromeUserSet := False;
+#ifdef BREAK_CHROME_SILENT_GUARD
+  { CI's mutation run: the switch honoured again. }
+  UChromeSelected := UChromeOwned and UninstallUnattended() and SwitchGiven('/REMOVEVJSTERCHROME');
+#else
+#ifdef LEFT_SILENT_TEST
+  { CI only (the test-only build, on CI): the tests' clean-up and the entry tests still remove the entry quietly. }
+  if GetEnv('CI') = 'true' then UChromeSelected := UChromeOwned and UninstallUnattended() and SwitchGiven('/REMOVEVJSTERCHROME');
+#endif
+#endif
+  if SwitchGiven('/REMOVEVJSTERCHROME') and not UChromeSelected then
+    Log('UNINSTALL-PLAN: /REMOVEVJSTERCHROME ignored: a quiet uninstall never removes browser data');
   UChromeRemoved := False;
   { Whether VJster is (or may be) in someone's Chrome only decides what the last message says; it never removes the
     entry on its own. }
@@ -3320,42 +4374,269 @@ begin
   { CI's mutation run: the old silent removal when no VJster was found. }
   if UChromeOwned and not UChromeInChrome then UChromeSelected := True;
 #endif
-  if UChromeOwned and not UChromeSelected and not UninstallInteractive() then
-    Log('UNINSTALL-PLAN: a quiet uninstall keeps Chrome''s entry for VJster unless /REMOVEVJSTERCHROME is given (VJster can be in a Chrome profile setup does not look in).');
+  if UChromeOwned and not UChromeSelected and UninstallUnattended() then
+    Log('UNINSTALL-PLAN: a quiet uninstall keeps Chrome''s entry for VJster (it never removes browser data; VJster can be in a Chrome profile setup does not look in).');
   Log('UNINSTALL-PLAN: Chrome entry for VJster this setup''s ' + YesNo(UChromeOwned) + ', remove ' + YesNo(UChromeSelected) + ', VJster in Chrome ' + YesNo(UChromeInChrome));
   { Fadester Companion's settings: offered only with the window on screen, only for the recorded person, only when
     the Companion goes (or is gone) and no Store edition of it uses them. }
   USettingsFolder := '';
   if URecordLocalAppData <> '' then USettingsFolder := URecordLocalAppData + '\FadesterTourBox';
   CompanionGoes := USelected[PCo] or not UInstalled[PCo];
-  USettingsOffered := UninstallInteractive() and (USettingsFolder <> '') and DirExists(USettingsFolder) and
+  USettingsOffered := not UninstallUnattended() and (USettingsFolder <> '') and DirExists(USettingsFolder) and
                       (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and
                       not StorePackageUnder(HKEY_USERS, URecordSid + '\') and CompanionGoes;
-  USettingsSelected := False;
+  { Ticked while offered (owner decision 3); Remove then asks once more (ShowUninstallChoices). }
+  USettingsSelected := USettingsOffered;
+  USettingsConfirmed := False;
+  USettingsAskedFor := '';
+  USettingsDeleted := False;
+  USettingsKeptWhy := '';
+#ifdef BREAK_SETTINGS_SILENT_GUARD
+  { CI's mutation run: offered, chosen and approved in a quiet uninstall too (the check at deletion still stands). }
+  USettingsOffered := (USettingsFolder <> '') and DirExists(USettingsFolder);
+  USettingsSelected := USettingsOffered;
+  USettingsConfirmed := USettingsOffered;
+  if USettingsOffered then USettingsAskedFor := USettingsFolder;
+#endif
+#ifdef BREAK_SETTINGS_RECHECK_GUARD
+  { CI's mutation run: chosen and approved whatever the run (the check at deletion is switched off too). }
+  USettingsSelected := (USettingsFolder <> '') and DirExists(USettingsFolder);
+  USettingsConfirmed := USettingsSelected;
+  if USettingsSelected then USettingsAskedFor := USettingsFolder;
+#endif
+  Log('UNINSTALL-PLAN: Companion settings offered ' + YesNo(USettingsOffered) + ', chosen ' + YesNo(USettingsSelected) + '.');
+end;
+
+{ ---------- uninstall: Help, Chrome's default, the list and the extra approval ---------- }
+
+{ The account a process runs as, as a SID ('' when it cannot be told). }
+function ProcessOwnerSid(Pid: DWORD): String;
+var
+  Locator, Service, Found, Proc, Answer: Variant;
+begin
+  Result := '';
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT * FROM Win32_Process WHERE ProcessId = ' + IntToStr(Pid));
+    if Found.Count > 0 then
+    begin
+      Proc := Found.ItemIndex(0);
+      Answer := Proc.ExecMethod_('GetOwnerSid');
+      if not VarIsNull(Answer.Sid) then Result := Answer.Sid;
+    end;
+  except
+    Log('Could not ask which account the uninstaller runs as: ' + GetExceptionMessage);
+    Result := '';
+  end;
+end;
+
+{ The address in a box you can select it from (the browser was not opened, or could not be opened unelevated). }
+procedure ShowAddress(const Url: String);
+var
+  Form: TSetupForm;
+  Words: TNewStaticText;
+  Address: TNewEdit;
+  OkButton: TNewButton;
+  Margin, FormWidth, Needed: Integer;
+begin
+  Margin := ScaleX(12);
+  FormWidth := ScaleX(480);
+  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+    FormWidth := GetSystemMetrics(16) - ScaleX(24);
+  Form := CreateCustomForm(FormWidth, ScaleY(140), True, True);
+  try
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Form.Caption := CustomMessage('UninstTitle');
+    Words := TNewStaticText.Create(Form);
+    Words.Parent := Form;
+    Words.Left := Margin;
+    Words.Top := ScaleY(12);
+    Words.AutoSize := False;
+    Words.WordWrap := True;
+    Words.Width := Form.ClientWidth - 2 * Margin;
+    Words.Caption := FmtMessage(CustomMessage('VjsterOpenFailed'), ['']);
+    Words.AdjustHeight;
+    Address := TNewEdit.Create(Form);
+    Address.Parent := Form;
+    Address.Left := Margin;
+    Address.Top := Words.Top + Words.Height + ScaleY(8);
+    Address.Width := Form.ClientWidth - 2 * Margin;
+    Address.ReadOnly := True;
+    Address.Text := Url;
+    OkButton := TNewButton.Create(Form);
+    OkButton.Parent := Form;
+    OkButton.Caption := SetupMessage(msgButtonOK);
+    OkButton.ModalResult := mrOk;
+    OkButton.Default := True;
+    OkButton.Cancel := True;
+    OkButton.Width := Form.CalculateButtonWidth([OkButton.Caption]);
+    OkButton.Height := ScaleY(23);
+    Needed := Address.Top + Address.Height + ScaleY(16) + OkButton.Height + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    OkButton.Left := Form.ClientWidth - Margin - OkButton.Width;
+    OkButton.Top := Form.ClientHeight - ScaleY(12) - OkButton.Height;
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    Form.ActiveControl := Address;
+    Address.SelectAll;
+    Form.ShowModal();
+  finally
+    Form.Free;
+  end;
+end;
+
+{ Opens a web page from the uninstaller, which runs as administrator and where ShellExecAsOriginalUser is not
+  supported (Inno Setup's help). Only when the uninstaller runs as the very account that owns this session's desktop
+  (UAC's usual split token): then Explorer, started with the address, hands it to the person's running desktop shell,
+  which starts the browser unelevated. Run with another account's password (a standard user's PC), or when the
+  desktop's owner cannot be told, no browser is started at all (it would run as that administrator): the address is
+  shown to be opened by hand. }
+function OpenUrlUnelevated(const Url: String): Boolean;
+var
+  Session: DWORD;
+  Owner, Me: String;
+  Code: Integer;
+begin
+  Result := False;
+  Session := 0;
+  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
+  Owner := DesktopOwnerSid(Session);
+  Me := ProcessOwnerSid(GetCurrentProcessId());
+  if (Owner = '') or (Me = '') or (CompareText(Owner, Me) <> 0) then
+  begin
+    Log('HELP: the uninstaller does not run as the desktop''s owner (or it cannot be told); no browser is started, the address is shown.');
+    Exit;
+  end;
+  Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + Url + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
+  if Result then Log('HELP: handed to the desktop''s Explorer: ' + Url)
+  else Log('HELP: Explorer could not be started: ' + SysErrorMessage(Code));
+end;
+
+{ Help in the uninstall windows (the list: setup.html#uninstall; the approval: #uninstall-settings). }
+procedure UninstHelpClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+var
+  Url: String;
+begin
+  Url := HelpUrl('setup', Link);
+  if not OpenUrlUnelevated(Url) then ShowAddress(Url);
+end;
+
+{ A Help link at the bottom left of an uninstall window, opposite its buttons. }
+function UninstHelpLink(Form: TSetupForm; const Anchor: String): TNewLinkLabel;
+begin
+  Result := TNewLinkLabel.Create(Form);
+  Result.Parent := Form;
+  Result.AutoSize := True;
+  Result.Caption := '<a id="' + Anchor + '">' + CustomMessage('HelpLink') + '</a>';
+  Result.UseVisualStyle := HighContrastActive;
+  Result.OnLinkClick := @UninstHelpClick;
+  Result.Left := ScaleX(12);
+end;
+
+{ Local and Microsoft accounts with a profile on this PC (the system's own list). }
+function AccountCount(): Integer;
+var
+  Names: TArrayOfString;
+  I: Integer;
+begin
+  Result := 0;
+  if RegGetSubkeyNames(HKLM64, 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList', Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) and (ProfileFolder(Names[I]) <> '') then
+        Result := Result + 1;
+end;
+
+{ "Also remove VJster from Chrome" starts ticked only when setup is sure nothing on this PC can still use VJster
+  (D1, with the reviews of design v2): Chrome's entry is for the whole PC (every account, every Chrome profile), so
+  this is the only account with a profile here and it is the recorded person, whose settings are loaded; the
+  Companion goes (or is not there) and no Store edition is installed; no Fadester for OBS (either ID) and no older
+  VJster plugin stays in their Stream Deck or OpenDeck. Otherwise unticked, with the reason; it can still be ticked. }
+function ChromeRemovalSafe(CompanionGoes, OpenDeckGoes: Boolean; var Why: String): Boolean;
+var
+  Names, Plugins, Od: String;
+begin
+  Result := False;
+  Why := '';
+  if (URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or (URecordAppData = '') or (AccountCount() <> 1) or
+     (CompareText(ProfileFolder(URecordSid) + '\AppData\Roaming', URecordAppData) <> 0) then
+  begin
+    Why := CustomMessage('UninstVjsterOthers');
+    Exit;
+  end;
+  Names := '';
+  if not CompanionGoes then Names := Names + ', Fadester Companion';
+  if StorePackageUnder(HKEY_USERS, URecordSid + '\') then Names := Names + ', Fadester Companion (Microsoft Store)';
+  Plugins := URecordAppData + '\Elgato\StreamDeck\Plugins\';
+  if DirExists(Plugins + OwnPluginFolder) or DirExists(Plugins + OldPluginFolder) then Names := Names + ', Fadester for OBS (Stream Deck)';
+  if DirExists(Plugins + VjsterPluginFolder) then Names := Names + ', VJster (Stream Deck)';
+  Od := URecordAppData + '\opendeck\plugins\';
+  if (DirExists(Od + OwnPluginFolder) and not (OpenDeckGoes and (CompareText(UOpenDeck, Od + OwnPluginFolder) = 0))) or
+     DirExists(Od + OldPluginFolder) then Names := Names + ', Fadester for OBS (OpenDeck)';
+  if DirExists(Od + VjsterPluginFolder) then Names := Names + ', VJster (OpenDeck)';
+  if Names <> '' then
+  begin
+    Why := FmtMessage(CustomMessage('UninstVjsterKeepWhy'), [Copy(Names, 3, Length(Names))]);
+    Exit;
+  end;
+  Result := True;
+end;
+
+{ What the list says now: whether the Companion goes, whether the OpenDeck copy goes. }
+procedure ListChoices(var CompanionGoes, OpenDeckGoes: Boolean);
+var
+  I: Integer;
+begin
+  CompanionGoes := not UInstalled[PCo];
+  OpenDeckGoes := False;
+  if UList = nil then Exit;
+  for I := 0 to UList.Items.Count - 1 do
+    if (URowKind[I] = PCo) and UList.Checked[I] then CompanionGoes := True
+    else if (URowKind[I] = -1) and UList.Checked[I] then OpenDeckGoes := True;
 end;
 
 procedure UninstallListClick(Sender: TObject);
 var
-  I: Integer;
-  CompanionGoes: Boolean;
+  CompanionGoes, OpenDeckGoes: Boolean;
 begin
-  if (USettingsBox = nil) or (UList = nil) then Exit;
-  CompanionGoes := not UInstalled[PCo];
-  for I := 0 to UList.Items.Count - 1 do
-    if (URowKind[I] = PCo) and UList.Checked[I] then CompanionGoes := True;
-  USettingsBox.Enabled := CompanionGoes;
-  if not CompanionGoes then USettingsBox.Checked := False;
+  if UList = nil then Exit;
+  ListChoices(CompanionGoes, OpenDeckGoes);
+  if USettingsBox <> nil then
+  begin
+    USettingsBox.Enabled := CompanionGoes;
+    if not CompanionGoes then USettingsBox.Checked := False;
+  end;
+  if UChromeBox <> nil then
+  begin
+    UChromeSafe := ChromeRemovalSafe(CompanionGoes, OpenDeckGoes, UChromeWhy);
+    if UChromeWhyLabel <> nil then UChromeWhyLabel.Caption := UChromeWhy;
+    { The person's own tick stands; else it follows the rule. Setting Checked runs OnClick: the flag says it was not
+      the person. }
+    if not UChromeUserSet then
+    begin
+      UChromeSetting := True;
+      UChromeBox.Checked := UChromeSafe;
+      UChromeSetting := False;
+    end;
+  end;
 end;
 
-{ The interactive list: the one question. False when the person cancels: nothing is removed then. Its height follows
-  its content (long texts in some languages), and the settings line wraps under its tick box. }
-function ShowUninstallChoices(): Boolean;
+procedure UChromeBoxClick(Sender: TObject);
+begin
+  if not UChromeSetting then UChromeUserSet := True;
+end;
+
+{ The list: the one question, with every choice as it was left when the person comes back from the approval (Go back).
+  mrOk, or mrCancel when the person cancels (nothing is removed then). Its height follows its content (long texts in
+  some languages), and the settings line wraps under its tick box. }
+function ShowUninstallList(): Boolean;
 var
   Form: TSetupForm;
   Intro, PathLabel, ChromeLabel: TNewStaticText;
   OkButton, CancelButton: TNewButton;
-  P, Rows, I, W, Y, Margin, Needed, Fits, Shrink, FormWidth, ButtonTop: Integer;
-  Caption: String;
+  Help: TNewLinkLabel;
+  P, Rows, I, W, Y, Margin, Needed, Fits, Shrink, FormWidth, ButtonTop, WhyHeight: Integer;
+  Caption, Longest: String;
+  CompanionGoes, OpenDeckGoes: Boolean;
 begin
   Result := True;
   Rows := 0;
@@ -3371,6 +4652,8 @@ begin
   if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
     FormWidth := GetSystemMetrics(16) - ScaleX(24);
   Form := CreateCustomForm(FormWidth, ScaleY(300), True, True);
+  PathLabel := nil;
+  ChromeLabel := nil;
   try
     Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
     Form.Caption := CustomMessage('UninstTitle');
@@ -3410,11 +4693,12 @@ begin
     end;
     if Rows = 0 then UList.Visible := False else Y := UList.Top + UList.Height + ScaleY(8);
     UList.OnClickCheck := @UninstallListClick;
-    { "Also remove VJster from Chrome", unticked, whenever this setup wrote Chrome's entry (also when no VJster was
-      found: it may be in a Chrome profile setup does not look in); what it does wraps under it, so it never surprises
-      anyone. }
+    UList.OnClick := @UninstallListClick;
+    { "Also remove VJster from Chrome", whenever this setup wrote Chrome's entry (also when no VJster was found: it may
+      be in a Chrome profile setup does not look in). What it does wraps under it, then why it starts unticked, in a
+      line whose room is kept for the longest reason, so a click in the list never moves anything. }
     UChromeBox := nil;
-    ChromeLabel := nil;
+    UChromeWhyLabel := nil;
     if UChromeOwned then
     begin
       UChromeBox := TNewCheckBox.Create(Form);
@@ -3424,7 +4708,7 @@ begin
       UChromeBox.Width := Form.ClientWidth - 2 * Margin;
       UChromeBox.Height := ScaleY(17);
       UChromeBox.Caption := CustomMessage('UninstVjster');
-      UChromeBox.Checked := False;
+      UChromeBox.OnClick := @UChromeBoxClick;
       ChromeLabel := TNewStaticText.Create(Form);
       ChromeLabel.Parent := Form;
       ChromeLabel.Left := Margin + ScaleX(18);
@@ -3434,7 +4718,29 @@ begin
       ChromeLabel.Width := Form.ClientWidth - 2 * Margin - ScaleX(18);
       ChromeLabel.Caption := CustomMessage('UninstVjsterWhat');
       ChromeLabel.AdjustHeight;
-      Y := ChromeLabel.Top + ChromeLabel.Height + ScaleY(8);
+      UChromeWhyLabel := TNewStaticText.Create(Form);
+      UChromeWhyLabel.Parent := Form;
+      UChromeWhyLabel.Left := ChromeLabel.Left;
+      UChromeWhyLabel.Top := ChromeLabel.Top + ChromeLabel.Height + ScaleY(4);
+      UChromeWhyLabel.AutoSize := False;
+      UChromeWhyLabel.WordWrap := True;
+      UChromeWhyLabel.Width := ChromeLabel.Width;
+      Longest := FmtMessage(CustomMessage('UninstVjsterKeepWhy'), ['Fadester Companion, Fadester Companion (Microsoft Store), Fadester for OBS (Stream Deck), VJster (Stream Deck), Fadester for OBS (OpenDeck), VJster (OpenDeck)']);
+      UChromeWhyLabel.Caption := Longest;
+      UChromeWhyLabel.AdjustHeight;
+      WhyHeight := UChromeWhyLabel.Height;
+      UChromeWhyLabel.Caption := CustomMessage('UninstVjsterOthers');
+      UChromeWhyLabel.AdjustHeight;
+      if UChromeWhyLabel.Height > WhyHeight then WhyHeight := UChromeWhyLabel.Height;
+      UChromeWhyLabel.Height := WhyHeight;
+      ListChoices(CompanionGoes, OpenDeckGoes);
+      UChromeSafe := ChromeRemovalSafe(CompanionGoes, OpenDeckGoes, UChromeWhy);
+      UChromeWhyLabel.Caption := UChromeWhy;
+      UChromeSetting := True;
+      if UChromeUserSet then UChromeBox.Checked := UChromeSelected else UChromeBox.Checked := UChromeSafe;
+      UChromeSetting := False;
+      Log('UNINSTALL-PLAN: Also remove VJster from Chrome starts ' + YesNo(UChromeBox.Checked) + ' (' + UChromeWhy + ').');
+      Y := UChromeWhyLabel.Top + UChromeWhyLabel.Height + ScaleY(8);
     end;
     USettingsBox := nil;
     if USettingsOffered then
@@ -3446,7 +4752,8 @@ begin
       USettingsBox.Width := Form.ClientWidth - 2 * Margin;
       USettingsBox.Height := ScaleY(17);
       USettingsBox.Caption := CustomMessage('UninstSettings');
-      USettingsBox.Checked := False;
+      { Ticked (the owner's decision); Remove then asks once more before anything is deleted. }
+      USettingsBox.Checked := USettingsSelected;
       { The rest of the sentence, with the folder, wraps under the tick box. }
       PathLabel := TNewStaticText.Create(Form);
       PathLabel.Parent := Form;
@@ -3458,8 +4765,8 @@ begin
       PathLabel.Caption := FmtMessage(CustomMessage('UninstSettingsWhere'), [USettingsFolder]);
       PathLabel.AdjustHeight;
       Y := PathLabel.Top + PathLabel.Height + ScaleY(8);
-      UninstallListClick(nil);
     end;
+    UninstallListClick(nil);
     OkButton := TNewButton.Create(Form);
     OkButton.Parent := Form;
     OkButton.Caption := CustomMessage('UninstRemove');
@@ -3490,6 +4797,7 @@ begin
         begin
           UChromeBox.Top := UChromeBox.Top - Shrink;
           ChromeLabel.Top := ChromeLabel.Top - Shrink;
+          UChromeWhyLabel.Top := UChromeWhyLabel.Top - Shrink;
         end;
         if USettingsBox <> nil then
         begin
@@ -3510,6 +4818,9 @@ begin
       ButtonTop := Form.ClientHeight - ScaleY(12) - CancelButton.Height;
     CancelButton.Top := ButtonTop;
     OkButton.Top := ButtonTop;
+    { Help at the bottom left, opposite the buttons. }
+    Help := UninstHelpLink(Form, 'uninstall');
+    Help.Top := ButtonTop + (CancelButton.Height - Help.Height) div 2;
     { Centred on the screen at its final size. }
     Form.FlipAndCenterIfNeeded(False, nil, False);
     if Rows > 0 then Form.ActiveControl := UList else Form.ActiveControl := OkButton;
@@ -3532,7 +4843,130 @@ begin
     UList := nil;
     USettingsBox := nil;
     UChromeBox := nil;
+    UChromeWhyLabel := nil;
     Form.Free;
+  end;
+end;
+
+{ The extra approval for deleting Fadester Companion's settings (D2), shown when Remove is clicked with the box
+  ticked, before anything is removed: the folder in a box you can select from, "They cannot be brought back", Help at
+  the bottom left, and the owner's three buttons, each as wide as its own caption: Delete settings and remove (never
+  the default), Go back (Enter), Cancel (Esc; the title bar's close button also cancels, so it never confirms). }
+function AskSettingsDelete(): Integer;
+var
+  Form: TSetupForm;
+  Words: TNewStaticText;
+  Folder: TNewEdit;
+  DeleteButton, BackButton, CancelButton: TNewButton;
+  Help: TNewLinkLabel;
+  Margin, FormWidth, W1, W2, W3, Needed, ButtonTop, Least: Integer;
+begin
+  Margin := ScaleX(12);
+  DeleteButton := nil;
+  FormWidth := ScaleX(480);
+  Form := CreateCustomForm(FormWidth, ScaleY(180), True, True);
+  try
+    Form.Caption := CustomMessage('UninstSettingsAskTitle');
+    DeleteButton := TNewButton.Create(Form);
+    DeleteButton.Parent := Form;
+    DeleteButton.Caption := CustomMessage('UninstSettingsAskDelete');
+    DeleteButton.ModalResult := mrYes;
+    BackButton := TNewButton.Create(Form);
+    BackButton.Parent := Form;
+    BackButton.Caption := CustomMessage('UninstSettingsAskBack');
+    BackButton.ModalResult := mrRetry;
+    BackButton.Default := True;
+    CancelButton := TNewButton.Create(Form);
+    CancelButton.Parent := Form;
+    CancelButton.Caption := SetupMessage(msgButtonCancel);
+    CancelButton.ModalResult := mrCancel;
+    CancelButton.Cancel := True;
+    W1 := Form.CalculateButtonWidth([DeleteButton.Caption]);
+    W2 := Form.CalculateButtonWidth([BackButton.Caption]);
+    W3 := Form.CalculateButtonWidth([CancelButton.Caption]);
+    Help := UninstHelpLink(Form, 'uninstall-settings');
+    { Wide enough for Help and the three buttons, up to the screen's work area. }
+    Least := Margin + Help.Width + ScaleX(24) + W1 + W2 + W3 + 2 * ScaleX(6) + Margin;
+    if Least > FormWidth then FormWidth := Least;
+    if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+      FormWidth := GetSystemMetrics(16) - ScaleX(24);
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Words := TNewStaticText.Create(Form);
+    Words.Parent := Form;
+    Words.Left := Margin;
+    Words.Top := ScaleY(12);
+    Words.AutoSize := False;
+    Words.WordWrap := True;
+    Words.Width := Form.ClientWidth - 2 * Margin;
+    Words.Caption := CustomMessage('UninstSettingsAskText');
+    Words.AdjustHeight;
+    Folder := TNewEdit.Create(Form);
+    Folder.Parent := Form;
+    Folder.Left := Margin;
+    Folder.Top := Words.Top + Words.Height + ScaleY(8);
+    Folder.Width := Form.ClientWidth - 2 * Margin;
+    Folder.ReadOnly := True;
+    Folder.Text := USettingsFolder;
+    DeleteButton.Width := W1;
+    BackButton.Width := W2;
+    CancelButton.Width := W3;
+    DeleteButton.Height := ScaleY(23);
+    BackButton.Height := ScaleY(23);
+    CancelButton.Height := ScaleY(23);
+    Needed := Folder.Top + Folder.Height + ScaleY(16) + ScaleY(23) + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    ButtonTop := Form.ClientHeight - ScaleY(12) - ScaleY(23);
+    CancelButton.Left := Form.ClientWidth - Margin - W3;
+    BackButton.Left := CancelButton.Left - ScaleX(6) - W2;
+    DeleteButton.Left := BackButton.Left - ScaleX(6) - W1;
+    CancelButton.Top := ButtonTop;
+    BackButton.Top := ButtonTop;
+    DeleteButton.Top := ButtonTop;
+    Help.Top := ButtonTop + (ScaleY(23) - Help.Height) div 2;
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    Form.ActiveControl := BackButton;
+    Result := Form.ShowModal();
+  finally
+    Form.Free;
+  end;
+end;
+
+{ The list, then the approval when settings are to be deleted, in a loop: Go back shows the list again with every
+  choice kept; the approval is given again in each pass, for the folder it showed. False when the person cancels:
+  nothing is removed then. }
+function ShowUninstallChoices(): Boolean;
+var
+  Answer: Integer;
+begin
+  Result := False;
+  while True do
+  begin
+    USettingsConfirmed := False;
+    USettingsAskedFor := '';
+    if not ShowUninstallList() then Exit;
+    if not USettingsSelected then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Log('UNINSTALL-SETTINGS-ASK: shown');
+    Answer := AskSettingsDelete();
+    if Answer = mrYes then
+    begin
+      Log('UNINSTALL-SETTINGS-ASK: delete');
+      USettingsConfirmed := True;
+      USettingsAskedFor := USettingsFolder;
+      Result := True;
+      Exit;
+    end
+    else if Answer = mrRetry then
+      Log('UNINSTALL-SETTINGS-ASK: back')
+    else
+    begin
+      Log('UNINSTALL-SETTINGS-ASK: cancel');
+      Log('UNINSTALL-CANCELLED: nothing was removed.');
+      Exit;
+    end;
   end;
 end;
 
@@ -3744,6 +5178,65 @@ begin
   else Result := DirExists(URecordAppData + '\Elgato\StreamDeck\Plugins\' + OwnPluginFolder);
 end;
 
+{ A step of the uninstall, named in its window before it runs ("Removing Midi Fadester... (2 of 4)") and in the log. }
+procedure UStep(const Text: String);
+begin
+  UStepNo := UStepNo + 1;
+  Log('PROGRESS: step ' + IntToStr(UStepNo) + '/' + IntToStr(UStepTotal) + ' ' + Text);
+  if UninstallProgressForm <> nil then
+  begin
+    UninstallProgressForm.StatusLabel.Caption := Text;
+    UninstallProgressForm.StatusLabel.Refresh;
+  end;
+end;
+
+procedure UStepPart(P: Integer);
+begin
+  if USelected[P] and UInstalled[P] then
+    UStep(FmtMessage(CustomMessage('UninstStepPart'), [ProductName(P), IntToStr(UStepNo + 1), IntToStr(UStepTotal)]));
+end;
+
+{ Fadester Companion's settings are deleted only when all of this still holds right before (D2): chosen and approved
+  for this very folder, with a person at the screen; the folder is the recorded person's, their settings loaded and no
+  Store edition of the Companion there; no link on the way from their profile folder; no Companion program running;
+  the Companion removed in this run or not installed. Why says what failed. }
+function SettingsDeleteAllowed(var Why: String): Boolean;
+var
+  Profile: String;
+begin
+  Result := False;
+  Why := '';
+  Profile := ExtractFileDir(ExtractFileDir(URecordLocalAppData));
+  if not (USettingsSelected and USettingsConfirmed) then Why := 'not chosen and approved'
+  else if UninstallUnattended() then Why := 'a quiet uninstall'
+  else if (USettingsFolder = '') or (CompareText(USettingsFolder, USettingsAskedFor) <> 0) or
+          (CompareText(USettingsFolder, URecordLocalAppData + '\FadesterTourBox') <> 0) then Why := 'not the folder that was approved'
+  else if (URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or StorePackageUnder(HKEY_USERS, URecordSid + '\') then
+    Why := 'the person''s settings are not loaded, or a Store edition uses the settings'
+  else if (URecordLocalAppData = '') or not PathChainSafe(USettingsFolder, Profile, False) then Why := 'a link or an unreadable folder is on the way'
+  else if (ProcessState('Fadester Companion.exe') <> 0) or (ProcessState('FadesterCompanionBridge.exe') <> 0) or
+          (ProcessState('FadesterNativeSlider.exe') <> 0) or (ProcessState('FadesterTourBoxBridge.exe') <> 0) or
+          (ProcessState('Fadester for TourBox.exe') <> 0) then Why := 'a Companion program is running, or setup cannot tell'
+  else if UInstalled[PCo] and (Pos('Fadester Companion ', URemoved) = 0) then Why := 'Fadester Companion was not removed'
+  else Result := True;
+#ifdef BREAK_SETTINGS_RECHECK_GUARD
+  { CI's mutation run: the check at deletion switched off. }
+  Result := True;
+#endif
+end;
+
+{ The recorded OpenDeck copy is removed only when its folder and every folder above it, up to the recorded person's
+  profile folder, is no link (Codex review of design v2, 5): a replaced or redirected path is left alone. }
+function OpenDeckRemoveSafe(): Boolean;
+var
+  Profile: String;
+begin
+  { From the copy up to the folder above the recorded AppData (the profile folder, or where AppData is redirected). }
+  Profile := ExtractFileDir(ExtractFileDir(URecordAppData));
+  Result := (URecordAppData <> '') and PathChainSafe(UOpenDeck, Profile, False) and
+            FileExists(UOpenDeck + '\manifest.json') and (OpenDeckMarkerToken(UOpenDeck) <> '');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   P: Integer;
@@ -3752,11 +5245,36 @@ begin
   if CurUninstallStep = usUninstall then
   begin
     URemoved := '';
+    { Real progress (owner decision 5): each step named with "k of N" before it runs, the bar moving (marquee) for the
+      whole script phase and handed back to Inno Setup's own file phase afterwards, whatever happens (Abort too). }
+    UStepTotal := 0;
+    UStepNo := 0;
+    for P := 0 to ProductCount - 1 do
+      if USelected[P] and UInstalled[P] then UStepTotal := UStepTotal + 1;
+    if UOpenDeckSelected and (UOpenDeck <> '') then UStepTotal := UStepTotal + 1;
+    if UChromeSelected and UChromeOwned then UStepTotal := UStepTotal + 1;
+    if USettingsSelected and USettingsConfirmed then UStepTotal := UStepTotal + 1;
+    if UninstallProgressForm <> nil then
+    begin
+      UninstallProgressForm.ProgressBar.Style := npbstMarquee;
+      Log('PROGRESS: the uninstall bar is set to the marquee style for ' + IntToStr(UStepTotal) + ' step(s).');
+    end;
+    try
     { The Companion first: if it cannot be closed, nothing else is removed yet. }
+    UStepPart(PCo);
     RemovePart(PCo);
+    UStepPart(PMf);
     RemovePart(PMf);
+    UStepPart(PPl);
     RemovePart(PPl);
     if UOpenDeckSelected and (UOpenDeck <> '') then
+      UStep(FmtMessage(CustomMessage('UninstStepOpenDeck'), [IntToStr(UStepNo + 1), IntToStr(UStepTotal)]));
+    if UOpenDeckSelected and (UOpenDeck <> '') and not OpenDeckRemoveSafe() then
+    begin
+      Log('UNINSTALL: the OpenDeck copy is kept: a link or an unreadable folder is on the way, or it is no longer this setup''s: ' + UOpenDeck);
+      NoteLeftFolder(UOpenDeck);
+    end
+    else if UOpenDeckSelected and (UOpenDeck <> '') then
     begin
       if DelTree(UOpenDeck, True, True, True) then
       begin
@@ -3772,6 +5290,7 @@ begin
     end;
     if UChromeSelected and UChromeOwned then
     begin
+      UStep(FmtMessage(CustomMessage('UninstStepVjster'), [IntToStr(UStepNo + 1), IntToStr(UStepTotal)]));
       if RegDeleteKeyIncludingSubkeys(HKLM32, ChromeExtKey) then
       begin
         UChromeRemoved := True;
@@ -3787,10 +5306,33 @@ begin
     end
     else if UChromeOwned then
       Log('UNINSTALL: Chrome''s entry for VJster stays (not asked to remove it), so VJster stays in Chrome.');
+    if USettingsSelected and USettingsConfirmed then
+      UStep(FmtMessage(CustomMessage('UninstStepSettings'), [IntToStr(UStepNo + 1), IntToStr(UStepTotal)]));
     if USettingsSelected and (USettingsFolder <> '') and DirExists(USettingsFolder) then
     begin
-      if DelTree(USettingsFolder, True, True, True) then Log('UNINSTALLED: Fadester Companion settings, ' + USettingsFolder)
-      else Log('UNINSTALL: could not remove ' + USettingsFolder);
+      if not SettingsDeleteAllowed(USettingsKeptWhy) then
+        Log('UNINSTALL-SETTINGS: kept (' + USettingsKeptWhy + ')')
+      else if DelTree(USettingsFolder, True, True, True) then
+      begin
+        USettingsDeleted := True;
+        Log('UNINSTALL-SETTINGS: deleted');
+        Log('UNINSTALLED: Fadester Companion settings, ' + USettingsFolder);
+      end
+      else
+      begin
+        USettingsKeptWhy := 'could not be deleted';
+        Log('UNINSTALL-SETTINGS: kept (could not be deleted)');
+        Log('UNINSTALL: could not remove ' + USettingsFolder);
+      end;
+    end
+    else
+      Log('UNINSTALL-SETTINGS: kept (not chosen)');
+    finally
+      if UninstallProgressForm <> nil then
+      begin
+        UninstallProgressForm.ProgressBar.Style := npbstNormal;
+        UninstallProgressForm.ProgressBar.Position := 0;
+      end;
     end;
   end
   else if CurUninstallStep = usPostUninstall then
@@ -3824,8 +5366,14 @@ begin
     if UChromeRemoved then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')
     else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');
     Final := Final + Orphans;
+    { Said once: why, when deleting was chosen and approved but the check right before it refused. }
     if (USettingsFolder <> '') and DirExists(USettingsFolder) then
-      Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstSettingsKept'), [USettingsFolder]);
+    begin
+      if USettingsSelected and USettingsConfirmed and (USettingsKeptWhy <> '') then
+        Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstSettingsKeptWhy'), [USettingsFolder])
+      else
+        Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstSettingsKept'), [USettingsFolder]);
+    end;
     if ULeftFolders <> '' then Final := Final + #13#10#13#10 + ULeftFolders;
     if UNeedRestart then Final := Final + #13#10#13#10 + CustomMessage('UninstRestartNote');
     { Started from Installed apps (/SILENT /FADESTERUI) Inno Setup says nothing at the end: this note says it was

@@ -121,8 +121,15 @@ jobs:
           $candidate = 'release\candidates\windows-macos'
           & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\suite -Iscc $env:INNO_ISCC
           foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEOWNER', 'USERDATADIR', 'CHROMEKEEP') {
-            & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define "BREAK_$($g)_GUARD" -Iscc $env:INNO_ISCC
+            # The Chrome entry test removes the entry with /REMOVEVJSTERCHROME, which only the test-only build honours
+            # (a release's quiet uninstall never removes browser data): those variants are test-only builds too.
+            $defines = @("BREAK_$($g)_GUARD")
+            if ($g -in 'CHROME', 'CHROMEOWNER', 'USERDATADIR', 'CHROMEKEEP') { $defines += 'LEFT_SILENT_TEST' }
+            & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define $defines -Iscc $env:INNO_ISCC
           }
+          # The test-only build (help everywhere and tidy, design v2, B7): silent leftover moves into the tests' own
+          # folder and CI's own switches; named TEST-ONLY and refusing to run unless CI=true. Never attached to a release.
+          & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\test-only -Define 'LEFT_SILENT_TEST' -Iscc $env:INNO_ISCC
           Get-ChildItem dist -Recurse -Filter '*.exe' | Where-Object { $_.FullName -notmatch '\\stage\\' } | ForEach-Object { $_.FullName }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -140,6 +147,27 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-test-only
+          path: dist/test-only/Fadester-Suite-Setup-TEST-ONLY-*.exe
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+      # The inputs again, for the mutation builds of the leftover and uninstall guards, which build in their own jobs
+      # (the build job's 30 minutes hold the variants above): this commit's Companion build and Fadester for OBS.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-companion-build
+          path: ${{ runner.temp }}/companion
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: suite-candidate
+          path: release/candidates/windows-macos
+          retention-days: 3
+          if-no-files-found: error
 
   test:
     name: Install, guard and uninstall tests (fresh runner)
@@ -156,11 +184,16 @@ jobs:
         with:
           name: Fadester-Suite-Setup-Windows-x64
           path: setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: suite-test-only
+          path: test-only
       - name: Run end-to-end tests
         shell: pwsh
         run: |
           $setup = (Get-ChildItem setup -Filter 'Fadester-Suite-Setup-*.exe' | Select-Object -First 1).FullName
-          & .\installer\tests\Test-Suite.ps1 -Setup $setup
+          $testSetup = (Get-ChildItem test-only -Filter 'Fadester-Suite-Setup-TEST-ONLY-*.exe' | Select-Object -First 1).FullName
+          & .\installer\tests\Test-Suite.ps1 -Setup $setup -TestSetup $testSetup
       - name: Keep setup logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -183,7 +216,7 @@ jobs:
           - { test: obs-running, guard: OBS, expect: 'Midi Fadester was not installed' }
           - { test: store-edition, guard: STORE, expect: 'standalone Fadester Companion not installed' }
           - { test: downgrade, guard: DOWNGRADE, expect: 'the bundled Midi Fadester was not run' }
-          - { test: vjster-clash, guard: VJSTER, expect: 'log warns about port 48150' }
+          - { test: vjster-clash, guard: VJSTER, expect: 'the log names the standalone VJster plugin' }
           - { test: old-id-plugin, guard: OLDID, expect: 'log says the older plugin is there and no second copy is offered' }
           - { test: store-components, guard: STORE, expect: 'the guard is checked right before the Companion installer' }
           - { test: suite-uninstall, guard: OWNER, expect: 'Playlister, there before the suite, is kept' }
@@ -192,7 +225,7 @@ jobs:
           - { test: silent-default-all-parts, guard: SETUPTYPE, expect: 'it installs Midi Fadester although the first run left it out' }
           # Stream Deck still removing an older copy (hand test finding 24), and Chrome's entry for VJster: never written
           # when VJster is already in Chrome, never removed when setup did not write it.
-          - { test: sd-pending, guard: PENDING, expect: 'the last page says to restart Stream Deck and run setup again' }
+          - { test: sd-pending, guard: PENDING, expect: 'the last page says Fadester for OBS was not added, with Help' }
           - { test: chrome-entry, guard: CHROME, expect: 'no entry is written when VJster is already in Chrome' }
           - { test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }
           - { test: chrome-entry, guard: USERDATADIR, expect: 'UserDataDir policy moves its profiles' }
@@ -217,11 +250,66 @@ jobs:
           $setup = (Get-ChildItem "variants\broken-${{ matrix.guard }}" -Filter 'Fadester-Suite-Setup-*.exe' | Select-Object -First 1).FullName
           & .\installer\tests\Test-Suite.ps1 -Setup $setup -Only '${{ matrix.test }}' -ExpectFail -ExpectFailing '${{ matrix.expect }}'
 
+  mutation-v2:
+    name: Guard test catches a broken ${{ matrix.guard }} guard (built here)
+    # The leftover moves' and the uninstall's guards (help everywhere and tidy, design v2, B7 and D3): each variant is
+    # built in its own job from the build job's inputs, then its one check must fail. The leftover guards are test-only
+    # builds (their moves run only that way); LEFT_SILENT, SETTINGS_* and CHROME_SILENT are release builds.
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { guard: LEFT_UNKNOWN, defines: 'BREAK_LEFT_UNKNOWN_GUARD,LEFT_SILENT_TEST', test: left-guards, expect: 'setup that cannot tell whether Stream Deck runs keeps the folder' }
+          - { guard: LEFT_ALLOWLIST, defines: 'BREAK_LEFT_ALLOWLIST_GUARD,LEFT_SILENT_TEST', test: left-guards, expect: 'the live Fadester for OBS is never moved' }
+          - { guard: LEFT_REPARSE, defines: 'BREAK_LEFT_REPARSE_GUARD,LEFT_SILENT_TEST', test: left-guards, expect: 'a junction at Plugins keeps the folder' }
+          - { guard: LEFT_USER, defines: 'BREAK_LEFT_USER_GUARD,LEFT_SILENT_TEST', test: left-guards, expect: 'a person setup cannot tell for sure keeps the folder' }
+          - { guard: LEFT_COUNT, defines: 'BREAK_LEFT_COUNT_GUARD,LEFT_SILENT_TEST', test: left-guards, expect: 'a missing profiles folder keeps the folder (unknown)' }
+          - { guard: LEFT_SILENT, defines: 'BREAK_LEFT_SILENT_GUARD', test: left-silent, expect: 'a silent run moves nothing' }
+          - { guard: SETTINGS_SILENT, defines: 'BREAK_SETTINGS_SILENT_GUARD', test: settings-quiet, expect: 'a quiet uninstall does not offer or choose the settings' }
+          - { guard: SETTINGS_RECHECK, defines: 'BREAK_SETTINGS_RECHECK_GUARD', test: settings-quiet, expect: 'settings kept in a quiet uninstall' }
+          - { guard: CHROME_SILENT, defines: 'BREAK_CHROME_SILENT_GUARD', test: chrome-quiet, expect: 'entry kept with /REMOVEVJSTERCHROME' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && format('refs/tags/{0}', inputs.release_tag) || '' }}
+      - name: Install the pinned Inno Setup
+        shell: pwsh
+        env:
+          INNO_VERSION: '6.7.1'
+        run: |
+          choco install innosetup --version $env:INNO_VERSION -y --no-progress --allow-downgrade --force
+          if ($LASTEXITCODE) { throw "Installing Inno Setup $env:INNO_VERSION failed." }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw "Inno Setup $env:INNO_VERSION is not at $iscc." }
+          "INNO_ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: suite-companion-build
+          path: companion
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: suite-candidate
+          path: candidate
+      - name: Build the broken variant
+        shell: pwsh
+        run: |
+          $build = (Get-ChildItem -LiteralPath companion -Directory -Filter 'build-*' | Select-Object -First 1).FullName
+          & .\installer\build-suite.ps1 -CompanionBuild "$build\Fadester Companion" -Candidate candidate -OutDir variant -Define ('${{ matrix.defines }}' -split ',') -Iscc $env:INNO_ISCC
+      - name: Expect the test to fail against the broken setup
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem variant -Filter 'Fadester-Suite-Setup-*.exe' | Select-Object -First 1).FullName
+          & .\installer\tests\Test-Suite.ps1 -Setup $setup -Only '${{ matrix.test }}' -ExpectFail -ExpectFailing '${{ matrix.expect }}'
+
   attach:
     name: Attach the tested setup to the draft release
     # Only for a version tag, or a manual run that names a release. The setup is attached only after the install,
     # guard, uninstall and mutation jobs have passed on it.
-    needs: [build, test, mutation]
+    needs: [build, test, mutation, mutation-v2]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     runs-on: ubuntu-24.04
     timeout-minutes: 60

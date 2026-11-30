@@ -78,6 +78,8 @@ en.OpenCompanion=Open Fadester Companion
 ; The shortcut before the help home (up to 1.5.2): its old name, so an update removes it.
 en.IconGuide=Fadester Companion quick guide
 en.IconHelp=Fadester Companion Help
+en.HelpLink=Help
+en.VjsterOpenFailed=The browser could not be opened. Open this page yourself: %1
 en.StopCompanionRunning=Fadester Companion is running. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then run setup again.
 en.ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: its controls stop and the app quits. Click Cancel to leave it open; nothing is changed.
 en.CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
@@ -147,6 +149,41 @@ Type: filesandordirs; Name: "{app}\vjster"
 [Code]
 { With no Ready page, the folder page is the last one before installing: its button says Install (Inno Setup does not
   change it by itself). The close prompt (PrepareToInstall) still comes only after Install is clicked. }
+{ One Help link in the wizard's bottom bar, on every page, left-aligned opposite the buttons (help everywhere, design
+  v2, A4): Fadester Help's start page in setup's language, opened as the person signed in. }
+procedure HelpLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+var
+  Code: Integer;
+  Lang, Url: String;
+begin
+  Lang := ActiveLanguage();
+  if Lang = 'ptbr' then Lang := 'pt-BR'
+  else if Lang = 'zhcn' then Lang := 'zh-CN'
+  else if Lang = 'zhtw' then Lang := 'zh-TW';
+  Url := 'https://jbrick2070.github.io/streamdeck-fadester/help/' + Lang + '/index.html';
+  if not ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+  begin
+    Log('HELP: could not open the browser: ' + SysErrorMessage(Code));
+    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [Url]), mbError, MB_OK, IDOK);
+  end;
+end;
+
+procedure InitializeWizard();
+var
+  HelpLink: TNewLinkLabel;
+begin
+  HelpLink := TNewLinkLabel.Create(WizardForm);
+  HelpLink.Parent := WizardForm;
+  HelpLink.AutoSize := True;
+  HelpLink.Caption := '<a id="help">' + CustomMessage('HelpLink') + '</a>';
+  HelpLink.UseVisualStyle := HighContrastActive;
+  HelpLink.OnLinkClick := @HelpLinkClick;
+  { As far from the left edge as the Cancel button is from the right one, centred on the button row. }
+  HelpLink.Left := WizardForm.ClientWidth - (WizardForm.CancelButton.Left + WizardForm.CancelButton.Width);
+  HelpLink.Top := WizardForm.CancelButton.Top + (WizardForm.CancelButton.Height - HelpLink.Height) div 2;
+  HelpLink.Anchors := [akLeft, akBottom];
+end;
+
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then

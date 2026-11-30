@@ -152,7 +152,10 @@ $companionSetup = "FadesterCompanion-$($c.companion.version)-Setup.exe"
   @signArgs @(foreach ($d in $Define) { "/D$d" }) (Join-Path $PSScriptRoot 'FadesterCompanion.iss')
 if ($LASTEXITCODE) { throw 'Fadester Companion installer build failed.' }
 
-$name = "Fadester-Suite-Setup-$suiteVersion-Windows-x64"
+# A test-only build (LEFT_SILENT_TEST: silent leftover moves and CI's own switches; it refuses to run unless CI=true)
+# is named so it can never pass for a release.
+$testOnly = @($Define | Where-Object { $_ -match '^LEFT_SILENT_TEST(=|$)' }).Count -gt 0
+$name = if ($testOnly) { "Fadester-Suite-Setup-TEST-ONLY-$suiteVersion-Windows-x64" } else { "Fadester-Suite-Setup-$suiteVersion-Windows-x64" }
 $defs = @(
   "/DSuiteVersion=$suiteVersion", "/DSuiteAppId=$($m.suiteAppId)", "/DStage=$stage",
   "/DMfFile=$($c.midiFadester.file)", "/DMfVersion=$($c.midiFadester.version)", "/DMfAppId=$($c.midiFadester.appId)",

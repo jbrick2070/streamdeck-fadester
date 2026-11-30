@@ -15,7 +15,9 @@ describe("Suite Setup: its version is the release's", () => {
   it("reads the number from package.json and names the file and the setup by it, not by the date", () => {
     const build = read("installer/build-suite.ps1");
     expect(build).toContain("(Join-Path $PSScriptRoot '..\\package.json')");
-    expect(build).toContain('$name = "Fadester-Suite-Setup-$suiteVersion-Windows-x64"');
+    expect(build).toContain('else { "Fadester-Suite-Setup-$suiteVersion-Windows-x64" }');
+    // a test-only build (LEFT_SILENT_TEST) is named so it can never pass for the release
+    expect(build).toContain('if ($testOnly) { "Fadester-Suite-Setup-TEST-ONLY-$suiteVersion-Windows-x64" }');
     expect(build).toContain('"/DSuiteVersion=$suiteVersion"');
     expect(build).not.toContain("Get-Date");
     // A version Inno Setup and Windows can both show; anything else stops the build before a download.

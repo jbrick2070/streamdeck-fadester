@@ -17,7 +17,11 @@ param(
   [switch]$ExpectFail,
   # With -ExpectFail: the check that must be among the failures (a part of its text), so a mutation run proves that
   # its own guard broke, not that something else did.
-  [string]$ExpectFailing
+  [string]$ExpectFailing,
+  # The test-only build (Fadester-Suite-Setup-TEST-ONLY-*.exe, -Define LEFT_SILENT_TEST): the leftover moves, which run
+  # only with a person at the screen in a release, and the Chrome entry tests that need /REMOVEVJSTERCHROME. A setup
+  # named TEST-ONLY passed as -Setup is used for them too (the mutation runs).
+  [string]$TestSetup
 )
 $ErrorActionPreference = 'Stop'
 if ($env:CI -ne 'true' -and -not $env:FADESTER_ALLOW_DESTRUCTIVE_TESTS) {
@@ -221,12 +225,22 @@ function Uninstall([string]$appId, [string]$name = $appId, [string[]]$extra = @(
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   return [pscustomobject]@{ Code = $p.ExitCode; Log = $text }
 }
-# A quiet uninstall keeps Chrome's entry for VJster unless /REMOVEVJSTERCHROME is given (VJster can be in a Chrome
-# profile setup does not look in). The tests' uninstalls give it, so no entry or ownership line is left for the next
-# test; -KeepChromeEntry leaves it out, for the checks of what a plain quiet uninstall does.
+# A quiet uninstall never removes Chrome's entry for VJster (owner rule; /REMOVEVJSTERCHROME is ignored, design v2 D1).
+# So that no entry or ownership line is left for the next test, the helper removes them itself afterwards, on this
+# disposable runner (-KeepChromeEntry leaves them, for the checks of what a plain quiet uninstall does). Only the
+# test-only build, on CI, still honours /REMOVEVJSTERCHROME (the Chrome entry tests); then nothing is cleaned here.
+function Remove-ChromeEntryLeft {
+  Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
+  if (Test-Path -LiteralPath $ownerKey) {
+    Remove-ItemProperty -LiteralPath $ownerKey -Name ChromeEntry, ChromeMadeKeys -ErrorAction SilentlyContinue
+    $item = Get-Item -LiteralPath $ownerKey -ErrorAction SilentlyContinue
+    if ($item -and $item.ValueCount -eq 0 -and $item.SubKeyCount -eq 0) { Remove-Item -LiteralPath $ownerKey -Force -ErrorAction SilentlyContinue }
+  }
+}
 function Uninstall-Suite([string]$name, [string[]]$extra = @(), [switch]$KeepChromeEntry) {
-  if (-not $KeepChromeEntry -and ($extra -notcontains '/REMOVEVJSTERCHROME')) { $extra = @($extra) + @('/REMOVEVJSTERCHROME') }
-  return Uninstall $m.suiteAppId $name $extra
+  $u = Uninstall $m.suiteAppId $name $extra
+  if (-not $KeepChromeEntry -and ($extra -notcontains '/REMOVEVJSTERCHROME')) { Remove-ChromeEntryLeft }
+  return $u
 }
 # The uninstaller a product's entry names, without its arguments.
 function Uninstaller-Path([string]$appId) {
@@ -523,14 +537,15 @@ function Test-Downgrade {
 }
 
 function Test-VjsterClash {
-  Write-Host 'vjster-clash: a standalone VJster plugin is reported'
+  Write-Host 'vjster-clash: a standalone VJster plugin is reported, and a silent run leaves it where it is'
   $null = New-Item -ItemType Directory -Force -Path $vjsterDir
   try {
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'vjster-clash'
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    Check ($r.Log -cmatch 'VJSTER-CLASH:') 'log warns about port 48150'
-    Check ((Count $r.Log 'Summary \[VJSTER-CLASH\]: The standalone VJster plugin is installed') -eq 1) 'the last page says it, once'
-    Check (Test-Path -LiteralPath $vjsterDir) 'the standalone VJster plugin is left for the user to remove'
+    Check ($r.Log -cmatch 'VJSTER-CLASH:') 'the log names the standalone VJster plugin'
+    Check ($r.Log -cmatch 'LEFTOVERS: LEFT-VJSTER-SD') 'LEFTOVERS lists it'
+    Check ((Count $r.Log 'Summary \[FIN-VJSTER-SD\] \(with Help: setup\.html#old-vjster-plugin\): The old VJster plugin is still in Stream Deck\.') -eq 1) 'the last page says it, once, with Help'
+    Check (Test-Path -LiteralPath $vjsterDir) 'the standalone VJster plugin is left where it is (a silent run never moves folders)'
   } finally { Remove-Item -LiteralPath $vjsterDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
@@ -1064,6 +1079,8 @@ function Test-ChromeEntry {
   $profileExt = Join-Path $env:LOCALAPPDATA "Google\Chrome\User Data\Default\Extensions\$vjsterId"
   $hadProfileExt = Test-Path -LiteralPath $profileExt
   $hidden = @()
+  # /REMOVEVJSTERCHROME is honoured only by the test-only build on CI (a release ignores it: Test-ChromeQuietIgnored).
+  $Setup = if (Left-TestSetup) { Left-TestSetup } else { $Setup }
   try {
     # Chrome is on the runner image; if it is not, a stand-in program where Chrome installs itself.
     if (-not (Test-Path -LiteralPath $chrome) -and -not (Test-Path -LiteralPath $chrome86)) {
@@ -1085,7 +1102,7 @@ function Test-ChromeEntry {
     Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier run of this setup wrote is still there; kept\.') 'a second run keeps its own entry'
     $u = Uninstall-Suite 'chrome-entry-unused' -KeepChromeEntry
     Check ($u -and $u.Code -eq 0) "a quiet uninstall succeeds (exit $($u.Code))"
-    Check ($u.Log -cmatch 'UNINSTALL-PLAN: a quiet uninstall keeps Chrome''s entry for VJster unless /REMOVEVJSTERCHROME is given') 'the log says a quiet uninstall keeps the entry'
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: a quiet uninstall keeps Chrome''s entry for VJster \(it never removes browser data') 'the log says a quiet uninstall keeps the entry'
     Check ($u.Log -cmatch 'UNINSTALL-PLAN: Chrome entry for VJster this setup''s yes, remove no, VJster in Chrome no') 'not removed although no VJster was found'
     Check (Test-Path -LiteralPath $chromeExtKey) 'the entry stays at a quiet uninstall even when no VJster was found'
     Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -eq 'yes') 'the record keeps its line for the kept entry'
@@ -1224,7 +1241,7 @@ function Test-ChromeEntry {
     Check ($made -match 'extensions,') 'the record says setup created the Extensions key'
     Check (($made -match 'chrome,') -eq (-not $hadChromeKey)) 'the record says setup created the Chrome key exactly when it was not there'
     Check (($made -match 'google,') -eq (-not $hadGoogle)) 'Software\Google is recorded as created only when it was not there'
-    $u = Uninstall-Suite 'chrome-entry-parents-uninstall'
+    $u = Uninstall-Suite 'chrome-entry-parents-uninstall' @('/REMOVEVJSTERCHROME')
     Check ($u -and $u.Code -eq 0) "the uninstall succeeds (exit $($u.Code))"
     Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the entry is removed at uninstall (asked with /REMOVEVJSTERCHROME)'
     Check (-not (Test-Path -LiteralPath "$view\Chrome\Extensions")) 'the Extensions key setup created is removed at uninstall'
@@ -1268,30 +1285,35 @@ function Test-ChromeEntry {
 }
 
 function Test-SdPending {
-  Write-Host 'sd-pending: while Stream Deck is still removing an older copy (its .uninstall folder), setup says to restart Stream'
-  Write-Host '  Deck and run setup again, never deletes the folder, and goes on as always once Stream Deck has removed it'
+  Write-Host 'sd-pending: while Stream Deck is still removing an older copy (its .uninstall folder), setup installs, does not hand'
+  Write-Host '  Stream Deck this copy, says why with Help, never deletes the folder, and goes on as always once it is gone'
   $elgato = Join-Path $env:APPDATA 'Elgato'
   $plugins = Join-Path $elgato 'StreamDeck\Plugins'
   # The topmost folder that is not there yet: everything from it down is made by this test, and removed by it.
   $made = @($elgato, (Join-Path $elgato 'StreamDeck'), $plugins) | Where-Object { -not (Test-Path -LiteralPath $_) } | Select-Object -First 1
   $pending = Join-Path $plugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin.uninstall'
   $pendingOld = Join-Path $plugins 'com.jbrick2070.fadester-for-obs.sdPlugin.uninstall'
-  $said = 'Summary \[SD-PENDING\]: Stream Deck is still removing an older copy of Fadester for OBS'
+  $said = 'Summary \[FIN-SD-PENDING\] \(with Help: setup\.html#finish-removal\): Fadester for OBS wasn''t added: Stream Deck hasn''t finished removing an older copy\.'
   try {
     $null = New-Item -ItemType Directory -Force -Path $pending
     Set-Content -LiteralPath (Join-Path $pending 'manifest.json') -Value '{ "Version": "1.5.0.0" }' -Encoding ascii
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'sd-pending'
     Check ($r.Code -eq 0) "setup succeeds; a scripted run is not stopped (exit $($r.Code))"
-    Check ($r.Log -cmatch 'SD-PENDING: Stream Deck is still removing an older copy') 'the log says Stream Deck is still removing an older copy'
-    Check ((Count $r.Log $said) -eq 1) 'the last page says to restart Stream Deck and run setup again'
+    Check ($r.Log -cmatch 'SD-PENDING: not handed off: Stream Deck is still removing an older copy') 'the log says Stream Deck is not handed this copy'
+    Check ((Count $r.Log $said) -eq 1) 'the last page says Fadester for OBS was not added, with Help'
+    Check ($r.Log -cnotmatch [regex]::Escape('Fadester for OBS is ready at ')) 'it is not handed off'
     Check (Test-Path -LiteralPath (Join-Path $pending 'manifest.json')) 'Stream Deck''s folder is never deleted'
-    # The older ID's folder counts the same.
-    Remove-Item -LiteralPath $pending -Recurse -Force
+    # Both names at once: both are reported.
     $null = New-Item -ItemType Directory -Force -Path $pendingOld
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'sd-pending-both'
+    Check ($r.Log -match ([regex]::Escape($pending) + '; ' + [regex]::Escape($pendingOld))) 'with both names there, both are reported'
+    Check ((Test-Path -LiteralPath $pending) -and (Test-Path -LiteralPath $pendingOld)) 'neither folder is deleted'
+    # The older ID's folder alone counts the same.
+    Remove-Item -LiteralPath $pending -Recurse -Force
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'sd-pending-old-id'
     Check ((Count $r.Log $said) -eq 1) 'the pre-0.10 ID''s .uninstall folder counts the same'
     Check (Test-Path -LiteralPath $pendingOld) 'that folder is never deleted either'
-    # Try again, after Stream Deck restarted and removed it: as always.
+    # Once Stream Deck has removed it: as always.
     Remove-Item -LiteralPath $pendingOld -Recurse -Force
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'sd-pending-gone'
     Check ($r.Code -eq 0) "setup succeeds once it is gone (exit $($r.Code))"
@@ -1301,6 +1323,277 @@ function Test-SdPending {
     Remove-Item -LiteralPath $pending, $pendingOld -Recurse -Force -ErrorAction SilentlyContinue
     if ($made) { Remove-Item -LiteralPath $made -Recurse -Force -ErrorAction SilentlyContinue }
     Uninstall-Suite 'sd-pending-cleanup' | Out-Null
+  }
+}
+
+# ---------- leftovers setup may move aside (help everywhere and tidy, design v2, B1-B7) ----------
+# The moves run only with a person at the screen. CI cannot click, so they are tested with the test-only build
+# (LEFT_SILENT_TEST, named TEST-ONLY, refuses to run unless CI=true): its silent run moves the lines that would start
+# ticked, it takes the person's SID from /LEFTTESTSID (a runner has no desktop of its own), and it moves into the
+# test's own folder (/LEFTTESTROOT), so a test never touches real backups under %LOCALAPPDATA%\Fadester Suite.
+function Left-TestSetup {
+  if ($TestSetup) { return $TestSetup }
+  if ((Split-Path -Leaf $Setup) -match 'TEST-ONLY') { return $Setup }
+  return $null
+}
+function Left-Sid { return [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
+function Folder-Hash([string]$dir) {
+  if (-not (Test-Path -LiteralPath $dir)) { return '' }
+  $parts = Get-ChildItem -LiteralPath $dir -Recurse -File | Sort-Object FullName | ForEach-Object { $_.FullName.Substring($dir.Length) + ':' + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash }
+  return ($parts -join '|')
+}
+# One app's fixture: this setup's Fadester for OBS (a manifest), the leftover folders asked for, and a profiles folder
+# whose files name the given IDs (Stream Deck: ProfilesV3; OpenDeck: profiles).
+function New-LeftFixture([string]$app, [string[]]$leftovers, [string[]]$refs = @(), [switch]$NoProfiles, [switch]$NoOwn) {
+  $base = if ($app -eq 'sd') { Join-Path $env:APPDATA 'Elgato\StreamDeck' } else { Join-Path $env:APPDATA 'opendeck' }
+  $plugins = Join-Path $base $(if ($app -eq 'sd') { 'Plugins' } else { 'plugins' })
+  if (-not $NoOwn) {
+    $own = Join-Path $plugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin'
+    $null = New-Item -ItemType Directory -Force -Path $own
+    Set-Content -LiteralPath (Join-Path $own 'manifest.json') -Value '{ "Version": "1.6.0.0" }' -Encoding ascii
+  }
+  foreach ($l in $leftovers) {
+    $dir = Join-Path $plugins $l
+    $null = New-Item -ItemType Directory -Force -Path $dir
+    Set-Content -LiteralPath (Join-Path $dir 'manifest.json') -Value '{ "Version": "0.9.0.0" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $dir 'plugin.js') -Value '// fixture' -Encoding ascii
+  }
+  if (-not $NoProfiles) {
+    $profiles = if ($app -eq 'sd') { Join-Path $base 'ProfilesV3\FIXTURE.sdProfile' } else { Join-Path $base 'profiles' }
+    $null = New-Item -ItemType Directory -Force -Path $profiles
+    $actions = @($refs | ForEach-Object { "{ ""UUID"": ""$_"" }" }) -join ', '
+    Set-Content -LiteralPath (Join-Path $profiles 'manifest.json') -Value "{ ""Actions"": [ $actions ] }" -Encoding ascii
+  }
+  return $plugins
+}
+function Remove-LeftFixtures {
+  foreach ($dir in (Join-Path $env:APPDATA 'Elgato'), (Join-Path $env:APPDATA 'opendeck'), (Join-Path $suiteDir 'vjster-extension')) {
+    # A junction is removed as a link, never followed into its target.
+    if (Test-Path -LiteralPath $dir) { & cmd.exe /c rmdir /s /q "$dir" 2>&1 | Out-Null }
+  }
+}
+# The tests' own folder for moved leftovers and for link targets: inside the runner's own LocalAppData, as the moves
+# require (the backup must be the signed-in person's, on the same drive: RUNNER_TEMP is on another), and never the real
+# %LOCALAPPDATA%\Fadester Suite\Moved aside (Codex review of design v2, 7). Removed whole by the test that made it.
+function New-LeftTestRoot([string]$name) {
+  $dir = Join-Path $env:LOCALAPPDATA ("FadesterSuiteTests-$name-" + [Guid]::NewGuid().ToString('N'))
+  $null = New-Item -ItemType Directory -Force -Path $dir
+  return $dir
+}
+function Run-Left([string]$name, [string[]]$more = @(), [string]$root) {
+  $exe = Left-TestSetup
+  $argv = @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"', "/LEFTTESTSID=$(Left-Sid)", "/LEFTTESTROOT=$root") + $more
+  return Run-Setup $exe $argv $name
+}
+
+function Test-LeftAll {
+  Write-Host 'left-all: every leftover at once (test-only build): only lines whose layouts use nothing move, each to its own'
+  Write-Host '  dated folder, moved.txt says where from, layouts are never written, the live plugins never move, a second run does nothing'
+  if (-not (Left-TestSetup)) { Check $false 'left-all needs the test-only build (-TestSetup)'; return }
+  $root = New-LeftTestRoot 'all'
+  try {
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @('com.jbrick2070.vjster.sdPlugin')
+    $od = New-LeftFixture 'od' @('com.jbrick2070.vjster.sdPlugin', 'com.jbrick2070.fadester-for-obs.sdPlugin') @('com.jbrick2070.fadester-for-obs.scene-transition', 'com.jbrick2070.fadester-for-obs.fader', 'com.jbrick2070.fadester-for-obs.fader')
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $suiteDir 'vjster-extension')
+    $sdProfiles = Folder-Hash (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')
+    $odProfiles = Folder-Hash (Join-Path $env:APPDATA 'opendeck\profiles')
+    $r = Run-Left 'left-all' -root $root
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ((Count $r.Log 'LEFTOVERS: LEFT-VJSTER-SD LEFT-VJSTER-OD LEFT-OLDID-OD') -ge 2) 'LEFTOVERS lists every line, on the choose page and after installing'
+    Check ($r.Log -cmatch 'LEFT-SCAN: LEFT-OLDID-OD: 3 place\(s\)') 'the OpenDeck layouts are counted, every place'
+    Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-VJSTER-SD ') 'the old VJster plugin in Stream Deck is moved (nothing uses it)'
+    Check ($r.Log -cmatch 'LEFT-MOVED: LEFT-VJSTER-OD ') 'the old VJster plugin in OpenDeck is moved (nothing uses it)'
+    Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-OLDID-OD: not ticked\.') 'the older OpenDeck copy that keys use stays unticked'
+    Check (-not (Test-Path -LiteralPath (Join-Path $sd 'com.jbrick2070.vjster.sdPlugin'))) 'the Stream Deck folder is gone from Plugins'
+    Check (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.fadester-for-obs.sdPlugin\plugin.js')) 'the older OpenDeck copy is untouched'
+    $movedSd = @(Get-ChildItem -LiteralPath $root -Directory -Recurse -Filter 'com.jbrick2070.vjster.sdPlugin' | Where-Object { $_.Parent.Name -eq 'StreamDeck' })
+    $movedOd = @(Get-ChildItem -LiteralPath $root -Directory -Recurse -Filter 'com.jbrick2070.vjster.sdPlugin' | Where-Object { $_.Parent.Name -eq 'OpenDeck' })
+    Check ($movedSd.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $movedSd[0].FullName 'plugin.js'))) 'the Stream Deck folder is whole under <time>\StreamDeck'
+    Check ($movedOd.Count -eq 1 -and (Test-Path -LiteralPath (Join-Path $movedOd[0].FullName 'plugin.js'))) 'two same-named folders moved in the same second do not collide (<time>\OpenDeck)'
+    $lines = @(Get-Content -LiteralPath (Join-Path $root 'moved.txt') -ErrorAction SilentlyContinue)
+    Check ($lines.Count -eq 2 -and ($lines -match 'LEFT-VJSTER-SD .*com\.jbrick2070\.vjster\.sdPlugin -> ').Count -eq 1 -and ($lines -match 'LEFT-VJSTER-OD ').Count -eq 1) 'moved.txt has one line per move, from -> to'
+    Check ((Folder-Hash (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')) -eq $sdProfiles -and (Folder-Hash (Join-Path $env:APPDATA 'opendeck\profiles')) -eq $odProfiles) 'the layouts are never written'
+    Check ((Test-Path -LiteralPath (Join-Path $sd 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json')) -and (Test-Path -LiteralPath (Join-Path $od 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json'))) 'the live io.github plugin is never moved'
+    Check ($r.Log -cmatch 'Summary \[MOVED-LEFT-VJSTER-SD\]: VJster \(Stream Deck\): done\.') 'the result says what was moved and where'
+    Check ($r.Log -cmatch 'Summary \[FIN-OLDID-OD\] \(with Help: setup\.html#old-opendeck-copy\)') 'the last page says the older OpenDeck copy stays, with Help'
+    Check ($r.Log -cmatch 'Summary \[FIN-OLD-EXT\] \(with Help: setup\.html#old-extension\)') 'the last page says the old extension stays, with Help'
+    $again = Run-Left 'left-all-again' -root $root
+    Check ($again.Code -eq 0 -and $again.Log -cnotmatch 'LEFT-MOVED:') 'a second run moves nothing more'
+    Check ($again.Log -cmatch 'LEFTOVERS: LEFT-OLDID-OD') 'a second run finds only what stayed'
+  } finally {
+    Remove-LeftFixtures
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Uninstall-Suite 'left-all-cleanup' | Out-Null
+  }
+}
+
+function Test-LeftGuards {
+  Write-Host 'left-guards: each check of the move on its own (test-only build): nothing moves unless every one passes'
+  if (-not (Left-TestSetup)) { Check $false 'left-guards needs the test-only build (-TestSetup)'; return }
+  $vj = 'com.jbrick2070.vjster.sdPlugin'
+  $root = New-LeftTestRoot 'guards'
+  $local = New-LeftTestRoot 'targets'
+  try {
+    # references > 0: kept
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj) @('com.jbrick2070.vjster.speed')
+    $r = Run-Left 'left-refs' -root $root
+    Check ($r.Log -cmatch 'LEFT-SCAN: LEFT-VJSTER-SD: 1 place\(s\)' -and (Test-Path -LiteralPath (Join-Path $sd $vj))) 'a folder that keys use is kept'
+    # no profiles folder: unknown, kept
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj) -NoProfiles
+    $r = Run-Left 'left-unknown' -root $root
+    Check ($r.Log -cmatch 'LEFT-SCAN: LEFT-VJSTER-SD: unknown\.' -and (Test-Path -LiteralPath (Join-Path $sd $vj))) 'a missing profiles folder keeps the folder (unknown)'
+    # a linked profile folder inside the profiles: unknown, kept (Codex review of design v2, 2)
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj)
+    $hidden = Join-Path $local 'hidden-profile'
+    $null = New-Item -ItemType Directory -Force -Path $hidden
+    Set-Content -LiteralPath (Join-Path $hidden 'manifest.json') -Value '{ "UUID": "com.jbrick2070.vjster.speed" }' -Encoding ascii
+    & cmd.exe /c mklink /J "$(Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3\LINKED.sdProfile')" "$hidden" | Out-Null
+    $r = Run-Left 'left-linked-profile' -root $root
+    Check ((Test-Path -LiteralPath (Join-Path $sd $vj))) 'a profile behind a junction makes the count unknown: kept'
+    # a junction at the folder: kept, its target untouched
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @()
+    $target = Join-Path $local 'junction-target'
+    $null = New-Item -ItemType Directory -Force -Path $target
+    Set-Content -LiteralPath (Join-Path $target 'keep.txt') -Value 'keep' -Encoding ascii
+    & cmd.exe /c mklink /J "$(Join-Path $sd $vj)" "$target" | Out-Null
+    $r = Run-Left 'left-junction-folder' -root $root
+    Check ((Test-Path -LiteralPath (Join-Path $sd $vj)) -and (Test-Path -LiteralPath (Join-Path $target 'keep.txt'))) 'a junction at the folder keeps it, its target untouched'
+    # a junction at Plugins: kept
+    Remove-LeftFixtures
+    $realPlugins = Join-Path $local 'plugins-elsewhere'
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $realPlugins $vj), (Join-Path $realPlugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin')
+    Set-Content -LiteralPath (Join-Path $realPlugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json') -Value '{ "Version": "1.6.0.0" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $realPlugins "$vj\manifest.json") -Value '{ "Version": "0.9.0.0" }' -Encoding ascii
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')
+    & cmd.exe /c mklink /J "$(Join-Path $env:APPDATA 'Elgato\StreamDeck\Plugins')" "$realPlugins" | Out-Null
+    $r = Run-Left 'left-junction-plugins' -root $root
+    Check (Test-Path -LiteralPath (Join-Path $realPlugins "$vj\manifest.json")) 'a junction at Plugins keeps the folder'
+    # the app's state cannot be told: kept
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj)
+    $r = Run-Left 'left-proc-unknown' @('/LEFTTESTPROCUNKNOWN') -root $root
+    Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: Stream Deck is running, or setup cannot tell\.' -and (Test-Path -LiteralPath (Join-Path $sd $vj))) 'setup that cannot tell whether Stream Deck runs keeps the folder'
+    # Stream Deck running: kept
+    $fake = Start-Pretend 'StreamDeck.exe'
+    try {
+      $r = Run-Left 'left-running' -root $root
+      Check (Test-Path -LiteralPath (Join-Path $sd $vj)) 'a running StreamDeck.exe keeps the folder'
+    } finally { Stop-Process -Id $fake.Id -Force -ErrorAction SilentlyContinue }
+    # a file held open in the folder: the move fails, the folder is whole, setup still succeeds
+    $held = [System.IO.File]::Open((Join-Path $sd "$vj\plugin.js"), 'Open', 'Read', 'None')
+    try {
+      $r = Run-Left 'left-held' -root $root
+      Check ($r.Code -eq 0 -and $r.Log -cmatch 'LEFT-MOVE-FAILED: LEFT-VJSTER-SD' -and (Test-Path -LiteralPath (Join-Path $sd "$vj\manifest.json"))) 'a file held open: LEFT-MOVE-FAILED, the folder whole, exit 0'
+    } finally { $held.Dispose() }
+    # a backup of that name is there already: " (2)"
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $root "fixed\StreamDeck\$vj")
+    $r = Run-Left 'left-collision' @('/LEFTTESTSTAMP=fixed') -root $root
+    Check (Test-Path -LiteralPath (Join-Path $root "fixed\StreamDeck\$vj (2)\manifest.json")) 'a backup that is there already gets " (2)", never overwritten'
+    # a person setup cannot tell for sure: kept
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj)
+    $r = Run-Setup (Left-TestSetup) @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"', '/LEFTTESTSID=S-1-5-21-1-2-3-4', "/LEFTTESTROOT=$root") 'left-user'
+    Check (Test-Path -LiteralPath (Join-Path $sd $vj)) 'a person setup cannot tell for sure keeps the folder'
+    # a wrong folder handed to the move: never the live plugin
+    $live = Join-Path $sd 'io.github.jbrick2070.fadester-for-obs.sdPlugin'
+    $r = Run-Left 'left-allowlist' @("/LEFTTESTSOURCE=$live") -root $root
+    Check ((Test-Path -LiteralPath (Join-Path $live 'manifest.json')) -and $r.Log -cmatch 'is not on the allow-list') 'the live Fadester for OBS is never moved'
+    # Fadester for OBS only in Stream Deck, the older VJster in OpenDeck: the OpenDeck folder is untouched (F3)
+    Remove-LeftFixtures
+    $null = New-LeftFixture 'sd' @()
+    $od = New-LeftFixture 'od' @($vj) -NoOwn
+    $r = Run-Left 'left-other-app' -root $root
+    Check ((Test-Path -LiteralPath (Join-Path $od $vj)) -and $r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-OD: this setup''s Fadester for OBS is not in OpenDeck') 'with Fadester for OBS only in Stream Deck, the OpenDeck folder is untouched'
+  } finally {
+    Remove-LeftFixtures
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    if ($local) { & cmd.exe /c rmdir /s /q "$local" 2>&1 | Out-Null }
+    Uninstall-Suite 'left-guards-cleanup' | Out-Null
+  }
+}
+
+function Test-LeftSilentRelease {
+  Write-Host 'left-silent: the release setup in a silent run moves nothing, and says why in the log'
+  try {
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @('com.jbrick2070.vjster.sdPlugin')
+    $od = New-LeftFixture 'od' @('com.jbrick2070.vjster.sdPlugin')
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'left-silent'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: silent') 'the log says a silent run never moves folders'
+    Check ($r.Log -cnotmatch 'LEFT-MOVED:') 'a silent run moves nothing'
+    Check ((Test-Path -LiteralPath (Join-Path $sd 'com.jbrick2070.vjster.sdPlugin\plugin.js')) -and (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.vjster.sdPlugin\plugin.js'))) 'both folders stay where they are'
+    Check ($r.Log -cmatch 'Summary \[FIN-VJSTER-SD\] \(with Help: setup\.html#old-vjster-plugin\): The old VJster plugin is still in Stream Deck\.') 'the last page says it stays, with Help'
+  } finally {
+    Remove-LeftFixtures
+    Uninstall-Suite 'left-silent-cleanup' | Out-Null
+  }
+}
+
+function Test-SettingsQuiet {
+  Write-Host 'settings-quiet: a quiet uninstall keeps Fadester Companion''s settings and Chrome''s entry, byte for byte, whatever'
+  Write-Host '  the switches; /REMOVEVJSTERCHROME is ignored and said; Installed apps'' /SILENT /FADESTERUI counts as a person'
+  $settings = Join-Path $env:LOCALAPPDATA 'FadesterTourBox\config.json'
+  try {
+    foreach ($case in @(
+        @{ Name = 'verysilent'; Args = @() },
+        @{ Name = 'silent'; Args = @('/SILENT', '/NORESTART'); Plain = $true },
+        @{ Name = 'silent-fadesterui-suppress'; Args = @('/SILENT', '/SUPPRESSMSGBOXES', '/FADESTERUI'); Plain = $true },
+        # /SUPPRESSMSGBOXES alone is unattended too (UninstallUnattended), but Inno Setup ignores the switch without
+        # /SILENT and shows its own "are you sure" box, which a runner cannot answer: that case is checked statically
+        # (suite-setup-uninstall.test.ts), not here.
+        @{ Name = 'removevjsterchrome'; Args = @('/REMOVEVJSTERCHROME') })) {
+      $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $settings)
+      Set-Content -LiteralPath $settings -Value '{ "suitetest": "keep me" }' -Encoding ascii
+      $before = (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash
+      $r = Run-Setup $Setup @('/COMPONENTS="companion,streamdeck"') "settings-quiet-$($case.Name)-install"
+      Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
+      $hadEntry = Test-Path -LiteralPath $chromeExtKey
+      if ($case.Plain) {
+        # Not the helper's /VERYSILENT /SUPPRESSMSGBOXES: exactly these switches, with a log.
+        $log = Join-Path $work "uninstall-settings-$($case.Name).log"
+        $p = Start-Bounded (Uninstaller-Path $m.suiteAppId) (@($case.Args) + @("/LOG=`"$log`"")) "uninstall settings-$($case.Name)" $log
+        Start-Sleep -Seconds 3
+        $u = [pscustomobject]@{ Code = $p.ExitCode; Log = $(if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }) }
+      } else {
+        $u = Uninstall $m.suiteAppId "settings-quiet-$($case.Name)" $case.Args
+      }
+      Check ($u -and $u.Code -eq 0) "$($case.Name): the quiet uninstall succeeds (exit $($u.Code))"
+      Check ($u.Log -cmatch 'UNINSTALL: interactive no') "$($case.Name): counted as nobody at the screen"
+      Check ($u.Log -cmatch 'UNINSTALL-PLAN: Companion settings offered no, chosen no\.') "$($case.Name): a quiet uninstall does not offer or choose the settings"
+      Check ((Test-Path -LiteralPath $settings) -and ((Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash -eq $before)) "$($case.Name): settings kept in a quiet uninstall"
+      if ($hadEntry) { Check (Test-Path -LiteralPath $chromeExtKey) "$($case.Name): entry kept with /REMOVEVJSTERCHROME or without" }
+      if ($case.Name -eq 'removevjsterchrome') {
+        Check ($u.Log -cmatch 'UNINSTALL-PLAN: /REMOVEVJSTERCHROME ignored: a quiet uninstall never removes browser data') 'the ignored switch is said in the log'
+        if ($hadEntry) { Check (Test-Path -LiteralPath $chromeExtKey) 'entry kept with /REMOVEVJSTERCHROME' }
+      }
+      Remove-ChromeEntryLeft
+    }
+  } finally {
+    Remove-Item -LiteralPath (Split-Path -Parent $settings) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Everything 'settings-quiet-cleanup'
+  }
+}
+
+function Test-ChromeQuietIgnored {
+  Write-Host 'chrome-quiet: the release uninstaller ignores /REMOVEVJSTERCHROME in a quiet uninstall, and says so'
+  try {
+    Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-quiet-install'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    if (-not (Test-Path -LiteralPath $chromeExtKey)) { Check $false 'the silent run wrote Chrome''s entry (precondition: Chrome on the runner)'; return }
+    $u = Uninstall $m.suiteAppId 'chrome-quiet' @('/REMOVEVJSTERCHROME')
+    Check ($u -and $u.Code -eq 0) "the quiet uninstall succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: /REMOVEVJSTERCHROME ignored: a quiet uninstall never removes browser data') 'the log says the switch is ignored'
+    Check (Test-Path -LiteralPath $chromeExtKey) 'entry kept with /REMOVEVJSTERCHROME'
+  } finally {
+    Remove-ChromeEntryLeft
+    Remove-Everything 'chrome-quiet-cleanup'
   }
 }
 
@@ -1315,6 +1608,8 @@ $tests = [ordered]@{
   'suite-uninstall-companion-failure' = { Test-SuiteUninstallCompanionFailure }; 'silent-default-all-parts' = { Test-SilentDefaultAllParts }
   'uninstall-companion-running' = { Test-SuiteUninstallCompanionRunning }; 'cmdline-quoting' = { Test-CmdLineQuoting }
   'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }
+  'chrome-quiet' = { Test-ChromeQuietIgnored }; 'settings-quiet' = { Test-SettingsQuiet }
+  'left-silent' = { Test-LeftSilentRelease }; 'left-all' = { Test-LeftAll }; 'left-guards' = { Test-LeftGuards }
 }
 # Mutation checks need their prerequisites in place first.
 $prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }

@@ -69,7 +69,7 @@ describe("Fadester Suite uninstall", () => {
     expect(plan).toContain("if Owner = '' then Owner := 'unknown';");
     expect(plan).toContain("has an entry but its uninstaller is missing; left alone.");
     // in the list an orphaned entry is shown greyed and unticked, and the closing note says what to do
-    const choices = body("ShowUninstallChoices");
+    const choices = body("ShowUninstallList");
     expect(choices).toContain("if UExe[P] = '' then Caption := FmtMessage(CustomMessage('UninstRowOrphan')");
     expect(choices).toContain("UList.AddCheckBox(Caption, '', 0, USelected[P], UExe[P] <> '', False, False, nil);");
     expect(choices).toContain("USelected[URowKind[I]] := UList.Checked[I] and (UExe[URowKind[I]] <> '')");
@@ -135,11 +135,19 @@ describe("Fadester Suite uninstall", () => {
     const opens = body("UninstallOpensChecklist");
     expect(opens).toContain("TrimText(Command) + ' /SILENT /FADESTERUI'");
     // set as soon as the entry is there (before the last page shows), and checked again at the very end
-    expect(body("CurStepChanged")).toMatch(/if CurStep = ssPostInstall then\s+begin[\s\S]*?\s+RecordUntouched\(\);\s+BuildSummary\(\);\s+UninstallOpensChecklist\(\);/);
+    // the leftover moves come after the record and before the summary, which hands Stream Deck its package (B4)
+    expect(body("CurStepChanged")).toMatch(/if CurStep = ssPostInstall then\s+begin[\s\S]*?\s+RecordUntouched\(\);\s+\{[^}]*\}\s+RunLeftoverMoves\(\);\s+BuildSummary\(\);\s+UninstallOpensChecklist\(\);/);
     expect(body("CurStepChanged")).toContain("else if CurStep = ssDone then\n    UninstallOpensChecklist();");
-    const interactive = body("UninstallInteractive");
-    expect(interactive).toContain("(SwitchGiven('/FADESTERUI') and not SwitchGiven('/VERYSILENT') and not SwitchGiven('/SUPPRESSMSGBOXES'))");
-    const choices = body("ShowUninstallChoices");
+    // Installed apps' /SILENT /FADESTERUI is a person at the screen; /VERYSILENT, /SUPPRESSMSGBOXES (also alone) and
+    // /SILENT without /FADESTERUI are nobody (design v2 D2, with the reviews: Codex 8, agy 1)
+    expect(body("UninstallUnattended")).toContain("Result := SwitchGiven('/VERYSILENT') or SwitchGiven('/SUPPRESSMSGBOXES') or (UninstallSilent() and not SwitchGiven('/FADESTERUI'));");
+    expect(body("UninstallInteractive")).toContain("Result := not UninstallUnattended();");
+    const unattended = (silent: boolean, switches: string[]) => switches.includes("/VERYSILENT") || switches.includes("/SUPPRESSMSGBOXES") || (silent && !switches.includes("/FADESTERUI"));
+    expect(unattended(true, ["/SILENT", "/FADESTERUI"])).toBe(false);
+    for (const [silent, switches] of [[true, ["/VERYSILENT", "/SUPPRESSMSGBOXES"]], [true, ["/SILENT", "/NORESTART"]], [true, ["/SILENT", "/SUPPRESSMSGBOXES", "/FADESTERUI"]], [false, ["/SUPPRESSMSGBOXES"]], [true, ["/VERYSILENT", "/REMOVEVJSTERCHROME"]]] as const) {
+      expect(unattended(silent, [...switches]), switches.join(" ")).toBe(true);
+    }
+    const choices = body("ShowUninstallList");
     expect(choices).toContain("CustomMessage('UninstRowSuite')");
     expect(choices).toContain("CustomMessage('UninstRowPresent')");
     expect(choices).toContain("CustomMessage('UninstRowUnknown')");
@@ -166,12 +174,95 @@ describe("Fadester Suite uninstall", () => {
     expect(plan).toContain("FileExists(Recorded + '\\manifest.json')");
     // settings: offered only with a person at the screen, for the recorded person, when the Companion goes, and not
     // while a Store edition uses them
-    expect(plan).toContain("USettingsOffered := UninstallInteractive() and");
+    expect(plan).toContain("USettingsOffered := not UninstallUnattended() and");
     expect(plan).toContain("not StorePackageUnder(HKEY_USERS, URecordSid + '\\') and CompanionGoes;");
+    // ticked while offered (owner decision 3), deleted only after the extra approval
+    expect(plan).toContain("USettingsSelected := USettingsOffered;");
+    expect(plan).toContain("Log('UNINSTALL-PLAN: Companion settings offered ' + YesNo(USettingsOffered) + ', chosen ' + YesNo(USettingsSelected) + '.');");
     const step = body("CurUninstallStepChanged");
     const trees = [...step.matchAll(/DelTree\((\w+),/g)].map((m) => m[1]);
     expect(trees.sort()).toEqual(["UOpenDeck", "USettingsFolder"]);
-    expect(step).toContain("if USettingsSelected and");
+    // each DelTree only after its own check at that moment
+    expect(step).toMatch(/if not SettingsDeleteAllowed\(USettingsKeptWhy\) then\s+Log\('UNINSTALL-SETTINGS: kept \(' \+ USettingsKeptWhy \+ '\)'\)\s+else if DelTree\(USettingsFolder, True, True, True\) then/);
+    expect(step).toMatch(/if UOpenDeckSelected and \(UOpenDeck <> ''\) and not OpenDeckRemoveSafe\(\) then[\s\S]*?else if UOpenDeckSelected and \(UOpenDeck <> ''\) then\s+begin\s+if DelTree\(UOpenDeck, True, True, True\) then/);
+  });
+
+  // D2 with the reviews of design v2: the extra approval, its loop, and every condition rechecked right before deleting.
+  it("asks once more before deleting the Companion's settings: Delete settings and remove, Go back (default), Cancel", () => {
+    expect(body("ShowUninstallList")).toContain("USettingsBox.Checked := USettingsSelected;");
+    const ask = body("AskSettingsDelete");
+    expect(ask).toContain("DeleteButton.ModalResult := mrYes;");
+    expect(ask).toMatch(/BackButton\.ModalResult := mrRetry;\s+BackButton\.Default := True;/);
+    expect(ask).toMatch(/CancelButton\.ModalResult := mrCancel;\s+CancelButton\.Cancel := True;/);
+    expect(ask).not.toMatch(/DeleteButton\.(Default|Cancel) := True/);
+    // each button as wide as its own caption; the folder in a box you can select from; Help bottom left
+    for (const w of ["W1 := Form.CalculateButtonWidth([DeleteButton.Caption]);", "W2 := Form.CalculateButtonWidth([BackButton.Caption]);", "W3 := Form.CalculateButtonWidth([CancelButton.Caption]);"]) expect(ask).toContain(w);
+    expect(ask).toContain("Folder.ReadOnly := True;");
+    expect(ask).toContain("Help := UninstHelpLink(Form, 'uninstall-settings');");
+    expect(ask).toContain("Form.FlipAndCenterIfNeeded(False, nil, False);");
+    expect(ask).toContain("Form.ActiveControl := BackButton;");
+    for (const [key, text] of [["UninstSettingsAskDelete", "Delete settings and remove"], ["UninstSettingsAskBack", "Go back"]]) {
+      expect(new RegExp(`^en\\.${key}=(.*)$`, "m").exec(script)?.[1]).toBe(text);
+    }
+    expect(/^en\.UninstSettingsAskText=(.*)$/m.exec(script)?.[1]).toContain("They cannot be brought back.");
+    // the loop: the approval is cleared at the top of every pass, given only by mrYes, for the folder it showed
+    const loop = body("ShowUninstallChoices");
+    expect(loop).toMatch(/while True do\s+begin\s+USettingsConfirmed := False;\s+USettingsAskedFor := '';/);
+    expect(loop).toMatch(/if Answer = mrYes then\s+begin\s+Log\('UNINSTALL-SETTINGS-ASK: delete'\);\s+USettingsConfirmed := True;\s+USettingsAskedFor := USettingsFolder;/);
+    expect(loop).toContain("Log('UNINSTALL-SETTINGS-ASK: back')");
+    expect(loop).toContain("Log('UNINSTALL-SETTINGS-ASK: cancel');");
+    expect(script.match(/USettingsConfirmed := True;/g)?.length).toBe(1);
+  });
+
+  it("deletes the settings only when every condition still holds at that moment, and says once why they were kept", () => {
+    const allowed = body("SettingsDeleteAllowed");
+    for (const part of ["if not (USettingsSelected and USettingsConfirmed) then", "else if UninstallUnattended() then",
+      "(CompareText(USettingsFolder, USettingsAskedFor) <> 0)", "(CompareText(USettingsFolder, URecordLocalAppData + '\\FadesterTourBox') <> 0)",
+      "(URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or StorePackageUnder(HKEY_USERS, URecordSid + '\\')",
+      "not PathChainSafe(USettingsFolder, Profile, False)", "ProcessState('Fadester Companion.exe') <> 0", "ProcessState('FadesterCompanionBridge.exe') <> 0",
+      "ProcessState('FadesterNativeSlider.exe') <> 0", "UInstalled[PCo] and (Pos('Fadester Companion ', URemoved) = 0)"]) expect(allowed, part).toContain(part);
+    // and the two program names the app had up to 0.1.3 (spelled out only in the installers: companion-one-name.test.ts)
+    const oldNames = [...script.matchAll(/ProcessState\('([^']+)'\)/g)].map((m) => m[1]).filter((n) => /TourBox/.test(n!));
+    expect(oldNames.length).toBeGreaterThanOrEqual(2);
+    for (const name of oldNames) expect(allowed).toContain(`ProcessState('${name}') <> 0`);
+    // the two settings mutations stay apart: one breaks the plan only, the other the check at deletion only
+    const plan = body("LoadUninstallPlan");
+    expect(plan).toMatch(/#ifdef BREAK_SETTINGS_SILENT_GUARD\n[\s\S]*?#endif/);
+    expect(plan.match(/#ifdef BREAK_SETTINGS_SILENT_GUARD\n[\s\S]*?#endif/)![0]).not.toContain("SettingsDeleteAllowed");
+    expect(allowed).toMatch(/#ifdef BREAK_SETTINGS_RECHECK_GUARD\n[^\n]*\n\s*Result := True;\n#endif/);
+    const step = body("CurUninstallStepChanged");
+    expect(step).toContain("if USettingsSelected and USettingsConfirmed and (USettingsKeptWhy <> '') then");
+    expect(step).toContain("FmtMessage(CustomMessage('UninstSettingsKeptWhy'), [USettingsFolder])");
+    // a quiet uninstall: no Recycle Bin promise, a permanent delete only after the approval (C21)
+    expect(script).not.toMatch(/FOF_ALLOWUNDO|Recycle/i);
+  });
+
+  it("names each uninstall step with k of N, the bar moving, and hands the bar back whatever happens (C5)", () => {
+    const step = body("CurUninstallStepChanged");
+    expect(step).toContain("UninstallProgressForm.ProgressBar.Style := npbstMarquee;");
+    expect(step).toMatch(/finally\s+if UninstallProgressForm <> nil then\s+begin\s+UninstallProgressForm\.ProgressBar\.Style := npbstNormal;\s+UninstallProgressForm\.ProgressBar\.Position := 0;/);
+    for (const key of ["UninstStepOpenDeck", "UninstStepVjster", "UninstStepSettings"]) expect(step).toContain(`CustomMessage('${key}')`);
+    expect(body("UStepPart")).toContain("CustomMessage('UninstStepPart')");
+    expect(body("UStep")).toContain("Log('PROGRESS: step ' + IntToStr(UStepNo) + '/' + IntToStr(UStepTotal) + ' ' + Text);");
+    expect(body("UStep")).toContain("UninstallProgressForm.StatusLabel.Refresh;");
+    // the Companion first, each part named right before it is removed
+    expect(step.indexOf("UStepPart(PCo);")).toBeLessThan(step.indexOf("RemovePart(PCo);"));
+    expect(step.indexOf("RemovePart(PCo);")).toBeLessThan(step.indexOf("UStepPart(PMf);"));
+  });
+
+  it("opens Help from the uninstall windows without an elevated browser, else shows the address (A4, agy 3, Codex 6)", () => {
+    const open = body("OpenUrlUnelevated");
+    expect(open).toContain("Owner := DesktopOwnerSid(Session);");
+    expect(open).toContain("Me := ProcessOwnerSid(GetCurrentProcessId());");
+    expect(open).toMatch(/if \(Owner = ''\) or \(Me = ''\) or \(CompareText\(Owner, Me\) <> 0\) then\s+begin[\s\S]*?Exit;/);
+    expect(open).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + Url + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(body("UninstHelpClick")).toContain("if not OpenUrlUnelevated(Url) then ShowAddress(Url);");
+    expect(body("ShowAddress")).toContain("FmtMessage(CustomMessage('VjsterOpenFailed'), [''])");
+    expect(body("ShowAddress")).toContain("Address.ReadOnly := True;");
+    // nothing that runs at uninstall time starts a program as the original user (not supported there)
+    const uninstall = script.slice(script.indexOf("{ ---------- uninstall ---------- }"));
+    expect(uninstall).not.toMatch(/\w+AsOriginalUser\(/);
+    expect(body("ShowUninstallList")).toContain("Help := UninstHelpLink(Form, 'uninstall');");
   });
 
   it("removes only empty folders a part leaves behind, never a file, a link or the shared OBS plugins folder", () => {

@@ -145,11 +145,11 @@ public sealed class StudioFader
     /** A throw read back from the journal and not yet written to (Memory.Restored): nothing of it is written unless OBS
      *  proves it is the fader's and still open (CloseRestoredAsync); otherwise it is left to the operator. */
     private bool restored;
-    /** Durable journal entries noted so far: each precedes a write to OBS, so a count that did not change means nothing
-     *  was sent (CloseRestoredAsync). */
-    private long durableNotes;
     /** The journal holds an entry (a throw is noted open), so clearing it is written through (Unlock). */
     private bool journalOpen;
+    /** A restored throw's proven close has not had a write confirmed yet: a failure before one is never recovered in
+     *  memory (no Studio Mode toggle or other close-out on a write that may not have been sent; agy QA round 4). */
+    private bool restoredUnconfirmed;
 
     /**
      * Told what OBS may hold of a throw whenever that changes (null: nothing), so a bridge that ends mid-throw (a crash,
@@ -184,15 +184,12 @@ public sealed class StudioFader
      *  new state only after this returns (agy QA round 3, finding 3). */
     private void Note(Held? state, bool durable)
     {
-        if (durable) durableNotes++;
         if (Journal is { } journal)
         {
             if (!journal(state, durable) && durable) throw new IOException(JournalUnwritable);
             journalOpen = state != null;
         }
     }
-    /** An earlier spot for a released sweep: none for a throw that was at rest (tick 0 is never named from rest). */
-    private static double? Earlier(double at) => at > 0 ? at : null;
     private void Unlock()
     {
         try
@@ -201,7 +198,11 @@ public sealed class StudioFader
             // once, so a bridge ended right after cannot find it (agy QA round 3, finding 6). Never thrown out of here.
             var state = Snapshot(null, false);
             bool clearing = state == null && journalOpen;
-            if (Journal is { } journal) { journal(state, clearing); journalOpen = state != null; }
+            if (Journal is { } journal)
+            {
+                bool saved = journal(state, clearing);
+                journalOpen = state != null || (clearing && !saved); // a clearing that failed is tried through again next time
+            }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         finally { serial.Release(); }
@@ -410,52 +411,54 @@ public sealed class StudioFader
     }
 
     /** A restored throw OBS does not prove is the fader's and still open: left to the operator, nothing written. */
-    internal const string JournalLeftToOperator = "The last run ended during a T-bar move, and OBS does not show that move still open where it was left, so Fadester Companion leaves the T-bar to you. If OBS's T-bar is part-way, drag it to either end in OBS.";
+    internal const string JournalLeftToOperator = "The last run ended during a T-bar move, and Fadester Companion cannot close that move for certain, so it leaves the T-bar to you. If OBS's T-bar is part-way, drag it to either end in OBS.";
 
     /**
      * A throw read back from the journal (a bridge ended mid-throw left it): one rule, read only until it proves itself
-     * (agy QA round 3; contract section 6). It is written to only when OBS proves it is the fader's and still open: not
-     * released, Studio Mode on, OBS's cursor part-way and steady (two reads 150 ms apart), Program and Preview still the
+     * (agy QA rounds 3 and 4; contract section 6). It is written to only when OBS proves it is the fader's and still open:
+     * not released, Studio Mode on, OBS's cursor part-way and steady (two reads 150 ms apart), Program and Preview still the
      * throw's, the same transition, and the slider read exactly on one of the journal's part-way positions near that
      * cursor. Then it is closed once from that position by the throw path (back to Program, or with halfWay a finish at
-     * 0.5 and above): one release at most, the helper checking the tick it expects. Anything else (a rail, a released
-     * throw, a moving cursor, a hand, a slider out of reach, OBS not answering) is left to the operator with zero writes,
-     * and the journal goes: no release, no Studio Mode toggle, no Program or Preview change from a restored journal.
-     * One shot: if the close stops before anything was sent, the throw is left to the operator too.
+     * 0.5 and above): one release at most, the helper checking the tick it expects. Any other outcome, whatever stopped it
+     * (no proof, a hand, an entry that could not be saved, a write refused or cancelled, a stop or a reconnect meanwhile,
+     * a close that did not end cleanly), leaves the T-bar to the operator: the throw is forgotten, no later Cancel or stop
+     * releases it, and the journal goes. So the throw never becomes an ordinary remembered one, and nothing but this one
+     * proven close is ever written from a restored journal.
      */
     private async Task<bool> CloseRestoredAsync(Held h, bool halfWay)
     {
-        restored = false;
-        double? spot;
-        try { spot = await ProveRestoredAsync(h); }
-        catch (Exception e) when (e is not OperationCanceledException) { spot = null; }
-        // Left to the operator: no later Cancel releases that T-bar either (as for any T-bar left to them).
-        if (spot is not double from) { held = null; needsReset = false; leftToOperator = true; throw new InvalidOperationException(JournalLeftToOperator); }
-        var clean = new Held(h.Sweep, from, false, null);
-        long before = durableNotes;
-        Held? attempt = null;
-        Exception? failure = await TryCloseHeld(clean, from, halfWay && from >= 0.5, a => attempt = a);
-        if (failure == null) { held = null; return true; }
-        if (durableNotes == before)
+        try
         {
-            // Stopped before anything was sent: still only a journal's word, left to the operator.
-            sweep = null; Position = 0; held = null; needsReset = false; leftToOperator = true;
-            throw new InvalidOperationException(JournalLeftToOperator, failure);
+            double? spot = null;
+            try { spot = await ProveRestoredAsync(h); }
+            catch (Exception e) when (e is not OperationCanceledException) { } // OBS not answering: no proof
+            if (spot is not double from) throw LeaveRestored(null);
+            var clean = new Held(h.Sweep, from, false, null);
+            restoredUnconfirmed = true;
+            Exception? failure;
+            try { failure = await TryCloseHeld(clean, from, halfWay && from >= 0.5, _ => { }); }
+            finally { restoredUnconfirmed = false; }
+            if (failure == null) { held = null; return true; }
+            if (failure is OperationCanceledException) throw failure;
+            throw LeaveRestored(failure);
         }
-        // Something was sent: from here on it is the fader's own throw, handled as any close that failed.
-        if (failure is InvalidOperationException { Message: LeftPartWay } && held == null) throw failure;
-        if (sweep == null && held == null) return true;
-        sweep = null; Position = 0;
-        if (held == null || ReferenceEquals(held, attempt)) held = clean;
-        needsReset = true;
-        if (failure is NativeRefusal operators && IsOperatorMovedSlider(operators)) throw LeaveToOperator(operators);
-        throw failure;
+        catch (OperationCanceledException) { LeaveRestoredToOperator(); throw; }
+        finally { restored = false; }
     }
+
+    private InvalidOperationException LeaveRestored(Exception? cause)
+    {
+        LeaveRestoredToOperator();
+        return new InvalidOperationException(JournalLeftToOperator, cause);
+    }
+
+    /** Forgotten, and the operator's from here on: no later Cancel or stop releases that T-bar (as for any left to them). */
+    private void LeaveRestoredToOperator() { sweep = null; Position = 0; held = null; needsReset = false; leftToOperator = true; }
 
     /** The journal position OBS's slider sits on, when OBS proves the restored throw is the fader's and still open; else null. Only reads. */
     private async Task<double?> ProveRestoredAsync(Held h)
     {
-        if (h.Released) return null;
+        if (h.Released || nativeMove == null) return null; // the proof needs the slider read exactly
         double first = await ReadCursorAsync();
         if (first is 0 or 1) return null;
         await DelayAsync(150);
@@ -765,7 +768,7 @@ public sealed class StudioFader
                 if (onOwnRail == null) throw new InvalidOperationException(SliderUnreachable);
                 if (onOwnRail == true)
                 {
-                    var onRail = new Held(s, 1, true, null, Earlier(from)) { Also = SpotsOf(s) }; // sent at most once
+                    var onRail = new Held(s, 1, true, null, from) { Also = SpotsOf(s) }; // sent at most once
                     Note(onRail, durable: true);
                     held = onRail;
                     await rpc("SetTBarPosition", new() { ["position"] = 1d, ["release"] = true });
@@ -818,7 +821,7 @@ public sealed class StudioFader
         if (cancelOff == CancelOff.Landed) throw new InvalidOperationException(CancelCutShort);
         // Sent at most once: from here on it is a released sweep, which keeps the cancel mark (an Unknown off may have
         // landed after all: agy QA round 17, finding 1).
-        var releasing = new Held(s, 0, true, null, Earlier(from)) { Also = SpotsOf(s), CancelOff = cancelOff };
+        var releasing = new Held(s, 0, true, null, from) { Also = SpotsOf(s), CancelOff = cancelOff };
         Note(releasing, durable: true);
         held = releasing;
         await rpc("SetTBarPosition", new() { ["position"] = 0d, ["release"] = true });
@@ -1393,7 +1396,7 @@ public sealed class StudioFader
         needsReset = false;
         // Kept until the close-out has succeeded: a Leave() meanwhile (a reconnect) hands the open sweep on (agy QA,
         // 2026-11-27, finding 2), so the next connection can still close it. A late target a write left is kept.
-        var keep = released ? new Held(broken, atPosition, true, null, releasedFrom is double f ? Earlier(f) : null) { Also = SpotsOf(broken) } : HeldAt(broken, atPosition, null);
+        var keep = released ? new Held(broken, atPosition, true, null, releasedFrom) { Also = SpotsOf(broken) } : HeldAt(broken, atPosition, null);
         held = keep;
         bool finish = atPosition >= 0.5, hand = false;
         try
@@ -1560,6 +1563,7 @@ public sealed class StudioFader
                 try { await nativeMove(Position, value); }
                 catch { nativeFailed = true; throw; }
                 sent = true;
+                restoredUnconfirmed = false; // the helper confirmed the move
             }
             if (nativeMove == null || release)
             {
@@ -1577,7 +1581,7 @@ public sealed class StudioFader
                 catch { nativeFailed = true; throw; }
             }
         }
-        catch (Exception ex) when (allowAutoCloseout && nativeFailed && activeSweep != null && (activePos > 0 || released) && !IsOperatorMovedSlider(ex))
+        catch (Exception ex) when (allowAutoCloseout && nativeFailed && activeSweep != null && (activePos > 0 || released) && !IsOperatorMovedSlider(ex) && !restoredUnconfirmed)
         {
             // A move that was not released may still land at value (agy QA round 5, findings 3 and 4). A refusal wrote
             // nothing: a late target an earlier write left stays (found by the fuzz self-test).
@@ -1585,7 +1589,7 @@ public sealed class StudioFader
             // Once OBS accepted the release, the throw ended on its target rail and only the parking check failed.
             // Closing out from the position before the write would undo a finished fade to Preview, or send Preview to
             // Program after a cancel.
-            await RecoverLostNativeThrowAsync(activeSweep, released ? value : activePos, ex, released, Earlier(activePos));
+            await RecoverLostNativeThrowAsync(activeSweep, released ? value : activePos, ex, released, activePos);
         }
         catch (NativeRefusal refused) when (!sent)
         {
@@ -1604,7 +1608,7 @@ public sealed class StudioFader
             // A release that went out and was not answered may have been accepted: it is held as released, so it is
             // never written again, only waited for and closed out (contract section 3.1; found by the fuzz self-test:
             // the native write landed, the release's reply was lost, and the next Cancel released the throw again).
-            if (activeSweep != null && (releaseSent || released)) held = new(activeSweep, value, true, null, Earlier(activePos)) { Also = SpotsOf(activeSweep) };
+            if (activeSweep != null && (releaseSent || released)) held = new(activeSweep, value, true, null, activePos) { Also = SpotsOf(activeSweep) };
             else if (activeSweep != null && activePos > 0) held = HeldAt(activeSweep, activePos, dispatched ? value : null);
             // A sweep's first write that may have reached OBS (sent, or cut short while the helper was writing): the
             // T-bar may now sit at value, so the sweep is remembered there; a later close reads the cursor first and
@@ -1632,7 +1636,7 @@ public sealed class StudioFader
         catch
         {
             // OBS accepted the release; only its confirmation failed: remembered as released, never released again.
-            held = new(own, 0, true, null, Earlier(from)) { Also = SpotsOf(own) };
+            held = new(own, 0, true, null, from) { Also = SpotsOf(own) };
             throw;
         }
     }
@@ -1726,7 +1730,7 @@ public sealed class StudioFader
             Disarm();
             // OBS accepted the release; only its confirmation failed: held as released, never released again (Sonnet
             // QA round 14, finding 4).
-            if (releasedHere) held = new(own, 1, true, null, Earlier(from)) { Also = SpotsOf(own) };
+            if (releasedHere) held = new(own, 1, true, null, from) { Also = SpotsOf(own) };
             throw;
         }
     }
@@ -2017,13 +2021,16 @@ public sealed class StudioFader
 /// mid-throw (a crash, or ended with the panel: the panel's kill-on-close job) leaves it for the next bridge. The next
 /// bridge acts on it only when it is recent, from the same OBS, and OBS proves the throw is the fader's and still open
 /// (StudioFader.CloseRestoredAsync); otherwise it is left to the operator with zero writes (contract section 6).
-/// One writer, one lock (agy QA round 3, finding 5): every entry is numbered under the lock and every disk write, check
-/// and fence happens under the same lock, so the newest entry always wins by any path. A durable entry (the first move
-/// of a throw, every move to a rail, every release, and the clearing at a throw's end) is written through and replaced
-/// atomically inside Note, tried a few times (bounded: about 0.15 s at worst under the fader's lock); if it cannot be,
-/// the file is removed (tried as often); Note says false only when neither held, and then what the entry guards is not
-/// sent. Other entries are written by a background writer that always writes the newest entry, retrying a refused write a
-/// few times. A connection that was left never changes the file: its token is checked under the lock before every write.
+/// Ordering (agy QA rounds 3 and 4, Sonnet QA round 4): every entry is numbered under a small state lock (gate), which no
+/// one holds across disk I/O, so a note never waits for the disk unless it is durable. All disk I/O is serialized under a
+/// second lock (disk, always taken before gate); right before each write the state lock is taken to check that no newer
+/// entry is on the disk already and that the noting connection has not been left, and right after it to record what the
+/// disk holds. So the newest entry always wins, by any path. A durable entry (the first move of a throw, every move to a
+/// rail, every release, and the clearing at a throw's end) is written through and replaced atomically inside Note, tried
+/// a few times (bounded: about 0.15 s at worst); if it cannot be, the file is removed (tried as often); Note says false
+/// only when neither held, and then what the entry guards is not sent. Other entries are written by a background writer
+/// that always writes the newest entry, retrying a refused write a few times. Tick 0 from rest is never written to the
+/// file (Serialize), whatever the fader's memory holds.
 /// WriteThrough and the atomic replace cover a process ended at any instant; after a power cut the disk keeps what it kept.
 /// One journal per OBS port: only one bridge runs per port (Listen's Global\FadesterMixBridge-port mutex), and the bridge
 /// waits for its journal (Idle, which includes a durable write under way) before it lets that mutex go.
@@ -2035,7 +2042,7 @@ internal sealed class TbarJournal
     internal static readonly TimeSpan MaxAge = TimeSpan.FromHours(3);
 
     private readonly string path;
-    private readonly object gate = new();
+    private readonly object gate = new(), disk = new(); // order: disk, then gate; gate is never held across disk I/O
     private long sequence, onDiskSequence;     // under gate: the newest number given out; the newest the disk holds or fenced
     private string? onDisk;                    // under gate: what the file holds ("" none, null not known)
     private (string Text, long Sequence, CancellationToken Left)? latest; // under gate: the newest background entry to write
@@ -2070,11 +2077,12 @@ internal sealed class TbarJournal
     /// older entry may still be on the disk, and what it guards must not be sent.</returns>
     internal bool Note(StudioFader.Held? held, bool durable = false, CancellationToken left = default)
     {
+        string text; long mine;
         lock (gate)
         {
             if (left.IsCancellationRequested) return true; // a left connection: its OBS writes are refused anyway (GatedRpc)
-            string text = held == null ? "" : Serialize(held, DateTime.UtcNow, obs);
-            long mine = ++sequence;
+            text = held == null ? "" : Serialize(held, DateTime.UtcNow, obs);
+            mine = ++sequence;
             if (!durable)
             {
                 latest = (text, mine, left);
@@ -2082,26 +2090,37 @@ internal sealed class TbarJournal
                 return true;
             }
             latest = null; // older than this one, which goes to the disk now
+        }
+        lock (disk)
+        {
             for (int attempt = 1; ; attempt++)
             {
-                if (TryWrite(text, durable: true)) { onDisk = text; onDiskSequence = mine; return true; }
+                if (Superseded(mine, left)) return true;
+                if (TryWrite(text, durable: true)) { Record(text, mine); return true; }
                 if (attempt >= Tries) break;
                 Thread.Sleep(RetryMs);
             }
             // Not written: no older entry may stay to be acted on. Removed if it can be: with no journal, nothing is done.
             for (int attempt = 1; ; attempt++)
             {
-                if (TryWrite("", durable: true)) { onDisk = ""; onDiskSequence = mine; return true; }
+                if (Superseded(mine, left)) return true;
+                if (TryWrite("", durable: true)) { Record("", mine); return true; }
                 if (attempt >= Tries) break;
                 Thread.Sleep(RetryMs);
             }
-            onDisk = null; onDiskSequence = mine; // fenced: nothing older is written after this
+            Record(null, mine); // fenced: nothing older is written after this; what the file holds is not known
             return false;
         }
     }
 
+    /** Under disk: a newer entry is on the disk already, or the connection was left. */
+    private bool Superseded(long mine, CancellationToken left) { lock (gate) return left.IsCancellationRequested || mine <= onDiskSequence; }
+
+    /** Under disk: what the disk holds now, unless a newer entry got there first. */
+    private void Record(string? text, long mine) { lock (gate) if (mine > onDiskSequence) { onDisk = text; onDiskSequence = mine; } }
+
     /** Every entry noted so far is on the disk, or given up after its tries; includes a durable write under way. */
-    internal Task Idle => Task.Run(() => { lock (gate) { while (writing) Monitor.Wait(gate); } });
+    internal Task Idle => Task.Run(() => { lock (disk) { } lock (gate) { while (writing) Monitor.Wait(gate); } });
 
     private void Flush()
     {
@@ -2109,22 +2128,33 @@ internal sealed class TbarJournal
         while (true)
         {
             TestSeams?.BeforeBackgroundWrite?.Invoke();
-            bool again;
-            lock (gate)
+            bool again = false;
+            lock (disk)
             {
-                if (latest is not { } e || e.Sequence <= onDiskSequence) { latest = null; writing = false; Monitor.PulseAll(gate); return; }
-                if (e.Sequence != retrying) { tries = 0; retrying = e.Sequence; } // a newer entry starts its own tries
-                again = false;
-                if (e.Left.IsCancellationRequested) latest = null; // a left connection's entry is never written
-                else if (e.Text == onDisk || TryWrite(e.Text, durable: false)) { onDisk = e.Text; onDiskSequence = e.Sequence; latest = null; }
-                else if (++tries >= Tries) latest = null; // given up: the file is as it was; the next note writes again
-                else again = true;
+                (string Text, long Sequence, CancellationToken Left) e;
+                bool same;
+                lock (gate)
+                {
+                    if (latest is not { } l || l.Sequence <= onDiskSequence) { latest = null; writing = false; Monitor.PulseAll(gate); return; }
+                    e = l;
+                    if (e.Sequence != retrying) { tries = 0; retrying = e.Sequence; } // a newer entry starts its own tries
+                    if (e.Left.IsCancellationRequested) { latest = null; continue; } // a left connection's entry is never written
+                    same = e.Text == onDisk;
+                }
+                bool ok = same || TryWrite(e.Text, durable: false);
+                lock (gate)
+                {
+                    if (ok) { if (e.Sequence > onDiskSequence) { onDisk = e.Text; onDiskSequence = e.Sequence; } }
+                    else if (++tries < Tries) again = true;
+                    // Done, or given up (the file is as it was; the next note writes again): unless a newer entry came meanwhile.
+                    if (!again && latest is { } still && still.Sequence == e.Sequence) latest = null;
+                }
             }
             if (again) Thread.Sleep(RetryMs);
         }
     }
 
-    /** One try; true when written. The file is as it was when it fails. Called under gate. */
+    /** One try; true when written. The file is as it was when it fails. Called under disk, never under gate. */
     private bool TryWrite(string text, bool durable)
     {
         try
@@ -2145,9 +2175,9 @@ internal sealed class TbarJournal
                 File.Move(next, path, overwrite: true);
                 return true;
             }
-            finally { try { if (File.Exists(next)) File.Delete(next); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
+            finally { try { if (File.Exists(next)) File.Delete(next); } catch (Exception e) when (e is not OperationCanceledException) { } }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception e) when (e is not OperationCanceledException) { return false; } // the writer never stops on a disk error
     }
 
     /** The throw a bridge left, or null: none, or a file that cannot be read whole. */
@@ -2168,8 +2198,10 @@ internal sealed class TbarJournal
         ["position"] = h.Position,
         ["released"] = h.Released,
         ["late"] = h.LateTarget,
-        ["earlier"] = h.EarlierTarget,
-        ["also"] = new JsonArray(h.Also.Select(at => (JsonNode?)JsonValue.Create(at)).ToArray())
+        // Tick 0 is never named as an earlier position in the file: from rest there is none (the fader's memory may hold 0
+        // there, as before the journal; the file never does).
+        ["earlier"] = h.EarlierTarget is double e && StudioFader.ToSliderTick(e) > 0 ? e : null,
+        ["also"] = new JsonArray(h.Also.Where(at => StudioFader.ToSliderTick(at) > 0).Select(at => (JsonNode?)JsonValue.Create(at)).ToArray())
     }.ToJsonString();
 
     internal static Entry? Parse(string text)

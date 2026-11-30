@@ -1029,13 +1029,14 @@ internal static class StudioFaderSelfTests
         var never = new TaskCompletionSource<JsonObject>().Task;
         const string Left = "T-bar: " + StudioFader.JournalLeftToOperator;
         // A fresh bridge on the same OBS: a journal object of its own, reading what the last one left on the disk.
-        (StudioFader Fader, TbarJournal Journal) Fresh(Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move, bool autoCloseout = true)
+        (StudioFader Fader, TbarJournal Journal) Fresh(Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move, bool autoCloseout = true,
+            Func<StudioFader.Held?, bool, bool>? refuse = null)
         {
             var journal = new TbarJournal(file);
             var left = journal.Read();
             Check(left != null, "a journal was left");
             return (new StudioFader(rpc, nativeMove: move, resume: StudioFader.Memory.FromJournal(left!.Held), allowAutoCloseout: autoCloseout)
-                { Journal = (h, d) => journal.Note(h, d), DelayAsync = NoWait }, journal);
+                { Journal = (h, d) => refuse?.Invoke(h, d) != true && journal.Note(h, d), DelayAsync = NoWait }, journal);
         }
         StudioFader Live(Obs obs, TbarJournal journal, Func<string, JsonObject?, Task<JsonObject>>? rpc = null, Func<double, double, Task>? move = null) =>
             new(rpc ?? obs.Call, nativeMove: move ?? obs.NativeMove) { Journal = (h, d) => journal.Note(h, d), DelayAsync = NoWait };
@@ -1046,9 +1047,10 @@ internal static class StudioFaderSelfTests
             int writes = obs.Writes.Count, moves = Moves(obs.NativeCalls), releases = obs.Releases;
             var (fresh, freshJournal) = Fresh(rpc, obs.NativeMove);
             string said = await fresh.ResumeAsync();
+            bool clearedAtOnce = !File.Exists(file); // the clearing at the end of a throw is written through (agy QA round 4, finding 4)
             await freshJournal.Idle;
             Check(said == Left && obs.Writes.Count == writes && Moves(obs.NativeCalls) == moves && obs.Releases == releases &&
-                  !fresh.HasRememberedSweep && !File.Exists(file),
+                  !fresh.HasRememberedSweep && clearedAtOnce && fresh.Leave().LeftToOperator,
                 $"{why}: left to the operator, nothing written (writes +{obs.Writes.Count - writes}, moves +{Moves(obs.NativeCalls) - moves}): " + said);
             // A later Cancel writes nothing of it either (the T-bar is the operator's now), also after the operator moved it.
             beforeCancel?.Invoke();
@@ -1069,6 +1071,7 @@ internal static class StudioFaderSelfTests
                 int writes = obs.Writes.Count, releases = obs.Releases, calls = obs.NativeCalls.Count;
                 var (fresh, freshJournal) = Fresh(obs.Call, obs.NativeMove);
                 string said = await fresh.ResumeAsync();
+                Check(!File.Exists(file), "the journal is cleared through as the close ends, not later");
                 await freshJournal.Idle;
                 var after = obs.NativeCalls.Skip(calls).ToList();
                 bool finish = at >= 0.5;
@@ -1202,6 +1205,41 @@ internal static class StudioFaderSelfTests
                     name == "GetCurrentSceneTransitionCursor" ? Task.FromResult(new JsonObject { ["transitionCursor"] = Math.Min(0.4 + 0.02 * reads++, 1.0) }) : obs.Call(name, data);
                 await LeftAlone(obs, Moving, "a transition of OBS's own moving through the spot");
             }
+            // The proven close stops before anything reaches OBS: its first entry cannot be saved, its move is cancelled before
+            // it is sent, or a stop/reconnect cancels the proof itself. Each time the throw is left to the operator (forgotten,
+            // never an ordinary remembered throw), and a later Cancel or stop on an idle OBS writes nothing (agy QA round 4,
+            // findings 1 and 2).
+            foreach (string stop in new[] { "entry unwritable", "move cancelled", "proof cancelled" })
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                await Live(obs, journal).MoveToAsync(0.4);
+                await journal.Idle;
+                int reads = 0;
+                Task<JsonObject> Rpc(string name, JsonObject? data)
+                {
+                    if (stop == "proof cancelled" && name == "GetCurrentSceneTransitionCursor" && ++reads == 2) throw new OperationCanceledException();
+                    return obs.Call(name, data);
+                }
+                Task Move(double f, double t) => stop == "move cancelled" && f == 0.4 && t == 0 ? Task.FromException(new OperationCanceledException()) : obs.NativeMove(f, t);
+                int writes = obs.Writes.Count, moves = Moves(obs.NativeCalls);
+                var (fresh, freshJournal) = Fresh(Rpc, Move, refuse: (h, d) => stop == "entry unwritable" && d && h?.LateTarget == 0);
+                string said;
+                try { said = await fresh.ResumeAsync(); }
+                catch (OperationCanceledException) { said = "cancelled"; }
+                await freshJournal.Idle;
+                var memory = fresh.Leave();
+                Check(memory.Held == null && memory.Sweep == null && memory.LeftToOperator && !memory.Restored && !fresh.HasRememberedSweep &&
+                      obs.Writes.Count == writes && Moves(obs.NativeCalls) == moves && obs.Releases == 0 &&
+                      (stop == "proof cancelled" || stop == "move cancelled" ? said == "cancelled" || said.Contains(StudioFader.JournalLeftToOperator) : said.Contains(StudioFader.JournalLeftToOperator)),
+                    $"{stop}: left to the operator, nothing written (writes +{obs.Writes.Count - writes}): " + said);
+                // The operator drags it to an end and leaves OBS idle with the destination as both; then Cancel and the stop.
+                obs.Program = "b"; obs.Origin = null; obs.Cursor = 0; obs.Slider = 0;
+                string cancel = await Said(() => fresh.CancelAsync());
+                cancel += await Said(() => fresh.CancelOwnedAsync());
+                Check(obs.Writes.Count == writes && obs.Releases == 0 && obs.Program == "b", $"{stop}: a later Cancel and stop write nothing: " + cancel);
+                new TbarJournal(file).Note(null, durable: true);
+            }
             // No journal: a fresh bridge cannot tell a T-bar left part-way from a hand on it, and writes nothing.
             {
                 var obs = new Obs();
@@ -1247,9 +1285,11 @@ internal static class StudioFaderSelfTests
                     await obs.NativeMove(f, t);
                 }) { Journal = (h, _) => { if (h != null) noted.Add(h); return true; }, DelayAsync = NoWait };
                 await Said(() => fader.MoveToAsync(1));
-                var spots = noted.Concat(fader.Leave().Held is { } m ? new[] { m } : Array.Empty<StudioFader.Held>()).ToList();
-                Check(obs.Releases == 1 && spots.Count > 0 && spots.All(h => h.EarlierTarget == null && !h.Spots().Any(at => StudioFader.ToSliderTick(at) == 0)),
-                    "a full pull from rest never names tick 0: " + string.Join(" | ", spots));
+                // The file never names tick 0 for it (what the fader keeps in memory is as before the journal, Sonnet QA round 4).
+                var inFile = noted.Concat(fader.Leave().Held is { } m ? new[] { m } : Array.Empty<StudioFader.Held>())
+                    .Select(h => TbarJournal.Parse(TbarJournal.Serialize(h, DateTime.UtcNow, "x"))!.Held).ToList();
+                Check(obs.Releases == 1 && inFile.Count > 0 && inFile.All(h => h.EarlierTarget == null && !h.Spots().Any(at => StudioFader.ToSliderTick(at) == 0)),
+                    "a full pull from rest never names tick 0 in the journal: " + string.Join(" | ", inFile));
             }
             // An entry that cannot be saved while an older one may stay: what it guards is not sent, and memory is not marked
             // as if it had been (agy QA round 3, finding 3): a first move; a move to the finish rail mid-throw; a release in
@@ -1377,6 +1417,10 @@ internal static class StudioFaderSelfTests
                     pausing = false; pause.Release(); await journal.Idle;
                     Check(OnDisk() is { Position: 0.5 }, "an entry of a connection left while it waited is never written");
                     Check(journal.Note(null, durable: true, left.Token), "a left connection is refused quietly");
+                    using var leaving = new CancellationTokenSource();
+                    journal.TestSeams!.Fail = () => { leaving.Cancel(); return true; }; // left while its first try fails
+                    Check(journal.Note(null, durable: true, leaving.Token) && OnDisk() is { Position: 0.5 }, "a connection left during a durable retry writes nothing more");
+                    journal.TestSeams!.Fail = () => failures-- > 0;
                     journal.Note(null, left: left.Token); await journal.Idle;
                     Check(OnDisk() is { Position: 0.5 }, "a left connection never clears or overwrites the journal");
                 }

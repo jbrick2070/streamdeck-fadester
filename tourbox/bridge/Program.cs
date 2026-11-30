@@ -251,6 +251,62 @@ internal static class Program
     internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection, CancellationToken abandon = default) =>
         (from, to) => { ThrowIfLeft(connection, abandon); return LeftBehindAtCap(inner(from, to), abandon); };
 
+    /**
+     * A T-bar journal the last bridge left (TbarJournal): acted on only for the same OBS and when recent (then the first
+     * connection's ResumeAsync decides, StudioFader.CloseRestoredAsync). Another OBS, or long ago: never acted on, nothing
+     * written to OBS; the operator is told only when OBS's T-bar is part-way (an OBS at rest has nothing to drag), and in
+     * every case no Cancel of this bridge releases a T-bar that may be the old one's (Sonnet QA round 4).
+     */
+    internal static async Task<(bool Use, string Say)> LeftJournalAsync(TbarJournal.Entry e, string obs, DateTime nowUtc,
+        Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc)
+    {
+        if (TbarJournal.Usable(e, obs, nowUtc)) return (true, "");
+        try
+        {
+            if ((await rpc("GetCurrentSceneTransitionCursor", null))["transitionCursor"]?.GetValue<double>() is 0d or 1d) return (false, "");
+        }
+        catch (Exception x) when (x is not OperationCanceledException) { } // not known: said
+        return (false, "T-bar: " + StudioFader.JournalLeftToOperator);
+    }
+
+    /** The first connection's memory for a journal the last bridge left: its throw to look at, or the T-bar left to the operator. */
+    internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use) =>
+        new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true }, null);
+
+    /** The bridge's handling of a journal the last bridge left (LeftJournalAsync, LeftJournalMemory): Sonnet QA round 4. */
+    private static async Task CheckLeftJournal()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Left journal self-test: " + message); }
+        var held = new StudioFader.Held(new(new("a", "b"), "t"), 0.4, false, null);
+        var now = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
+        const string Obs = "127.0.0.1:4455/42@7";
+        var entry = new TbarJournal.Entry(held, now.AddMinutes(-1), Obs);
+        double cursor = 0.4; bool fail = false; int reads = 0;
+        Task<System.Text.Json.Nodes.JsonObject> Rpc(string name, System.Text.Json.Nodes.JsonObject? data)
+        {
+            reads++;
+            if (fail) throw new IOException("OBS did not answer.");
+            return Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["transitionCursor"] = cursor });
+        }
+        var same = await LeftJournalAsync(entry, Obs, now, Rpc);
+        Check(same.Use && same.Say == "" && reads == 0, "the same OBS, recent: looked at, nothing read or said here");
+        Check(LeftJournalMemory(entry, true).Fader.Held == held && LeftJournalMemory(entry, true).Fader.Restored, "its throw goes to the first connection");
+        foreach (var (e, why) in new[] { (entry, "another OBS"), (entry with { SavedUtc = now - TbarJournal.MaxAge - TimeSpan.FromMinutes(1) }, "too old"), (entry with { Obs = "" }, "an OBS not told") })
+        {
+            string obsNow = why == "another OBS" ? "127.0.0.1:4455/43@9" : Obs;
+            cursor = 0.4; fail = false;
+            var partWay = await LeftJournalAsync(e, obsNow, now, Rpc);
+            cursor = 0;
+            var atRest = await LeftJournalAsync(e, obsNow, now, Rpc);
+            fail = true;
+            var unknown = await LeftJournalAsync(e, obsNow, now, Rpc);
+            Check(!partWay.Use && partWay.Say == "T-bar: " + StudioFader.JournalLeftToOperator && !atRest.Use && atRest.Say == "" &&
+                  !unknown.Use && unknown.Say.Length > 0, why + ": never acted on; told only with the T-bar part-way or not known");
+            var memory = LeftJournalMemory(e, false).Fader;
+            Check(memory.Held == null && !memory.Restored && memory.LeftToOperator, why + ": the T-bar is left to the operator");
+        }
+    }
+
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr CreateJobObject(IntPtr attributes, string name);
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
@@ -337,6 +393,7 @@ internal static class Program
         await CheckRound14();
         await CheckRound15();
         CheckPanelJob();
+        await CheckLeftJournal();
         Console.WriteLine(await StudioFaderFuzz.RunAsync());
     }
 
@@ -2524,15 +2581,10 @@ internal static class Program
                     if (leftBehind is { } journaled)
                     {
                         leftBehind = null;
-                        if (TbarJournal.Usable(journaled, tbarJournal.Obs, DateTime.UtcNow)) memory = new DeskActions.Memory(StudioFader.Memory.FromJournal(journaled.Held), null);
-                        else
-                        {
-                            // Another OBS, or long ago: never acted on; the operator is told, nothing is written to OBS, and
-                            // no Cancel of this bridge releases a T-bar it may have left (the operator's).
-                            memory = new DeskActions.Memory(new StudioFader.Memory { LeftToOperator = true }, null);
-                            tbarJournal.Note(null, durable: true);
-                            Console.WriteLine("T-bar: " + StudioFader.JournalLeftToOperator);
-                        }
+                        var (use, say) = await LeftJournalAsync(journaled, tbarJournal.Obs, DateTime.UtcNow, obs.Call);
+                        memory = LeftJournalMemory(journaled, use);
+                        if (!use) tbarJournal.Note(null, durable: true);
+                        if (say.Length > 0) Console.WriteLine(say);
                     }
                     // --trace-transitions: the desk's requests pass through the trace, which only reads and prints.
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;

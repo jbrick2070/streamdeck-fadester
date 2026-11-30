@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "获取 OBS Studio",
-          "text": "从 [obsproject.com](ext:obs) 下载 **OBS Studio** 33，安装并打开。移动 OBS T 型推杆的控制只适用于 OBS 33，直到更新的版本经过测试。第一次打开时，OBS 会提议自动配置：可以选择不用。",
+          "text": "从 [obsproject.com](ext:obs) 下载 **OBS Studio** 33，安装并打开。移动 OBS T 型推杆的控制只适用于 OBS 33，直到更新的版本经过测试。第一次打开时，OBS 会提议自动配置：可以选择不用。安装 OBS 后，只要 OBS 处于关闭状态，Fadester for OBS 按键就会显示 **{{plugin:ptoPressToOpen}}**：按一下即可打开 OBS。**{{plugin:ptoNotFound}}** 表示没有找到已安装的 OBS（例如便携版）：请自行启动那个 OBS，或在按键设置底部的 **Fadester for OBS** 一行中，在 **{{pi:connHeading}}** 下取消勾选 **{{pi:openObsLabel}}**。",
           "callout": "OBS Studio 33"
         },
         "scenes": {

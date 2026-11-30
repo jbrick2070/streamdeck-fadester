@@ -24,6 +24,7 @@ import { ThumbnailFetcher } from "../gfx/thumbnail-fetcher.js";
 import { renderDialCellSvg, toStripUri } from "../gfx/svg-renderer.js";
 import { isObsVendorRequestMissingError } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 import { onLanguageChanged, t, translate } from "../i18n/strings.js";
+import { pressToOpenObs, pressToOpenReason } from "../obs/press-to-open.js";
 import {
   computeDialDelta,
   DIAL_HOLD_THRESHOLD_MS,
@@ -280,6 +281,8 @@ export class FaderDialInstanceController {
           : "cellHoldFade");
     return renderDialCellSvg({
       status: this.store.getStatus(),
+      // While OBS isn't running: "Press to open OBS", "Starting OBS…" (press-to-open.ts).
+      statusReason: pressToOpenReason(this.store.getStatus(), translate),
       slot,
       slotId: this.settings.slot,
       previewSceneName: this.store.getPreviewSceneName(),
@@ -441,6 +444,7 @@ export class FaderDialAction extends SingletonAction<FaderDialSettings> {
   public override onWillDisappear(
     ev: WillDisappearEvent<FaderDialSettings>
   ): void {
+    pressToOpenObs.forget(ev.action.id);
     const ctrl = this.instances.get(ev.action.id);
     if (ctrl) {
       ctrl.disappear();
@@ -461,6 +465,9 @@ export class FaderDialAction extends SingletonAction<FaderDialSettings> {
     ev: DialRotateEvent<FaderDialSettings>
   ): Promise<void> {
     const ctrl = this.instances.get(ev.action.id);
+    // While OBS isn't running a turn never opens OBS (no alert), a press opens it on release unless the dial was
+    // turned, a tap opens it; the dial's own action never runs then (press-to-open.ts).
+    if (pressToOpenObs.dialRotate(ev.action.id, () => this.store.getClient(), () => ctrl !== undefined)) return;
     if (ctrl) {
       await ctrl.handleRotate(ev.payload.ticks, Date.now(), ev.payload.pressed);
     }
@@ -468,6 +475,7 @@ export class FaderDialAction extends SingletonAction<FaderDialSettings> {
 
   public override onDialDown(ev: DialDownEvent<FaderDialSettings>): void {
     const ctrl = this.instances.get(ev.action.id);
+    if (pressToOpenObs.dialDown(ev.action.id, () => this.store.getClient(), () => ctrl !== undefined)) return;
     if (ctrl) {
       ctrl.handleDialDown();
     }
@@ -476,6 +484,7 @@ export class FaderDialAction extends SingletonAction<FaderDialSettings> {
   public override async onDialUp(
     ev: DialUpEvent<FaderDialSettings>
   ): Promise<void> {
+    if (pressToOpenObs.dialUp(ev.action.id)) return;
     const ctrl = this.instances.get(ev.action.id);
     if (ctrl) {
       await ctrl.handleDialUp();
@@ -486,6 +495,7 @@ export class FaderDialAction extends SingletonAction<FaderDialSettings> {
     ev: TouchTapEvent<FaderDialSettings>
   ): Promise<void> {
     const ctrl = this.instances.get(ev.action.id);
+    if (pressToOpenObs.touchTap(ev.action.id, () => this.store.getClient(), () => ctrl !== undefined)) return;
     if (ctrl) {
       const [tapX, tapY] = ev.payload.tapPos;
       await ctrl.handleTouchTap(tapX, tapY);

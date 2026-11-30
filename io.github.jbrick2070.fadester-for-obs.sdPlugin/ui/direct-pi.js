@@ -167,6 +167,10 @@
       '<h3><span data-i18n="connHeading">OBS connection</span> <span class="scope" data-i18n="scopeAllControls">all Fadester for OBS controls</span></h3>',
       '<div id="direct-conn-status" class="status-banner status-info" data-i18n="connWaiting">Looking for OBS…</div>',
       '<p class="muted" id="direct-conn-hint" data-i18n="connHintShared">One OBS connection is shared by all Fadester for OBS keys and dials.</p>',
+      // Press a key to open OBS when it isn't running (one switch for the whole plugin, kept by the plugin).
+      '<div class="row"><label class="check"><input id="direct-open-obs" type="checkbox" checked /> <span data-i18n="openObsLabel">Press a key to open OBS when it isn\'t running</span></label></div>',
+      '<p class="muted" id="direct-open-obs-note" data-i18n="openObsNote">When OBS isn\'t running on this computer, pressing a Fadester for OBS key or dial opens it.</p>',
+      '<p class="muted" id="direct-open-obs-why" style="display:none"></p>',
       // The one way to drop a typed password (an emptied box is "no change"): shown only while one is stored.
       '<div class="row" id="direct-conn-own-row" style="display:none"><label></label><button id="direct-conn-use-obs" class="btn secondary" type="button" data-i18n="connUseObsPassword">Use OBS\'s own password</button></div>',
       // With OBS on this computer there is nothing to fill in, so the fields stay folded away.
@@ -255,6 +259,11 @@
       pushConnection();
       startConnectionTest();
       sendToPlugin({ event: "directTestConnection" });
+    };
+    const openObs = $("direct-open-obs");
+    if (openObs) openObs.onchange = function () {
+      // The plugin saves the switch for every control; its next state message shows what holds.
+      sendToPlugin({ event: "setPressToOpenObs", enabled: openObs.checked });
     };
     const languagePicker = $("direct-language");
     if (languagePicker) languagePicker.onchange = function () {
@@ -699,6 +708,7 @@
     // Not connected: what to do is the first line of the page, above the key's own fields, and the key's own
     // banners (which would name a missing scene or input that is only missing because OBS is) stay out of the way.
     setBanner($("direct-top-status"), connected ? "" : sentence, kind);
+    updateOpenObs(state.pressToOpen, footer);
     if (document.body) document.body.className = connected ? "" : "obs-offline";
     const summary = $("direct-footer-summary");
     if (summary) {
@@ -736,6 +746,28 @@
     chooseLayout(kept ? chosenLayout : first ? first.slug : "");
     updateStudioSetup();
     updateSetupChecklist(state);
+  }
+
+  /**
+   * The switch "Press a key to open OBS when it isn't running": the stored value, greyed with the reason where it
+   * cannot work (OBS on another computer, a system without it). When a press found no OBS or could not open it, the
+   * footer opens once so the switch named in the first line's sentence is in view.
+   */
+  let openObsShownPhase = "";
+  function updateOpenObs(pressToOpen, footer) {
+    const box = $("direct-open-obs");
+    const why = $("direct-open-obs-why");
+    if (!pressToOpen || !box) return;
+    if (document.activeElement !== box) box.checked = pressToOpen.enabled !== false;
+    box.disabled = pressToOpen.available === false;
+    if (why) {
+      const reason = pressToOpen.why === "remote" ? T("openObsRemote") : pressToOpen.why === "unsupported" ? T("openObsUnsupported") : "";
+      why.textContent = reason;
+      why.style.display = reason ? "" : "none";
+    }
+    const phase = pressToOpen.phase || "idle";
+    if ((phase === "not_found" || phase === "launch_failed") && openObsShownPhase !== phase && footer) footer.open = true;
+    openObsShownPhase = phase;
   }
 
   /**

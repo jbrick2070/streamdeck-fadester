@@ -14,9 +14,12 @@ import {
   action,
   DialDownEvent,
   DialRotateEvent,
+  DialUpEvent,
   DidReceiveSettingsEvent,
   KeyDownEvent,
+  KeyUpEvent,
   SingletonAction,
+  TouchTapEvent,
   WillAppearEvent,
   WillDisappearEvent
 } from "@elgato/streamdeck";
@@ -38,7 +41,7 @@ import {
   toStripUri,
   toSvgDataUri
 } from "../gfx/direct-obs-renderer.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import {
   LocalText,
   errorLocalText,
@@ -175,6 +178,11 @@ export class TapeDeckInstanceController {
     this.rateLimiter.push(svg, this.clock === Date.now ? undefined : now);
   }
 
+  /** Every Tape Deck key and dial draws OBS's status while OBS is away, so a press may open OBS. */
+  public takesPartInOpenObs(): boolean {
+    return true;
+  }
+
   private buildSvg(sampled: SampledTapeDeck): string {
     const caption = customCaption("tapeDeck", this.settings);
     const title = caption || this.defaultTitle(sampled);
@@ -186,7 +194,8 @@ export class TapeDeckInstanceController {
         : "";
     const input = {
       state: sampled.state,
-      reason: statusCellReason(this.client.getStatus(), translate),
+      // The dial draws the state in its large 18 px line.
+      reason: obsCellReason(this.client.getStatus(), translate, this.form === "dial" ? "large" : "press"),
       title,
       subtitle,
       speedPercent: sampled.speedPercent,
@@ -222,7 +231,8 @@ export class TapeDeckInstanceController {
 
   private subtitleFor(sampled: SampledTapeDeck): string {
     if (sampled.state === "disconnected") {
-      return statusCellReason(this.client.getStatus(), translate);
+      // The reason is drawn large already: the footer names the deck, so the key stays identifiable.
+      return sampled.deck?.source || this.settings.deck || t("tdTitle");
     }
     if (sampled.state === "not_loaded") {
       return t("vpNotLoaded");
@@ -299,6 +309,7 @@ export class TapeDeckAction extends SingletonAction<TapeDeckSettings> {
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<TapeDeckSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     const ctrl = this.instances.get(ev.action.id);
     if (ctrl) {
       ctrl.disappear();
@@ -310,15 +321,39 @@ export class TapeDeckAction extends SingletonAction<TapeDeckSettings> {
     this.instances.get(ev.action.id)?.updateSettings(ev.payload.settings);
   }
 
+  // While OBS isn't running, a press (a key down, a dial's release without a turn, a strip tap) opens OBS and does
+  // nothing else; a turn never does (press-to-open.ts). The Neo Info Bar has no press.
+  private takesPart(id: string): boolean {
+    return this.instances.get(id)?.takesPartInOpenObs() ?? false;
+  }
+
   public override async onKeyDown(ev: KeyDownEvent<TapeDeckSettings>): Promise<void> {
+    if (pressToOpenObs.keyDown(ev.action.id, this.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
+  }
+
+  /** Only the release of a press that opened OBS: the key has no release action of its own. */
+  public override onKeyUp(ev: KeyUpEvent<TapeDeckSettings>): void {
+    pressToOpenObs.keyUp(ev.action.id);
   }
 
   public override async onDialDown(ev: DialDownEvent<TapeDeckSettings>): Promise<void> {
+    if (pressToOpenObs.dialDown(ev.action.id, this.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
   }
 
+  /** Only the release of a press that opened OBS: the dial acts on its press. */
+  public override onDialUp(ev: DialUpEvent<TapeDeckSettings>): void {
+    pressToOpenObs.dialUp(ev.action.id);
+  }
+
+  /** The strip has no tap action of its own: a tap only opens OBS while OBS isn't running. */
+  public override onTouchTap(ev: TouchTapEvent<TapeDeckSettings>): void {
+    pressToOpenObs.touchTap(ev.action.id, this.client, () => this.takesPart(ev.action.id));
+  }
+
   public override async onDialRotate(ev: DialRotateEvent<TapeDeckSettings>): Promise<void> {
+    if (pressToOpenObs.dialRotate(ev.action.id, this.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.rotate(ev.payload.ticks);
   }
 }

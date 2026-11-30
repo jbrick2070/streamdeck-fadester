@@ -435,6 +435,17 @@
     "mfNeedsUpdate": "请更新 Midi Fadester",
     "mfNeedsUpdateSentence": "请在 OBS 中更新 Midi Fadester 以使用“{request}”。",
     "vsNeedsUpdateSentence": "请在 OBS 中更新 Midi Fadester（包含 Visual Sidechain）以使用“{request}”。",
+    "ptoPressToOpen": "按下即可打开 OBS",
+    "ptoNotRunning": "OBS 未运行",
+    "ptoStarting": "正在启动 OBS…",
+    "ptoNotFound": "未找到 OBS",
+    "ptoOpenFailed": "无法打开 OBS",
+    "ptoSentencePress": "OBS 未运行。按下任意 Fadester for OBS 按键或旋钮即可打开 OBS。",
+    "ptoSentenceStarting": "正在启动 OBS… OBS 一响应，按键就会恢复工作。",
+    "ptoSentenceNotFound": "在这台电脑上未找到 OBS。请从 obsproject.com 安装 OBS Studio，然后再按一次按键。便携版 OBS 或其他文件夹中的 OBS 无法通过按键打开：请自行启动，或在本页“OBS 连接”下取消勾选“OBS 未运行时，按下按键即可打开 OBS”。如果页面底部有“Fadester for OBS”一行，请先展开它。",
+    "ptoSentenceOpenFailed": "无法打开 OBS。请自行启动 OBS；按键会自动连接。若不想再尝试，请在本页“OBS 连接”下取消勾选“OBS 未运行时，按下按键即可打开 OBS”。如果页面底部有“Fadester for OBS”一行，请先展开它。",
+    "ptoSentenceNotAnswering": "OBS 正在运行，但尚未响应。如果 OBS 显示了一个提问窗口，请先回答：按键会自动连接。否则，在 OBS 中：工具 > WebSocket 服务器设置 > 开启 WebSocket 服务器。",
+    "ptoOpenFailedShort": "无法打开 OBS",
     "pi": {
       "helpLink": "帮助",
       "scopeThisKey": "此按键",
@@ -975,7 +986,11 @@
       "footerConnected": "{product} {version} · 已连接 OBS {obsVersion} · 设置",
       "footerNotConnected": "{product} {version} · 未连接 OBS · 设置",
       "foldTiming": "时间",
-      "foldAdvanced": "高级"
+      "foldAdvanced": "高级",
+      "openObsLabel": "OBS 未运行时，按下按键即可打开 OBS",
+      "openObsNote": "当 OBS 未在这台电脑上运行时，按下 Fadester for OBS 的按键或旋钮会打开 OBS。这次按下只会打开 OBS，不会执行按键的操作。转动旋钮永远不会打开 OBS。",
+      "openObsRemote": "未使用：OBS 设置在另一台电脑上。",
+      "openObsUnsupported": "此系统上不可用。"
     }
   }
 }

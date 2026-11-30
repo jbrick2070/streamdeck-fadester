@@ -39,7 +39,7 @@ import {
 } from "../gfx/direct-obs-renderer.js";
 import { DIAL_HOLD_THRESHOLD_MS } from "./dial-math.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs, pressToOpenReason } from "../obs/press-to-open.js";
 import { onLanguageChanged, t, translate } from "../i18n/strings.js";
 import { customCaption } from "../obs/preset-captions.js";
 
@@ -233,6 +233,11 @@ export class ObsSceneTransitionKeyInstanceController {
     await this.arm.handleKeyUp();
   }
 
+  /** The key draws OBS's status while OBS is away, so a press may open OBS (press-to-open.ts): a scene is chosen. */
+  public takesPartInOpenObs(): boolean {
+    return Boolean(this.settings.sceneTarget);
+  }
+
   private async executeSceneAction(transitionDurationMs: number | undefined): Promise<void> {
     try {
       if (transitionDurationMs !== undefined) {
@@ -269,7 +274,10 @@ export class ObsSceneTransitionKeyInstanceController {
     // A shipped caption ("Scene 1", "Next scene") is a default: the key draws the live scene or its role.
     const customLabel = customCaption("scene", this.settings);
     let resolved = "";
-    let reason = wordText(this.lastError, translate) || statusCellReason(this.client.getStatus(), translate);
+    // While OBS isn't running (press-to-open active) the key says so, never an error from before: a press opens
+    // OBS then (src/obs/press-to-open.ts). Otherwise, as in 1.5.x, its last error first.
+    let reason = (!this.client.isConnected() && pressToOpenReason(this.client.getStatus(), translate)) ||
+      wordText(this.lastError, translate) || obsCellReason(this.client.getStatus(), translate);
     const needsStudio = this.settings.operation === "preview" || target === DIRECT_SCENE_CURRENT_PREVIEW;
     if (this.client.isConnected()) {
       if (needsStudio && !catalog.studioMode) reason = t("sceneEnableStudio");
@@ -389,6 +397,7 @@ export class ObsSceneTransitionKeyAction extends SingletonAction<ObsSceneTransit
   public override onWillDisappear(
     ev: WillDisappearEvent<ObsSceneTransitionKeySettings>
   ): void {
+    pressToOpenObs.forget(ev.action.id);
     const controller = this.instances.get(ev.action.id);
     if (controller) {
       controller.disappear();
@@ -405,12 +414,16 @@ export class ObsSceneTransitionKeyAction extends SingletonAction<ObsSceneTransit
   public override async onKeyDown(
     ev: KeyDownEvent<ObsSceneTransitionKeySettings>
   ): Promise<void> {
-    await this.instances.get(ev.action.id)?.handleKeyDown();
+    const controller = this.instances.get(ev.action.id);
+    // OBS isn't running: the press opens OBS and does nothing else (press-to-open.ts).
+    if (pressToOpenObs.keyDown(ev.action.id, this.client, () => controller?.takesPartInOpenObs() ?? false)) return;
+    await controller?.handleKeyDown();
   }
 
   public override async onKeyUp(
     ev: KeyUpEvent<ObsSceneTransitionKeySettings>
   ): Promise<void> {
+    if (pressToOpenObs.keyUp(ev.action.id)) return;
     await this.instances.get(ev.action.id)?.handleKeyUp();
   }
 }

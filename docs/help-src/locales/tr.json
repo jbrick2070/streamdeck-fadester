@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "OBS Studio'yu indirin",
-          "text": "**OBS Studio** 33'ü [obsproject.com](ext:obs) adresinden indirin, yükleyin ve açın. OBS'nin T çubuğunu hareket ettiren kontroller, daha yeni bir sürüm test edilene kadar yalnızca OBS 33 ile çalışır. İlk seferde OBS kendini otomatik ayarlamayı önerir: hayır diyebilirsiniz.",
+          "text": "**OBS Studio** 33'ü [obsproject.com](ext:obs) adresinden indirin, yükleyin ve açın. OBS'nin T çubuğunu hareket ettiren kontroller, daha yeni bir sürüm test edilene kadar yalnızca OBS 33 ile çalışır. İlk seferde OBS kendini otomatik ayarlamayı önerir: hayır diyebilirsiniz. OBS kuruluyken, OBS kapalı olduğu sürece bir Fadester for OBS tuşu **{{plugin:ptoPressToOpen}}** gösterir: bir basış OBS'i açar. **{{plugin:ptoNotFound}}**, kurulu bir OBS bulunamadığı anlamına gelir (örneğin taşınabilir bir kopya): o OBS'i kendiniz başlatın ya da tuşun ayarlarının altındaki **Fadester for OBS** satırında **{{pi:connHeading}}** altında **{{pi:openObsLabel}}** işaretini kaldırın.",
           "callout": "OBS Studio 33"
         },
         "scenes": {

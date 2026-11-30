@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "Get OBS Studio",
-          "text": "Download **OBS Studio** 33 from [obsproject.com](ext:obs), install it and open it. The controls that move OBS's T-bar work with OBS 33 only, until a newer version has been tested. The first time, OBS offers to set itself up: you can say no.",
+          "text": "Download **OBS Studio** 33 from [obsproject.com](ext:obs), install it and open it. The controls that move OBS's T-bar work with OBS 33 only, until a newer version has been tested. The first time, OBS offers to set itself up: you can say no. Once OBS is installed, a Fadester for OBS key shows **{{plugin:ptoPressToOpen}}** while OBS is closed: one press opens OBS. **{{plugin:ptoNotFound}}** means no installed OBS was found (a portable copy, for example): start that OBS yourself, or untick **{{pi:openObsLabel}}** under **{{pi:connHeading}}**, in the **Fadester for OBS** line at the foot of the key's settings.",
           "callout": "OBS Studio 33"
         },
         "scenes": {

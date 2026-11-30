@@ -4,6 +4,7 @@ import {
   DialDownEvent,
   DialRotateEvent,
   DialUpEvent,
+  TouchTapEvent,
   DidReceiveSettingsEvent,
   SingletonAction,
   WillAppearEvent,
@@ -29,7 +30,7 @@ import {
   toStripUri
 } from "../gfx/direct-obs-renderer.js";
 import { computeDialDelta, normalizeStepPerTick } from "./dial-math.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import { StringKey, formatNumber, onLanguageChanged, t, translate } from "../i18n/strings.js";
 
 interface DialFeedbackSink {
@@ -221,6 +222,12 @@ export class ObsFaderDialInstanceController {
     }
   }
 
+  /** The dial draws OBS's status while OBS is away, so a press may open OBS (press-to-open.ts): its target is set. */
+  public takesPartInOpenObs(): boolean {
+    return this.settings.target === "all_inputs" || this.settings.target === "tbar" ||
+      (this.settings.target === "input_volume" && Boolean(this.settings.inputName));
+  }
+
   private async ensureConnected(now: number): Promise<boolean> {
     if (this.client.isConnected()) return true;
     this.client.nudgeReconnect(2000, now);
@@ -295,7 +302,7 @@ export class ObsFaderDialInstanceController {
     this.rateLimiter.push(
       renderDirectDialSvg({
         connected: this.client.isConnected(),
-        reason: statusCellReason(this.client.getStatus(), translate),
+        reason: obsCellReason(this.client.getStatus(), translate),
         label,
         value,
         configured,
@@ -373,6 +380,7 @@ export class ObsFaderDialAction extends SingletonAction<ObsFaderDialSettings> {
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<ObsFaderDialSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     const controller = this.instances.get(ev.action.id);
     if (controller) {
       controller.disappear();
@@ -389,14 +397,26 @@ export class ObsFaderDialAction extends SingletonAction<ObsFaderDialSettings> {
   public override async onDialRotate(
     ev: DialRotateEvent<ObsFaderDialSettings>
   ): Promise<void> {
-    await this.instances.get(ev.action.id)?.handleRotate(ev.payload.ticks, Date.now(), ev.payload.pressed);
+    const controller = this.instances.get(ev.action.id);
+    // A turn never opens OBS; while OBS isn't running it only nudges the reconnect, with no alert (press-to-open.ts).
+    if (pressToOpenObs.dialRotate(ev.action.id, this.client, () => controller?.takesPartInOpenObs() ?? false)) return;
+    await controller?.handleRotate(ev.payload.ticks, Date.now(), ev.payload.pressed);
   }
 
   public override onDialDown(ev: DialDownEvent<ObsFaderDialSettings>): void {
-    this.instances.get(ev.action.id)?.handleDialDown();
+    const controller = this.instances.get(ev.action.id);
+    // OBS isn't running: the whole press is used up, and opens OBS on release unless the dial was turned.
+    if (pressToOpenObs.dialDown(ev.action.id, this.client, () => controller?.takesPartInOpenObs() ?? false)) return;
+    controller?.handleDialDown();
   }
 
   public override async onDialUp(ev: DialUpEvent<ObsFaderDialSettings>): Promise<void> {
+    if (pressToOpenObs.dialUp(ev.action.id)) return;
     await this.instances.get(ev.action.id)?.handleDialUp();
+  }
+
+  /** The strip has no tap action of its own: a tap only opens OBS while OBS isn't running (press-to-open.ts). */
+  public override onTouchTap(ev: TouchTapEvent<ObsFaderDialSettings>): void {
+    pressToOpenObs.touchTap(ev.action.id, this.client, () => this.instances.get(ev.action.id)?.takesPartInOpenObs() ?? false);
   }
 }

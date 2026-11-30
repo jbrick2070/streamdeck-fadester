@@ -435,6 +435,17 @@
     "mfNeedsUpdate": "Mettre MF à jour",
     "mfNeedsUpdateSentence": "Mettez Midi Fadester à jour dans OBS pour utiliser « {request} ».",
     "vsNeedsUpdateSentence": "Mettez Midi Fadester à jour dans OBS (il inclut Visual Sidechain) pour utiliser « {request} ».",
+    "ptoPressToOpen": "Appuyez : ouvrir OBS",
+    "ptoNotRunning": "OBS n’est pas lancé",
+    "ptoStarting": "Lancement d’OBS…",
+    "ptoNotFound": "OBS introuvable",
+    "ptoOpenFailed": "Échec d’ouverture d’OBS",
+    "ptoSentencePress": "OBS n’est pas lancé. Appuyez sur une touche ou un bouton rotatif de Fadester for OBS pour l’ouvrir.",
+    "ptoSentenceStarting": "Lancement d’OBS… Les touches fonctionnent de nouveau dès qu’OBS répond.",
+    "ptoSentenceNotFound": "OBS est introuvable sur cet ordinateur. Installez OBS Studio depuis obsproject.com, puis appuyez de nouveau sur une touche. Un OBS portable, ou placé dans un autre dossier, ne peut pas être ouvert depuis une touche : lancez-le vous-même, ou décochez « Une touche ouvre OBS s’il n’est pas lancé » sous « Connexion à OBS » sur cette page. Si la page a une ligne « Fadester for OBS » en bas, ouvrez-la d’abord.",
+    "ptoSentenceOpenFailed": "Impossible d’ouvrir OBS. Lancez OBS vous-même ; les touches se connectent toutes seules. Pour ne plus essayer, décochez « Une touche ouvre OBS s’il n’est pas lancé » sous « Connexion à OBS » sur cette page. Si la page a une ligne « Fadester for OBS » en bas, ouvrez-la d’abord.",
+    "ptoSentenceNotAnswering": "OBS est lancé mais ne répond pas encore. Si OBS affiche une fenêtre avec une question, répondez-y : les touches se connectent toutes seules. Sinon, dans OBS : Outils > Paramètres du serveur WebSocket > Activer le serveur WebSocket.",
+    "ptoOpenFailedShort": "Échec ouverture OBS",
     "pi": {
       "helpLink": "Aide",
       "scopeThisKey": "cette touche",
@@ -975,7 +986,11 @@
       "footerConnected": "{product} {version} · Connecté à OBS {obsVersion} · Réglages",
       "footerNotConnected": "{product} {version} · OBS non connecté · Réglages",
       "foldTiming": "Minutage",
-      "foldAdvanced": "Avancé"
+      "foldAdvanced": "Avancé",
+      "openObsLabel": "Une touche ouvre OBS s’il n’est pas lancé",
+      "openObsNote": "Si OBS n’est pas lancé sur cet ordinateur, appuyer sur une touche ou un bouton rotatif de Fadester for OBS l’ouvre. Cet appui ouvre seulement OBS : il n’exécute pas l’action de la touche. Tourner un bouton n’ouvre jamais OBS.",
+      "openObsRemote": "Inutilisé : OBS est réglé sur un autre ordinateur.",
+      "openObsUnsupported": "Non disponible sur ce système."
     }
   }
 }

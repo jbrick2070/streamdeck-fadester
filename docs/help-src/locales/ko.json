@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "OBS Studio 받기",
-          "text": "[obsproject.com](ext:obs)에서 **OBS Studio** 33을 다운로드하고 설치한 다음 여세요. OBS의 T바를 움직이는 컨트롤은 새 버전이 테스트될 때까지 OBS 33에서만 작동해요. 처음 열면 OBS가 자동 설정을 제안하는데, 하지 않아도 괜찮아요.",
+          "text": "[obsproject.com](ext:obs)에서 **OBS Studio** 33을 다운로드하고 설치한 다음 여세요. OBS의 T바를 움직이는 컨트롤은 새 버전이 테스트될 때까지 OBS 33에서만 작동해요. 처음 열면 OBS가 자동 설정을 제안하는데, 하지 않아도 괜찮아요. OBS를 설치하면 OBS가 닫혀 있는 동안 Fadester for OBS 키에 **{{plugin:ptoPressToOpen}}**가 표시되고, 한 번 누르면 OBS가 열립니다. **{{plugin:ptoNotFound}}**은 설치된 OBS를 찾지 못했다는 뜻입니다(포터블 버전 등). 그 OBS를 직접 실행하거나, 키 설정 맨 아래의 **Fadester for OBS** 줄에서 **{{pi:connHeading}}** 아래 **{{pi:openObsLabel}}** 체크를 해제하세요.",
           "callout": "OBS Studio 33"
         },
         "scenes": {

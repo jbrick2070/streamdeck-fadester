@@ -4,7 +4,8 @@ import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { DirectObsClient, DirectObsCatalog } from "../obs/direct-obs-client.js";
 import { SampledVisualSignals, VisualSignals } from "../control/visual-signals.js";
 import { DEFAULT_OBS_NEO_INFOBAR_SETTINGS, ObsNeoInfobarSettings } from "../types/settings.js";
-import { onLanguageChanged, t } from "../i18n/strings.js";
+import { onLanguageChanged, t, translate } from "../i18n/strings.js";
+import { pressToOpenReason } from "../obs/press-to-open.js";
 
 export interface NeoInfobarFeedback {
   status: string;
@@ -33,11 +34,13 @@ export function formatNeoVisualSidechainStatus(sampled: SampledVisualSignals): s
 export function buildNeoInfobarFeedback(
   connected: boolean,
   catalog: DirectObsCatalog,
-  sampledSignals?: SampledVisualSignals
+  sampledSignals?: SampledVisualSignals,
+  /** While OBS isn't connected: the press-to-open word ("OBS isn't running", "Starting OBS…"), or "" for today's. */
+  offlineStatus = ""
 ): NeoInfobarFeedback {
   if (!connected) {
     return {
-      status: t("infobarDisconnected"),
+      status: offlineStatus || t("infobarDisconnected"),
       live: t("infobarLive", { scene: t("infobarNoScene") }),
       preview: t("infobarPreview", { scene: t("infobarNoScene") })
     };
@@ -149,7 +152,9 @@ export class ObsNeoInfobarInstanceController {
   private render(): void {
     if (!this.visible) return;
     const sampled = this.showVisualSidechain && this.signals ? this.signals.sample() : undefined;
-    const feedback = buildNeoInfobarFeedback(this.client.isConnected(), this.client.getCatalog(), sampled);
+    // The Info Bar has no press: it says OBS isn't running, never "Press to open OBS" (press-to-open.ts).
+    const feedback = buildNeoInfobarFeedback(this.client.isConnected(), this.client.getCatalog(), sampled,
+      pressToOpenReason(this.client.getStatus(), translate, "info"));
     if (
       feedback.status === this.lastStatus &&
       feedback.live === this.lastLive &&

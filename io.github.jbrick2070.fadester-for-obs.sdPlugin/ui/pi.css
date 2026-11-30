@@ -93,6 +93,22 @@ h3 .scope {
   hyphens: auto;
   color: var(--text-secondary);
 }
+/* A check box with a whole sentence beside it (Press a key to open OBS…): the full width, never the 105 px column. */
+.row label.check {
+  width: auto;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  cursor: pointer;
+  overflow-wrap: normal;
+  hyphens: manual;
+  color: var(--text);
+}
+.row label.check input[type="checkbox"] {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
 .row select,
 .row input:not([type]),
 .row input[type="text"],

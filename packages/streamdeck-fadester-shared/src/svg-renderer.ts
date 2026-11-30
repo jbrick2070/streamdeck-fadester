@@ -25,6 +25,8 @@ export interface DialCellRenderInput<
   readoutStyle?: "auto" | "percent";
   /** Optional feature-gate / problem reason (e.g. "Update Midi Fadester"). */
   problemReason?: string;
+  /** While not connected: the host's own short status in place of the status kind's (empty for that one). */
+  statusReason?: string;
   /** The plugin's translator; English when omitted. */
   t?: Translate;
 }
@@ -44,6 +46,8 @@ export interface KeyCellRenderInput<
   statusBanner?: { text: string; active: boolean };
   /** Optional feature-gate / problem reason (e.g. "Update Midi Fadester"). */
   problemReason?: string;
+  /** While not connected: the host's own short status in place of the status kind's (empty for that one). */
+  statusReason?: string;
   /** The plugin's translator; English when omitted. */
   t?: Translate;
 }
@@ -199,7 +203,7 @@ export function renderDialCellSvg<TSlot extends SurfaceSlotBase>(
   if (input.status.kind !== "connected") {
     return renderDialStatusSvg(
       fallbackTitle,
-      statusCellReason(input.status, t) || statusSentence(input.status, t),
+      input.statusReason || statusCellReason(input.status, t) || statusSentence(input.status, t),
       P.orangeAccent,
       t
     );
@@ -450,7 +454,7 @@ export function renderAutoFadeKeySvg<TSlot extends SurfaceSlotBase>(
   if (input.status.kind !== "connected") {
     return renderKeyStatusSvg(
       fallbackTitle,
-      statusCellReason(input.status, t) || statusSentence(input.status, t),
+      input.statusReason || statusCellReason(input.status, t) || statusSentence(input.status, t),
       t
     );
   }

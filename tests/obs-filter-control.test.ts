@@ -79,9 +79,20 @@ describe("OBS Filter control", () => {
     for (const step of cleanup.splice(0)) await step();
   });
 
-  it("routes no touch tap: a tap on the strip never moves a filter", () => {
-    expect(ObsFilterControlAction.prototype.onTouchTap).toBeUndefined();
-    for (const handler of ["onDialRotate", "onDialDown", "onDialUp", "onKeyDown"] as const) {
+  it("routes no filter move to a touch tap: a tap on the strip never moves a filter", async () => {
+    // The tap handler exists only to open OBS while OBS isn't running (press-to-open.ts); with OBS there it does nothing.
+    const { filters, sceneUuid, aura } = await setup();
+    const settings: ObsFilterSettings = { sourceUuid: sceneUuid, filterName: "Aura", filterKind: VS_SHADER_KIND, setting: "vs_effect_mix_pct", dialPress: "toggle" };
+    const dial = control(filters, true, settings);
+    await dial.waitImage((svg) => svg.includes(">40%<"));
+    const moves = (["nudge", "toggleEnabled", "dropStart", "glideTo", "step"] as const).map((name) => vi.spyOn(filters, name));
+    const action = Object.assign(Object.create(ObsFilterControlAction.prototype), { filters, instances: new Map([["d", dial.controller]]) });
+    action.onTouchTap({ action: { id: "d" }, payload: { tapPos: [100, 50], hold: false, settings } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    for (const move of moves) expect(move).not.toHaveBeenCalled();
+    expect(aura.filterSettings.vs_effect_mix_pct).toBe(40);
+    expect(aura.filterEnabled).toBe(true);
+    for (const handler of ["onDialRotate", "onDialDown", "onDialUp", "onKeyDown", "onTouchTap"] as const) {
       expect(typeof ObsFilterControlAction.prototype[handler], handler).toBe("function");
     }
   });

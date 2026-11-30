@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "Descarga OBS Studio",
-          "text": "Descarga **OBS Studio** 33 desde [obsproject.com](ext:obs), instálalo y ábrelo. Los controles que mueven la barra T de OBS funcionan solo con OBS 33, hasta que se pruebe una versión más nueva. La primera vez, OBS se ofrece a configurarse solo: puedes decir que no.",
+          "text": "Descarga **OBS Studio** 33 desde [obsproject.com](ext:obs), instálalo y ábrelo. Los controles que mueven la barra T de OBS funcionan solo con OBS 33, hasta que se pruebe una versión más nueva. La primera vez, OBS se ofrece a configurarse solo: puedes decir que no. Con OBS instalado, una tecla de Fadester for OBS muestra **{{plugin:ptoPressToOpen}}** mientras OBS está cerrado: una pulsación abre OBS. **{{plugin:ptoNotFound}}** significa que no se encontró ningún OBS instalado (una copia portátil, por ejemplo): ábrelo tú, o desmarca **{{pi:openObsLabel}}** en **{{pi:connHeading}}**, en la línea **Fadester for OBS** al pie de los ajustes de la tecla.",
           "callout": "OBS Studio 33"
         },
         "scenes": {

@@ -304,6 +304,17 @@
     "mfNeedsUpdate": "Обновите Midi Fadester",
     "mfNeedsUpdateSentence": "Обновите Midi Fadester в OBS, чтобы пользоваться '{request}'.",
     "vsNeedsUpdateSentence": "Обновите Midi Fadester в OBS (в него входит Visual Sidechain), чтобы пользоваться '{request}'.",
+    "ptoPressToOpen": "Нажмите: открыть OBS",
+    "ptoNotRunning": "OBS не запущен",
+    "ptoStarting": "Запуск OBS…",
+    "ptoNotFound": "OBS не найден",
+    "ptoOpenFailed": "OBS не открылся",
+    "ptoSentencePress": "OBS не запущен. Нажмите клавишу или ручку Fadester for OBS, чтобы открыть OBS.",
+    "ptoSentenceStarting": "Запуск OBS… Клавиши снова заработают, как только OBS ответит.",
+    "ptoSentenceNotFound": "OBS не найден на этом компьютере. Установите OBS Studio с obsproject.com и снова нажмите клавишу. Портативный OBS или OBS в другой папке нельзя открыть клавишей: запустите его сами или снимите флажок «Клавиша открывает OBS, если он не запущен» в разделе «Подключение к OBS» на этой странице. Если внизу страницы есть строка «Fadester for OBS», сначала откройте её.",
+    "ptoSentenceOpenFailed": "Не удалось открыть OBS. Запустите OBS сами; клавиши подключатся сами. Чтобы больше не пытаться, снимите флажок «Клавиша открывает OBS, если он не запущен» в разделе «Подключение к OBS» на этой странице. Если внизу страницы есть строка «Fadester for OBS», сначала откройте её.",
+    "ptoSentenceNotAnswering": "OBS запущен, но пока не отвечает. Если OBS показывает окно с вопросом, ответьте на него: клавиши подключатся сами. Иначе в OBS: Сервис > Настройки сервера WebSocket > Включить сервер WebSocket.",
+    "ptoOpenFailedShort": "OBS не открылся",
     "pi": {
       "helpLink": "Справка",
       "scopeThisKey": "эта клавиша",
@@ -844,7 +855,11 @@
       "footerConnected": "{product} {version} · Подключено к OBS {obsVersion} · Настройки",
       "footerNotConnected": "{product} {version} · OBS не подключён · Настройки",
       "foldTiming": "Время",
-      "foldAdvanced": "Дополнительно"
+      "foldAdvanced": "Дополнительно",
+      "openObsLabel": "Клавиша открывает OBS, если он не запущен",
+      "openObsNote": "Если OBS не запущен на этом компьютере, нажатие клавиши или ручки Fadester for OBS открывает его. Это нажатие только открывает OBS: действие клавиши не выполняется. Поворот ручки никогда не открывает OBS.",
+      "openObsRemote": "Не используется: OBS указан на другом компьютере.",
+      "openObsUnsupported": "Недоступно в этой системе."
     }
   }
 }

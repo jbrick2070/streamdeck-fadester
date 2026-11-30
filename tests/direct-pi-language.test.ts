@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The Language section of the direct settings pages (PLAN.md 11.3, step L.2; R-LANG-3, R-LANG-4).
-// Each test runs a whole shipped page, i18n.js and direct-pi.js included, in a vm with a small DOM.
+// Each test runs a whole shipped page, i18n.js and direct-pi.js included, in a vm with a small DOM. This executes the shipped
+// ui/direct-pi.js itself, the switch "Press a key to open OBS when it isn't running" included (see its describe at the end).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createContext, runInContext } from "node:vm";
@@ -626,5 +627,53 @@ describe("the setup checklist's VJster line on the direct pages", () => {
     expect(text).toContain(de.chkFixPortStandalone.replace("{port}", "48151"));
     expect(text).toContain(de.chkDetailPortOther.replace("{holder}", "VJster 1.5.0"));
     expect(text).not.toContain("English fallback");
+  });
+});
+
+describe("the switch 'Press a key to open OBS when it isn't running' on the direct pages", () => {
+  it.each(DIRECT_PAGES)("%s has it under OBS connection, in the page's language, and sends a change to the plugin", (page) => {
+    const h = openPage(page);
+    h.receive(state({ choice: "de", resolved: "de" }, { pressToOpen: { enabled: false, available: true, why: "", phase: "idle" } }));
+    const box = h.byId("direct-open-obs");
+    expect(box.checked).toBe(false);
+    expect(box.disabled).toBe(false);
+    const footer = h.byId("direct-plugin-footer").textContent;
+    expect(footer).toContain(de.openObsLabel);
+    expect(footer).toContain(de.openObsNote);
+    expect(footer.indexOf(de.connHeading)).toBeLessThan(footer.indexOf(de.openObsLabel));
+    expect(h.byId("direct-open-obs-why").style.display).toBe("none");
+    box.checked = true;
+    box.onchange?.();
+    expect(h.toPlugin().at(-1)).toEqual({ event: "setPressToOpenObs", enabled: true });
+    // Saved by the plugin for every control: never in the key's own settings or written as global settings here.
+    expect(h.socket.sent.some((message) => message.event === "setSettings" || message.event === "setGlobalSettings")).toBe(false);
+  });
+
+  it("is greyed with the reason for OBS on another computer or a system without it", () => {
+    const h = openPage("obs-fade-key.html");
+    h.receive(state({ choice: "de", resolved: "de" }, { pressToOpen: { enabled: true, available: false, why: "remote", phase: "idle" } }));
+    expect(h.byId("direct-open-obs").checked).toBe(true);
+    expect(h.byId("direct-open-obs").disabled).toBe(true);
+    expect(h.byId("direct-open-obs-why").textContent).toBe(de.openObsRemote);
+    h.receive(state({ choice: "de", resolved: "de" }, { pressToOpen: { enabled: true, available: false, why: "unsupported", phase: "idle" } }));
+    expect(h.byId("direct-open-obs-why").textContent).toBe(de.openObsUnsupported);
+  });
+
+  it("opens the footer once when a press found no OBS, so the switch the first line names is in view", () => {
+    const h = openPage("obs-scene-transition-key.html");
+    const offline = { kind: "obs_unreachable", sentence: "OBS was not found…", cellReason: "OBS not found", obsVersion: "" };
+    h.receive(state({ choice: "auto", resolved: "en" }, { status: offline, pressToOpen: { enabled: true, available: true, why: "", phase: "idle" } }));
+    const footer = h.byId("direct-plugin-footer");
+    footer.open = false;
+    h.receive(state({ choice: "auto", resolved: "en" }, { status: offline, pressToOpen: { enabled: true, available: true, why: "", phase: "not_found" } }));
+    expect(footer.open).toBe(true);
+    expect(h.byId("direct-top-status").textContent).toBe("OBS was not found…");
+    // Closed by the operator, it stays closed while nothing changes.
+    footer.open = false;
+    h.receive(state({ choice: "auto", resolved: "en" }, { status: offline, pressToOpen: { enabled: true, available: true, why: "", phase: "not_found" } }));
+    expect(footer.open).toBe(false);
+    // A start that failed opens it once more, as a new state.
+    h.receive(state({ choice: "auto", resolved: "en" }, { status: offline, pressToOpen: { enabled: true, available: true, why: "", phase: "launch_failed" } }));
+    expect(footer.open).toBe(true);
   });
 });

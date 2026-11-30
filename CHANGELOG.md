@@ -9,6 +9,11 @@ Fadester 1.6.0: easier to start, easier to understand. Fadester Suite Setup, Fad
 
 This release ships Fadester for OBS 1.6.0, Fadester Companion 1.6.0, the VJster Chrome extension 1.6.0, the standalone VJster plugin 1.6.0 and Fadester Suite Setup 1.6.0: every product of the Fadester suite moves to 1.6.0 together, with Midi Fadester and Playlister. None of it has been through the hand tests on real hardware yet.
 
+### Press a key to open OBS
+
+#### Added
+- **Fadester for OBS:** when OBS isn't running on this computer, the keys say **Press to open OBS**, and one press (a dial's release, a strip tap) opens OBS and does nothing else; turning a dial never does. On by default; to turn it off, on a Fadester for OBS key's settings page, click the **Fadester for OBS** line at its foot and untick **Press a key to open OBS when it isn't running** under **OBS connection**; on the settings page of a Midi Fadester key or dial (**Midi Fadester Fader (optional)**, **Midi Fadester Auto-fade (optional)**), the same switch is in the **OBS connection** section. Windows and macOS, OBS on this computer only; it checks that OBS is not already running first, never closes OBS, and the launch press itself writes nothing to OBS (the T-bar's reconnect rules run as before once OBS connects). New words **Starting OBS…**, **OBS not found**, **Couldn't open OBS** and **OBS isn't running** (Neo Info Bar) in 13 languages.
+
 ### Versions
 
 - Fadester for OBS (`package.json`, the plugin's `manifest.json`), Fadester Suite Setup (it follows `package.json`), Fadester Companion (`installer/components.json`, the Mac app's `Info.plist`), the VJster Chrome extension and the standalone VJster plugin (with its four bundled profiles) are 1.6.0. The fourteen bundled profiles of Fadester for OBS are rebuilt with it.

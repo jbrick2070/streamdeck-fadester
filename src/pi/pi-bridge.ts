@@ -13,7 +13,7 @@ import {
 import { FadesterClient, FadesterVendorError } from "../obs/fadester-client.js";
 import { FadesterStore } from "../state/fadester-store.js";
 import { errorText, ownText, type TextParams } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
-import { statusCellReason, statusSentence } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, obsStatusSentence, pressToOpenObs, type PressToOpenPageState } from "../obs/press-to-open.js";
 import { currentLanguage, translate } from "../i18n/strings.js";
 import type { LanguageState } from "../i18n/language-choice.js";
 import { pluginVersion } from "./plugin-version.js";
@@ -38,6 +38,8 @@ export interface PiStatePayload {
     buildCommit: string;
   };
   connection: { host: string; port: number; passwordSet: boolean; obsSaved: boolean };
+  /** "Press a key to open OBS when it isn't running": the switch, and whether it can work here. */
+  pressToOpen: PressToOpenPageState;
   studioMode: boolean;
   profile: {
     slug: string;
@@ -211,8 +213,9 @@ export class PropertyInspectorBridge {
       // Worded here, in the pages' language (the Language choice); the inspectors compare only `kind`.
       status: {
         kind: status.kind,
-        sentence: statusSentence(status, this.tr),
-        cellReason: statusCellReason(status, this.tr),
+        // While OBS isn't running on this computer, the press-to-open sentence and word (press-to-open.ts).
+        sentence: obsStatusSentence(status, this.tr),
+        cellReason: obsCellReason(status, this.tr),
         linkUrl: status.linkUrl ?? "",
         obsVersion: status.obsVersion ?? "",
         fadesterVersion: status.fadesterVersion ?? "",
@@ -225,6 +228,7 @@ export class PropertyInspectorBridge {
         // Signed in with the password OBS saved on this computer (no password typed); the password itself never travels.
         obsSaved: this.client.usesSavedObsPassword?.() ?? false
       },
+      pressToOpen: pressToOpenObs.pageState(),
       studioMode: this.store.isStudioMode(),
       profile: {
         slug: this.store.getProfile(),
@@ -384,7 +388,7 @@ export class PropertyInspectorBridge {
       source
     };
     if (!this.client.isConnected()) {
-      reply.error = statusSentence(this.store.getStatus(), this.tr);
+      reply.error = obsStatusSentence(this.store.getStatus(), this.tr);
       this.transport.sendToPropertyInspector(reply);
       return;
     }
@@ -413,7 +417,7 @@ export class PropertyInspectorBridge {
     }
     if (!this.client.isConnected()) {
       reply.ok = false;
-      reply.error = statusSentence(this.store.getStatus(), this.tr);
+      reply.error = obsStatusSentence(this.store.getStatus(), this.tr);
       this.transport.sendToPropertyInspector(reply);
       return;
     }
@@ -444,7 +448,7 @@ export class PropertyInspectorBridge {
     };
     if (!this.client.isConnected()) {
       reply.ok = false;
-      reply.error = statusSentence(this.store.getStatus(), this.tr);
+      reply.error = obsStatusSentence(this.store.getStatus(), this.tr);
       this.transport.sendToPropertyInspector(reply);
       return;
     }

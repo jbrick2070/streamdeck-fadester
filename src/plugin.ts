@@ -35,11 +35,17 @@ import { vjsterPortFrom } from "./obs/setup-checklist.js";
 import { profilePathForSlug } from "./types/layouts.js";
 import {
   DEFAULT_GLOBAL_SETTINGS,
-  FadesterGlobalSettings
+  FadesterGlobalSettings,
+  pressToOpenObsSetting
 } from "./types/settings.js";
 import { useStreamDeckLanguage } from "./i18n/load.js";
 import { LanguageChoiceController } from "./i18n/language-choice.js";
 import { GlobalSettingsStore, START_READ_TIMEOUT_MS, connectionSaver } from "./settings/global-store.js";
+import { PressToOpenSettingController } from "./settings/press-to-open-setting.js";
+import { pressToOpenObs } from "./obs/press-to-open.js";
+import { probeObsProcess } from "./obs/obs-process.js";
+import { createObsLauncher } from "./obs/obs-launcher.js";
+import { redrawAllControls } from "./i18n/strings.js";
 
 // Stream Deck's language, read once before any control draws (PLAN.md 8.4; 8.7 checks a language change).
 // Automatic draws never wait; a fixed choice applies when the stored settings are read (PLAN.md 11.1).
@@ -89,9 +95,47 @@ const languageChoice = new LanguageChoiceController({
   log: (message) => streamDeck.logger.warn(message)
 });
 
+// Press a key to open OBS when it isn't running (src/obs/press-to-open.ts): one coordinator for both clients and every
+// action. It stays inactive until the stored settings are known (a stored opt-out is never ignored), for OBS on another
+// computer, and on systems other than Windows and macOS. A change of its state redraws every control and refills the
+// pages.
+pressToOpenObs.configure({
+  links: [directClient, enhancedClient],
+  launcher: createObsLauncher(),
+  probe: () => probeObsProcess(),
+  settingsKnown: () => settingsStore.isKnown(),
+  switchOn: () => pressToOpenObsSetting(settingsStore.snapshot()),
+  platform: process.platform,
+  log: (message) => streamDeck.logger.info(message)
+});
+pressToOpenObs.onChange(() => {
+  redrawAllControls();
+  bridge.broadcast();
+  directBridge.broadcast();
+});
+const pressToOpenSetting = new PressToOpenSettingController({
+  store: settingsStore,
+  changed: () => pressToOpenObs.settingsChanged(),
+  broadcast() {
+    bridge.broadcast();
+    directBridge.broadcast();
+  },
+  log: (message) => streamDeck.logger.warn(message)
+});
+
 // The pages' connection saves go through the store's queue; the enhanced client is kept in sync
 // too, should the operator later add an enhanced action.
 const persistSharedConnection = connectionSaver(settingsStore, [enhancedClient, directClient]);
+// A connection save may move OBS to another computer (the press-to-open prompt goes) or back to this one (the process
+// check starts): the coordinator is told after every one, also one Stream Deck refused. Stream Deck sends the plugin
+// no echo of its own save, and a new host does not always change the status.
+const persistConnection = async (settings: FadesterGlobalSettings): Promise<void> => {
+  try {
+    await persistSharedConnection(settings);
+  } finally {
+    pressToOpenObs.settingsChanged();
+  }
+};
 
 // bin/fadester.js runs inside the installed suite, including after the launcher restarts this child.
 const pluginDir = fileURLToPath(new URL("../", import.meta.url));
@@ -109,7 +153,7 @@ const bridge = new PropertyInspectorBridge(store, enhancedClient, {
     }
     void streamDeck.ui.sendToPropertyInspector(payload as JsonObject);
   },
-  persistGlobalSettings: persistSharedConnection,
+  persistGlobalSettings: persistConnection,
   getLanguage: () => languageChoice.state(),
   isOpenDeck: () => isOpenDeckInstall(pluginDir)
 });
@@ -122,7 +166,7 @@ const directBridge = new DirectObsPropertyInspectorBridge(directClient, {
     void streamDeck.ui.sendToPropertyInspector(payload as JsonObject);
   },
   isInspectorOpen: () => Boolean(streamDeck.ui.action),
-  persistGlobalSettings: persistSharedConnection,
+  persistGlobalSettings: persistConnection,
   getLanguage: () => languageChoice.state(),
   // The setup checklist probes the port VJster is set to (the suite shows it to Fadester, src/suite/mux.ts).
   getVjsterPort: () => vjsterPortFrom(settingsStore.snapshot()),
@@ -145,6 +189,7 @@ settingsStore.onLateRead = (settings) => {
   enhancedClient.updateSettings(settings);
   directClient.updateSettings(settings);
   languageChoice.settingsReceived();
+  pressToOpenObs.settingsChanged();
   bridge.broadcast();
   directBridge.broadcast();
 };
@@ -154,9 +199,14 @@ streamDeck.settings.onDidReceiveGlobalSettings<FadesterGlobalSettings>((ev) => {
   enhancedClient.updateSettings(ev.settings);
   directClient.updateSettings(ev.settings);
   languageChoice.settingsReceived();
+  pressToOpenObs.settingsChanged();
   bridge.broadcast();
   directBridge.broadcast();
 });
+
+// A control coming into view (a page or profile change, a new key) lists OBS's process at once, so a key that just
+// appeared says what is true about OBS now (press-to-open.ts), not what the last slow refresh found.
+streamDeck.actions.onWillAppear(() => pressToOpenObs.controlAppeared());
 
 streamDeck.ui.onDidAppear(() => {
   bridge.broadcast();
@@ -167,6 +217,9 @@ streamDeck.ui.onSendToPlugin<JsonObject>((ev) => {
   void (async () => {
     const payload = ev.payload as PiIncomingMessage;
     if (await languageChoice.handleMessage(payload)) {
+      return;
+    }
+    if (await pressToOpenSetting.handleMessage(payload)) {
       return;
     }
     if (await directBridge.handleMessage(payload)) {
@@ -218,4 +271,6 @@ void streamDeck.connect().then(async () => {
   directClient.updateSettings(globalSettings);
   await languageChoice.start();
   directClient.start();
+  // The stored settings are known now (or the read gave up: then the switch waits for them, see onLateRead).
+  pressToOpenObs.settingsChanged();
 });

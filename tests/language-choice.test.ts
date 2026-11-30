@@ -437,7 +437,9 @@ describe("the global settings store", () => {
     expect(source.match(/setGlobalSettings\(/g)?.length).toBe(1);
     expect(source).toContain("setGlobalSettings: (settings) => streamDeck.settings.setGlobalSettings(settings)");
     expect(source).toContain("const persistSharedConnection = connectionSaver(settingsStore, [enhancedClient, directClient]);");
-    expect(source.match(/persistGlobalSettings: persistSharedConnection/g)?.length).toBe(2);
+    // Both pages save through the saver; press-to-open is told after each save (src/obs/press-to-open.ts).
+    expect(source.match(/persistGlobalSettings: persistConnection/g)?.length).toBe(2);
+    expect(source).toMatch(/const persistConnection = async[\s\S]*?await persistSharedConnection\(settings\);[\s\S]*?finally \{\s*pressToOpenObs\.settingsChanged\(\);/);
     expect(source).toContain("settingsStore.replace(ev.settings);");
     // A save held because the start-up read did not answer is logged (RL-1).
     expect(source).toContain("}, START_READ_TIMEOUT_MS, (message) => streamDeck.logger.warn(message));");

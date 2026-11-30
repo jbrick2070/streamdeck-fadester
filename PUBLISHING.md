@@ -51,6 +51,7 @@ Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker
 > - Every ready-made layout explains itself in the Ready-made layouts list: a small picture of its keys and dials, what it is for, and whether it needs Studio Mode.
 > - Help at the top of every settings page opens Fadester Help for the deck you are using (the VJster page on VJster's settings), in 13 languages.
 > - Where Fadester for OBS tells you what to click in OBS, it uses the words OBS shows in your language. Studio Mode is the button under Controls, at the bottom right of OBS's main window.
+> - When OBS isn't running on your computer, the keys say Press to open OBS: one press opens OBS and does nothing else. On by default; to turn it off, click the Fadester for OBS line at the foot of a key's settings page and untick Press a key to open OBS when it isn't running under OBS connection (Midi Fadester keys and dials: in their OBS connection section).
 > - With Midi Fadester 1.6.0, its Fadester Desk dock shows that a Stream Deck or OpenDeck is connected.
 > - The T-bar works as before.
 

@@ -14,9 +14,12 @@ import {
   action,
   DialDownEvent,
   DialRotateEvent,
+  DialUpEvent,
   DidReceiveSettingsEvent,
   KeyDownEvent,
+  KeyUpEvent,
   SingletonAction,
+  TouchTapEvent,
   WillAppearEvent,
   WillDisappearEvent
 } from "@elgato/streamdeck";
@@ -41,7 +44,7 @@ import {
   toStripUri,
   toSvgDataUri
 } from "../gfx/direct-obs-renderer.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs } from "../obs/press-to-open.js";
 import { isObsVendorRequestMissingError } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { onLanguageChanged, t, translate } from "../i18n/strings.js";
@@ -217,6 +220,11 @@ export class VisualMeterInstanceController {
     this.rateLimiter.push(svg, this.clock === Date.now ? undefined : now);
   }
 
+  /** Its key and dial draw OBS's status while OBS is away, so a press may open OBS; the Neo Info Bar has no press. */
+  public takesPartInOpenObs(): boolean {
+    return this.form !== "infobar";
+  }
+
   private buildSvg(sampled: SampledVisualSignals): string {
     const caption = customCaption("meter", this.settings);
     const title = caption || this.defaultTitle();
@@ -231,7 +239,7 @@ export class VisualMeterInstanceController {
         : "";
     const input = {
       state: sampled.state,
-      reason: statusCellReason(this.client.getStatus(), translate),
+      reason: obsCellReason(this.client.getStatus(), translate, this.form === "infobar" ? "info" : this.form === "dial" ? "large" : "press"),
       title,
       subtitle,
       bpm: sampled.bpm,
@@ -387,6 +395,7 @@ export class VisualMeterAction extends SingletonAction<VisualMeterSettings> {
   }
 
   public override onWillDisappear(ev: WillDisappearEvent<VisualMeterSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     this.instances.get(ev.action.id)?.disappear();
     this.instances.delete(ev.action.id);
   }
@@ -395,15 +404,39 @@ export class VisualMeterAction extends SingletonAction<VisualMeterSettings> {
     this.instances.get(ev.action.id)?.updateSettings(ev.payload.settings);
   }
 
+  // While OBS isn't running, a press (a key down, a dial's release without a turn, a strip tap) opens OBS and does
+  // nothing else; a turn never does (press-to-open.ts). The Neo Info Bar has no press.
+  private takesPart(id: string): boolean {
+    return this.instances.get(id)?.takesPartInOpenObs() ?? false;
+  }
+
   public override async onKeyDown(ev: KeyDownEvent<VisualMeterSettings>): Promise<void> {
+    if (pressToOpenObs.keyDown(ev.action.id, this.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
+  }
+
+  /** Only the release of a press that opened OBS: the key has no release action of its own. */
+  public override onKeyUp(ev: KeyUpEvent<VisualMeterSettings>): void {
+    pressToOpenObs.keyUp(ev.action.id);
   }
 
   public override async onDialDown(ev: DialDownEvent<VisualMeterSettings>): Promise<void> {
+    if (pressToOpenObs.dialDown(ev.action.id, this.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
   }
 
+  /** Only the release of a press that opened OBS: the dial acts on its press. */
+  public override onDialUp(ev: DialUpEvent<VisualMeterSettings>): void {
+    pressToOpenObs.dialUp(ev.action.id);
+  }
+
+  /** The strip has no tap action of its own: a tap only opens OBS while OBS isn't running. */
+  public override onTouchTap(ev: TouchTapEvent<VisualMeterSettings>): void {
+    pressToOpenObs.touchTap(ev.action.id, this.client, () => this.takesPart(ev.action.id));
+  }
+
   public override async onDialRotate(ev: DialRotateEvent<VisualMeterSettings>): Promise<void> {
+    if (pressToOpenObs.dialRotate(ev.action.id, this.client, () => this.takesPart(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.rotate(ev.payload.ticks);
   }
 }

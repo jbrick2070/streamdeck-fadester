@@ -121,7 +121,7 @@
       "steps": {
         "get": {
           "title": "Scarica OBS Studio",
-          "text": "Scarica **OBS Studio** 33 da [obsproject.com](ext:obs), installalo e aprilo. I comandi che muovono la T-bar di OBS funzionano solo con OBS 33, finché una versione più recente non sarà stata provata. La prima volta OBS si offre di configurarsi da solo: puoi rifiutare.",
+          "text": "Scarica **OBS Studio** 33 da [obsproject.com](ext:obs), installalo e aprilo. I comandi che muovono la T-bar di OBS funzionano solo con OBS 33, finché una versione più recente non sarà stata provata. La prima volta OBS si offre di configurarsi da solo: puoi rifiutare. Con OBS installato, un tasto di Fadester for OBS mostra **{{plugin:ptoPressToOpen}}** finché OBS è chiuso: una pressione apre OBS. **{{plugin:ptoNotFound}}** vuol dire che non è stato trovato nessun OBS installato (una copia portatile, per esempio): avvia tu quell'OBS, oppure togli la spunta a **{{pi:openObsLabel}}** sotto **{{pi:connHeading}}**, nella riga **Fadester for OBS** in fondo alle impostazioni del tasto.",
           "callout": "OBS Studio 33"
         },
         "scenes": {

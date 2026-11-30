@@ -232,6 +232,10 @@
       '<div id="conn-status" class="status-banner status-err" data-i18n="connWaitingPlugin">Waiting for the plugin…</div>',
       '<a id="conn-link" class="release-link" href="https://github.com/jbrick2070/midi-fadester/releases" target="_blank" data-i18n="downloadMf">Download Midi Fadester for OBS Studio 33</a>',
       '<p class="muted" data-i18n="connIntroMf">Connect once for every Fadester for OBS button and dial, including the direct OBS actions.</p>',
+      // Press a key to open OBS when it isn't running: the same one switch as on the other Fadester for OBS pages.
+      '<div class="row"><label class="check"><input id="conn-open-obs" type="checkbox" checked /> <span data-i18n="openObsLabel">Press a key to open OBS when it isn\'t running</span></label></div>',
+      '<p class="muted" data-i18n="openObsNote">When OBS isn\'t running on this computer, pressing a Fadester for OBS key or dial opens it.</p>',
+      '<p class="muted" id="conn-open-obs-why" style="display:none"></p>',
       '<details id="conn-editor" class="editor" open><summary data-i18n="connEdit">Edit shared connection</summary>',
       '<div class="row"><label for="conn-host" data-i18n="host">Host</label><input type="text" id="conn-host" value="127.0.0.1" /></div>',
       '<div class="row"><label for="conn-port" data-i18n="port">Port</label><input type="number" id="conn-port" value="4455" min="1" max="65535" /></div>',
@@ -394,6 +398,18 @@
       // Closed once OBS answers: with no password typed, the plugin signs in with the one OBS saved here.
       connEditor.open = !(state.connection.passwordSet || state.status.kind === "connected") || state.status.kind === "wrong_password";
       connEditor.dataset.initialized = "true";
+    }
+    // The switch "Press a key to open OBS when it isn't running", greyed with the reason where it cannot work.
+    const openObs = $("conn-open-obs");
+    const openObsWhy = $("conn-open-obs-why");
+    if (openObs && state.pressToOpen) {
+      if (document.activeElement !== openObs) openObs.checked = state.pressToOpen.enabled !== false;
+      openObs.disabled = state.pressToOpen.available === false;
+      if (openObsWhy) {
+        const why = state.pressToOpen.why === "remote" ? T("openObsRemote") : state.pressToOpen.why === "unsupported" ? T("openObsUnsupported") : "";
+        openObsWhy.textContent = why;
+        openObsWhy.style.display = why ? "" : "none";
+      }
     }
     if (statusEl && state.status) {
       statusEl.textContent = state.status.sentence || "";
@@ -1077,6 +1093,11 @@
   }
 
   function bindConnectionPanel() {
+    const openObs = $("conn-open-obs");
+    if (openObs) openObs.onchange = function () {
+      // The plugin saves the switch for every control; its next state message shows what holds.
+      sendToPlugin({ event: "setPressToOpenObs", enabled: openObs.checked });
+    };
     const btn = $("conn-test-btn");
     const hostEl = $("conn-host");
     const portEl = $("conn-port");

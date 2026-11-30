@@ -17,7 +17,7 @@ Fadester for OBS, OBS Studio'yu Stream Deck'inize getirir: sahneler, geçişler,
 2. **OBS'in WebSocket sunucusunu açın.** OBS'te: **Araçlar → WebSocket Suncusu Ayarları**, **WebSocket sunucuyu etkinleştir** kutusunu işaretleyin ve **Tamam**'a basın. **Kimlik Doğrulamasını Etkinleştir** kutusunu olduğu gibi bırakın: kopyalanacak bir şey yok.
 3. **Scene'i bir tuşa sürükleyin.** Stream Deck'in eylem listesinde, *Fadester for OBS* kategorisinden **Scene**'i bir tuşa sürükleyin. Başta **Sonraki sahne** olarak çalışır: basın, OBS sonraki sahneye geçer.
 
-Bu kadar. OBS aynı bilgisayardaysa eklenti kendiliğinden bağlanır. OBS bağlı değilken tuş ne yapmanız gerektiğini söyler, örneğin **OBS WebSocket'i açın** ya da **OBS'i başlatın**.
+Bu kadar. OBS aynı bilgisayardaysa eklenti kendiliğinden bağlanır. OBS bağlı değilken tuş ne yapmanız gerektiğini söyler, örneğin **OBS WebSocket'i açın**. OBS bu bilgisayarda çalışmıyorsa tuşlar **OBS'i açmak için basın** gösterir: bir basış OBS'i açar ve başka bir şey yapmaz; kadranı çevirmek OBS'i asla açmaz.
 
 [Tam kılavuz (İngilizce)](../../README.md)
 

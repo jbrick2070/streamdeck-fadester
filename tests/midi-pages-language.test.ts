@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The two Midi Fadester settings pages follow the plugin's one Language choice (UI review U2-19; R-LANG-3, PLAN.md
 // step L.6). Until now they stayed in Stream Deck's language. Each test runs a whole shipped page, i18n.js and
-// pi-common.js included, in a vm with a small DOM, and feeds it the state the plugin's own bridge builds.
+// pi-common.js included, in a vm with a small DOM, and feeds it the state the plugin's own bridge builds. This executes the
+// shipped ui/pi-common.js itself, the switch "Press a key to open OBS when it isn't running" included.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createContext, runInContext } from "node:vm";
@@ -62,7 +63,7 @@ function openPage(page: string, appLanguage: string, remembered?: string) {
   const socket = sockets[0];
   socket.onopen?.();
   return {
-    memory,
+    memory, document, socket,
     i18n: context.FadesterI18n as { language(): string },
     /** The page's first element that carries this text key. */
     textOf(key: string): string {
@@ -129,5 +130,24 @@ describe("the two Midi Fadester settings pages follow the Language choice", () =
     setLanguage("en", null);
     const english = stateIn("en", "auto") as { targetModes: Array<{ label: string }> };
     expect(dutch.targetModes.map((mode) => mode.label)).not.toEqual(english.targetModes.map((mode) => mode.label));
+  });
+});
+
+describe("the switch 'Press a key to open OBS when it isn't running' on the Midi Fadester pages", () => {
+  it.each(MIDI_PAGES)("%s shows the plugin's switch under OBS connection and sends a change to the plugin", (page) => {
+    const h = openPage(page, "en");
+    const state = stateIn("de", "de");
+    expect(state.pressToOpen).toMatchObject({ enabled: true, phase: "idle" });
+    h.receive({ ...state, pressToOpen: { enabled: false, available: true, why: "", phase: "idle" } });
+    const box = h.document.getElementById("conn-open-obs")!;
+    expect(box.checked).toBe(false);
+    expect(h.textOf("openObsLabel")).toBe(pi("de").openObsLabel);
+    expect(h.textOf("openObsNote")).toBe(pi("de").openObsNote);
+    box.checked = true;
+    box.onchange?.();
+    expect(h.socket.sent.at(-1)).toMatchObject({ event: "sendToPlugin", payload: { event: "setPressToOpenObs", enabled: true } });
+    h.receive({ ...state, pressToOpen: { enabled: true, available: false, why: "remote", phase: "idle" } });
+    expect(box.disabled).toBe(true);
+    expect(h.document.getElementById("conn-open-obs-why")!.textContent).toBe(pi("de").openObsRemote);
   });
 });

@@ -5,9 +5,19 @@ export interface FadesterGlobalSettings {
   host?: string;
   port?: number;
   password?: string;
+  /**
+   * Press a key to open OBS when it isn't running (src/obs/press-to-open.ts). Missing means on: a settings object
+   * saved before 1.6.0 has no such key, and the feature is on by default.
+   */
+  pressToOpenObs?: boolean;
 }
 
-export const DEFAULT_GLOBAL_SETTINGS: Required<FadesterGlobalSettings> = {
+/** The switch's effective value: on unless it was turned off. */
+export function pressToOpenObsSetting(settings: FadesterGlobalSettings | undefined): boolean {
+  return settings?.pressToOpenObs !== false;
+}
+
+export const DEFAULT_GLOBAL_SETTINGS: Required<Pick<FadesterGlobalSettings, "host" | "port" | "password">> = {
   host: "127.0.0.1",
   port: 4455,
   password: ""

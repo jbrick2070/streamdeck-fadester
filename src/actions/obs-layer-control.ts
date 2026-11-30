@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {
-  action, DialDownEvent, DialRotateEvent, DialUpEvent, DidReceiveSettingsEvent, KeyDownEvent,
+  action, DialDownEvent, DialRotateEvent, DialUpEvent, DidReceiveSettingsEvent, KeyDownEvent, KeyUpEvent,
   SingletonAction, TouchTapEvent, WillAppearEvent, WillDisappearEvent
 } from "@elgato/streamdeck";
 import { logBindingSaveFailure } from "./binding-save.js";
@@ -10,7 +10,7 @@ import { accentColor, boxText, renderDirectKeySvg } from "../gfx/direct-obs-rend
 import { CellRateLimiter } from "../gfx/cell-rate-limiter.js";
 import { PLAYLISTER_PALETTE as P } from "../../packages/streamdeck-fadester-shared/src/palette.js";
 import { LocalText, errorLocalText, ownText, wordText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
-import { statusCellReason } from "../../packages/streamdeck-fadester-shared/src/status-text.js";
+import { obsCellReason, pressToOpenObs, pressToOpenReason } from "../obs/press-to-open.js";
 import { StringKey, onLanguageChanged, t, translate } from "../i18n/strings.js";
 import { customCaption } from "../obs/preset-captions.js";
 
@@ -47,6 +47,18 @@ export class ObsLayerInstanceController {
     if (this.layers.client.isConnected() && !this.layers.getScene(this.settings).error) this.lastError = null;
     this.render();
   };
+  /** Whether OBS was connected at the last status change. */
+  private wasConnected = false;
+  /**
+   * The connection came or went: an error from the last connection is not this one's. A refinement of the status
+   * while it stays connected (or stays away) keeps the error.
+   */
+  private readonly onStatusChanged = (): void => {
+    const connected = this.layers.client.isConnected();
+    if (connected !== this.wasConnected) this.lastError = null;
+    this.wasConnected = connected;
+    this.onChanged();
+  };
 
   /** Keeps a fixed scene through a rename in OBS, by its UUID (name-binding.ts). */
   private followBinding(): void {
@@ -78,7 +90,8 @@ export class ObsLayerInstanceController {
     this.offLanguage();
     this.offLanguage = onLanguageChanged(() => this.render());
     this.layers.on("changed", this.onChanged);
-    this.layers.client.on("statusChanged", this.onChanged);
+    this.wasConnected = this.layers.client.isConnected();
+    this.layers.client.on("statusChanged", this.onStatusChanged);
     this.layers.client.on("directStateChanged", this.onChanged);
     this.unwatch = this.layers.watch(this.settings);
     this.followBinding();
@@ -92,7 +105,7 @@ export class ObsLayerInstanceController {
     this.unwatch?.();
     this.unwatch = undefined;
     this.layers.off("changed", this.onChanged);
-    this.layers.client.off("statusChanged", this.onChanged);
+    this.layers.client.off("statusChanged", this.onStatusChanged);
     this.layers.client.off("directStateChanged", this.onChanged);
     this.limiter.dispose();
     this.pendingTicks = 0;
@@ -177,9 +190,11 @@ export class ObsLayerInstanceController {
       ? this.settings.sceneItemId : state.selectedId;
     const layer = state.layers.find((entry) => entry.sceneItemId === id &&
       (!fixedTarget || matchesLayerIdentity(entry, this.settings)));
-    const reason = wordText(this.lastError ?? state.error, translate) ||
-      statusCellReason(this.layers.client.getStatus(), translate);
     const connected = this.layers.client.isConnected();
+    // While OBS isn't running (press-to-open active) the control says so, never an error from before: a press opens
+    // OBS then (press-to-open.ts). Otherwise, as in 1.5.x, its last error first, then OBS's status.
+    const reason = (!connected && pressToOpenReason(this.layers.client.getStatus(), translate)) ||
+      wordText(this.lastError ?? state.error, translate) || obsCellReason(this.layers.client.getStatus(), translate);
     const loaded = this.layers.hasScene(state.sceneName);
     const missingSource = t(!connected ? "layerConnectObs" : !state.sceneName ? "layerChooseScene" :
       !loaded ? "layerLoading" : fixedTarget && this.settings.sceneItemId >= 0 && !layer ? "layerFixedUnavailable" :
@@ -260,25 +275,37 @@ export class ObsLayerControlAction extends SingletonAction<LayerSettings> {
     controller.appear();
   }
   public override onWillDisappear(ev: WillDisappearEvent<LayerSettings>): void {
+    pressToOpenObs.forget(ev.action.id);
     this.instances.get(ev.action.id)?.disappear();
     this.instances.delete(ev.action.id);
   }
   public override onDidReceiveSettings(ev: DidReceiveSettingsEvent<LayerSettings>): void {
     this.instances.get(ev.action.id)?.updateSettings(ev.payload.settings);
   }
+  // Every Source & Layer control draws OBS's status while OBS is away, so while OBS isn't running a press, a release
+  // without a turn or a tap opens OBS and does nothing else; a turn never does (press-to-open.ts).
   public override async onKeyDown(ev: KeyDownEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.keyDown(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
   }
+  /** Only the release of a press that opened OBS: the key has no release action of its own. */
+  public override onKeyUp(ev: KeyUpEvent<LayerSettings>): void {
+    pressToOpenObs.keyUp(ev.action.id);
+  }
   public override onDialDown(ev: DialDownEvent<LayerSettings>): void {
+    if (pressToOpenObs.dialDown(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     this.instances.get(ev.action.id)?.dialDown();
   }
   public override async onDialUp(ev: DialUpEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.dialUp(ev.action.id)) return;
     await this.instances.get(ev.action.id)?.dialUp();
   }
   public override async onTouchTap(ev: TouchTapEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.touchTap(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.press();
   }
   public override async onDialRotate(ev: DialRotateEvent<LayerSettings>): Promise<void> {
+    if (pressToOpenObs.dialRotate(ev.action.id, () => this.layers.client, () => this.instances.has(ev.action.id))) return;
     await this.instances.get(ev.action.id)?.rotate(ev.payload.ticks, ev.payload.pressed);
   }
 }

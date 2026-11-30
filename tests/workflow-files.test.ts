@@ -156,12 +156,15 @@ const INNO_SCRIPT = /installer[\\/]install-inno\.ps1\b/i;
 const INNO_CALL = /^&\s+\.[\\/]installer[\\/]install-inno\.ps1\s+-Version\s+(?:\$env:INNO_VERSION|'\d+\.\d+\.\d+'|\d+\.\d+\.\d+)$/;
 const INNO_DIRECT = /\b(?:choco|cinst|winget|scoop)\b.*\binno\.?setup\b|innosetup-[\d.]+\.exe|jrsoftware\.org\/download/i;
 // The compiler at work: build-suite.ps1 run (not -DownloadOnly), ISCC run as a command, or the installed ISCC's path.
-const COMMAND_START = String.raw`(?:^|[;|{(]\s*|&\s*)["']?`;
-// Its path may be relative, absolute, or built from a variable (& "$dir\build-suite.ps1").
-const RUNS_BUILD = new RegExp(`${COMMAND_START}(?:[^\\s"'\\\\/]*[\\\\/])*build-suite\\.ps1["']?(?![\\w.-])`, "i");
-const RUNS_ISCC = new RegExp(`${COMMAND_START}(?:[^\\s"']*[\\\\/])?iscc(?:\\.exe)?["']?(?:\\s|$)`, "i");
+// A command named by its path: relative, absolute or built from a variable (& "$dir\build-suite.ps1"), and quoted
+// when it holds spaces (& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe").
+const COMMAND_START = String.raw`(?:^|[;|{(]\s*|&\s*)`;
+const runsCommand = (file: string): RegExp => new RegExp(COMMAND_START +
+  String.raw`(?:(["'])(?:[^"'\n]*[\\/])?${file}\1|(?:[^\s"'\\/]*[\\/])*${file}(?![\w.-]))(?:\s|$)`, "i");
+const RUNS_BUILD = runsCommand(String.raw`build-suite\.ps1`);
+const RUNS_ISCC = runsCommand(String.raw`iscc(?:\.exe)?`);
 const compiles = (line: string): boolean =>
-  (RUNS_BUILD.test(line) && !/-DownloadOnly\b/i.test(line)) || RUNS_ISCC.test(line) || /\$env:INNO_ISCC\b/.test(line);
+  (RUNS_BUILD.test(line) && !/-DownloadOnly\b/i.test(line)) || RUNS_ISCC.test(line) || /\$env:INNO_ISCC\b/i.test(line);
 function innoProblems(text: string, file: string): { problems: string[]; jobs: string[] } {
   const problems: string[] = [];
   const jobs: string[] = [];
@@ -264,6 +267,15 @@ describe("GitHub workflow files", () => {
     expect(problems("      - run: '& \"$dir\\build-suite.ps1\" -CompanionBuild x'"))
       .toEqual(["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"]);
     expect(problems("      - run: '& C:\\a\\b\\build-suite.ps1'")).toEqual(["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"]);
+    // quoted paths with spaces, the compiler's own default folder among them
+    const never = ["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"];
+    expect(problems("      - run: '& \"C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe\" /Q setup.iss'")).toEqual(never);
+    expect(problems("      - run: '& \"${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe\" /Q setup.iss'")).toEqual(never);
+    expect(problems("      - run: |", "          & 'D:\\my builds\\installer\\build-suite.ps1' -CompanionBuild x")).toEqual(never);
+    expect(problems("      - run: '& \"C:\\Program Files (x86)\\Inno Setup 6\\ISCC\" /Q setup.iss'")).toEqual(never);
+    expect(problems("      - run: '& $ENV:inno_iscc /Q setup.iss'")).toEqual(never);
+    expect(problems("      - run: echo \"C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe\" is the compiler")).toEqual([]);
+    expect(problems("      - run: '& \"C:\\tools\\iscc-wrapper.exe\" /Q'")).toEqual([]);
     const matrixRunner = (...steps: string[]): string => wf(...steps).replace("runs-on: windows-2025", "runs-on: ${{ matrix.os }}");
     expect(innoProblems(matrixRunner(...install.filter((l) => !l.includes("shell:")), ...build), "t.yml").problems)
       .toEqual(["t.yml a runs installer/install-inno.ps1 with no shell: and runs-on ${{ matrix.os }}"]);

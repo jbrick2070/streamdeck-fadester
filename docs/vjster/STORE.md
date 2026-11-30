@@ -15,6 +15,8 @@ The zip has no `key`: the store refuses one on a first upload and gives the exte
 
 ## 2. Upload it
 
+VJster is already listed (1.5.2 was live on 29 November 2026), so a new version goes up as in section 4, step 3: check the store's live version first, and raise `version` if it is not higher. The steps below are for a first listing.
+
 1. Open the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole) and choose **Add new item**.
 2. Upload the store zip.
 3. Fill in the listing from section 3 below.
@@ -43,6 +45,8 @@ The zip has no `key`: the store refuses one on a first upload and gives the exte
 
 **Privacy policy URL:** https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/vjster/PRIVACY.md
 
+**Support URL** (the listing's **Support** field, under **Store listing** > **Additional fields**) and **Homepage URL:** https://jbrick2070.github.io/streamdeck-fadester/help/ , the root of Fadester Help. It opens in the reader's language. The manifest's `homepage_url` is the same address, so the store's "Website" link agrees with it.
+
 **Permission justifications** (the dashboard asks for each):
 
 | Permission | Why |
@@ -59,10 +63,10 @@ The zip has no `key`: the store refuses one on a first upload and gives the exte
 
 **What changed in 1.6.0** (written on 29 November 2026; the dashboard has no release-notes field, so this is for the description or the reviewer if wanted; English only, as the listing is):
 
-> VJster moves to version 1.6.0 with the rest of the Fadester suite; nothing changes in how the extension works. Fadester Help now has a VJster page in 13 languages, and Fadester Suite Setup can open this page for you when it finishes.
+> VJster moves to version 1.6.0 with the rest of the Fadester suite. The options page and the toolbar popup now have a **Fadester Help** link that opens VJster's help page in your language (13 languages), and the options page's "not connected" list ends with a link to the help for that case. The notes on the options page name Fadester for OBS and Fadester Companion first. No new permission; nothing else changes in how the extension works. Fadester Suite Setup can open this store page for you when it finishes.
 
 ## 4. After it is listed
 
 1. The dashboard shows the extension's **id**. Give it to the install steps in [INSTALL.md](INSTALL.md): paste it into the VJster settings on the deck so only this extension can connect (R-LNK-2).
 2. Replace "loaded unpacked for now" in INSTALL.md with the store link, and keep the unpacked zip as the way to get the "every site" option.
-3. Each new version: raise `version` in `vjster-extension/manifest.json` (the store refuses an upload whose version is not higher than the published one), build, pack with `--store`, then in the dashboard open the item, choose **Package**, **Upload new package**, check that the description and the privacy answers above still hold, and submit for review. A version that adds a feature the listing does not mention needs its description updated too (1.5.1: the keyboard hotkeys paragraph in section 3).
+3. Each new version: first check the store's live version (the dashboard's item page, or the public store page's **Version** line), and any version still waiting for review there. The store refuses an upload whose version is not higher than the published one, so if `version` in `vjster-extension/manifest.json` is not higher than both, raise it (for 1.6.0: 1.5.2 was live on 29 November 2026; if the store already shows 1.6.0 or later, go to 1.6.1). Then build, pack with `--store`, then in the dashboard open the item, choose **Package**, **Upload new package**, check that the description and the privacy answers above still hold, and submit for review. A version that adds a feature the listing does not mention needs its description updated too (1.5.1: the keyboard hotkeys paragraph in section 3).

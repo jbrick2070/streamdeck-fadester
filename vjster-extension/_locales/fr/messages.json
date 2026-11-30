@@ -9,13 +9,13 @@
     "message": "Options de VJster"
   },
   "companionNote": {
-    "message": "VJster a besoin d'un programme gratuit sur cet ordinateur : Fadester for OBS ou le plugin VJster (pour Stream Deck ou OpenDeck), ou Fadester Companion. Sans lui, seuls les raccourcis clavier ci-dessous fonctionnent."
+    "message": "VJster a besoin d'un programme gratuit sur cet ordinateur : Fadester for OBS (pour Stream Deck ou OpenDeck) ou Fadester Companion. L'ancien plugin VJster fonctionne aussi. Sans lui, seuls les raccourcis clavier ci-dessous fonctionnent."
   },
   "linkGet": {
     "message": "Téléchargements"
   },
-  "linkHelp": {
-    "message": "Étapes d'installation"
+  "linkHelpSite": {
+    "message": "Aide Fadester"
   },
   "linkPrivacy": {
     "message": "Politique de confidentialité"
@@ -27,13 +27,13 @@
     "message": "Enregistrer"
   },
   "portNote": {
-    "message": "Le port qu'utilise VJster dans Fadester for OBS, le plugin VJster ou Fadester Companion, sur cet ordinateur uniquement. Ne le modifiez que si vous l'avez modifié là-bas."
+    "message": "Le port qu'utilise VJster dans Fadester for OBS ou Fadester Companion (ou dans l'ancien plugin VJster), sur cet ordinateur uniquement. Ne le modifiez que si vous l'avez modifié là-bas."
   },
   "idLabel": {
     "message": "ID de cette extension"
   },
   "idNote": {
-    "message": "Pour que seule cette extension puisse se connecter, collez l'ID dans les paramètres VJster de Fadester for OBS, du plugin VJster ou de Fadester Companion."
+    "message": "Pour que seule cette extension puisse se connecter, collez l'ID dans les paramètres VJster de Fadester for OBS ou de Fadester Companion (ou de l'ancien plugin VJster)."
   },
   "allSites": {
     "message": "Piloter les vidéos sur tous les sites, pas seulement YouTube"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "Le port ici doit être le même que dans les paramètres VJster de ce programme."
+  },
+  "linkMoreHelp": {
+    "message": "Plus d'aide :"
   },
   "statusLinkChecking": {
     "message": "Connexion à VJster…"

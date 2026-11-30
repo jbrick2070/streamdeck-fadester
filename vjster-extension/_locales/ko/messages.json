@@ -9,13 +9,13 @@
     "message": "VJster 옵션"
   },
   "companionNote": {
-    "message": "VJster를 사용하려면 이 컴퓨터에 무료 프로그램 하나가 필요합니다. Fadester for OBS나 VJster 플러그인(Stream Deck 또는 OpenDeck용), 또는 Fadester Companion입니다. 프로그램이 없으면 아래의 키보드 단축키만 작동합니다."
+    "message": "VJster를 사용하려면 이 컴퓨터에 무료 프로그램 하나가 필요합니다. Fadester for OBS(Stream Deck 또는 OpenDeck용) 또는 Fadester Companion입니다. 이전 VJster 플러그인도 작동합니다. 프로그램이 없으면 아래의 키보드 단축키만 작동합니다."
   },
   "linkGet": {
     "message": "다운로드"
   },
-  "linkHelp": {
-    "message": "설치 방법"
+  "linkHelpSite": {
+    "message": "Fadester 도움말"
   },
   "linkPrivacy": {
     "message": "개인정보처리방침"
@@ -27,13 +27,13 @@
     "message": "저장"
   },
   "portNote": {
-    "message": "Fadester for OBS, VJster 플러그인 또는 Fadester Companion에서 VJster가 이 컴퓨터 내부에서만 사용하는 포트입니다. 그곳에서 변경한 경우에만 변경하세요."
+    "message": "Fadester for OBS 또는 Fadester Companion(또는 이전 VJster 플러그인)에서 VJster가 이 컴퓨터 내부에서만 사용하는 포트입니다. 그곳에서 변경한 경우에만 변경하세요."
   },
   "idLabel": {
     "message": "이 확장 프로그램의 ID"
   },
   "idNote": {
-    "message": "이 확장 프로그램만 연결되게 하려면 Fadester for OBS, VJster 플러그인 또는 Fadester Companion의 VJster 설정에 이 ID를 붙여 넣으세요."
+    "message": "이 확장 프로그램만 연결되게 하려면 Fadester for OBS 또는 Fadester Companion(또는 이전 VJster 플러그인)의 VJster 설정에 이 ID를 붙여 넣으세요."
   },
   "allSites": {
     "message": "YouTube뿐 아니라 모든 사이트의 동영상 조절"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "여기의 포트는 그 프로그램의 VJster 설정에 있는 포트와 같아야 합니다."
+  },
+  "linkMoreHelp": {
+    "message": "추가 도움말:"
   },
   "statusLinkChecking": {
     "message": "VJster에 연결하는 중…"

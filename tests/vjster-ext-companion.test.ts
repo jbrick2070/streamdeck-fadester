@@ -10,16 +10,20 @@ const html = readFileSync(join(dir, "options.html"), "utf8");
 const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as Record<string, unknown>;
 const background = readFileSync(join(dir, "src", "background.ts"), "utf8");
 const REPO = "https://github.com/jbrick2070/streamdeck-fadester";
+/** Fadester Help, the manifest's home page and the target of every Help link (help-everywhere design v2, A2). */
+const HELP = "https://jbrick2070.github.io/streamdeck-fadester/help/";
 
 describe("the extension says it needs the VJster plugin", () => {
-  it("has the notice and three links on the options page, each a project page that opens in a new tab", () => {
+  it("has the notice and three links in its box, Help first, each opening in a new tab", () => {
     expect(html).toContain('data-i18n="companionNote"');
-    const links = [...html.matchAll(/<a href="([^"]+)"([^>]*)data-i18n="(link[A-Za-z]+)"/g)];
-    expect(links.map((m) => m[3])).toEqual(["linkGet", "linkHelp", "linkPrivacy"]);
-    for (const [, href, rest] of links) {
-      expect(href.startsWith(`${REPO}/`), href).toBe(true);
-      expect(rest).toContain('target="_blank"');
-      expect(rest).toContain("noopener");
+    const box = /<p class="callout">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "";
+    const links = [...box.matchAll(/<a ([^>]*)data-i18n="(link[A-Za-z]+)"/g)];
+    expect(links.map((m) => m[2])).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
+    for (const [, attributes, name] of links) {
+      const href = /href="([^"]+)"/.exec(attributes)?.[1] ?? "";
+      expect(href.startsWith(name === "linkHelpSite" ? `${HELP}en/` : `${REPO}/`), href).toBe(true);
+      expect(attributes).toContain('target="_blank"');
+      expect(attributes).toContain("noopener");
     }
   });
 
@@ -36,6 +40,10 @@ describe("the extension says it needs the VJster plugin", () => {
       for (const key of ["companionNote", "portNote", "idNote"]) {
         const text = messages[key].message;
         for (const name of ["Fadester for OBS", "VJster", "Fadester Companion"]) expect(text, `${language} ${key}`).toContain(name);
+        // Fadester for OBS and Fadester Companion come first; the standalone plugin is named after them, as the older one.
+        const plugin = text.search(/VJster[- ](plugin|Plugin|plug-in|プラグイン|플러그인|插件|外掛程式|eklentisi)|plugin (de |do )?VJster|плагин(е)? VJster/);
+        expect(plugin, `${language} ${key}`).toBeGreaterThan(text.indexOf("Fadester Companion"));
+        expect(text.indexOf("Fadester Companion"), `${language} ${key}`).toBeGreaterThan(text.indexOf("Fadester for OBS"));
         expect(text, `${language} ${key}`).not.toContain("Fadester for TourBox");
       }
       for (const name of ["Stream Deck", "OpenDeck"]) expect(messages.companionNote.message, `${language} companionNote`).toContain(name);
@@ -47,8 +55,8 @@ describe("the extension says it needs the VJster plugin", () => {
     }
   });
 
-  it("names the project's home page in the manifest", () => {
-    expect(manifest.homepage_url).toBe(REPO);
+  it("names Fadester Help as the home page in the manifest", () => {
+    expect(manifest.homepage_url).toBe(HELP);
   });
 
   it("opens the options page on a first install only, not on an update", () => {

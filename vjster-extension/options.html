@@ -33,24 +33,25 @@
       <li data-i18n="linkDownCompanion">Fadester Companion: open it on this computer and check that its controls are on.</li>
       <li data-i18n="linkDownDeck">Stream Deck or OpenDeck: show a page with a VJster key or dial, or tick “Keep the link on” in the VJster settings.</li>
       <li data-i18n="linkDownPort">The port here must be the same as in that program’s VJster settings.</li>
+      <li><span data-i18n="linkMoreHelp">More help:</span> <a id="help-link-more" href="https://jbrick2070.github.io/streamdeck-fadester/help/en/vjster.html#not-connected" data-help="vjster.html#not-connected" target="_blank" rel="noopener noreferrer" data-i18n="linkHelpSite">Fadester Help</a></li>
     </ul>
 
     <p id="reload-note" class="note" hidden data-i18n="reloadTabsNote">Video tabs that were open before VJster was installed or updated: reload them once.</p>
 
     <p class="callout">
-      <span data-i18n="companionNote">VJster needs one free program on this computer: Fadester for OBS or the VJster plugin (for Stream Deck or OpenDeck), or Fadester Companion. Without one, only the keyboard hotkeys below work.</span><br />
+      <span data-i18n="companionNote">VJster needs one free program on this computer: Fadester for OBS (for Stream Deck or OpenDeck) or Fadester Companion. The older VJster plugin works too. Without one, only the keyboard hotkeys below work.</span><br />
+      <a id="help-link" href="https://jbrick2070.github.io/streamdeck-fadester/help/en/vjster.html" data-help="vjster.html" target="_blank" rel="noopener noreferrer" data-i18n="linkHelpSite">Fadester Help</a>
       <a href="https://github.com/jbrick2070/streamdeck-fadester/releases" target="_blank" rel="noopener noreferrer" data-i18n="linkGet">Downloads</a>
-      <a href="https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/vjster/INSTALL.md" target="_blank" rel="noopener noreferrer" data-i18n="linkHelp">Install steps</a>
       <a href="https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/vjster/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="linkPrivacy">Privacy policy</a>
     </p>
 
     <label for="port" data-i18n="portLabel">Link port</label>
     <input id="port" type="number" min="1024" max="65535" /><button id="save" data-i18n="save">Save</button>
-    <p class="note" data-i18n="portNote">The port VJster uses in Fadester for OBS, the VJster plugin or Fadester Companion, on this computer only. Change it only if you changed it there.</p>
+    <p class="note" data-i18n="portNote">The port VJster uses in Fadester for OBS or Fadester Companion (or in the older VJster plugin), on this computer only. Change it only if you changed it there.</p>
 
     <label data-i18n="idLabel">This extension's id</label>
     <code id="ext-id"></code>
-    <p class="note" data-i18n="idNote">To let only this extension connect, paste the id into the VJster settings of Fadester for OBS, the VJster plugin or Fadester Companion.</p>
+    <p class="note" data-i18n="idNote">To let only this extension connect, paste the id into the VJster settings of Fadester for OBS or Fadester Companion (or of the older VJster plugin).</p>
 
     <div id="all-sites-row">
       <label><input id="all-sites" type="checkbox" /> <span data-i18n="allSites">Control videos on every site, not only YouTube</span></label>

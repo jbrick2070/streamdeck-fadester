@@ -9,13 +9,13 @@
     "message": "VJster-opties"
   },
   "companionNote": {
-    "message": "VJster heeft één gratis programma op deze computer nodig: Fadester for OBS of de VJster-plug-in (voor Stream Deck of OpenDeck), of Fadester Companion. Zonder dat programma werken alleen de sneltoetsen hieronder."
+    "message": "VJster heeft één gratis programma op deze computer nodig: Fadester for OBS (voor Stream Deck of OpenDeck) of Fadester Companion. De oudere VJster-plug-in werkt ook. Zonder dat programma werken alleen de sneltoetsen hieronder."
   },
   "linkGet": {
     "message": "Downloads"
   },
-  "linkHelp": {
-    "message": "Installatiestappen"
+  "linkHelpSite": {
+    "message": "Fadester Hulp"
   },
   "linkPrivacy": {
     "message": "Privacybeleid"
@@ -27,13 +27,13 @@
     "message": "Opslaan"
   },
   "portNote": {
-    "message": "De poort die VJster gebruikt in Fadester for OBS, de VJster-plug-in of Fadester Companion, alleen op deze computer. Wijzig hem alleen als je hem daar hebt gewijzigd."
+    "message": "De poort die VJster gebruikt in Fadester for OBS of Fadester Companion (of in de oudere VJster-plug-in), alleen op deze computer. Wijzig hem alleen als je hem daar hebt gewijzigd."
   },
   "idLabel": {
     "message": "De id van deze extensie"
   },
   "idNote": {
-    "message": "Zodat alleen deze extensie verbinding kan maken: plak de id in de VJster-instellingen van Fadester for OBS, de VJster-plug-in of Fadester Companion."
+    "message": "Zodat alleen deze extensie verbinding kan maken: plak de id in de VJster-instellingen van Fadester for OBS of Fadester Companion (of van de oudere VJster-plug-in)."
   },
   "allSites": {
     "message": "Video's bedienen op elke site, niet alleen op YouTube"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "De poort hier moet gelijk zijn aan de poort in de VJster-instellingen van dat programma."
+  },
+  "linkMoreHelp": {
+    "message": "Meer hulp:"
   },
   "statusLinkChecking": {
     "message": "Verbinden met VJster…"

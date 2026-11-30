@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "VJster",
   "version": "1.6.0",
-  "homepage_url": "https://github.com/jbrick2070/streamdeck-fadester",
+  "homepage_url": "https://jbrick2070.github.io/streamdeck-fadester/help/",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "minimum_chrome_version": "116",

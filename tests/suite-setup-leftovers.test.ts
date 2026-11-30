@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Fadester Suite Setup: the leftovers setup may move aside (help everywhere and tidy, design v2, B1-B7, with the
-// reviews of v2). The wizard cannot run here: these checks read the script; installer/tests/Test-Suite.ps1 runs the
+// reviews of v2; since hand test 2026-11-30, F5-F7, replaced during Install with no tick box). The wizard cannot run here: these checks read the script; installer/tests/Test-Suite.ps1 runs the
 // moves on CI with the test-only build (left-all, left-guards) and the release in a silent run (left-silent), and the
 // workflow builds one mutation per guard.
 import { readFileSync } from "node:fs";
@@ -107,11 +107,11 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(refs).toContain("UserAppData() + '\\opendeck\\profiles'");
     expect(body("LeftNeedle")).toContain("'\"com.jbrick2070.fadester-for-obs.'");
     expect(body("LeftNeedle")).toContain("'\"com.jbrick2070.vjster.'");
-    // the Stream Deck line shows only after a complete scan found nothing (its layouts are never written); the
-    // person's own tick stands
+    // the Stream Deck VJster plugin is replaced only after a complete scan found nothing (its layouts are never
+    // written); no tick box decides it any more (hand test 2026-11-30, F5)
     const collect = body("CollectLeftovers");
     expect(collect).toContain("LeftOffered[Id] := Known and (Refs = 0);");
-    expect(collect).toContain("else if not LeftUserSet[Id] then LeftTicked[Id] := not LeftNoCheck[Id];");
+    expect(script).not.toMatch(/LeftTicked|LeftUserSet|LeftNoCheck/);
     // the layouts again right before the move, after the OpenDeck upgrade: nothing may use it any more, and a count
     // setup could not make keeps it (agy and Codex, upgrade design r1: never "more than the count shown")
     const move = body("MoveAsideOwnPlugin");
@@ -137,16 +137,20 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("MovedAsideRoot")).toContain("Result := SignedInLocalAppData + '\\Fadester Suite\\Moved aside';");
   });
 
-  it("asks to close Stream Deck only for its ticked VJster line, with Try again and Install without replacing; OpenDeck is never asked about", () => {
-    const ask = body("LeftAppsClosed");
-    expect(ask).toMatch(/if not \(LeftOffered\[LVjsterSd\] and LeftTicked\[LVjsterSd\]\) then State := 0\s+else State := ProcessState\(LeftAppExe\(LVjsterSd\)\);/);
-    expect(ask).toMatch(/if State = -1 then\s+begin\s+LeftTicked\[LVjsterSd\] := False;\s+LeftUserSet\[LVjsterSd\] := True;\s+LeftNoCheck\[LVjsterSd\] := True;/);
-    // no new dialogs (owner steer): the OpenDeck line and Stream Deck's unfinished removal never ask
-    expect(ask).not.toMatch(/LVjsterOd|LOldIdOd|LSdPending|LeftAppsOpenOd/);
-    expect(script).not.toContain("LeftAppsOpenOd");
-    expect(body("LeftAppsAsk")).toContain("Again.ModalResult := mrRetry;");
-    expect(body("LeftAppsAsk")).toContain("Without.ModalResult := mrIgnore;");
-    expect(body("NextButtonClick")).toMatch(/if \(CurPageID = wpSelectComponents\) and not WizardSilent\(\) then\s+if not LeftAppsClosed\(\) then/);
+  // Hand test 2026-11-30, F5: no tick box and no question. With Stream Deck open (or setup unable to tell) the separate
+  // VJster plugin stays, and the last page says to close Stream Deck and run setup again, as for OpenDeck and OD-B.
+  it("never asks to close Stream Deck or OpenDeck: an app that is open is said on the last page, with Help", () => {
+    expect(script).not.toMatch(/LeftAppsClosed|LeftAppsAsk|LeftAppsOpen(Sd|Od)|LeftTryAgain|LeftInstallWithout/);
+    expect(body("NextButtonClick")).not.toMatch(/Result := False/);
+    const move = body("MoveAsideOwnPlugin");
+    expect(move.match(/if ProcessState\(LeftAppExe\(Id\)\) <> 0 then\s+begin\s+LeftAppOpen\[Id\] := True;/g)?.length).toBe(2);
+    const summary = body("BuildSummary");
+    expect(summary).toMatch(/if LeftStays\(LVjsterSd\) and LeftAppOpen\[LVjsterSd\] then\s+SetFinish\('FIN-VJSTER-SD-OPEN', CustomMessage\('FinVjsterSdRunning'\), 'old-vjster-plugin'\)\s+else if LeftStays\(LVjsterSd\) then\s+SetFinish\('FIN-VJSTER-SD', /);
+    expect(message("en", "FinVjsterSdRunning")).toContain("Close Stream Deck and run setup again.");
+    for (const code of codes) expect(message(code, "FinVjsterSdRunning"), code).toContain("Stream Deck");
+    // the replacement runs for every offered Stream Deck leftover; nothing is "not ticked" any more
+    expect(body("RunLeftoverMoves")).toContain("if (LeftApp(Id) = LeftAppSd) and LeftOffered[Id] then");
+    expect(script).not.toContain(": not ticked.");
     // setup never closes them: no process is ended anywhere in Suite Setup
     expect(script).not.toMatch(/taskkill|Terminate\(|TerminateProcess/i);
   });
@@ -186,21 +190,32 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(elevated).toContain("(Copy(Sid, Length(Sid) - 3, 4) = '-500')");
   });
 
-  // Hand test 2026-11-30, F1: "assume they want to upgrade". No line that would turn keys into question marks, no
-  // "Remove ..." wording, no reason rows about keys: the only reason left is that setup could not check Stream Deck.
-  it("shows only what replaces something: no Remove wording, no key-count reasons", () => {
-    expect(body("LeftReason")).toMatch(/begin\s+Result := '';\s+if LeftNoCheck\[Id\] then Result := FmtMessage\(CustomMessage\('LeftWhyNoCheck'\), \[LeftAppName\(Id\)\]\);\s*$/);
-    for (const key of ["LeftWhyKeysOne", "LeftWhyKeys", "LeftWhyUnknown", "LeftVjsterOd", "LeftOldIdOd", "LeftDetailOldIdOd", "LeftMovedLine", "LeftStepVjsterOd", "LeftStepOldIdOd", "LeftSdPendingInfo"]) {
+  // Hand test 2026-11-30, F1: "assume they want to upgrade"; F5: "not have some weird checkbox". The leftover lines
+  // and their reason rows are gone in all 13 languages: the explanation box says beforehand what Install replaces.
+  it("has no leftover lines, no reason rows and no Remove wording: the explanation box says what Install replaces", () => {
+    for (const key of ["LeftWhyKeysOne", "LeftWhyKeys", "LeftWhyUnknown", "LeftVjsterOd", "LeftOldIdOd", "LeftDetailOldIdOd", "LeftMovedLine", "LeftStepVjsterOd", "LeftStepOldIdOd", "LeftSdPendingInfo",
+      "LeftVjsterSd", "LeftUpgradeOd", "LeftUpgradeOdVjster", "LeftWhyNoCheck", "LeftAppsOpenSd", "LeftTryAgain", "LeftInstallWithout"]) {
       expect(script, key).not.toMatch(new RegExp(`^en\\.${key}=|'${key}'`, "m"));
       for (const code of codes) expect(read(`installer/lang/${code}.isl`), `${code} ${key}`).not.toMatch(new RegExp(`^${key}=`, "m"));
     }
-    for (const key of ["LeftVjsterSd", "LeftUpgradeOd", "LeftUpgradeOdVjster", "LeftStepVjsterSd", "LeftStepUpgradeOd", "LeftInstallWithout", "LeftAppsOpenSd"]) {
+    expect(script).not.toMatch(/LeftList|LeftRowId|FillLeftList|LayoutLeftovers|LeftCaption|LeftReason|OdUpgradeTicked/);
+    for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "LeftDetailVjster", "LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster", "FinVjsterSdRunning"]) {
       expect(message("en", key), key).not.toMatch(/\bremov/i);
     }
-    expect(message("en", "LeftUpgradeOd")).toBe("Replace your older Fadester for OBS in OpenDeck with %1 and keep your keys");
+    // the details describe what happens during Install, never a tick
+    for (const key of ["LeftDetailVjster", "LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster"]) {
+      expect(message("en", key), key).toContain("During Install, setup");
+      expect(message("en", key), key).not.toContain("Ticked");
+    }
+    const detail = body("ShowDetail");
+    expect(detail).toContain("if OpenDeckLineThere and (Row = RowOd) then");
+    expect(detail).toMatch(/if \(Row = RowSd\) and \(GetArrayLength\(LeftOffered\) = LeftCount\) and LeftOffered\[LVjsterSd\] then\s+Text := Text \+ #13#10#13#10 \+ LeftDetail\(LVjsterSd\);/);
+    expect(body("OpenDeckDetail")).toContain("if OdUpgradeOffered() then Result := Result + #13#10#13#10 + LeftDetail(LOldIdOd);");
     expect(message("en", "DoneUpgradeOdVjster")).toBe("Replaced the separate VJster plugin in OpenDeck — Fadester for OBS includes it.");
     for (const code of ["en", ...codes]) {
-      for (const key of ["LeftUpgradeOd", "LeftUpgradeOdVjster", "LeftDetailUpgradeOd", "DoneUpgradeOd"]) expect(message(code, key), `${code} ${key}`).toContain("%1");
+      for (const key of ["LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster", "DoneUpgradeOd"]) expect(message(code, key), `${code} ${key}`).toContain("%1");
+      expect(message(code, "LeftDetailVjster"), code).toContain("%1");
+      expect(message(code, "LeftDetailVjster"), code).toContain("%2");
     }
   });
 
@@ -226,41 +241,71 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("LoadUninstallPlan")).toMatch(/UOpenDeck := Recorded;\s+UOpenDeckToken := Token;/);
   });
 
-  it("stays on the choose page once when a line was unticked because its app could not be checked, and keeps only the person's own ticks", () => {
-    const ask = body("LeftAppsClosed");
-    expect(ask).toMatch(/if NoCheck then\s+begin[\s\S]*?Result := False;/);
-    expect(body("LeftListClickCheck")).toContain("(LeftList.Checked[I] <> LeftTicked[LeftRowId[I]])");
-    expect(body("CollectLeftovers").match(/LeftScanned\[Id\] := False;\s+LeftUserSet\[Id\] := False;\s+LeftNoCheck\[Id\] := False;/g)?.length).toBe(3);
-    // the "could not check" reason goes when Stream Deck can be checked again
-    expect(ask).toMatch(/else if LeftOffered\[LVjsterSd\] and LeftTicked\[LVjsterSd\] then\s+\{[^}]*\}\s+LeftNoCheck\[LVjsterSd\] := False;/);
-    expect(ask.match(/if NoCheck then\s+begin[\s\S]*?Result := False;/g)?.length).toBe(1);
-    expect(ask).toMatch(/Log\('LEFT-ASK: closed; the choose page stays\.'\);\s+FillLeftList\(\);\s+LayoutLeftovers\(\);/);
-  });
-
-  it("updates the lines when a tick changes, with the mouse or the space bar", () => {
+  it("works out again what Install replaces when a tick changes, with the mouse or the space bar", () => {
     expect(body("BuildChoosePage")).toContain("List.OnClickCheck := @ComponentsListClickCheck;");
-    expect(body("BuildChoosePage")).toContain("OpenDeckBox.OnClick := @OpenDeckBoxClick;");
-    expect(body("BuildChoosePage")).toContain("LeftList.OnClickCheck := @LeftListClickCheck;");
-    expect(body("RefreshLeftovers")).toMatch(/CollectLeftovers\(\);\s+FillLeftList\(\);\s+LayoutLeftovers\(\);/);
-    expect(body("FillLeftList")).toContain("I := LeftList.AddGroup(Reason, '', 1, nil);");
+    expect(body("ComponentsListClickCheck")).toMatch(/RefreshLeftovers\(\);\s+ShowDetail\(WizardForm\.ComponentsList\.ItemIndex\);/);
+    expect(body("RefreshLeftovers")).toContain("CollectLeftovers();");
+    // and once more when Install is clicked, after the OpenDeck line became the opendeck task
+    const next = body("NextButtonClick");
+    expect(next.indexOf("WizardSelectTasks('opendeck')")).toBeLessThan(next.indexOf("CollectLeftovers();"));
   });
 
-  it("has every line's caption, step, reason and finish sentence in all 13 languages, one row long", () => {
-    // Inno Setup's components page at WizardSizePercent=130: the list is about 540 px wide at 100 % (the same share of
-    // the page at 150 and 200 %), its text 9 pt Segoe UI (12 px), a tick box and its gap about 20 px; a reason row is
-    // indented one level more. A long translation is shortened rather than wrapped.
+  // F6: the OpenDeck line is a line of the components list, right under Fadester for OBS (not a tick box below it).
+  // Inno Setup's list is one row per component (a row without its component would break Inno Setup's own reading of
+  // the list), so it is a component of its own, shown by its Check, in no type, and read only with the wizard on screen.
+  it("puts Add Fadester for OBS to OpenDeck in the components list, right under Fadester for OBS", () => {
+    expect(script).toMatch(/^Name: "streamdeck"; Description: "Fadester for OBS \{#SdVersion\}"; Types: full custom\n(;[^\n]*\n)*Name: "opendeck"; Description: "\{cm:TaskOpenDeck\}"; Check: OpenDeckLineShown$/m);
+    expect(script).toContain("RowOd = 5;");
+    expect(body("OpenDeckLineShown")).toContain("Result := OpenDeckProgramPresent() or OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck();");
+    const page = body("BuildChoosePage");
+    expect(page).toContain("if OpenDeckLineShown() then Expected := RowCount + 1;");
+    expect(page).toContain("if OpenDeckLineThere then List.ItemCaption[RowOd] := OpenDeckCaption;");
+    expect(page).not.toMatch(/AddCheckBox|TNewCheckBox|TNewCheckListBox\.Create/);
+    // the same caption ends as the other lines, its version in three parts (F7)
+    const line = body("DecideOpenDeckLine");
+    expect(line).toContain("Caption := FmtMessage(CustomMessage('RowUpdate'), [CustomMessage('TaskOpenDeck'), ShownVersion(Have)]);");
+    expect(line).toContain("Caption := FmtMessage(CustomMessage('RowSame'), [CustomMessage('TaskOpenDeck')])");
+    expect(line).toContain("Caption := FmtMessage(CustomMessage('RowNewer'), [CustomMessage('TaskOpenDeck'), ShownVersion(Have)]);");
+    // a silent run decides by the task, as before; the wizard by the line, which Install turns into the task
+    const chosen = body("OpenDeckChosen");
+    expect(chosen).toContain("if WizardSilent() or not ChooseReady then");
+    expect(chosen).toContain("Result := OpenDeckLineThere and WizardIsComponentSelected('opendeck');");
+    expect(body("NextButtonClick")).toContain("if OpenDeckChosen() then WizardSelectTasks('opendeck') else WizardSelectTasks('!opendeck');");
+    expect(script).not.toMatch(/OpenDeckBox/);
+  });
+
+  // F7: "1.6.0.0" on the OpenDeck lines and their last-page sentence; every line shows three parts.
+  it("shows a manifest's version in three parts, like every other line", () => {
+    const shown = body("ShownVersion");
+    expect(shown).toContain("if (Dots = 3) and (Copy(Version, Last, Length(Version)) = '.0') then Result := Copy(Version, 1, Last - 1);");
+    expect(body("OdUpgradeVersion")).toMatch(/Result := ShownVersion\(Result\);\s*$/);
+    expect(body("OldIdPluginInBrackets")).toContain("ShownVersion(ManifestVersion(");
+    expect(body("NewerOnDisk")).toContain("[ShownVersion(Have), Bundled]");
+    expect(body("DecideRows")).toContain("ShownVersion(SdHave)");
+    // what reaches the last page goes through OdUpgradeVersion
+    expect(body("RunOpenDeckUpgrade")).toContain("Version := OdUpgradeVersion();");
+  });
+
+  it("has every step, detail and finish sentence in all 13 languages", () => {
     for (const code of ["en", ...codes]) {
-      for (const key of ["LeftVjsterSd", "LeftUpgradeOd", "LeftUpgradeOdVjster"]) {
-        // with a long version in %1 (OpenDeck's manifest has four parts)
-        const text = message(code, key).replace("%1", "1.6.10.0");
-        expect(textWidth(text, 12) + 20, `${code} ${key}: ${text}`).toBeLessThanOrEqual(530);
-      }
-      // with what really fills %1, an app's name (agy review 1, 10)
-      const noCheck = message(code, "LeftWhyNoCheck").replace("%1", "Stream Deck");
-      expect(textWidth(noCheck, 12) + 40, `${code} LeftWhyNoCheck: ${noCheck}`).toBeLessThanOrEqual(540);
-      for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "LeftAppsOpenSd", "LeftDetailVjster", "LeftDetailUpgradeOd", "DoneVjsterSdReplaced", "DoneUpgradeOd", "DoneUpgradeOdVjster", "FinUpgradeOdRunning", "FinUpgradeOdFailed", "DoneSdStarter"]) {
+      for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "FinVjsterSdRunning", "LeftDetailVjster", "LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster", "DoneVjsterSdReplaced", "DoneUpgradeOd", "DoneUpgradeOdVjster", "FinUpgradeOdRunning", "FinUpgradeOdFailed", "DoneSdStarter"]) {
         expect(message(code, key).trim(), `${code} ${key}`).not.toBe("");
       }
+    }
+  });
+
+  // The caption-width check, for the OpenDeck line now that it is a row of the list: Inno Setup's components page at
+  // WizardSizePercent=130 has a list about 540 px wide at 100 % (the same share of the page at 150 and 200 %), its text
+  // 9 pt Segoe UI (12 px), a tick box and its gap about 20 px. The longest end is "(updates your <version>)".
+  it("fits the OpenDeck line on one row in all 13 languages, with its longest end", () => {
+    const iss = (code: string) => (code === "en" ? script : read(`installer/lang/${code}.isl`));
+    for (const code of ["en", ...codes]) {
+      const task = message(code, "TaskOpenDeck");
+      for (const end of ["RowUpdate", "RowSame", "RowNewer"]) {
+        const text = message(code, end).replace("%1", task).replace("%2", "1.6.10");
+        expect(textWidth(text, 12) + 20, `${code} ${end}: ${text}`).toBeLessThanOrEqual(530);
+      }
+      expect(iss(code)).toMatch(/TaskOpenDeck=/);
     }
   });
 });
@@ -268,14 +313,13 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
 // Hand test 2026-11-30 (F1-F4) and upgrade-old-copies-design.md with both design reviews: the OpenDeck line replaces the
 // old copies and keeps every key; the update to Stream Deck just happens; the last page says it in plain words.
 describe("Suite Setup: the simple OpenDeck upgrade", () => {
-  it("offers ONE ticked OpenDeck line whenever an old copy is there, standing for both", () => {
+  it("always runs when an old copy is there, for both old copies at once, with no tick box (F5)", () => {
     const collect = body("CollectLeftovers");
-    expect(collect).toMatch(/if LeftApp\(Id\) = LeftAppOd then\s+begin\s+\{[^}]*\}\s+LeftOffered\[Id\] := True;\s+if not LeftUserSet\[Id\] then LeftTicked\[Id\] := True;/);
-    const fill = body("FillLeftList");
-    expect(fill.match(/LeftList\.AddCheckBox\(/g)?.length).toBe(2);
-    expect(fill).toContain("I := LeftList.AddCheckBox(LeftCaption(LOldIdOd), '', 0, OdUpgradeTicked(), True, False, False, nil);");
-    expect(body("LeftListClickCheck")).toMatch(/LeftTicked\[LVjsterOd\] := LeftList\.Checked\[I\];\s+LeftTicked\[LOldIdOd\] := LeftList\.Checked\[I\];/);
-    expect(body("LeftCaption")).toContain("else if LeftOffered[LOldIdOd] then Result := FmtMessage(CustomMessage('LeftUpgradeOd'), [OdUpgradeVersion()])");
+    expect(collect).toMatch(/if LeftApp\(Id\) = LeftAppOd then\s+begin\s+\{[^}]*\}\s+LeftOffered\[Id\] := True;\s+Continue;/);
+    expect(body("OdUpgradeOffered")).toContain("(LeftOffered[LVjsterOd] or LeftOffered[LOldIdOd])");
+    const run = body("RunOpenDeckUpgrade");
+    expect(run).toMatch(/begin\s+if not OdUpgradeOffered\(\) then Exit;/);
+    expect(run).not.toMatch(/not ticked|Ticked\(/);
   });
 
   it("runs only with a person at the screen, with OpenDeck closed (checked twice, unknown = open), and asks nothing", () => {
@@ -357,7 +401,6 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(body("LeftFolderName")).toContain("else if Id = LSdPendingOld then Result := OldPluginFolder + '.uninstall'");
     expect(body("CollectLeftovers")).toContain("if (Id = LSdPending) or (Id = LSdPendingOld) then");
     expect(body("MoveAsideOwnPlugin")).toContain("if (Id <> LSdPending) and (Id <> LSdPendingOld) then");
-    expect(body("LeftAppsClosed")).not.toContain("LSdPendingOld");
   });
 
   it("counts no key when OpenDeck has no profiles folder at all, so an old copy nothing can use moves aside", () => {

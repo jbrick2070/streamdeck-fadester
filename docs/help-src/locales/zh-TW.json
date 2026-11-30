@@ -278,7 +278,7 @@
         "install": {
           "title": "安裝 Fadester for OBS",
           "text": {
-            "windows": "在 OpenDeck 中按一下 **Plugins**，從清單安裝 **Fadester for OBS**。或先結束 OpenDeck，然後在 [Fadester Suite Setup](ext:suiteReleases) 中勾選清單下方的 **將 Fadester for OBS 加入 OpenDeck**。",
+            "windows": "在 OpenDeck 中按一下 **Plugins**，從清單安裝 **Fadester for OBS**。或先結束 OpenDeck，然後在 [Fadester Suite Setup](ext:suiteReleases) 中勾選清單裡緊接在 Fadester for OBS 下方的 **將 Fadester for OBS 加入 OpenDeck**。",
             "mac": "在 OpenDeck 中按一下 **Plugins**，從清單安裝 **Fadester for OBS**。"
           },
           "callout": "Fadester for OBS"
@@ -547,11 +547,11 @@
       "topics": {
         "choose": {
           "title": "選擇要安裝的內容",
-          "text": "安裝程式會勾選這台電腦需要的內容。取消勾選不需要的，勾選其他想要的，然後按一下右下角的 **安裝**。清單下方的 **將 Fadester for OBS 加入 OpenDeck** 也會把外掛程式加入 OpenDeck：請先結束 OpenDeck。\n安裝程式找到 Fadester for OBS 可以取代的舊副本時，下方會出現一行已勾選的內容。在 OpenDeck 中：**用目前版本取代 OpenDeck 中的舊版 Fadester for OBS，保留你的按鈕**（或針對單獨 VJster 外掛程式的同樣一行）。安裝時，它會先備份，再把你的 OpenDeck 按鍵和設定移到目前的 Fadester for OBS：請見[取代 OpenDeck 中的舊外掛程式](page:setup#opendeck-upgrade)。在 Stream Deck 中：**用 Fadester for OBS 取代 Stream Deck 中單獨的 VJster 外掛程式**，只有在 Stream Deck 中沒有任何按鍵使用該外掛程式時才會顯示；它會在 Stream Deck 關閉時把舊資料夾移到帶日期的備份資料夾。不會刪除任何東西：你可以[放回去](page:setup#put-back)。\n如果勾選了這一行並按一下 **安裝** 時 Stream Deck 是開著的，安裝程式會請你先關閉它：以滑鼠右鍵按一下時鐘旁的圖示 → **退出 Stream Deck**。然後按一下 **重試** 或 **不取代，直接安裝**。如果安裝程式無法判斷 Stream Deck 是否在執行，它會取消勾選這一行，並在下方說明：**安裝程式無法檢查 Stream Deck 是否正在執行。** 安裝程式從不詢問 OpenDeck：如果 OpenDeck 是開著的，OpenDeck 這一行不會改變任何東西，最後一頁會說明該怎麼做。"
+          "text": "安裝程式會勾選這台電腦需要的內容。取消勾選不需要的，勾選其他想要的，然後按一下右下角的 **安裝**。清單中緊接在 Fadester for OBS 下方的 **將 Fadester for OBS 加入 OpenDeck** 也會把外掛程式加入 OpenDeck：請先結束 OpenDeck。\n對於 Fadester for OBS 取代的舊副本，沒有需要勾選的內容：安裝程式會在安裝時取代它，按一下 Fadester for OBS 或 **將 Fadester for OBS 加入 OpenDeck** 時，清單下方的方塊會說明這一點。在 OpenDeck 中，安裝程式會先備份，再把你的按鍵和設定移到目前的 Fadester for OBS，所以你的按鍵會保留：請見[取代 OpenDeck 中的舊外掛程式](page:setup#opendeck-upgrade)。在 Stream Deck 中，只有在 Stream Deck 中沒有任何按鍵使用單獨的 VJster 外掛程式時才會取代它，並把舊資料夾移到帶日期的備份資料夾。不會刪除任何東西：你可以[放回去](page:setup#put-back)。\n安裝程式從不為此要求你關閉 Stream Deck 或 OpenDeck。如果其中一個是開著的，那裡不會有任何改變，最後一頁會提示你關閉它並重新執行安裝程式。"
         },
         "install": {
           "title": "安裝過程中",
-          "text": "安裝程式會依序安裝勾選的部分。頁面會顯示每個部分的名稱、版本和進度，例如 (2/3)。取代舊副本的勾選行也在這裡執行，每執行一行都會顯示名稱。\n安裝程式絕不會關閉 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先關閉其中某個，它會在做任何變更之前告訴你。"
+          "text": "安裝程式會依序安裝勾選的部分。頁面會顯示每個部分的名稱、版本和進度，例如 (2/3)。Fadester for OBS 取代的舊副本也在這裡取代，每取代一個都會顯示名稱。\n安裝程式絕不會關閉 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先關閉其中某個，它會在做任何變更之前告訴你。"
         },
         "finish": {
           "title": "最後一頁",
@@ -563,11 +563,11 @@
         },
         "opendeck-upgrade": {
           "title": "取代 OpenDeck 中的舊外掛程式",
-          "text": "當 OpenDeck 中有 0.10 版之前的 Fadester for OBS 或單獨的 VJster 外掛程式時，安裝程式會在 **將 Fadester for OBS 加入 OpenDeck** 下方顯示一行已勾選的內容：**用目前版本取代 OpenDeck 中的舊版 Fadester for OBS，保留你的按鈕**。目前的 Fadester for OBS 能做它們能做的一切，包括 VJster。\n安裝時，在 OpenDeck 關閉的情況下，安裝程式會先把你的 OpenDeck 版面配置和設定複製到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中以日期和時間命名的資料夾裡的 OpenDeck 資料夾。然後把每個使用舊外掛程式的按鍵和旋鈕連同其設定、標題和圖片移到目前的 Fadester for OBS，並帶上該外掛程式自己的設定，例如 OBS 連線和 VJster 的連接埠。最後，把舊外掛程式的資料夾移到同一個備份資料夾。最後一頁會說明取代了什麼。\nOpenDeck 必須關閉，因為它結束時會把版面配置寫回去。如果 OpenDeck 當時是開著的，什麼都沒有改變：關閉 OpenDeck 視窗；如果時鐘旁仍有 OpenDeck 圖示，請以滑鼠右鍵按一下它並選擇 **Quit**。然後再執行一次 Fadester Suite Setup。\n如果 OpenDeck 還有一個儲存未完成時留下的檔案（名稱以 .json.bak 或 .json.temp 結尾），安裝程式不會做任何變更，舊外掛程式也會保留：請啟動一次 OpenDeck 再結束，讓它自己處理這個檔案，然後重新執行 Fadester Suite Setup。\n如果安裝程式無法取代某個外掛程式，例如某個按鍵使用了目前 Fadester for OBS 沒有的動作，或某個版面配置檔案無法讀取，它不會對該外掛程式做任何變更，並把它留在 OpenDeck 中，所以你的按鍵照常運作。之後想回到舊外掛程式，請見[放回移走的資料夾](page:setup#put-back)。"
+          "text": "當 OpenDeck 中有 0.10 版之前的 Fadester for OBS 或單獨的 VJster 外掛程式時，只要目前的 Fadester for OBS 也在 OpenDeck 中（已經在，或透過清單中的 **將 Fadester for OBS 加入 OpenDeck** 加入），安裝程式就會在安裝時取代它，並保留你的按鍵。沒有需要勾選的內容：按一下這一行，清單下方的方塊會說明安裝程式要做什麼。目前的 Fadester for OBS 能做它們能做的一切，包括 VJster。\n安裝時，在 OpenDeck 關閉的情況下，安裝程式會先把你的 OpenDeck 版面配置和設定複製到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中以日期和時間命名的資料夾裡的 OpenDeck 資料夾。然後把每個使用舊外掛程式的按鍵和旋鈕連同其設定、標題和圖片移到目前的 Fadester for OBS，並帶上該外掛程式自己的設定，例如 OBS 連線和 VJster 的連接埠。最後，把舊外掛程式的資料夾移到同一個備份資料夾。最後一頁會說明取代了什麼。\nOpenDeck 必須關閉，因為它結束時會把版面配置寫回去。如果 OpenDeck 當時是開著的，什麼都沒有改變：關閉 OpenDeck 視窗；如果時鐘旁仍有 OpenDeck 圖示，請以滑鼠右鍵按一下它並選擇 **Quit**。然後再執行一次 Fadester Suite Setup。\n如果 OpenDeck 還有一個儲存未完成時留下的檔案（名稱以 .json.bak 或 .json.temp 結尾），安裝程式不會做任何變更，舊外掛程式也會保留：請啟動一次 OpenDeck 再結束，讓它自己處理這個檔案，然後重新執行 Fadester Suite Setup。\n如果安裝程式無法取代某個外掛程式，例如某個按鍵使用了目前 Fadester for OBS 沒有的動作，或某個版面配置檔案無法讀取，它不會對該外掛程式做任何變更，並把它留在 OpenDeck 中，所以你的按鍵照常運作。之後想回到舊外掛程式，請見[放回移走的資料夾](page:setup#put-back)。"
         },
         "old-vjster-plugin": {
           "title": "舊的 VJster 外掛程式",
-          "text": "Fadester for OBS 已經包含 VJster 的按鍵和旋鈕。同一時間只有一個 VJster 連線能運作，所以不需要舊的 VJster 外掛程式。從它放置的按鍵和旋鈕在外掛程式移除後會顯示問號：請從 **Fadester for OBS** 底下的動作重新放置。\n在 Stream Deck 中：按一下齒輪圖示（視窗右上角）開啟 **偏好設定**，選擇 **外掛程式** 索引標籤，在清單中選取 **VJster**，然後按一下清單左下角的減號按鈕（**−**）。\n在 OpenDeck 中：關閉 OpenDeck 視窗；如果時鐘旁仍有 OpenDeck 圖示，請以滑鼠右鍵按一下它並選擇 **Quit**。在檔案總管中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 資料夾移到桌面，然後重新啟動 OpenDeck。Fadester Suite Setup 可以替你完成這件事，並保留你的按鍵：請見[取代 OpenDeck 中的舊外掛程式](page:setup#opendeck-upgrade)。"
+          "text": "Fadester for OBS 已經包含 VJster 的按鍵和旋鈕。同一時間只有一個 VJster 連線能運作，所以不需要舊的 VJster 外掛程式。從它放置的按鍵和旋鈕在外掛程式移除後會顯示問號：請從 **Fadester for OBS** 底下的動作重新放置。\n在 Stream Deck 中：按一下齒輪圖示（視窗右上角）開啟 **偏好設定**，選擇 **外掛程式** 索引標籤，在清單中選取 **VJster**，然後按一下清單左下角的減號按鈕（**−**）。\n在 OpenDeck 中：關閉 OpenDeck 視窗；如果時鐘旁仍有 OpenDeck 圖示，請以滑鼠右鍵按一下它並選擇 **Quit**。在檔案總管中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 資料夾移到桌面，然後重新啟動 OpenDeck。Fadester Suite Setup 可以替你完成這件事，並保留你的按鍵：請見[取代 OpenDeck 中的舊外掛程式](page:setup#opendeck-upgrade)。\n如果最後一頁說 Stream Deck 當時是開著的，安裝程式沒有取代 Stream Deck 中單獨的 VJster 外掛程式：以滑鼠右鍵按一下時鐘旁的 Stream Deck 圖示 → **退出 Stream Deck**，然後重新執行 Fadester Suite Setup。"
         },
         "old-opendeck-copy": {
           "title": "OpenDeck 中的舊版 Fadester for OBS",

@@ -685,23 +685,17 @@ describe("help everywhere: each surface's page and anchor", () => {
       expect(topics.finish.text, language).toContain(`**${word("OpenCompanion")}**`);
       expect(topics.finish.text, language).toContain(`**${word("VjsterTick")}**`);
       expect(topics.finish.text, language).toContain(`**${word("HelpLink")}**`);
-      // The lines that replace an older copy, the one reason left (an app filled in) and the ask's buttons, as setup
-      // shows them; the OpenDeck line with a version in %1, in the choose topic and in its own topic.
-      expect(topics.choose.text, language).toContain(`**${word("LeftVjsterSd")}**`);
-      // the words around %1 are the version's own grammar (a preposition, a particle): the rest must be there as shown
-      const [before, after] = word("LeftUpgradeOd").split("%1") as [string, string];
-      const parts = [before.trim().split(" ").slice(0, -1).join(" "), after.trim().split(" ").slice(1).join(" ")].filter((part) => part);
-      expect(parts.length, language).toBeGreaterThan(0);
-      for (const part of parts) {
-        expect(topics.choose.text, language).toContain(part);
-        expect(topics["opendeck-upgrade"].text, language).toContain(part);
+      // Hand test 2026-11-30, F5: no tick box for replacing an older copy, and no question about closing Stream Deck:
+      // the topics name no such line or button, and point to the OpenDeck upgrade's own topic, which names the
+      // OpenDeck line as setup shows it (F6: in the list, right under Fadester for OBS).
+      for (const gone of ["LeftVjsterSd", "LeftUpgradeOd", "LeftWhyNoCheck", "LeftTryAgain", "LeftInstallWithout"]) {
+        expect(language === "en" ? iss : isl, `${language} ${gone}`).not.toMatch(new RegExp(`^(en\\.)?${gone}=`, "m"));
       }
       expect(topics.choose.text, language).not.toMatch(/\d+\.\d+\.\d+/);
       expect(topics["opendeck-upgrade"].text, language).toContain(`**${word("TaskOpenDeck")}**`);
       expect(topics.choose.text, language).toContain("](page:setup#opendeck-upgrade)");
-      expect(topics.choose.text, language).toContain(`**${word("LeftWhyNoCheck").replace("%1", "Stream Deck")}**`);
-      expect(topics.choose.text, language).toContain(`**${word("LeftTryAgain")}**`);
-      expect(topics.choose.text, language).toContain(`**${word("LeftInstallWithout")}**`);
+      expect(topics.choose.text, language).toContain("](page:setup#put-back)");
+      expect(topics.choose.text.split("\n"), language).toHaveLength(3);
       // The uninstall window's Remove, and the approval's Delete settings and remove and Go back.
       for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome, topics["uninstall-settings"].text]) expect(text, language).toContain(`**${word("UninstRemove")}**`);
       expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskDelete")}**`);

@@ -75,12 +75,16 @@ describe("Suite Setup: components start ticked from what this PC has", () => {
     expect(script).not.toContain("ItemSubItem");
   });
 
-  it("shows the OpenDeck tick box only for the OpenDeck program, and keeps /TASKS=\"opendeck\" working", () => {
+  it("shows the OpenDeck line only for the OpenDeck program, and keeps /TASKS=\"opendeck\" working", () => {
     const page = body("BuildChoosePage");
     expect(page).toContain("Named := OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck();");
-    expect(page).toContain("OpenDeckBox.Visible := OpenDeckProgramPresent() or Named;");
+    expect(body("OpenDeckLineShown")).toContain("Result := OpenDeckProgramPresent() or OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck();");
+    expect(script).toMatch(/^Name: "opendeck"; Description: "\{cm:TaskOpenDeck\}"; Check: OpenDeckLineShown$/m);
     // a choice already made stands: named ticks it, /COMPONENTS, /TYPE or a /LOADINF without it leaves it unticked
-    expect(page).toMatch(/if Named then OpenDeckBox\.Checked := True\s+else if ChoiceAlreadyMade\(\) then OpenDeckBox\.Checked := False;/);
+    expect(page).toMatch(/if Named then OpenDeckTicked := True\s+else if ChoiceAlreadyMade\(\) then OpenDeckTicked := False;/);
+    expect(page).toContain("if OpenDeckTicked then WizardSelectComponents('opendeck') else WizardSelectComponents('!opendeck');");
+    // ticked when OpenDeck has no Fadester for OBS yet or an older one
+    expect(body("DecideOpenDeckLine")).toMatch(/if Have = '' then\s+Ticked := True\s+else if CompareVersions\(Have, '\{#SdVersion\}'\) < 0 then\s+begin[^]*?Ticked := True;/);
     expect(body("LoadInfNamesOpenDeck")).toContain("(CompareText(TrimText(Copy(Line, 1, P - 1)), 'Tasks') = 0) and ListNames(Copy(Line, P + 1, Length(Line)), 'opendeck')");
     const program = body("OpenDeckProgramPresent");
     for (const sign of ["OpenDeckEntryUnder(HKLM64, '')", "OpenDeckEntryUnder(HKCU, '')", "OpenDeckEntryUnder(HKEY_USERS, SignedInSid + '\\')",
@@ -92,7 +96,7 @@ describe("Suite Setup: components start ticked from what this PC has", () => {
     expect(script).toMatch(/^Name: "opendeck"; Description: "\{cm:TaskOpenDeck\}"; Flags: unchecked$/m);
     const chosen = body("OpenDeckChosen");
     expect(chosen).toContain("Result := WizardIsTaskSelected('opendeck')");
-    expect(chosen).toContain("Result := OpenDeckBox.Visible and OpenDeckBox.Checked;");
+    expect(chosen).toContain("Result := OpenDeckLineThere and WizardIsComponentSelected('opendeck');");
     // a silent run that names neither components nor tasks adds the copy when the program is found, as before
     expect(chosen).toContain("if not Result and SilentDefaultRun() and OpenDeckProgramPresent() then Result := True;");
     const silentDefault = body("SilentDefaultRun");

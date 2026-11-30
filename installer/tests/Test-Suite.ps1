@@ -1331,8 +1331,9 @@ function Test-SdPending {
 
 # ---------- leftovers setup may move aside (help everywhere and tidy, design v2, B1-B7) ----------
 # The moves run only with a person at the screen. CI cannot click, so they are tested with the test-only build
-# (LEFT_SILENT_TEST, named TEST-ONLY, refuses to run unless CI=true): its silent run moves the lines that would start
-# ticked, it takes the person's SID from /LEFTTESTSID (a runner has no desktop of its own), and it moves into the
+# (LEFT_SILENT_TEST, named TEST-ONLY, refuses to run unless CI=true): its silent run replaces what a run with a person
+# at the screen replaces (there is no tick box for it: hand test 2026-11-30, F5), it takes the person's SID from
+# /LEFTTESTSID (a runner has no desktop of its own), and it moves into the
 # test's own folder (/LEFTTESTROOT), so a test never touches real backups under %LOCALAPPDATA%\Fadester Suite.
 function Left-TestSetup {
   if ($TestSetup) { return $TestSetup }
@@ -1423,7 +1424,7 @@ function New-OpenDeckUpgradeFixture([string[]]$leftovers, [string[]]$uses, [swit
 
 function Test-LeftAll {
   Write-Host 'left-all: every leftover at once (test-only build): the Stream Deck VJster plugin nothing uses moves aside; the'
-  Write-Host '  OpenDeck line backs up the layouts, moves every key over to the current plugin, carries the settings over and moves'
+  Write-Host '  OpenDeck upgrade backs up the layouts, moves every key over to the current plugin, carries the settings over and moves'
   Write-Host '  both older copies aside; Stream Deck''s layouts are never written, the live plugins never move, a second run does nothing'
   if (-not (Left-TestSetup)) { Check $false 'left-all needs the test-only build (-TestSetup)'; return }
   $root = New-LeftTestRoot 'all'
@@ -1526,6 +1527,7 @@ function Test-LeftGuards {
     $sd = New-LeftFixture 'sd' @($vj)
     $r = Run-Left 'left-proc-unknown' @('/LEFTTESTPROCUNKNOWN') -root $root
     Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: Stream Deck is running, or setup cannot tell\.' -and (Test-Path -LiteralPath (Join-Path $sd $vj))) 'setup that cannot tell whether Stream Deck runs keeps the folder'
+    Check ($r.Log -cmatch 'Summary \[FIN-VJSTER-SD-OPEN\] \(with Help: setup\.html#old-vjster-plugin\): The separate VJster plugin in Stream Deck wasn''t replaced: Stream Deck was open\. Close Stream Deck and run setup again\.') 'setup that cannot tell whether Stream Deck runs: the last page says to close it and run setup again, with Help (no dialog)'
     # Each case below starts from a fresh fixture: a mutation run may have moved the folder in the case before, and
     # each case must still say its own result (CI, PR #80: one moved folder made the next cases fail or throw).
     # Stream Deck running: kept
@@ -1535,6 +1537,7 @@ function Test-LeftGuards {
     try {
       $r = Run-Left 'left-running' -root $root
       Check (Test-Path -LiteralPath (Join-Path $sd $vj)) 'a running StreamDeck.exe keeps the folder'
+      Check ($r.Code -eq 0 -and (Count $r.Log 'Summary \[FIN-VJSTER-SD-OPEN\] \(with Help: setup\.html#old-vjster-plugin\)') -eq 1 -and $r.Log -cnotmatch 'Summary \[FIN-VJSTER-SD\]') 'a running StreamDeck.exe: one sentence on the last page, close Stream Deck and run setup again (no dialog)'
     } finally { Stop-Process -Id $fake.Id -Force -ErrorAction SilentlyContinue }
     # a file held open in the folder: the move fails, the folder is whole, setup still succeeds
     Remove-LeftFixtures
@@ -1577,7 +1580,7 @@ function Test-LeftGuards {
 }
 
 function Test-LeftOpenDeck {
-  Write-Host 'left-opendeck: the OpenDeck line changes nothing while OpenDeck runs, or when a layout is not JSON, or for an old copy'
+  Write-Host 'left-opendeck: the OpenDeck upgrade changes nothing while OpenDeck runs, or when a layout is not JSON, or for an old copy'
   Write-Host '  a key uses an action of that the current plugin lacks; each time the last page says so in one sentence with Help'
   if (-not (Left-TestSetup)) { Check $false 'left-opendeck needs the test-only build (-TestSetup)'; return }
   $old = 'com.jbrick2070.fadester-for-obs.sdPlugin'
@@ -1674,7 +1677,7 @@ function Test-LeftSilentRelease {
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
     Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: silent') 'the log says a silent run never moves folders'
     Check ($r.Log -cnotmatch 'LEFT-MOVED:') 'a silent run moves nothing'
-    # RunOpenDeckUpgrade's own rule (BREAK_OD_SILENT_GUARD): never in a silent release run, whatever offered the line
+    # RunOpenDeckUpgrade's own rule (BREAK_OD_SILENT_GUARD): never in a silent release run, whatever offered the upgrade
     Check ((Folder-Hash (Join-Path $env:APPDATA 'opendeck')) -eq $odBefore -and $r.Log -cnotmatch 'OD-UPGRADE:') 'a silent run never rewrites the OpenDeck layouts'
     Check ((Test-Path -LiteralPath (Join-Path $sd 'com.jbrick2070.vjster.sdPlugin\plugin.js')) -and (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.vjster.sdPlugin\plugin.js'))) 'both folders stay where they are'
     Check ($r.Log -cmatch 'Summary \[FIN-VJSTER-SD\] \(with Help: setup\.html#old-vjster-plugin\): The old VJster plugin is still in Stream Deck\.') 'the last page says it stays, with Help'

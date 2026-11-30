@@ -88,15 +88,11 @@ jobs:
         # The setup needs Inno Setup 6.7.0 or later (PNG wizard pictures at 6.6 sizes, CreateCustomForm's 6.6 form);
         # build-suite.ps1 checks that and logs the exact version it compiles with. The runner image's own copy may be
         # older or newer: the pinned one is installed over it so every build uses the same compiler.
+        # installer/install-inno.ps1 tries up to three times (a Chocolatey 504 once failed a job here) and sets INNO_ISCC.
         shell: pwsh
         env:
           INNO_VERSION: '6.7.1'
-        run: |
-          choco install innosetup --version $env:INNO_VERSION -y --no-progress --allow-downgrade --force
-          if ($LASTEXITCODE) { throw "Installing Inno Setup $env:INNO_VERSION failed." }
-          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path -LiteralPath $iscc)) { throw "Inno Setup $env:INNO_VERSION is not at $iscc." }
-          "INNO_ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        run: '& .\installer\install-inno.ps1 -Version $env:INNO_VERSION'
       - name: Build Fadester Companion from this commit
         shell: pwsh
         run: |
@@ -280,12 +276,7 @@ jobs:
         shell: pwsh
         env:
           INNO_VERSION: '6.7.1'
-        run: |
-          choco install innosetup --version $env:INNO_VERSION -y --no-progress --allow-downgrade --force
-          if ($LASTEXITCODE) { throw "Installing Inno Setup $env:INNO_VERSION failed." }
-          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path -LiteralPath $iscc)) { throw "Inno Setup $env:INNO_VERSION is not at $iscc." }
-          "INNO_ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+        run: '& .\installer\install-inno.ps1 -Version $env:INNO_VERSION'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: suite-companion-build

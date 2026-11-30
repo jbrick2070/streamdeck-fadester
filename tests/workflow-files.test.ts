@@ -76,6 +76,49 @@ function pathFilters(text: string): Record<string, string[]> {
   return filters;
 }
 
+// Each job's commands (comments cut), by job id. A job is a two-space key under jobs:.
+function jobCommands(text: string): Record<string, string[]> {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const jobs: Record<string, string[]> = {};
+  let job = "";
+  let inJobs = false;
+  for (const line of lines) {
+    if (line.trim() === "" || line.trimStart().startsWith("#")) continue;
+    const indent = indentOf(line);
+    if (indent === 0) { inJobs = /^jobs:\s*(#.*)?$/.test(line); job = ""; continue; }
+    if (!inJobs) continue;
+    if (indent === 2) { job = line.trim().replace(/:.*$/, ""); jobs[job] = []; continue; }
+    if (job) jobs[job].push(cutComment(line.trim()));
+  }
+  return jobs;
+}
+
+// Inno Setup is installed only by installer/install-inno.ps1 (three tries: a Chocolatey 504 once failed a job before it
+// tested anything), and every job that compiles a setup runs it, with a pinned version, before compiling.
+const INNO_SCRIPT = /(^|[\s'"&])\.?[\\/]?installer[\\/]install-inno\.ps1\b/;
+const INNO_DIRECT = /\b(?:choco|cinst|winget|scoop)\b.*\binno\.?setup\b|innosetup-[\d.]+\.exe|jrsoftware\.org\/download/i;
+const INNO_USE = /\bISCC(?:\.exe)?\b|\bINNO_ISCC\b|build-suite\.ps1/i;
+function innoProblems(text: string, file: string): { problems: string[]; jobs: string[] } {
+  const problems: string[] = [];
+  const jobs: string[] = [];
+  for (const [job, lines] of Object.entries(jobCommands(text))) {
+    const name = `${file} ${job}`;
+    const install = lines.findIndex((l) => INNO_SCRIPT.test(l));
+    const use = lines.findIndex((l) => INNO_USE.test(l) && !INNO_SCRIPT.test(l));
+    for (const l of lines) if (INNO_DIRECT.test(l)) problems.push(`${name} installs Inno Setup without installer/install-inno.ps1: ${l}`);
+    if (install < 0) {
+      if (use >= 0) problems.push(`${name} compiles with Inno Setup but never runs installer/install-inno.ps1`);
+      continue;
+    }
+    jobs.push(name);
+    if (!/-Version\s+(?:\$env:INNO_VERSION|'?\d+\.\d+\.\d+'?)(\s|'|$)/.test(lines[install])) problems.push(`${name} runs installer/install-inno.ps1 without a pinned -Version`);
+    else if (/-Version\s+\$env:INNO_VERSION/.test(lines[install]) && !lines.some((l) => /^INNO_VERSION:\s*'\d+\.\d+\.\d+'$/.test(l)))
+      problems.push(`${name} has no pinned INNO_VERSION: 'x.y.z'`);
+    if (use >= 0 && use < install) problems.push(`${name} uses Inno Setup before installer/install-inno.ps1 installs it`);
+  }
+  return { problems, jobs };
+}
+
 describe("GitHub workflow files", () => {
   it("hold no unquoted value with \": \" in it (the file would not load)", () => {
     expect(FILES.length).toBeGreaterThan(0);
@@ -119,5 +162,68 @@ describe("GitHub workflow files", () => {
     const filters = pathFilters(read("streamdeck-cross-platform.yml"));
     expect(filters).toEqual({});
     expect(read("streamdeck-cross-platform.yml")).toMatch(/^on:\n  push:\n    branches: \[main\]\n  pull_request:\n    branches: \[main\]\n/m);
+  });
+
+  it("install Inno Setup only through installer/install-inno.ps1, in every job that compiles a setup", () => {
+    const found: string[] = [];
+    for (const file of FILES) {
+      const { problems, jobs } = innoProblems(read(file), file);
+      expect(problems, file).toEqual([]);
+      found.push(...jobs);
+    }
+    expect(found.sort()).toEqual(["suite-installer.yml build", "suite-installer.yml mutation-v2"]);
+    // the check sees each way it can go wrong, and leaves comments alone
+    const wf = (...steps: string[]): string => ["on: push", "jobs:", "  a:", "    runs-on: windows-latest", "    steps:", ...steps, ""].join("\n");
+    const install = ["      - shell: pwsh", "        env:", "          INNO_VERSION: '6.7.1'", "        run: '& .\\installer\\install-inno.ps1 -Version $env:INNO_VERSION'"];
+    const build = ["      - run: '& .\\installer\\build-suite.ps1 -Iscc $env:INNO_ISCC'"];
+    expect(innoProblems(wf(...install, ...build), "t.yml")).toEqual({ problems: [], jobs: ["t.yml a"] });
+    expect(innoProblems(wf(...build), "t.yml").problems).toEqual(["t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"]);
+    expect(innoProblems(wf("      - run: |", "          choco install innosetup --version 6.7.1 -y", ...build), "t.yml").problems).toEqual([
+      "t.yml a installs Inno Setup without installer/install-inno.ps1: choco install innosetup --version 6.7.1 -y",
+      "t.yml a compiles with Inno Setup but never runs installer/install-inno.ps1"
+    ]);
+    expect(innoProblems(wf(...install, "      - run: winget install JRSoftware.InnoSetup"), "t.yml").problems)
+      .toEqual(["t.yml a installs Inno Setup without installer/install-inno.ps1: - run: winget install JRSoftware.InnoSetup"]);
+    expect(innoProblems(wf(...build, ...install), "t.yml").problems).toEqual(["t.yml a uses Inno Setup before installer/install-inno.ps1 installs it"]);
+    expect(innoProblems(wf("      - run: '& .\\installer\\install-inno.ps1'", ...build), "t.yml").problems)
+      .toEqual(["t.yml a runs installer/install-inno.ps1 without a pinned -Version"]);
+    expect(innoProblems(wf(...install.filter((l) => !l.includes("INNO_VERSION:")), ...build), "t.yml").problems)
+      .toEqual(["t.yml a has no pinned INNO_VERSION: 'x.y.z'"]);
+    expect(innoProblems(wf("      # - run: choco install innosetup", "      - run: echo ok # choco install innosetup"), "t.yml")).toEqual({ problems: [], jobs: [] });
+  });
+
+  it("has installer/install-inno.ps1 try three times, 20 s then 60 s apart, and fail after the last try", () => {
+    const script = readFileSync(join(process.cwd(), "installer", "install-inno.ps1"), "utf8").replace(/\r\n/g, "\n");
+    const code = script.split("\n").filter((l) => !l.trimStart().startsWith("#")).join("\n");
+    expect(code).toContain("[int[]]$WaitSeconds = @(20, 60)");
+    expect(code).toMatch(/for \(\$try = 1; ; \$try\+\+\) \{\n\s+choco install innosetup --version \$Version -y --no-progress --allow-downgrade --force\n/);
+    expect(code).toMatch(/if \(\$try -ge \$tries\) \{ throw /);
+    expect(code).toContain("Start-Sleep -Seconds $wait");
+    expect(code).toContain('throw "Inno Setup $Version is not at $IsccPath."');
+    expect(code).toContain("$ErrorActionPreference = 'Stop'");
+    expect(code.match(/choco install/g)).toHaveLength(1);
+  });
+
+  // The script itself, with a stand-in choco that fails a given number of times (no waits, nothing installed).
+  const shell = ["pwsh", "powershell"].find((exe) => spawnSync(exe, ["-NoProfile", "-Command", "exit 0"], { encoding: "utf8", timeout: 60_000 }).status === 0);
+  it.skipIf(!shell)("has installer/install-inno.ps1 install after two failures, and stop after the third", () => {
+    const run = (failures: number, iscc = process.execPath) => spawnSync(shell!, ["-NoProfile", "-NonInteractive", "-Command", [
+      "$ErrorActionPreference = 'Stop'; $env:GITHUB_ENV = $null; $global:calls = 0",
+      `function choco { $global:calls++; Write-Host "choco $args"; $global:LASTEXITCODE = [int]($global:calls -le ${failures}) }`,
+      `try { & '${join(process.cwd(), "installer", "install-inno.ps1")}' -Version 6.7.1 -WaitSeconds 0,0 -IsccPath '${iscc}' } finally { Write-Host "calls=$global:calls" }`
+    ].join("\n")], { encoding: "utf8", timeout: 60_000 });
+    const ok = run(2);
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    expect(ok.stdout).toContain("choco install innosetup --version 6.7.1 -y --no-progress --allow-downgrade --force");
+    expect(ok.stdout).toContain("try 2 of 3");
+    expect(ok.stdout).toContain("calls=3");
+    const failed = run(3);
+    expect(failed.status).not.toBe(0);
+    expect(failed.stdout).toContain("calls=3");
+    expect(failed.stdout + failed.stderr).toContain("Installing Inno Setup 6.7.1 failed 3 times");
+    const missing = run(0, join(process.cwd(), "no-such-folder", "ISCC.exe"));
+    expect(missing.status).not.toBe(0);
+    expect(missing.stdout).toContain("calls=1");
+    expect(missing.stdout + missing.stderr).toContain("is not at");
   });
 });

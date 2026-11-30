@@ -240,7 +240,8 @@ describe("Suite Setup 2: the pages", () => {
     expect(build).toContain('Write-Host "Inno Setup compiler: $innoVersion ($Iscc)"');
     const workflow = read(".github/workflows/suite-installer.yml");
     expect(workflow).toContain("INNO_VERSION: '6.7.1'");
-    expect(workflow).toContain("choco install innosetup --version $env:INNO_VERSION");
+    expect(workflow).toContain("install-inno.ps1 -Version $env:INNO_VERSION");
+    expect(read("installer/install-inno.ps1")).toContain("choco install innosetup --version $Version");
   });
 
   it("names the suite's entry Fadester Suite, under the same AppId", () => {

@@ -559,7 +559,7 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS eklenmedi",
-          "text": "Stream Deck eski bir Fadester for OBS'yi kaldırmayı bitirmemişti, bu yüzden kurulum yenisini eklemedi. Stream Deck'ten çıkın (saatin yanındaki simgesine sağ tıklayın → **Quit Stream Deck**), sonra Fadester Suite Setup'ı bir kez daha çalıştırın. Stream Deck kapalıyken kurulum bu kaldırma işini kendisi bitirir ve Fadester for OBS'yi ekler."
+          "text": "Stream Deck eski bir Fadester for OBS'yi kaldırmayı bitirmemişti, bu yüzden kurulum yenisini eklemedi. Stream Deck'ten çıkın (saatin yanındaki simgesine sağ tıklayın → **Quit Stream Deck**), sonra Fadester Suite Setup'ı bir kez daha çalıştırın. Stream Deck kapalıyken kurulum bu kaldırma işini kendisi bitirir ve Fadester for OBS'yi ekler. Bu cümle yeniden çıkarsa Stream Deck'i bir kez başlatın ki eski klasörü silmeyi bitirsin, sonra yeniden çıkın ve kurulumu tekrar çalıştırın."
         },
         "opendeck-upgrade": {
           "title": "OpenDeck'teki eski eklentileri değiştirin",
@@ -567,7 +567,7 @@
         },
         "old-vjster-plugin": {
           "title": "Eski VJster eklentisi",
-          "text": "Fadester for OBS, VJster'ın tuşlarını ve kadranlarını zaten içerir. Aynı anda yalnızca bir VJster bağlantısı çalışır, bu yüzden eski VJster eklentisine gerek yoktur. Ondan yerleştirilen tuşlar ve kadranlar, eklenti gidince soru işareti gösterir: onları **Fadester for OBS** altındaki eylemlerden yeniden yerleştirin.\nStream Deck'te: **Preferences** penceresini açmak için dişli simgesine (pencerenin sağ üstünde) tıklayın, **Plugins** sekmesini seçin, listede **VJster** öğesini seçin ve listenin sol altındaki eksi düğmesine (**−**) tıklayın.\nOpenDeck'te: OpenDeck penceresini kapatın; OpenDeck'in saatin yanında hâlâ bir simgesi varsa ona sağ tıklayıp **Quit** komutunu seçin. Dosya Gezgini'nde %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin klasörünü masaüstünüze taşıyın, sonra OpenDeck'i yeniden başlatın."
+          "text": "Fadester for OBS, VJster'ın tuşlarını ve kadranlarını zaten içerir. Aynı anda yalnızca bir VJster bağlantısı çalışır, bu yüzden eski VJster eklentisine gerek yoktur. Ondan yerleştirilen tuşlar ve kadranlar, eklenti gidince soru işareti gösterir: onları **Fadester for OBS** altındaki eylemlerden yeniden yerleştirin.\nStream Deck'te: **Preferences** penceresini açmak için dişli simgesine (pencerenin sağ üstünde) tıklayın, **Plugins** sekmesini seçin, listede **VJster** öğesini seçin ve listenin sol altındaki eksi düğmesine (**−**) tıklayın.\nOpenDeck'te: OpenDeck penceresini kapatın; OpenDeck'in saatin yanında hâlâ bir simgesi varsa ona sağ tıklayıp **Quit** komutunu seçin. Dosya Gezgini'nde %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin klasörünü masaüstünüze taşıyın, sonra OpenDeck'i yeniden başlatın. Fadester Suite Setup bunu sizin için yapabilir ve tuşlarınız kalır: bkz. [OpenDeck'teki eski eklentileri değiştirin](page:setup#opendeck-upgrade)."
         },
         "old-opendeck-copy": {
           "title": "OpenDeck'teki eski Fadester for OBS",

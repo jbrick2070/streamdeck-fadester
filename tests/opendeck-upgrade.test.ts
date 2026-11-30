@@ -96,8 +96,8 @@ function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: b
   writeFileSync(join(od, "profiles", "sd-ABC", "Default.json"), JSON.stringify(profile, null, 2));
   const second = options.noRefs ? other : instance(`${OLD}.fader`, `${OLD}.sdPlugin`, oldPage("fader-dial"));
   writeFileSync(join(od, "profiles", "sd-ABC", "Zweite Seite.json"), JSON.stringify({ keys: [second], sliders: [] }));
-  // OpenDeck's own recovery file beside a profile is not a profile: never read, never written
-  writeFileSync(join(od, "profiles", "sd-ABC", "Default.json.bak"), "not json");
+  // a file that is not a profile (and not one of OpenDeck's recovery files): never read, never written
+  writeFileSync(join(od, "profiles", "sd-ABC", "notes.txt"), "not json");
   if (options.malformed) writeFileSync(join(od, "profiles", "sd-ABC", "Broken.json"), "{ \"keys\": [");
   mkdirSync(join(od, "settings"), { recursive: true });
   writeFileSync(join(od, "settings", `${OLD}.sdPlugin.json`), JSON.stringify({ host: "192.168.1.20", port: 4460, password: "pässword", vjster: { obsToken: "tok", port: 48150 } }));
@@ -106,9 +106,10 @@ function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: b
   return { dir, od, newPlugin, backup: join(dir, "Moved aside", "stamp", "OpenDeck"), result: join(dir, "result.txt") };
 }
 
-function run(f: ReturnType<typeof fixture>, old = `${OLD},${VJSTER_PLUGIN_ID}`, extra: string[] = []) {
+function run(f: ReturnType<typeof fixture>, old = `${OLD},${VJSTER_PLUGIN_ID}`, extra: string[] = [], env: Record<string, string> = {}) {
   const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", helper,
-    "-OpenDeck", f.od, "-NewPlugin", f.newPlugin, "-Backup", f.backup, "-Result", f.result, "-Old", old, ...extra], { encoding: "utf8", timeout: 120_000 });
+    "-OpenDeck", f.od, "-NewPlugin", f.newPlugin, "-Backup", f.backup, "-Result", f.result, "-Old", old, ...extra],
+    { encoding: "utf8", timeout: 120_000, env: { ...process.env, ...env } });
   const lines = existsSync(f.result) ? readFileSync(f.result, "utf8").split(/\r?\n/).filter(Boolean) : [];
   return { code: r.status, lines, stderr: r.stderr };
 }
@@ -174,7 +175,7 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     }
     expect(readJson(join(f.od, "profiles", "sd-ABC", "Zweite Seite.json")).keys[0].action.uuid).toBe(`${SUITE_PLUGIN_ID}.fader`);
     // OpenDeck's own files that are not profiles stay byte for byte
-    expect(readFileSync(join(f.od, "profiles", "sd-ABC", "Default.json.bak"), "utf8")).toBe("not json");
+    expect(readFileSync(join(f.od, "profiles", "sd-ABC", "notes.txt"), "utf8")).toBe("not json");
     expect(readJson(join(f.od, "profiles", "sd-ABC.json"))).toEqual({ selected_profile: "Default" });
     expect(r.lines.filter((l) => l.startsWith("CHANGED "))).toHaveLength(2);
   });
@@ -206,7 +207,7 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     expect(r.lines).toContain(`BACKUP ${f.backup}`);
     const copy = snapshot(join(f.backup, "profiles"));
     expect(Object.fromEntries(Object.entries(copy).map(([k, v]) => [k.replace(join(f.backup, "profiles"), join(f.od, "profiles")), v]))).toEqual(before);
-    expect(readdirSync(join(f.od, "profiles", "sd-ABC")).sort()).toEqual(["Default.json", "Default.json.bak", "Zweite Seite.json"]);
+    expect(readdirSync(join(f.od, "profiles", "sd-ABC")).sort()).toEqual(["Default.json", "Zweite Seite.json", "notes.txt"]);
   });
 
   it("skips the upgrade of an old plugin with an action name the current plugin does not have, and only that one", () => {
@@ -295,7 +296,7 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     const file = join(f.od, "profiles", "sd-ABC", "Default.json");
     const profile = readJson(file);
     Object.assign(profile.sliders[1].action, { tooltip: "old tooltip", controllers: ["Keypad"], supported_in_multi_actions: true,
-      encoder: { layout: "layouts/old.json", trigger_description: { rotate: "old", push: "old" }, extra_old: 1 } });
+      encoder: { layout: "layouts/old.json", icon: "keep", trigger_description: { rotate: "old", push: "old" }, extra_old: 1 } });
     writeFileSync(file, JSON.stringify(profile));
     expect(run(f).code).toBe(0);
     const after = readJson(file);
@@ -305,7 +306,7 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     expect(dial.controllers).toEqual(fader.Controllers);
     expect(dial.supported_in_multi_actions).toBe(fader.SupportedInMultiActions);
     // inside an object only the fields it has change: OpenDeck's shape stays readable
-    expect(dial.encoder).toEqual({ layout: fader.Encoder.layout, trigger_description: { rotate: fader.Encoder.TriggerDescription.Rotate, push: fader.Encoder.TriggerDescription.Push }, extra_old: 1 });
+    expect(dial.encoder).toEqual({ layout: fader.Encoder.layout, icon: "keep", trigger_description: { rotate: fader.Encoder.TriggerDescription.Rotate, push: fader.Encoder.TriggerDescription.Push }, extra_old: 1 });
     expect(dial.Encoder).toBeUndefined();
     expect(after.sliders[1].states).toEqual(profile.sliders[1].states);
     expect(after.sliders[1].settings).toEqual(profile.sliders[1].settings);
@@ -346,7 +347,7 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
   it("says when a write and putting back both failed (exit 4), and keeps the backup", () => {
     const f = fixture();
     chmodSync(join(f.od, "profiles", "sd-ABC", "Zweite Seite.json"), 0o444);
-    const r = run(f, undefined, ["-TestRestoreFails"]);
+    const r = run(f, undefined, ["-TestRestoreFails"], { FADESTER_OD_UPGRADE_TEST: "1" });
     expect(r.code, r.lines.join("\n")).toBe(4);
     expect(r.lines.some((l) => l.startsWith("ERROR ") && l.includes("could not be put back"))).toBe(true);
     expect(r.lines.some((l) => l.startsWith("READY "))).toBe(false);
@@ -425,6 +426,80 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     expect(r.lines).toContain("IGNORED com.example.other is not an old plugin this script upgrades");
     expect(r.lines).toContain(`READY ${OLD} 6`);
     expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).keys[1].action.uuid).toBe("com.example.other.key");
+  });
+
+  it("ignores -TestRestoreFails unless the test-only environment variable is set (setup never sets it)", () => {
+    const f = fixture();
+    chmodSync(join(f.od, "profiles", "sd-ABC", "Zweite Seite.json"), 0o444);
+    const r = run(f, undefined, ["-TestRestoreFails"], { FADESTER_OD_UPGRADE_TEST: "" });
+    expect(r.code, r.lines.join("\n")).toBe(3);
+    expect(script).toContain("$TestRestoreFails -and $env:FADESTER_OD_UPGRADE_TEST -eq '1'");
+  });
+
+  it("changes nothing while OpenDeck has a recovery file of an unfinished save, under profiles or beside a settings file", () => {
+    for (const where of ["profile-bak", "profile-temp", "settings-bak", "settings-temp"] as const) {
+      const f = fixture();
+      const tail = where.endsWith("bak") ? ".json.bak" : ".json.temp";
+      const file = where.startsWith("profile") ? join(f.od, "profiles", "sd-ABC", "Default" + tail) : join(f.od, "settings", `${OLD}.sdPlugin${tail}`);
+      writeFileSync(file, "{}");
+      const before = snapshot(f.od);
+      const r = run(f);
+      expect(r.code, where).toBe(2);
+      expect(r.lines.some((l) => l.includes("recovery file of an unfinished save")), where).toBe(true);
+      expect(snapshot(f.od), where).toEqual(before);
+      expect(existsSync(f.backup), where).toBe(false);
+    }
+  });
+
+  it("writes the settings page in the form the key had: OpenDeck's relative plugins/... form stays relative, with forward slashes", () => {
+    const f = fixture();
+    const file = join(f.od, "profiles", "sd-ABC", "Default.json");
+    const profile = readJson(file);
+    profile.sliders[1].action.property_inspector = `plugins/${OLD}.sdPlugin/ui/obs-fader-dial.html`;
+    profile.sliders[0].action.property_inspector = `plugins/${VJSTER_PLUGIN_ID}.sdPlugin/ui/vjster.html`;
+    writeFileSync(file, JSON.stringify(profile));
+    expect(run(f).code).toBe(0);
+    const after = readJson(file);
+    expect(after.sliders[1].action.property_inspector).toBe(`plugins/${NEW_FOLDER}/ui/obs-fader-dial.html`);
+    expect(after.sliders[0].action.property_inspector).toBe(`plugins/${NEW_FOLDER}/ui/vjster/vjster.html`);
+    // an absolute one stays absolute
+    expect(after.keys[0].action.property_inspector).toBe(join(f.newPlugin, "ui", "obs-scene-transition-key.html"));
+  });
+
+  it("takes the action's own state pictures from the manifest, leaving every other state field and the instance's states", () => {
+    const f = fixture();
+    const file = join(f.od, "profiles", "sd-ABC", "Default.json");
+    const profile = readJson(file);
+    profile.sliders[0].action.states = [{ image: "imgs/actions/speed/key", text: "mine", show: false }];
+    writeFileSync(file, JSON.stringify(profile));
+    expect(run(f).code).toBe(0);
+    const after = readJson(file);
+    const manifest = readJson(join(f.newPlugin, "manifest.json"));
+    const speed = manifest.Actions.find((a: Json) => a.UUID === `${SUITE_PLUGIN_ID}.vjster-speed`);
+    expect(after.sliders[0].action.states).toEqual([{ image: speed.States[0].Image, text: "mine", show: false }]);
+    expect(after.sliders[0].states).toEqual(profile.sliders[0].states);
+  });
+
+  it("never reads a picture from outside the current plugin's folder", () => {
+    const f = fixture();
+    const manifest = readJson(join(f.newPlugin, "manifest.json"));
+    const fader = manifest.Actions.find((a: Json) => a.UUID === `${SUITE_PLUGIN_ID}.obs-fader`);
+    fader.Icon = "../../outside/pic";
+    writeFileSync(join(f.newPlugin, "manifest.json"), JSON.stringify(manifest));
+    mkdirSync(join(f.od, "outside"), { recursive: true });
+    writeFileSync(join(f.od, "outside", "pic.png"), Buffer.from([1, 2, 3]));
+    expect(run(f).code).toBe(0);
+    expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).sliders[1].action.Icon).toBe("data:image/png;base64,AAAA");
+  });
+
+  it("writes nothing for an empty VJster settings file", () => {
+    const f = fixture();
+    writeFileSync(join(f.od, "settings", `${VJSTER_PLUGIN_ID}.sdPlugin.json`), "{}");
+    rmSync(join(f.od, "settings", `${OLD}.sdPlugin.json`));
+    const r = run(f);
+    expect(r.code).toBe(0);
+    expect(r.lines).toContain(`SETTINGS skipped ${VJSTER_PLUGIN_ID}: its settings file is empty`);
+    expect(existsSync(join(f.od, "settings", `${NEW_FOLDER}.json`))).toBe(false);
   });
 
   it("changes nothing when the current plugin lacks one of VJster's actions", () => {

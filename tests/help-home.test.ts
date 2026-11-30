@@ -658,10 +658,15 @@ describe("help everywhere: each surface's page and anchor", () => {
     // The VJster OpenDeck note names Fadester for OBS in OpenDeck's action list; the troubleshooting note the port.
     expect(section(web.get("help/en/vjster.html")!, "opendeck")).toContain("Fadester for OBS");
     expect(section(web.get("help/en/vjster.html")!, "not-connected")).toContain("48150");
-    // finish-removal: the fallback's two sentences and [OD-B]'s third (setup finishes the removal with Stream Deck closed).
+    // finish-removal: the fallback's two sentences, [OD-B]'s third (setup finishes the removal with Stream Deck closed)
+    // and, should it come back (setup could not move it), the way out: start Stream Deck once, quit, run setup again.
     const removal = (loadLocale("en") as any).pages.setup.topics["finish-removal"].text as string;
-    expect(removal.split(". ")).toHaveLength(3);
+    expect(removal.split(". ")).toHaveLength(4);
     expect(removal).toContain("With Stream Deck closed, setup finishes that removal itself");
+    expect(removal).toContain("If this sentence comes back, start Stream Deck once");
+    for (const language of LANGUAGES) {
+      expect((loadLocale(language) as any).pages.setup.topics["old-vjster-plugin"].text, language).toContain("](page:setup#opendeck-upgrade)");
+    }
     // VJster: Chrome's Enhanced Safe Browsing shield is normal for a new publisher and does not stop VJster.
     expect(section(web.get("help/en/vjster.html")!, "safe-browsing")).toContain("Enhanced Safe Browsing");
     expect(section(web.get("help/en/vjster.html")!, "safe-browsing")).toContain("does not stop VJster working");
@@ -683,10 +688,15 @@ describe("help everywhere: each surface's page and anchor", () => {
       // The lines that replace an older copy, the one reason left (an app filled in) and the ask's buttons, as setup
       // shows them; the OpenDeck line with a version in %1, in the choose topic and in its own topic.
       expect(topics.choose.text, language).toContain(`**${word("LeftVjsterSd")}**`);
-      for (const part of word("LeftUpgradeOd").split("%1")) {
-        expect(topics.choose.text, language).toContain(part.trim());
-        expect(topics["opendeck-upgrade"].text, language).toContain(part.trim());
+      // the words around %1 are the version's own grammar (a preposition, a particle): the rest must be there as shown
+      const [before, after] = word("LeftUpgradeOd").split("%1") as [string, string];
+      const parts = [before.trim().split(" ").slice(0, -1).join(" "), after.trim().split(" ").slice(1).join(" ")].filter((part) => part);
+      expect(parts.length, language).toBeGreaterThan(0);
+      for (const part of parts) {
+        expect(topics.choose.text, language).toContain(part);
+        expect(topics["opendeck-upgrade"].text, language).toContain(part);
       }
+      expect(topics.choose.text, language).not.toMatch(/\d+\.\d+\.\d+/);
       expect(topics["opendeck-upgrade"].text, language).toContain(`**${word("TaskOpenDeck")}**`);
       expect(topics.choose.text, language).toContain("](page:setup#opendeck-upgrade)");
       expect(topics.choose.text, language).toContain(`**${word("LeftWhyNoCheck").replace("%1", "Stream Deck")}**`);

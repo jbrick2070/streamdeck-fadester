@@ -559,7 +559,7 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS no se añadió",
-          "text": "Stream Deck no había terminado de quitar un Fadester for OBS anterior, así que el instalador no añadió el nuevo. Cierra Stream Deck (clic derecho en su icono junto al reloj → **Salir de Stream Deck**) y ejecuta de nuevo Fadester Suite Setup. Con Stream Deck cerrado, el instalador termina de quitarlo él mismo y añade Fadester for OBS."
+          "text": "Stream Deck no había terminado de quitar un Fadester for OBS anterior, así que el instalador no añadió el nuevo. Cierra Stream Deck (clic derecho en su icono junto al reloj → **Salir de Stream Deck**) y ejecuta de nuevo Fadester Suite Setup. Con Stream Deck cerrado, el instalador termina de quitarlo él mismo y añade Fadester for OBS. Si esta frase vuelve a salir, abre Stream Deck una vez para que termine de borrar la carpeta antigua, ciérralo de nuevo y vuelve a ejecutar el instalador."
         },
         "opendeck-upgrade": {
           "title": "Sustituir tus plugins anteriores en OpenDeck",
@@ -567,7 +567,7 @@
         },
         "old-vjster-plugin": {
           "title": "El plugin antiguo de VJster",
-          "text": "Fadester for OBS ya incluye las teclas y los diales de VJster. Solo funciona un enlace de VJster a la vez, así que el plugin antiguo de VJster no hace falta. Las teclas y los diales colocados desde él muestran un signo de interrogación cuando ya no está: colócalos de nuevo desde las acciones bajo **Fadester for OBS**.\nEn Stream Deck: haz clic en el icono del engranaje (arriba a la derecha de la ventana) para abrir **Preferencias**, elige la pestaña **Plugins**, selecciona **VJster** en la lista y haz clic en el botón menos (**−**) abajo a la izquierda de la lista.\nEn OpenDeck: cierra la ventana de OpenDeck y, si OpenDeck sigue teniendo un icono junto al reloj, haz clic derecho en él y elige **Quit**. En el Explorador de archivos, mueve la carpeta %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin a tu escritorio y luego vuelve a abrir OpenDeck."
+          "text": "Fadester for OBS ya incluye las teclas y los diales de VJster. Solo funciona un enlace de VJster a la vez, así que el plugin antiguo de VJster no hace falta. Las teclas y los diales colocados desde él muestran un signo de interrogación cuando ya no está: colócalos de nuevo desde las acciones bajo **Fadester for OBS**.\nEn Stream Deck: haz clic en el icono del engranaje (arriba a la derecha de la ventana) para abrir **Preferencias**, elige la pestaña **Plugins**, selecciona **VJster** en la lista y haz clic en el botón menos (**−**) abajo a la izquierda de la lista.\nEn OpenDeck: cierra la ventana de OpenDeck y, si OpenDeck sigue teniendo un icono junto al reloj, haz clic derecho en él y elige **Quit**. En el Explorador de archivos, mueve la carpeta %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin a tu escritorio y luego vuelve a abrir OpenDeck. Fadester Suite Setup puede hacerlo por ti y conservar tus botones: consulta [Sustituir tus plugins anteriores en OpenDeck](page:setup#opendeck-upgrade)."
         },
         "old-opendeck-copy": {
           "title": "El Fadester for OBS anterior en OpenDeck",

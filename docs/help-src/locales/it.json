@@ -559,7 +559,7 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS non è stato aggiunto",
-          "text": "Stream Deck non aveva finito di rimuovere un Fadester for OBS precedente, quindi l'installazione non ha aggiunto quello nuovo. Chiudi Stream Deck (clic destro sulla sua icona accanto all'orologio → **Quit Stream Deck**), poi esegui di nuovo Fadester Suite Setup. Con Stream Deck chiuso, l'installazione finisce da sola la rimozione e aggiunge Fadester for OBS."
+          "text": "Stream Deck non aveva finito di rimuovere un Fadester for OBS precedente, quindi l'installazione non ha aggiunto quello nuovo. Chiudi Stream Deck (clic destro sulla sua icona accanto all'orologio → **Quit Stream Deck**), poi esegui di nuovo Fadester Suite Setup. Con Stream Deck chiuso, l'installazione finisce da sola la rimozione e aggiunge Fadester for OBS. Se questa frase ricompare, apri Stream Deck una volta perché finisca di eliminare la vecchia cartella, chiudilo di nuovo, poi esegui di nuovo l'installazione."
         },
         "opendeck-upgrade": {
           "title": "Sostituire i plugin precedenti in OpenDeck",
@@ -567,7 +567,7 @@
         },
         "old-vjster-plugin": {
           "title": "Il vecchio plugin VJster",
-          "text": "Fadester for OBS include già i tasti e le manopole di VJster. Funziona un solo collegamento VJster alla volta, quindi il vecchio plugin VJster non serve. I tasti e le manopole posizionati a partire da esso mostrano un punto interrogativo quando non c'è più: posizionali di nuovo dalle azioni sotto **Fadester for OBS**.\nIn Stream Deck: fai clic sull'icona dell'ingranaggio (in alto a destra nella finestra) per aprire **Preferences**, scegli la scheda **Plugins**, seleziona **VJster** nell'elenco e fai clic sul pulsante meno (**−**) in basso a sinistra sotto l'elenco.\nIn OpenDeck: chiudi la finestra di OpenDeck e, se OpenDeck ha ancora un'icona accanto all'orologio, fai clic con il tasto destro su di essa e scegli **Quit**. In Esplora file, sposta la cartella %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin sul Desktop, poi riavvia OpenDeck."
+          "text": "Fadester for OBS include già i tasti e le manopole di VJster. Funziona un solo collegamento VJster alla volta, quindi il vecchio plugin VJster non serve. I tasti e le manopole posizionati a partire da esso mostrano un punto interrogativo quando non c'è più: posizionali di nuovo dalle azioni sotto **Fadester for OBS**.\nIn Stream Deck: fai clic sull'icona dell'ingranaggio (in alto a destra nella finestra) per aprire **Preferences**, scegli la scheda **Plugins**, seleziona **VJster** nell'elenco e fai clic sul pulsante meno (**−**) in basso a sinistra sotto l'elenco.\nIn OpenDeck: chiudi la finestra di OpenDeck e, se OpenDeck ha ancora un'icona accanto all'orologio, fai clic con il tasto destro su di essa e scegli **Quit**. In Esplora file, sposta la cartella %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin sul Desktop, poi riavvia OpenDeck. Fadester Suite Setup può farlo per te e tenere i tuoi tasti: vedi [Sostituire i plugin precedenti in OpenDeck](page:setup#opendeck-upgrade)."
         },
         "old-opendeck-copy": {
           "title": "Il Fadester for OBS precedente in OpenDeck",

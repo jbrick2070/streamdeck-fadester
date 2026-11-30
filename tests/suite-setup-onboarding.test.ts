@@ -72,13 +72,13 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
     expect(next).not.toContain("SuppressibleMsgBox");
     // the folder: this setup's own ID only, through the one place that moves, never in a silent release run
     expect(body("LeftFolderName")).toContain("else if Id = LSdPending then Result := OwnPluginFolder + '.uninstall'");
-    expect(body("LeftApp")).toContain("if (Id = LVjsterSd) or (Id = LSdPending) then Result := LeftAppSd");
-    expect(body("LeftDetectedNow")).toMatch(/if Id = LSdPending then\s+begin\s+Result := Result and \(Pos\(LeftSource\(Id\), SdPendingFolder\(\)\) > 0\);/);
+    expect(body("LeftApp")).toContain("if (Id = LVjsterSd) or (Id = LSdPending) or (Id = LSdPendingOld) then Result := LeftAppSd");
+    expect(body("LeftDetectedNow")).toMatch(/if \(Id = LSdPending\) or \(Id = LSdPendingOld\) then\s+begin\s+Result := Result and \(Pos\(LeftSource\(Id\), SdPendingFolder\(\)\) > 0\);/);
     const collect = body("CollectLeftovers");
-    expect(collect).toMatch(/if Id = LSdPending then\s+begin[\s\S]*?LeftOffered\[Id\] := WizardIsComponentSelected\('streamdeck'\) and StreamDeckOfferWanted\(\);/);
-    expect(collect.indexOf("if not Interactive then")).toBeLessThan(collect.indexOf("if Id = LSdPending then"));
+    expect(collect).toMatch(/if \(Id = LSdPending\) or \(Id = LSdPendingOld\) then\s+begin[\s\S]*?LeftOffered\[Id\] := WizardIsComponentSelected\('streamdeck'\) and StreamDeckOfferWanted\(\);/);
+    expect(collect.indexOf("if not Interactive then")).toBeLessThan(collect.indexOf("if (Id = LSdPending) or (Id = LSdPendingOld) then"));
     // Stream Deck closed, checked right before the rename (MoveAsideOwnPlugin), and no ask: open, the last page says so
-    expect(body("MoveAsideOwnPlugin")).toContain("if Id <> LSdPending then");
+    expect(body("MoveAsideOwnPlugin")).toContain("if (Id <> LSdPending) and (Id <> LSdPendingOld) then");
     expect(body("LeftAppsClosed")).not.toContain("LSdPending");
     // moved before Stream Deck is handed this copy (RunLeftoverMoves, then BuildSummary's StreamDeckOutcome)
     const step = body("CurStepChanged");
@@ -344,7 +344,8 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
       "the OpenDeck keys use the current plugin, none the old IDs", "the backup holds the layouts as they were, outside profiles",
       "the plugin-wide settings (OBS host) are carried over", "a running OpenDeck: nothing in OpenDeck changes",
       "a layout that is not JSON: no layout changes and the old copy stays", "an unknown action: that old copy stays, the other is replaced",
-      "Stream Deck closed: the stale folder is moved aside", "Stream Deck running: its folder stays", "a silent run never rewrites the OpenDeck layouts",
+      "Stream Deck closed: the stale folder is moved aside", "Stream Deck running: its folder stays", "a silent run never rewrites the OpenDeck layouts", "the pre-0.10 ID stale folder is moved aside the same way",
+      "a recovery file of an unfinished save: nothing changes and the old copy stays", "each settings page stays in the relative plugins/... form OpenDeck saves",
       "with Fadester for OBS only in Stream Deck, the OpenDeck folder is untouched", "a profile behind a junction makes the count unknown: kept"]) expect(tests, check).toContain(check);
     // every mutation's expected check is a real check of its test
     const workflow = read(".github/workflows/suite-installer.yml");

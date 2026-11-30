@@ -547,7 +547,7 @@
       "topics": {
         "choose": {
           "title": "选择要安装的内容",
-          "text": "安装程序会勾选这台电脑需要的内容。取消勾选不需要的，勾选其他想要的，然后点击右下角的 **安装**。列表下方的 **将 Fadester for OBS 添加到 OpenDeck** 也会把插件添加到 OpenDeck：请先退出 OpenDeck。\n安装程序找到 Fadester for OBS 可以替换的旧副本时，下方会出现一行已勾选的内容。在 OpenDeck 中：**用 当前版本 替换 OpenDeck 中的旧版 Fadester for OBS，保留你的按钮**（或针对单独 VJster 插件的同样一行）。安装时，它先做备份，再把你的 OpenDeck 按键和设置移到当前的 Fadester for OBS：见[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)。在 Stream Deck 中：**用 Fadester for OBS 替换 Stream Deck 中单独的 VJster 插件**，只有在 Stream Deck 中没有任何按键使用该插件时才显示；它会在 Stream Deck 关闭时把旧文件夹移到带日期的备份文件夹。不会删除任何东西：你可以[放回去](page:setup#put-back)。\n如果勾选了这一行并点击 **安装** 时 Stream Deck 是打开的，安装程序会请你先关闭它：右键点击时钟旁的图标 → **退出 Stream Deck**。然后点击 **重试** 或 **不替换，直接安装**。如果安装程序无法判断 Stream Deck 是否在运行，它会取消勾选这一行，并在下方说明：**安装程序无法检查 Stream Deck 是否正在运行。** 安装程序从不询问 OpenDeck：如果 OpenDeck 是打开的，OpenDeck 这一行不会改变任何东西，最后一页会说明该怎么做。"
+          "text": "安装程序会勾选这台电脑需要的内容。取消勾选不需要的，勾选其他想要的，然后点击右下角的 **安装**。列表下方的 **将 Fadester for OBS 添加到 OpenDeck** 也会把插件添加到 OpenDeck：请先退出 OpenDeck。\n安装程序找到 Fadester for OBS 可以替换的旧副本时，下方会出现一行已勾选的内容。在 OpenDeck 中：**用当前版本替换 OpenDeck 中的旧版 Fadester for OBS，保留你的按钮**（或针对单独 VJster 插件的同样一行）。安装时，它先做备份，再把你的 OpenDeck 按键和设置移到当前的 Fadester for OBS：见[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)。在 Stream Deck 中：**用 Fadester for OBS 替换 Stream Deck 中单独的 VJster 插件**，只有在 Stream Deck 中没有任何按键使用该插件时才显示；它会在 Stream Deck 关闭时把旧文件夹移到带日期的备份文件夹。不会删除任何东西：你可以[放回去](page:setup#put-back)。\n如果勾选了这一行并点击 **安装** 时 Stream Deck 是打开的，安装程序会请你先关闭它：右键点击时钟旁的图标 → **退出 Stream Deck**。然后点击 **重试** 或 **不替换，直接安装**。如果安装程序无法判断 Stream Deck 是否在运行，它会取消勾选这一行，并在下方说明：**安装程序无法检查 Stream Deck 是否正在运行。** 安装程序从不询问 OpenDeck：如果 OpenDeck 是打开的，OpenDeck 这一行不会改变任何东西，最后一页会说明该怎么做。"
         },
         "install": {
           "title": "安装过程中",
@@ -559,15 +559,15 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS 没有添加",
-          "text": "Stream Deck 还没有完成移除旧版 Fadester for OBS，因此安装程序没有添加新版。请退出 Stream Deck（右键点击时钟旁的图标 → **退出 Stream Deck**），然后再运行一次 Fadester Suite Setup。Stream Deck 关闭时，安装程序会自己完成这次移除并添加 Fadester for OBS。"
+          "text": "Stream Deck 还没有完成移除旧版 Fadester for OBS，因此安装程序没有添加新版。请退出 Stream Deck（右键点击时钟旁的图标 → **退出 Stream Deck**），然后再运行一次 Fadester Suite Setup。Stream Deck 关闭时，安装程序会自己完成这次移除并添加 Fadester for OBS。如果这句话再次出现，请启动一次 Stream Deck，让它删完旧文件夹，再退出它，然后重新运行安装程序。"
         },
         "opendeck-upgrade": {
           "title": "替换 OpenDeck 中的旧插件",
-          "text": "当 OpenDeck 中有 0.10 版之前的 Fadester for OBS 或单独的 VJster 插件时，安装程序会在 **将 Fadester for OBS 添加到 OpenDeck** 下方显示一行已勾选的内容：**用 当前版本 替换 OpenDeck 中的旧版 Fadester for OBS，保留你的按钮**。当前的 Fadester for OBS 能做它们能做的一切，包括 VJster。\n安装时，在 OpenDeck 关闭的情况下，安装程序先把你的 OpenDeck 布局和设置复制到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中以日期和时间命名的文件夹里的 OpenDeck 文件夹。然后把每个使用旧插件的按键和旋钮连同其设置、标题和图片移到当前的 Fadester for OBS，并带上该插件自己的设置，例如 OBS 连接和 VJster 的端口。最后，把旧插件的文件夹移到同一个备份文件夹。最后一页会说明替换了什么。\nOpenDeck 必须关闭，因为它退出时会把布局写回去。如果 OpenDeck 当时是打开的，什么都没有改变：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。然后再运行一次 Fadester Suite Setup。\n如果安装程序无法替换某个插件，例如某个按键使用了当前 Fadester for OBS 没有的动作，或某个布局文件无法读取，它不会对该插件做任何改动，并把它留在 OpenDeck 中，所以你的按键照常工作。以后想回到旧插件，见[放回移走的文件夹](page:setup#put-back)。"
+          "text": "当 OpenDeck 中有 0.10 版之前的 Fadester for OBS 或单独的 VJster 插件时，安装程序会在 **将 Fadester for OBS 添加到 OpenDeck** 下方显示一行已勾选的内容：**用当前版本替换 OpenDeck 中的旧版 Fadester for OBS，保留你的按钮**。当前的 Fadester for OBS 能做它们能做的一切，包括 VJster。\n安装时，在 OpenDeck 关闭的情况下，安装程序先把你的 OpenDeck 布局和设置复制到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中以日期和时间命名的文件夹里的 OpenDeck 文件夹。然后把每个使用旧插件的按键和旋钮连同其设置、标题和图片移到当前的 Fadester for OBS，并带上该插件自己的设置，例如 OBS 连接和 VJster 的端口。最后，把旧插件的文件夹移到同一个备份文件夹。最后一页会说明替换了什么。\nOpenDeck 必须关闭，因为它退出时会把布局写回去。如果 OpenDeck 当时是打开的，什么都没有改变：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。然后再运行一次 Fadester Suite Setup。\n如果安装程序无法替换某个插件，例如某个按键使用了当前 Fadester for OBS 没有的动作，或某个布局文件无法读取，它不会对该插件做任何改动，并把它留在 OpenDeck 中，所以你的按键照常工作。以后想回到旧插件，见[放回移走的文件夹](page:setup#put-back)。"
         },
         "old-vjster-plugin": {
           "title": "旧的 VJster 插件",
-          "text": "Fadester for OBS 已经包含 VJster 的按键和旋钮。同一时间只有一个 VJster 连接能工作，所以不需要旧的 VJster 插件。从它放置的按键和旋钮在插件移除后会显示问号：请从 **Fadester for OBS** 下的动作中重新放置。\n在 Stream Deck 中：点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中 **VJster**，然后点击列表左下角的减号按钮（**−**）。\n在 OpenDeck 中：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。在文件资源管理器中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 文件夹移到桌面，然后重新启动 OpenDeck。"
+          "text": "Fadester for OBS 已经包含 VJster 的按键和旋钮。同一时间只有一个 VJster 连接能工作，所以不需要旧的 VJster 插件。从它放置的按键和旋钮在插件移除后会显示问号：请从 **Fadester for OBS** 下的动作中重新放置。\n在 Stream Deck 中：点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中 **VJster**，然后点击列表左下角的减号按钮（**−**）。\n在 OpenDeck 中：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。在文件资源管理器中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 文件夹移到桌面，然后重新启动 OpenDeck。Fadester Suite Setup 可以替你完成这件事，并保留你的按键：见[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)。"
         },
         "old-opendeck-copy": {
           "title": "OpenDeck 中的旧版 Fadester for OBS",

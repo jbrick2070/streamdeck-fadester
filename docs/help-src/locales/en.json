@@ -559,7 +559,7 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS wasn't added",
-          "text": "Stream Deck hadn't finished removing an older Fadester for OBS, so setup did not add the new one. Quit Stream Deck (right-click its icon beside the clock → **Quit Stream Deck**), then run Fadester Suite Setup again. With Stream Deck closed, setup finishes that removal itself and adds Fadester for OBS."
+          "text": "Stream Deck hadn't finished removing an older Fadester for OBS, so setup did not add the new one. Quit Stream Deck (right-click its icon beside the clock → **Quit Stream Deck**), then run Fadester Suite Setup again. With Stream Deck closed, setup finishes that removal itself and adds Fadester for OBS. If this sentence comes back, start Stream Deck once so it finishes deleting the old folder, quit it again, then run setup again."
         },
         "opendeck-upgrade": {
           "title": "Replace your older plugins in OpenDeck",
@@ -567,7 +567,7 @@
         },
         "old-vjster-plugin": {
           "title": "The old VJster plugin",
-          "text": "Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older VJster plugin is not needed. Keys and dials placed from it show a question mark once it is gone: place them again from the actions under **Fadester for OBS**.\nIn Stream Deck: click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select **VJster** in the list and click the minus button (**−**) at the bottom left of the list.\nIn OpenDeck: close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose **Quit**. In File Explorer, move the folder %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin to your Desktop, then start OpenDeck again."
+          "text": "Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older VJster plugin is not needed. Keys and dials placed from it show a question mark once it is gone: place them again from the actions under **Fadester for OBS**.\nIn Stream Deck: click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select **VJster** in the list and click the minus button (**−**) at the bottom left of the list.\nIn OpenDeck: close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose **Quit**. In File Explorer, move the folder %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin to your Desktop, then start OpenDeck again. Fadester Suite Setup can do this for you and keep your keys: see [Replace your older plugins in OpenDeck](page:setup#opendeck-upgrade)."
         },
         "old-opendeck-copy": {
           "title": "The older Fadester for OBS in OpenDeck",

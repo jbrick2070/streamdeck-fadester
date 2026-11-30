@@ -417,13 +417,14 @@ const
   { The standalone VJster plugin's folder (Fadester for OBS includes VJster). }
   VjsterPluginFolder = 'com.jbrick2070.vjster.sdPlugin';
   { The leftovers setup can move aside (B1), and the app each is in. LSdPending: Stream Deck's unfinished removal of
-    this setup's own ID (OD-B); it has no line of its own: it moves whenever Fadester for OBS goes to Stream Deck. The
-    two OpenDeck ones share one line (the upgrade). }
+    this setup's own ID (OD-B), LSdPendingOld the same for the pre-0.10 ID; they have no line of their own: they move
+    whenever Fadester for OBS goes to Stream Deck. The two OpenDeck ones share one line (the upgrade). }
   LVjsterSd = 0;
   LVjsterOd = 1;
   LOldIdOd = 2;
   LSdPending = 3;
-  LeftCount = 4;
+  LSdPendingOld = 4;
+  LeftCount = 5;
   LeftAppSd = 0;
   LeftAppOd = 1;
   { A SysLink control's height for a width (LM_GETIDEALHEIGHT): the last page's wrapped leftover sentences. }
@@ -1397,7 +1398,7 @@ end;
 { Counts Needle in the .json files under Folder (and its folders, at most Depth 8 deep and 5000 files in all). False
   (unknown) when anything could not be looked at: a link, a folder that cannot be listed, a file that cannot be read,
   or a limit reached. Reads only. }
-function CountRefsIn(const Folder, Needle: String; Depth: Integer; var Count, Files: Integer): Boolean;
+function CountRefsIn(const Folder, Needle: String; Depth: Integer; Recovery: Boolean; var Count, Files: Integer): Boolean;
 var
   Found: TFindRec;
   Raw: AnsiString;
@@ -1440,6 +1441,12 @@ begin
           SetArrayLength(Subs, I + 1);
           Subs[I] := Folder + '\' + Name;
         end
+        else if Recovery and ((CompareText(Copy(Name, Length(Name) - 8, 9), '.json.bak') = 0) or (CompareText(Copy(Name, Length(Name) - 9, 10), '.json.temp') = 0)) then
+        begin
+          { OpenDeck's recovery file of a save that did not finish: it may bring old keys back when OpenDeck starts. }
+          Log('LEFT-SCAN: ' + Folder + '\' + Name + ' is OpenDeck''s recovery file of an unfinished save; unknown.');
+          Stop := True;
+        end
         else if CompareText(ExtractFileExt(Name), '.json') = 0 then
         begin
           Files := Files + 1;
@@ -1466,7 +1473,7 @@ begin
   end;
   if Stop then Exit;
   for I := 0 to GetArrayLength(Subs) - 1 do
-    if not CountRefsIn(Subs[I], Needle, Depth + 1, Count, Files) then Exit;
+    if not CountRefsIn(Subs[I], Needle, Depth + 1, Recovery, Count, Files) then Exit;
   Result := True;
 end;
 
@@ -1487,8 +1494,8 @@ begin
     Root := UserAppData() + '\Elgato\StreamDeck';
     Any := False;
     Result := True;
-    if DirExists(Root + '\ProfilesV3') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV3', Needle, 1, Count, Files); end;
-    if Result and DirExists(Root + '\ProfilesV2') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV2', Needle, 1, Count, Files); end;
+    if DirExists(Root + '\ProfilesV3') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV3', Needle, 1, False, Count, Files); end;
+    if Result and DirExists(Root + '\ProfilesV2') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV2', Needle, 1, False, Count, Files); end;
     if not Any then
     begin
       Log('LEFT-SCAN: Stream Deck has no ProfilesV3 or ProfilesV2 folder; unknown.');
@@ -1498,7 +1505,7 @@ begin
   else
   begin
     Root := UserAppData() + '\opendeck\profiles';
-    if DirExists(Root) then Result := CountRefsIn(Root, Needle, 1, Count, Files)
+    if DirExists(Root) then Result := CountRefsIn(Root, Needle, 1, True, Count, Files)
     else if (GetFileAttributesW(Root) = InvalidAttributes) and ((DLLGetLastError() = 2) or (DLLGetLastError() = 3)) then
     begin
       { No profiles folder at all (OpenDeck never saved a layout): no key can use anything. Only "not there" counts;
@@ -1520,7 +1527,7 @@ end;
 
 function LeftApp(Id: Integer): Integer;
 begin
-  if (Id = LVjsterSd) or (Id = LSdPending) then Result := LeftAppSd else Result := LeftAppOd;
+  if (Id = LVjsterSd) or (Id = LSdPending) or (Id = LSdPendingOld) then Result := LeftAppSd else Result := LeftAppOd;
 end;
 
 function LeftAppName(Id: Integer): String;
@@ -1539,6 +1546,7 @@ begin
     LVjsterSd: Result := 'LEFT-VJSTER-SD';
     LVjsterOd: Result := 'LEFT-VJSTER-OD';
     LSdPending: Result := 'LEFT-SD-PENDING';
+    LSdPendingOld: Result := 'LEFT-SD-PENDING-OLD';
   else
     Result := 'LEFT-OLDID-OD';
   end;
@@ -1548,6 +1556,7 @@ function LeftFolderName(Id: Integer): String;
 begin
   if Id = LOldIdOd then Result := OldPluginFolder
   else if Id = LSdPending then Result := OwnPluginFolder + '.uninstall'
+  else if Id = LSdPendingOld then Result := OldPluginFolder + '.uninstall'
   else Result := VjsterPluginFolder;
 end;
 
@@ -1653,7 +1662,7 @@ function LeftDetectedNow(Id: Integer): Boolean;
 begin
   if Id = LOldIdOd then Result := FolderHasEntries(LeftSource(Id))
   else Result := DirExists(LeftSource(Id));
-  if Id = LSdPending then
+  if (Id = LSdPending) or (Id = LSdPendingOld) then
   begin
     Result := Result and (Pos(LeftSource(Id), SdPendingFolder()) > 0);
     Exit;
@@ -1730,7 +1739,7 @@ begin
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': the person at this PC could not be told for sure.');
       Continue;
     end;
-    if Id = LSdPending then
+    if (Id = LSdPending) or (Id = LSdPendingOld) then
     begin
       { No line of its own: it goes when Fadester for OBS goes to Stream Deck, so the update just happens (OD-B). }
       LeftOffered[Id] := WizardIsComponentSelected('streamdeck') and StreamDeckOfferWanted();
@@ -1866,7 +1875,7 @@ begin
   { Stream Deck's unfinished removal of this setup's own ID: no key depends on a ".uninstall" folder (OD-B). Every
     other folder: the layouts again, with the app closed, after the OpenDeck upgrade moved its keys over; nothing may
     use it any more, and a count setup could not make keeps it. }
-  if Id <> LSdPending then
+  if (Id <> LSdPending) and (Id <> LSdPendingOld) then
   begin
     Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);
     if not Known or (Refs > 0) then

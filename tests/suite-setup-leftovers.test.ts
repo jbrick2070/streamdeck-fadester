@@ -49,7 +49,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(release.slice(release.indexOf("function LeftSource("), release.indexOf("\nend;\n", release.indexOf("function LeftSource(")))).toMatch(
       /if LeftApp\(Id\) = LeftAppSd then Result := StreamDeckPluginsFolder\(\) \+ '\\' \+ LeftFolderName\(Id\)\s+else Result := OpenDeckPlugins\(''\) \+ '\\' \+ LeftFolderName\(Id\);\s*$/);
     expect(source).toContain("#ifdef LEFT_SILENT_TEST");
-    expect(body("LeftFolderName")).toMatch(/if Id = LOldIdOd then Result := OldPluginFolder\s+else if Id = LSdPending then Result := OwnPluginFolder \+ '\.uninstall'\s+else Result := VjsterPluginFolder;/);
+    expect(body("LeftFolderName")).toMatch(/if Id = LOldIdOd then Result := OldPluginFolder\s+else if Id = LSdPending then Result := OwnPluginFolder \+ '\.uninstall'\s+else if Id = LSdPendingOld then Result := OldPluginFolder \+ '\.uninstall'\s+else Result := VjsterPluginFolder;/);
     expect(script).toContain("VjsterPluginFolder = 'com.jbrick2070.vjster.sdPlugin';");
     expect(body("LeftAllowListed")).toContain("(CompareText(ExtractFileName(Source), OwnPluginFolder) <> 0)");
     expect(body("MoveAsideOwnPlugin").indexOf("LeftAllowListed(Id, Source)")).toBeGreaterThan(0);
@@ -341,6 +341,23 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(run).toContain("LoadUtf8Lines(ResultFile, Lines);");
     expect(run).not.toContain("LoadStringsFromFile(");
     expect(body("LoadUtf8Lines")).toContain("Text := UTF8Decode(Raw);");
+  });
+
+  it("calls OpenDeck's count unknown while a recovery file of an unfinished save is there, so the old copy stays", () => {
+    const count = body("CountRefsIn");
+    expect(count).toContain("function CountRefsIn(const Folder, Needle: String; Depth: Integer; Recovery: Boolean; var Count, Files: Integer): Boolean;");
+    expect(count).toMatch(/else if Recovery and \(\(CompareText\(Copy\(Name, Length\(Name\) - 8, 9\), '\.json\.bak'\) = 0\) or \(CompareText\(Copy\(Name, Length\(Name\) - 9, 10\), '\.json\.temp'\) = 0\)\) then\s+begin[\s\S]*?Stop := True;/);
+    const refs = body("ProfileRefs");
+    expect(refs).toContain("CountRefsIn(Root, Needle, 1, True, Count, Files)");
+    expect(refs).toContain("CountRefsIn(Root + '\\ProfilesV3', Needle, 1, False, Count, Files)");
+  });
+
+  it("moves Stream Deck's stale folder of the pre-0.10 ID aside too, through the same guards", () => {
+    expect(script).toContain("LSdPendingOld = 4;");
+    expect(body("LeftFolderName")).toContain("else if Id = LSdPendingOld then Result := OldPluginFolder + '.uninstall'");
+    expect(body("CollectLeftovers")).toContain("if (Id = LSdPending) or (Id = LSdPendingOld) then");
+    expect(body("MoveAsideOwnPlugin")).toContain("if (Id <> LSdPending) and (Id <> LSdPendingOld) then");
+    expect(body("LeftAppsClosed")).not.toContain("LSdPendingOld");
   });
 
   it("counts no key when OpenDeck has no profiles folder at all, so an old copy nothing can use moves aside", () => {

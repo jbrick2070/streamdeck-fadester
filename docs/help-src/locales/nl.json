@@ -559,7 +559,7 @@
         },
         "finish-removal": {
           "title": "Fadester for OBS is niet toegevoegd",
-          "text": "Stream Deck was nog niet klaar met het verwijderen van een oudere Fadester for OBS, dus setup heeft de nieuwe niet toegevoegd. Sluit Stream Deck af (klik met de rechtermuisknop op het pictogram naast de klok → **Quit Stream Deck**) en voer daarna Fadester Suite Setup nog een keer uit. Met Stream Deck gesloten maakt setup dat verwijderen zelf af en voegt het Fadester for OBS toe."
+          "text": "Stream Deck was nog niet klaar met het verwijderen van een oudere Fadester for OBS, dus setup heeft de nieuwe niet toegevoegd. Sluit Stream Deck af (klik met de rechtermuisknop op het pictogram naast de klok → **Quit Stream Deck**) en voer daarna Fadester Suite Setup nog een keer uit. Met Stream Deck gesloten maakt setup dat verwijderen zelf af en voegt het Fadester for OBS toe. Komt deze zin terug, start Stream Deck dan één keer zodat het de oude map klaar verwijdert, sluit het weer af en voer setup daarna opnieuw uit."
         },
         "opendeck-upgrade": {
           "title": "Je oudere plug-ins in OpenDeck vervangen",
@@ -567,7 +567,7 @@
         },
         "old-vjster-plugin": {
           "title": "De oude VJster-plugin",
-          "text": "Fadester for OBS bevat de toetsen en draaiknoppen van VJster al. Er werkt maar één VJster-verbinding tegelijk, dus de oudere VJster-plugin is niet nodig. Toetsen en draaiknoppen die vanuit die plugin zijn geplaatst, tonen een vraagteken zodra hij weg is: plaats ze opnieuw vanuit de acties onder **Fadester for OBS**.\nIn Stream Deck: klik op het tandwielpictogram (rechtsboven in het venster) om **Preferences** te openen, kies het tabblad **Plugins**, selecteer **VJster** in de lijst en klik op de minknop (**−**) linksonder de lijst.\nIn OpenDeck: sluit het venster van OpenDeck, en als OpenDeck daarna nog een pictogram naast de klok heeft, klik er dan met de rechtermuisknop op en kies **Quit**. Verplaats in Verkenner de map %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin naar je bureaublad en start OpenDeck daarna opnieuw."
+          "text": "Fadester for OBS bevat de toetsen en draaiknoppen van VJster al. Er werkt maar één VJster-verbinding tegelijk, dus de oudere VJster-plugin is niet nodig. Toetsen en draaiknoppen die vanuit die plugin zijn geplaatst, tonen een vraagteken zodra hij weg is: plaats ze opnieuw vanuit de acties onder **Fadester for OBS**.\nIn Stream Deck: klik op het tandwielpictogram (rechtsboven in het venster) om **Preferences** te openen, kies het tabblad **Plugins**, selecteer **VJster** in de lijst en klik op de minknop (**−**) linksonder de lijst.\nIn OpenDeck: sluit het venster van OpenDeck, en als OpenDeck daarna nog een pictogram naast de klok heeft, klik er dan met de rechtermuisknop op en kies **Quit**. Verplaats in Verkenner de map %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin naar je bureaublad en start OpenDeck daarna opnieuw. Fadester Suite Setup kan dit voor je doen, en je toetsen blijven: zie [Je oudere plug-ins in OpenDeck vervangen](page:setup#opendeck-upgrade)."
         },
         "old-opendeck-copy": {
           "title": "De oudere Fadester for OBS in OpenDeck",

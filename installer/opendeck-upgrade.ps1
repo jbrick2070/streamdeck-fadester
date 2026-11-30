@@ -16,7 +16,11 @@
 #      only the files that change: UTF-8 without a BOM, in place (the file keeps its owner and permissions).
 #      On a write error, every file written so far is copied back from the backup.
 #
-# Each instance's "uuid"/"UUID", "plugin" and "property_inspector" change; its settings, states, icons and context stay.
+# Each instance's "uuid"/"UUID", "plugin" and "property_inspector" change (the settings page in the form the instance
+# had: OpenDeck 2.14 saves "plugins/<folder>/ui/..." with forward slashes; an absolute path stays absolute), the action's
+# own fields come from the current manifest (see Refresh-Fields); its settings, states and context stay.
+# OpenDeck's recovery files (<name>.json.bak, <name>.json.temp: a save that did not finish) stop everything: OpenDeck
+# settles them itself the next time it starts and quits, and setup can run again then.
 #   com.jbrick2070.fadester-for-obs.<name> -> io.github.jbrick2070.fadester-for-obs.<name>
 #   com.jbrick2070.vjster.<name>           -> io.github.jbrick2070.fadester-for-obs.vjster-<name> (the 7 names below,
 #                                             src/suite/actions.ts VJSTER_KINDS; a test holds the two lists together)
@@ -33,7 +37,8 @@ param(
   [Parameter(Mandatory = $true)] [string]$Backup,
   [Parameter(Mandatory = $true)] [string]$Result,
   [string]$Old = 'com.jbrick2070.fadester-for-obs,com.jbrick2070.vjster',
-  # Tests only (tests/opendeck-upgrade.test.ts): putting a file back fails too, so exit 4 can be checked. Setup never passes it.
+  # Tests only (tests/opendeck-upgrade.test.ts): putting a file back fails too, so exit 4 can be checked. It counts only
+  # with the environment variable FADESTER_OD_UPGRADE_TEST=1, which setup never sets.
   [switch]$TestRestoreFails
 )
 $ErrorActionPreference = 'Stop'
@@ -81,16 +86,32 @@ foreach ($id in $asked) { if ($olds -notcontains $id) { Say "IGNORED $id is not 
 
 # 1. The current plugin's actions, and each one's settings page (its own, or the plugin's).
 $targets = @{}
-$sources = @{}
+$pages = @{}
+$manifestActions = @{}
 $icons = @{}
-# An action's picture as OpenDeck saves it: the file's bytes as a data URI (OpenDeck's own rule: .svg, then .png).
+$pluginRoot = [IO.Path]::GetFullPath($NewPlugin).TrimEnd([char]92) + [char]92
+# An action's picture as OpenDeck saves it: the file's bytes as a data URI (OpenDeck's own rule: .svg, then .png). Only
+# a file inside the current plugin's folder that is no link; anything else gives '' (the saved picture stays).
 function Icon-Of([string]$relative) {
   if (-not $relative) { return '' }
   foreach ($kind in @(@('.svg', 'image/svg+xml'), @('.png', 'image/png'))) {
-    $file = (Join-Path $NewPlugin ($relative -replace '/', [char]92)) + $kind[0]
-    if (Test-Path -LiteralPath $file) { return 'data:' + $kind[1] + ';base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file)) }
+    $file = [IO.Path]::GetFullPath((Join-Path $NewPlugin ($relative -replace '/', [char]92)) + $kind[0])
+    if (-not $file.StartsWith($pluginRoot, [StringComparison]::OrdinalIgnoreCase)) { return '' }
+    if (Test-Path -LiteralPath $file -PathType Leaf) {
+      if (IsLink $file) { return '' }
+      return 'data:' + $kind[1] + ';base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
+    }
   }
   return ''
+}
+# Built only for an action a key really moves to (an old key was found), once each.
+function Icon-For([string]$to) {
+  if (-not $icons.ContainsKey($to)) {
+    $icon = ''
+    try { if ($manifestActions[$to]['Icon'] -is [string]) { $icon = Icon-Of $manifestActions[$to]['Icon'] } } catch { $icon = '' }
+    $icons[$to] = $icon
+  }
+  return $icons[$to]
 }
 try {
   if (IsLink $NewPlugin) { throw "$NewPlugin is a link" }
@@ -101,12 +122,10 @@ try {
     if (-not (IsDict $action) -or -not ($action['UUID'] -is [string])) { continue }
     $page = $pluginPage
     if ($action.ContainsKey('PropertyInspectorPath') -and $action['PropertyInspectorPath'] -is [string]) { $page = $action['PropertyInspectorPath'] }
+    $pages[$action['UUID']] = ($page -replace '\\', '/')
     if ($page) { $page = (Join-Path $NewPlugin ($page -replace '/', '\')) }
     $targets[$action['UUID']] = $page
-    $sources[$action['UUID']] = $action
-    $icon = ''
-    if ($action['Icon'] -is [string]) { $icon = Icon-Of $action['Icon'] }
-    $icons[$action['UUID']] = $icon
+    $manifestActions[$action['UUID']] = $action
   }
 } catch {
   Say ('ERROR the current plugin''s manifest cannot be read: ' + $_.Exception.Message)
@@ -155,6 +174,11 @@ function Find-Instances($node, $found) {
 # An instance written with the manifest's own names ("UUID") also gets the fields it lacks. Never its uuid, plugin,
 # settings page, states or settings; its picture only as a data URI from the current plugin's own file.
 $Kept = @('uuid', 'plugin', 'propertyinspector', 'propertyinspectorpath', 'states', 'state', 'icon', 'settings')
+# A copy of a manifest value, so no two keys (and not the manifest) share one object.
+function Copy-Value($v) {
+  if ((IsDict $v) -or (IsList $v)) { return ,($json.DeserializeObject($json.Serialize($v.PSObject.BaseObject))) }
+  return $v
+}
 function Norm([string]$key) { return ($key -replace '_', '').ToLowerInvariant() }
 function IsList($v) { return ($v -is [object[]] -or $v -is [System.Collections.ArrayList]) }
 function IsScalar($v) { return ($null -eq $v -or $v -is [string] -or $v -is [bool] -or $v -is [int] -or $v -is [long] -or $v -is [decimal] -or $v -is [double]) }
@@ -167,19 +191,41 @@ function Refresh-Fields($into, $from, [bool]$top, [bool]$addMissing) {
   foreach ($key in @($into.Keys)) {
     $n = Norm $key
     $seen[$n] = $true
-    if ($top -and $Kept -contains $n) { continue }
+    if (($top -and $Kept -contains $n) -or $n -eq 'icon') { continue }
     if (-not $names.ContainsKey($n)) { continue }
     $old = $into[$key]
     $new = $from[$names[$n]]
     if ((IsDict $old) -and (IsDict $new)) { Refresh-Fields $old $new $false $false }
-    elseif ((IsList $old) -and (IsList $new) -and -not (@($old) + @($new) | Where-Object { -not (IsScalar $_) })) { $into[$key] = $new }
+    elseif ((IsList $old) -and (IsList $new) -and -not (@($old) + @($new) | Where-Object { -not (IsScalar $_) })) { $into[$key] = (Copy-Value $new).PSObject.BaseObject }
     elseif ((IsScalar $old) -and (IsScalar $new)) { $into[$key] = $new }
   }
   if ($addMissing) {
     foreach ($key in @($from.Keys)) {
       $n = Norm $key
       if ($seen.ContainsKey($n) -or $Kept -contains $n) { continue }
-      $into[$key] = $from[$key]
+      $into[$key] = (Copy-Value $from[$key]).PSObject.BaseObject
+    }
+  }
+}
+# The action's own state templates (action.states, not the instance's): each one's picture path from the manifest's
+# state of the same place; every other field of them stays.
+function Refresh-StateImages($action, $from) {
+  $action = $action.PSObject.BaseObject
+  $from = $from.PSObject.BaseObject
+  $wanted = $null
+  foreach ($key in @($from.Keys)) { if ((Norm $key) -eq 'states') { $wanted = $from[$key] } }
+  if (-not (IsList $wanted)) { return }
+  foreach ($key in @($action.Keys)) {
+    if ((Norm $key) -ne 'states' -or -not (IsList $action[$key])) { continue }
+    $states = @($action[$key])
+    for ($i = 0; $i -lt $states.Count -and $i -lt @($wanted).Count; $i++) {
+      $state = $states[$i]
+      $model = @($wanted)[$i]
+      if (-not (IsDict $state) -or -not (IsDict $model)) { continue }
+      $image = $null
+      foreach ($m in @($model.Keys)) { if ((Norm $m) -eq 'image' -and $model[$m] -is [string]) { $image = [string]$model[$m] } }
+      if ($null -eq $image) { continue }
+      foreach ($k in @($state.Keys)) { if ((Norm $k) -eq 'image' -and $state[$k] -is [string]) { $state[$k] = $image } }
     }
   }
 }
@@ -212,6 +258,12 @@ try {
 } catch {
   Say ('ERROR ' + $_.Exception.Message + '; nothing was changed')
   Finish 2
+}
+foreach ($file in $files) {
+  if ($file -match '\.json\.(bak|temp)$') {
+    Say ("ERROR $file is OpenDeck's recovery file of an unfinished save: start OpenDeck once and quit it, then run setup again; nothing was changed")
+    Finish 2
+  }
 }
 foreach ($file in $files) {
   if ([IO.Path]::GetExtension($file) -ne '.json') { continue }
@@ -250,10 +302,18 @@ foreach ($file in ($docs.Keys | Sort-Object)) {
     $to = Target-Of $action[$keys[0]]
     foreach ($key in $keys) { if (Old-Of $action[$key]) { $action[$key] = [string]$to } }
     if ($action.ContainsKey('plugin')) { $action['plugin'] = $NewFolder }
-    if ($action.ContainsKey('property_inspector')) { $action['property_inspector'] = [string]$targets[$to] }
-    Refresh-Fields $action $sources[$to] $true ($action.ContainsKey('UUID'))
+    if ($action.ContainsKey('property_inspector')) {
+      $was = [string]$action['property_inspector']
+      if ($pages[$to] -and $was -and -not [IO.Path]::IsPathRooted($was)) { $action['property_inspector'] = 'plugins/' + $NewFolder + '/' + $pages[$to] }
+      else { $action['property_inspector'] = [string]$targets[$to] }
+    }
+    Refresh-Fields $action $manifestActions[$to] $true ($action.ContainsKey('UUID'))
+    Refresh-StateImages $action $manifestActions[$to]
     foreach ($key in 'Icon', 'icon') {
-      if ($action.ContainsKey($key) -and $icons[$to]) { $action[$key] = [string]$icons[$to] }
+      if ($action.ContainsKey($key)) {
+        $icon = Icon-For $to
+        if ($icon) { $action[$key] = [string]$icon }
+      }
     }
     $counts[$owner] = $counts[$owner] + 1
     $touched = $true
@@ -282,6 +342,12 @@ $settingsAdded = 0
 try {
   if (Test-Path -LiteralPath $settingsDir) {
     if (IsLink $settingsDir) { throw "$settingsDir is a link" }
+    foreach ($name in @($NewFolder) + @($olds | ForEach-Object { $_ + '.sdPlugin' })) {
+      foreach ($tail in '.json.bak', '.json.temp') {
+        $companion = Join-Path $settingsDir ($name + $tail)
+        if (Test-Path -LiteralPath $companion) { throw "$companion is OpenDeck's recovery file of an unfinished save: start OpenDeck once and quit it, then run setup again" }
+      }
+    }
     $newSettingsExisted = Test-Path -LiteralPath $newSettingsFile
     if ($newSettingsExisted) {
       if (IsLink $newSettingsFile) { throw "$newSettingsFile is a link" }
@@ -295,6 +361,7 @@ try {
       $oldSettings = Read-Json $oldFile
       $settingsSources.Add($oldFile)
       if ($old -eq $OldFadester) { $settingsAdded += (Merge-Missing $newSettings $oldSettings) }
+      elseif ($oldSettings.Count -eq 0) { Say "SETTINGS skipped $OldVjster`: its settings file is empty" }
       else {
         if (-not $newSettings.ContainsKey('vjster')) {
           $newSettings['vjster'] = [System.Collections.Generic.Dictionary[string, object]]::new()
@@ -362,7 +429,7 @@ try {
     if ($file -eq $newSettingsFile) { $copy = Join-Path $backupSettings ([IO.Path]::GetFileName($file)) }
     else { $copy = $backupProfiles + $file.Substring($profiles.Length) }
     try {
-      if ($TestRestoreFails) { throw 'test: putting back fails' }
+      if ($TestRestoreFails -and $env:FADESTER_OD_UPGRADE_TEST -eq '1') { throw 'test: putting back fails' }
       # The file the write failed on may be as it was (a read-only file is never opened): nothing to put back then.
       $same = [Convert]::ToBase64String([IO.File]::ReadAllBytes($copy)) -eq [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
       if (-not $same) { [IO.File]::Copy($copy, $file, $true) }

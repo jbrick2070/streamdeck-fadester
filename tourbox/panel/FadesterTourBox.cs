@@ -703,6 +703,17 @@ namespace Fadester.TourBox {
         // Not reported as ended: no "did not stop in time" for a bridge that stopped (QA S1).
         if (!StopOrEnd(polite,3000,3000,said.Add,()=>{ forced=true; }) || forced || said.Count!=2 || !said[1].Contains("stopped")) throw new Exception("quit: a bridge that stops is left to stop ("+String.Join(" | ",said)+")");
       }
+      // The bridge's T-bar lines in every language (PanelText.Tbar): each known sentence and the prefix before it; English and
+      // anything unknown as the bridge said it (Sonnet QA round 10).
+      foreach (var locale in PanelText.AllLocales) {
+        var lt=new PanelText(locale); var en=new PanelText("en");
+        foreach (var key in PanelText.TbarSentenceKeys.Concat(PanelText.TbarPrefixKeys))
+          if (String.IsNullOrWhiteSpace(lt.Get(key))) throw new Exception("T-bar line: "+key+" in "+locale);
+        string line="T-bar: "+en.Get("tbLeftPartWay"), composite="T-bar: "+en.Get("tbCouldNotBack")+" Some OBS error. "+en.Get("tbCheckCancel");
+        string want=lt.Get("tbPrefix")+" "+lt.Get("tbLeftPartWay"), wantComposite=lt.Get("tbPrefix")+" "+lt.Get("tbCouldNotBack")+" Some OBS error. "+lt.Get("tbCheckCancel");
+        if (lt.Tbar(line)!=want || lt.Tbar(composite)!=wantComposite || lt.Tbar("Connected to OBS at 127.0.0.1:4455.")!="Connected to OBS at 127.0.0.1:4455.")
+          throw new Exception("T-bar line translation: "+locale+": "+lt.Tbar(composite));
+      }
       // While Quit waits it says so, in every language, within the tooltip's 63 characters.
       foreach (var locale in PanelText.AllLocales) {
         var lt=new PanelText(locale); string q=lt.Get("quitting"), t=lt.Get("trayQuitting");
@@ -1923,7 +1934,7 @@ namespace Fadester.TourBox {
       // with the retry fact after the problem. The header keeps OBS's own sentence (ApplyHeadline); the bridge's English
       // sentence is never the header.
       if(line.StartsWith("Still trying:",StringComparison.Ordinal)){ AddActivity(StillTrying(text,lastOffline)); return; }
-      string shown=TbarHint(line) ?? text.Explain(line);
+      string shown=TbarHint(line) ?? text.Tbar(text.Explain(line)); // T-bar lines in the panel’s language (PanelText.Tbar)
       // "Offline: … (obs-no-answer)" from controls that started by themselves with OBS closed: the header says to open OBS,
       // the same as the OBS light, not the WebSocket steps Explain gives (finding 22, agy's second overwrite path).
       if(line.StartsWith("Offline:",StringComparison.OrdinalIgnoreCase)){ lastOffline=shown; ObsNote(shown,line); return; }

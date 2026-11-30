@@ -1492,11 +1492,12 @@ private final class PillActionButton: NSControl {
                 obsProblem = problem
             }
         }
+        // T-bar lines in the panel's language (PanelText.tbar); everything else as the host said it.
         if let feedback = Readiness.hostFeedback(from: safeLine) {
-            setStatus(feedback)
+            setStatus(PanelText.tbar(feedback))
         }
         refreshIndicators()
-        note(safeLine)
+        note(PanelText.tbar(safeLine))
     }
 
     /// A layer the host picked by itself (DeskActions.FillLayers), from the line the host writes for the panel alone

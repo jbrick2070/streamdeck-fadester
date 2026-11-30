@@ -2581,6 +2581,7 @@ internal static class Program
         // This port's T-bar journal: one bridge per port (the mutex above), and written out before that mutex goes (finally).
         var tbarJournal = new TbarJournal(TbarJournal.Location(cfg.MixStateDirectory, cfg.Port));
         // A folder that cannot be written: this bridge runs without a journal, as before it, and says so once.
+        tbarJournal.RemoveLeftovers(); // its own .tmp and .probe files a bridge ended at the wrong moment may have left
         bool journalOn = tbarJournal.Probe();
         if (!journalOn) Console.WriteLine("T-bar: " + JournalOffLine);
         try

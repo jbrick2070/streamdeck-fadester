@@ -1618,6 +1618,30 @@ internal static class StudioFaderSelfTests
                 File.WriteAllText(blocker, "");
                 Check(!new TbarJournal(TbarJournal.Location(Path.Combine(blocker, "sub"), 4455)).Probe(), "a folder under a file cannot be made: the probe says so");
                 File.Delete(blocker);
+                // A probe whose removal is refused once: removed on the next try, nothing left (agy QA round 10).
+                int refusals = 1;
+                var held = new TbarJournal(file) { TestSeams = new() { FailDelete = () => refusals-- > 0 } };
+                Check(held.Probe() && Directory.GetFiles(dir, "*.probe").Length == 0, "a probe whose removal is refused once is removed on the next try");
+                // Leftovers a bridge ended at the wrong moment may have left: its own .tmp and .probe files only.
+                string name = Path.GetFileName(file), hex = Guid.NewGuid().ToString("N");
+                string[] ours = { Path.Combine(dir, name + "." + hex + ".tmp"), Path.Combine(dir, name + "." + hex + ".probe") };
+                string[] others = { Path.Combine(dir, name + ".notes.tmp"), Path.Combine(dir, "other.json." + hex + ".tmp"), Path.Combine(dir, name + "." + hex + ".txt") };
+                foreach (string f in ours.Concat(others)) File.WriteAllText(f, "");
+                new TbarJournal(file).RemoveLeftovers();
+                Check(ours.All(f => !File.Exists(f)) && others.All(File.Exists), "only the journal's own leftovers are removed");
+                foreach (string f in others) File.Delete(f);
+            }
+            // A throw whose position rounds to tick 0 is still at rest: its next move is its first, journaled at the spot it goes
+            // to and on the disk before it is sent, never naming tick 0 (Sonnet QA round 10).
+            {
+                var obs = new Obs();
+                var durables = new List<StudioFader.Held?>();
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = (h, d) => { if (d) durables.Add(h); return true; }, DelayAsync = NoWait };
+                await Said(() => fader.MoveToAsync(0.0004));
+                durables.Clear();
+                await Said(() => fader.MoveToAsync(0.3));
+                Check(durables.Count > 0 && durables[0] is { Position: 0.3, LateTarget: 0.3 } first && !first.Spots().Any(at => StudioFader.ToSliderTick(at) == 0),
+                    "a move from a position at tick 0 is a first move: " + string.Join(" | ", durables));
             }
             // Reading a file held for a moment by another program: read again; held past the tries: none (agy QA round 8).
             {

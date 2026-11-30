@@ -175,8 +175,8 @@ public sealed class StudioFader
     private Held? Snapshot(double? writing, bool releasing)
     {
         if (sweep is not { } s) return held;
-        if (releasing && writing is double rail) return new(s, rail, true, null, Position > 0 ? Position : null) { Also = SpotsOf(s) };
-        if (Position == 0) return writing is double first && first > 0 ? new(s, first, false, first) { Also = SpotsOf(s) } : held;
+        if (releasing && writing is double rail) return new(s, rail, true, null, ToSliderTick(Position) > 0 ? Position : null) { Also = SpotsOf(s) };
+        if (ToSliderTick(Position) == 0) return writing is double first && ToSliderTick(first) > 0 ? new(s, first, false, first) { Also = SpotsOf(s) } : held;
         double? late = writing is double to && ToSliderTick(to) != ToSliderTick(Position) ? to : null;
         return new(s, Position, false, late) { Also = SpotsOf(s) };
     }
@@ -404,7 +404,7 @@ public sealed class StudioFader
                     catch (Exception e) when (e is InvalidOperationException or IOException)
                     {
                         said = e.Message == LeftPartWay ? "T-bar: " + LeftPartWay
-                            : $"T-bar: could not {(finish ? "finish Preview" : "go back to Program")} after the reconnect. {e.Message}" +
+                            : "T-bar: " + (finish ? "could not finish Preview after the reconnect." : "could not go back to Program after the reconnect.") + " " + e.Message +
                               // Forgotten (Program or Preview no longer the sweep's): there is nothing of it for Cancel to
                               // close; a T-bar stalled part-way is still Cancel's (Sonnet QA round 16, finding 4).
                               (held == null ? " If the T-bar in OBS is stuck part-way, press Cancel." : " Check OBS, then press Cancel.");
@@ -1590,7 +1590,7 @@ public sealed class StudioFader
             if (nativeMove != null)
             {
                 // The first move of a throw and a move to a rail are on the disk before they are sent.
-                Persist(value, durable: Position == 0 || IsRail(value));
+                Persist(value, durable: ToSliderTick(Position) == 0 || IsRail(value)); // the first move from rest (tick 0), or to a rail
                 dispatched = true;
                 try { await nativeMove(Position, value); }
                 catch { nativeFailed = true; throw; }
@@ -1601,7 +1601,7 @@ public sealed class StudioFader
             }
             if (nativeMove == null || release)
             {
-                Persist(value, releasing: release, durable: release || Position == 0 || IsRail(value));
+                Persist(value, releasing: release, durable: release || ToSliderTick(Position) == 0 || IsRail(value));
                 if (nativeMove == null) { sent = true; dispatched = true; }
                 releaseSent = release;
                 await rpc("SetTBarPosition", new() { ["position"] = value, ["release"] = release });
@@ -2091,6 +2091,7 @@ internal sealed class TbarJournal
         public Func<bool>? Fail;
         public Action? BeforeBackgroundWrite;
         public Action<int>? BeforeRead; // with the attempt's number
+        public Func<bool>? FailDelete;  // the probe's removal
     }
     internal Seams? TestSeams { get; init; }
 
@@ -2236,28 +2237,58 @@ internal sealed class TbarJournal
     internal bool Probe()
     {
         string? dir = Path.GetDirectoryName(path);
-        string probe = path + "." + Guid.NewGuid().ToString("N") + ".probe";
+        string probe = "";
+        bool written = false;
         for (int attempt = 1; ; attempt++)
         {
             try
             {
-                if (TestSeams?.Fail?.Invoke() == true) throw new IOException("Synthetic write failure.");
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                using (var file = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+                if (!written)
                 {
-                    file.WriteByte(0);
-                    file.Flush(flushToDisk: true);
+                    // A fresh name for each write: a probe a failed try left (its removal refused) never blocks the next.
+                    probe = path + "." + Guid.NewGuid().ToString("N") + ".probe";
+                    if (TestSeams?.Fail?.Invoke() == true) throw new IOException("Synthetic write failure.");
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    using (var file = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+                    {
+                        file.WriteByte(0);
+                        file.Flush(flushToDisk: true);
+                    }
+                    written = true;
                 }
+                // Written: only its removal is tried again (a scanner holding it for a moment; agy QA round 10).
+                if (TestSeams?.FailDelete?.Invoke() == true) throw new IOException("Synthetic removal failure.");
                 File.Delete(probe);
                 return true;
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                try { if (File.Exists(probe)) File.Delete(probe); } catch (Exception again) when (again is not OperationCanceledException) { }
-                if (attempt >= Tries) return false;
+                if (!written) { try { if (probe.Length > 0 && File.Exists(probe)) File.Delete(probe); } catch (Exception again) when (again is not OperationCanceledException) { } }
+                if (attempt >= Tries) { try { if (probe.Length > 0 && File.Exists(probe)) File.Delete(probe); } catch (Exception again) when (again is not OperationCanceledException) { } return false; }
             }
             Thread.Sleep(RetryMs);
         }
+    }
+
+    /**
+     * Removes what a bridge ended at the wrong moment may have left beside the journal: its own temporary and probe files
+     * only (the journal's exact name, 32 hex digits, .tmp or .probe), in the journal's folder, never anything else (Sonnet
+     * QA round 10). Run once at the start, before anything is written; what cannot be removed now is left.
+     */
+    internal void RemoveLeftovers()
+    {
+        try
+        {
+            string? dir = Path.GetDirectoryName(path);
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+            var own = new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(Path.GetFileName(path)) + @"\.[0-9a-f]{32}\.(tmp|probe)$");
+            foreach (string file in Directory.EnumerateFiles(dir, Path.GetFileName(path) + ".*"))
+            {
+                if (!own.IsMatch(Path.GetFileName(file))) continue;
+                try { File.Delete(file); } catch (Exception e) when (e is not OperationCanceledException) { }
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException) { }
     }
 
     /** The throw a bridge left, or null: none, or a file that cannot be read whole. */

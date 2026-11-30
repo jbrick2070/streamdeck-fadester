@@ -50,6 +50,24 @@ enum PanelText {
 
     static func has(_ key: String) -> Bool { table[key] != nil }
 
+    /// The host's T-bar lines (StudioFader, the same words as on Windows: PanelText.cs Tbar), by their exact English words:
+    /// each known sentence, and the prefix before it, in the panel's language; anything else stays as the host said it.
+    static let tbarSentenceKeys = ["tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay"]
+    static let tbarPrefixKeys = ["tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix"]
+    static func tbar(_ line: String) -> String {
+        guard index != 0, !line.isEmpty else { return line }
+        var head = "", rest = line
+        for key in tbarPrefixKeys {
+            guard let en = table[key]?.first else { continue }
+            if rest.hasPrefix(en + " ") { head = L(key) + " "; rest = String(rest.dropFirst(en.count + 1)); break }
+        }
+        for key in tbarSentenceKeys.sorted(by: { (table[$0]?.first?.count ?? 0) > (table[$1]?.first?.count ?? 0) }) {
+            guard let en = table[key]?.first, rest.contains(en) else { continue }
+            rest = rest.replacingOccurrences(of: en, with: L(key))
+        }
+        return head + rest
+    }
+
     static func selfTest() throws {
         func check(_ okay: Bool, _ label: String) throws { if !okay { throw PanelFailure.message("Self-test: " + label) } }
         let previous = locale
@@ -62,6 +80,16 @@ enum PanelText {
         use("tr"); try check(L("stop") == "Durdur", "Turkish panel text")
         use("en"); try check(L("saveStart") == "Start" && L("stop") == "Stop" && L("no.such.key") == "no.such.key", "English panel text")
         try check(choose(from: ["--language", "ja", "--self-test"]) == ["--self-test"] && locale == "ja", "--language argument")
+        // The host's T-bar lines in every language, English and unknown text as the host said them.
+        for code in PanelStrings.locales {
+            use(code)
+            let line = "REFUSED fader.cancel: " + (table["tbLeftPartWay"]?.first ?? "")
+            let prefixed = (table["tbPrefix"]?.first ?? "") + " " + (table["tbStillPartWay"]?.first ?? "")
+            try check((tbarSentenceKeys + tbarPrefixKeys).allSatisfy { !(table[$0]?[index] ?? "").isEmpty }, "T-bar lines: \(code)")
+            try check(code == "en" ? tbar(line) == line : tbar(line) == "REFUSED fader.cancel: " + L("tbLeftPartWay"), "T-bar sentence: \(code)")
+            try check(code == "en" ? tbar(prefixed) == prefixed : tbar(prefixed) == L("tbPrefix") + " " + L("tbStillPartWay"), "T-bar prefix: \(code)")
+            try check(tbar("Connected to OBS at 127.0.0.1:4455.") == "Connected to OBS at 127.0.0.1:4455.", "other lines unchanged: \(code)")
+        }
     }
 }
 

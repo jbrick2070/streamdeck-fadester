@@ -303,6 +303,7 @@ en.LeftUpgradeOd=Replace your older Fadester for OBS in OpenDeck with %1 and kee
 en.LeftUpgradeOdVjster=Replace VJster in OpenDeck with Fadester for OBS %1 and keep your keys
 en.LeftWhyNoCheck=Setup could not check whether %1 is running.
 en.LeftDetailVjster=Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older plugin is not needed. Ticked, setup moves it to %1 with %2 closed, so it can be put back; Help on the last page says how.
+en.LeftDetailUpgradeOdVjster=Fadester for OBS %1 includes VJster's keys and dials, so the separate VJster plugin is not needed (only one VJster link works at a time). Ticked, setup first copies your OpenDeck layouts and settings to a backup folder, then moves every VJster key and dial over to %1 with its settings, and puts the separate plugin in the backup too. OpenDeck must be closed: if it is open when setup gets there, nothing changes and the last page says what to do.
 en.LeftDetailUpgradeOd=Fadester for OBS %1 does everything your older copy did, VJster included. Ticked, setup first copies your OpenDeck layouts and settings to a backup folder, then moves every key and dial over to %1 with its settings, and puts the older copy in the backup too. OpenDeck must be closed: if it is open when setup gets there, nothing changes and the last page says what to do.
 en.LeftAppsOpenSd=To replace the separate VJster plugin, Stream Deck must be closed: right-click its icon beside the clock and choose Quit Stream Deck. Then click %1.
 en.LeftTryAgain=Try again
@@ -317,6 +318,7 @@ en.FinOldIdOdLeft=The older Fadester for OBS is still in OpenDeck, so its action
 en.FinSdPending=Fadester for OBS wasn't added: Stream Deck hasn't finished removing an older copy.
 en.FinUpgradeOdRunning=Your older plugins in OpenDeck weren't replaced: OpenDeck was open. Close OpenDeck and run setup again.
 en.FinUpgradeOdFailed=An older plugin is still in OpenDeck: setup could not replace it. Your keys work as before.
+en.FinUpgradeOdRestoreFailed=Setup could not finish replacing your older plugins in OpenDeck, and some OpenDeck keys may not work. Your layouts as they were are in %1: copy them back with OpenDeck closed.
 en.FinOldExt=An older VJster from an earlier Suite Setup is still in Chrome.
 en.FinBothIds=Fadester for OBS is in Stream Deck twice: an older copy from before 0.10 and the current one.
 en.FinOldIdSd=An older Fadester for OBS from before 0.10 is in Stream Deck, so setup did not add this one.
@@ -488,9 +490,11 @@ var
   LeftMovedTo: TArrayOfString;
   LeftStamp: String;
   { The OpenDeck upgrade: 0 not run, 1 done, 2 skipped because OpenDeck was open (or setup could not tell), 3 it could
-    not be done (nothing changed, or the old copy stays). Stream Deck had Fadester for OBS before this run (either ID,
+    not be done (nothing changed, or the old copy stays), 4 a write failed and putting the files back failed too (the
+    backup folder, OdUpgradeBackup, is the way back). Stream Deck had Fadester for OBS before this run (either ID,
     or its unfinished removal): then the last page does not say to pick Fadester Starter. }
   OdUpgradeState: Integer;
+  OdUpgradeBackup: String;
   SdHadFadester: Boolean;
   { Parts whose installer runs in this run, and how many ran so far ("Installing ... (k of N)"). }
   PartsTotal, PartsDone: Integer;
@@ -1495,7 +1499,14 @@ begin
   begin
     Root := UserAppData() + '\opendeck\profiles';
     if DirExists(Root) then Result := CountRefsIn(Root, Needle, 1, Count, Files)
-    else Log('LEFT-SCAN: OpenDeck has no profiles folder; unknown.');
+    else if (GetFileAttributesW(Root) = InvalidAttributes) and ((DLLGetLastError() = 2) or (DLLGetLastError() = 3)) then
+    begin
+      { No profiles folder at all (OpenDeck never saved a layout): no key can use anything. Only "not there" counts;
+        a folder setup cannot read stays unknown. }
+      Result := True;
+      Log('LEFT-SCAN: OpenDeck has no profiles folder; no key uses it.');
+    end
+    else Log('LEFT-SCAN: OpenDeck''s profiles folder cannot be read; unknown.');
   end;
 #ifdef BREAK_LEFT_COUNT_GUARD
   { CI's mutation run: "could not check" taken for "no keys use it". }
@@ -1580,6 +1591,9 @@ begin
 #ifdef BREAK_LEFT_SILENT_GUARD
   Result := True;
 #endif
+#ifdef BREAK_OD_SILENT_GUARD
+  Result := True;
+#endif
 #ifdef BREAK_LEFT_USER_GUARD
   { CI's mutation run: the account setup runs as, whoever it is. }
   Result := True;
@@ -1593,6 +1607,9 @@ begin
   FindSignedInUser();
   Result := ProfileFolder(SignedInSid);
 #ifdef BREAK_LEFT_SILENT_GUARD
+  if Result = '' then Result := ExtractFileDir(ExtractFileDir(UserAppData()));
+#endif
+#ifdef BREAK_OD_SILENT_GUARD
   if Result = '' then Result := ExtractFileDir(ExtractFileDir(UserAppData()));
 #endif
 #ifdef BREAK_LEFT_USER_GUARD
@@ -1695,7 +1712,12 @@ begin
       LeftNoCheck[Id] := False;
       Continue;
     end;
+#ifdef BREAK_OD_SILENT_GUARD
+    { CI's mutation run: the OpenDeck lines offered in a silent run, so only RunOpenDeckUpgrade's own rule is left. }
+    if not Interactive and (LeftApp(Id) <> LeftAppOd) then
+#else
     if not Interactive then
+#endif
     begin
       LeftScanned[Id] := False;
       LeftUserSet[Id] := False;
@@ -1790,7 +1812,8 @@ end;
 
 function LeftDetail(Id: Integer): String;
 begin
-  if LeftApp(Id) = LeftAppOd then Result := FmtMessage(CustomMessage('LeftDetailUpgradeOd'), [OdUpgradeVersion()])
+  if (LeftApp(Id) = LeftAppOd) and LeftOffered[LOldIdOd] then Result := FmtMessage(CustomMessage('LeftDetailUpgradeOd'), [OdUpgradeVersion()])
+  else if LeftApp(Id) = LeftAppOd then Result := FmtMessage(CustomMessage('LeftDetailUpgradeOdVjster'), [OdUpgradeVersion()])
   else Result := FmtMessage(CustomMessage('LeftDetailVjster'), [MovedAsideRoot(), LeftAppName(Id)]);
   if LeftReason(Id) <> '' then Result := LeftReason(Id) + #13#10#13#10 + Result;
 end;
@@ -1977,17 +2000,44 @@ end;
   copy that nothing uses any more moves aside (MoveAsideOwnPlugin). OpenDeck open, or setup cannot tell: nothing
   changes, and the last page says to close OpenDeck and run setup again. Anything else that fails: the old copy stays,
   said plainly with Help. No dialog. Never in a silent release run. }
+{ A UTF-8 text file (the helper's result file, no byte order mark) as lines, decoded as UTF-8 whatever the code page. }
+procedure LoadUtf8Lines(const FileName: String; var Lines: TArrayOfString);
+var
+  Raw: AnsiString;
+  Text: String;
+  P, I: Integer;
+begin
+  SetArrayLength(Lines, 0);
+  if not LoadStringFromFile(FileName, Raw) then Exit;
+  Text := UTF8Decode(Raw);
+  if (Length(Text) > 0) and (Ord(Text[1]) = $FEFF) then Delete(Text, 1, 1);
+  StringChangeEx(Text, #13#10, #10, True);
+  while Text <> '' do
+  begin
+    P := Pos(#10, Text);
+    if P = 0 then P := Length(Text) + 1;
+    I := GetArrayLength(Lines);
+    SetArrayLength(Lines, I + 1);
+    Lines[I] := Copy(Text, 1, P - 1);
+    Delete(Text, 1, P);
+  end;
+end;
+
 procedure RunOpenDeckUpgrade();
 var
   Profile, Root, OpenDeckDir, Backup, Script, ResultFile, Olds, Version: String;
   Lines, Moved: TArrayOfString;
   Code, I: Integer;
-  Interactive: Boolean;
+  Interactive, BackedUp: Boolean;
 begin
   if not OdUpgradeOffered() then Exit;
   Interactive := not WizardSilent();
 #ifdef LEFT_SILENT_TEST
   { CI only: the test-only build runs it silently, as a person who leaves the line ticked. }
+  Interactive := True;
+#endif
+#ifdef BREAK_OD_SILENT_GUARD
+  { CI's mutation run: a release build that rewrites OpenDeck's layouts in a silent run. }
   Interactive := True;
 #endif
   if not Interactive then Exit;
@@ -2033,10 +2083,12 @@ begin
 #ifdef LEFT_SILENT_TEST
   if CmdValue('/LEFTTESTSTAMP') <> '' then LeftStamp := CmdValue('/LEFTTESTSTAMP');
 #endif
+  { The helper makes the backup folder itself, and only when it has something to change. }
   Backup := Root + '\' + LeftStamp + '\OpenDeck';
-  if not ForceDirectories(Backup) or not PathChainSafe(Backup, Profile, False) then
+  OdUpgradeBackup := Backup;
+  if not PathChainSafe(Backup, Profile, True) then
   begin
-    Log('OD-UPGRADE: skipped: the backup folder could not be made: ' + Backup + '; nothing was changed.');
+    Log('OD-UPGRADE: skipped: a junction, a link or an unreadable folder is on the way to ' + Backup + '; nothing was changed.');
     Exit;
   end;
   Olds := '';
@@ -2064,16 +2116,24 @@ begin
     Log('OD-UPGRADE: could not start Windows PowerShell: ' + SysErrorMessage(Code) + '; nothing was changed.');
     Exit;
   end;
-  if LoadStringsFromFile(ResultFile, Lines) then
+  LoadUtf8Lines(ResultFile, Lines);
+  BackedUp := False;
+  for I := 0 to GetArrayLength(Lines) - 1 do
   begin
-    for I := 0 to GetArrayLength(Lines) - 1 do Log('OD-UPGRADE: ' + Lines[I]);
-  end
-  else
-    SetArrayLength(Lines, 0);
-  Log('OD-UPGRADE: the helper ended with exit code ' + IntToStr(Code) + '; the backup is in ' + Backup + '.');
-  SetArrayLength(Moved, 1);
-  Moved[0] := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + ' OD-UPGRADE OpenDeck layouts and settings (exit ' + IntToStr(Code) + ') -> ' + Backup;
-  if not SaveStringsToUTF8File(Root + '\moved.txt', Moved, True) then Log('OD-UPGRADE: could not add the line to ' + Root + '\moved.txt');
+    Log('OD-UPGRADE: ' + Lines[I]);
+    if Pos('BACKUP ', Lines[I]) = 1 then BackedUp := True;
+  end;
+  Log('OD-UPGRADE: the helper ended with exit code ' + IntToStr(Code) + '.');
+  { moved.txt names the backup only when there is one (nothing to change: no backup, no line). }
+  if BackedUp then
+  begin
+    Log('OD-UPGRADE: the backup of OpenDeck''s layouts and settings is in ' + Backup + '.');
+    SetArrayLength(Moved, 1);
+    Moved[0] := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + ' OD-UPGRADE OpenDeck layouts and settings (exit ' + IntToStr(Code) + ') -> ' + Backup;
+    if not SaveStringsToUTF8File(Root + '\moved.txt', Moved, True) then Log('OD-UPGRADE: could not add the line to ' + Root + '\moved.txt');
+  end;
+  { Exit 4: a write failed and putting the files back failed too; the backup is the way back (said with its folder). }
+  if Code = 4 then OdUpgradeState := 4;
   if Code <> 0 then Exit;
   { Each old copy whose keys all moved over goes aside; one the helper skipped stays, its keys as they were. }
   for I := 0 to GetArrayLength(Lines) - 1 do
@@ -3956,6 +4016,8 @@ begin
   { The OpenDeck line: one sentence when it was ticked and could not finish; the plain "still there" ones otherwise. }
   if OdUpgradeState = 2 then
     SetFinish('FIN-OD-UPGRADE-OPEN', CustomMessage('FinUpgradeOdRunning'), 'opendeck-upgrade')
+  else if OdUpgradeState = 4 then
+    SetFinish('FIN-OD-UPGRADE-RESTORE', FmtMessage(CustomMessage('FinUpgradeOdRestoreFailed'), [OdUpgradeBackup]), 'put-back')
   else if (OdUpgradeState = 3) and (LeftStays(LVjsterOd) or LeftStays(LOldIdOd)) then
     SetFinish('FIN-OD-UPGRADE-FAILED', CustomMessage('FinUpgradeOdFailed'), 'opendeck-upgrade')
   else

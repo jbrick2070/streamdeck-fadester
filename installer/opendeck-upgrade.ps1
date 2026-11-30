@@ -32,7 +32,9 @@ param(
   [Parameter(Mandatory = $true)] [string]$NewPlugin,
   [Parameter(Mandatory = $true)] [string]$Backup,
   [Parameter(Mandatory = $true)] [string]$Result,
-  [string]$Old = 'com.jbrick2070.fadester-for-obs,com.jbrick2070.vjster'
+  [string]$Old = 'com.jbrick2070.fadester-for-obs,com.jbrick2070.vjster',
+  # Tests only (tests/opendeck-upgrade.test.ts): putting a file back fails too, so exit 4 can be checked. Setup never passes it.
+  [switch]$TestRestoreFails
 )
 $ErrorActionPreference = 'Stop'
 
@@ -73,10 +75,23 @@ function Read-Json([string]$file) {
   return $value
 }
 
-$olds = @($Old -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -eq $OldFadester -or $_ -eq $OldVjster })
+$asked = @($Old -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$olds = @($asked | Where-Object { $_ -eq $OldFadester -or $_ -eq $OldVjster })
+foreach ($id in $asked) { if ($olds -notcontains $id) { Say "IGNORED $id is not an old plugin this script upgrades" } }
 
 # 1. The current plugin's actions, and each one's settings page (its own, or the plugin's).
 $targets = @{}
+$sources = @{}
+$icons = @{}
+# An action's picture as OpenDeck saves it: the file's bytes as a data URI (OpenDeck's own rule: .svg, then .png).
+function Icon-Of([string]$relative) {
+  if (-not $relative) { return '' }
+  foreach ($kind in @(@('.svg', 'image/svg+xml'), @('.png', 'image/png'))) {
+    $file = (Join-Path $NewPlugin ($relative -replace '/', [char]92)) + $kind[0]
+    if (Test-Path -LiteralPath $file) { return 'data:' + $kind[1] + ';base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file)) }
+  }
+  return ''
+}
 try {
   if (IsLink $NewPlugin) { throw "$NewPlugin is a link" }
   $manifest = Read-Json (Join-Path $NewPlugin 'manifest.json')
@@ -88,6 +103,10 @@ try {
     if ($action.ContainsKey('PropertyInspectorPath') -and $action['PropertyInspectorPath'] -is [string]) { $page = $action['PropertyInspectorPath'] }
     if ($page) { $page = (Join-Path $NewPlugin ($page -replace '/', '\')) }
     $targets[$action['UUID']] = $page
+    $sources[$action['UUID']] = $action
+    $icon = ''
+    if ($action['Icon'] -is [string]) { $icon = Icon-Of $action['Icon'] }
+    $icons[$action['UUID']] = $icon
   }
 } catch {
   Say ('ERROR the current plugin''s manifest cannot be read: ' + $_.Exception.Message)
@@ -127,6 +146,41 @@ function Find-Instances($node, $found) {
     foreach ($key in @($node.Keys)) { Find-Instances $node[$key] $found }
   } elseif ($node -is [object[]] -or $node -is [System.Collections.ArrayList]) {
     foreach ($item in $node) { Find-Instances $item $found }
+  }
+}
+# The current manifest's own fields for an action (name, tooltip, controllers, the dial's layout...), as buildInstance
+# in src/opendeck/starter-profile.ts takes them: a field the instance has is refreshed, matched without regard to case
+# or underscores, so OpenDeck's own saved names ("supported_in_multi_actions") and the manifest's ("SupportedInMultiActions")
+# both work; inside an object only the fields the instance already has change, so its shape stays what OpenDeck reads.
+# An instance written with the manifest's own names ("UUID") also gets the fields it lacks. Never its uuid, plugin,
+# settings page, states or settings; its picture only as a data URI from the current plugin's own file.
+$Kept = @('uuid', 'plugin', 'propertyinspector', 'propertyinspectorpath', 'states', 'state', 'icon', 'settings')
+function Norm([string]$key) { return ($key -replace '_', '').ToLowerInvariant() }
+function IsList($v) { return ($v -is [object[]] -or $v -is [System.Collections.ArrayList]) }
+function IsScalar($v) { return ($null -eq $v -or $v -is [string] -or $v -is [bool] -or $v -is [int] -or $v -is [long] -or $v -is [decimal] -or $v -is [double]) }
+function Refresh-Fields($into, $from, [bool]$top, [bool]$addMissing) {
+  $into = $into.PSObject.BaseObject
+  $from = $from.PSObject.BaseObject
+  $names = @{}
+  foreach ($key in @($from.Keys)) { $names[(Norm $key)] = $key }
+  $seen = @{}
+  foreach ($key in @($into.Keys)) {
+    $n = Norm $key
+    $seen[$n] = $true
+    if ($top -and $Kept -contains $n) { continue }
+    if (-not $names.ContainsKey($n)) { continue }
+    $old = $into[$key]
+    $new = $from[$names[$n]]
+    if ((IsDict $old) -and (IsDict $new)) { Refresh-Fields $old $new $false $false }
+    elseif ((IsList $old) -and (IsList $new) -and -not (@($old) + @($new) | Where-Object { -not (IsScalar $_) })) { $into[$key] = $new }
+    elseif ((IsScalar $old) -and (IsScalar $new)) { $into[$key] = $new }
+  }
+  if ($addMissing) {
+    foreach ($key in @($from.Keys)) {
+      $n = Norm $key
+      if ($seen.ContainsKey($n) -or $Kept -contains $n) { continue }
+      $into[$key] = $from[$key]
+    }
   }
 }
 function Ids-Of($action) {
@@ -197,6 +251,10 @@ foreach ($file in ($docs.Keys | Sort-Object)) {
     foreach ($key in $keys) { if (Old-Of $action[$key]) { $action[$key] = [string]$to } }
     if ($action.ContainsKey('plugin')) { $action['plugin'] = $NewFolder }
     if ($action.ContainsKey('property_inspector')) { $action['property_inspector'] = [string]$targets[$to] }
+    Refresh-Fields $action $sources[$to] $true ($action.ContainsKey('UUID'))
+    foreach ($key in 'Icon', 'icon') {
+      if ($action.ContainsKey($key) -and $icons[$to]) { $action[$key] = [string]$icons[$to] }
+    }
     $counts[$owner] = $counts[$owner] + 1
     $touched = $true
   }
@@ -243,6 +301,7 @@ try {
           $settingsAdded++
         }
         if (IsDict $newSettings['vjster']) { $settingsAdded += (Merge-Missing $newSettings['vjster'] $oldSettings) }
+        else { Say "SETTINGS skipped $OldVjster`: the current plugin's vjster setting is not an object" }
       }
     }
   }
@@ -303,6 +362,7 @@ try {
     if ($file -eq $newSettingsFile) { $copy = Join-Path $backupSettings ([IO.Path]::GetFileName($file)) }
     else { $copy = $backupProfiles + $file.Substring($profiles.Length) }
     try {
+      if ($TestRestoreFails) { throw 'test: putting back fails' }
       # The file the write failed on may be as it was (a read-only file is never opened): nothing to put back then.
       $same = [Convert]::ToBase64String([IO.File]::ReadAllBytes($copy)) -eq [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
       if (-not $same) { [IO.File]::Copy($copy, $file, $true) }

@@ -103,6 +103,7 @@ LeftUpgradeOdVjster=OpenDeck の VJster を Fadester for OBS %1 に置き換え�
 LeftWhyNoCheck=%1 が実行中かどうか、セットアップは確認できませんでした。
 LeftDetailVjster=Fadester for OBS には VJster のボタンとダイヤルがすでに含まれています。一度に動く VJster の接続は 1 つだけなので、古いプラグインは不要です。チェックを入れると、セットアップは %2 を閉じた状態でそれを %1 に移動するので、元に戻せます。戻し方は最後のページの「ヘルプ」にあります。
 LeftDetailUpgradeOd=Fadester for OBS %1 は、VJster も含めて古いコピーでできたことをすべてできます。チェックを入れると、セットアップはまず OpenDeck のレイアウトと設定をバックアップフォルダーにコピーし、次に各ボタンとダイヤルを設定ごと %1 に移し、古いコピーもバックアップに入れます。OpenDeck は閉じておく必要があります。その時点で開いていると何も変わらず、最後のページにすることが表示されます。
+LeftDetailUpgradeOdVjster=Fadester for OBS %1 には VJster のボタンとダイヤルが含まれているため、個別の VJster プラグインは不要です（一度に動く VJster の接続は 1 つだけです）。チェックを入れると、セットアップはまず OpenDeck のレイアウトと設定をバックアップフォルダーにコピーし、次に VJster の各ボタンとダイヤルを設定ごと %1 に移し、個別のプラグインもバックアップに入れます。OpenDeck は閉じておく必要があります。その時点で開いていると何も変わらず、最後のページにすることが表示されます。
 ; 「Stream Deckを終了」 is written as Stream Deck 7.6.1's own Japanese file (Translations\ja.qm) has it, with no space.
 LeftAppsOpenSd=個別の VJster プラグインを置き換えるには、Stream Deck を終了しておく必要があります。時計の横にあるアイコンを右クリックして「Stream Deckを終了」を選んでください。そのあと「%1」をクリックしてください。
 LeftTryAgain=再試行
@@ -117,6 +118,7 @@ FinOldIdOdLeft=古い Fadester for OBS がまだ OpenDeck にあるため、そ�
 FinSdPending=Fadester for OBS は追加されませんでした。Stream Deck が古いコピーの削除を終えていません。
 FinUpgradeOdRunning=OpenDeck の古いプラグインは置き換えられませんでした。OpenDeck が開いていました。OpenDeck を閉じて、もう一度セットアップを実行してください。
 FinUpgradeOdFailed=古いプラグインがまだ OpenDeck にあります。セットアップは置き換えられませんでした。ボタンはこれまでどおり動きます。
+FinUpgradeOdRestoreFailed=セットアップは OpenDeck の古いプラグインの置き換えを最後まで終えられず、OpenDeck の一部のボタンが動かない可能性があります。以前のレイアウトは %1 にあります。OpenDeck を閉じた状態でコピーして戻してください。
 FinOldExt=以前の Suite Setup による古い VJster がまだ Chrome にあります。
 FinBothIds=Fadester for OBS が Stream Deck に 2 つあります。0.10 より前の古いコピーと、現在のものです。
 FinOldIdSd=0.10 より前の古い Fadester for OBS が Stream Deck にあるため、セットアップは今回のものを追加しませんでした。

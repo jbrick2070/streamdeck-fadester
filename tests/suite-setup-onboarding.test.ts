@@ -344,7 +344,7 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
       "the OpenDeck keys use the current plugin, none the old IDs", "the backup holds the layouts as they were, outside profiles",
       "the plugin-wide settings (OBS host) are carried over", "a running OpenDeck: nothing in OpenDeck changes",
       "a layout that is not JSON: no layout changes and the old copy stays", "an unknown action: that old copy stays, the other is replaced",
-      "Stream Deck closed: the stale folder is moved aside", "Stream Deck running: its folder stays",
+      "Stream Deck closed: the stale folder is moved aside", "Stream Deck running: its folder stays", "a silent run never rewrites the OpenDeck layouts",
       "with Fadester for OBS only in Stream Deck, the OpenDeck folder is untouched", "a profile behind a junction makes the count unknown: kept"]) expect(tests, check).toContain(check);
     // every mutation's expected check is a real check of its test
     const workflow = read(".github/workflows/suite-installer.yml");
@@ -352,8 +352,8 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
     expect(workflow).toContain("{ test: sd-pending, guard: PENDING, expect: 'the last page says Fadester for OBS was not added, with Help' }");
     // the leftover and uninstall guards' own mutation builds; the leftover ones are test-only builds
     for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD,LEFT_SILENT_TEST'`);
-    for (const g of ["LEFT_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD', test: `);
-    for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT", "LEFT_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) {
+    for (const g of ["LEFT_SILENT", "OD_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD', test: `);
+    for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT", "LEFT_SILENT", "OD_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) {
       expect(script, g).toContain(`#ifdef BREAK_${g}_GUARD`);
     }
     expect(workflow).toContain("-Define 'LEFT_SILENT_TEST'");

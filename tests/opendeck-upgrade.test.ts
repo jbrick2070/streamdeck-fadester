@@ -106,9 +106,9 @@ function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: b
   return { dir, od, newPlugin, backup: join(dir, "Moved aside", "stamp", "OpenDeck"), result: join(dir, "result.txt") };
 }
 
-function run(f: ReturnType<typeof fixture>, old = `${OLD},${VJSTER_PLUGIN_ID}`) {
+function run(f: ReturnType<typeof fixture>, old = `${OLD},${VJSTER_PLUGIN_ID}`, extra: string[] = []) {
   const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", helper,
-    "-OpenDeck", f.od, "-NewPlugin", f.newPlugin, "-Backup", f.backup, "-Result", f.result, "-Old", old], { encoding: "utf8", timeout: 120_000 });
+    "-OpenDeck", f.od, "-NewPlugin", f.newPlugin, "-Backup", f.backup, "-Result", f.result, "-Old", old, ...extra], { encoding: "utf8", timeout: 120_000 });
   const lines = existsSync(f.result) ? readFileSync(f.result, "utf8").split(/\r?\n/).filter(Boolean) : [];
   return { code: r.status, lines, stderr: r.stderr };
 }
@@ -169,8 +169,8 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
       expect(a.states).toEqual(b.states);
       expect(a.context).toBe(b.context);
       expect(a.current_state).toBe(b.current_state);
+      // no picture file in this fixture's plugin folder: the saved picture stays
       expect(a.action.Icon).toBe(b.action.Icon);
-      expect(a.action.Tooltip).toBe("React −");
     }
     expect(readJson(join(f.od, "profiles", "sd-ABC", "Zweite Seite.json")).keys[0].action.uuid).toBe(`${SUITE_PLUGIN_ID}.fader`);
     // OpenDeck's own files that are not profiles stay byte for byte
@@ -284,6 +284,147 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     const after = readJson(join(f.od, "profiles", "sd-ABC", "Default.json"));
     expect(after.sliders[0].action.uuid).toBe(`${VJSTER_PLUGIN_ID}.speed`);
     expect(readJson(join(f.od, "settings", `${NEW_FOLDER}.json`)).vjster).toEqual({ obsToken: "tok", port: 48150 });
+  });
+
+  it("refreshes the action's own fields from the current manifest (name, tooltip, controllers, the dial's layout), never its states or settings", () => {
+    const f = fixture();
+    const manifest = readJson(join(f.newPlugin, "manifest.json"));
+    const fader = manifest.Actions.find((a: Json) => a.UUID === `${SUITE_PLUGIN_ID}.obs-fader`);
+    const scene = manifest.Actions.find((a: Json) => a.UUID === `${SUITE_PLUGIN_ID}.scene-transition`);
+    // OpenDeck's own saved shape for a dial: lower-case fields, and an encoder object with its own field names
+    const file = join(f.od, "profiles", "sd-ABC", "Default.json");
+    const profile = readJson(file);
+    Object.assign(profile.sliders[1].action, { tooltip: "old tooltip", controllers: ["Keypad"], supported_in_multi_actions: true,
+      encoder: { layout: "layouts/old.json", trigger_description: { rotate: "old", push: "old" }, extra_old: 1 } });
+    writeFileSync(file, JSON.stringify(profile));
+    expect(run(f).code).toBe(0);
+    const after = readJson(file);
+    const dial = after.sliders[1].action;
+    expect(dial.name).toBe(fader.Name);
+    expect(dial.tooltip).toBe(fader.Tooltip);
+    expect(dial.controllers).toEqual(fader.Controllers);
+    expect(dial.supported_in_multi_actions).toBe(fader.SupportedInMultiActions);
+    // inside an object only the fields it has change: OpenDeck's shape stays readable
+    expect(dial.encoder).toEqual({ layout: fader.Encoder.layout, trigger_description: { rotate: fader.Encoder.TriggerDescription.Rotate, push: fader.Encoder.TriggerDescription.Push }, extra_old: 1 });
+    expect(dial.Encoder).toBeUndefined();
+    expect(after.sliders[1].states).toEqual(profile.sliders[1].states);
+    expect(after.sliders[1].settings).toEqual(profile.sliders[1].settings);
+    // a key written with the manifest's own names ("UUID") gets the fields it lacks too, like buildInstance
+    const key = after.keys[0].action;
+    expect(key.Tooltip).toBe(scene.Tooltip);
+    expect(key.Controllers).toEqual(scene.Controllers);
+    expect(key.UUID).toBe(scene.UUID);
+    expect(key.PropertyInspectorPath).toBeUndefined();
+  });
+
+  it("takes the picture from the current plugin's own file as a data URI when the file is there", () => {
+    const f = fixture();
+    const manifest = readJson(join(f.newPlugin, "manifest.json"));
+    const fader = manifest.Actions.find((a: Json) => a.UUID === `${SUITE_PLUGIN_ID}.obs-fader`);
+    const png = join(f.newPlugin, ...String(fader.Icon).split("/")) + ".png";
+    mkdirSync(join(png, ".."), { recursive: true });
+    writeFileSync(png, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    expect(run(f).code).toBe(0);
+    const after = readJson(join(f.od, "profiles", "sd-ABC", "Default.json"));
+    expect(after.sliders[1].action.Icon).toBe("data:image/png;base64,iVBORw==");
+    // an action whose picture file is not there keeps the saved one
+    expect(after.keys[0].action.Icon).toBe("data:image/png;base64,AAAA");
+  });
+
+  it("rewrites both fields of an instance that has uuid and UUID", () => {
+    const f = fixture();
+    const file = join(f.od, "profiles", "sd-ABC", "Default.json");
+    const profile = readJson(file);
+    profile.sliders[1].action.UUID = `${OLD}.obs-fader`;
+    writeFileSync(file, JSON.stringify(profile));
+    expect(run(f).code).toBe(0);
+    const dial = readJson(file).sliders[1].action;
+    expect(dial.uuid).toBe(`${SUITE_PLUGIN_ID}.obs-fader`);
+    expect(dial.UUID).toBe(`${SUITE_PLUGIN_ID}.obs-fader`);
+  });
+
+  it("says when a write and putting back both failed (exit 4), and keeps the backup", () => {
+    const f = fixture();
+    chmodSync(join(f.od, "profiles", "sd-ABC", "Zweite Seite.json"), 0o444);
+    const r = run(f, undefined, ["-TestRestoreFails"]);
+    expect(r.code, r.lines.join("\n")).toBe(4);
+    expect(r.lines.some((l) => l.startsWith("ERROR ") && l.includes("could not be put back"))).toBe(true);
+    expect(r.lines.some((l) => l.startsWith("READY "))).toBe(false);
+    expect(existsSync(join(f.backup, "profiles", "sd-ABC", "Default.json"))).toBe(true);
+  });
+
+  it("changes nothing when the backup folder holds a backup already", () => {
+    const f = fixture();
+    mkdirSync(join(f.backup, "profiles"), { recursive: true });
+    const before = snapshot(f.od);
+    const r = run(f);
+    expect(r.code).toBe(2);
+    expect(r.lines.some((l) => l.includes("holds a backup already"))).toBe(true);
+    expect(snapshot(f.od)).toEqual(before);
+  });
+
+  it("changes nothing when the settings folder is a link", () => {
+    const f = fixture();
+    const elsewhere = join(f.dir, "settings-elsewhere");
+    cpSync(join(f.od, "settings"), elsewhere, { recursive: true });
+    rmSync(join(f.od, "settings"), { recursive: true });
+    expect(spawnSync("cmd.exe", ["/c", "mklink", "/J", join(f.od, "settings"), elsewhere]).status).toBe(0);
+    const before = snapshot(join(f.od, "profiles"));
+    const r = run(f);
+    expect(r.code).toBe(2);
+    expect(r.lines.some((l) => l.includes("is a link"))).toBe(true);
+    expect(snapshot(join(f.od, "profiles"))).toEqual(before);
+  });
+
+  it("changes nothing when a settings file is a link (where Windows lets a test make one)", () => {
+    const f = fixture();
+    const target = join(f.dir, "real-settings.json");
+    writeFileSync(target, JSON.stringify({ host: "x" }));
+    const link = join(f.od, "settings", `${OLD}.sdPlugin.json`);
+    rmSync(link);
+    const made = spawnSync("cmd.exe", ["/c", "mklink", link, target]).status === 0;
+    if (!made) return; // a symbolic link to a file needs Developer Mode or an administrator; the folder case above always runs
+    const before = snapshot(join(f.od, "profiles"));
+    const r = run(f);
+    expect(r.code).toBe(2);
+    expect(snapshot(join(f.od, "profiles"))).toEqual(before);
+  });
+
+  it("changes nothing when the current plugin's folder is a link, or its manifest is missing or not JSON", () => {
+    for (const breakIt of ["link", "missing", "broken"] as const) {
+      const f = fixture();
+      if (breakIt === "link") {
+        const real = join(f.dir, "plugin-elsewhere");
+        cpSync(f.newPlugin, real, { recursive: true });
+        rmSync(f.newPlugin, { recursive: true });
+        expect(spawnSync("cmd.exe", ["/c", "mklink", "/J", f.newPlugin, real]).status).toBe(0);
+      } else if (breakIt === "missing") rmSync(join(f.newPlugin, "manifest.json"));
+      else writeFileSync(join(f.newPlugin, "manifest.json"), "{ \"Actions\": [");
+      const before = snapshot(join(f.od, "profiles"));
+      const r = run(f);
+      expect(r.code, breakIt).toBe(2);
+      expect(r.lines.some((l) => l.startsWith("ERROR the current plugin's manifest cannot be read")), breakIt).toBe(true);
+      expect(snapshot(join(f.od, "profiles")), breakIt).toEqual(before);
+    }
+  });
+
+  it("leaves VJster's settings alone, and says so, when the current plugin's vjster setting is not an object", () => {
+    const f = fixture({ newSettings: { vjster: "odd" } });
+    const r = run(f);
+    expect(r.code).toBe(0);
+    expect(r.lines).toContain(`SETTINGS skipped ${VJSTER_PLUGIN_ID}: the current plugin's vjster setting is not an object`);
+    const merged = readJson(join(f.od, "settings", `${NEW_FOLDER}.json`));
+    expect(merged.vjster).toBe("odd");
+    expect(merged.host).toBe("192.168.1.20");
+  });
+
+  it("ignores, and names, an id it does not upgrade", () => {
+    const f = fixture();
+    const r = run(f, `${OLD},com.example.other`);
+    expect(r.code).toBe(0);
+    expect(r.lines).toContain("IGNORED com.example.other is not an old plugin this script upgrades");
+    expect(r.lines).toContain(`READY ${OLD} 6`);
+    expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).keys[1].action.uuid).toBe("com.example.other.key");
   });
 
   it("changes nothing when the current plugin lacks one of VJster's actions", () => {

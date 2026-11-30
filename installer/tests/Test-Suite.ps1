@@ -1655,11 +1655,15 @@ function Test-LeftSilentRelease {
   try {
     Remove-LeftFixtures
     $sd = New-LeftFixture 'sd' @('com.jbrick2070.vjster.sdPlugin')
-    $od = New-LeftFixture 'od' @('com.jbrick2070.vjster.sdPlugin')
+    # OpenDeck as the upgrade finds it: the separate VJster plugin, a key that uses it, its own settings
+    $od = New-OpenDeckUpgradeFixture @('com.jbrick2070.vjster.sdPlugin') @('com.jbrick2070.vjster.speed')
+    $odBefore = Folder-Hash (Join-Path $env:APPDATA 'opendeck')
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'left-silent'
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
     Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: silent') 'the log says a silent run never moves folders'
     Check ($r.Log -cnotmatch 'LEFT-MOVED:') 'a silent run moves nothing'
+    # RunOpenDeckUpgrade's own rule (BREAK_OD_SILENT_GUARD): never in a silent release run, whatever offered the line
+    Check ((Folder-Hash (Join-Path $env:APPDATA 'opendeck')) -eq $odBefore -and $r.Log -cnotmatch 'OD-UPGRADE:') 'a silent run never rewrites the OpenDeck layouts'
     Check ((Test-Path -LiteralPath (Join-Path $sd 'com.jbrick2070.vjster.sdPlugin\plugin.js')) -and (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.vjster.sdPlugin\plugin.js'))) 'both folders stay where they are'
     Check ($r.Log -cmatch 'Summary \[FIN-VJSTER-SD\] \(with Help: setup\.html#old-vjster-plugin\): The old VJster plugin is still in Stream Deck\.') 'the last page says it stays, with Help'
   } finally {

@@ -317,7 +317,7 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     const run = body("RunOpenDeckUpgrade");
     expect(run).toContain("SetOutcome('UPGRADED-OPENDECK', FmtMessage(CustomMessage('DoneUpgradeOd'), [Version]))");
     expect(run).toContain("SetOutcome('UPGRADED-VJSTER-OD', CustomMessage('DoneUpgradeOdVjster'))");
-    expect(run).toContain("Log('OD-UPGRADE: the helper ended with exit code ' + IntToStr(Code) + '; the backup is in ' + Backup + '.');");
+    expect(run).toContain("Log('OD-UPGRADE: the backup of OpenDeck''s layouts and settings is in ' + Backup + '.');");
     const summary = body("BuildSummary");
     expect(summary).toMatch(/if OdUpgradeState = 2 then\s+SetFinish\('FIN-OD-UPGRADE-OPEN', CustomMessage\('FinUpgradeOdRunning'\), 'opendeck-upgrade'\)/);
     expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and \(LeftStays\(LVjsterOd\) or LeftStays\(LOldIdOd\)\) then\s+SetFinish\('FIN-OD-UPGRADE-FAILED', CustomMessage\('FinUpgradeOdFailed'\), 'opendeck-upgrade'\)/);
@@ -325,6 +325,37 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     // no outcome names a folder (F3): the moved-aside path is in the log and moved.txt
     expect(script).not.toMatch(/SetOutcome\([^;]*LeftMovedTo/);
     expect(message("en", "FinUpgradeOdRunning")).toContain("Close OpenDeck and run setup again.");
+    // exit 4 (a write and putting back both failed): its own sentence, naming the backup folder, with put-back's Help
+    expect(run).toContain("if Code = 4 then OdUpgradeState := 4;");
+    expect(summary).toMatch(/else if OdUpgradeState = 4 then\s+SetFinish\('FIN-OD-UPGRADE-RESTORE', FmtMessage\(CustomMessage\('FinUpgradeOdRestoreFailed'\), \[OdUpgradeBackup\]\), 'put-back'\)/);
+    for (const code of ["en", ...codes]) expect(message(code, "FinUpgradeOdRestoreFailed"), code).toContain("%1");
+    expect(message("en", "FinUpgradeOdRestoreFailed")).not.toContain("work as before");
+  });
+
+  it("makes no backup folder and no moved.txt line unless the helper made a backup, and reads its result as UTF-8", () => {
+    const run = body("RunOpenDeckUpgrade");
+    expect(run).not.toContain("ForceDirectories(");
+    expect(run).toContain("if not PathChainSafe(Backup, Profile, True) then");
+    expect(run).toMatch(/if Pos\('BACKUP ', Lines\[I\]\) = 1 then BackedUp := True;/);
+    expect(run.indexOf("if BackedUp then")).toBeLessThan(run.indexOf("SaveStringsToUTF8File(Root + '\\moved.txt', Moved, True)"));
+    expect(run).toContain("LoadUtf8Lines(ResultFile, Lines);");
+    expect(run).not.toContain("LoadStringsFromFile(");
+    expect(body("LoadUtf8Lines")).toContain("Text := UTF8Decode(Raw);");
+  });
+
+  it("counts no key when OpenDeck has no profiles folder at all, so an old copy nothing can use moves aside", () => {
+    const refs = body("ProfileRefs");
+    expect(refs).toMatch(/else if \(GetFileAttributesW\(Root\) = InvalidAttributes\) and \(\(DLLGetLastError\(\) = 2\) or \(DLLGetLastError\(\) = 3\)\) then\s+begin[\s\S]*?Result := True;/);
+    expect(refs).toContain("Log('LEFT-SCAN: OpenDeck''s profiles folder cannot be read; unknown.');");
+  });
+
+  it("has its own silent rule, broken only in BREAK_OD_SILENT_GUARD's mutation build, and a VJster-only detail", () => {
+    const run = body("RunOpenDeckUpgrade");
+    expect(run).toMatch(/#ifdef BREAK_OD_SILENT_GUARD\n[^#]*Interactive := True;\n#endif\n\s+if not Interactive then Exit;/);
+    expect(body("CollectLeftovers")).toContain("#ifdef BREAK_OD_SILENT_GUARD");
+    expect(body("LeftDetail")).toContain("CustomMessage('LeftDetailUpgradeOdVjster')");
+    expect(message("en", "LeftDetailUpgradeOdVjster")).not.toContain("VJster included");
+    for (const code of codes) expect(message(code, "LeftDetailUpgradeOdVjster"), code).toContain("%1");
   });
 
   it("says to pick Fadester Starter only on a first install to Stream Deck (F4)", () => {

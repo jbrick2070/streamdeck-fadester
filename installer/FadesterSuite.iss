@@ -11,12 +11,18 @@
 ; and that no controller is needed; each line reads "<Product> <Version> (<short status>)" and claims only what setup
 ; can know ("Stream Deck app found", never a device). The box under the list explains the line that is selected, and
 ; lists every note setup has about this PC. The OpenDeck tick box under the list shows only when the OpenDeck program
-; is found. Under it, one row per leftover setup may move aside (B1 in help-everywhere-and-tidy-design-v2.md: the
-; standalone VJster plugin in Stream Deck or OpenDeck, the pre-0.10 Fadester for OBS in OpenDeck), each ticked only
-; when a complete scan of that app's layouts found nothing that uses it, else unticked with the reason in a row of its
-; own. While Stream Deck is still removing an older copy of Fadester for OBS (its plugin folder with ".uninstall" at the
-; end, either ID), one row says so; Install is not blocked, Stream Deck is not handed this copy, and the last page says
-; what to do, with Help.
+; is found. The page shows only what installs or updates (hand test 2026-11-30, F1: "assume they want to upgrade";
+; upgrade-old-copies-design.md, "keep it simple"). Under the OpenDeck box, at most two ticked lines: "Replace the
+; separate VJster plugin in Stream Deck with Fadester for OBS", only when a complete scan of Stream Deck's layouts found
+; nothing that uses it; and ONE OpenDeck line when the pre-0.10 Fadester for OBS and/or the separate VJster plugin is
+; in OpenDeck ("Replace your older Fadester for OBS in OpenDeck with <version> and keep your keys"). During Install,
+; with OpenDeck closed, that line backs up OpenDeck's layouts and settings, moves every key over to the current plugin
+; (installer\opendeck-upgrade.ps1: JSON, never text), carries the plugin-wide settings over, then moves the old copies
+; aside; OpenDeck open, or anything that fails: nothing changes and the last page says so with Help. While Stream Deck
+; is still removing an older copy of Fadester for OBS (its plugin folder with ".uninstall" at the end, either ID),
+; setup moves those stale folders aside too, with Stream Deck closed, so the update just happens (OD-B, passed the
+; owner's hand probe 2026-11-30); with Stream Deck open, or the person not known for sure, Stream Deck is not handed
+; this copy and the last page says what to do, with Help.
 ; The last page: one short line per part that was installed or handed off (unticked parts are not listed), every
 ; problem that needs doing something with its next step, what was moved aside and where; then, in a fixed area, "Open
 ; Fadester Companion" (when this run installed it), one sentence per leftover that stays, each with its own Help link
@@ -29,9 +35,10 @@
 ; to Stream Deck beside its pre-0.10 copy, and never deletes settings, scene collections or profiles.
 ; Setup never deletes Stream Deck's or OpenDeck's folders. With a person at the screen, and only when they leave a line
 ; ticked, it may move these exact folders of its own to a dated backup, with that app closed (MoveAsideOwnPlugin: the
-; allow-list, the person known for sure, no junction or link on the way, the app's state known and closed, the layouts
-; checked again, then a checked rename into <LocalAppData>\Fadester Suite\Moved aside\<date time>\<app>\, recorded in
-; moved.txt there). A silent run never moves anything.
+; allow-list, the person known for sure, no junction or link on the way, the app's state known and closed, nothing in
+; the layouts using it any more, then a checked rename into <LocalAppData>\Fadester Suite\Moved aside\<date time>\<app>\,
+; recorded in moved.txt there). The only layouts it ever writes are OpenDeck's, for the OpenDeck line, after a copy of
+; them is in that same dated folder. A silent run never moves or writes anything of the apps'.
 ; Visual Sidechain is part of Midi Fadester since 0.9.0: there is no separate component; Midi Fadester's own installer
 ; removes the old standalone plugin, and setup says so when Midi Fadester is not run (unticked or already newer).
 ; VJster in Chrome, both ways (owner decision 2026-11-28): (a) the last page's "Add VJster to Chrome", ticked when
@@ -99,7 +106,7 @@
 ; Log markers (for tests and support): OBS-RUNNING, COMPANION-RUNNING, OPENDECK-RUNNING, OPENDECK, PROGRESS, SKIP-NEWER,
 ; STORE-EDITION, VJSTER-CLASH, OLD-ID-PLUGIN, OLD-ID-OPENDECK, BOTH-IDS, OLD-VS, ORIGINAL-USER, DETECTED, PRETICK,
 ; VJSTER-EXT-IGNORED, SD-PENDING, CHROME-ENTRY, VJSTER-STORE, HELP, COMPANION, LEFTOVERS, LEFT-SCAN, LEFT-PATH,
-; LEFT-ASK, LEFT-MOVED, LEFT-MOVE-FAILED, LEFT-SKIPPED, INSTALLED, FAILED, OWNER, Summary [ID], UNINSTALL-PLAN,
+; LEFT-ASK, LEFT-MOVED, LEFT-MOVE-FAILED, LEFT-SKIPPED, OD-UPGRADE, INSTALLED, FAILED, OWNER, Summary [ID], UNINSTALL-PLAN,
 ; UNINSTALLED, UNINSTALL-FAILED, UNINSTALL-OBS-RUNNING, UNINSTALL-OPENDECK-RUNNING, UNINSTALL-CANCELLED,
 ; UNINSTALL-SETTINGS-ASK, UNINSTALL-SETTINGS, UNINSTALL-SUMMARY.
 
@@ -243,7 +250,8 @@ en.DoneFailed=%1 did not install (exit code %2). Nothing after it was changed. R
 en.DoneKept=%1 %2 kept (newer than %3).
 en.DoneStore=Fadester Companion: left alone, because the Microsoft Store edition is installed (it updates itself).
 en.DoneOldVs=The old separate Visual Sidechain plugin is still installed. Visual Sidechain is part of Midi Fadester now: remove the old one in Windows Installed apps, or run the Midi Fadester installer again with OBS closed.
-en.DoneSdImporting=Stream Deck was asked to import Fadester for OBS: confirm in Stream Deck's own window. It is installed once Stream Deck says so. Then pick Fadester Starter in the profile list at the top of the Stream Deck app: Stream Deck does not switch to it by itself.
+en.DoneSdImporting=Stream Deck was asked to import Fadester for OBS: confirm in Stream Deck's own window. It is installed once Stream Deck says so.
+en.DoneSdStarter=Then pick Fadester Starter in the profile list at the top of the Stream Deck app: Stream Deck does not switch to it by itself.
 en.DoneSdOpen=Open %1 to add Fadester for OBS to Stream Deck.
 en.DoneSdReady=Fadester for OBS is ready at %1. Open it once Stream Deck is installed.
 en.DoneOpenDeckKept=OpenDeck already has a newer Fadester for OBS; it was kept.
@@ -290,27 +298,27 @@ en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster, for every Windo
 en.UninstVjsterKept=VJster stays in Chrome. To remove it later, open chrome://extensions in Chrome and click Remove under VJster.
 en.UninstVjsterGone=Chrome removes VJster from every profile that has it the next time it starts after you close it completely (⋮ at the top right of Chrome).
 en.ChooseLabel=Setup ticked what this PC needs. No controller is required — tick anything else you want, then click %1.
-en.LeftVjsterSd=Remove the old VJster plugin from Stream Deck (Fadester for OBS includes it)
-en.LeftVjsterOd=Remove the old VJster plugin from OpenDeck (Fadester for OBS includes it)
-en.LeftOldIdOd=Remove the older Fadester for OBS (before 0.10) from OpenDeck
-en.LeftSdPendingInfo=Stream Deck is still removing an older copy, so this one is not added.
-en.LeftWhyKeysOne=1 place in your layouts uses it: its key would show a question mark.
-en.LeftWhyKeys=%1 places in your layouts use it: their keys would show a question mark.
-en.LeftWhyUnknown=Setup could not check whether keys use it.
+en.LeftVjsterSd=Replace the separate VJster plugin in Stream Deck with Fadester for OBS
+en.LeftUpgradeOd=Replace your older Fadester for OBS in OpenDeck with %1 and keep your keys
+en.LeftUpgradeOdVjster=Replace VJster in OpenDeck with Fadester for OBS %1 and keep your keys
 en.LeftWhyNoCheck=Setup could not check whether %1 is running.
 en.LeftDetailVjster=Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older plugin is not needed. Ticked, setup moves it to %1 with %2 closed, so it can be put back; Help on the last page says how.
-en.LeftDetailOldIdOd=Fadester for OBS from before version 0.10 is in OpenDeck beside the current one, so its actions show twice. Keys placed from it show a question mark once it goes. Ticked, setup moves it to %1 with OpenDeck closed, so it can be put back; Help on the last page says how.
-en.LeftAppsOpenSd=To remove the old VJster plugin, Stream Deck must be closed: right-click its icon beside the clock and choose Quit Stream Deck. Then click %1.
-en.LeftAppsOpenOd=To remove these from OpenDeck, OpenDeck must be closed: close its window, and if OpenDeck still has an icon beside the clock, right-click it and choose Quit. Then click %1.
+en.LeftDetailUpgradeOdVjster=Fadester for OBS %1 includes VJster's keys and dials, so the separate VJster plugin is not needed (only one VJster link works at a time). Ticked, setup first copies your OpenDeck layouts and settings to a backup folder, then moves every VJster key and dial over to %1 with its settings, and puts the separate plugin in the backup too. OpenDeck must be closed: if it is open when setup gets there, nothing changes and the last page says what to do.
+en.LeftDetailUpgradeOd=Fadester for OBS %1 does everything your older copy did, VJster included. Ticked, setup first copies your OpenDeck layouts and settings to a backup folder, then moves every key and dial over to %1 with its settings, and puts the older copy in the backup too. OpenDeck must be closed: if it is open when setup gets there, nothing changes and the last page says what to do.
+en.LeftAppsOpenSd=To replace the separate VJster plugin, Stream Deck must be closed: right-click its icon beside the clock and choose Quit Stream Deck. Then click %1.
 en.LeftTryAgain=Try again
-en.LeftInstallWithout=Install without removing
-en.LeftStepVjsterSd=Removing the old VJster plugin from Stream Deck...
-en.LeftStepVjsterOd=Removing the old VJster plugin from OpenDeck...
-en.LeftStepOldIdOd=Removing the older Fadester for OBS from OpenDeck...
-en.LeftMovedLine=%1: done. It's in %2 if you want it back.
+en.LeftInstallWithout=Install without replacing
+en.LeftStepVjsterSd=Replacing the separate VJster plugin in Stream Deck...
+en.LeftStepUpgradeOd=Replacing your older plugins in OpenDeck...
+en.DoneVjsterSdReplaced=Replaced the separate VJster plugin in Stream Deck — Fadester for OBS includes it.
+en.DoneUpgradeOd=Replaced your older Fadester for OBS in OpenDeck with %1. Your keys and settings came along.
+en.DoneUpgradeOdVjster=Replaced the separate VJster plugin in OpenDeck — Fadester for OBS includes it.
 en.FinVjsterLeft=The old VJster plugin is still in %1.
 en.FinOldIdOdLeft=The older Fadester for OBS is still in OpenDeck, so its actions show twice.
 en.FinSdPending=Fadester for OBS wasn't added: Stream Deck hasn't finished removing an older copy.
+en.FinUpgradeOdRunning=Your older plugins in OpenDeck weren't replaced: OpenDeck was open. Close OpenDeck and run setup again.
+en.FinUpgradeOdFailed=An older plugin is still in OpenDeck: setup could not replace it. Your keys work as before.
+en.FinUpgradeOdRestoreFailed=Setup could not finish replacing your older plugins in OpenDeck, and some OpenDeck keys may not work. Your layouts as they were are in %1: copy them back with OpenDeck closed.
 en.FinOldExt=An older VJster from an earlier Suite Setup is still in Chrome.
 en.FinBothIds=Fadester for OBS is in Stream Deck twice: an older copy from before 0.10 and the current one.
 en.FinOldIdSd=An older Fadester for OBS from before 0.10 is in Stream Deck, so setup did not add this one.
@@ -359,6 +367,9 @@ Source: "{#Stage}\{#SdFile}"; DestDir: "{app}\packages"; Components: streamdeck;
 ; removes it itself (uninsneveruninstall); the uninstaller removes it only when the ownership record says this setup
 ; created that exact folder.
 Source: "{#Stage}\sdplugin\*"; DestDir: "{code:OpenDeckPlugins}"; Check: OpenDeckCopyWanted; Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
+; The OpenDeck line's helper (RunOpenDeckUpgrade): extracted to {tmp} only when that line runs. Plain ASCII, so Windows
+; PowerShell 5.1 reads it as written; tests\opendeck-upgrade.test.ts runs it on fixture folders.
+Source: "opendeck-upgrade.ps1"; Flags: dontcopy
 
 [Code]
 const
@@ -405,11 +416,15 @@ const
   InvalidAttributes = $FFFFFFFF;
   { The standalone VJster plugin's folder (Fadester for OBS includes VJster). }
   VjsterPluginFolder = 'com.jbrick2070.vjster.sdPlugin';
-  { The leftover lines setup can move aside (B1), and the app each is in. }
+  { The leftovers setup can move aside (B1), and the app each is in. LSdPending: Stream Deck's unfinished removal of
+    this setup's own ID (OD-B), LSdPendingOld the same for the pre-0.10 ID; they have no line of their own: they move
+    whenever Fadester for OBS goes to Stream Deck. The two OpenDeck ones share one line (the upgrade). }
   LVjsterSd = 0;
   LVjsterOd = 1;
   LOldIdOd = 2;
-  LeftCount = 3;
+  LSdPending = 3;
+  LSdPendingOld = 4;
+  LeftCount = 5;
   LeftAppSd = 0;
   LeftAppOd = 1;
   { A SysLink control's height for a width (LM_GETIDEALHEIGHT): the last page's wrapped leftover sentences. }
@@ -464,8 +479,8 @@ var
   { The wizard's Help link, bottom left on every page, and the help page it opens for the page on screen (A4). }
   HelpLink: TNewLinkLabel;
   HelpPage, HelpAnchor: String;
-  { The choose page's leftover lines (B4): the list, and which line each of its rows is (-1 a reason, -2 the Stream
-    Deck information row). }
+  { The choose page's leftover lines (B4): the list, and which line each of its rows is (-1 a reason, -3 the OpenDeck
+    upgrade, which stands for both OpenDeck leftovers). }
   LeftList: TNewCheckListBox;
   LeftRowId: array of Integer;
   ChooseBottom, ChooseMemoTop, ChooseListHeight, ChooseOpenDeckTop: Integer;
@@ -475,6 +490,13 @@ var
   LeftRefs: array of Integer;
   LeftMovedTo: TArrayOfString;
   LeftStamp: String;
+  { The OpenDeck upgrade: 0 not run, 1 done, 2 skipped because OpenDeck was open (or setup could not tell), 3 it could
+    not be done (nothing changed, or the old copy stays), 4 a write failed and putting the files back failed too (the
+    backup folder, OdUpgradeBackup, is the way back). Stream Deck had Fadester for OBS before this run (either ID,
+    or its unfinished removal): then the last page does not say to pick Fadester Starter. }
+  OdUpgradeState: Integer;
+  OdUpgradeBackup: String;
+  SdHadFadester: Boolean;
   { Parts whose installer runs in this run, and how many ran so far ("Installing ... (k of N)"). }
   PartsTotal, PartsDone: Integer;
   { The OpenDeck copy's folder is safe to write to: 0 not looked yet, 1 yes, 2 no. }
@@ -1376,7 +1398,7 @@ end;
 { Counts Needle in the .json files under Folder (and its folders, at most Depth 8 deep and 5000 files in all). False
   (unknown) when anything could not be looked at: a link, a folder that cannot be listed, a file that cannot be read,
   or a limit reached. Reads only. }
-function CountRefsIn(const Folder, Needle: String; Depth: Integer; var Count, Files: Integer): Boolean;
+function CountRefsIn(const Folder, Needle: String; Depth: Integer; Recovery: Boolean; var Count, Files: Integer): Boolean;
 var
   Found: TFindRec;
   Raw: AnsiString;
@@ -1419,6 +1441,12 @@ begin
           SetArrayLength(Subs, I + 1);
           Subs[I] := Folder + '\' + Name;
         end
+        else if Recovery and ((CompareText(Copy(Name, Length(Name) - 8, 9), '.json.bak') = 0) or (CompareText(Copy(Name, Length(Name) - 9, 10), '.json.temp') = 0)) then
+        begin
+          { OpenDeck's recovery file of a save that did not finish: it may bring old keys back when OpenDeck starts. }
+          Log('LEFT-SCAN: ' + Folder + '\' + Name + ' is OpenDeck''s recovery file of an unfinished save; unknown.');
+          Stop := True;
+        end
         else if CompareText(ExtractFileExt(Name), '.json') = 0 then
         begin
           Files := Files + 1;
@@ -1445,13 +1473,13 @@ begin
   end;
   if Stop then Exit;
   for I := 0 to GetArrayLength(Subs) - 1 do
-    if not CountRefsIn(Subs[I], Needle, Depth + 1, Count, Files) then Exit;
+    if not CountRefsIn(Subs[I], Needle, Depth + 1, Recovery, Count, Files) then Exit;
   Result := True;
 end;
 
 { How many places in one app's layouts use a plugin (Needle: its ID with the quote before it). Stream Deck: its
   ProfilesV3 and ProfilesV2 folders; OpenDeck: its profiles folder. False (unknown) when the folder is missing while the
-  app is there, or anything could not be looked at. Setup never writes to profiles. }
+  app is there, or anything could not be looked at. Reads only (the OpenDeck line's helper is the only writer). }
 function ProfileRefs(App: Integer; const Needle: String; var Count: Integer): Boolean;
 var
   Files: Integer;
@@ -1466,8 +1494,8 @@ begin
     Root := UserAppData() + '\Elgato\StreamDeck';
     Any := False;
     Result := True;
-    if DirExists(Root + '\ProfilesV3') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV3', Needle, 1, Count, Files); end;
-    if Result and DirExists(Root + '\ProfilesV2') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV2', Needle, 1, Count, Files); end;
+    if DirExists(Root + '\ProfilesV3') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV3', Needle, 1, False, Count, Files); end;
+    if Result and DirExists(Root + '\ProfilesV2') then begin Any := True; Result := CountRefsIn(Root + '\ProfilesV2', Needle, 1, False, Count, Files); end;
     if not Any then
     begin
       Log('LEFT-SCAN: Stream Deck has no ProfilesV3 or ProfilesV2 folder; unknown.');
@@ -1477,8 +1505,15 @@ begin
   else
   begin
     Root := UserAppData() + '\opendeck\profiles';
-    if DirExists(Root) then Result := CountRefsIn(Root, Needle, 1, Count, Files)
-    else Log('LEFT-SCAN: OpenDeck has no profiles folder; unknown.');
+    if DirExists(Root) then Result := CountRefsIn(Root, Needle, 1, True, Count, Files)
+    else if (GetFileAttributesW(Root) = InvalidAttributes) and ((DLLGetLastError() = 2) or (DLLGetLastError() = 3)) then
+    begin
+      { No profiles folder at all (OpenDeck never saved a layout): no key can use anything. Only "not there" counts;
+        a folder setup cannot read stays unknown. }
+      Result := True;
+      Log('LEFT-SCAN: OpenDeck has no profiles folder; no key uses it.');
+    end
+    else Log('LEFT-SCAN: OpenDeck''s profiles folder cannot be read; unknown.');
   end;
 #ifdef BREAK_LEFT_COUNT_GUARD
   { CI's mutation run: "could not check" taken for "no keys use it". }
@@ -1492,7 +1527,7 @@ end;
 
 function LeftApp(Id: Integer): Integer;
 begin
-  if Id = LVjsterSd then Result := LeftAppSd else Result := LeftAppOd;
+  if (Id = LVjsterSd) or (Id = LSdPending) or (Id = LSdPendingOld) then Result := LeftAppSd else Result := LeftAppOd;
 end;
 
 function LeftAppName(Id: Integer): String;
@@ -1510,6 +1545,8 @@ begin
   case Id of
     LVjsterSd: Result := 'LEFT-VJSTER-SD';
     LVjsterOd: Result := 'LEFT-VJSTER-OD';
+    LSdPending: Result := 'LEFT-SD-PENDING';
+    LSdPendingOld: Result := 'LEFT-SD-PENDING-OLD';
   else
     Result := 'LEFT-OLDID-OD';
   end;
@@ -1517,11 +1554,14 @@ end;
 
 function LeftFolderName(Id: Integer): String;
 begin
-  if Id = LOldIdOd then Result := OldPluginFolder else Result := VjsterPluginFolder;
+  if Id = LOldIdOd then Result := OldPluginFolder
+  else if Id = LSdPending then Result := OwnPluginFolder + '.uninstall'
+  else if Id = LSdPendingOld then Result := OldPluginFolder + '.uninstall'
+  else Result := VjsterPluginFolder;
 end;
 
 { The allow-list: each line has exactly one folder, built from constants and the signed-in person's own AppData. The
-  live Fadester for OBS (io.github...sdPlugin) is never on it. }
+  live Fadester for OBS (io.github...sdPlugin) is never on it; Stream Deck's own ".uninstall" folder of it is (OD-B). }
 function LeftSource(Id: Integer): String;
 begin
   if LeftApp(Id) = LeftAppSd then Result := StreamDeckPluginsFolder() + '\' + LeftFolderName(Id)
@@ -1560,6 +1600,9 @@ begin
 #ifdef BREAK_LEFT_SILENT_GUARD
   Result := True;
 #endif
+#ifdef BREAK_OD_SILENT_GUARD
+  Result := True;
+#endif
 #ifdef BREAK_LEFT_USER_GUARD
   { CI's mutation run: the account setup runs as, whoever it is. }
   Result := True;
@@ -1573,6 +1616,9 @@ begin
   FindSignedInUser();
   Result := ProfileFolder(SignedInSid);
 #ifdef BREAK_LEFT_SILENT_GUARD
+  if Result = '' then Result := ExtractFileDir(ExtractFileDir(UserAppData()));
+#endif
+#ifdef BREAK_OD_SILENT_GUARD
   if Result = '' then Result := ExtractFileDir(ExtractFileDir(UserAppData()));
 #endif
 #ifdef BREAK_LEFT_USER_GUARD
@@ -1616,15 +1662,25 @@ function LeftDetectedNow(Id: Integer): Boolean;
 begin
   if Id = LOldIdOd then Result := FolderHasEntries(LeftSource(Id))
   else Result := DirExists(LeftSource(Id));
+  if (Id = LSdPending) or (Id = LSdPendingOld) then
+  begin
+    Result := Result and (Pos(LeftSource(Id), SdPendingFolder()) > 0);
+    Exit;
+  end;
 #ifdef BREAK_VJSTER_GUARD
   if Id <> LOldIdOd then Result := False;
 #endif
 end;
 
+function StreamDeckOfferWanted(): Boolean; forward;
+
 { The one source of truth for the leftover lines: from disk, every time it is asked. Detected: on disk (logged, and
-  said on the last page when it stays). Offered: a line with a tick box, only with a person at the screen, the person
-  known for sure, and this setup's Fadester for OBS in that same app. A line starts ticked only when the layout scan
-  was complete and found nothing that uses it; a tick the person changed is kept while the line stays. }
+  said on the last page when it stays). Offered: only with a person at the screen, the person known for sure, and this
+  setup's Fadester for OBS in that same app (or going to Stream Deck now, for Stream Deck's unfinished removal). The
+  page shows only what installs or updates (hand test 2026-11-30, F1): the Stream Deck VJster line only when a complete
+  scan of Stream Deck's layouts found nothing that uses it (Stream Deck's layouts are never written); the OpenDeck line
+  whenever an old copy is there, as the person is assumed to want the upgrade. Every line starts ticked; a tick the
+  person changed is kept while the line stays. }
 procedure CollectLeftovers();
 var
   Id, Refs: Integer;
@@ -1665,7 +1721,12 @@ begin
       LeftNoCheck[Id] := False;
       Continue;
     end;
+#ifdef BREAK_OD_SILENT_GUARD
+    { CI's mutation run: the OpenDeck lines offered in a silent run, so only RunOpenDeckUpgrade's own rule is left. }
+    if not Interactive and (LeftApp(Id) <> LeftAppOd) then
+#else
     if not Interactive then
+#endif
     begin
       LeftScanned[Id] := False;
       LeftUserSet[Id] := False;
@@ -1678,6 +1739,14 @@ begin
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': the person at this PC could not be told for sure.');
       Continue;
     end;
+    if (Id = LSdPending) or (Id = LSdPendingOld) then
+    begin
+      { No line of its own: it goes when Fadester for OBS goes to Stream Deck, so the update just happens (OD-B). }
+      LeftOffered[Id] := WizardIsComponentSelected('streamdeck') and StreamDeckOfferWanted();
+      LeftTicked[Id] := True;
+      if not LeftOffered[Id] then Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': Fadester for OBS does not go to Stream Deck in this run.');
+      Continue;
+    end;
     if not LeftReplacementThere(Id, False) then
     begin
       LeftScanned[Id] := False;
@@ -1686,8 +1755,14 @@ begin
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': this setup''s Fadester for OBS is not in ' + LeftAppName(Id) + '.');
       Continue;
     end;
-    LeftOffered[Id] := True;
-    { The layouts are scanned once while the line stays offered (a tick elsewhere does not scan again); the move
+    if LeftApp(Id) = LeftAppOd then
+    begin
+      { The OpenDeck upgrade: its keys move over during Install (RunOpenDeckUpgrade). }
+      LeftOffered[Id] := True;
+      if not LeftUserSet[Id] then LeftTicked[Id] := True;
+      Continue;
+    end;
+    { Stream Deck's layouts are scanned once while the line can show (a tick elsewhere does not scan again); the move
       scans them again right before it moves (MoveAsideOwnPlugin). }
     if LeftScanned[Id] then
     begin
@@ -1701,45 +1776,55 @@ begin
       LeftRefs[Id] := Refs;
       LeftScanned[Id] := True;
     end;
-    if not LeftUserSet[Id] then LeftTicked[Id] := Known and (Refs = 0) and not LeftNoCheck[Id];
     if Known then Log('LEFT-SCAN: ' + LeftMarker(Id) + ': ' + IntToStr(Refs) + ' place(s) in ' + LeftAppName(Id) + '''s layouts use it.')
     else Log('LEFT-SCAN: ' + LeftMarker(Id) + ': unknown.');
+    LeftOffered[Id] := Known and (Refs = 0);
+    if not LeftOffered[Id] then Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': keys may use it, so it stays (no line).')
+    else if not LeftUserSet[Id] then LeftTicked[Id] := not LeftNoCheck[Id];
   end;
   Log('LEFTOVERS: ' + TrimText(Ids));
+end;
+
+{ The OpenDeck line stands for both OpenDeck leftovers: offered when either is, ticked when an offered one is. }
+function OdUpgradeOffered(): Boolean;
+begin
+  Result := (GetArrayLength(LeftOffered) = LeftCount) and (LeftOffered[LVjsterOd] or LeftOffered[LOldIdOd]);
+end;
+
+function OdUpgradeTicked(): Boolean;
+begin
+  Result := OdUpgradeOffered() and ((LeftOffered[LVjsterOd] and LeftTicked[LVjsterOd]) or (LeftOffered[LOldIdOd] and LeftTicked[LOldIdOd]));
+end;
+
+{ The version the OpenDeck line names: the one OpenDeck has after this run (this setup's, or the copy it keeps). }
+function OdUpgradeVersion(): String;
+begin
+  Result := '{#SdVersion}';
+  if (OpenDeckDecide() = 2) or (not OpenDeckCopyWanted() and FileExists(OwnOpenDeckFolder() + '\manifest.json')) then
+    Result := ManifestVersion(OwnOpenDeckFolder() + '\manifest.json', 'Version');
+  if Result = '' then Result := '{#SdVersion}';
 end;
 
 { The caption, the reason under it, and the explanation box's text for a line. }
 function LeftCaption(Id: Integer): String;
 begin
-  case Id of
-    LVjsterSd: Result := CustomMessage('LeftVjsterSd');
-    LVjsterOd: Result := CustomMessage('LeftVjsterOd');
-  else
-    Result := CustomMessage('LeftOldIdOd');
-  end;
+  if Id = LVjsterSd then Result := CustomMessage('LeftVjsterSd')
+  else if LeftOffered[LOldIdOd] then Result := FmtMessage(CustomMessage('LeftUpgradeOd'), [OdUpgradeVersion()])
+  else Result := FmtMessage(CustomMessage('LeftUpgradeOdVjster'), [OdUpgradeVersion()]);
 end;
 
 function LeftReason(Id: Integer): String;
 begin
   Result := '';
-  if LeftNoCheck[Id] then Result := FmtMessage(CustomMessage('LeftWhyNoCheck'), [LeftAppName(Id)])
-  else if not LeftKnown[Id] then Result := CustomMessage('LeftWhyUnknown')
-  else if LeftRefs[Id] = 1 then Result := CustomMessage('LeftWhyKeysOne')
-  else if LeftRefs[Id] > 1 then Result := FmtMessage(CustomMessage('LeftWhyKeys'), [IntToStr(LeftRefs[Id])]);
+  if LeftNoCheck[Id] then Result := FmtMessage(CustomMessage('LeftWhyNoCheck'), [LeftAppName(Id)]);
 end;
 
 function LeftDetail(Id: Integer): String;
 begin
-  if Id = LOldIdOd then Result := FmtMessage(CustomMessage('LeftDetailOldIdOd'), [MovedAsideRoot()])
+  if (LeftApp(Id) = LeftAppOd) and LeftOffered[LOldIdOd] then Result := FmtMessage(CustomMessage('LeftDetailUpgradeOd'), [OdUpgradeVersion()])
+  else if LeftApp(Id) = LeftAppOd then Result := FmtMessage(CustomMessage('LeftDetailUpgradeOdVjster'), [OdUpgradeVersion()])
   else Result := FmtMessage(CustomMessage('LeftDetailVjster'), [MovedAsideRoot(), LeftAppName(Id)]);
   if LeftReason(Id) <> '' then Result := LeftReason(Id) + #13#10#13#10 + Result;
-end;
-
-{ A leftover's short name for the result line ("VJster (Stream Deck): done. It's in ..."). }
-function LeftShortName(Id: Integer): String;
-begin
-  if Id = LOldIdOd then Result := 'Fadester for OBS 0.9 (OpenDeck)'
-  else Result := 'VJster (' + LeftAppName(Id) + ')';
 end;
 
 { The only code that may move a folder of Stream Deck's or OpenDeck's. One line at a time; every check is made right
@@ -1787,18 +1872,24 @@ begin
     Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': ' + LeftAppName(Id) + ' is running, or setup cannot tell.');
     Exit;
   end;
-  { The layouts again, with the app closed: nothing new uses it since the person saw the line. }
-  Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);
-  if (LeftKnown[Id] and not Known) or (LeftKnown[Id] and Known and (Refs > LeftRefs[Id])) then
+  { Stream Deck's unfinished removal, of either ID: no key depends on a ".uninstall" folder (OD-B). Every
+    other folder: the layouts again, with the app closed, after the OpenDeck upgrade moved its keys over; nothing may
+    use it any more, and a count setup could not make keeps it. }
+  if (Id <> LSdPending) and (Id <> LSdPendingOld) then
   begin
-    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': its layouts changed since the line was shown.');
-    Exit;
-  end;
-  { This setup's Fadester for OBS is really there (the OpenDeck copy was written by now). }
-  if not LeftReplacementThere(Id, True) then
-  begin
-    Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': this setup''s Fadester for OBS is not in ' + LeftAppName(Id) + '.');
-    Exit;
+    Known := ProfileRefs(LeftApp(Id), LeftNeedle(Id), Refs);
+    if not Known or (Refs > 0) then
+    begin
+      if Known then Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': ' + IntToStr(Refs) + ' place(s) in ' + LeftAppName(Id) + '''s layouts still use it.')
+      else Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': setup could not check ' + LeftAppName(Id) + '''s layouts.');
+      Exit;
+    end;
+    { This setup's Fadester for OBS is really there (the OpenDeck copy was written by now). }
+    if not LeftReplacementThere(Id, True) then
+    begin
+      Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': this setup''s Fadester for OBS is not in ' + LeftAppName(Id) + '.');
+      Exit;
+    end;
   end;
   { 5. A dated backup, never overwritten. }
   if LeftStamp = '' then LeftStamp := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', '.');
@@ -1910,35 +2001,187 @@ begin
   Result := OpenDeckSafe = 1;
 end;
 
+{ The OpenDeck line (upgrade-old-copies-design.md, owner steer "keep it simple"; agy's shape): with OpenDeck closed,
+  installer\opendeck-upgrade.ps1 copies OpenDeck's layouts and the settings files it reads into this run's dated backup
+  folder (outside profiles), moves every key of the old plugins over to this setup's Fadester for OBS (JSON, the
+  action's uuid, plugin and settings page; its settings, states and icons stay), merges the old plugin-wide settings
+  into the current plugin's file (never replacing a value), and puts every file back on a write error. Then each old
+  copy that nothing uses any more moves aside (MoveAsideOwnPlugin). OpenDeck open, or setup cannot tell: nothing
+  changes, and the last page says to close OpenDeck and run setup again. Anything else that fails: the old copy stays,
+  said plainly with Help. No dialog. Never in a silent release run. }
+{ A UTF-8 text file (the helper's result file, no byte order mark) as lines, decoded as UTF-8 whatever the code page. }
+procedure LoadUtf8Lines(const FileName: String; var Lines: TArrayOfString);
+var
+  Raw: AnsiString;
+  Text: String;
+  P, I: Integer;
+begin
+  SetArrayLength(Lines, 0);
+  if not LoadStringFromFile(FileName, Raw) then Exit;
+  Text := UTF8Decode(Raw);
+  if (Length(Text) > 0) and (Ord(Text[1]) = $FEFF) then Delete(Text, 1, 1);
+  StringChangeEx(Text, #13#10, #10, True);
+  while Text <> '' do
+  begin
+    P := Pos(#10, Text);
+    if P = 0 then P := Length(Text) + 1;
+    I := GetArrayLength(Lines);
+    SetArrayLength(Lines, I + 1);
+    Lines[I] := Copy(Text, 1, P - 1);
+    Delete(Text, 1, P);
+  end;
+end;
+
+procedure RunOpenDeckUpgrade();
+var
+  Profile, Root, OpenDeckDir, Backup, Script, ResultFile, Olds, Version: String;
+  Lines, Moved: TArrayOfString;
+  Code, I: Integer;
+  Interactive, BackedUp: Boolean;
+begin
+  if not OdUpgradeOffered() then Exit;
+  Interactive := not WizardSilent();
+#ifdef LEFT_SILENT_TEST
+  { CI only: the test-only build runs it silently, as a person who leaves the line ticked. }
+  Interactive := True;
+#endif
+#ifdef BREAK_OD_SILENT_GUARD
+  { CI's mutation run: a release build that rewrites OpenDeck's layouts in a silent run. }
+  Interactive := True;
+#endif
+  if not Interactive then Exit;
+  if not OdUpgradeTicked() then
+  begin
+    Log('OD-UPGRADE: not ticked.');
+    Exit;
+  end;
+  Version := OdUpgradeVersion();
+  if not WizardSilent() then
+  begin
+    WizardForm.StatusLabel.Caption := CustomMessage('LeftStepUpgradeOd');
+    WizardForm.FilenameLabel.Caption := OpenDeckPlugins('');
+    WizardForm.StatusLabel.Refresh;
+  end;
+  Log('PROGRESS: ' + CustomMessage('LeftStepUpgradeOd'));
+  { OpenDeck keeps its layouts in memory and writes them back when it quits: it must be closed (fails safe). }
+  if ProcessState('opendeck.exe') <> 0 then
+  begin
+    OdUpgradeState := 2;
+    Log('OD-UPGRADE: skipped: OpenDeck is running, or setup cannot tell; nothing was changed.');
+    Exit;
+  end;
+  OdUpgradeState := 3;
+  { The right person and their own folders, with no link on the way (the same guards as a move). }
+  Profile := LeftProfile();
+  Root := MovedAsideRoot();
+  OpenDeckDir := UserAppData() + '\opendeck';
+  if not LeftUserKnown() or (Profile = '') or
+     (CompareText(Copy(OpenDeckDir, 1, Length(Profile) + 17), Profile + '\AppData\Roaming\') <> 0) or
+     (CompareText(Copy(Root, 1, Length(Profile) + 15), Profile + '\AppData\Local\') <> 0) then
+  begin
+    Log('OD-UPGRADE: skipped: the folders are not the signed-in person''s for sure; nothing was changed.');
+    Exit;
+  end;
+  if not PathChainSafe(OpenDeckDir + '\profiles', Profile, True) or not PathChainSafe(OpenDeckDir + '\settings', Profile, True) or
+     not PathChainSafe(OwnOpenDeckFolder() + '\manifest.json', Profile, False) or not PathChainSafe(Root, Profile, True) then
+  begin
+    Log('OD-UPGRADE: skipped: a junction, a link or an unreadable folder is on the way; nothing was changed.');
+    Exit;
+  end;
+  if LeftStamp = '' then LeftStamp := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', '.');
+#ifdef LEFT_SILENT_TEST
+  if CmdValue('/LEFTTESTSTAMP') <> '' then LeftStamp := CmdValue('/LEFTTESTSTAMP');
+#endif
+  { The helper makes the backup folder itself, and only when it has something to change. }
+  Backup := Root + '\' + LeftStamp + '\OpenDeck';
+  OdUpgradeBackup := Backup;
+  if not PathChainSafe(Backup, Profile, True) then
+  begin
+    Log('OD-UPGRADE: skipped: a junction, a link or an unreadable folder is on the way to ' + Backup + '; nothing was changed.');
+    Exit;
+  end;
+  Olds := '';
+  if LeftOffered[LOldIdOd] then Olds := 'com.jbrick2070.fadester-for-obs';
+  if LeftOffered[LVjsterOd] then
+  begin
+    if Olds <> '' then Olds := Olds + ',';
+    Olds := Olds + 'com.jbrick2070.vjster';
+  end;
+  ExtractTemporaryFile('opendeck-upgrade.ps1');
+  Script := ExpandConstant('{tmp}\opendeck-upgrade.ps1');
+  ResultFile := ExpandConstant('{tmp}\opendeck-upgrade.txt');
+  { Once more right before anything is written: an OpenDeck started in the meantime is caught. }
+  if ProcessState('opendeck.exe') <> 0 then
+  begin
+    OdUpgradeState := 2;
+    Log('OD-UPGRADE: skipped: OpenDeck started; nothing was changed.');
+    Exit;
+  end;
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -OpenDeck "' + OpenDeckDir +
+      '" -NewPlugin "' + OwnOpenDeckFolder() + '" -Backup "' + Backup + '" -Result "' + ResultFile + '" -Old "' + Olds + '"',
+      '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  begin
+    Log('OD-UPGRADE: could not start Windows PowerShell: ' + SysErrorMessage(Code) + '; nothing was changed.');
+    Exit;
+  end;
+  LoadUtf8Lines(ResultFile, Lines);
+  BackedUp := False;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    Log('OD-UPGRADE: ' + Lines[I]);
+    if Pos('BACKUP ', Lines[I]) = 1 then BackedUp := True;
+  end;
+  Log('OD-UPGRADE: the helper ended with exit code ' + IntToStr(Code) + '.');
+  { moved.txt names the backup only when there is one (nothing to change: no backup, no line). }
+  if BackedUp then
+  begin
+    Log('OD-UPGRADE: the backup of OpenDeck''s layouts and settings is in ' + Backup + '.');
+    SetArrayLength(Moved, 1);
+    Moved[0] := GetDateTimeString('yyyy/mm/dd hh:nn:ss', '-', ':') + ' OD-UPGRADE OpenDeck layouts and settings (exit ' + IntToStr(Code) + ') -> ' + Backup;
+    if not SaveStringsToUTF8File(Root + '\moved.txt', Moved, True) then Log('OD-UPGRADE: could not add the line to ' + Root + '\moved.txt');
+  end;
+  { Exit 4: a write failed and putting the files back failed too; the backup is the way back (said with its folder). }
+  if Code = 4 then OdUpgradeState := 4;
+  if Code <> 0 then Exit;
+  { Each old copy whose keys all moved over goes aside; one the helper skipped stays, its keys as they were. }
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    if LeftOffered[LOldIdOd] and (Pos('READY com.jbrick2070.fadester-for-obs ', Lines[I]) = 1) then
+      if MoveAsideOwnPlugin(LOldIdOd) then SetOutcome('UPGRADED-OPENDECK', FmtMessage(CustomMessage('DoneUpgradeOd'), [Version]));
+    if LeftOffered[LVjsterOd] and (Pos('READY com.jbrick2070.vjster ', Lines[I]) = 1) then
+      if MoveAsideOwnPlugin(LVjsterOd) then SetOutcome('UPGRADED-VJSTER-OD', CustomMessage('DoneUpgradeOdVjster'));
+  end;
+  if not LeftDetectedNow(LOldIdOd) and not LeftDetectedNow(LVjsterOd) then OdUpgradeState := 1;
+end;
+
 { The ticked lines, after the parts were installed and the OpenDeck copy written, before Stream Deck is handed this
-  setup's plugin. Each move is named on the installing page first. A second run finds the folder gone and does nothing. }
+  setup's plugin. Each move is named on the installing page first. A second run finds the folder gone and does nothing.
+  The last page says what was replaced in plain words; where the backup is goes to the log only (hand test F3). }
 procedure RunLeftoverMoves();
 var
   Id: Integer;
-  Step: String;
 begin
   if GetArrayLength(LeftOffered) <> LeftCount then CollectLeftovers();
   for Id := 0 to LeftCount - 1 do
-    if LeftOffered[Id] and LeftTicked[Id] then
+    if (LeftApp(Id) = LeftAppSd) and LeftOffered[Id] and LeftTicked[Id] then
     begin
-      case Id of
-        LVjsterSd: Step := CustomMessage('LeftStepVjsterSd');
-        LVjsterOd: Step := CustomMessage('LeftStepVjsterOd');
-      else
-        Step := CustomMessage('LeftStepOldIdOd');
-      end;
-      if not WizardSilent() then
+      if Id = LVjsterSd then
       begin
-        WizardForm.StatusLabel.Caption := Step;
-        WizardForm.FilenameLabel.Caption := LeftSource(Id);
-        WizardForm.StatusLabel.Refresh;
+        if not WizardSilent() then
+        begin
+          WizardForm.StatusLabel.Caption := CustomMessage('LeftStepVjsterSd');
+          WizardForm.FilenameLabel.Caption := LeftSource(Id);
+          WizardForm.StatusLabel.Refresh;
+        end;
+        Log('PROGRESS: ' + CustomMessage('LeftStepVjsterSd'));
       end;
-      Log('PROGRESS: ' + Step);
-      if MoveAsideOwnPlugin(Id) then
-        SetOutcome('MOVED-' + LeftMarker(Id), FmtMessage(CustomMessage('LeftMovedLine'), [LeftShortName(Id), LeftMovedTo[Id]]));
+      if MoveAsideOwnPlugin(Id) and (Id = LVjsterSd) then
+        SetOutcome('MOVED-' + LeftMarker(Id), CustomMessage('DoneVjsterSdReplaced'));
     end
-    else if LeftOffered[Id] then
+    else if (LeftApp(Id) = LeftAppSd) and LeftOffered[Id] then
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': not ticked.');
+  RunOpenDeckUpgrade();
 end;
 
 { ---------- VJster in Chrome ---------- }
@@ -2729,38 +2972,36 @@ begin
     DetailMemo.Text := CustomMessage('ChooseHint');
 end;
 
-{ The leftover lines (B4), one row each, from CollectLeftovers: its caption, and when it does not start ticked, the
-  reason as a row of its own right under it (always visible, so the choice never depends on the explanation box). When
-  Stream Deck has not finished removing an older Fadester for OBS, one information row says so (install is not
-  blocked: the last page says what to do). }
+{ The leftover lines (B4), from CollectLeftovers: only what replaces something (hand test 2026-11-30, F1). The Stream
+  Deck VJster line, and its reason as a row of its own right under it when setup could not check whether Stream Deck
+  runs; and ONE line for OpenDeck, whichever old copies are there. Stream Deck's unfinished removal has no row: it is
+  moved aside when Install runs (OD-B), or said on the last page when it cannot be. }
 procedure FillLeftList();
 var
-  Id, I: Integer;
+  I: Integer;
   Reason: String;
 begin
   if LeftList = nil then Exit;
   LeftList.Items.Clear;
   SetArrayLength(LeftRowId, 0);
-  for Id := 0 to LeftCount - 1 do
-    if LeftOffered[Id] then
-    begin
-      I := LeftList.AddCheckBox(LeftCaption(Id), '', 0, LeftTicked[Id], True, False, False, nil);
-      SetArrayLength(LeftRowId, I + 1);
-      LeftRowId[I] := Id;
-      Reason := LeftReason(Id);
-      if Reason <> '' then
-      begin
-        I := LeftList.AddGroup(Reason, '', 1, nil);
-        SetArrayLength(LeftRowId, I + 1);
-        LeftRowId[I] := -1;
-      end;
-    end;
-  if WizardIsComponentSelected('streamdeck') and StreamDeckOfferWanted() and SdPendingRemoval() then
+  if LeftOffered[LVjsterSd] then
   begin
-    I := LeftList.AddGroup(CustomMessage('LeftSdPendingInfo'), '', 0, nil);
+    I := LeftList.AddCheckBox(LeftCaption(LVjsterSd), '', 0, LeftTicked[LVjsterSd], True, False, False, nil);
     SetArrayLength(LeftRowId, I + 1);
-    LeftRowId[I] := -2;
-    Log('SD-PENDING: Stream Deck is still removing an older copy of Fadester for OBS; said on the choose page, install goes on: ' + SdPendingFolder());
+    LeftRowId[I] := LVjsterSd;
+    Reason := LeftReason(LVjsterSd);
+    if Reason <> '' then
+    begin
+      I := LeftList.AddGroup(Reason, '', 1, nil);
+      SetArrayLength(LeftRowId, I + 1);
+      LeftRowId[I] := -1;
+    end;
+  end;
+  if OdUpgradeOffered() then
+  begin
+    I := LeftList.AddCheckBox(LeftCaption(LOldIdOd), '', 0, OdUpgradeTicked(), True, False, False, nil);
+    SetArrayLength(LeftRowId, I + 1);
+    LeftRowId[I] := -3;
   end;
 end;
 
@@ -2835,23 +3076,34 @@ var
   I: Integer;
 begin
   for I := 0 to LeftList.Items.Count - 1 do
-    if (I < GetArrayLength(LeftRowId)) and (LeftRowId[I] >= 0) and (LeftList.Checked[I] <> LeftTicked[LeftRowId[I]]) then
+    if I < GetArrayLength(LeftRowId) then
     begin
-      LeftTicked[LeftRowId[I]] := LeftList.Checked[I];
-      LeftUserSet[LeftRowId[I]] := True;
+      if (LeftRowId[I] >= 0) and (LeftList.Checked[I] <> LeftTicked[LeftRowId[I]]) then
+      begin
+        LeftTicked[LeftRowId[I]] := LeftList.Checked[I];
+        LeftUserSet[LeftRowId[I]] := True;
+      end
+      else if (LeftRowId[I] = -3) and (LeftList.Checked[I] <> OdUpgradeTicked()) then
+      begin
+        { The one OpenDeck line: both OpenDeck leftovers follow it. }
+        LeftTicked[LVjsterOd] := LeftList.Checked[I];
+        LeftTicked[LOldIdOd] := LeftList.Checked[I];
+        LeftUserSet[LVjsterOd] := True;
+        LeftUserSet[LOldIdOd] := True;
+      end;
     end;
 end;
 
-{ The selected line's detail in the explanation box: where the folder goes, and that Help says how to put it back. }
+{ The selected line's detail in the explanation box: what it does, and for Stream Deck where the folder goes. }
 procedure LeftListClick(Sender: TObject);
 var
   I: Integer;
 begin
   I := LeftList.ItemIndex;
   if (I < 0) or (I >= GetArrayLength(LeftRowId)) or (DetailMemo = nil) then Exit;
-  if LeftRowId[I] = -2 then
+  if LeftRowId[I] = -3 then
   begin
-    DetailMemo.Text := CustomMessage('LeftSdPendingInfo') + #13#10#13#10 + CustomMessage('FinSdPending');
+    DetailMemo.Text := LeftDetail(LOldIdOd);
     Exit;
   end;
   while (I > 0) and (LeftRowId[I] < 0) do I := I - 1;
@@ -3280,6 +3532,8 @@ begin
     Log('OLD-ID-OPENDECK: an older Fadester for OBS, from before version 0.10, is in OpenDeck: ' + OpenDeckPlugins('') + '\' + OldPluginFolder);
   if SdPendingRemoval() then
     Log('SD-PENDING: Stream Deck is still removing an older copy of Fadester for OBS: ' + SdPendingFolder());
+  { Before anything moves or is handed off: whether this person already had Fadester for OBS in Stream Deck. }
+  SdHadFadester := FileExists(OwnStreamDeckManifest()) or OldIdPluginPresent() or SdPendingRemoval();
   { Decided here, before the page is built, so a newer copy that will be kept is on it too. }
   StreamDeckOfferWanted();
   if OpenDeckProgramPresent() or OpenDeckNamedOnCommandLine() or LoadInfNamesOpenDeck() then OpenDeckDecide();
@@ -3364,47 +3618,36 @@ begin
   end;
 end;
 
-{ Install was clicked with leftover lines ticked: the apps they are in must be closed (F13). Setup never closes them; it
-  asks, and looks again. An app setup cannot check unticks its lines, with that reason. OpenDeck is not asked about
-  when its copy is written in this run: then setup stops anyway while it runs (StopOpenDeckOpen), one answer only. }
+{ Install was clicked with the Stream Deck VJster line ticked: Stream Deck must be closed (F13). Setup never closes it;
+  it asks, and looks again. When setup cannot check, the line is unticked, with that reason. The OpenDeck line asks
+  nothing: with OpenDeck open it changes nothing and the last page says so (owner steer: no new dialogs). Stream
+  Deck's unfinished removal asks nothing either: with Stream Deck open the last page says what to do. }
 function LeftAppsClosed(): Boolean;
 var
-  Id, Answer, State: Integer;
-  SdOpen, OdOpen, OdGuarded, NoCheck: Boolean;
-  Text, TryAgain: String;
+  Answer, State: Integer;
+  NoCheck: Boolean;
+  TryAgain: String;
 begin
   Result := True;
   if WizardSilent() or (LeftList = nil) then Exit;
   NoCheck := False;
-  OdGuarded := OpenDeckChosen() and (OpenDeckDecide() = 1);
   TryAgain := ButtonName(CustomMessage('LeftTryAgain'));
   while True do
   begin
-    SdOpen := False;
-    OdOpen := False;
-    for Id := 0 to LeftCount - 1 do
-      if LeftOffered[Id] and LeftTicked[Id] and not ((LeftApp(Id) = LeftAppOd) and OdGuarded) then
-      begin
-        State := ProcessState(LeftAppExe(Id));
-        if State = -1 then
-        begin
-          LeftTicked[Id] := False;
-          LeftUserSet[Id] := True;
-          LeftNoCheck[Id] := True;
-          NoCheck := True;
-          Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': setup could not check whether ' + LeftAppName(Id) + ' is running; unticked.');
-        end
-        else
-        begin
-          { Readable again: the "could not check" reason goes. }
-          LeftNoCheck[Id] := False;
-          if State = 1 then
-          begin
-            if LeftApp(Id) = LeftAppSd then SdOpen := True else OdOpen := True;
-          end;
-        end;
-      end;
-    if not SdOpen and not OdOpen then
+    if not (LeftOffered[LVjsterSd] and LeftTicked[LVjsterSd]) then State := 0
+    else State := ProcessState(LeftAppExe(LVjsterSd));
+    if State = -1 then
+    begin
+      LeftTicked[LVjsterSd] := False;
+      LeftUserSet[LVjsterSd] := True;
+      LeftNoCheck[LVjsterSd] := True;
+      NoCheck := True;
+      Log('LEFT-SKIPPED: ' + LeftMarker(LVjsterSd) + ': setup could not check whether Stream Deck is running; unticked.');
+    end
+    else if LeftOffered[LVjsterSd] and LeftTicked[LVjsterSd] then
+      { Readable again: the "could not check" reason goes. }
+      LeftNoCheck[LVjsterSd] := False;
+    if State <> 1 then
     begin
       FillLeftList();
       LayoutLeftovers();
@@ -3417,28 +3660,15 @@ begin
       end;
       Exit;
     end;
-    Text := '';
-    if SdOpen then Text := FmtMessage(CustomMessage('LeftAppsOpenSd'), [TryAgain]);
-    if OdOpen then Text := Text + #13#10#13#10 + FmtMessage(CustomMessage('LeftAppsOpenOd'), [TryAgain]);
-    Log('LEFT-ASK: Stream Deck open ' + YesNo(SdOpen) + ', OpenDeck open ' + YesNo(OdOpen) + '.');
-    Answer := LeftAppsAsk(TrimText(Text));
+    Log('LEFT-ASK: Stream Deck open.');
+    Answer := LeftAppsAsk(FmtMessage(CustomMessage('LeftAppsOpenSd'), [TryAgain]));
     if Answer = mrIgnore then
     begin
-      for Id := 0 to LeftCount - 1 do
-        if LeftOffered[Id] and LeftTicked[Id] and (((LeftApp(Id) = LeftAppSd) and SdOpen) or ((LeftApp(Id) = LeftAppOd) and OdOpen)) then
-        begin
-          LeftTicked[Id] := False;
-          LeftUserSet[Id] := True;
-          Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': install without removing, as asked.');
-        end;
+      LeftTicked[LVjsterSd] := False;
+      LeftUserSet[LVjsterSd] := True;
+      Log('LEFT-SKIPPED: ' + LeftMarker(LVjsterSd) + ': install without replacing, as asked.');
       FillLeftList();
       LayoutLeftovers();
-      { A line unticked because its app could not be checked: the page stays once so its reason is seen. }
-      if NoCheck then
-      begin
-        Log('LEFT-ASK: a line was unticked (its app could not be checked); the choose page stays to show why.');
-        Result := False;
-      end;
       Exit;
     end
     else if Answer <> mrRetry then
@@ -3455,8 +3685,8 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  { Stream Deck still removing an older copy no longer stops Install (hand test 2026-11-29, finding 1): the choose page
-    says it in a row of its own, and Stream Deck is not handed this copy (StreamDeckOutcome). }
+  { Stream Deck still removing an older copy never stops Install (hand test 2026-11-29, finding 1): with Stream Deck
+    closed setup moves that stale folder aside (OD-B), else Stream Deck is not handed this copy (StreamDeckOutcome). }
   if (CurPageID = wpSelectComponents) and not WizardSilent() then
     if not LeftAppsClosed() then
     begin
@@ -3706,8 +3936,12 @@ begin
   begin
     { Stream Deck installs the plugin itself, as the signed-in user, so its own files are never written behind its
       back. This is a hand-off: Stream Deck says when it is installed. }
+    { "Pick Fadester Starter" only on a first install: someone updating has their own profile (hand test F4). }
     if ShellExecAsOriginalUser('open', Package, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
-      SetOutcome('SD', CustomMessage('DoneSdImporting'))
+    begin
+      if SdHadFadester then SetOutcome('SD', CustomMessage('DoneSdImporting'))
+      else SetOutcome('SD', CustomMessage('DoneSdImporting') + ' ' + CustomMessage('DoneSdStarter'));
+    end
     else
     begin
       Log('Could not hand Fadester for OBS to Stream Deck: ' + SysErrorMessage(Code));
@@ -3788,8 +4022,18 @@ begin
   { The leftovers that stay (B6): one sentence each, with its own Help link. What was moved is in the result above. }
   CollectLeftovers();
   if LeftStays(LVjsterSd) then SetFinish('FIN-VJSTER-SD', FmtMessage(CustomMessage('FinVjsterLeft'), ['Stream Deck']), 'old-vjster-plugin');
-  if LeftStays(LVjsterOd) then SetFinish('FIN-VJSTER-OD', FmtMessage(CustomMessage('FinVjsterLeft'), ['OpenDeck']), 'old-vjster-plugin');
-  if LeftStays(LOldIdOd) then SetFinish('FIN-OLDID-OD', CustomMessage('FinOldIdOdLeft'), 'old-opendeck-copy');
+  { The OpenDeck line: one sentence when it was ticked and could not finish; the plain "still there" ones otherwise. }
+  if OdUpgradeState = 2 then
+    SetFinish('FIN-OD-UPGRADE-OPEN', CustomMessage('FinUpgradeOdRunning'), 'opendeck-upgrade')
+  else if OdUpgradeState = 4 then
+    SetFinish('FIN-OD-UPGRADE-RESTORE', FmtMessage(CustomMessage('FinUpgradeOdRestoreFailed'), [OdUpgradeBackup]), 'put-back')
+  else if (OdUpgradeState = 3) and (LeftStays(LVjsterOd) or LeftStays(LOldIdOd)) then
+    SetFinish('FIN-OD-UPGRADE-FAILED', CustomMessage('FinUpgradeOdFailed'), 'opendeck-upgrade')
+  else
+  begin
+    if LeftStays(LVjsterOd) then SetFinish('FIN-VJSTER-OD', FmtMessage(CustomMessage('FinVjsterLeft'), ['OpenDeck']), 'old-vjster-plugin');
+    if LeftStays(LOldIdOd) then SetFinish('FIN-OLDID-OD', CustomMessage('FinOldIdOdLeft'), 'old-opendeck-copy');
+  end;
   { The unpacked extension an earlier Suite Setup put here stays until Fadester Suite is uninstalled. }
   if DirExists(ExpandConstant('{app}\vjster-extension')) then
     SetFinish('FIN-OLD-EXT', CustomMessage('FinOldExt'), 'old-extension');

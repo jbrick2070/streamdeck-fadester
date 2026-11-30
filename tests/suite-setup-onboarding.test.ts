@@ -62,15 +62,27 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
   });
 
   // Hand test 2026-11-29, finding 1: the blocker's "Try again" could do nothing (a stale .uninstall folder). Design v2,
-  // B4: install is never blocked; one information row on the choose page, no hand-off, a sentence with Help.
-  it("says it in one row on the choose page, never blocks Install, and has no Try again button any more", () => {
-    expect(message("en", "LeftSdPendingInfo")).toBe("Stream Deck is still removing an older copy, so this one is not added.");
-    expect(script).not.toMatch(/PendingButton|PendingLabel|PendingAgainClick|LayoutPending|CustomMessage\('SdPending/);
-    const fill = body("FillLeftList");
-    expect(fill).toMatch(/if WizardIsComponentSelected\('streamdeck'\) and StreamDeckOfferWanted\(\) and SdPendingRemoval\(\) then[\s\S]*LeftList\.AddGroup\(CustomMessage\('LeftSdPendingInfo'\), '', 0, nil\);/);
+  // B4: install is never blocked. Hand test 2026-11-30 (F1, F2, OD-B passed the owner's probe): no row on the choose
+  // page any more; with Stream Deck closed setup moves its own ID's stale folder aside, so the update just happens.
+  it("never blocks Install, has no row on the choose page, and moves its own ID's stale folder aside with Stream Deck closed", () => {
+    expect(script).not.toMatch(/LeftSdPendingInfo|PendingButton|PendingLabel|PendingAgainClick|LayoutPending|CustomMessage\('SdPending/);
+    expect(body("FillLeftList")).not.toContain("SdPendingRemoval()");
     const next = body("NextButtonClick");
     expect(next).not.toContain("SdPendingRemoval()");
     expect(next).not.toContain("SuppressibleMsgBox");
+    // the folder: this setup's own ID only, through the one place that moves, never in a silent release run
+    expect(body("LeftFolderName")).toContain("else if Id = LSdPending then Result := OwnPluginFolder + '.uninstall'");
+    expect(body("LeftApp")).toContain("if (Id = LVjsterSd) or (Id = LSdPending) or (Id = LSdPendingOld) then Result := LeftAppSd");
+    expect(body("LeftDetectedNow")).toMatch(/if \(Id = LSdPending\) or \(Id = LSdPendingOld\) then\s+begin\s+Result := Result and \(Pos\(LeftSource\(Id\), SdPendingFolder\(\)\) > 0\);/);
+    const collect = body("CollectLeftovers");
+    expect(collect).toMatch(/if \(Id = LSdPending\) or \(Id = LSdPendingOld\) then\s+begin[\s\S]*?LeftOffered\[Id\] := WizardIsComponentSelected\('streamdeck'\) and StreamDeckOfferWanted\(\);/);
+    expect(collect.indexOf("if not Interactive then")).toBeLessThan(collect.indexOf("if (Id = LSdPending) or (Id = LSdPendingOld) then"));
+    // Stream Deck closed, checked right before the rename (MoveAsideOwnPlugin), and no ask: open, the last page says so
+    expect(body("MoveAsideOwnPlugin")).toContain("if (Id <> LSdPending) and (Id <> LSdPendingOld) then");
+    expect(body("LeftAppsClosed")).not.toContain("LSdPending");
+    // moved before Stream Deck is handed this copy (RunLeftoverMoves, then BuildSummary's StreamDeckOutcome)
+    const step = body("CurStepChanged");
+    expect(step.indexOf("RunLeftoverMoves();")).toBeLessThan(step.indexOf("BuildSummary();"));
   });
 
   it("does not hand Stream Deck this copy while it is still removing one, and says so with Help, also in a silent run", () => {
@@ -312,6 +324,7 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
     expect(tests).toContain("'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }");
     expect(tests).toContain("'chrome-quiet' = { Test-ChromeQuietIgnored }; 'settings-quiet' = { Test-SettingsQuiet }");
     expect(tests).toContain("'left-silent' = { Test-LeftSilentRelease }; 'left-all' = { Test-LeftAll }; 'left-guards' = { Test-LeftGuards }");
+    expect(tests).toContain("'left-opendeck' = { Test-LeftOpenDeck }; 'left-sd-pending' = { Test-LeftSdPending }");
     for (const check of ["a silent run writes Chrome''s entry for VJster by default", "no entry is written without Chrome",
       "no entry is written when VJster is already in Chrome", "the uninstaller removes the entry setup wrote, when asked",
       "an entry setup did not write is kept by the uninstaller", "a quiet uninstall does not remove it unless asked",
@@ -326,8 +339,13 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
       "a silent run moves nothing", "setup that cannot tell whether Stream Deck runs keeps the folder", "the live Fadester for OBS is never moved",
       "a junction at Plugins keeps the folder", "a person setup cannot tell for sure keeps the folder", "a missing profiles folder keeps the folder (unknown)",
       "a junction at the folder keeps it, its target untouched", "a running StreamDeck.exe keeps the folder", "a file held open: LEFT-MOVE-FAILED, the folder whole, exit 0",
-      "a backup that is there already gets \" (2)\", never overwritten", "a second run moves nothing more", "moved.txt has one line per move, from -> to",
-      "the layouts are never written", "the live io.github plugin is never moved", "two same-named folders moved in the same second do not collide",
+      "a backup that is there already gets \" (2)\", never overwritten", "a second run moves and writes nothing more", "moved.txt has one line per move and one for the layouts backup",
+      "Stream Deck''s layouts are never written", "the live io.github plugin is never moved", "both OpenDeck folders are whole under <time>\\OpenDeck",
+      "the OpenDeck keys use the current plugin, none the old IDs", "the backup holds the layouts as they were, outside profiles",
+      "the plugin-wide settings (OBS host) are carried over", "a running OpenDeck: nothing in OpenDeck changes",
+      "a layout that is not JSON: no layout changes and the old copy stays", "an unknown action: that old copy stays, the other is replaced",
+      "Stream Deck closed: the stale folder is moved aside", "Stream Deck running: its folder stays", "a silent run never rewrites the OpenDeck layouts", "the pre-0.10 ID stale folder is moved aside the same way",
+      "a recovery file of an unfinished save: nothing changes and the old copy stays", "each settings page stays in the relative plugins/... form OpenDeck saves",
       "with Fadester for OBS only in Stream Deck, the OpenDeck folder is untouched", "a profile behind a junction makes the count unknown: kept"]) expect(tests, check).toContain(check);
     // every mutation's expected check is a real check of its test
     const workflow = read(".github/workflows/suite-installer.yml");
@@ -335,8 +353,8 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
     expect(workflow).toContain("{ test: sd-pending, guard: PENDING, expect: 'the last page says Fadester for OBS was not added, with Help' }");
     // the leftover and uninstall guards' own mutation builds; the leftover ones are test-only builds
     for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD,LEFT_SILENT_TEST'`);
-    for (const g of ["LEFT_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD', test: `);
-    for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT", "LEFT_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) {
+    for (const g of ["LEFT_SILENT", "OD_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD', test: `);
+    for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT", "LEFT_SILENT", "OD_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) {
       expect(script, g).toContain(`#ifdef BREAK_${g}_GUARD`);
     }
     expect(workflow).toContain("-Define 'LEFT_SILENT_TEST'");

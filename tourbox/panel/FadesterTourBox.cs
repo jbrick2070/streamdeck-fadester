@@ -689,11 +689,69 @@ namespace Fadester.TourBox {
         var said=new List<string>();
         if (!StopOrEnd(gone,500,500,said.Add,()=>{})) throw new Exception("quit: a bridge disposed as Quit began counts as stopped ("+String.Join(" | ",said)+")");
       }
+      // The bridge is handed the job's name and can wait to be in it (ChildJob); a process the panel adds is in the job.
+      using (var child = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c \"set /p line=\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
+        try {
+          string job=ChildJob.Name;
+          if (job==null || !job.StartsWith(@"Local\FadesterCompanionJob-",StringComparison.Ordinal) || ChildJob.Holds(child)) throw new Exception("child job: a named job, and a child outside it until added");
+          if (!ChildJob.Add(child) || !ChildJob.Holds(child)) throw new Exception("child job: the child added is in the job");
+        } finally { try{child.Kill();}catch(Exception){} }
+      }
       // ...and one that stops when asked is not ended.
       using (var polite = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cmd.exe"),"/d /c \"set /p line=\"") {UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true})) {
         var said=new List<string>(); bool forced=false;
         // Not reported as ended: no "did not stop in time" for a bridge that stopped (QA S1).
         if (!StopOrEnd(polite,3000,3000,said.Add,()=>{ forced=true; }) || forced || said.Count!=2 || !said[1].Contains("stopped")) throw new Exception("quit: a bridge that stops is left to stop ("+String.Join(" | ",said)+")");
+      }
+      // The bridge's T-bar lines in every language (PanelText.Tbar): each known sentence and the prefix before it; English and
+      // anything unknown as the bridge said it (Sonnet QA round 10).
+      foreach (var locale in PanelText.AllLocales) {
+        var lt=new PanelText(locale); var en=new PanelText("en");
+        foreach (var key in PanelText.TbarSentenceKeys.Concat(PanelText.TbarPrefixKeys))
+          if (String.IsNullOrWhiteSpace(lt.Get(key))) throw new Exception("T-bar line: "+key+" in "+locale);
+        string line="T-bar: "+en.Get("tbLeftPartWay"), composite="T-bar: "+en.Get("tbCouldNotBack")+" Some OBS error. "+en.Get("tbCheckCancel");
+        string want=lt.Get("tbPrefix")+" "+lt.Get("tbLeftPartWay"), wantComposite=lt.Get("tbPrefix")+" "+lt.Get("tbCouldNotBack")+" Some OBS error. "+lt.Get("tbCheckCancel");
+        if (lt.Tbar(line)!=want || lt.Tbar(composite)!=wantComposite || lt.Tbar("Connected to OBS at 127.0.0.1:4455.")!="Connected to OBS at 127.0.0.1:4455.")
+          throw new Exception("T-bar line translation: "+locale+": "+lt.Tbar(composite));
+        // Nested prefixes, and a sentence with values (kept as the bridge said them).
+        string nested="After reconnecting: T-bar: "+en.Get("tbFinishedReconnect"), valued="OBS is still on Stinger 2. Choose Fade in OBS, or press Cancel to try again.";
+        string wantNested=locale=="en" ? nested : lt.Get("tbAfterReconnectPrefix")+" "+lt.Get("tbPrefix")+" "+lt.Get("tbFinishedReconnect");
+        string wantValued=locale=="en" ? valued : lt.Get("tbStillOn","Stinger 2","Fade");
+        if (lt.Tbar(nested)!=wantNested || lt.Tbar(valued)!=wantValued) throw new Exception("T-bar line translation (nested or with values): "+locale+": "+lt.Tbar(nested)+" | "+lt.Tbar(valued));
+        // Values with decimal points, commas and spaces; a sentence-initial value never takes in words before it (Sonnet QA round 12).
+        foreach (var cursor in new[]{"0.4","0,4"}) {
+          string reported="OBS reported Program Main Stage, Preview Guest Cam, cursor "+cursor+".";
+          if (lt.Tbar(reported)!=(locale=="en" ? reported : lt.Get("tbObsReported","Main Stage","Guest Cam",cursor))) throw new Exception("T-bar values with "+cursor+": "+locale+": "+lt.Tbar(reported));
+        }
+        string spaced="The selected OBS transition changed to Fade Slow 2.", unknown="Some prefix: Cut ignored: a double press, within 0.45 s of the last fade or cut.";
+        if (lt.Tbar(spaced)!=(locale=="en" ? spaced : lt.Get("tbTransitionChangedTo","Fade Slow 2")) || lt.Tbar(unknown)!=unknown)
+          throw new Exception("T-bar values with spaces, or an unknown prefix: "+locale+": "+lt.Tbar(spaced)+" | "+lt.Tbar(unknown));
+        // The fader.status readout a control shows, and an action's result readout (Sonnet QA round 12).
+        string status="Studio Mode · Bridge T-bar 25%", off="Studio Mode off · No bridge-owned manual fade", result="T-bar right · T-bar 25%";
+        if (lt.Tbar(status)!=(locale=="en" ? status : lt.Get("tbStatusThrow","25%")) || lt.Tbar(off)!=(locale=="en" ? off : lt.Get("tbStatusOff")) ||
+            lt.Tbar(result)!=(locale=="en" ? result : lt.Get("tbResult","T-bar right","25%")))
+          throw new Exception("T-bar readouts: "+locale+": "+lt.Tbar(status)+" | "+lt.Tbar(off)+" | "+lt.Tbar(result));
+        // Composite lines split at their sentences (agy QA round 12): a value never takes in the next sentence, and a sentence
+        // put inside another's brackets is said once, in this language.
+        string composite2="T-bar: could not go back to Program after the reconnect. OBS did not return transitionUuid. Check OBS, then press Cancel.";
+        string want2=locale=="en" ? composite2 : lt.Get("tbPrefix")+" "+lt.Get("tbCouldNotBack")+" "+lt.Get("tbNotReturned","transitionUuid")+" "+lt.Get("tbCheckCancel");
+        string wrapped="OBS's T-bar helper could not start (Invalid local listener PID.). Nothing was moved; turn the Dial again.";
+        string wantWrapped=locale=="en" ? wrapped : lt.Get("tbHelperStartFailed",lt.Get("tbLsofPid"));
+        if (lt.Tbar(composite2)!=want2 || lt.Tbar(wrapped)!=wantWrapped) throw new Exception("T-bar composite lines: "+locale+": "+lt.Tbar(composite2)+" | "+lt.Tbar(wrapped));
+        // A value with a full stop inside it, a value said twice, the helpers' own refusals, and the version refusal (agy and
+        // Sonnet QA round 13).
+        string[] cases={
+          "The selected OBS transition changed to Mr. Cam.", lt.Get("tbTransitionChangedTo","Mr. Cam"),
+          "ERROR: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.", lt.Get("tbErrorPrefix")+" "+lt.Get("tbPadFiresOnRelease","LTRelease","take"),
+          "Settings not reloaded: `Shift+LTRelease` fires when the trigger is let go, so it cannot be `take.cut`. Put `take.cut` on a press.", lt.Get("tbNotReloadedPrefix")+" "+lt.Get("tbPadFiresOnRelease","Shift+LTRelease","take.cut"),
+          "Some prefix: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.", "Some prefix: `LTRelease` fires when the trigger is let go, so it cannot be `take`. Put `take` on a press.",
+          "ERROR: OBS did not answer.", "ERROR: OBS did not answer.",
+          "T-bar moved; actual 512", lt.Get("tbNativeMoved","512"),
+          "guard: external movement: actual 512, expected 400", lt.Get("tbMacMoved","512","400"),
+          "UI Automation would change focus", lt.Get("tbNoFocusChange"),
+          "T-bar: "+en.Get("tbObs33"), lt.Get("tbPrefix")+" "+lt.Get("tbObs33") };
+        for (int c=0; c<cases.Length; c+=2)
+          if (lt.Tbar(cases[c])!=(locale=="en" ? cases[c] : cases[c+1])) throw new Exception("T-bar line: "+locale+": "+cases[c]+" -> "+lt.Tbar(cases[c]));
       }
       // While Quit waits it says so, in every language, within the tooltip's 63 characters.
       foreach (var locale in PanelText.AllLocales) {
@@ -1774,6 +1832,8 @@ namespace Fadester.TourBox {
       var pi=new ProcessStartInfo(exe,args) {UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=folder,RedirectStandardOutput=true,RedirectStandardError=true,RedirectStandardInput=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
       if(password.Text.Length!=0) pi.EnvironmentVariables["FADESTER_OBS_PASSWORD"]=password.Text;
       pi.EnvironmentVariables["FADESTER_PANEL"]="1";
+      // The job the bridge waits to be in before it starts the OBS slider helper, so the helper ends with the app too (ChildJob).
+      string job=ChildJob.Name; if(job!=null) pi.EnvironmentVariables["FADESTER_PANEL_JOB"]=job; else pi.EnvironmentVariables.Remove("FADESTER_PANEL_JOB");
       return pi;
     }
     /** quiet: a refresh of the lists by itself (OBS connected, Assignments opened): Stop stays usable and success says nothing. */
@@ -1913,7 +1973,7 @@ namespace Fadester.TourBox {
       // with the retry fact after the problem. The header keeps OBS's own sentence (ApplyHeadline); the bridge's English
       // sentence is never the header.
       if(line.StartsWith("Still trying:",StringComparison.Ordinal)){ AddActivity(StillTrying(text,lastOffline)); return; }
-      string shown=TbarHint(line) ?? text.Explain(line);
+      string shown=TbarHint(line) ?? text.Tbar(text.Explain(line)); // T-bar lines in the panel’s language (PanelText.Tbar)
       // "Offline: … (obs-no-answer)" from controls that started by themselves with OBS closed: the header says to open OBS,
       // the same as the OBS light, not the WebSocket steps Explain gives (finding 22, agy's second overwrite path).
       if(line.StartsWith("Offline:",StringComparison.OrdinalIgnoreCase)){ lastOffline=shown; ObsNote(shown,line); return; }

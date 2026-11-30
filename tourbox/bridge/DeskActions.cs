@@ -8,7 +8,8 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     Func<CancellationToken, IAsyncEnumerable<double>>? rampSteps = null, Func<double, double, Task>? nativeMove = null,
     DeskActions.Memory? resume = null, bool allowAutoCloseout = true,
     VisualSidechainMonitor? vsMonitor = null, Action<string>? onStatus = null, Func<long>? clockMs = null,
-    Func<int, CancellationToken, Task>? delayAsync = null, Action<int, string, string>? onPick = null, bool deferCutReturn = false)
+    Func<int, CancellationToken, Task>? delayAsync = null, Action<int, string, string>? onPick = null, bool deferCutReturn = false,
+    Func<StudioFader.Held?, bool, bool>? tbarJournal = null)
 {
     public const double MinQuantizeConfidence = 0.35;
     public const int MaxQuantizeWaitMs = 4000;
@@ -53,7 +54,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     /** OBS scene-item blend modes in the order the Layer rotaries cycle them (obs-websocket SetSceneItemBlendMode). */
     public static readonly string[] BlendModes = ["OBS_BLEND_NORMAL", "OBS_BLEND_ADDITIVE", "OBS_BLEND_SUBTRACT", "OBS_BLEND_SCREEN", "OBS_BLEND_MULTIPLY", "OBS_BLEND_LIGHTEN", "OBS_BLEND_DARKEN"];
     public const string OpacityFilterName = "Fadester opacity";
-    private readonly StudioFader fader = new(rpc, cfg.FaderStep, nativeMove, resume?.Fader, allowAutoCloseout) { DeferCutReturn = deferCutReturn };
+    private readonly StudioFader fader = new(rpc, cfg.FaderStep, nativeMove, resume?.Fader, allowAutoCloseout) { DeferCutReturn = deferCutReturn, Journal = tbarJournal };
     private readonly AudioDesk audio = new(rpc, rampSteps, resume?.Duck);
     private readonly MixDesk mix = new(cfg, rpc);
     public bool MixEnabled => cfg.MixEnabled;
@@ -97,9 +98,11 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     public async Task<string> TbarTo(double target)
     {
         CancelArmedTake();
-        bool moving = fader.Position > 0;
+        // By slider tick, as the fader judges rails and rest (agy QA round 13).
+        int tick = StudioFader.ToSliderTick(Math.Clamp(target, 0, 1));
+        bool moving = StudioFader.ToSliderTick(fader.Position) > 0;
         if (!await fader.MoveToAsync(target)) return "Controller T-bar: ignored a second full pull right after the last one";
-        return target >= 1 ? "Controller T-bar: Preview to Program" : target <= 0 && moving ? "Controller T-bar: back to Program" : "";
+        return tick == StudioFader.SliderMax ? "Controller T-bar: Preview to Program" : tick == 0 && moving ? "Controller T-bar: back to Program" : "";
     }
 
     /** The game controller's take: how to move the T-bar for it, or null for OBS's own take (StudioFader.SlidePlanAsync). */
@@ -186,7 +189,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             case "fader.status":
                 {
                     bool enabled = (await Get("GetStudioModeEnabled"))["studioModeEnabled"]!.GetValue<bool>();
-                    return enabled && fader.Position > 0 ? $"Studio Mode · Bridge T-bar {fader.Position:P0}" : $"Studio Mode {(enabled ? "on" : "off")} · No bridge-owned manual fade";
+                    return enabled && fader.Position > 0 ? $"Studio Mode · Bridge T-bar {fader.Position:P0}" : (enabled ? "Studio Mode on · No bridge-owned manual fade" : "Studio Mode off · No bridge-owned manual fade");
                 }
             case "preview.status":
                 {
@@ -333,7 +336,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             throw new InvalidOperationException("Enable Studio Mode in OBS before using Preview or the T-bar.");
         var list = await Get("GetSceneList");
         if (Str(list, "currentProgramSceneUuid") == Str(list, "currentPreviewSceneUuid"))
-            return "Preview to Program ignored: Preview is the same scene as Program. Select another Preview scene first.";
+            return "Preview to Program ignored: Preview is the same scene as Program. Put another scene in Preview first.";
 
         return Arm(plan.DurationMs, plan.WaitMs);
     }

@@ -115,6 +115,140 @@ namespace Fadester.TourBox {
       { "cw", new[] { "Clockwise", "Horario", "Horaire", "顺时针" } },
       { "ccw", new[] { "Counterclockwise", "Antihorario", "Antihoraire", "逆时针" } },
       { "tbarCw", new[] { "T-bar at 0%: turn the Dial clockwise for this fade.", "T-bar al 0 %: gira el Dial en sentido horario para este fundido.", "T-bar à 0 % : tournez le Dial dans le sens horaire pour ce fondu.", "T-bar 位于 0%：此次淡变请顺时针转动 Dial。" } },
+      { "tbLeftPartWay", new[] { "OBS's T-bar was left part-way. Drag it to either end in OBS; Fadester Companion does not touch it.", "El T-bar de OBS quedó a medias. Arrástralo hasta uno de los extremos en OBS; Fadester Companion no lo toca.", "Le T-bar d’OBS est resté à mi-course. Faites-le glisser jusqu’à l’une des extrémités dans OBS ; Fadester Companion n’y touche pas.", "OBS 的 T-bar 停在中途。请在 OBS 中把它拖到任意一端；Fadester Companion 不会动它。" } },
+      { "tbSliderUnreachable", new[] { "Fadester Companion cannot reach OBS's T-bar slider (is OBS minimised?), so it leaves the T-bar as it is. Drag the T-bar in OBS to either end, or press Cancel again once OBS is in view.", "Fadester Companion no llega al deslizador del T-bar de OBS (¿está OBS minimizado?), así que deja el T-bar como está. Arrastra el T-bar hasta uno de los extremos en OBS, o vuelve a pulsar «Cancelar fundido» cuando OBS esté a la vista.", "Fadester Companion n’atteint pas le curseur du T-bar d’OBS (OBS est-il réduit ?) ; il laisse donc le T-bar tel quel. Faites glisser le T-bar jusqu’à l’une des extrémités dans OBS, ou appuyez de nouveau sur « Annuler fondu manuel » une fois OBS visible.", "Fadester Companion 无法够到 OBS 的 T-bar 滑块（OBS 是否已最小化？），因此保持 T-bar 原样。请在 OBS 中把 T-bar 拖到任意一端，或在 OBS 可见后再按一次“取消手动过渡”。" } },
+      { "tbCancelCutShort", new[] { "A cancel was cut short with OBS showing the scene the T-bar was going to as both Program and Preview, so Fadester Companion leaves OBS as it is. To go back, click the scene you want in OBS's Scenes list, then click Transition in the middle of OBS's Studio Mode view, then press Cancel.", "Una cancelación se interrumpió y OBS muestra la escena a la que iba el T-bar como Programa y como Vista previa, así que Fadester Companion deja OBS como está. Para volver, haz clic en la escena que quieras en la lista Escenas de OBS, luego en Transición, en el centro de la vista Modo Estudio de OBS, y después pulsa «Cancelar fundido».", "Une annulation a été interrompue : OBS montre la scène vers laquelle allait le T-bar à la fois en Programme et en Aperçu ; Fadester Companion laisse donc OBS tel quel. Pour revenir, cliquez sur la scène voulue dans la liste Scènes d’OBS, puis sur Transition au milieu de la vue Mode studio d’OBS, puis appuyez sur « Annuler fondu manuel ».", "一次取消被中断，OBS 把 T-bar 要去的场景同时显示为输出和预览，因此 Fadester Companion 保持 OBS 原样。若要回去，请在 OBS 的场景列表中点击想要的场景，再点击 OBS 工作室模式视图中间的转场动画，然后按“取消手动过渡”。" } },
+      { "tbRailNotParked", new[] { "OBS shows its T-bar at an end, but its slider did not come back to 0, so the transition may still be open. Drag the T-bar in OBS to either end, then press Cancel.", "OBS muestra su T-bar en un extremo, pero su deslizador no volvió a 0, así que la transición puede seguir abierta. Arrastra el T-bar hasta uno de los extremos en OBS y luego pulsa «Cancelar fundido».", "OBS montre son T-bar à une extrémité, mais son curseur n’est pas revenu à 0 : la transition est peut-être encore ouverte. Faites glisser le T-bar jusqu’à l’une des extrémités dans OBS, puis appuyez sur « Annuler fondu manuel ».", "OBS 显示其 T-bar 在一端，但滑块没有回到 0，过渡可能仍未结束。请在 OBS 中把 T-bar 拖到任意一端，然后按“取消手动过渡”。" } },
+      { "tbJournalUnwritable", new[] { "Fadester Companion could not save its T-bar note (is the disk full, or the file held by another program?), so it leaves the T-bar as it is. Drag the T-bar in OBS to either end if it is part-way.", "Fadester Companion no pudo guardar su nota del T-bar (¿está el disco lleno o el archivo abierto en otro programa?), así que deja el T-bar como está. Si el T-bar está a medias, arrástralo hasta uno de los extremos en OBS.", "Fadester Companion n’a pas pu enregistrer sa note du T-bar (le disque est-il plein, ou le fichier est-il ouvert par un autre programme ?) ; il laisse donc le T-bar tel quel. S’il est à mi-course, faites glisser le T-bar jusqu’à l’une des extrémités dans OBS.", "Fadester Companion 无法保存它的 T-bar 记录（磁盘已满，或文件被其他程序占用？），因此保持 T-bar 原样。如果 T-bar 停在中途，请在 OBS 中把它拖到任意一端。" } },
+      { "tbJournalLeft", new[] { "The last run ended during a T-bar move, and Fadester Companion cannot close that move for certain, so it leaves the T-bar to you. If OBS's T-bar is part-way, drag it to either end in OBS.", "La última sesión terminó durante un movimiento del T-bar y Fadester Companion no puede cerrar ese movimiento con seguridad, así que te deja el T-bar a ti. Si el T-bar de OBS está a medias, arrástralo hasta uno de los extremos en OBS.", "La dernière session s’est terminée pendant un mouvement du T-bar et Fadester Companion ne peut pas terminer ce mouvement à coup sûr ; il vous laisse donc le T-bar. Si le T-bar d’OBS est à mi-course, faites-le glisser jusqu’à l’une des extrémités dans OBS.", "上次运行在 T-bar 移动途中结束，Fadester Companion 无法确定地完成这次移动，因此把 T-bar 交给你。如果 OBS 的 T-bar 停在中途，请在 OBS 中把它拖到任意一端。" } },
+      { "tbJournalOff", new[] { "Fadester Companion cannot save its T-bar note in its settings folder, so for this run it cannot close a T-bar left part-way if it is ended during a T-bar move. The T-bar works as before.", "Fadester Companion no puede guardar su nota del T-bar en su carpeta de ajustes, así que en esta sesión no podrá cerrar un T-bar que quede a medias si se cierra durante un movimiento del T-bar. El T-bar funciona como antes.", "Fadester Companion ne peut pas enregistrer sa note du T-bar dans son dossier de réglages ; pour cette session, il ne pourra donc pas terminer un T-bar resté à mi-course s’il est fermé pendant un mouvement du T-bar. Le T-bar fonctionne comme avant.", "Fadester Companion 无法在设置文件夹中保存 T-bar 记录，因此本次运行中，如果它在 T-bar 移动途中被关闭，就无法完成停在中途的 T-bar。T-bar 照常工作。" } },
+      { "tbJournalClosed", new[] { "closed the T-bar the last run left part-way in OBS.", "se cerró el T-bar que la última sesión dejó a medias en OBS.", "le T-bar que la dernière session avait laissé à mi-course dans OBS a été terminé.", "已完成上次运行停在 OBS 中途的 T-bar。" } },
+      { "tbFinishedReconnect", new[] { "finished Preview after the reconnect.", "Vista previa terminada tras la reconexión.", "Aperçu terminé après la reconnexion.", "重新连接后已完成预览。" } },
+      { "tbBackReconnect", new[] { "back to Program after the reconnect.", "de vuelta a Programa tras la reconexión.", "retour au Programme après la reconnexion.", "重新连接后已回到输出。" } },
+      { "tbCouldNotFinish", new[] { "could not finish Preview after the reconnect.", "no se pudo terminar Vista previa tras la reconexión.", "impossible de terminer l’Aperçu après la reconnexion.", "重新连接后无法完成预览。" } },
+      { "tbCouldNotBack", new[] { "could not go back to Program after the reconnect.", "no se pudo volver a Programa tras la reconexión.", "impossible de revenir au Programme après la reconnexion.", "重新连接后无法回到输出。" } },
+      { "tbStuckCancel", new[] { "If the T-bar in OBS is stuck part-way, press Cancel.", "Si el T-bar de OBS se quedó a medias, pulsa «Cancelar fundido».", "Si le T-bar d’OBS est bloqué à mi-course, appuyez sur « Annuler fondu manuel ».", "如果 OBS 中的 T-bar 卡在中途，请按“取消手动过渡”。" } },
+      { "tbCheckCancel", new[] { "Check OBS, then press Cancel.", "Revisa OBS y luego pulsa «Cancelar fundido».", "Vérifiez OBS, puis appuyez sur « Annuler fondu manuel ».", "请检查 OBS，然后按“取消手动过渡”。" } },
+      { "tbNoRelease", new[] { "The T-bar in OBS is part-way and did not release. Drag it to either end in OBS.", "El T-bar de OBS está a medias y no se soltó. Arrástralo hasta uno de los extremos en OBS.", "Le T-bar d’OBS est à mi-course et ne s’est pas relâché. Faites-le glisser jusqu’à l’une des extrémités dans OBS.", "OBS 中的 T-bar 停在中途，没有释放。请在 OBS 中把它拖到任意一端。" } },
+      { "tbInProgress", new[] { "OBS already has a transition in progress. If the T-bar is stuck part-way, press Cancel.", "OBS ya tiene una transición en curso. Si el T-bar se quedó a medias, pulsa «Cancelar fundido».", "OBS a déjà une transition en cours. Si le T-bar est bloqué à mi-course, appuyez sur « Annuler fondu manuel ».", "OBS 已有一个过渡正在进行。如果 T-bar 卡在中途，请按“取消手动过渡”。" } },
+      { "tbLatched", new[] { "The previous transition changed or could not be confirmed. Check OBS and cancel/reset the fader before using it again.", "La transición anterior cambió o no se pudo confirmar. Revisa OBS y cancela o restablece el fader antes de volver a usarlo.", "La transition précédente a changé ou n’a pas pu être confirmée. Vérifiez OBS et annulez ou réinitialisez le fader avant de le réutiliser.", "上一个过渡已改变或无法确认。请检查 OBS，并在再次使用前取消或重置推子。" } },
+      { "tbChanged", new[] { "Program, Preview or transition changed. Fader stopped without going to the new target.", "Cambió Programa, Vista previa o la transición. El fader se detuvo sin ir al nuevo destino.", "Programme, Aperçu ou la transition a changé. Le fader s’est arrêté sans aller vers la nouvelle cible.", "输出、预览或过渡已改变。推子已停止，没有前往新目标。" } },
+      { "tbStillPartWay", new[] { "still part-way after the reconnect. Turn the Dial to carry on, or press Cancel to go back to Program.", "sigue a medias tras la reconexión. Gira el Dial para continuar o pulsa «Cancelar fundido» para volver a Programa.", "toujours à mi-course après la reconnexion. Tournez le Dial pour continuer, ou appuyez sur « Annuler fondu manuel » pour revenir au Programme.", "重新连接后仍停在中途。转动 Dial 继续，或按“取消手动过渡”回到输出。" } },
+      { "tbPrefix", new[] { "T-bar:", "T-bar:", "T-bar :", "T-bar：" } },
+      { "tbPadPrefix", new[] { "Controller T-bar:", "T-bar del mando:", "T-bar de la manette :", "手柄 T-bar：" } },
+      { "tbCancelFailPrefix", new[] { "Could not cancel T-bar:", "No se pudo cancelar el T-bar:", "Impossible d’annuler le T-bar :", "无法取消 T-bar：" } },
+      { "tbAfterReconnectPrefix", new[] { "After reconnecting:", "Tras reconectar:", "Après la reconnexion :", "重新连接后：" } },
+      { "tbSettling", new[] { "{0} ignored: the last throw just finished. Pause a moment, then turn clockwise for the next one.", "{0} ignorado: el último recorrido acaba de terminar. Espera un momento y gira en sentido horario para el siguiente.", "{0} ignoré : le dernier passage vient de se terminer. Marquez une pause, puis tournez dans le sens horaire pour le suivant.", "{0} 已忽略：上一次推动刚结束。稍等片刻，再顺时针转动进行下一次。" } },
+      { "tbChangedPP", new[] { "Program or Preview changed. Fader stopped without going to the new target.", "Cambió Programa o Vista previa. El fader se detuvo sin ir al nuevo destino.", "Programme ou Aperçu a changé. Le fader s’est arrêté sans aller vers la nouvelle cible.", "输出或预览已改变。推子已停止，没有前往新目标。" } },
+      { "tbNotConfirmedProgram", new[] { "OBS did not confirm the expected Program scene and transition state.", "OBS no confirmó la escena de Programa ni el estado de la transición esperados.", "OBS n’a pas confirmé la scène de Programme ni l’état de transition attendus.", "OBS 没有确认预期的输出场景和过渡状态。" } },
+      { "tbWentBack", new[] { "Transition: OBS went back to {0} after the cut; {1} is selected again.", "Transición: OBS volvió a {0} tras el corte; {1} vuelve a estar seleccionada.", "Transition : OBS est revenu à {0} après la coupe ; {1} est de nouveau sélectionnée.", "转场动画：切换后 OBS 回到了 {0}；已重新选择 {1}。" } },
+      { "tbDoublePress", new[] { "{0} ignored: a double press, within 0.45 s of the last fade or cut.", "{0} ignorado: doble pulsación, a menos de 0,45 s del último fundido o corte.", "{0} ignoré : double appui, moins de 0,45 s après le dernier fondu ou la dernière coupe.", "{0} 已忽略：重复按压，距上次淡变或切换不到 0.45 秒。" } },
+      { "tbSamePreview", new[] { "{0} ignored: Preview is the same scene as Program. Put another scene in Preview first.", "{0} ignorado: Vista previa es la misma escena que Programa. Pon antes otra escena en Vista previa.", "{0} ignoré : Aperçu est la même scène que Programme. Mettez d’abord une autre scène en Aperçu.", "{0} 已忽略：预览与输出是同一个场景。请先把另一个场景放到预览。" } },
+      { "tbStudioOff", new[] { "Enable Studio Mode in OBS before using Preview or the T-bar.", "Activa Modo Estudio en OBS antes de usar Vista previa o el T-bar.", "Activez le Mode studio dans OBS avant d’utiliser l’Aperçu ou le T-bar.", "使用预览或 T-bar 前，请先在 OBS 中开启工作室模式。" } },
+      { "tbNoCursor", new[] { "OBS did not report its transition cursor.", "OBS no informó la posición de su transición.", "OBS n’a pas indiqué la position de sa transition.", "OBS 没有报告其过渡位置。" } },
+      { "tbOverride", new[] { "The Preview scene has its own transition, {0}. Set its transition override to {1} or none for a manual mix.", "La escena de Vista previa tiene su propia transición, {0}. Para una mezcla manual, cambia su transición específica a {1} o a ninguna.", "La scène d’Aperçu a sa propre transition, {0}. Pour un mélange manuel, réglez sa transition propre sur {1} ou sur aucune.", "预览场景有自己的过渡 {0}。手动混合时，请把它的过渡覆盖设为 {1} 或无。" } },
+      { "tbNoFade", new[] { "OBS has {0} selected and no Fade transition for the T-bar to mix with. Add a Fade in OBS's Scene Transitions.", "OBS tiene {0} seleccionada y ninguna transición Desvanecimiento con la que mezclar el T-bar. Añade un Desvanecimiento en Transiciones de escena de OBS.", "OBS a {0} sélectionnée et aucune transition Fondu pour que le T-bar mélange. Ajoutez un Fondu dans Transition de scènes d’OBS.", "OBS 选择了 {0}，没有可供 T-bar 混合的淡入淡出过渡。请在 OBS 的转场动画中添加一个淡入淡出。" } },
+      { "tbChangedBeforeMove", new[] { "Program or Preview changed before the T-bar moved.", "Cambió Programa o Vista previa antes de que se moviera el T-bar.", "Programme ou Aperçu a changé avant que le T-bar ne bouge.", "T-bar 移动之前输出或预览已改变。" } },
+      { "tbTransitionChangedBeforeMove", new[] { "The selected OBS transition changed before the T-bar moved.", "La transición seleccionada en OBS cambió antes de que se moviera el T-bar.", "La transition sélectionnée dans OBS a changé avant que le T-bar ne bouge.", "T-bar 移动之前 OBS 选中的过渡已改变。" } },
+      { "tbObs33", new[] { "The T-bar works only with OBS 33. With this OBS version, use Preview to Program and Cut.", "El T-bar solo funciona con OBS 33. Con esta versión de OBS, usa «Vista previa a Programa» y «Corte a Programa».", "Le T-bar ne fonctionne qu’avec OBS 33. Avec cette version d’OBS, utilisez « Aperçu en Programme » et « Coupe en Programme ».", "T-bar 只能配合 OBS 33 使用。在此 OBS 版本中，请使用“预览推至输出”和“硬切至输出”。" } },
+      { "tbDifferentPreview", new[] { "Choose a different Preview scene first.", "Elige antes otra escena para Vista previa.", "Choisissez d’abord une autre scène d’Aperçu.", "请先选择另一个预览场景。" } },
+      { "tbNotStarted", new[] { "OBS did not start the manual transition.", "OBS no inició la transición manual.", "OBS n’a pas lancé la transition manuelle.", "OBS 没有开始手动过渡。" } },
+      { "tbReleaseUnchecked", new[] { "OBS accepted the release, but its T-bar slider could not be checked afterwards; Preview is on Program.", "OBS aceptó soltar, pero luego no se pudo comprobar el deslizador del T-bar; Vista previa está en Programa.", "OBS a accepté le relâchement, mais le curseur du T-bar n’a pas pu être vérifié ensuite ; l’Aperçu est en Programme.", "OBS 接受了释放，但之后无法检查 T-bar 滑块；预览已推至输出。" } },
+      { "tbCancelUnchecked", new[] { "OBS accepted the cancel, but its T-bar slider could not be checked afterwards; Program is back.", "OBS aceptó la cancelación, pero luego no se pudo comprobar el deslizador del T-bar; Programa ha vuelto.", "OBS a accepté l’annulation, mais le curseur du T-bar n’a pas pu être vérifié ensuite ; le Programme est revenu.", "OBS 接受了取消，但之后无法检查 T-bar 滑块；“输出”已恢复。" } },
+      { "tbLostFinished", new[] { "The OBS T-bar slider was lost mid-throw; finished Preview automatically.", "Se perdió el deslizador del T-bar de OBS a mitad del recorrido; Vista previa se terminó automáticamente.", "Le curseur du T-bar d’OBS a été perdu en cours de mouvement ; l’Aperçu a été terminé automatiquement.", "OBS 的 T-bar 滑块在推动途中丢失；已自动完成预览。" } },
+      { "tbLostReturned", new[] { "The OBS T-bar slider was lost mid-throw; returned to Program automatically.", "Se perdió el deslizador del T-bar de OBS a mitad del recorrido; se volvió a Programa automáticamente.", "Le curseur du T-bar d’OBS a été perdu en cours de mouvement ; retour automatique au Programme.", "OBS 的 T-bar 滑块在推动途中丢失；已自动回到输出。" } },
+      { "tbChangedRecovery", new[] { "Program or Preview changed during T-bar recovery.", "Cambió Programa o Vista previa durante la recuperación del T-bar.", "Programme ou Aperçu a changé pendant la récupération du T-bar.", "T-bar 恢复过程中输出或预览已改变。" } },
+      { "tbSceneChangedRelease", new[] { "Scene changed during T-bar release: Program {0}, Preview {1}.", "La escena cambió al soltar el T-bar: Programa {0}, Vista previa {1}.", "La scène a changé pendant le relâchement du T-bar : Programme {0}, Aperçu {1}.", "释放 T-bar 时场景已改变：输出 {0}，预览 {1}。" } },
+      { "tbReleaseExpected", new[] { "T-bar release expected Program {0}, Preview {1} and an idle cursor.", "Al soltar el T-bar se esperaba Programa {0}, Vista previa {1} y la transición en reposo.", "Le relâchement du T-bar attendait Programme {0}, Aperçu {1} et une transition au repos.", "释放 T-bar 时预期输出 {0}、预览 {1}，且过渡处于静止。" } },
+      { "tbObsReported", new[] { "OBS reported Program {0}, Preview {1}, cursor {2}.", "OBS informó Programa {0}, Vista previa {1}, posición {2}.", "OBS a indiqué Programme {0}, Aperçu {1}, position {2}.", "OBS 报告输出 {0}，预览 {1}，位置 {2}。" } },
+      { "tbPreviewOnProgramBut", new[] { "Preview is on Program, but", "Vista previa está en Programa, pero", "L’Aperçu est en Programme, mais", "预览已推至输出，但" } },
+      { "tbProgramChangedAfter", new[] { "Program changed after the transition.", "Programa cambió después de la transición.", "Le Programme a changé après la transition.", "过渡之后“输出”已改变。" } },
+      { "tbTransitionChangedTo", new[] { "The selected OBS transition changed to {0}.", "La transición seleccionada en OBS cambió a {0}.", "La transition sélectionnée dans OBS est passée à {0}.", "OBS 选中的过渡已变为 {0}。" } },
+      { "tbTransitionNotConfirmed", new[] { "OBS did not confirm the transition {0}.", "OBS no confirmó la transición {0}.", "OBS n’a pas confirmé la transition {0}.", "OBS 没有确认过渡 {0}。" } },
+      { "tbNoCut", new[] { "OBS has no Cut transition.", "OBS no tiene la transición Corte.", "OBS n’a pas de transition Coupure.", "OBS 没有直接切换过渡。" } },
+      { "tbOverrideCut", new[] { "A scene override would prevent a true Cut.", "Una transición propia de la escena impediría un corte real.", "Une transition propre à la scène empêcherait une vraie coupe.", "场景的过渡覆盖会妨碍真正的直接切换。" } },
+      { "tbChangedBeforeTransition", new[] { "Program or Preview changed before the transition.", "Cambió Programa o Vista previa antes de la transición.", "Programme ou Aperçu a changé avant la transition.", "过渡之前输出或预览已改变。" } },
+      { "tbTransitionChangedBeforeCut", new[] { "The selected OBS transition changed before Cut.", "La transición seleccionada en OBS cambió antes del corte.", "La transition sélectionnée dans OBS a changé avant la coupe.", "切换之前 OBS 选中的过渡已改变。" } },
+      { "tbCutSentBut", new[] { "Cut sent, but", "Corte enviado, pero", "Coupe envoyée, mais", "已发送切换，但" } },
+      { "tbNoCutSent", new[] { "No cut sent:", "No se envió ningún corte:", "Aucune coupe envoyée :", "未发送切换：" } },
+      { "tbStayedOn", new[] { "OBS stayed on {0}. {1} goes back with your next fade, cut, T-bar move or Cancel within 30 s; after that, choose it in OBS.", "OBS se quedó en {0}. {1} vuelve con tu próximo fundido, corte, movimiento del T-bar o cancelación en 30 s; después, elígela en OBS.", "OBS est resté sur {0}. {1} revient avec votre prochain fondu, coupe, mouvement du T-bar ou annulation dans les 30 s ; ensuite, choisissez-la dans OBS.", "OBS 停留在 {0}。{1} 会在 30 秒内随你的下一次淡变、切换、T-bar 移动或取消恢复；之后请在 OBS 中选择它。" } },
+      { "tbStillPartWayPutBack", new[] { "The T-bar in OBS is still part-way. Drag it to either end in OBS, then press Cancel to put {0} back.", "El T-bar de OBS sigue a medias. Arrástralo hasta uno de los extremos en OBS y pulsa «Cancelar fundido» para volver a poner {0}.", "Le T-bar d’OBS est toujours à mi-course. Faites-le glisser jusqu’à l’une des extrémités dans OBS, puis appuyez sur « Annuler fondu manuel » pour remettre {0}.", "OBS 中的 T-bar 仍停在中途。请在 OBS 中把它拖到任意一端，然后按“取消手动过渡”恢复 {0}。" } },
+      { "tbStillOn", new[] { "OBS is still on {0}. Choose {1} in OBS, or press Cancel to try again.", "OBS sigue en {0}. Elige {1} en OBS o pulsa «Cancelar fundido» para intentarlo de nuevo.", "OBS est toujours sur {0}. Choisissez {1} dans OBS, ou appuyez sur « Annuler fondu manuel » pour réessayer.", "OBS 仍停在 {0}。请在 OBS 中选择 {1}，或按“取消手动过渡”重试。" } },
+      { "tbNotReturned", new[] { "OBS did not return {0}.", "OBS no devolvió {0}.", "OBS n’a pas renvoyé {0}.", "OBS 没有返回 {0}。" } },
+      { "tbElevated", new[] { "OBS is running as administrator, so Windows blocks the T-bar. Close OBS and start it normally (or start Fadester Companion as administrator too). Fade, Cut and the other controls still work.", "OBS se está ejecutando como administrador, así que Windows bloquea el T-bar. Cierra OBS y ábrelo normalmente (o abre también Fadester Companion como administrador). El fundido, el corte y los demás controles siguen funcionando.", "OBS s’exécute en tant qu’administrateur, donc Windows bloque le T-bar. Fermez OBS et relancez-le normalement (ou lancez aussi Fadester Companion en tant qu’administrateur). Le fondu, la coupe et les autres commandes fonctionnent toujours.", "OBS 正以管理员身份运行，因此 Windows 阻止了 T-bar。请关闭 OBS 并正常启动（或同样以管理员身份启动 Fadester Companion）。淡变、切换和其他控制仍可使用。" } },
+      { "tbNotObs", new[] { "The local WebSocket listener isn't OBS Studio.", "El servidor WebSocket local no es OBS Studio.", "Le serveur WebSocket local n’est pas OBS Studio.", "本地 WebSocket 监听程序不是 OBS Studio。" } },
+      { "tbHelperMissing", new[] { "A file of the app is missing: FadesterNativeSlider.exe. Install Fadester Companion again, or extract the whole ZIP again, to use the T-bar.", "Falta un archivo de la aplicación: FadesterNativeSlider.exe. Instala de nuevo Fadester Companion, o vuelve a extraer todo el ZIP, para usar el T-bar.", "Un fichier de l’application manque : FadesterNativeSlider.exe. Réinstallez Fadester Companion, ou réextrayez tout le ZIP, pour utiliser le T-bar.", "缺少应用文件：FadesterNativeSlider.exe。要使用 T-bar，请重新安装 Fadester Companion，或重新解压整个 ZIP。" } },
+      { "tbHelperNotOpened", new[] { "Could not open the OBS slider helper.", "No se pudo abrir el ayudante del deslizador de OBS.", "Impossible d’ouvrir l’assistant du curseur d’OBS.", "无法打开 OBS 滑块助手。" } },
+      { "tbHelperLost", new[] { "Lost the OBS slider connection.", "Se perdió la conexión con el deslizador de OBS.", "Connexion au curseur d’OBS perdue.", "与 OBS 滑块的连接已断开。" } },
+      { "tbHelperOdd", new[] { "Unexpected OBS slider response.", "Respuesta inesperada del deslizador de OBS.", "Réponse inattendue du curseur d’OBS.", "OBS 滑块的响应异常。" } },
+      { "tbNotParkedNative", new[] { "OBS did not park the native slider at the expected position.", "OBS no dejó el deslizador en la posición esperada.", "OBS n’a pas laissé le curseur à la position attendue.", "OBS 没有把滑块停在预期位置。" } },
+      { "tbNotConfirmedSlider", new[] { "OBS did not confirm the new slider position.", "OBS no confirmó la nueva posición del deslizador.", "OBS n’a pas confirmé la nouvelle position du curseur.", "OBS 没有确认滑块的新位置。" } },
+      { "tbListenerUnknown", new[] { "Couldn't identify the local OBS listener.", "No se pudo identificar el servidor local de OBS.", "Impossible d’identifier le serveur local d’OBS.", "无法识别本地 OBS 监听程序。" } },
+      { "tbListenerUnread", new[] { "Couldn't read the local OBS listener.", "No se pudo leer el servidor local de OBS.", "Impossible de lire le serveur local d’OBS.", "无法读取本地 OBS 监听程序。" } },
+      { "tbListenerMatch", new[] { "Could not match the WebSocket port to exactly one local OBS process.", "No se pudo asociar el puerto WebSocket a un único proceso local de OBS.", "Impossible d’associer le port WebSocket à un seul processus OBS local.", "无法把 WebSocket 端口对应到唯一一个本地 OBS 进程。" } },
+      { "tbPadSecondPull", new[] { "ignored a second full pull right after the last one", "se ignoró un segundo recorrido completo justo después del anterior", "second passage complet ignoré juste après le précédent", "已忽略紧接上一次之后的第二次完全推动" } },
+      { "tbPadTook", new[] { "Preview to Program", "Vista previa a Programa", "Aperçu en Programme", "预览推至输出" } },
+      { "tbPadBack", new[] { "back to Program", "de vuelta a Programa", "retour au Programme", "已回到输出" } },
+      { "tbFinishFirst", new[] { "Finish or cancel the T-bar before changing the transition.", "Termina o cancela el T-bar antes de cambiar la transición.", "Terminez ou annulez le T-bar avant de changer de transition.", "更改过渡前，请先完成或取消 T-bar。" } },
+      { "tbStrayTick", new[] { "Ignored a T-bar tick right after a held Dial turn: was the button still held?", "Se ignoró un paso del T-bar justo después de un giro del Dial con un botón pulsado: ¿seguía pulsado el botón?", "Cran du T-bar ignoré juste après un tour du Dial avec bouton maintenu : le bouton était-il encore enfoncé ?", "已忽略按住按钮转动 Dial 后紧接着的一格 T-bar：按钮是否仍被按住？" } },
+      { "tbHostNotParked", new[] { "OBS's native T-bar is not parked at zero; move it back to its start in OBS.", "El T-bar de OBS no está en cero; devuélvelo a su inicio en OBS.", "Le T-bar d’OBS n’est pas à zéro ; ramenez-le à son début dans OBS.", "OBS 的 T-bar 不在 0；请在 OBS 中把它移回起点。" } },
+      { "tbHostReadable", new[] { "OBS's T-bar can be read again; the Dial works.", "El T-bar de OBS se puede leer de nuevo; el Dial funciona.", "Le T-bar d’OBS peut de nouveau être lu ; le Dial fonctionne.", "OBS 的 T-bar 又能读取了；Dial 可以使用。" } },
+      { "tbHostLookAgain", new[] { "The other controls work; the T-bar is looked at again when the Dial is turned.", "Los demás controles funcionan; el T-bar se vuelve a comprobar al girar el Dial.", "Les autres commandes fonctionnent ; le T-bar est de nouveau vérifié quand le Dial est tourné.", "其他控制可以使用；转动 Dial 时会重新检查 T-bar。" } },
+      { "tbHostNoReset", new[] { "No automatic T-bar reset, transition or level restore was sent.", "No se envió ningún restablecimiento automático del T-bar, de la transición ni de los niveles.", "Aucune réinitialisation automatique du T-bar, de la transition ou des niveaux n’a été envoyée.", "没有发送任何自动的 T-bar 复位、过渡或音量恢复。" } },
+      { "tbHostStray", new[] { "stray T-bar tick right after a held Dial turn.", "paso del T-bar suelto justo después de un giro del Dial con un botón pulsado.", "cran du T-bar isolé juste après un tour du Dial avec bouton maintenu.", "按住按钮转动 Dial 后紧接着的多余一格 T-bar。" } },
+      { "tbHostMixOnly", new[] { "Native T-bar control is unavailable in mix-only mode.", "El control del T-bar no está disponible en el modo solo mezcla.", "La commande du T-bar n’est pas disponible en mode mélange seul.", "仅混音模式下无法控制 T-bar。" } },
+      { "tbHelperStartFailed", new[] { "OBS's T-bar helper could not start ({0}). Nothing was moved; turn the Dial again.", "El ayudante del T-bar de OBS no pudo iniciarse ({0}). No se movió nada; vuelve a girar el Dial.", "L’assistant du T-bar d’OBS n’a pas pu démarrer ({0}). Rien n’a bougé ; tournez de nouveau le Dial.", "OBS 的 T-bar 助手无法启动（{0}）。什么都没有移动；请再次转动 Dial。" } },
+      { "tbMacAppMissing", new[] { "Fadester Companion T-bar.app is missing.", "Falta Fadester Companion T-bar.app.", "Fadester Companion T-bar.app est introuvable.", "缺少 Fadester Companion T-bar.app。" } },
+      { "tbMacAppNotStarted", new[] { "Could not start Fadester Companion T-bar.app.", "No se pudo iniciar Fadester Companion T-bar.app.", "Impossible de démarrer Fadester Companion T-bar.app.", "无法启动 Fadester Companion T-bar.app。" } },
+      { "tbMacLost", new[] { "Native slider connection lost.", "Se perdió la conexión con el deslizador.", "Connexion au curseur perdue.", "与滑块的连接已断开。" } },
+      { "tbMacReply", new[] { "Invalid native slider reply.", "Respuesta no válida del deslizador.", "Réponse du curseur non valide.", "滑块的回复无效。" } },
+      { "tbMacExpired", new[] { "Queued native move expired.", "El movimiento en cola caducó.", "Le mouvement en attente a expiré.", "排队的移动已过期。" } },
+      { "tbMacExpiredStart", new[] { "Native move expired during helper startup.", "El movimiento caducó mientras se iniciaba el ayudante.", "Le mouvement a expiré pendant le démarrage de l’assistant.", "助手启动期间移动已过期。" } },
+      { "tbMacNotParked", new[] { "OBS did not park the native T-bar at the expected position.", "OBS no dejó el T-bar en la posición esperada.", "OBS n’a pas laissé le T-bar à la position attendue.", "OBS 没有把 T-bar 停在预期位置。" } },
+      { "tbMacNotConfirmed", new[] { "Native slider position not confirmed.", "Posición del deslizador no confirmada.", "Position du curseur non confirmée.", "滑块位置未确认。" } },
+      { "tbMacListenerOwner", new[] { "Expected exactly one local OBS listener owner.", "Se esperaba un único proceso dueño del servidor local de OBS.", "Un seul processus propriétaire du serveur local d’OBS était attendu.", "预期只有一个本地 OBS 监听程序进程。" } },
+      { "tbMacListenerInspect", new[] { "Could not inspect the local OBS listener.", "No se pudo examinar el servidor local de OBS.", "Impossible d’examiner le serveur local d’OBS.", "无法检查本地 OBS 监听程序。" } },
+      { "tbMacListenerUnknown", new[] { "Could not identify the local OBS listener.", "No se pudo identificar el servidor local de OBS.", "Impossible d’identifier le serveur local d’OBS.", "无法识别本地 OBS 监听程序。" } },
+      { "tbHostInactive", new[] { "OBS session is inactive; command was not replayed.", "La sesión de OBS no está activa; el comando no se repitió.", "La session OBS est inactive ; la commande n’a pas été rejouée.", "OBS 会话未激活；命令没有重发。" } },
+      { "tbHostNoReadback", new[] { "Native readback is unavailable.", "No se puede leer el deslizador.", "La lecture du curseur n’est pas disponible.", "无法读取滑块。" } },
+      { "tbHostPrefix", new[] { "T-BAR:", "T-bar:", "T-bar :", "T-bar：" } },
+      { "tbSliderPrefix", new[] { "Native slider:", "Deslizador:", "Curseur :", "滑块：" } },
+      { "tbPadPushing", new[] { "Controller: pushing the T-bar while the button is held ({0} ms end to end)", "Mando: moviendo el T-bar mientras se mantiene el botón ({0} ms de extremo a extremo)", "Manette : le T-bar avance tant que le bouton est maintenu ({0} ms d’un bout à l’autre)", "手柄：按住按钮期间推动 T-bar（从头到尾 {0} 毫秒）" } },
+      { "tbPadEasy", new[] { "Game controller: easy mode on. Hold a button 0.4 s for Preview to Program, Cut and other live actions (0.7 s for fade out and mic mute); a fade that pushes the T-bar starts after 0.15 s, and the right trigger works as usual.", "Mando: modo fácil activado. Mantén un botón 0,4 s para «Vista previa a Programa», el corte y otras acciones en directo (0,7 s para el fundido de salida y silenciar el micrófono); un fundido que mueve el T-bar empieza tras 0,15 s, y el gatillo derecho funciona como siempre.", "Manette : mode facile activé. Maintenez un bouton 0,4 s pour « Aperçu en Programme », la coupe et les autres actions en direct (0,7 s pour le fondu de sortie et la coupure du micro) ; un fondu qui pousse le T-bar démarre après 0,15 s, et la gâchette droite fonctionne comme d’habitude.", "手柄：简易模式已开启。按住按钮 0.4 秒执行“预览推至输出”、切换和其他直播操作（淡出和麦克风静音为 0.7 秒）；推动 T-bar 的淡变在 0.15 秒后开始，右扳机照常使用。" } },
+      { "tbHostMixOnlyOn", new[] { "The controls are on for Stream Deck, OpenDeck and MIDI only: no TourBox shortcuts, native T-bar or VJster.", "Los controles están activos solo para Stream Deck, OpenDeck y MIDI: sin atajos de TourBox, T-bar ni VJster.", "Les commandes sont actives pour Stream Deck, OpenDeck et MIDI seulement : pas de raccourcis TourBox, de T-bar ni de VJster.", "控制仅对 Stream Deck、OpenDeck 和 MIDI 开启：没有 TourBox 快捷键、T-bar 或 VJster。" } },
+      { "tbStatusThrow", new[] { "Studio Mode · Bridge T-bar {0}", "Modo Estudio · T-bar de Companion {0}", "Mode studio · T-bar de Companion {0}", "工作室模式 · Companion 的 T-bar {0}" } },
+      { "tbStatusOn", new[] { "Studio Mode on · No bridge-owned manual fade", "Modo Estudio activado · Sin fundido manual de Companion", "Mode studio activé · Aucun fondu manuel de Companion", "工作室模式已开启 · 没有 Companion 的手动淡变" } },
+      { "tbStatusOff", new[] { "Studio Mode off · No bridge-owned manual fade", "Modo Estudio desactivado · Sin fundido manual de Companion", "Mode studio désactivé · Aucun fondu manuel de Companion", "工作室模式已关闭 · 没有 Companion 的手动淡变" } },
+      { "tbResult", new[] { "{0} · T-bar {1}", "{0} · T-bar {1}", "{0} · T-bar {1}", "{0} · T-bar {1}" } },
+      { "tbHostArmedReadyOn", new[] { "Host armed; native T-bar available, grouped mix enabled.", "Controles listos; T-bar disponible, mezcla agrupada activada.", "Commandes prêtes ; T-bar disponible, mélange groupé activé.", "控制已就绪；T-bar 可用，分组混音已开启。" } },
+      { "tbHostArmedReadyOff", new[] { "Host armed; native T-bar available, grouped mix disabled.", "Controles listos; T-bar disponible, mezcla agrupada desactivada.", "Commandes prêtes ; T-bar disponible, mélange groupé désactivé.", "控制已就绪；T-bar 可用，分组混音已关闭。" } },
+      { "tbHostArmedWaitOn", new[] { "Host armed; native T-bar waiting, grouped mix enabled.", "Controles listos; T-bar en espera, mezcla agrupada activada.", "Commandes prêtes ; T-bar en attente, mélange groupé activé.", "控制已就绪；T-bar 等待中，分组混音已开启。" } },
+      { "tbHostArmedWaitOff", new[] { "Host armed; native T-bar waiting, grouped mix disabled.", "Controles listos; T-bar en espera, mezcla agrupada desactivada.", "Commandes prêtes ; T-bar en attente, mélange groupé désactivé.", "控制已就绪；T-bar 等待中，分组混音已关闭。" } },
+      { "tbHostStdin", new[] { "Stdin input only.", "Solo entrada estándar.", "Entrée standard seulement.", "仅标准输入。" } },
+      { "tbHostShortcuts", new[] { "Exclusive Mac shortcuts enabled.", "Atajos exclusivos de Mac activados.", "Raccourcis Mac exclusifs activés.", "已开启 Mac 专用快捷键。" } },
+      { "tbTcpTable", new[] { "Invalid TCP listener table.", "La tabla de conexiones TCP no es válida.", "La table des connexions TCP n’est pas valide.", "TCP 监听表无效。" } },
+      { "tbLsofMeta", new[] { "Invalid local listener metadata.", "Los datos del servidor local no son válidos.", "Les données du serveur local ne sont pas valides.", "本地监听程序的数据无效。" } },
+      { "tbLsofRecord", new[] { "Incomplete local listener record.", "El registro del servidor local está incompleto.", "L’enregistrement du serveur local est incomplet.", "本地监听程序的记录不完整。" } },
+      { "tbLsofPid", new[] { "Invalid local listener PID.", "El PID del servidor local no es válido.", "Le PID du serveur local n’est pas valide.", "本地监听程序的 PID 无效。" } },
+      { "tbLsofFd", new[] { "Invalid local listener descriptor.", "El descriptor del servidor local no es válido.", "Le descripteur du serveur local n’est pas valide.", "本地监听程序的描述符无效。" } },
+      { "tbLsofEndpoint", new[] { "Listener is not a matching loopback endpoint.", "El servidor no es una dirección local (loopback) que coincida.", "Le serveur n’est pas une adresse locale (loopback) correspondante.", "监听程序不是匹配的本机（loopback）地址。" } },
+      { "tbNativeNoWindow", new[] { "Cannot find the main OBS window. Keep it open on this desktop, with Studio Mode on and the T-bar visible.", "No se encuentra la ventana principal de OBS. Mantenla abierta en este escritorio, con Modo Estudio activado y el T-bar visible.", "Impossible de trouver la fenêtre principale d’OBS. Gardez-la ouverte sur ce bureau, avec le Mode studio activé et le T-bar visible.", "找不到 OBS 主窗口。请让它在此桌面上保持打开，开启工作室模式并让 T-bar 可见。" } },
+      { "tbNativeNoTbar", new[] { "Cannot find the T-bar in OBS. Keep the main OBS window open, with Studio Mode on and the T-bar visible.", "No se encuentra el T-bar en OBS. Mantén abierta la ventana principal de OBS, con Modo Estudio activado y el T-bar visible.", "Impossible de trouver le T-bar dans OBS. Gardez la fenêtre principale d’OBS ouverte, avec le Mode studio activé et le T-bar visible.", "在 OBS 中找不到 T-bar。请保持 OBS 主窗口打开，开启工作室模式并让 T-bar 可见。" } },
+      { "tbMacAx", new[] { "Accessibility denied; grant the responsible app through normal macOS controls", "Accesibilidad denegada; concede el permiso a la app responsable desde los ajustes normales de macOS", "Accessibilité refusée ; accordez l’autorisation à l’app responsable dans les réglages habituels de macOS", "辅助功能被拒绝；请在 macOS 的常规设置中为相应的 App 授权" } },
+      { "tbObsExited", new[] { "OBS process exited", "OBS se cerró", "OBS s’est fermé", "OBS 已退出" } },
+      { "tbObsExitedIdentity", new[] { "OBS process exited or identity changed", "OBS se cerró o se reinició", "OBS s’est fermé ou a été relancé", "OBS 已退出或已重新启动" } },
+      { "tbPadRemap", new[] { "The right trigger is the T-bar and cannot be remapped.", "El gatillo derecho es el T-bar y no se puede reasignar.", "La gâchette droite est le T-bar et ne peut pas être réaffectée.", "右扳机就是 T-bar，不能重新指定。" } },
+      { "tbPadLeftAt", new[] { "Game controller: T-bar left at {0}%.", "Mando: T-bar dejado en {0} %.", "Manette : T-bar laissé à {0} %.", "手柄：T-bar 停在 {0}%。" } },
+      { "tbPadTriggerWaits", new[] { "Game controller: the right trigger waits while the T-bar is left part-way.", "Mando: el gatillo derecho espera mientras el T-bar está a medias.", "Manette : la gâchette droite attend tant que le T-bar est à mi-course.", "手柄：T-bar 停在中途时，右扳机会等待。" } },
+      { "tbPadHold", new[] { "Hold {0} to carry on, press {1} to finish at once or {2} to go back to Program.", "Mantén {0} para continuar, pulsa {1} para terminar de inmediato o {2} para volver a Programa.", "Maintenez {0} pour continuer, appuyez sur {1} pour terminer tout de suite ou sur {2} pour revenir au Programme.", "按住 {0} 继续，按 {1} 立即完成，或按 {2} 回到输出。" } },
+      { "tbNativeMoved", new[] { "T-bar moved; actual {0}", "El T-bar se movió a mano (está en {0}); no se tocó", "Le T-bar a été déplacé à la main (il est à {0}) ; il n’a pas été touché", "T-bar 已被手动移动（现在在 {0}）；未作改动" } },
+      { "tbMacMoved", new[] { "guard: external movement: actual {0}, expected {1}", "el T-bar se movió a mano: está en {0}, se esperaba {1}", "le T-bar a été déplacé à la main : il est à {0}, {1} était attendu", "T-bar 已被手动移动：现在在 {0}，预期 {1}" } },
+      { "tbPadFiresOnRelease", new[] { "`{0}` fires when the trigger is let go, so it cannot be `{1}`. Put `{1}` on a press.", "`{0}` actúa al soltar el gatillo, así que no puede ser `{1}`. Asigna `{1}` a una pulsación.", "`{0}` agit quand la gâchette est relâchée, donc ce ne peut pas être `{1}`. Mettez `{1}` sur un appui.", "`{0}` 在松开扳机时触发，因此不能是 `{1}`。请把 `{1}` 设为按下时触发。" } },
+      { "tbPadLetGoTooSoon", new[] { "Game controller: {0} was let go too soon. OBS plays its own transition here, so Preview to Program needs a {1} s hold (easy mode).", "Mando: {0} se soltó demasiado pronto. Aquí OBS hace su propia transición, así que «Vista previa a Programa» necesita mantener {1} s (modo fácil).", "Manette : {0} a été relâché trop tôt. Ici OBS joue sa propre transition, donc « Aperçu en Programme » demande un maintien de {1} s (mode facile).", "手柄：{0} 松开得太早。这里由 OBS 播放它自己的过渡，所以“预览推至输出”需要按住 {1} 秒（简易模式）。" } },
+      { "tbPadTooBrief", new[] { "Game controller: {0} was pressed too briefly. Hold it for {1} s for {2} (easy mode).", "Mando: {0} se pulsó demasiado poco. Mantenlo {1} s para {2} (modo fácil).", "Manette : {0} a été appuyé trop brièvement. Maintenez-le {1} s pour {2} (mode facile).", "手柄：{0} 按得太短。要执行 {2}，请按住 {1} 秒（简易模式）。" } },
+      { "tbNoFocusChange", new[] { "UI Automation would change focus", "Leer el T-bar habría quitado el foco a OBS, así que no se tocó", "Lire le T-bar aurait retiré le focus à OBS ; il n’a donc pas été touché", "读取 T-bar 会让 OBS 失去焦点，因此没有动它" } },
+      { "tbErrorPrefix", new[] { "ERROR:", "ERROR:", "ERREUR :", "错误：" } },
+      { "tbNotReloadedPrefix", new[] { "Settings not reloaded:", "Ajustes no recargados:", "Paramètres non rechargés :", "设置未重新载入：" } },
       { "activity", new[] { "Activity", "Actividad", "Activité", "活动" } },
       { "saveStart", new[] { "Start", "Iniciar", "Démarrer", "启动" } },
       { "save", new[] { "Save assignments", "Guardar asignaciones", "Enregistrer les affectations", "保存分配" } },
@@ -304,6 +438,143 @@ namespace Fadester.TourBox {
     internal string Explain(string line) {
       var match = ObsProblem.Match(line ?? "");
       return match.Success ? Get(ObsProblemKeys[match.Groups[1].Value]) : line;
+    }
+
+    // The bridge's T-bar lines (StudioFader, Program.cs), by their exact English words: the bridge speaks English, the panel
+    // shows each known sentence, and the prefix the bridge puts before it, in its language; anything else in the line stays as
+    // the bridge said it (Sonnet QA round 10). tests/companion-tbar-lines.test.ts holds each English text to the bridge's.
+    static readonly Regex HostTag = new Regex(@"^(?:(?:RESULT|REFUSED) [A-Za-z0-9.]+|DROPPED): ");
+    internal static readonly string[] TbarSentenceKeys = { "tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn", "tbHostArmedReadyOn", "tbHostArmedReadyOff", "tbHostArmedWaitOn", "tbHostArmedWaitOff", "tbHostStdin", "tbHostShortcuts", "tbTcpTable", "tbLsofMeta", "tbLsofRecord", "tbLsofPid", "tbLsofFd", "tbLsofEndpoint", "tbNativeNoWindow", "tbNativeNoTbar", "tbMacAx", "tbObsExited", "tbObsExitedIdentity", "tbPadRemap", "tbPadLeftAt", "tbPadTriggerWaits", "tbPadHold", "tbNativeMoved", "tbMacMoved", "tbPadFiresOnRelease", "tbPadLetGoTooSoon", "tbPadTooBrief", "tbNoFocusChange", "tbObs33" };
+    internal static readonly string[] TbarReadoutKeys = { "tbStatusThrow", "tbStatusOn", "tbStatusOff", "tbResult" };
+    internal static readonly string[] TbarPrefixKeys = { "tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix", "tbHostPrefix", "tbSliderPrefix" };
+    /** Prefixes the bridge and host put before many lines (a refused configuration): said in this language only when the
+     *  line after them has a known T-bar sentence, else the whole line stays as it was (agy QA round 14). */
+    internal static readonly string[] TbarOuterKeys = { "tbErrorPrefix", "tbNotReloadedPrefix" };
+    internal static readonly string[] TbarWholeKeys = { "tbPadSecondPull", "tbPadTook", "tbPadBack" };
+
+    /** A bridge line with its known T-bar sentences and prefix in this language; English, or a line with none, as it is.
+     *  A sentence with values ({0}: a scene, a transition, an action) is matched around them, and they stay as they are. */
+    internal string Tbar(string line) {
+      if (String.IsNullOrEmpty(line) || Array.IndexOf(Locales, Locale) == 0) return line;
+      foreach (var key in TbarOuterKeys) {
+        string en = Messages[key][0];
+        if (!line.StartsWith(en + " ", StringComparison.Ordinal)) continue;
+        string inner = line.Substring(en.Length + 1), said = Tbar(inner);
+        return said == inner ? line : Get(key) + " " + said;
+      }
+      string head = "", rest = line;
+      // The Mac host's own tags ("REFUSED fader.cancel: ", "RESULT take: ", "DROPPED: ") are kept as they are, before the rest.
+      var tag = HostTag.Match(rest);
+      if (tag.Success) { head = tag.Value; rest = rest.Substring(tag.Length); }
+      // Prefixes may nest ("After reconnecting: T-bar: ..."): each is taken off and said in this language, outermost first.
+      for (bool found = true; found; ) {
+        found = false;
+        foreach (var key in TbarPrefixKeys.OrderByDescending(k => Messages[k][0].Length)) {
+          string en = Messages[key][0];
+          if (rest.StartsWith(en + " ", StringComparison.Ordinal)) { head += Get(key) + " "; rest = rest.Substring(en.Length + 1); found = true; break; }
+        }
+      }
+      foreach (var key in TbarWholeKeys) if (rest == Messages[key][0]) return head + Get(key);
+      // The readouts are whole lines, tried in this order (the fader.status ones before the generic result readout, whatever
+      // their lengths; Sonnet QA round 13).
+      foreach (var key in TbarReadoutKeys) {
+        var m = new Regex("^" + TbarPattern(Messages[key][0]) + "$").Match(rest);
+        if (m.Success) return head + Get(key, TbarValues(m));
+      }
+      foreach (var key in TbarSentenceKeys.OrderByDescending(k => Messages[k][0].Length)) {
+        string en = Messages[key][0];
+        if (en.IndexOf('{') < 0) { if (rest.IndexOf(en, StringComparison.Ordinal) >= 0) rest = rest.Replace(en, Get(key)); continue; }
+        rest = TbarReplace(rest, key, en);
+      }
+      return head + rest;
+    }
+
+    /** Each value of a match, by its number ({0}, {1}…), however often and in whatever order the sentence names them. */
+    static object[] TbarValues(Match m) {
+      var values = new List<object>();
+      for (int i = 0; m.Groups["p" + i].Success; i++) values.Add(m.Groups["p" + i].Value);
+      return values.ToArray();
+    }
+
+    /**
+     * Every match of a sentence with values in the line, in this language. A sentence that ends with a value and its full stop
+     * ("…changed to {0}.") takes the value to the first ". " (or the end) after which the line goes on with a known sentence or
+     * ends, so a name with a full stop in it ("Mr. Cam") is kept whole and the next sentence is never taken in (Sonnet QA
+     * round 13).
+     */
+    string TbarReplace(string rest, string key, string en) {
+      int last = en.LastIndexOf('{');
+      string tail = en.Substring(en.IndexOf('}', last) + 1);
+      bool endsWithValue = tail == ".";
+      var pattern = new Regex(endsWithValue ? TbarPattern(en.Substring(0, last)) : TbarPattern(en));
+      int from = 0;
+      while (from <= rest.Length) {
+        var m = pattern.Match(rest, from);
+        if (!m.Success) break;
+        int end = m.Index + m.Length;
+        var values = TbarValues(m).ToList();
+        if (endsWithValue) {
+          int stop = TbarSentenceEnd(rest, end);
+          if (stop < 0) { from = m.Index + 1; continue; }
+          values.Add(rest.Substring(end, stop - end));
+          end = stop + 1;
+        }
+        string said = Get(key, values.ToArray());
+        rest = rest.Substring(0, m.Index) + said + rest.Substring(end);
+        from = m.Index + said.Length;
+      }
+      return rest;
+    }
+
+    /** The full stop that ends a value's sentence: the first ". " (or the final ".") after which the line ends or goes on with a
+     *  known sentence or prefix, in English or in this language; else the first. -1 when there is none. */
+    int TbarSentenceEnd(string rest, int from) {
+      var stops = new List<int>();
+      for (int i = from; i < rest.Length; i++)
+        if (rest[i] == '.' && i > from && (i + 1 == rest.Length || Char.IsWhiteSpace(rest[i + 1]))) stops.Add(i);
+      if (stops.Count == 0) return -1;
+      for (int s = 0; s < stops.Count; s++) {
+        string next = rest.Substring(stops[s] + 1).TrimStart();
+        if (next.Length == 0 || TbarKnownStart(next)) return stops[s];
+      }
+      return stops[0];
+    }
+
+    bool TbarKnownStart(string text) {
+      foreach (var key in TbarSentenceKeys.Concat(TbarPrefixKeys).Concat(TbarWholeKeys)) {
+        foreach (var words in new[] { Messages[key][0], Get(key) }) {
+          int brace = words.IndexOf('{');
+          string start = brace < 0 ? words : words.Substring(0, brace);
+          if (start.Trim().Length >= 4 && text.StartsWith(start.TrimEnd(), StringComparison.Ordinal)) return true;
+        }
+      }
+      return false;
+    }
+
+    /**
+     * A sentence with values ({0}, {1}…) as a pattern: the words as they are, each value between them, captured by its number
+     * (a value named twice must be the same both times). A value before a full stop runs to the stop that ends the sentence
+     * (". " or the end), so "cursor 0.4." keeps 0.4; a value at the end runs to the end of the line, so a name with spaces is
+     * kept whole; a value the sentence starts with must start the line (after the prefixes) and hold no colon, so it never takes
+     * in words before it.
+     */
+    internal static string TbarPattern(string en) {
+      var marks = Regex.Matches(en, @"\{(\d)\}").Cast<Match>().ToList();
+      var parts = Regex.Split(en, @"\{\d\}");
+      // A sentence that starts with a value, or with a mark before it ("`{0}`"), starts the line (agy QA round 14).
+      bool lead = marks.Count > 0 && !parts[0].Any(Char.IsLetterOrDigit);
+      var sb = new System.Text.StringBuilder(lead ? "^" : "");
+      var seen = new HashSet<string>();
+      for (int i = 0; i < parts.Length; i++) {
+        sb.Append(Regex.Escape(parts[i]));
+        if (i == parts.Length - 1) break;
+        string n = marks[i].Groups[1].Value, next = parts[i + 1];
+        if (!seen.Add(n)) { sb.Append(@"\k<p" + n + ">"); continue; }
+        string body = i == 0 && lead ? "[^:]+?" : next.Length == 0 ? ".+" : "(?:.+?)";
+        string after = next.Length == 0 ? "$" : next[0] == '.' ? @"(?=\.(?:\s|$))" : "";
+        sb.Append("(?<p" + n + ">" + body + ")" + after);
+      }
+      return sb.ToString();
     }
 
     /** The OBS connection problem a bridge line names (obs-no-answer and so on), or null. */

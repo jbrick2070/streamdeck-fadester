@@ -158,7 +158,7 @@ internal static class PadControls
             if (!Known(id))
                 throw new InvalidDataException($"Unknown action \"{id}\" for the game controller's {key}. Use an action id from presets/map.json.");
             if (known == "LTRelease" && HoldMs(id) > 0)
-                throw new InvalidDataException($"{key} fires when the trigger is let go, so it cannot be {id}. Put {id} on a press.");
+                throw new InvalidDataException($"`{key}` fires when the trigger is let go, so it cannot be `{id}`. Put `{id}` on a press.");
             map[key] = id;
         }
         // A duck with no restore on the same layer would leave Music down after the trigger is let go.

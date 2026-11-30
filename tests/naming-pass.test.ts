@@ -143,7 +143,8 @@ describe("P1-7 suite naming invariants", () => {
     const deskActions = readRepoFile("tourbox/bridge/DeskActions.cs");
     expect(panelText).toContain('{ "cueTitle", new[] { "3   Try Preview"');
     expect(macPanel).toContain('heading(L("cueTitle")');
-    expect(deskActions).toContain("Select another Preview scene first.");
+    // The same words as the fader's own refusal (StudioFader), so the panels translate both the same way.
+    expect(deskActions).toContain("Put another scene in Preview first.");
     expect(deskActions).not.toContain("Cue another scene first.");
   });
 

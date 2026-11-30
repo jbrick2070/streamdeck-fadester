@@ -167,9 +167,16 @@ internal static class Program
      */
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
         ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
-        Action<string>? onStatus = null, Action<int, string, string>? onPick = null) =>
+        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Func<StudioFader.Held?, bool, CancellationToken, bool>? tbarJournal = null) =>
         new(cfg, GatedRpc(rpc, conn.Left.Token, conn.Abandon.Token), nativeMove: GatedMove(move, conn.Left.Token, conn.Abandon.Token), resume: memory,
-            vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */);
+            vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */,
+            // A connection that was left never writes the T-bar journal again (checked under the journal's lock): the next
+            // connection's throw is its own.
+            tbarJournal: ForConnection(tbarJournal, conn.Left.Token));
+
+    /** The T-bar journal as one connection notes it: refused once that connection has been left (TbarJournal.Note). */
+    internal static Func<StudioFader.Held?, bool, bool>? ForConnection(Func<StudioFader.Held?, bool, CancellationToken, bool>? note, CancellationToken left) =>
+        note == null ? null : (held, durable) => note(held, durable, left);
 
     /**
      * Leaving a connection, for a stop or a reconnect. Nothing new starts: the mixer link takes no more requests and an
@@ -244,6 +251,133 @@ internal static class Program
     internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection, CancellationToken abandon = default) =>
         (from, to) => { ThrowIfLeft(connection, abandon); return LeftBehindAtCap(inner(from, to), abandon); };
 
+    /**
+     * A T-bar journal the last bridge left (TbarJournal): acted on only for the same OBS and when recent (then the first
+     * connection's ResumeAsync decides, StudioFader.CloseRestoredAsync). Another OBS, or long ago: never acted on, nothing
+     * written to OBS; the operator is told only when OBS's T-bar is part-way (an OBS at rest has nothing to drag), and in
+     * every case no Cancel of this bridge releases a T-bar that may be the old one's (Sonnet QA round 4).
+     */
+    internal static async Task<(bool Use, string Say)> LeftJournalAsync(TbarJournal.Entry e, string obs, DateTime nowUtc,
+        Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc)
+    {
+        if (TbarJournal.Usable(e, obs, nowUtc)) return (true, "");
+        try
+        {
+            if ((await rpc("GetCurrentSceneTransitionCursor", null))["transitionCursor"]?.GetValue<double>() is 0d or 1d) return (false, "");
+        }
+        catch (Exception x) when (x is not OperationCanceledException) { } // not known: said
+        return (false, "T-bar: " + StudioFader.JournalLeftToOperator);
+    }
+
+    /** Said once when the journal's folder cannot be written (TbarJournal.Probe): the bridge runs as before the journal. */
+    internal const string JournalOffLine = "Fadester Companion cannot save its T-bar note in its settings folder, so for this run it cannot close a T-bar left part-way if it is ended during a T-bar move. The T-bar works as before.";
+
+    /** The first connection's memory for a journal the last bridge left: its throw to look at, or the T-bar left to the operator. */
+    /// <param name="cleared">Not acted on: whether its removal was written through (if not, the first connection tries again).</param>
+    internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use, bool cleared = true) =>
+        new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true, JournalOpen = !cleared }, null);
+
+    /**
+     * The first connection's memory for a journal the last bridge left: the decision (LeftJournalAsync) applied, the journal
+     * removed when it is not acted on, and the operator told when there is something to tell. A decision that fails leaves
+     * the T-bar to the operator, so the one shot never depends on it (Sonnet QA round 5).
+     */
+    internal static async Task<DeskActions.Memory> TakeLeftJournalAsync(TbarJournal.Entry e, TbarJournal journal, Func<Task<(bool Use, string Say)>> decide, Action<string> say)
+    {
+        bool use; string words;
+        try { (use, words) = await decide(); }
+        catch (Exception x) { (use, words) = (false, $"T-bar: {StudioFader.JournalLeftToOperator} ({x.GetType().Name})"); } // a stop too: the stop goes on by its own token
+        bool cleared = use || journal.Note(null, durable: true);
+        if (words.Length > 0) say(words);
+        return LeftJournalMemory(e, use, cleared);
+    }
+
+    /** The bridge's handling of a journal the last bridge left (LeftJournalAsync, LeftJournalMemory, TakeLeftJournalAsync). */
+    private static async Task CheckLeftJournal()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Left journal self-test: " + message); }
+        var held = new StudioFader.Held(new(new("a", "b"), "t"), 0.4, false, null);
+        var now = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
+        const string Obs = "127.0.0.1:4455/42@7";
+        var entry = new TbarJournal.Entry(held, now.AddMinutes(-1), Obs);
+        double cursor = 0.4; bool fail = false; int reads = 0;
+        Task<System.Text.Json.Nodes.JsonObject> Rpc(string name, System.Text.Json.Nodes.JsonObject? data)
+        {
+            reads++;
+            if (fail) throw new IOException("OBS did not answer.");
+            return Task.FromResult(new System.Text.Json.Nodes.JsonObject { ["transitionCursor"] = cursor });
+        }
+        var same = await LeftJournalAsync(entry, Obs, now, Rpc);
+        Check(same.Use && same.Say == "" && reads == 0, "the same OBS, recent: looked at, nothing read or said here");
+        Check(LeftJournalMemory(entry, true).Fader.Held == held && LeftJournalMemory(entry, true).Fader.Restored, "its throw goes to the first connection");
+        foreach (var (e, why) in new[] { (entry, "another OBS"), (entry with { SavedUtc = now - TbarJournal.MaxAge - TimeSpan.FromMinutes(1) }, "too old"), (entry with { Obs = "" }, "an OBS not told") })
+        {
+            string obsNow = why == "another OBS" ? "127.0.0.1:4455/43@9" : Obs;
+            cursor = 0.4; fail = false;
+            var partWay = await LeftJournalAsync(e, obsNow, now, Rpc);
+            cursor = 0;
+            var atRest = await LeftJournalAsync(e, obsNow, now, Rpc);
+            fail = true;
+            var unknown = await LeftJournalAsync(e, obsNow, now, Rpc);
+            Check(!partWay.Use && partWay.Say == "T-bar: " + StudioFader.JournalLeftToOperator && !atRest.Use && atRest.Say == "" &&
+                  !unknown.Use && unknown.Say.Length > 0, why + ": never acted on; told only with the T-bar part-way or not known");
+            var memory = LeftJournalMemory(e, false).Fader;
+            Check(memory.Held == null && !memory.Restored && memory.LeftToOperator, why + ": the T-bar is left to the operator");
+        }
+        // Taken: a decision that throws still leaves the T-bar to the operator and removes the journal.
+        string dir = Path.Combine(Path.GetTempPath(), "fadester-left-journal-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var journal = new TbarJournal(TbarJournal.Location(dir, 4455));
+            var said = new List<string>();
+            journal.Note(held, durable: true);
+            var failed = await TakeLeftJournalAsync(entry, journal, () => throw new InvalidOperationException("broken"), said.Add);
+            Check(failed.Fader.LeftToOperator && failed.Fader.Held == null && journal.Read() == null && said.Count == 1, "a decision that throws: left to the operator, journal removed, told");
+            journal.Note(held, durable: true); said.Clear();
+            var taken = await TakeLeftJournalAsync(entry, journal, () => Task.FromResult((true, "")), said.Add);
+            Check(taken.Fader.Restored && taken.Fader.Held == held && journal.Read() != null && said.Count == 0, "a usable journal: its throw goes on, the journal stays");
+            journal.Note(null, durable: true);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /**
+     * The bridge waits to be in the panel's job before it starts the OBS slider helper (PanelJob, the review of 1.6.0): a
+     * process outside the named job is waited for until it is put in it, or until the wait runs out; a job that is gone, or
+     * no job named, is not waited for. Run against a child process and a job of the test's own (no limits set).
+     */
+    private static void CheckPanelJob()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Panel job self-test: " + message); }
+        string name = @"Local\FadesterCompanionJobTest-" + Guid.NewGuid().ToString("N");
+        IntPtr job = CreateJobObject(IntPtr.Zero, name);
+        Check(job != IntPtr.Zero, "a job of the test's own");
+        using var child = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c \"set /p line=\"")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true })!;
+        Task<bool> adding = Task.FromResult(false);
+        try
+        {
+            Check(PanelJob.Wait(child.Handle, null, 1000) && PanelJob.Wait(child.Handle, "", 1000), "not started by the panel: no wait");
+            Check(PanelJob.Wait(child.Handle, name + "-gone", 1000), "a job that is gone: no wait");
+            var waited = Stopwatch.StartNew();
+            Check(!PanelJob.Wait(child.Handle, name, 200) && waited.ElapsedMilliseconds >= 190, "outside the job: waited for, up to the limit");
+            // Put in the job while the bridge waits, as the panel does a moment after the start.
+            adding = Task.Run(async () => { await Task.Delay(100); return AssignProcessToJobObject(job, child.Handle); });
+            waited.Restart();
+            Check(PanelJob.Wait(child.Handle, name, 5000) && adding.Result && waited.ElapsedMilliseconds < 4000, "put in the job meanwhile: the wait ends");
+            Check(PanelJob.Wait(child.Handle, name, 0), "in the job: no wait");
+        }
+        // The job handle stays open until the add has run, whatever failed.
+        finally { try { adding.Wait(5000); } catch (Exception) { } try { child.Kill(); } catch (Exception) { } CloseHandle(job); }
+    }
+
     private static async Task CheckLeaveOrder()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Leave self-test: " + message); }
@@ -292,6 +426,8 @@ internal static class Program
         await CheckRound13();
         await CheckRound14();
         await CheckRound15();
+        CheckPanelJob();
+        await CheckLeftJournal();
         Console.WriteLine(await StudioFaderFuzz.RunAsync());
     }
 
@@ -2442,6 +2578,12 @@ internal static class Program
             }
         }
         Task vjTask = vjster?.Run(vjInput.Reader, stop.Token) ?? Task.CompletedTask;
+        // This port's T-bar journal: one bridge per port (the mutex above), and written out before that mutex goes (finally).
+        var tbarJournal = new TbarJournal(TbarJournal.Location(cfg.MixStateDirectory, cfg.Port));
+        // A folder that cannot be written: this bridge runs without a journal, as before it, and says so once.
+        tbarJournal.RemoveLeftovers(); // its own .tmp and .probe files a bridge ended at the wrong moment may have left
+        bool journalOn = tbarJournal.Probe();
+        if (!journalOn) Console.WriteLine("T-bar: " + JournalOffLine);
         try
         {
             await keys.Ready;
@@ -2460,6 +2602,9 @@ internal static class Program
             string providerId = BridgeConfig.ResolveProviderId(cfg.MixStateDirectory);
             // A duck, a cut's owed transition and a part-thrown T-bar outlive a dropped connection.
             DeskActions.Memory? memory = null;
+            // A part-thrown T-bar outlives this bridge too (a crash, or ended with the panel): the last bridge's journal is
+            // read once and looked at on the first connection, for the same OBS only and only when recent (TbarJournal).
+            TbarJournal.Entry? leftBehind = journalOn ? tbarJournal.Read() : null;
             // Console.WriteLine is queued for the whole run (ConsoleQueue), so the trace never holds up a request or a reply.
             Action<string>? traceLog = traceTransitions ? Console.WriteLine : null;
             while (!stop.IsCancellationRequested)
@@ -2468,6 +2613,14 @@ internal static class Program
                 {
                     using var obs = await ObsConnection.Connect(cfg, stop.Token, traceTransitions, vendorEvents: true); lastError = null; retryMs = RetryMs;
                     using var native = new NativeTBar(cfg.Port);
+                    // The OBS this connection's journal entries are for: this host and port, and the OBS process listening there.
+                    string obsProcess = native.Identity();
+                    tbarJournal.Obs = obsProcess.Length > 0 ? $"{cfg.Host}:{cfg.Port}/{obsProcess}" : "";
+                    if (leftBehind is { } journaled)
+                    {
+                        memory = await TakeLeftJournalAsync(journaled, tbarJournal, () => LeftJournalAsync(journaled, tbarJournal.Obs, DateTime.UtcNow, obs.Call), Console.WriteLine);
+                        leftBehind = null; // only once its memory is set: one shot, whatever the decision did
+                    }
                     // --trace-transitions: the desk's requests pass through the trace, which only reads and prints.
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;
                     Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc = obs.Call;
@@ -2487,7 +2640,7 @@ internal static class Program
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
                     var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
-                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source))); int mine = ++generation;
+                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), journalOn ? tbarJournal.Note : null); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     // Presence sends nothing while a manual T-bar throw is open, so it can never end one.
@@ -2634,6 +2787,8 @@ internal static class Program
             vjInput.Writer.TryComplete();
             try { await vjTask; } catch (OperationCanceledException) { }
             if (vjster != null) await vjster.DisposeAsync();
+            // The T-bar journal's last entries on the disk before the port's mutex goes and the next bridge may read it.
+            try { await tbarJournal.Idle.WaitAsync(TimeSpan.FromSeconds(2)); } catch (TimeoutException) { }
         }
         Console.WriteLine("Bridge stopped.");
     }

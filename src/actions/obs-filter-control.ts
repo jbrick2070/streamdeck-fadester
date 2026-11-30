@@ -292,7 +292,8 @@ export class ObsFilterInstanceController {
     };
     return renderFilterDialSvg({
       connected, reason, configured,
-      // Unbound, the dial keeps its caption or setting's name (with its slot); with neither it has no name of its own yet.
+      // Unbound, the dial keeps its caption or setting's name (with its slot); with neither it has no name of its own yet,
+      // and renderFilterDialSvg heads it "Choose OBS control" (dialChooseControl, translated), never a blank heading.
       title: slot ? t("filterSlotTitle", { name, slot }) : caption || (configured || s.setting ? name : ""),
       filterName: s.filterName,
       value: value !== null && state.range ? formatFilterValue(value, state.range) : "—",

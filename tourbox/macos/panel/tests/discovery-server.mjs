@@ -47,3 +47,32 @@ try{
   assert.equal(calls.length,12);assert(calls.every(name=>name.startsWith('Get')||name==='CallVendorRequest'));
   process.stdout.write(output);console.log('PASS: 12 authenticated discovery requests, all read-only (11 Get requests and Visual Sidechain get_signals); no installed OBS accessed.');
 }finally{clearTimeout(timer);for(const socket of server.clients)socket.terminate();server.close();}
+// Before it signs in, discovery reads the hello from OBS: authentication off in OBS is obs-auth-off with or without a
+// password, and an empty password is obs-no-password only when OBS asks for one; nothing is identified without OBS's
+// authentication. Another program on the port is not called "authentication off", and OBS's 4009 close on a wrong
+// password is obs-bad-password.
+async function refusal(mode, secret){
+  const fake=new WebSocketServer({host:'127.0.0.1',port:0}); await once(fake,'listening');
+  let identified=0;
+  fake.on('connection',socket=>{
+    const hello=mode==='stranger'?{hello:'not OBS'}:{op:0,d:mode==='off'?{rpcVersion:1}:{rpcVersion:1,authentication:{salt,challenge}}};
+    socket.send(JSON.stringify(hello));
+    socket.on('message',raw=>{ if(JSON.parse(raw).op!==1) return; identified++; if(mode==='reject') socket.close(4009,'Authentication failed.'); });
+  });
+  const run=spawn(binary,['--self-test-discovery-refusal',String(fake.address().port)],{env:{...process.env,FADESTER_TEST_PASSWORD:secret},stdio:['ignore','pipe','pipe']});
+  let said='';run.stdout.on('data',data=>said+=data);run.stderr.on('data',data=>said+=data);
+  const stop=setTimeout(()=>run.kill('SIGKILL'),15000);
+  try{ const [code]=await once(run,'exit'); assert.equal(code,0,said); return {said:said.trim(),identified}; }
+  finally{clearTimeout(stop);for(const socket of fake.clients)socket.terminate();fake.close();}
+}
+for(const secret of ['',password]){
+  const off=await refusal('off',secret);
+  assert.equal(off.said,'REFUSAL: obs-auth-off',`authentication off, ${secret?'a':'no'} password`); assert.equal(off.identified,0);
+  const stranger=await refusal('stranger',secret);
+  assert.equal(stranger.said,'REFUSAL: message',`another program, ${secret?'a':'no'} password`); assert.equal(stranger.identified,0);
+}
+const asked=await refusal('auth','');
+assert.equal(asked.said,'REFUSAL: obs-no-password'); assert.equal(asked.identified,0);
+const wrong=await refusal('reject','not-the-password');
+assert.equal(wrong.said,'REFUSAL: obs-bad-password'); assert.equal(wrong.identified,1);
+console.log('PASS: before signing in, discovery reads the hello from OBS: authentication off is obs-auth-off with or without a password, another program is not OBS, no password is obs-no-password only when OBS asks (nothing identified), and a 4009 close is obs-bad-password.');

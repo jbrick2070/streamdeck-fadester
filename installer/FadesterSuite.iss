@@ -19,10 +19,10 @@
 ; with OpenDeck closed, that line backs up OpenDeck's layouts and settings, moves every key over to the current plugin
 ; (installer\opendeck-upgrade.ps1: JSON, never text), carries the plugin-wide settings over, then moves the old copies
 ; aside; OpenDeck open, or anything that fails: nothing changes and the last page says so with Help. While Stream Deck
-; is still removing an older copy of Fadester for OBS (its plugin folder with ".uninstall" at the end), setup moves
-; that stale folder of this setup's ID aside too, with Stream Deck closed, so the update just happens (OD-B, passed the
-; owner's hand probe 2026-11-30); with Stream Deck open, or the older ID's folder, Stream Deck is not handed this copy
-; and the last page says what to do, with Help.
+; is still removing an older copy of Fadester for OBS (its plugin folder with ".uninstall" at the end, either ID),
+; setup moves those stale folders aside too, with Stream Deck closed, so the update just happens (OD-B, passed the
+; owner's hand probe 2026-11-30); with Stream Deck open, or the person not known for sure, Stream Deck is not handed
+; this copy and the last page says what to do, with Help.
 ; The last page: one short line per part that was installed or handed off (unticked parts are not listed), every
 ; problem that needs doing something with its next step, what was moved aside and where; then, in a fixed area, "Open
 ; Fadester Companion" (when this run installed it), one sentence per leftover that stays, each with its own Help link
@@ -1872,7 +1872,7 @@ begin
     Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': ' + LeftAppName(Id) + ' is running, or setup cannot tell.');
     Exit;
   end;
-  { Stream Deck's unfinished removal of this setup's own ID: no key depends on a ".uninstall" folder (OD-B). Every
+  { Stream Deck's unfinished removal, of either ID: no key depends on a ".uninstall" folder (OD-B). Every
     other folder: the layouts again, with the app closed, after the OpenDeck upgrade moved its keys over; nothing may
     use it any more, and a count setup could not make keeps it. }
   if (Id <> LSdPending) and (Id <> LSdPendingOld) then

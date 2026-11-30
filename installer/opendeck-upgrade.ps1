@@ -98,7 +98,13 @@ function Icon-Of([string]$relative) {
     $file = [IO.Path]::GetFullPath((Join-Path $NewPlugin ($relative -replace '/', [char]92)) + $kind[0])
     if (-not $file.StartsWith($pluginRoot, [StringComparison]::OrdinalIgnoreCase)) { return '' }
     if (Test-Path -LiteralPath $file -PathType Leaf) {
-      if (IsLink $file) { return '' }
+      # no link on the way: the file and every folder above it, up to the plugin's own folder
+      $at = $file
+      while ($at.Length -ge $pluginRoot.Length - 1) {
+        if (IsLink $at) { return '' }
+        $at = [IO.Path]::GetDirectoryName($at)
+        if (-not $at) { break }
+      }
       return 'data:' + $kind[1] + ';base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($file))
     }
   }
@@ -115,6 +121,7 @@ function Icon-For([string]$to) {
 }
 try {
   if (IsLink $NewPlugin) { throw "$NewPlugin is a link" }
+  if (IsLink (Join-Path $NewPlugin 'manifest.json')) { throw "$NewPlugin\manifest.json is a link" }
   $manifest = Read-Json (Join-Path $NewPlugin 'manifest.json')
   $pluginPage = ''
   if ($manifest.ContainsKey('PropertyInspectorPath') -and $manifest['PropertyInspectorPath'] -is [string]) { $pluginPage = $manifest['PropertyInspectorPath'] }
@@ -304,7 +311,9 @@ foreach ($file in ($docs.Keys | Sort-Object)) {
     if ($action.ContainsKey('plugin')) { $action['plugin'] = $NewFolder }
     if ($action.ContainsKey('property_inspector')) {
       $was = [string]$action['property_inspector']
-      if ($pages[$to] -and $was -and -not [IO.Path]::IsPathRooted($was)) { $action['property_inspector'] = 'plugins/' + $NewFolder + '/' + $pages[$to] }
+      $rooted = $true
+      try { $rooted = [IO.Path]::IsPathRooted($was) } catch { $rooted = $false }
+      if ($pages[$to] -and $was -and -not $rooted) { $action['property_inspector'] = 'plugins/' + $NewFolder + '/' + $pages[$to] }
       else { $action['property_inspector'] = [string]$targets[$to] }
     }
     Refresh-Fields $action $manifestActions[$to] $true ($action.ContainsKey('UUID'))

@@ -1628,8 +1628,8 @@ function Test-LeftOpenDeck {
 }
 
 function Test-LeftSdPending {
-  Write-Host 'left-sd-pending: with Stream Deck closed, setup moves Stream Deck''s stale .uninstall folder of its own ID aside and'
-  Write-Host '  goes on as always (OD-B, test-only build); with Stream Deck running it stays and the last page says so'
+  Write-Host 'left-sd-pending: with Stream Deck closed, setup moves Stream Deck''s stale .uninstall folders (either ID) aside and'
+  Write-Host '  goes on as always (OD-B, test-only build); with Stream Deck running they stay and the last page says so'
   if (-not (Left-TestSetup)) { Check $false 'left-sd-pending needs the test-only build (-TestSetup)'; return }
   $name = 'io.github.jbrick2070.fadester-for-obs.sdPlugin.uninstall'
   $root = New-LeftTestRoot 'pending'

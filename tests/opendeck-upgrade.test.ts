@@ -492,6 +492,20 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).sliders[1].action.Icon).toBe("data:image/png;base64,AAAA");
   });
 
+  it("never reads a picture through a junction inside the current plugin's folder", () => {
+    const f = fixture();
+    const manifest = readJson(join(f.newPlugin, "manifest.json"));
+    const fader = manifest.Actions.find((a: Json) => a.UUID === `${SUITE_PLUGIN_ID}.obs-fader`);
+    fader.Icon = "linked/pic";
+    writeFileSync(join(f.newPlugin, "manifest.json"), JSON.stringify(manifest));
+    const elsewhere = join(f.dir, "pictures-elsewhere");
+    mkdirSync(elsewhere);
+    writeFileSync(join(elsewhere, "pic.png"), Buffer.from([1, 2, 3]));
+    expect(spawnSync("cmd.exe", ["/c", "mklink", "/J", join(f.newPlugin, "linked"), elsewhere]).status).toBe(0);
+    expect(run(f).code).toBe(0);
+    expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).sliders[1].action.Icon).toBe("data:image/png;base64,AAAA");
+  });
+
   it("writes nothing for an empty VJster settings file", () => {
     const f = fixture();
     writeFileSync(join(f.od, "settings", `${VJSTER_PLUGIN_ID}.sdPlugin.json`), "{}");

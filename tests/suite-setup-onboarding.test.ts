@@ -61,47 +61,47 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
     expect(script).not.toMatch(/RemoveDir\([^)]*\.uninstall/);
   });
 
-  it("says it on the choose page with Try again, and Install waits while Fadester for OBS is ticked", () => {
-    expect(message("en", "SdPending")).toBe("Stream Deck is still removing an older copy of Fadester for OBS. Quit Stream Deck (right-click its icon beside the clock → Quit Stream Deck), start it again, then click Try again. Or untick Fadester for OBS to install the rest.");
-    expect(message("en", "SdPendingAgain")).toBe("Try again");
-    const page = body("BuildChoosePage");
-    expect(page).toContain("PendingButton.Caption := CustomMessage('SdPendingAgain');");
-    expect(page).toContain("PendingButton.OnClick := @PendingAgainClick;");
-    expect(body("PendingAgainClick")).toContain("LayoutPending();");
-    expect(body("LayoutPending")).toContain("Pending := StreamDeckOfferWanted() and SdPendingRemoval();");
+  // Hand test 2026-11-29, finding 1: the blocker's "Try again" could do nothing (a stale .uninstall folder). Design v2,
+  // B4: install is never blocked; one information row on the choose page, no hand-off, a sentence with Help.
+  it("says it in one row on the choose page, never blocks Install, and has no Try again button any more", () => {
+    expect(message("en", "LeftSdPendingInfo")).toBe("Stream Deck is still removing an older copy, so this one is not added.");
+    expect(script).not.toMatch(/PendingButton|PendingLabel|PendingAgainClick|LayoutPending|CustomMessage\('SdPending/);
+    const fill = body("FillLeftList");
+    expect(fill).toMatch(/if WizardIsComponentSelected\('streamdeck'\) and StreamDeckOfferWanted\(\) and SdPendingRemoval\(\) then[\s\S]*LeftList\.AddGroup\(CustomMessage\('LeftSdPendingInfo'\), '', 0, nil\);/);
     const next = body("NextButtonClick");
-    expect(next).toMatch(/if \(CurPageID = wpSelectComponents\) and not WizardSilent\(\) and WizardIsComponentSelected\('streamdeck'\) and\s+StreamDeckOfferWanted\(\) and SdPendingRemoval\(\) then[\s\S]*?Result := False;\s+Exit;/);
-    // the message says the way out itself
-    expect(message("en", "SdPending")).toContain("Or untick Fadester for OBS to install the rest.");
-    // after installing (or in a silent run): restart Stream Deck and run setup again
-    expect(body("StreamDeckOutcome")).toMatch(/if StreamDeckOfferWanted\(\) and SdPendingRemoval\(\) then[\s\S]*SetOutcome\('SD-PENDING', CustomMessage\('DoneSdPending'\)\);/);
+    expect(next).not.toContain("SdPendingRemoval()");
+    expect(next).not.toContain("SuppressibleMsgBox");
   });
 
-  it("never stops a silent run (Inno Setup clicks Next for it): it installs and says it on the last page", () => {
-    // QA on ec057e7 (MUST): without "not WizardSilent()" a silent run met the box and ended without installing.
-    const next = body("NextButtonClick");
-    const guard = next.slice(next.indexOf("if (CurPageID = wpSelectComponents) and"), next.indexOf("Result := False;"));
-    expect(guard).toContain("not WizardSilent()");
-    expect(guard).toContain("SdPendingRemoval()");
-    // the broken-guard build switches off the detection, which the wizard, the silent run and the last page share
+  it("does not hand Stream Deck this copy while it is still removing one, and says so with Help, also in a silent run", () => {
+    const outcome = body("StreamDeckOutcome");
+    const pending = outcome.indexOf("else if SdPendingRemoval() then");
+    const handOff = outcome.indexOf("ShellExecAsOriginalUser('open', Package");
+    expect(pending).toBeGreaterThan(0);
+    expect(pending).toBeLessThan(handOff);
+    expect(outcome).toContain("Log('SD-PENDING: not handed off: Stream Deck is still removing an older copy: ' + SdPendingFolder());");
+    expect(outcome).toContain("SetFinish('FIN-SD-PENDING', CustomMessage('FinSdPending'), 'finish-removal');");
+    expect(message("en", "FinSdPending")).toBe("Fadester for OBS wasn't added: Stream Deck hasn't finished removing an older copy.");
+    // both names, each on its own (A5.2)
+    const folder = body("SdPendingFolder");
+    expect(folder).not.toContain("else if DirExists");
+    // the broken-guard build switches off the detection, which the choose page, the silent run and the last page share
     expect(script.match(/#ifdef BREAK_PENDING_GUARD/g)?.length).toBe(1);
     expect(script).not.toContain("#ifndef BREAK_PENDING_GUARD");
   });
 
-  it("names Stream Deck's own tray item in each language (Stream Deck 7.6, English where it is not translated)", () => {
+  it("names Stream Deck's own tray item in each language where it asks to close Stream Deck (Stream Deck 7.6, English where it is not translated)", () => {
     const tray: Record<string, string> = {
       en: "Quit Stream Deck", de: "Stream Deck beenden", es: "Salir de Stream Deck", fr: "Quitter Stream Deck",
       ja: "Stream Deckを終了", ko: "Stream Deck 종료", "zh-CN": "退出 Stream Deck", "zh-TW": "退出 Stream Deck",
       it: "Quit Stream Deck", nl: "Quit Stream Deck", "pt-BR": "Quit Stream Deck", ru: "Quit Stream Deck", tr: "Quit Stream Deck",
     };
     for (const code of ["en", ...codes]) {
-      for (const key of ["SdPending", "DoneSdPending"]) {
-        expect(message(code, key), `${code} ${key}`).toContain(tray[code]);
-        expect(message(code, key), `${code} ${key}`).toContain("→");
-      }
-      // the button the line names is the button on the page
-      expect(message(code, "SdPending"), code).toContain(message(code, "SdPendingAgain"));
+      expect(message(code, "LeftAppsOpenSd"), code).toContain(tray[code]);
+      expect(message(code, "LeftAppsOpenSd"), code).toContain("%1");
     }
+    // %1 is the Try again button's own caption
+    expect(body("LeftAppsClosed")).toContain("FmtMessage(CustomMessage('LeftAppsOpenSd'), [TryAgain])");
   });
 });
 
@@ -192,7 +192,8 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(step).toMatch(/if WizardSilent\(\) then\s+begin\s+if WizardIsTaskSelected\('vjsterchrome'\) and VjsterHandOffWanted\(\) then ApplyChromeEntry\(\)/);
     const finish = body("FinishVjster");
     expect(finish).toMatch(/if VjsterBox\.Checked then\s+begin[\s\S]*?ApplyChromeEntry\(\)[\s\S]*?OpenVjsterStore\(\);/);
-    expect(body("NextButtonClick")).toContain("if (CurPageID = wpFinished) then FinishVjster();");
+    // the Companion first (in the notification area when the store page opens too), then VJster (design v2, C2)
+    expect(body("NextButtonClick")).toMatch(/if \(CurPageID = wpFinished\) then\s+begin\s+FinishCompanion\(\);\s+FinishVjster\(\);/);
     const page = body("ShowFinishedPage");
     // ticked when Chrome or Edge is found (Edge installs it from the store page), untick to skip
     expect(page).toContain("VjsterBox.Checked := (ChromePresent() or EdgePresent()) and WizardIsTaskSelected('vjsterchrome');");
@@ -201,15 +202,17 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(page).toContain("ChromeLine := ChromePresent() and (Plan <= 1);");
     expect(page).toContain("VjsterChromeWillOffer := ChromeLine;");
     expect(page.indexOf("VjsterChromeWillOffer := ChromeLine;")).toBeLessThan(page.indexOf("for Pass := 1 to 5 do"));
-    expect(page).toContain("if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');");
+    expect(page).toContain("else if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');");
     expect(script).not.toMatch(/GetVjster|VjsterButton|VjsterNote=/);
     expect(message("en", "VjsterTick")).toBe("Add VJster to Chrome");
     // the store page as the signed-in person: in Chrome, else Edge, else the default browser
     const store = body("OpenVjsterStore");
     expect(store).toContain("Browser := ChromeExePath();");
     expect(store).toContain("if Browser = '' then Browser := EdgeExePath();");
-    expect(store).toContain("ShellExecAsOriginalUser('open', Browser, VjsterStoreUrl,");
-    expect(store.indexOf("ShellExecAsOriginalUser('open', Browser")).toBeLessThan(store.indexOf("ShellExecAsOriginalUser('open', VjsterStoreUrl,"));
+    expect(store).toContain("ShellExecAsOriginalUser('open', Browser, VjsterStorePage(),");
+    expect(store.indexOf("ShellExecAsOriginalUser('open', Browser")).toBeLessThan(store.indexOf("ShellExecAsOriginalUser('open', VjsterStorePage(),"));
+    // in setup's language, so the store's words match what the last page quotes (design v2, C3.2)
+    expect(body("VjsterStorePage")).toContain("Result := VjsterStoreUrl + '?hl=' + HelpLangCode();");
     // nothing to add when VJster is already in this person's Chrome
     expect(page).toContain("VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInChrome();");
   });
@@ -220,24 +223,39 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(plan).toContain("UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData) or PolicyMovesChromeData(URecordSid);");
     expect(plan).toContain("UChromeOwned := RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs();");
     expect(plan).toMatch(/#ifdef BREAK_CHROMEOWNER_GUARD\n\s*UChromeOwned := RegKeyExists\(HKLM32, ChromeExtKey\);\n#endif/);
-    expect(plan).toContain("UChromeSelected := UChromeOwned and not UninstallInteractive() and SwitchGiven('/REMOVEVJSTERCHROME');");
-    const choices = body("ShowUninstallChoices");
+    // a quiet uninstall never removes browser data: the switch is ignored and said (design v2, D1; Codex review C8)
+    expect(plan).toContain("UChromeSelected := False;");
+    expect(plan).toContain("Log('UNINSTALL-PLAN: /REMOVEVJSTERCHROME ignored: a quiet uninstall never removes browser data');");
+    expect(plan).toMatch(/#ifdef BREAK_CHROME_SILENT_GUARD\n[^\n]*\n\s*UChromeSelected := UChromeOwned and UninstallUnattended\(\) and SwitchGiven\('\/REMOVEVJSTERCHROME'\);\n#else\n#ifdef LEFT_SILENT_TEST\n[^\n]*\n\s*if GetEnv\('CI'\) = 'true' then UChromeSelected/);
+    const choices = body("ShowUninstallList");
     // Shown whenever setup wrote the entry: "no VJster found" is no proof (a --user-data-dir profile is unseen; Codex QA
     // 2026-11-29), so the entry is never removed without being asked, in the window or with /REMOVEVJSTERCHROME.
     expect(choices).toMatch(/if UChromeOwned then\s+begin\s+UChromeBox := TNewCheckBox\.Create\(Form\);/);
     // outside CI's mutation block (BREAK_CHROMEKEEP_GUARD puts the old silent removal back)
     expect(plan).toMatch(/#ifdef BREAK_CHROMEKEEP_GUARD\n[^\n]*\n\s*if UChromeOwned and not UChromeInChrome then UChromeSelected := True;\n#endif/);
-    const unbroken = plan.replace(/#ifdef BREAK_\w+\n[\s\S]*?#endif/g, "");
+    const unbroken = plan.replace(/#ifdef (BREAK_\w+|LEFT_SILENT_TEST)\n[\s\S]*?#endif\n(#endif\n)?/g, "");
     expect(unbroken).not.toMatch(/UChromeSelected := True/);
     expect(unbroken.match(/UChromeSelected :=/g)).toHaveLength(1);
-    expect(choices).toContain("UChromeBox.Checked := False;");
+    // ticked only when setup is sure nothing on this PC can still use VJster; otherwise unticked with the reason
+    expect(choices).toContain("UChromeSafe := ChromeRemovalSafe(CompanionGoes, OpenDeckGoes, UChromeWhy);");
+    expect(choices).toContain("if UChromeUserSet then UChromeBox.Checked := UChromeSelected else UChromeBox.Checked := UChromeSafe;");
     expect(choices).toContain("ChromeLabel.Caption := CustomMessage('UninstVjsterWhat');");
+    expect(choices).toContain("UChromeWhyLabel.Caption := UChromeWhy;");
+    const safe = body("ChromeRemovalSafe");
+    for (const part of ["AccountCount() <> 1", "RegKeyExists(HKEY_USERS, URecordSid)", "URecordAppData = ''", "StorePackageUnder(HKEY_USERS, URecordSid + '\\')",
+      "DirExists(Plugins + OwnPluginFolder) or DirExists(Plugins + OldPluginFolder)", "DirExists(Plugins + VjsterPluginFolder)", "DirExists(Od + OldPluginFolder)", "DirExists(Od + VjsterPluginFolder)",
+      "if not CompanionGoes then"]) expect(safe, part).toContain(part);
+    expect(safe).toContain("Why := CustomMessage('UninstVjsterOthers');");
+    expect(safe).toContain("Why := FmtMessage(CustomMessage('UninstVjsterKeepWhy'), [Copy(Names, 3, Length(Names))]);");
+    // list clicks follow the rule, unless the person ticked or unticked it themselves
+    expect(body("UninstallListClick")).toMatch(/if not UChromeUserSet then\s+begin\s+UChromeSetting := True;\s+UChromeBox\.Checked := UChromeSafe;/);
     const steps = body("CurUninstallStepChanged");
-    expect(steps).toMatch(/if UChromeSelected and UChromeOwned then\s+begin\s+if RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\) then/);
+    expect(steps).toMatch(/if UChromeSelected and UChromeOwned then\s+begin\s+UStep\(FmtMessage\(CustomMessage\('UninstStepVjster'\)[^\n]*\n\s+if RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\) then/);
     // the note claims VJster stays (or goes) only when it really is in Chrome
     // removed when asked: said always (VJster can be in a profile setup does not see); kept: said when VJster was found
     expect(steps).toContain("if UChromeRemoved then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')");
-    expect(message("en", "UninstVjsterGone")).toBe("Chrome removes VJster from every profile that has it the next time it starts.");
+    // "fully closed" (F18): Chrome kept running in the background in the hand test until ⋮ → Exit
+    expect(message("en", "UninstVjsterGone")).toBe("Chrome removes VJster from every profile that has it the next time it starts after you close it completely (⋮ at the top right of Chrome).");
     expect(steps).toContain("else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');");
     // a kept entry keeps its line in the record, so a reinstall and its uninstaller still know it
     expect(steps).toMatch(/RegDeleteKeyIncludingSubkeys\(HKLM64, OwnerKey\);[\s\S]*?if UChromeOwned and not UChromeRemoved and ChromeEntryIsOurs\(\) then\s+begin\s+RegWriteStringValue\(HKLM64, OwnerKey, 'ChromeEntry', 'yes'\);/);
@@ -256,22 +274,35 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
 describe("Suite Setup: the last page is short, nothing important hidden (hand test findings 20, 21)", () => {
   it("keeps at least ScaleY(18) under the list, and the tick boxes and buttons in a fixed area", () => {
     const page = body("ShowFinishedPage");
-    expect(page).toContain("Y := Page.Height - ScaleY(10) - ButtonHeight;");
+    expect(page).toContain("Y := Page.Height - ScaleY(10);");
     expect(page).toContain("MemoHeight := Y - ScaleY(18) - Top;");
-    expect(page).toContain("TidyButton.Visible := GetArrayLength(TidyTexts) > 0;");
-    expect(page).toContain("HelpLabel := TNewLinkLabel.Create(WizardForm);");
-    expect(message("en", "TidyButton")).toBe("Things to tidy up (%1)");
-    expect(body("TidyButtonClick")).toContain("Form.ShowModal();");
+    // no "Things to tidy up" button or window any more (owner decision 1, design v2 B1); Help is in the bottom bar
+    expect(script).not.toMatch(/TidyButton|TidyTexts|TidyIds|SetTidy|TidyIntro|HelpLabel/);
     // one short line per entry, no blank lines between
     expect(body("RenderLines")).toContain("Result := Result + #13#10;");
   });
 
-  it("opens the help home in setup's language, with the help's language codes", () => {
+  it("opens the help page for the page on screen, in setup's language, with the help's language codes (A4)", () => {
     expect(script).toContain("HelpSite = 'https://jbrick2070.github.io/streamdeck-fadester/help/';");
+    const lang = body("HelpLangCode");
+    for (const [inno, help] of [["ptbr", "pt-BR"], ["zhcn", "zh-CN"], ["zhtw", "zh-TW"]]) expect(lang).toContain(`if Result = '${inno}' then Result := '${help}'`);
     const url = body("HelpUrl");
-    for (const [inno, help] of [["ptbr", "pt-BR"], ["zhcn", "zh-CN"], ["zhtw", "zh-TW"]]) expect(url).toContain(`if Code = '${inno}' then Code := '${help}'`);
-    expect(url).toContain("Result := HelpSite + Code + '/index.html';");
-    expect(body("HelpLinkClick")).toContain("ShellExecAsOriginalUser('open', HelpUrl(),");
+    expect(url).toContain("Result := HelpSite + HelpLangCode() + '/' + Page + '.html';");
+    expect(url).toContain("if Anchor <> '' then Result := Result + '#' + Anchor;");
+    expect(body("OpenHelp")).toContain("ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    // one link in the wizard's bottom bar on every page, opposite the buttons, kept clear of Back
+    const link = body("BuildHelpLink");
+    expect(link).toContain("HelpLink.Parent := WizardForm;");
+    expect(link).toContain("HelpLink.Left := WizardForm.ClientWidth - (WizardForm.CancelButton.Left + WizardForm.CancelButton.Width);");
+    expect(link).toContain("if HelpLink.Left + HelpLink.Width > WizardForm.BackButton.Left - ScaleX(12) then");
+    expect(body("InitializeWizard")).toContain("BuildHelpLink();");
+    // the page it opens follows the page on screen: choose (with Ready and Preparing), installing, last
+    const pages = body("CurPageChanged");
+    expect(pages).toMatch(/if \(CurPageID = wpSelectComponents\) or \(CurPageID = wpReady\) or \(CurPageID = wpPreparing\) then\s+begin\s+HelpPage := 'setup';\s+HelpAnchor := 'choose';/);
+    expect(pages).toMatch(/else if \(CurPageID = wpInstalling\) or \(\(ProgressPage <> nil\) and \(CurPageID = ProgressPage\.ID\)\) then\s+begin\s+HelpPage := 'setup';\s+HelpAnchor := 'install';/);
+    expect(pages).toMatch(/else if CurPageID = wpFinished then\s+begin\s+HelpPage := 'setup';\s+HelpAnchor := 'finish';/);
+    // and each leftover sentence's own Help opens its own topic
+    expect(body("FinLinkClick")).toContain("OpenHelp(HelpUrl('setup', Link));");
   });
 });
 
@@ -279,6 +310,8 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
   it("runs the Chrome entry and the pending-removal scenarios, and catches each new guard switched off", () => {
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }");
+    expect(tests).toContain("'chrome-quiet' = { Test-ChromeQuietIgnored }; 'settings-quiet' = { Test-SettingsQuiet }");
+    expect(tests).toContain("'left-silent' = { Test-LeftSilentRelease }; 'left-all' = { Test-LeftAll }; 'left-guards' = { Test-LeftGuards }");
     for (const check of ["a silent run writes Chrome''s entry for VJster by default", "no entry is written without Chrome",
       "no entry is written when VJster is already in Chrome", "the uninstaller removes the entry setup wrote, when asked",
       "an entry setup did not write is kept by the uninstaller", "a quiet uninstall does not remove it unless asked",
@@ -287,10 +320,27 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
       "VJster allowed by the policy is not blocked", "a \"*\" nested in the policy does not count as every extension",
       "Software\\Google is recorded as created only when it was not there", "the record says setup created the Extensions key",
       "the Extensions key setup created is removed at uninstall", "the Chrome key goes only when setup created it",
-      "an escaped \"*\" key counts as every extension", "a policy that cannot be read is treated as blocking", "the last page says to restart Stream Deck and run setup again",
-      "Stream Deck''s folder is never deleted", "nothing is said once Stream Deck has removed it"]) expect(tests, check).toContain(check);
+      "an escaped \"*\" key counts as every extension", "a policy that cannot be read is treated as blocking", "the last page says Fadester for OBS was not added, with Help",
+      "Stream Deck''s folder is never deleted", "nothing is said once Stream Deck has removed it", "with both names there, both are reported",
+      "entry kept with /REMOVEVJSTERCHROME", "settings kept in a quiet uninstall", "a quiet uninstall does not offer or choose the settings",
+      "a silent run moves nothing", "setup that cannot tell whether Stream Deck runs keeps the folder", "the live Fadester for OBS is never moved",
+      "a junction at Plugins keeps the folder", "a person setup cannot tell for sure keeps the folder", "a missing profiles folder keeps the folder (unknown)",
+      "a junction at the folder keeps it, its target untouched", "a running StreamDeck.exe keeps the folder", "a file held open: LEFT-MOVE-FAILED, the folder whole, exit 0",
+      "a backup that is there already gets \" (2)\", never overwritten", "a second run moves nothing more", "moved.txt has one line per move, from -> to",
+      "the layouts are never written", "the live io.github plugin is never moved", "two same-named folders moved in the same second do not collide",
+      "with Fadester for OBS only in Stream Deck, the OpenDeck folder is untouched", "a profile behind a junction makes the count unknown: kept"]) expect(tests, check).toContain(check);
+    // every mutation's expected check is a real check of its test
     const workflow = read(".github/workflows/suite-installer.yml");
-    expect(workflow).toContain("{ test: sd-pending, guard: PENDING, expect: 'the last page says to restart Stream Deck and run setup again' }");
+    for (const m of workflow.matchAll(/expect: '([^']+)'/g)) expect(tests, m[1]).toContain(m[1].replace(/'/g, "''"));
+    expect(workflow).toContain("{ test: sd-pending, guard: PENDING, expect: 'the last page says Fadester for OBS was not added, with Help' }");
+    // the leftover and uninstall guards' own mutation builds; the leftover ones are test-only builds
+    for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD,LEFT_SILENT_TEST'`);
+    for (const g of ["LEFT_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) expect(workflow).toContain(`{ guard: ${g}, defines: 'BREAK_${g}_GUARD', test: `);
+    for (const g of ["LEFT_UNKNOWN", "LEFT_ALLOWLIST", "LEFT_REPARSE", "LEFT_USER", "LEFT_COUNT", "LEFT_SILENT", "SETTINGS_SILENT", "SETTINGS_RECHECK", "CHROME_SILENT"]) {
+      expect(script, g).toContain(`#ifdef BREAK_${g}_GUARD`);
+    }
+    expect(workflow).toContain("-Define 'LEFT_SILENT_TEST'");
+    expect(workflow).toContain("& .\\installer\\tests\\Test-Suite.ps1 -Setup $setup -TestSetup $testSetup");
     expect(workflow).toContain("{ test: chrome-entry, guard: CHROME, expect: 'no entry is written when VJster is already in Chrome' }");
     expect(workflow).toContain("{ test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }");
     // and the README says how a script skips it
@@ -303,15 +353,44 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     const finish = body("FinishVjster");
     expect(finish).toContain("if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();");
     // Windows restarting now: no browser, Chrome's entry still written
-    expect(finish).toMatch(/if WizardForm\.YesRadio\.Visible and WizardForm\.YesRadio\.Checked then\s+Log\('VJSTER-STORE: Windows restarts now/);
-    expect(finish.indexOf("ApplyChromeEntry()")).toBeLessThan(finish.indexOf("YesRadio.Checked"));
+    expect(finish).toMatch(/if WizardForm\.YesRadio\.Visible and WizardForm\.YesRadio\.Checked then\s+begin\s+if ApplyChromeEntry\(\) and not RecordHasParts\(\) then RecordUntouched\(\);\s+Log\('VJSTER-STORE: Windows restarts now/);
+  });
+
+  // OD-A (owner decision pending): both ways stays the default; the alternative is built behind one switch.
+  it("[OD-A] keeps both ways by default and builds the store-page-only way behind CHROME_ENTRY_WITH_STORE", () => {
+    expect(script).toMatch(/#ifndef CHROME_ENTRY_WITH_STORE\n\s+#define CHROME_ENTRY_WITH_STORE 1\n#endif/);
+    expect(script).toContain("#define ChromeEntryWithStore Int(CHROME_ENTRY_WITH_STORE, 1)");
+    const finish = body("FinishVjster");
+    expect(finish).toMatch(/#if ChromeEntryWithStore == 1\n[^\n]*\n\s+if ApplyChromeEntry\(\) and not RecordHasParts\(\) then RecordUntouched\(\);\s+OpenVjsterStore\(\);\n#else\n[^\n]*\n\s+if not OpenVjsterStore\(\) then\s+if ApplyChromeEntry\(\)/);
+    const page = body("ShowFinishedPage");
+    expect(page).toMatch(/#if ChromeEntryWithStore == 0\n\s+if not Restart then ChromeLine := False;\n#endif/);
+    // the Enable-now sentence only when the entry is written while the page opens, and only in the store's own words
+    expect(page).toMatch(/#if ChromeEntryWithStore == 1\n\s+EnableLine := ChromeLine and not Restart and StoreWords\(Inactive, EnableNow\);\n#endif/);
+    expect(page).toContain("if EnableLine then NoteText := NoteText + ' ' + FmtMessage(CustomMessage('VjsterEnableNote'), [Inactive, EnableNow])");
+    expect(message("en", "VjsterEnableNote")).toBe('If the store page then says "%1", click %2 there.');
+  });
+
+  it("quotes the Chrome Web Store's words only where they were read from the live store (docs/help-src/chrome-strings.json)", () => {
+    const table = (JSON.parse(read("docs/help-src/chrome-strings.json")) as { languages: Record<string, { inactive?: string; enableNow?: string; verified?: boolean }> }).languages;
+    const words = body("StoreWords");
+    const quoted = [...words.matchAll(/if ActiveLanguage\(\) = '([a-z]+)' then\s+begin\s+Inactive := '([^']*)';\s+EnableNow := '([^']*)';/g)];
+    const inno: Record<string, string> = { en: "en", de: "de", es: "es", fr: "fr", it: "it", ja: "ja", ko: "ko", nl: "nl", ptbr: "pt-BR", ru: "ru", tr: "tr", zhcn: "zh-CN", zhtw: "zh-TW" };
+    expect(quoted.length).toBeGreaterThan(0);
+    for (const [, code, inactive, enable] of quoted) {
+      const entry = table[inno[code]!];
+      expect(entry?.verified, code).toBe(true);
+      expect([inactive, enable], code).toEqual([entry!.inactive, entry!.enableNow]);
+    }
+    // every verified language is in the installer's table too
+    const verified = Object.entries(table).filter(([, e]) => e && typeof e === "object" && e.verified).map(([lang]) => lang).sort();
+    expect(quoted.map((q) => inno[q[1]!]).sort()).toEqual(verified);
   });
 
   it("lays the last page out from the bottom up, so the bottom row always fits, and shortens Inno Setup's sentence", () => {
     const page = body("ShowFinishedPage");
     expect(page).toContain("Caption := SetupMessage(msgFinishedLabelNoIcons);");
     // never overlap: the Chrome line goes, then the note, then the gaps shrink; a box with no room is hidden
-    expect(page).toContain("if Pass = 2 then ChromeLine := False;");
+    expect(page).toMatch(/if Pass = 2 then\s+begin\s+ChromeLine := False;\s+EnableLine := False;/);
     // a one-line short note before none
     expect(page).toMatch(/if Pass >= 3 then\s+begin\s+if Restart then NoteText := FmtMessage\(CustomMessage\('VjsterShortRestart'\)/);
     expect(page).toContain("if Pass = 4 then NoteShown := False;");
@@ -321,18 +400,24 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     // with Windows restarting, the note says what Finish really does
     expect(page).toContain("NoteText := FmtMessage(CustomMessage('VjsterRestartNote'), [ButtonName(SetupMessage(msgNoRadio)), Finish]);");
     expect(page).toContain("if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterRestartChrome');");
-    expect(message("en", "VjsterRestartChrome")).toBe("Chrome offers VJster after the restart.");
-    // the bottom row is placed first (lowest), then what is above it
-    expect(page.indexOf("TidyButton.Top := Y;")).toBeLessThan(page.indexOf("VjsterBox.SetBounds("));
-    expect(page.indexOf("VjsterBox.SetBounds(")).toBeLessThan(page.indexOf("WizardForm.RunList.Top :="));
+    expect(message("en", "VjsterRestartChrome")).toBe("Chrome offers VJster the next time it starts after the restart.");
+    // bottom up: the VJster box, then the leftover sentences (each wrapped, never dropped), then the Companion box
+    expect(page.indexOf("VjsterBox.SetBounds(")).toBeLessThan(page.indexOf("FinLinks[I].SetBounds("));
+    expect(page.indexOf("FinLinks[I].SetBounds(")).toBeLessThan(page.indexOf("CompanionBox.SetBounds("));
+    expect(page).not.toContain("RunList");
+    // no pass ever hides a sentence or its Help link (Codex review of design v2, 10)
+    expect(page).not.toMatch(/FinLinks\[[^\]]+\]\.Visible := False/);
+    expect(page).toContain("H := LinkHeight(FinLinks[I]);");
+    expect(body("LinkHeight")).toContain("SendMessage(Link.Handle, LinkIdealHeight, Link.Width, 0)");
+    expect(page).toContain("FinLinks[I].Caption := FinTexts[I] + ' <a id=\"' + FinTopics[I] + '\">' + CustomMessage('HelpLink') + '</a>';");
   });
 
-  it("keeps the choose page's box out of the pending line, giving up the list's empty room first", () => {
-    const pending = body("LayoutPending");
-    expect(pending).toContain("if LabelTop - ScaleY(6) - ChooseMemoTop < ScaleY(48) then Shift := ScaleY(22);");
-    expect(pending).toContain("List.Height := ChooseListHeight - Shift;");
-    expect(pending).toContain("DetailMemo.Height := LabelTop - ScaleY(6) - DetailMemo.Top");
-    expect(pending).toMatch(/else\s+begin\s+\{[^}]*\}\s+DetailMemo\.Visible := False;/);
+  it("puts the leftover lines between the OpenDeck box and the explanation box, giving up the box's room first", () => {
+    const layout = body("LayoutLeftovers");
+    expect(layout).toContain("if Shown > 4 then Shown := 4;");
+    expect(layout).toContain("if LeftList.Visible and (ChooseBottom - ChooseMemoTop - LeftHeight - ScaleY(6) < ScaleY(48)) then Shift := ScaleY(22);");
+    expect(layout).toContain("List.Height := ChooseListHeight - Shift;");
+    expect(layout).toMatch(/else\s+begin\s+DetailMemo\.Visible := False;/);
   });
 
   it("offers VJster for the Store edition and an OpenDeck copy that is there, and in Edge says Edge", () => {
@@ -353,11 +438,9 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     expect(message("en", "DoneNoneInstalled")).toBe("Nothing was installed.");
     const upToDate = body("EverythingUpToDate");
     for (const s of ["StoreEditionInstalled()", "StreamDeckAppPresent()", "OpenDeckProgramPresent()", "CompareVersions(Have, ProductVersion(P)) < 0"]) expect(upToDate).toContain(s);
-    expect(body("BuildSummary")).toContain("ButtonName(SetupMessage(msgButtonFinish))]));");
-    for (const code of ["en", ...codes]) {
-      expect(message(code, "NoteOldExt"), code).toContain("%2");
-      expect(message(code, "NoteOldExt"), code).not.toMatch(/this page|dieser Seite|esta página|cette page|questa pagina|このページ|이 페이지|deze pagina|nesta página|этой странице|bu sayfada|此页面|此頁面/);
-    }
+    // the old unpacked extension: one sentence with its own Help (the steps are on the help page now)
+    expect(body("BuildSummary")).toContain("SetFinish('FIN-OLD-EXT', CustomMessage('FinOldExt'), 'old-extension');");
+    for (const code of ["en", ...codes]) expect(message(code, "FinOldExt"), code).toContain("VJster");
   });
 
   it("looks at the signed-in person's App Paths before HKCU", () => {
@@ -485,7 +568,7 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     // Inno Setup steps through the pages in a silent run too: the last page was built and Finish's code ran, Chrome
     // opened as a child of setup, and Start-Process -Wait in the tests waited on it until the job timed out.
     expect(body("FinishVjster")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then\s+begin\s+Log\('VJSTER-STORE: a silent run opens no browser\.'\);\s+Exit;/);
-    expect(body("OpenVjsterStore")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;/);
+    expect(body("OpenVjsterStore")).toMatch(/begin\s+Result := False;\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;/);
     expect(body("ShowFinishedPage")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;\s+Page := WizardForm\.FinishedPage;/);
     for (const call of script.match(/ShellExecAsOriginalUser\([^;]*;/g) ?? []) expect(call).toContain("ewNoWait");
   });

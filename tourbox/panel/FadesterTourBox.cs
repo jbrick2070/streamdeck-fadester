@@ -44,16 +44,21 @@ namespace Fadester.TourBox {
       Application.ThreadException += (s, e) => Log("window error: " + e.Exception);
       AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("fatal error: " + e.ExceptionObject);
       var text = PanelText.FromArguments(args, CultureInfo.CurrentUICulture);
+      // --after-setup (Fadester Suite Setup's Finish, when it also opens the VJster store page): start in the notification
+      // area with one balloon, so the window does not cover the store page (design v2, C2).
+      bool afterSetup = args.Contains("--after-setup");
       bool created;
       using (var single = new Mutex(true, @"Local\FadesterTourBoxPanel", out created)) {
         if (!created) {
+          // Already running after setup: it stays as it is (no window brought forward, no box over the store page).
+          if (afterSetup) return 0;
           // The window may be hidden in the notification area with the controls on: ask it to come back.
           try { using (var show = EventWaitHandle.OpenExisting(ShowName)) show.Set(); }
           catch (Exception) { MessageBox.Show(text.Get("alreadyOpen"), "Fadester Companion"); }
           return 0;
         }
         Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
-        Application.Run(new PanelWindow(text));
+        Application.Run(new PanelWindow(text, false, afterSetup));
       }
       return 0;
     }
@@ -310,6 +315,11 @@ namespace Fadester.TourBox {
     bool portAuto=true, settingPort;
     // The icon in the notification area: with the controls on, closing the window hides it there and the show goes on.
     NotifyIcon tray; ToolStripMenuItem trayToggle; bool quitting, toldTray; EventWaitHandle showSignal; volatile bool showStopped;
+    // --after-setup: the first show is held back (SetVisibleCore) and the app starts in the notification area.
+    // startedUp: StartUp ran (once, hidden or on the first show). startUpWork: the self-test's stand-in for StartUp's work.
+    bool startHidden, startedUp; internal Action startUpWork;
+    // The tabs Help looks at (HelpPage): the Game controller tab and the Control map tab.
+    TabControl tabs; TabPage padTab, mapTab;
     readonly Color stopRed = Color.FromArgb(184,52,44);
     // TourBox Console's Auto Switch and whether its selected preset is ours (PresetAge.cs): they decide the reminder strip.
     bool? consoleAutoSwitch, activeFadester; string reminderKey; string shippedLayout;
@@ -390,6 +400,46 @@ namespace Fadester.TourBox {
           if (w.start.Text.Length == 0 || w.tray != null || w.obsLight == null || w.signIn.Checked || w.signIn.Text.Length == 0) throw new Exception("window " + locale);
         }
       }
+      // Help's page from the real window (PanelText.HelpPage): the selected tab, then what is in use.
+      using (var w = new PanelWindow(enText, true)) {
+        if (w.HelpPageNow()!="index") throw new Exception("help page: nothing in use");
+        w.tabs.SelectedTab=w.mapTab; if (w.HelpPageNow()!="tourbox") throw new Exception("help page: Control map tab");
+        w.tabs.SelectedTab=w.padTab; if (w.HelpPageNow()!="xbox") throw new Exception("help page: Game controller tab");
+        w.tabs.SelectedIndex=0; w.enableGamepad.Checked=true; if (w.HelpPageNow()!="xbox") throw new Exception("help page: the game controller ticked");
+        w.enableGamepad.Checked=false; w.padState="stPadOn"; if (w.HelpPageNow()!="xbox") throw new Exception("help page: a game controller connected");
+        w.tbChosen=true; if (w.HelpPageNow()!="index") throw new Exception("help page: both");
+        w.padState="stPadOff"; if (w.HelpPageNow()!="tourbox") throw new Exception("help page: TourBox only");
+        w.enableMix.Checked=true; w.mixOnly.Checked=true; if (w.HelpPageNow()!="index") throw new Exception("help page: mix-only");
+      }
+      // --after-setup: the first show is held back. The handle exists, StartUp runs once when the message loop does, while
+      // the window is still hidden, with the show and quit signals and the settings read; the first real show (the icon)
+      // brings Load's size check only, and StartUp does not run again. No icon: the window shows at once.
+      string quietSettings=Path.Combine(Path.GetTempPath(),"fadester-after-setup-"+Guid.NewGuid().ToString("N")+".json");
+      try {
+        File.WriteAllText(quietSettings,"{\"tourboxChosen\":true}");
+        using (var w = new PanelWindow(enText, true)) {
+          int ran=0; bool hiddenThen=false, signalsThen=false, readThen=false;
+          w.startHidden=true; w.settings=quietSettings;
+          w.startUpWork=()=>{
+            ran++; hiddenThen=!w.Visible;
+            // The quit signal named after this build's own folder, never the installed Companion's; the show signal's
+            // listener is the same code path (ListenForShow), not opened here so a Companion running on this PC keeps it.
+            w.ListenForQuit(); signalsThen=w.quitSignal!=null; w.ReadSettings(); readThen=w.tbChosen;
+          };
+          w.StartPosition=FormStartPosition.Manual; w.Location=new Point(-32000,-32000); w.ShowInTaskbar=false;
+          w.Show();
+          if (w.Visible || !w.IsHandleCreated || ran!=0) throw new Exception("after setup: the first show was not held back");
+          Application.DoEvents();
+          if (w.Visible || ran!=1 || !hiddenThen || !signalsThen || !readThen || w.afterSetupBalloons!=1) throw new Exception("after setup: StartUp did not run hidden, once");
+          w.Show(); Application.DoEvents();
+          if (!w.Visible || ran!=1 || w.afterSetupBalloons!=1) throw new Exception("after setup: the first real show ran StartUp again");
+          w.Close();
+          if (w.quitSignal!=null) w.quitSignal.Dispose();
+        }
+        using (var w = new PanelWindow(enText, true, true)) {
+          if (w.startHidden) throw new Exception("after setup: without an icon beside the clock the window must show");
+        }
+      } finally { try { File.Delete(quietSettings); } catch (IOException) {} catch (UnauthorizedAccessException) {} }
       // The assignment lists show words for "none" and for a name OBS no longer has; what is saved stays the name.
       if (ChoiceText(enText,"",null)!="Unassigned" || ChoiceText(enText,"Camera",null)!="Camera" ||
           ChoiceText(enText,"Camera",new HashSet<string>{"Camera"})!="Camera" || ChoiceText(deText,"Camera",new HashSet<string>())!="Nicht verfügbar: Camera") throw new Exception("choice text");
@@ -505,16 +555,16 @@ namespace Fadester.TourBox {
             throw new Exception("help button: the footer holds other buttons, "+locale);
         }
       }
-      if (enText.HelpTarget(@"C:\X")!=PanelText.HelpSite+"en/index.html" || new PanelText("de").Get("help")!="Hilfe" || new PanelText("es").Get("help")!="Ayuda") throw new Exception("help target");
-      // Help opens the offline help home in the window's language, else its English page, else the web.
+      if (enText.HelpTarget(@"C:\X","index")!=PanelText.HelpSite+"en/index.html" || new PanelText("de").Get("help")!="Hilfe" || new PanelText("es").Get("help")!="Ayuda") throw new Exception("help target");
+      // Help opens the offline page in the window's language, else the same page on the web in that language.
       string helpDir=Path.Combine(Path.GetTempPath(),"fadester-help-"+Guid.NewGuid().ToString("N"));
       FileStream held=null;
       try {
         foreach (var lang in new[] {"de","en"}) { Directory.CreateDirectory(Path.Combine(helpDir,"help",lang)); File.WriteAllText(Path.Combine(helpDir,"help",lang,"index.html"),"x"); }
-        if (new PanelText("de").HelpTarget(helpDir)!=Path.Combine(helpDir,"help","de","index.html") ||
-            new PanelText("fr").HelpTarget(helpDir)!=Path.Combine(helpDir,"help","en","index.html") ||
-            new PanelText("fr").HelpTarget(Path.Combine(helpDir,"none"))!=PanelText.HelpSite+"fr/index.html")
-          throw new Exception("help target: language, English, then the web");
+        if (new PanelText("de").HelpTarget(helpDir,"index")!=Path.Combine(helpDir,"help","de","index.html") ||
+            new PanelText("fr").HelpTarget(helpDir,"index")!=PanelText.HelpSite+"fr/index.html" ||
+            new PanelText("fr").HelpTarget(Path.Combine(helpDir,"none"),"index")!=PanelText.HelpSite+"fr/index.html")
+          throw new Exception("help target: the language, then the web");
         // The Store build: a copy per version in the package's storage, opened where it really is.
         string local=Path.Combine(helpDir,"Local");
         string got=PackagedHelp.Page(helpDir,Path.Combine(helpDir,"help","de","index.html"),"9.9.9",local,null);
@@ -828,7 +878,7 @@ namespace Fadester.TourBox {
         w.Close();
       }
     }
-    internal PanelWindow(PanelText text, bool inert = false) {
+    internal PanelWindow(PanelText text, bool inert = false, bool afterSetup = false) {
       this.text = text; this.inert = inert;
       Text="Fadester Companion "+AppVersion(); ClientSize=new Size(780,700); MinimumSize=new Size(620,540);
       // The window and taskbar show the exe's own icon, not WinForms' default one.
@@ -883,7 +933,7 @@ namespace Fadester.TourBox {
       reminderBar.Controls.Add(reminder,0,0); reminderBar.Controls.Add(bringObs,1,0);
       grid.Controls.Add(reminderBar,0,2);
       grid.ClientSizeChanged+=delegate { reminder.MaximumSize=new Size(Math.Max(150,grid.ClientSize.Width-28-bringObs.Width-40),0); };
-      TabControl tabs=Theme.Dark ? (TabControl)new DarkTabs {Dock=DockStyle.Fill} : new TabControl {Dock=DockStyle.Fill}; grid.Controls.Add(tabs,0,3);
+      tabs=Theme.Dark ? (TabControl)new DarkTabs {Dock=DockStyle.Fill} : new TabControl {Dock=DockStyle.Fill}; grid.Controls.Add(tabs,0,3);
       // Setup reads in the order a newcomer acts: OBS, then the controller in hand, then a first cue with it. Each step is one
       // sentence and its button; what is rarely needed (the port and password OBS already gave, the long explanations, the
       // two optional sections) is folded away until asked for, or until a light says it is needed (U3-05).
@@ -980,7 +1030,7 @@ namespace Fadester.TourBox {
       transitionStep=Number(assign,text.Get("timingStep"),10m,1000m,50m,10m,0);
       opacityStep=Number(assign,text.Get("opacityStep"),1m,50m,5m,1m,0);
       Hint(assign,text.Get("adjustHint"));
-      var padPage=Page(tabs,text.Get("gamepadTitle")); Title(padPage,text.Get("padMapTitle")); Hint(padPage,text.Get("padMapHint"));
+      var padPage=Page(tabs,text.Get("gamepadTitle")); padTab=(TabPage)padPage.Parent; Title(padPage,text.Get("padMapTitle")); Hint(padPage,text.Get("padMapHint"));
       fastSpeed=Choose(padPage,text.Get("padFast")); slowSpeed=Choose(padPage,text.Get("padSlow"));
       padGrid=new DataGridView {Width=640,Height=600,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,BackgroundColor=Color.White,EditMode=DataGridViewEditMode.EditOnEnter,Margin=new Padding(3,6,3,6)};
       padGrid.DataError+=(s,e)=>{e.ThrowException=false;};
@@ -988,7 +1038,7 @@ namespace Fadester.TourBox {
       padGrid.CellValueChanged+=(s,e)=>{ if(e.RowIndex<0 || padControls.Length==0) return; PairDuck(); ShowShift(); };
       padPage.Controls.Add(padGrid); padPage.ClientSizeChanged+=delegate{padGrid.Width=Math.Max(300,padPage.ClientSize.Width-42);};
       AddButton(padPage,text.Get("padReset"),delegate{ if(padControls.Length==0)return; FillPadGrid(new Dictionary<string,object>()); Note(text.Get("padResetDone")); });
-      var keypage=new TabPage(text.Get("controlMap")); tabs.Controls.Add(keypage); controls=new DataGridView {Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,BackgroundColor=Color.White};
+      var keypage=new TabPage(text.Get("controlMap")); mapTab=keypage; tabs.Controls.Add(keypage); controls=new DataGridView {Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,SelectionMode=DataGridViewSelectionMode.FullRowSelect,BackgroundColor=Color.White};
       controls.DefaultCellStyle.WrapMode=DataGridViewTriState.True;
       controls.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.AllCells;
       controls.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.AutoSize;
@@ -1019,20 +1069,18 @@ namespace Fadester.TourBox {
       watch=new System.Windows.Forms.Timer {Interval=1000}; watch.Tick+=delegate { Watch(); };
       FormClosed+=delegate { watch.Stop(); watch.Dispose(); showStopped=true; if(showSignal!=null) showSignal.Set(); if(tray!=null){ tray.Visible=false; tray.Dispose(); tray=null; } };
       if(!inert) MakeTray();
+      // Without an icon beside the clock there is nothing to come back from: the window shows as usual.
+      startHidden=afterSetup && tray!=null;
       KeepWheelForScrolling(this);
       // F1 opens Help, as in other Windows apps.
       KeyPreview=true; KeyDown+=(s,e)=>{ if(Readiness.IsHelpKey(e.KeyData)){ OpenHelp(); e.Handled=true; e.SuppressKeyPress=true; } };
-      Load += async delegate {
+      // Load comes with the first show only (WinForms raises it in SetVisibleCore(true)): with --after-setup that is when
+      // the icon is clicked, long after StartUp ran hidden. So Load keeps only the first show's size check.
+      Load += delegate {
         // Never taller or wider than the screen it opens on (a 1080p laptop at 150 % has less room than the window asks for).
         var room=Screen.FromControl(this).WorkingArea;
         if(Width>room.Width || Height>room.Height){ Size=new Size(Math.Min(Width,room.Width),Math.Min(Height,room.Height)); Location=new Point(room.Left+(room.Width-Width)/2,room.Top+(room.Height-Height)/2); }
-        if(inert) return; ListenForShow(); ListenForQuit(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings();
-        // The OBS port from OBS's own settings before anything starts: with OBS closed no scan does it, and controls that start
-        // by themselves for VJster would otherwise save and use 4455 (agy QA, step 2, finding 1; as on the Mac).
-        FollowObsPort(); ReadMap(); ReadPad(); Watch(); watch.Start();
-        // OBS closed: nothing to read, so no scan whose failure would put the WebSocket steps in the header (finding 22, as on the
-        // Mac); the header says to open OBS, and the controls may still start for VJster. OBS opening later is read by Watch.
-        if(!invalidConfig){ if(obsRunning) await Connect(); else { ShowStatus(); AfterScan(); } } };
+        StartUp(); };
       FormClosing+=async (s,e)=>{
         if(inert) return;
         Entry.Log("closing: "+e.CloseReason+(worker==null?"":", controls running")); if(worker==null)return;
@@ -1057,6 +1105,43 @@ namespace Fadester.TourBox {
         finally { closing=false; }
         Close();
       };
+    }
+    /**
+     * What the panel does once when it starts, whether its window shows (Load) or it starts hidden after setup
+     * (SetVisibleCore): listen for the show and quit signals, read the settings, follow OBS's port, watch, and connect.
+     * Never twice: the first show after a hidden start runs only Load's size check.
+     */
+    async void StartUp() {
+      if(startedUp) return; startedUp=true;
+      if(startUpWork!=null){ startUpWork(); return; }
+      if(inert) return; ListenForShow(); ListenForQuit(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings();
+      // The OBS port from OBS's own settings before anything starts: with OBS closed no scan does it, and controls that start
+      // by themselves for VJster would otherwise save and use 4455 (agy QA, step 2, finding 1; as on the Mac).
+      FollowObsPort(); ReadMap(); ReadPad(); Watch(); watch.Start();
+      // OBS closed: nothing to read, so no scan whose failure would put the WebSocket steps in the header (finding 22, as on the
+      // Mac); the header says to open OBS, and the controls may still start for VJster. OBS opening later is read by Watch.
+      if(!invalidConfig){ if(obsRunning) await Connect(); else { ShowStatus(); AfterScan(); } }
+    }
+    /**
+     * --after-setup: the first show (Application.Run's) is held back and the app starts in the notification area. The
+     * window's handle is made, so the message loop and BeginInvoke work, and StartUp and the one balloon run as soon as
+     * the loop does. Every later show (the icon, its Open item, a second launch) is a normal one.
+     */
+    protected override void SetVisibleCore(bool value) {
+      if(value && startHidden){
+        startHidden=false;
+        if(!IsHandleCreated) CreateHandle();
+        base.SetVisibleCore(false);
+        BeginInvoke((Action)(()=>{ StartUp(); AfterSetupBalloon(); }));
+        return;
+      }
+      base.SetVisibleCore(value);
+    }
+    /** The one balloon after setup: the app runs, and its icon beside the clock opens it. */
+    internal int afterSetupBalloons;
+    void AfterSetupBalloon() {
+      afterSetupBalloons++;
+      if(tray!=null && !Visible) tray.ShowBalloonTip(10000,"Fadester Companion",text.Get("afterSetupTray"),ToolTipIcon.Info);
     }
     /** Whether the line that says who decides is asked to show (a window that is not on screen reports every child hidden). */
     bool signInNoteWanted;
@@ -1107,6 +1192,8 @@ namespace Fadester.TourBox {
         menu.Items.Add(text.Get("trayQuit"),null,delegate { QuitNow("Quit in the notification area"); });
         tray=new NotifyIcon {Icon=Icon ?? SystemIcons.Application,Text="Fadester Companion "+AppVersion(),ContextMenuStrip=menu,Visible=true};
         tray.MouseClick+=(s,e)=>{ if(e.Button==MouseButtons.Left) ShowFromTray(); };
+        // The --after-setup balloon ("Click its icon beside the clock") opens the window when it is clicked too.
+        tray.BalloonTipClicked+=(s,e)=>ShowFromTray();
       } catch(Exception e) { Entry.Log("tray: "+e.Message); tray=null; } // without an icon, closing the window stops the controls as before
     }
     void ShowFromTray() {
@@ -1686,16 +1773,21 @@ namespace Fadester.TourBox {
     /** The running controls (started with `startedWith`) do not serve the link the saved settings give: Stop and Start are needed. */
     static bool ObsPageRestartNeeded(bool running, string startedWith, Dictionary<string,object> cfg) { return running && ObsPageServed(cfg)!=startedWith; }
     bool PortsClash() { if(!enableVjster.Checked || port.Value!=vjsterPort.Value) return false; Fail(text.Get("portsClash")); return true; }
+    /** The help page for what is in use now (PanelText.HelpPage): the selected tab first, then the controllers in use. */
+    internal string HelpPageNow() {
+      bool padUsed=enableGamepad.Checked || padState=="stPadOn";
+      return PanelText.HelpPage(tabs.SelectedTab==padTab,tabs.SelectedTab==mapTab,padUsed,TourBoxUsed(),mixOnly.Checked);
+    }
     /** Help (the header's button and the tray menu): what PanelText.HelpTarget names, in the window's language. */
     bool helpOpening;
     async void OpenHelp() {
       if(inert || helpOpening) return;
-      string page=text.HelpTarget(folder);
+      string name=HelpPageNow(), page=text.HelpTarget(folder,name);
       // The Store build opens a copy browsers can read (PackagedHelp), else the web page. The copy (once per version)
       // runs off the window's thread, with Help unavailable meanwhile.
       if(SettingsFolder.Packaged && page.StartsWith(Path.Combine(folder,"help")+"\\",StringComparison.OrdinalIgnoreCase)) {
         helpOpening=true; help.Enabled=false;
-        string web=PanelText.HelpSite+text.Locale+"/index.html";
+        string web=PanelText.HelpSite+text.Locale+"/"+name+".html";
         try {
           string app=folder, version=AppVersion(), family=SettingsFolder.Family;
           string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), offline=page;

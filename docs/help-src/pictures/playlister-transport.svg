@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Playlister's settings, lower down: Refresh, the Play item list and Play now. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="40" y="30" width="560" height="340" rx="16"/>
+<path class="win-bar" d="M40 46a16 16 0 0 1 16-16h528a16 16 0 0 1 16 16v14H40z"/>
+<text class="tx-m" x="320" y="50" text-anchor="middle">Playlister</text>
+<rect class="win-panel" x="64" y="78" width="220" height="32" rx="7"/>
+<text class="tx" x="174" y="99" text-anchor="middle" data-fit="206">{{ui:plRefresh}}</text>
+<text class="tx-b" x="64" y="146" data-fit="320">{{ui:plPlayItem}}</text>
+<rect class="win-panel" x="64" y="156" width="330" height="34" rx="7"/>
+<text class="tx" x="80" y="178">clip-02.mp4</text>
+<path d="M368 168l7 7 7-7" stroke="var(--win-ink)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl" x="64" y="208" width="264" height="38" rx="9"/>
+<text class="tx-on" x="196" y="233" text-anchor="middle" data-fit="250">{{ui:plPlayNow}}</text>
+<rect class="hl-ring pulse" x="58" y="202" width="276" height="50" rx="12"/>
+<path class="cursor tap" d="M300 228 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+<rect class="win-btn" x="430" y="90" width="140" height="10" rx="5"/><rect class="win-btn" x="430" y="116" width="110" height="10" rx="5"/><rect class="win-btn" x="430" y="142" width="126" height="10" rx="5"/>
+<callout x="300" y="300" tx="196" ty="258"/>
+</svg>

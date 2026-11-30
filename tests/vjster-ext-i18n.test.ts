@@ -106,14 +106,19 @@ describe("Chrome extension languages (R-I18N-5)", () => {
       { attr: "save", textContent: "Save" as string | null },
       { attr: "notThere", textContent: "English stays" as string | null }
     ];
+    const help = { page: "vjster.html#not-connected", href: "" };
     let lang = "";
     const doc = {
       documentElement: { setAttribute: (_n: string, v: string) => (lang = v) },
-      querySelectorAll: () => nodes.map((n) => ({ getAttribute: () => n.attr, get textContent() { return n.textContent; }, set textContent(v: string | null) { n.textContent = v; } }))
+      // The Help links (a[data-help]) get their href; every [data-i18n] node its text.
+      querySelectorAll: (selector: string) => selector === "a[data-help]"
+        ? [{ getAttribute: (n: string) => (n === "data-help" ? help.page : null), setAttribute: (n: string, v: string) => { if (n === "href") help.href = v; }, textContent: "" as string | null }]
+        : nodes.map((n) => ({ getAttribute: () => n.attr, setAttribute: () => undefined, get textContent() { return n.textContent; }, set textContent(v: string | null) { n.textContent = v; } }))
     };
     translatePage(doc, chromeLike("de"));
     expect(lang).toBe("de");
     expect(nodes.map((n) => n.textContent)).toEqual(["Verbindungsport", "Speichern", "English stays"]);
+    expect(help.href).toBe("https://jbrick2070.github.io/streamdeck-fadester/help/de/vjster.html#not-connected");
     expect(message(chromeLike("de"), "statusSaved", ["48151"])).toBe("Gespeichert. VJster verbindet sich jetzt mit Port 48151.");
     expect(message(chromeLike("en"), "statusBadPort", ["48150"])).toBe("Use a whole number from 1024 to 65535; 48150 is the default.");
     expect(message(() => "", "statusSaved", ["1"])).toBe("statusSaved");

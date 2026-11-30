@@ -9,13 +9,13 @@
     "message": "Opzioni di VJster"
   },
   "companionNote": {
-    "message": "VJster ha bisogno di un programma gratuito su questo computer: Fadester for OBS o il plugin VJster (per Stream Deck o OpenDeck), oppure Fadester Companion. Senza di esso funzionano solo le scorciatoie da tastiera qui sotto."
+    "message": "VJster ha bisogno di un programma gratuito su questo computer: Fadester for OBS (per Stream Deck o OpenDeck) oppure Fadester Companion. Va bene anche il vecchio plugin VJster. Senza di esso funzionano solo le scorciatoie da tastiera qui sotto."
   },
   "linkGet": {
     "message": "Download"
   },
-  "linkHelp": {
-    "message": "Passi di installazione"
+  "linkHelpSite": {
+    "message": "Aiuto Fadester"
   },
   "linkPrivacy": {
     "message": "Informativa sulla privacy"
@@ -27,13 +27,13 @@
     "message": "Salva"
   },
   "portNote": {
-    "message": "La porta che VJster usa in Fadester for OBS, nel plugin VJster o in Fadester Companion, solo su questo computer. Cambiala solo se l'hai cambiata lì."
+    "message": "La porta che VJster usa in Fadester for OBS o in Fadester Companion (o nel vecchio plugin VJster), solo su questo computer. Cambiala solo se l'hai cambiata lì."
   },
   "idLabel": {
     "message": "ID di questa estensione"
   },
   "idNote": {
-    "message": "Per far collegare solo questa estensione, incolla l'ID nelle impostazioni VJster di Fadester for OBS, del plugin VJster o di Fadester Companion."
+    "message": "Per far collegare solo questa estensione, incolla l'ID nelle impostazioni VJster di Fadester for OBS o di Fadester Companion (o del vecchio plugin VJster)."
   },
   "allSites": {
     "message": "Controlla i video su tutti i siti, non solo su YouTube"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "La porta qui deve essere la stessa delle impostazioni VJster di quel programma."
+  },
+  "linkMoreHelp": {
+    "message": "Altro aiuto:"
   },
   "statusLinkChecking": {
     "message": "Collegamento a VJster…"

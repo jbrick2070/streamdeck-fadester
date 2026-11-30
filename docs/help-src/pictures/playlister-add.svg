@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- The + under Sources opens OBS's list of sources: Playlister is one of them. -->
+<?include obs-frame?>
+<?include obs-menu?>
+<?include obs-canvas?>
+<?include obs-docks?>
+<rect class="win" x="214" y="104" width="150" height="150" rx="10" style="filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))"/>
+<rect class="win-btn" x="228" y="118" width="90" height="8" rx="4"/><rect class="win-btn" x="228" y="140" width="110" height="8" rx="4"/>
+<rect class="win-btn" x="228" y="162" width="76" height="8" rx="4"/><rect class="win-btn" x="228" y="184" width="100" height="8" rx="4"/>
+<rect class="hl" x="222" y="206" width="134" height="28" rx="7"/>
+<text class="tx-on" x="232" y="225" style="font-size:14px">Playlister</text>
+<path class="cursor tap" d="M330 222 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+<rect class="hl" x="186" y="344" width="20" height="16" rx="4"/><text class="tx-on" x="196" y="357" text-anchor="middle" style="font-size:14px">+</text>
+<rect class="hl-ring pulse" x="180" y="338" width="32" height="28" rx="8"/>
+<callout x="400" y="200" tx="212" ty="350"/>
+</svg>

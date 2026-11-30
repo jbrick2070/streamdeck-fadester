@@ -84,7 +84,7 @@ describe("Suite Setup: components start ticked from what this PC has", () => {
     expect(body("LoadInfNamesOpenDeck")).toContain("(CompareText(TrimText(Copy(Line, 1, P - 1)), 'Tasks') = 0) and ListNames(Copy(Line, P + 1, Length(Line)), 'opendeck')");
     const program = body("OpenDeckProgramPresent");
     for (const sign of ["OpenDeckEntryUnder(HKLM64, '')", "OpenDeckEntryUnder(HKCU, '')", "OpenDeckEntryUnder(HKEY_USERS, SignedInSid + '\\')",
-      "'\\Programs\\OpenDeck\\opendeck.exe'", "{commonpf64}\\OpenDeck\\opendeck.exe", "ProcessRunning('opendeck.exe')"]) {
+      "'\\Programs\\OpenDeck\\opendeck.exe'", "{commonpf64}\\OpenDeck\\opendeck.exe", "(ProcessState('opendeck.exe') = 1)"]) {
       expect(program).toContain(sign);
     }
     // a settings folder alone does not count

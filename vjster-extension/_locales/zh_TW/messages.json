@@ -9,13 +9,13 @@
     "message": "VJster 選項"
   },
   "companionNote": {
-    "message": "VJster 需要這台電腦上有一個免費程式：Fadester for OBS 或 VJster 外掛程式（適用於 Stream Deck 或 OpenDeck），或 Fadester Companion。沒有這類程式時，只有下方的鍵盤快速鍵可用。"
+    "message": "VJster 需要這台電腦上有一個免費程式：Fadester for OBS（適用於 Stream Deck 或 OpenDeck）或 Fadester Companion。舊版 VJster 外掛程式也可以。沒有這類程式時，只有下方的鍵盤快速鍵可用。"
   },
   "linkGet": {
     "message": "下載"
   },
-  "linkHelp": {
-    "message": "安裝步驟"
+  "linkHelpSite": {
+    "message": "Fadester 說明"
   },
   "linkPrivacy": {
     "message": "隱私權政策"
@@ -27,13 +27,13 @@
     "message": "儲存"
   },
   "portNote": {
-    "message": "VJster 在 Fadester for OBS、VJster 外掛程式或 Fadester Companion 中使用的連接埠，僅限這台電腦。只有在那裡變更過時才需要變更。"
+    "message": "VJster 在 Fadester for OBS 或 Fadester Companion（或舊版 VJster 外掛程式）中使用的連接埠，僅限這台電腦。只有在那裡變更過時才需要變更。"
   },
   "idLabel": {
     "message": "此擴充功能的 ID"
   },
   "idNote": {
-    "message": "如果只允許此擴充功能連線，請將此 ID 貼到 Fadester for OBS、VJster 外掛程式或 Fadester Companion 的 VJster 設定中。"
+    "message": "如果只允許此擴充功能連線，請將此 ID 貼到 Fadester for OBS 或 Fadester Companion（或舊版 VJster 外掛程式）的 VJster 設定中。"
   },
   "allSites": {
     "message": "控制所有網站上的影片，而不只是 YouTube"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "此處的連接埠必須與該程式 VJster 設定中的連接埠相同。"
+  },
+  "linkMoreHelp": {
+    "message": "更多說明："
   },
   "statusLinkChecking": {
     "message": "正在連線到 VJster…"

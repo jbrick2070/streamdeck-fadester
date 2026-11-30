@@ -9,13 +9,13 @@
     "message": "VJster のオプション"
   },
   "companionNote": {
-    "message": "VJster を使うには、このパソコンに無料のソフトが 1 つ必要です。Fadester for OBS、VJster プラグイン (Stream Deck または OpenDeck 用)、または Fadester Companion です。どれもない場合は、下のキーボードショートカットだけが動作します。"
+    "message": "VJster を使うには、このパソコンに無料のソフトが 1 つ必要です。Fadester for OBS (Stream Deck または OpenDeck 用) または Fadester Companion です。以前の VJster プラグインでも動作します。どれもない場合は、下のキーボードショートカットだけが動作します。"
   },
   "linkGet": {
     "message": "ダウンロード"
   },
-  "linkHelp": {
-    "message": "インストール手順"
+  "linkHelpSite": {
+    "message": "Fadester ヘルプ"
   },
   "linkPrivacy": {
     "message": "プライバシーポリシー"
@@ -27,13 +27,13 @@
     "message": "保存"
   },
   "portNote": {
-    "message": "Fadester for OBS、VJster プラグイン、または Fadester Companion で VJster が使うポートです (このパソコン内のみ)。そちらで変更した場合にだけ変更してください。"
+    "message": "Fadester for OBS または Fadester Companion (または以前の VJster プラグイン) で VJster が使うポートです (このパソコン内のみ)。そちらで変更した場合にだけ変更してください。"
   },
   "idLabel": {
     "message": "この拡張機能の ID"
   },
   "idNote": {
-    "message": "この拡張機能だけが接続できるようにするには、この ID を Fadester for OBS、VJster プラグイン、または Fadester Companion の VJster 設定に貼り付けてください。"
+    "message": "この拡張機能だけが接続できるようにするには、この ID を Fadester for OBS または Fadester Companion (または以前の VJster プラグイン) の VJster 設定に貼り付けてください。"
   },
   "allSites": {
     "message": "YouTube だけでなく、すべてのサイトの動画を操作する"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "ここのポートは、そのプログラムの VJster 設定のポートと同じである必要があります。"
+  },
+  "linkMoreHelp": {
+    "message": "詳しいヘルプ："
   },
   "statusLinkChecking": {
     "message": "VJster に接続中…"

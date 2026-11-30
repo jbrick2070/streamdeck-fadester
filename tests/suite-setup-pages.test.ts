@@ -12,7 +12,8 @@ const root = join(__dirname, "..");
 const read = (rel: string): string => readFileSync(join(root, rel), "utf8").replace(/\r\n/g, "\n");
 const script = read("installer/FadesterSuite.iss");
 function body(name: string): string {
-  const start = script.search(new RegExp(`^(function|procedure) ${name}\\(`, "m"));
+  // the body, not a forward declaration
+  const start = script.search(new RegExp(`^(function|procedure) ${name}\\((?![^\\n]*forward;)`, "m"));
   expect(start, name).toBeGreaterThan(0);
   const end = script.indexOf("\nend;\n", start);
   return script.slice(start, end);
@@ -64,7 +65,7 @@ describe("Suite Setup 2: the pages", () => {
     expect(script).toContain("VjsterStoreUrl = 'https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb';");
     const click = body("OpenVjsterStore");
     // as the signed-in person, never elevated; a failure is said, never fatal
-    expect(click).toContain("ShellExecAsOriginalUser('open', VjsterStoreUrl, '', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(click).toContain("ShellExecAsOriginalUser('open', VjsterStorePage(), '', '', SW_SHOWNORMAL, ewNoWait, Code)");
     expect(click).toContain("CustomMessage('VjsterOpenFailed')");
     expect(click).not.toMatch(/Abort|RaiseException/);
   });
@@ -85,7 +86,10 @@ describe("Suite Setup 2: the pages", () => {
     expect(prepare).toContain("ProgressPage.Show;");
     expect(prepare).toContain("ProgressPage.ProgressBar.Style := npbstMarquee;");
     expect(prepare).toMatch(/try\s+Result := ChainOne\(PMf\);[\s\S]*finally[\s\S]*ProgressPage\.Hide;/);
-    expect(body("RunInstaller")).toContain("CustomMessage('StatusInstallingPart'), [ProductName(P), ProductVersion(P)]");
+    // "Installing <part> <version> (k of N)" (design v2, C5): N counts only the parts whose installer runs now
+    expect(body("RunInstaller")).toContain("CustomMessage('StatusInstallingPart'), [ProductName(P), ProductVersion(P), IntToStr(PartsDone), IntToStr(PartsTotal)]");
+    expect(prepare).toMatch(/PartsTotal := 0;\s+PartsDone := 0;\s+for P := 0 to ProductCount - 1 do\s+if PartWillRun\(P\) then PartsTotal := PartsTotal \+ 1;/);
+    expect(prepare.indexOf("PartsTotal := 0;")).toBeLessThan(prepare.indexOf("Result := ChainOne(PMf);"));
     // a retry keeps what was done and does not run a finished part again; a failure reports what was done before
     expect(body("ChainOne")).toContain("if ChildState[P] <> 0 then Exit;");
     expect(prepare).toContain("CustomMessage('PartialDone')");
@@ -119,7 +123,8 @@ describe("Suite Setup 2: the pages", () => {
     expect(prepare).toContain("Running := (PartWillRun(PMf) or PartWillRun(PPl)) and ObsRunning();");
     expect(prepare).toContain("if PartWillRun(PCo) and (ProcessRunning('FadesterCompanionBridge.exe')");
     expect(prepare).not.toContain("WizardIsComponentSelected('companion') and (ProcessRunning");
-    expect(prepare).toMatch(/#ifndef BREAK_OPENDECK_GUARD\n\s*Running := OpenDeckChosen\(\) and \(OpenDeckDecide\(\) = 1\) and ProcessRunning\('opendeck\.exe'\);/);
+    // fail-safe: "cannot tell" counts as running (Sonnet review 1)
+    expect(prepare).toMatch(/#ifndef BREAK_OPENDECK_GUARD\n\s*\{[^}]*\}\n\s*Running := OpenDeckChosen\(\) and \(OpenDeckDecide\(\) = 1\) and \(ProcessState\('opendeck\.exe'\) <> 0\);/);
   });
 
   it("renders the result once: logged once after installing, shown in a box on the last page, no message box", () => {
@@ -135,13 +140,19 @@ describe("Suite Setup 2: the pages", () => {
     expect(finished).toContain("SummaryMemo.TabStop := True;");
     expect(finished).toContain("SummaryMemo.Text := SummaryText;");
     expect(body("CurPageChanged")).toMatch(/else if CurPageID = wpFinished then\s+begin\s+WizardForm\.NextButton\.Caption := SetupMessage\(msgButtonFinish\);\s+ShowFinishedPage\(\);/);
-    // the problems that need doing something are said whatever was ticked, and stay on the page; the tidy-ups go
-    // behind the "Things to tidy up (N)" button (onboarding step 4, hand test finding 20)
+    // the problems that need doing something are said whatever was ticked, and stay on the page; a leftover that stays
+    // is one sentence with its own Help link (design v2, B6; no "Things to tidy up" window any more)
     const summary = body("BuildSummary");
-    for (const id of ["OLD-VS", "VJSTER-CLASH", "TOURBOX"]) expect(summary).toContain(`SetOutcome('${id}'`);
-    for (const id of ["OLD-ID-OPENDECK", "OLD-EXT"]) expect(summary).toContain(`SetTidy('${id}'`);
-    // only those two are housekeeping; everything else stays on the page
-    expect([...script.matchAll(/SetTidy\('([A-Z-]+)'/g)].map((m) => m[1]).sort()).toEqual(["OLD-EXT", "OLD-ID-OPENDECK"]);
+    for (const id of ["OLD-VS", "TOURBOX"]) expect(summary).toContain(`SetOutcome('${id}'`);
+    for (const id of ["FIN-VJSTER-SD", "FIN-VJSTER-OD", "FIN-OLDID-OD", "FIN-OLD-EXT"]) expect(summary).toContain(`SetFinish('${id}'`);
+    expect([...script.matchAll(/SetFinish\('([A-Z-]+)'/g)].map((m) => m[1]).sort()).toEqual(
+      ["FIN-BOTH-IDS", "FIN-OLD-EXT", "FIN-OLD-ID-SD", "FIN-OLDID-OD", "FIN-SD-PENDING", "FIN-VJSTER-OD", "FIN-VJSTER-SD"]);
+    // each sentence's Help is a topic of the help's setup page that exists in all 13 languages
+    const topics = [...script.matchAll(/SetFinish\('[A-Z-]+', [^;]*, '([a-z-]+)'\);/g)].map((m) => m[1]);
+    const pages = JSON.parse(read("docs/help-src/pages.json")) as { pages: Record<string, { topics?: Array<{ id: string }> }> };
+    const setupTopics = (pages.pages.setup?.topics ?? []).map((t) => t.id);
+    for (const topic of topics) expect(setupTopics, topic).toContain(topic);
+    expect(script).not.toContain("SetTidy(");
     // a part that was not ticked is not listed: no "was not ticked" line any more
     expect(script).not.toMatch(/DoneSkipped|UntouchedOutcomes|DoneSame/);
   });
@@ -151,8 +162,17 @@ describe("Suite Setup 2: the pages", () => {
     expect(summary).toMatch(/if TourBoxConsolePresent\(\) and \(InstalledVersion\('\{#CoAppId\}'\) <> ''\) and DirExists\(AddBackslash\(CompanionFolder\(\)\) \+ 'presets'\) then\s+SetOutcome\('TOURBOX', CustomMessage\('DoneTourBox'\)\);/);
     expect(script).toMatch(/^en\.DoneTourBox=[^%\n]*$/m);
     expect(script).not.toMatch(/obs64\.exe"; Description|StartObs/);
-    // the hand-offs run as the signed-in person and never in a silent run
-    expect(section("Run")).toContain("Flags: nowait postinstall skipifsilent runasoriginaluser");
+    // the hand-offs run as the signed-in person and never in a silent run: no [Run] entry any more, the last page's own
+    // "Open Fadester Companion" box (design v2, C2), started from Finish before the store page
+    expect(script).not.toMatch(/^\[Run\]$/m);
+    const start = body("FinishCompanion");
+    expect(start).toMatch(/if WizardSilent\(\) then Exit;/);
+    expect(start).toContain("if WizardForm.YesRadio.Visible and WizardForm.YesRadio.Checked then Exit;");
+    expect(start).toContain("Args := '--language ' + HelpLangCode();");
+    expect(start).toContain("if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';");
+    expect(start).toContain("ExecAsOriginalUser(CompanionExe(''), Args, '', SW_SHOWNORMAL, ewNoWait, Code)");
+    // never beside the restart question (Inno Setup hid its run list there too)
+    expect(body("ShowFinishedPage")).toContain("CompanionBox.Visible := CompanionJustInstalled() and not Restart;");
   });
 
   it("gives the Companion's own setup the suite's artwork (hand test finding 11): the faders, the Companion's icon", () => {

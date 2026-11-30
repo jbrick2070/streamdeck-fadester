@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
-import { buildHelp, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
+import { buildHelp, CHROME_KEYS, chromeToSupply, loadChromeStrings, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
 
 // These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
 // over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
@@ -323,7 +323,7 @@ describe("Help on the Stream Deck settings pages", () => {
   });
 
   it("says Help in the runtime texts the pages load (ui/i18n.js, both VJster copies)", () => {
-    const expected = ["Help", "Hilfe", "Ayuda", "Aide", "Aiuto", "ヘルプ", "도움말", "Help", "Ajuda", "Справка", "Yardım", "帮助", "說明"];
+    const expected = ["Help", "Hilfe", "Ayuda", "Aide", "Aiuto", "ヘルプ", "도움말", "Hulp", "Ajuda", "Справка", "Yardım", "帮助", "說明"];
     const fadester: Record<string, any> = {};
     runInNewContext(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/i18n.js"), { window: fadester, document: undefined, navigator: { language: "en" } });
     expect(LANGUAGES.map((language) => { fadester.FadesterI18n.setResolved(language.replace("-", "_")); return fadester.FadesterI18n.t("helpLink"); })).toEqual(expected);
@@ -338,13 +338,13 @@ describe("Help on the Stream Deck settings pages", () => {
     expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/pi-common.js")).toContain("window.FadesterHelp.refresh();");
   });
 
-  it("says Help in all 13 languages, as Fadester Companion does", () => {
+  it("says Help in all 13 languages, as Fadester Companion does (OBS's own word for Help)", () => {
     for (const [plugin, key] of [["io.github.jbrick2070.fadester-for-obs.sdPlugin", "helpLink"], ["com.jbrick2070.vjster.sdPlugin", "help"]] as const) {
       const words = LANGUAGES.map((language) => {
         const file = JSON.parse(read(`${plugin}/${language.replace("-", "_")}.json`)) as { Localization: { pi: Record<string, string> } };
         return file.Localization.pi[key];
       });
-      expect(words, plugin).toEqual(["Help", "Hilfe", "Ayuda", "Aide", "Aiuto", "ヘルプ", "도움말", "Help", "Ajuda", "Справка", "Yardım", "帮助", "說明"]);
+      expect(words, plugin).toEqual(["Help", "Hilfe", "Ayuda", "Aide", "Aiuto", "ヘルプ", "도움말", "Hulp", "Ajuda", "Справка", "Yardım", "帮助", "說明"]);
     }
   });
 });
@@ -587,5 +587,208 @@ describe("the picture check's own coordinates", () => {
       expect(problems(() => { checkBounds(drawn, slug); checkCallout(drawn, slug); }), `${slug} ${spot}`).toBe(0);
       expect(problems(() => checkBounds(deckPicture(slug, null, false), slug)), slug).toBe(0);
     }
+  });
+});
+
+// Help everywhere (design v2, A1, A7 and A8): every surface's Help opens a page and an anchor that exist in all 13
+// languages, the page covers that surface, and step anchors are stable (#<stepId>, not only #step-N).
+describe("help everywhere: each surface's page and anchor", () => {
+  // Table A1: surface → page#anchor ("" = the page itself). Windows-only targets are marked.
+  const SURFACES: Array<{ surface: string; page: string; anchor: string; windowsOnly?: boolean }> = [
+    { surface: "VJster extension, options page", page: "vjster", anchor: "" },
+    { surface: "VJster extension, options troubleshooting line", page: "vjster", anchor: "not-connected" },
+    { surface: "VJster extension, popup", page: "vjster", anchor: "" },
+    { surface: "Fadester for OBS settings pages", page: "stream-deck", anchor: "" },
+    { surface: "Fadester for OBS settings pages, Stream Deck +", page: "stream-deck-plus", anchor: "" },
+    { surface: "VJster settings page", page: "vjster", anchor: "" },
+    { surface: "VJster settings page in OpenDeck", page: "vjster", anchor: "opendeck" },
+    { surface: "OpenDeck", page: "opendeck", anchor: "" },
+    { surface: "Companion, game controller tab", page: "xbox", anchor: "", windowsOnly: true },
+    { surface: "Companion, Control map tab", page: "tourbox", anchor: "" },
+    { surface: "Companion, otherwise", page: "index", anchor: "" },
+    { surface: "Suite Setup, choose page", page: "setup", anchor: "choose", windowsOnly: true },
+    { surface: "Suite Setup, progress page", page: "setup", anchor: "install", windowsOnly: true },
+    { surface: "Suite Setup, last page", page: "setup", anchor: "finish", windowsOnly: true },
+    ...["finish-removal", "old-vjster-plugin", "old-opendeck-copy", "old-extension", "both-ids", "old-stream-deck-copy", "put-back"]
+      .map((anchor) => ({ surface: `Suite Setup, finish sentence ${anchor}`, page: "setup", anchor, windowsOnly: true })),
+    { surface: "Remove Fadester Suite window", page: "setup", anchor: "uninstall", windowsOnly: true },
+    { surface: "Delete-settings approval window", page: "setup", anchor: "uninstall-settings", windowsOnly: true },
+    { surface: "Fadester Companion's own installer", page: "index", anchor: "" },
+    { surface: "Midi Fadester dock", page: "fadester-desk", anchor: "" },
+    { surface: "Midi Fadester settings", page: "midi", anchor: "" },
+    ...["fade", "shader", "modulator", "tubester"].map((anchor) => ({ surface: `Midi Fadester filter ${anchor}`, page: "obs-filters", anchor })),
+    { surface: "Playlister source properties", page: "playlister", anchor: "" }
+  ];
+  const web = buildHelp("web", "1.6.0"), windows = buildHelp("windows", "1.6.0"), mac = buildHelp("mac", "1.6.0");
+  /** The section a topic or note anchor opens, as built. */
+  const section = (html: string, anchor: string): string => {
+    const at = html.indexOf(`id="${anchor}"`);
+    return at < 0 ? "" : html.slice(at, html.indexOf("</section>", at));
+  };
+
+  it("opens a page and an anchor that exist in all 13 languages (setup also offline on Windows, not on the Mac)", () => {
+    for (const { surface, page, anchor, windowsOnly } of SURFACES) {
+      for (const language of LANGUAGES) {
+        for (const [name, files] of [["web", web], ["windows", windows], ...(windowsOnly ? [] : [["mac", mac]])] as Array<[string, Map<string, string>]>) {
+          const html = files.get(`help/${language}/${page}.html`);
+          expect(html, `${name} ${language}: ${surface}`).toBeDefined();
+          if (anchor) expect(html, `${name} ${language}: ${surface} #${anchor}`).toContain(`id="${anchor}"`);
+        }
+        expect(mac.has(`help/${language}/${page}.html`), `mac ${language}: ${surface}`).toBe(!windowsOnly);
+      }
+    }
+    // The Mac's start page offers no setup tile; the web's and Windows's do, with the new Playlister and filters tiles.
+    for (const [files, setup] of [[web, true], [windows, true], [mac, false]] as const) {
+      const start = files.get("help/en/index.html")!;
+      expect(start).toContain('href="playlister.html"');
+      expect(start).toContain('href="obs-filters.html"');
+      expect(start.includes('href="setup.html"')).toBe(setup);
+    }
+  });
+
+  it("covers the surface: the uninstall window's own title, the Tape Deck's own name", () => {
+    const uninstTitle = /^en\.UninstTitle=(.*)$/m.exec(read("installer/FadesterSuite.iss"))![1]!.trim();
+    expect(uninstTitle).toBe("Remove Fadester Suite");
+    expect(section(web.get("help/en/setup.html")!, "uninstall")).toContain(uninstTitle);
+    const tapeDeck = (JSON.parse(read("tests/fixtures/mf-labels.json")) as { labels: Record<string, Record<string, string>> }).labels["Tubester.Deck"]!;
+    expect(tapeDeck.en).toBe("Visual Sidechain: Tape Deck");
+    for (const language of LANGUAGES) {
+      expect(section(web.get(`help/${language}/obs-filters.html`)!, "tubester"), language).toContain(tapeDeck[language]!.replace(/'/g, "&#39;"));
+    }
+    // The VJster OpenDeck note names Fadester for OBS in OpenDeck's action list; the troubleshooting note the port.
+    expect(section(web.get("help/en/vjster.html")!, "opendeck")).toContain("Fadester for OBS");
+    expect(section(web.get("help/en/vjster.html")!, "not-connected")).toContain("48150");
+    // finish-removal is the fallback's two sentences; the [OD-B] third one is not written yet.
+    expect((loadLocale("en") as any).pages.setup.topics["finish-removal"].text.split(". ")).toHaveLength(2);
+  });
+
+  it("names setup's own boxes and titles in setup's words, in every language", () => {
+    const iss = read("installer/FadesterSuite.iss");
+    for (const language of LANGUAGES) {
+      const isl = language === "en" ? "" : read(`installer/lang/${language}.isl`);
+      const word = (key: string): string => (language === "en" ? new RegExp(`^en\\.${key}=(.*)$`, "m").exec(iss) : new RegExp(`^${key}=(.*)$`, "m").exec(isl))![1]!.trim();
+      const topics = (loadLocale(language) as any).pages.setup.topics;
+      expect(topics.uninstall.text, language).toContain(`**${word("UninstTitle")}**`);
+      expect(topics.uninstall.text, language).toContain(`**${word("UninstVjster")}**`);
+      expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettings")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("TaskOpenDeck")}**`);
+      expect(topics.finish.text, language).toContain(`**${word("OpenCompanion")}**`);
+      expect(topics.finish.text, language).toContain(`**${word("VjsterTick")}**`);
+      expect(topics.finish.text, language).toContain(`**${word("HelpLink")}**`);
+      // The leftover lines, their reasons (a number, an app filled in) and the ask's buttons, as setup shows them.
+      expect(topics.choose.text, language).toContain(`**${word("LeftVjsterSd")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftWhyKeys").replace("%1", "3")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftWhyUnknown")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftWhyNoCheck").replace("%1", "Stream Deck")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftTryAgain")}**`);
+      expect(topics.choose.text, language).toContain(`**${word("LeftInstallWithout")}**`);
+      // The uninstall window's Remove, and the approval's Delete settings and remove and Go back.
+      for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome, topics["uninstall-settings"].text]) expect(text, language).toContain(`**${word("UninstRemove")}**`);
+      expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskDelete")}**`);
+      expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskBack")}**`);
+      // The uninstall window's two reasons for leaving "Also remove VJster from Chrome" unticked, in both versions.
+      for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome]) {
+        expect(text, language).toContain(`**${word("UninstVjsterKeepWhy").replace("%1", "Fadester Companion")}**`);
+        expect(text, language).toContain(`**${word("UninstVjsterOthers")}**`);
+      }
+      // DoneOpenDeckUnsafe's Help opens setup.html#finish: the topic says what to do (OpenDeck's own Plugins, or run
+      // setup again as yourself), with a link to the OpenDeck guide's install step.
+      expect(word("DoneOpenDeckUnsafe"), language).toBeTruthy();
+      expect(topics.finish.text, language).toContain("](page:opendeck#install)");
+      expect(topics.finish.text, language).toContain("**Plugins**");
+      // Chrome's menu Exit and the store's bar come from the ui table (one table for the installer's test too).
+      // Chrome's menu Exit comes from chrome-strings.json; the version without Chrome's words quotes none.
+      expect(topics.uninstall.text, language).toContain("{{chrome:exit}}");
+      expect(topics.uninstall.textNoChrome, language).not.toMatch(/\{\{chrome:/);
+      expect(Object.keys(loadLocale(language).ui as object).filter((key) => key.startsWith("chrome")), language).toEqual([]);
+    }
+  });
+
+  it("gives every step a stable #<stepId> anchor beside #step-N, once per page", () => {
+    for (const [id, page] of Object.entries(config.pages)) {
+      if (page.kind !== "steps") continue;
+      const html = web.get(`help/en/${id}.html`)!;
+      page.steps!.forEach((step, index) => {
+        const at = html.indexOf(`id="step-${index + 1}"`);
+        expect(html.indexOf(`<a class="anchor" id="${step.id}"></a>`, at), `${id}#${step.id}`).toBeGreaterThan(at);
+        expect(html.split(`id="${step.id}"`).length, `${id}#${step.id}`).toBe(2);
+      });
+    }
+    expect(web.get("help/en/playlister.html")).toContain('<a class="anchor" id="hotkeys"></a>');
+    // A link to a step on another page (setup#old-extension → vjster#add); the check holds its anchor to that page.
+    expect(section(web.get("help/en/setup.html")!, "old-extension")).toContain('href="vjster.html#add"');
+  });
+
+  it("quotes Chrome's words only where they are verified, and says which ones the owner must supply", () => {
+    const chrome = loadChromeStrings();
+    expect(Object.keys(chrome).sort()).toEqual([...LANGUAGES].sort());
+    expect(chrome.en).toMatchObject({ inactive: "This item is inactive", enableNow: "Enable now", exit: "Exit", verified: true });
+    const unverified = LANGUAGES.filter((language) => !chrome[language]!.verified);
+    expect(chromeToSupply()).toEqual(unverified.map((language) => `${language}: ${CHROME_KEYS.join(", ")}`));
+    expect(chromeToSupply({ en: chrome.en!, de: { ...chrome.de!, verified: true }, fr: { ...chrome.fr!, verified: false } })).toEqual(["fr: inactive, enableNow, exit"]);
+    for (const language of LANGUAGES) {
+      const words = chrome[language]!;
+      for (const [name, files] of [["web", web], ["windows", windows], ["mac", mac]] as const) {
+        const vjster = files.get(`help/${language}/vjster.html`)!;
+        // The enable note quotes the store's bar: built only where those words are verified (nothing links to it elsewhere).
+        expect(vjster.includes('id="enable"'), `${name} ${language}`).toBe(words.verified);
+        if (!words.verified) {
+          for (const [path, html] of files) {
+            if (!path.startsWith(`help/${language}/`)) continue;
+            // No unverified store string anywhere, and no Chrome menu path quoted after the ⋮.
+            for (const key of ["inactive", "enableNow"] as const) expect(html, `${name} ${path} ${key}`).not.toContain(words[key]);
+            expect(html, `${name} ${path} exit`).not.toContain(`→ <b>${words.exit}</b>`);
+          }
+        }
+      }
+      const uninstall = section(windows.get(`help/${language}/setup.html`)!, "uninstall");
+      if (words.verified) expect(uninstall, language).toContain(`→ <b>${words.exit}</b>`);
+      else expect(uninstall, language).toContain("<b>⋮</b>");
+    }
+  });
+
+  it("shows the step a #<stepId> address names, and leaves a note's address for the browser to scroll to", () => {
+    const run = (hash: string) => {
+      const element = (id = ""): any => {
+        const classes = new Set<string>();
+        return {
+          id, attributes: {} as Record<string, string>, style: {}, disabled: false, scrolled: false,
+          classList: { toggle: (name: string, on: boolean) => (on ? classes.add(name) : classes.delete(name)), contains: (name: string) => classes.has(name) },
+          setAttribute(name: string, value: string) { this.attributes[name] = value; },
+          removeAttribute(name: string) { delete this.attributes[name]; },
+          addEventListener() { /* not clicked here */ }, querySelector: (): unknown => null, focus() { /* no focus here */ },
+          scrollIntoView() { this.scrolled = true; }
+        };
+      };
+      const ids = ["add", "playlist", "transport"];
+      const steps = ids.map((id) => { const step = element(); const anchor = element(id); step.querySelector = (sel: string) => (sel === "a.anchor" ? anchor : null); return step; });
+      const links = ids.map(() => element());
+      const nav = element(), back = element(), next = element(), fill = element();
+      nav.querySelector = (sel: string) => (sel === ".btn-back" ? back : sel === ".btn-next" ? next : fill);
+      const tutorial = element();
+      tutorial.querySelectorAll = (sel: string) => (sel === ".step" ? steps : links);
+      tutorial.querySelector = () => nav;
+      const notes = new Map(["not-connected", "opendeck", "enable"].map((id) => [id, element(id)]));
+      const root = { className: "" };
+      let classAtScroll = "";
+      for (const note of notes.values()) note.scrollIntoView = function () { this.scrolled = true; classAtScroll = root.className; };
+      const written: string[] = [];
+      const document = { documentElement: root, querySelector: () => tutorial, addEventListener() { /* keys */ }, getElementById: (id: string) => notes.get(id) ?? null };
+      runInNewContext(read("docs/help-src/templates/help.js"), {
+        document, location: { hash }, history: { replaceState: (_s: unknown, _t: string, url: string) => written.push(url) },
+        window: { addEventListener() { /* hashchange */ } }, getComputedStyle: () => ({})
+      });
+      const scrolled = [...notes.values()].some((note) => note.scrolled);
+      // The note is scrolled to after the js class has collapsed the steps.
+      if (scrolled) expect(classAtScroll).toContain("js");
+      return { current: steps.findIndex((step) => step.classList.contains("current")), written, scrolled };
+    };
+    expect(run("#playlist")).toEqual({ current: 1, written: [], scrolled: false });
+    expect(run("#step-3")).toEqual({ current: 2, written: ["#step-3"], scrolled: false });
+    expect(run("")).toEqual({ current: 0, written: ["#step-1"], scrolled: false });
+    // agy 4: a valid note address on vjster.html is never rewritten to #step-1: step 1 shows, the note is scrolled to.
+    for (const note of ["#not-connected", "#opendeck", "#enable"]) expect(run(note), note).toEqual({ current: 0, written: [], scrolled: true });
+    // An address that is neither a step nor anything on the page keeps its hash too, and nothing is scrolled.
+    expect(run("#nothing-here")).toEqual({ current: 0, written: [], scrolled: false });
   });
 });

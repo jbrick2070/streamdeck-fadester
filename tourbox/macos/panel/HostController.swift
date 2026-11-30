@@ -17,14 +17,45 @@ struct RuntimePaths {
     /// The help home on the web (GitHub Pages, built from docs/help-src): what Help opens when the offline copy is missing.
     static let helpSite = "https://jbrick2070.github.io/streamdeck-fadester/help/"
     /// What Help opens (the header's Help button, the menu bar icon's Help and Help → Help): the one place that names it.
-    /// The help home's start page ("What do you have?") from the offline copy in the app (help/<language>/index.html, written
-    /// by scripts/help/build-help.ts) in the panel's language, else its English page, else the same page on the web.
-    var help: URL {
-        for language in [PanelText.locale, "en"] {
-            let page = resources.appendingPathComponent("help/\(language)/index.html")
-            if FileManager.default.fileExists(atPath: page.path) { return page }
+    /// The help page `page` (helpPage) from the offline copy in the app (help/<language>/<page>.html, written by
+    /// scripts/help/build-help.ts) in the panel's language, else the same page on the web in that language. The build
+    /// checks that the app holds all 13 languages, so there is no English step in between (help everywhere, design v2, A3).
+    func help(page: String) -> URL {
+        let language = PanelText.locale
+        let offline = resources.appendingPathComponent("help/\(language)/\(page).html")
+        if FileManager.default.fileExists(atPath: offline.path) { return offline }
+        return URL(string: RuntimePaths.helpSite + language + "/" + page + ".html")!
+    }
+    /// The help page for what is in use (design v2, A3): the Control map tab selected, or TourBox in use without mix-only
+    /// (Stream Deck only), opens the TourBox page; anything else the help home. The Mac has no game controller page.
+    static func helpPage(controlMapTab: Bool, tourBoxUsed: Bool, mixOnly: Bool) -> String {
+        controlMapTab || (tourBoxUsed && !mixOnly) ? "tourbox" : "index"
+    }
+    /// The page map and the two steps, without the app (the panel's own --self-test runs it).
+    static func helpSelfTest() throws {
+        let rows: [(Bool, Bool, Bool, String)] = [
+            (true, false, true, "tourbox"), (true, true, true, "tourbox"), (false, true, false, "tourbox"),
+            (false, true, true, "index"), (false, false, false, "index"), (false, false, true, "index"),
+        ]
+        for (tab, used, mixOnly, page) in rows where helpPage(controlMapTab: tab, tourBoxUsed: used, mixOnly: mixOnly) != page {
+            throw PanelFailure.message("Self-test: Help's page for tab \(tab), TourBox \(used), mix-only \(mixOnly) is not \(page)")
         }
-        return URL(string: RuntimePaths.helpSite + PanelText.locale + "/index.html")!
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("fadester-help-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let previous = PanelText.locale
+        defer { PanelText.use(previous) }
+        for language in ["de", "en"] {
+            let pages = folder.appendingPathComponent("help/\(language)")
+            try FileManager.default.createDirectory(at: pages, withIntermediateDirectories: true)
+            for page in ["index", "tourbox"] { try Data("x".utf8).write(to: pages.appendingPathComponent(page + ".html")) }
+        }
+        let paths = RuntimePaths(resources: folder)
+        for page in ["index", "tourbox"] {
+            PanelText.use("de")
+            guard paths.help(page: page).path == folder.appendingPathComponent("help/de/\(page).html").path else { throw PanelFailure.message("Self-test: Help's offline page in the language") }
+            PanelText.use("fr")
+            guard paths.help(page: page).absoluteString == helpSite + "fr/\(page).html" else { throw PanelFailure.message("Self-test: Help goes to the web in the language, not to English") }
+        }
     }
     private func localized(_ path: String, fallback: URL) -> URL {
         let url = resources.appendingPathComponent(path)
@@ -46,8 +77,11 @@ struct RuntimePaths {
         for locale in PanelStrings.locales {
             PanelText.use(locale)
             let presetOk = locale == "en" ? paths.localizedPreset == paths.preset : paths.localizedPreset.path.hasSuffix("/presets/\(locale)/OBS Fadester for TourBox.tb")
-            // Help (the header's button, the menu bar icon's menu and the Help menu) opens this language's page in the app.
-            let helpOk = paths.help.isFileURL && FileManager.default.fileExists(atPath: paths.help.path) && paths.help.path.hasSuffix("/help/\(locale)/index.html")
+            // Help (the header's button, the menu bar icon's menu and the Help menu) opens this language's pages in the app.
+            let helpOk = ["index", "tourbox"].allSatisfy { page in
+                let url = paths.help(page: page)
+                return url.isFileURL && FileManager.default.fileExists(atPath: url.path) && url.path.hasSuffix("/help/\(locale)/\(page).html")
+            }
             guard presetOk && helpOk else { throw PanelFailure.message("Self-test: the \(locale) TourBox preset or Help page is missing from the app.") }
         }
     }

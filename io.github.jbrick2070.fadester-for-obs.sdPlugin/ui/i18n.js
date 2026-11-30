@@ -4377,7 +4377,7 @@
       "openObsUnsupported": "此系統上無法使用。"
     },
     "nl": {
-      "helpLink": "Help",
+      "helpLink": "Hulp",
       "scopeThisKey": "deze toets",
       "scopeThisDial": "deze draaiknop",
       "scopeThisControl": "deze toets of draaiknop",

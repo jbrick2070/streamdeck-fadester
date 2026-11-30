@@ -72,7 +72,33 @@
     "tbOtherWay": "Clockwise",
     "tbResult": "What it does",
     "tbMenuHeading": "The Tour menu",
-    "tbMenuNote": "Press Tour to open this menu at the pointer. Turn Scroll to a choice and press Tall to run it; Short closes the menu."
+    "tbMenuNote": "Press Tour to open this menu at the pointer. Turn Scroll to a choice and press Tall to run it; Short closes the menu.",
+    "onThisPage": "On this page",
+    "obsFilters": "Filters",
+    "obsEffectFilters": "Effect Filters",
+    "obsBrowserSource": "Browser",
+    "obsAddFiles": "Add Files",
+    "obsAddDir": "Add Directory",
+    "obsAddUrl": "Add Path/URL",
+    "plPlaylist": "Playlist",
+    "plPlayItem": "Play item",
+    "plPlayNow": "Play now",
+    "plPlayPause": "Play/Pause",
+    "plRefresh": "Refresh",
+    "mfFadeFilter": "Midi Fadester fade (leave on)",
+    "mfShaderFilter": "Visual Sidechain: Shader Filter",
+    "mfModulator": "Visual Sidechain: Audio Modulator",
+    "mfTapeDeck": "Visual Sidechain: Tape Deck",
+    "mfEffect": "Effect",
+    "mfEffectMix": "Effect Mix (Dry / Wet)",
+    "mfAudioReactivity": "Audio Reactivity",
+    "mfFilterToMove": "Filter to move",
+    "mfSettingToMove": "Setting to move",
+    "mfFollows": "Follows",
+    "mfTape": "Tape (video file)",
+    "mfTapeSpeed": "Speed",
+    "mfPanic": "Visual Sidechain: Panic (all effects off)",
+    "plHelp": "Help"
   },
   "shared": {
     "websocket": {
@@ -389,6 +415,21 @@
           "see": "The video plays faster or slower. On a Stream Deck, the new speed shows on the key or above the dial.",
           "callout": "Turn to change speed"
         }
+      },
+      "notesHeading": "If something is off",
+      "notes": {
+        "enable": {
+          "title": "The store page says the item is inactive",
+          "text": "On VJster's store page, if a bar says \"{{chrome:inactive}}\", click **{{chrome:enableNow}}** in that bar."
+        },
+        "not-connected": {
+          "title": "VJster says it is not connected",
+          "text": "Click VJster's icon in Chrome's toolbar (if it isn't there, under the puzzle-piece icon), then **Options** at the bottom. The line at the top says whether VJster is connected.\n**Not connected.** means that no program with VJster answers on this computer. Start Fadester Companion and check that its controls are on, or open Stream Deck or OpenDeck with Fadester for OBS and show a page with a VJster key or dial.\n**Link port** on the options page must be the same as in that program's VJster settings: 48150, unless you changed it."
+        },
+        "opendeck": {
+          "title": "VJster in OpenDeck",
+          "text": "Fadester for OBS works in OpenDeck as it is, VJster included. In OpenDeck's action list, the same VJster actions are under **Fadester for OBS**: drag **{{action:vjster-speed}}** onto a dial, or **{{action:vjster-speed-step}}** onto a key. To set OpenDeck up, see [OpenDeck](page:opendeck)."
+        }
       }
     },
     "fadester-desk": {
@@ -430,6 +471,124 @@
           "text": "Click a scene button on the desk, then click **{{ui:deskFade}}**.",
           "see": "That scene fades onto **{{ui:obsProgram}}**, and **{{ui:deskOnAir}}** shows its name.",
           "callout": "Click {{ui:deskFade}}"
+        }
+      }
+    },
+    "playlister": {
+      "tile": "Playlister",
+      "tileNote": "Files and playlists, one after another",
+      "title": "Playlister",
+      "lead": "Playlister is a free OBS source that plays video, audio and image files, folders, playlist files and web addresses, one after another. The **{{ui:plHelp}}** button at the bottom of its settings window, under the version line, opens this page.",
+      "steps": {
+        "add": {
+          "title": "Add a Playlister source",
+          "text": "In OBS, click **+** at the bottom of the **{{ui:obsSources}}** box, choose **Playlister**, give it a name and click **{{companion:obsUiOk}}**. Its settings window opens.",
+          "callout": "Click +"
+        },
+        "playlist": {
+          "title": "Fill the {{ui:plPlaylist}}",
+          "text": "In that window, click **+** at the right of **{{ui:plPlaylist}}** and choose **{{ui:obsAddFiles}}**, **{{ui:obsAddDir}}** (a folder) or **{{ui:obsAddUrl}}** (a web address). Add as many as you like: they play from the top down.",
+          "callout": "Click + here"
+        },
+        "transport": {
+          "title": "Pick what plays",
+          "text": "Choose an item in the **{{ui:plPlayItem}}** list and click **{{ui:plPlayNow}}**. If a new item is not in the list yet, click **{{ui:plRefresh}}**. While the source is selected in **{{ui:obsSources}}**, OBS's play, stop, previous and next buttons under the picture work on it too.",
+          "callout": "{{ui:plPlayNow}}"
+        },
+        "hotkeys": {
+          "title": "Give it keys (optional)",
+          "text": {
+            "windows": "In OBS, open **{{ui:obsFile}} → {{ui:obsSettings}}** in the menu bar at the top and click **{{ui:obsHotkeys}}**. Under your Playlister source's name, type a key beside **{{ui:plPlayPause}}** and the others, then click **{{companion:obsUiOk}}**. They work while the source is shown. Any controller that can press a key can use them: see [all help](page:index).",
+            "mac": "In OBS, open **OBS → {{ui:obsSettings}}** in the menu bar at the top of the screen and click **{{ui:obsHotkeys}}**. Under your Playlister source's name, type a key beside **{{ui:plPlayPause}}** and the others, then click **{{companion:obsUiOk}}**. They work while the source is shown. Any controller that can press a key can use them: see [all help](page:index)."
+          },
+          "callout": "Type a key here"
+        },
+        "try": {
+          "title": "Play an item",
+          "text": "Put the scene with your Playlister source on air. Choose an item in **{{ui:plPlayItem}}** and click **{{ui:plPlayNow}}**.",
+          "see": "That item plays in OBS's picture, then the next one in the list.",
+          "callout": "Click {{ui:plPlayNow}}"
+        }
+      }
+    },
+    "obs-filters": {
+      "tile": "Midi Fadester's OBS filters",
+      "tileNote": "Fade, shader, modulator, tape deck",
+      "title": "Midi Fadester's OBS filters",
+      "lead": "Midi Fadester adds these filters to OBS. To see a source's filters, select it in **{{ui:obsSources}}** and click **{{ui:obsFilters}}** in the bar under the picture. A filter's **Help** button opens its part of this page.",
+      "topics": {
+        "fade": {
+          "title": "{{ui:mfFadeFilter}}",
+          "text": "Midi Fadester adds this filter by itself to each source that one of your faders fades or mixes. OBS lists it among the source's filters as __midi_fadester_opacity__. Leave it on and leave it there: it is how the fader fades the source. At 100% it does nothing, and it is not offered when you add a filter yourself."
+        },
+        "shader": {
+          "title": "{{ui:mfShaderFilter}}",
+          "text": "Part of Visual Sidechain, which comes with Midi Fadester: it makes the picture move with the music. Add it with **+** under **{{ui:obsEffectFilters}}**, then choose a look under **{{ui:mfEffect}}**. **{{ui:mfEffectMix}}** blends the effect with the untouched picture, and **{{ui:mfAudioReactivity}}** sets how much it follows the sound.\nBefore you go live, give **{{ui:mfPanic}}** a key in OBS's **{{ui:obsSettings}} → {{ui:obsHotkeys}}**: one press turns every Visual Sidechain effect off, in every scene."
+        },
+        "modulator": {
+          "title": "{{ui:mfModulator}}",
+          "text": "It moves a setting of another filter on the same source with the music or a fader. Add that other filter first: the modulator lists only the filters of its own source. In each slot, choose a **{{ui:mfFilterToMove}}** and a **{{ui:mfSettingToMove}}**, and under **{{ui:mfFollows}}** what moves it: the kick, the beat, a band of the sound or a Midi Fadester fader. When you turn the modulator off or remove it, each setting goes back to its own value."
+        },
+        "tubester": {
+          "title": "{{ui:mfTapeDeck}}",
+          "text": "It turns a {{ui:obsBrowserSource}} source into a tape deck for a video file on this computer, at any speed from 25% to 800%. Add a new **{{ui:obsBrowserSource}}** source just for the deck and add this filter to it with **+** under **{{ui:obsEffectFilters}}**. Then choose a video file under **{{ui:mfTape}}** and move **{{ui:mfTapeSpeed}}**. Give the deck a {{ui:obsBrowserSource}} source of its own: the deck changes its address and some of its other settings, and does not put them back."
+        }
+      }
+    },
+    "setup": {
+      "tile": "Fadester Suite Setup",
+      "tileNote": "Install, tidy up and remove the suite",
+      "title": "Fadester Suite Setup",
+      "lead": "What each page of Fadester Suite Setup means, how to tidy up the old copies it finds, and how to remove the suite again.",
+      "topics": {
+        "choose": {
+          "title": "Choose what to install",
+          "text": "Setup ticks what this PC needs. Untick what you don't want, tick anything else, then click **Install** at the bottom right. **Add Fadester for OBS to OpenDeck**, under the list, adds the plugin to OpenDeck too: quit OpenDeck first.\nUnder that, setup can list old copies it found, one line each, such as **Remove the old VJster plugin from Stream Deck (Fadester for OBS includes it)**. A ticked line moves that app's old folder to a dated backup folder, only while that app is closed. Nothing is deleted: you can [put it back](page:setup#put-back).\nA line can start unticked, with its reason under it: **3 places in your layouts use it: their keys would show a question mark.**, **Setup could not check whether keys use it.** or **Setup could not check whether Stream Deck is running.** Leave it unticked if your keys use that plugin. If the app is open when you click **Install**, setup asks you to close it first. Stream Deck: right-click its icon beside the clock → **Quit Stream Deck**. OpenDeck: close its window, then right-click its icon beside the clock → **Quit**. Then click **Try again**, or click **Install without removing**."
+        },
+        "install": {
+          "title": "While it installs",
+          "text": "Setup installs the ticked parts one after another. The page names each one with its version and how far it is, for example (2 of 3). The old folders of ticked lines are moved here too, each one named as it goes.\nSetup never closes OBS, Stream Deck, OpenDeck or Fadester Companion. If one of them has to be closed first, setup says so before it changes anything."
+        },
+        "finish": {
+          "title": "The last page",
+          "text": "One line for each part says what happened.\nWith **Open Fadester Companion** ticked, **Finish** starts Fadester Companion. When the store page opens as well, the Companion starts beside the clock, in the notification area, so that it does not cover the page: click its icon there to open it.\nWith **Add VJster to Chrome** ticked, **Finish** opens VJster's page in the Chrome Web Store: click **{{ui:addToChrome}}** there. If the page says the item is inactive, see [VJster](page:vjster).\nIf Windows has to restart, setup asks whether to restart now. If you restart now, nothing else is opened.\nIf a line says that Fadester for OBS was not added to OpenDeck, its OpenDeck folder is a link, or setup could not tell for sure that this OpenDeck is yours (for example when another account's password was typed to install). Nothing was changed in OpenDeck. Add it in OpenDeck itself: click **Plugins** and install **Fadester for OBS** from the list, as [the OpenDeck guide](page:opendeck#install) shows. Or run Fadester Suite Setup again while signed in to Windows as yourself.\nWhat is still left over, such as an old plugin, gets a sentence of its own that ends in **Help**: click it for the steps."
+        },
+        "finish-removal": {
+          "title": "Fadester for OBS wasn't added",
+          "text": "Stream Deck hadn't finished removing an older Fadester for OBS, so setup did not add the new one. Quit Stream Deck (right-click its icon beside the clock → **Quit Stream Deck**), start it again, then run Fadester Suite Setup again."
+        },
+        "old-vjster-plugin": {
+          "title": "The old VJster plugin",
+          "text": "Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older VJster plugin is not needed. Keys and dials placed from it show a question mark once it is gone: place them again from the actions under **Fadester for OBS**.\nIn Stream Deck: click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select **VJster** in the list and click the minus button (**−**) at the bottom left of the list.\nIn OpenDeck: close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose **Quit**. In File Explorer, move the folder %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin to your Desktop, then start OpenDeck again."
+        },
+        "old-opendeck-copy": {
+          "title": "The older Fadester for OBS in OpenDeck",
+          "text": "Before version 0.10, Fadester for OBS had another ID, so OpenDeck can hold an older copy beside the current one, and its actions show twice in OpenDeck's action list. Setup leaves this line unticked while your OpenDeck keys still use the older copy: removing it would turn them into question marks. Place those keys again from the current copy first.\nTo remove it: close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose **Quit**. In File Explorer, move the folder %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin to your Desktop, then start OpenDeck again. The current copy's folder starts with io.github: leave that one."
+        },
+        "old-extension": {
+          "title": "An older VJster in Chrome",
+          "text": "An earlier Fadester Suite Setup put an unpacked VJster in Chrome, and Chrome keeps using it until you remove it. In Chrome, open chrome://extensions, find VJster and click **Remove** under it. Then add VJster from the Chrome Web Store: [Add VJster to Chrome](page:vjster#add)."
+        },
+        "both-ids": {
+          "title": "Fadester for OBS twice in Stream Deck",
+          "text": "Before version 0.10, Fadester for OBS had another ID, so Stream Deck can hold an older copy beside the current one, and its actions show twice. In Stream Deck, click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select the older Fadester for OBS (the lower version number) in the list and click the minus button (**−**) at the bottom left of the list. Keys and dials placed from it then show a question mark: place them again from the current copy."
+        },
+        "old-stream-deck-copy": {
+          "title": "An older Fadester for OBS in Stream Deck",
+          "text": "An older Fadester for OBS, from before version 0.10, is in Stream Deck, so setup did not add a second copy. In Stream Deck, click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select the older Fadester for OBS in the list and click the minus button (**−**) at the bottom left of the list. Then run Fadester Suite Setup again. Keys and dials placed from it then show a question mark and need placing again."
+        },
+        "put-back": {
+          "title": "Put a moved folder back",
+          "text": "Setup never deletes an old plugin folder: it moves it to %LOCALAPPDATA%\\Fadester Suite\\Moved aside, into a folder named for the date and time, then StreamDeck or OpenDeck, then the plugin's own folder. The file moved.txt in Moved aside records where each folder came from.\nTo put one back, first quit the app it came from. Stream Deck: right-click its icon beside the clock → **Quit Stream Deck**. OpenDeck: close its window, then right-click its icon beside the clock, if it is there, and choose **Quit**.\nIn File Explorer, open the folder that moved.txt names for it. If a folder with the same name is already there, stop: leave both as they are, because the one there is in use. Otherwise move the folder back there and start the app again."
+        },
+        "uninstall": {
+          "title": "Remove Fadester Suite",
+          "text": "Uninstalling Fadester Suite in Windows Installed apps opens the **Remove Fadester Suite** window. Ticked: the parts this setup installed. Unticked parts stay installed, each with its own entry in Windows Installed apps. Click **Remove** at the bottom right to go on.\n**Also remove VJster from Chrome** shows when setup asked Chrome to offer VJster. That request covers the whole PC: every Windows account and every Chrome profile. So the box is ticked only when setup is sure that nothing still uses VJster: Fadester Companion goes (or isn't installed), no Fadester for OBS and no older VJster plugin stays in Stream Deck or OpenDeck, and this is the only Windows account on the PC. Otherwise it starts unticked, with the reason under it: **Fadester Companion still uses VJster, so this starts unticked.** or **Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.** You can still tick it.\nTicked, Chrome removes VJster from every profile that has it the next time Chrome starts after you close it completely (**⋮** at the top right → **{{chrome:exit}}**). A quiet uninstall, without this window, never removes it.\nFadester for OBS stays in Stream Deck, which owns it: in Stream Deck, click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select Fadester for OBS and click the minus button (**−**) at the bottom left of the list.",
+          "textNoChrome": "Uninstalling Fadester Suite in Windows Installed apps opens the **Remove Fadester Suite** window. Ticked: the parts this setup installed. Unticked parts stay installed, each with its own entry in Windows Installed apps. Click **Remove** at the bottom right to go on.\n**Also remove VJster from Chrome** shows when setup asked Chrome to offer VJster. That request covers the whole PC: every Windows account and every Chrome profile. So the box is ticked only when setup is sure that nothing still uses VJster: Fadester Companion goes (or isn't installed), no Fadester for OBS and no older VJster plugin stays in Stream Deck or OpenDeck, and this is the only Windows account on the PC. Otherwise it starts unticked, with the reason under it: **Fadester Companion still uses VJster, so this starts unticked.** or **Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.** You can still tick it.\nTicked, Chrome removes VJster from every profile that has it the next time Chrome starts after you close it completely from the **⋮** menu at the top right. A quiet uninstall, without this window, never removes it.\nFadester for OBS stays in Stream Deck, which owns it: in Stream Deck, click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select Fadester for OBS and click the minus button (**−**) at the bottom left of the list."
+        },
+        "uninstall-settings": {
+          "title": "Deleting Fadester Companion's settings",
+          "text": "**Also delete Fadester Companion's settings** is ticked. When you click **Remove**, setup asks once more, with three buttons: **Delete settings and remove** deletes the settings and removes the ticked parts, **Go back** shows the list again with your choices kept, and **Cancel** removes nothing. Deleted settings cannot be brought back. To keep them, untick the box before you click **Remove**. A quiet uninstall never deletes them."
         }
       }
     }

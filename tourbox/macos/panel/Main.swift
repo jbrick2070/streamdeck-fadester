@@ -46,6 +46,7 @@ import AppKit
             Task {
                 do {
                     try PanelText.selfTest()
+                    try RuntimePaths.helpSelfTest()
                     try RuntimePaths.selfTest(resources: Bundle.main.resourceURL ?? Bundle.main.bundleURL)
                     try SetupDiagramView.selfTest()
                     try LightStripLayout.selfTest()

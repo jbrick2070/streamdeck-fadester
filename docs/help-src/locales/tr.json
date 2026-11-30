@@ -72,7 +72,33 @@
     "tbOtherWay": "Saat yönünde",
     "tbResult": "Ne yapar",
     "tbMenuHeading": "Tour menüsü",
-    "tbMenuNote": "Bu menüyü işaretçinin yanında açmak için Tour'a basın. Scroll'u bir seçeneğe çevirin ve çalıştırmak için Tall'a basın. Short menüyü kapatır."
+    "tbMenuNote": "Bu menüyü işaretçinin yanında açmak için Tour'a basın. Scroll'u bir seçeneğe çevirin ve çalıştırmak için Tall'a basın. Short menüyü kapatır.",
+    "onThisPage": "Bu sayfada",
+    "obsFilters": "Filtreler",
+    "obsEffectFilters": "Efekt Filtreleri",
+    "obsBrowserSource": "Tarayıcı",
+    "obsAddFiles": "Dosya Ekle",
+    "obsAddDir": "Dizin Ekle",
+    "obsAddUrl": "Dosya Yolu/Bağlantı Adresi Ekle",
+    "plPlaylist": "Oynatma Listesi",
+    "plPlayItem": "Öğeyi oynat",
+    "plPlayNow": "Şimdi oynat",
+    "plPlayPause": "Oynat/Duraklat",
+    "plRefresh": "Yenile",
+    "mfFadeFilter": "Midi Fadester geçişi (açık bırakın)",
+    "mfShaderFilter": "Visual Sidechain: Shader Filtresi",
+    "mfModulator": "Visual Sidechain: Ses Modülatörü",
+    "mfTapeDeck": "Visual Sidechain: Kaset Deck'i",
+    "mfEffect": "Efekt",
+    "mfEffectMix": "Efekt Karışımı (Kuru / Islak)",
+    "mfAudioReactivity": "Ses Tepkiselliği",
+    "mfFilterToMove": "Hareket Ettirilecek Filtre",
+    "mfSettingToMove": "Hareket Ettirilecek Ayar",
+    "mfFollows": "İzlediği Sinyal",
+    "mfTape": "Kaset (video dosyası)",
+    "mfTapeSpeed": "Hız",
+    "mfPanic": "Visual Sidechain: Panik (tüm efektleri kapatır)",
+    "plHelp": "Yardım"
   },
   "shared": {
     "websocket": {
@@ -389,6 +415,21 @@
           "see": "Video daha hızlı veya daha yavaş oynar. Stream Deck'te yeni hız tuşta veya kadranın üstünde görünür.",
           "callout": "Hızı değiştirmek için çevirin"
         }
+      },
+      "notesHeading": "Bir şey yolunda gitmezse",
+      "notes": {
+        "enable": {
+          "title": "Mağaza sayfası öğenin etkin olmadığını söylüyor",
+          "text": "VJster'ın mağaza sayfasında bir çubukta “{{chrome:inactive}}” yazıyorsa, o çubuktaki **{{chrome:enableNow}}** düğmesine tıklayın."
+        },
+        "not-connected": {
+          "title": "VJster bağlı olmadığını söylüyor",
+          "text": "Chrome'un araç çubuğunda VJster simgesine tıklayın (orada değilse yapboz parçası simgesinin altında), sonra en alttaki **Seçenekler** öğesine tıklayın. En üstteki satır VJster'ın bağlı olup olmadığını söyler.\n**Bağlı değil.** bu bilgisayarda VJster'lı hiçbir programın yanıt vermediği anlamına gelir. Fadester Companion'ı başlatıp denetimlerinin açık olduğunu kontrol edin ya da Stream Deck'i veya OpenDeck'i Fadester for OBS ile açıp VJster tuşu ya da kadranı olan bir sayfa gösterin.\nSeçenekler sayfasındaki **Bağlantı noktası**, o programın VJster ayarlarındakiyle aynı olmalıdır: değiştirmediyseniz 48150."
+        },
+        "opendeck": {
+          "title": "OpenDeck'te VJster",
+          "text": "Fadester for OBS, VJster dahil, OpenDeck'te olduğu gibi çalışır. OpenDeck'in eylem listesinde aynı VJster eylemleri **Fadester for OBS** altındadır: **{{action:vjster-speed}}** eylemini bir kadrana ya da **{{action:vjster-speed-step}}** eylemini bir tuşa sürükleyin. OpenDeck'i kurmak için [OpenDeck](page:opendeck) sayfasına bakın."
+        }
       }
     },
     "fadester-desk": {
@@ -430,6 +471,124 @@
           "text": "Masadaki bir sahne düğmesine, ardından **{{ui:deskFade}}** düğmesine tıklayın.",
           "see": "O sahne yavaşça **{{ui:obsProgram}}**'a geçer ve **{{ui:deskOnAir}}** adını gösterir.",
           "callout": "{{ui:deskFade}}'e tıklayın"
+        }
+      }
+    },
+    "playlister": {
+      "tile": "Playlister",
+      "tileNote": "Dosyalar ve listeler, art arda",
+      "title": "Playlister",
+      "lead": "Playlister; video, ses ve resim dosyalarını, klasörleri, oynatma listesi dosyalarını ve web adreslerini art arda oynatan ücretsiz bir OBS kaynağıdır. Ayarlar penceresinin altındaki, sürüm satırının altında duran **{{ui:plHelp}}** düğmesi bu sayfayı açar.",
+      "steps": {
+        "add": {
+          "title": "Bir Playlister kaynağı ekleyin",
+          "text": "OBS'de **{{ui:obsSources}}** kutusunun altındaki **+** düğmesine tıklayın, **Playlister** öğesini seçin, ona bir ad verin ve **{{companion:obsUiOk}}** düğmesine tıklayın. Ayarlar penceresi açılır.",
+          "callout": "+ düğmesine tıklayın"
+        },
+        "playlist": {
+          "title": "{{ui:plPlaylist}} doldurun",
+          "text": "O pencerede **{{ui:plPlaylist}}** sağındaki **+** düğmesine tıklayın ve **{{ui:obsAddFiles}}**, **{{ui:obsAddDir}}** (bir klasör) ya da **{{ui:obsAddUrl}}** (bir web adresi) seçin. İstediğiniz kadar ekleyin: yukarıdan aşağıya oynatılırlar.",
+          "callout": "Buradaki + düğmesine tıklayın"
+        },
+        "transport": {
+          "title": "Neyin oynatılacağını seçin",
+          "text": "**{{ui:plPlayItem}}** listesinden bir öğe seçin ve **{{ui:plPlayNow}}** düğmesine tıklayın. Yeni bir öğe listede henüz yoksa **{{ui:plRefresh}}** düğmesine tıklayın. Kaynak **{{ui:obsSources}}** içinde seçiliyken, resmin altındaki OBS oynat, durdur, önceki ve sonraki düğmeleri de onu denetler.",
+          "callout": "{{ui:plPlayNow}}"
+        },
+        "hotkeys": {
+          "title": "Tuş atayın (isteğe bağlı)",
+          "text": {
+            "windows": "OBS'de üstteki menü çubuğunda **{{ui:obsFile}} → {{ui:obsSettings}}** menüsünü açın ve **{{ui:obsHotkeys}}** öğesine tıklayın. Playlister kaynağınızın adının altında **{{ui:plPlayPause}}** ve diğerlerinin yanına bir tuş yazın, sonra **{{companion:obsUiOk}}** düğmesine tıklayın. Kaynak gösterilirken çalışırlar. Tuşa basabilen her denetleyici bunları kullanabilir: [tüm yardım](page:index) sayfasına bakın.",
+            "mac": "OBS'de ekranın üstündeki menü çubuğunda **OBS → {{ui:obsSettings}}** menüsünü açın ve **{{ui:obsHotkeys}}** öğesine tıklayın. Playlister kaynağınızın adının altında **{{ui:plPlayPause}}** ve diğerlerinin yanına bir tuş yazın, sonra **{{companion:obsUiOk}}** düğmesine tıklayın. Kaynak gösterilirken çalışırlar. Tuşa basabilen her denetleyici bunları kullanabilir: [tüm yardım](page:index) sayfasına bakın."
+          },
+          "callout": "Buraya bir tuş yazın"
+        },
+        "try": {
+          "title": "Bir öğe oynatın",
+          "text": "Playlister kaynağınızın olduğu sahneyi yayına verin. **{{ui:plPlayItem}}** içinden bir öğe seçin ve **{{ui:plPlayNow}}** düğmesine tıklayın.",
+          "see": "O öğe OBS'nin resminde oynar, ardından listedeki bir sonraki.",
+          "callout": "{{ui:plPlayNow}} düğmesine tıklayın"
+        }
+      }
+    },
+    "obs-filters": {
+      "tile": "Midi Fadester'ın OBS filtreleri",
+      "tileNote": "Geçiş, shader, modülatör, kaset deck",
+      "title": "Midi Fadester'ın OBS filtreleri",
+      "lead": "Midi Fadester bu filtreleri OBS'ye ekler. Bir kaynağın filtrelerini görmek için onu **{{ui:obsSources}}** içinde seçin ve resmin altındaki çubukta **{{ui:obsFilters}}** düğmesine tıklayın. Bir filtrenin **Yardım** düğmesi bu sayfadaki kendi bölümünü açar.",
+      "topics": {
+        "fade": {
+          "title": "{{ui:mfFadeFilter}}",
+          "text": "Midi Fadester bu filtreyi, fader'larınızdan birinin geçiş yaptırdığı ya da karıştırdığı her kaynağa kendisi ekler. OBS onu kaynağın filtreleri arasında __midi_fadester_opacity__ adıyla gösterir. Açık bırakın ve yerinde bırakın: fader kaynağı onunla soldurur. %100'de hiçbir şey yapmaz ve siz kendiniz filtre eklerken listede çıkmaz."
+        },
+        "shader": {
+          "title": "{{ui:mfShaderFilter}}",
+          "text": "Midi Fadester ile gelen Visual Sidechain'in bir parçasıdır: resmi müzikle hareket ettirir. **{{ui:obsEffectFilters}}** altında **+** ile ekleyin, sonra **{{ui:mfEffect}}** altında bir görünüm seçin. **{{ui:mfEffectMix}}** efekti dokunulmamış resimle karıştırır, **{{ui:mfAudioReactivity}}** ise sesi ne kadar izleyeceğini belirler.\nYayına çıkmadan önce OBS'nin **{{ui:obsSettings}} → {{ui:obsHotkeys}}** bölümünde **{{ui:mfPanic}}** için bir tuş atayın: tek basış tüm sahnelerdeki her Visual Sidechain efektini kapatır."
+        },
+        "modulator": {
+          "title": "{{ui:mfModulator}}",
+          "text": "Aynı kaynaktaki başka bir filtrenin bir ayarını müzikle ya da bir fader ile hareket ettirir. Önce o diğer filtreyi ekleyin: modülatör yalnızca kendi kaynağının filtrelerini listeler. Her yuvada bir **{{ui:mfFilterToMove}}** ve bir **{{ui:mfSettingToMove}}** seçin, **{{ui:mfFollows}}** altında da onu neyin hareket ettireceğini: kick, beat, sesin bir bandı ya da bir Midi Fadester fader'ı. Modülatörü kapattığınızda ya da kaldırdığınızda her ayar kendi değerine döner."
+        },
+        "tubester": {
+          "title": "{{ui:mfTapeDeck}}",
+          "text": "Bir {{ui:obsBrowserSource}} kaynağını, bu bilgisayardaki bir video dosyası için %25 ile %800 arasında her hızda çalışan bir kaset deck'ine dönüştürür. Yalnızca deck için yeni bir **{{ui:obsBrowserSource}}** kaynağı ekleyin ve bu filtreyi ona **{{ui:obsEffectFilters}}** altında **+** ile ekleyin. Sonra **{{ui:mfTape}}** altında bir video dosyası seçin ve **{{ui:mfTapeSpeed}}** ayarını kaydırın. Deck'e kendine ait bir {{ui:obsBrowserSource}} kaynağı verin: deck onun adresini ve bazı başka ayarlarını değiştirir ve geri koymaz."
+        }
+      }
+    },
+    "setup": {
+      "tile": "Fadester Suite Setup",
+      "tileNote": "Paketi kurun, toparlayın ve kaldırın",
+      "title": "Fadester Suite Setup",
+      "lead": "Fadester Suite Setup'ın her sayfasının ne anlama geldiği, bulduğu eski kopyaların nasıl toparlanacağı ve paketin yeniden nasıl kaldırılacağı.",
+      "topics": {
+        "choose": {
+          "title": "Neyin kurulacağını seçin",
+          "text": "Kurulum bu bilgisayarın gerektirdiklerini işaretler. İstemediklerinizin işaretini kaldırın, başka istediklerinizi işaretleyin, sonra sağ alttaki **Kur** düğmesine tıklayın. Listenin altındaki **Fadester for OBS'yi OpenDeck'e ekle**, eklentiyi OpenDeck'e de ekler: önce OpenDeck'ten çıkın.\nOnun altında kurulum, bulduğu eski kopyaları her biri bir satırda listeleyebilir, örneğin **Eski VJster eklentisini Stream Deck'ten kaldır (Fadester for OBS onu içerir)**. İşaretli bir satır, o uygulamanın eski klasörünü tarihli bir yedek klasörüne taşır; bunu yalnızca o uygulama kapalıyken yapar. Hiçbir şey silinmez: onu [geri koyabilirsiniz](page:setup#put-back).\nBir satır işaretsiz başlayabilir, nedeni altında yazar: **Düzenlerinizde 3 yer onu kullanıyor: tuşları soru işareti gösterir.**, **Kurulum, onu kullanan tuş olup olmadığını denetleyemedi.** ya da **Kurulum, Stream Deck uygulamasının çalışıp çalışmadığını denetleyemedi.** Tuşlarınız o eklentiyi kullanıyorsa işaretsiz bırakın. **Kur** düğmesine tıkladığınızda uygulama açıksa kurulum önce onu kapatmanızı ister. Stream Deck: saatin yanındaki simgesine sağ tıklayın → **Quit Stream Deck**. OpenDeck: penceresini kapatın, sonra saatin yanındaki simgesine sağ tıklayın → **Quit**. Ardından **Yeniden dene** ya da **Kaldırmadan kur** düğmesine tıklayın."
+        },
+        "install": {
+          "title": "Kurulum sürerken",
+          "text": "Kurulum işaretli parçaları birbiri ardına kurar. Sayfa her birini sürümü ve ne kadar ilerlediğiyle adlandırır, örneğin (2 / 3). İşaretli satırların eski klasörleri de burada taşınır; her biri taşınırken adı yazılır.\nKurulum OBS'yi, Stream Deck'i, OpenDeck'i ya da Fadester Companion'ı asla kapatmaz. Bunlardan birinin önce kapatılması gerekiyorsa, kurulum bir şeyi değiştirmeden önce bunu söyler."
+        },
+        "finish": {
+          "title": "Son sayfa",
+          "text": "Her parça için bir satır ne olduğunu söyler.\n**Fadester Companion'ı aç** işaretliyse **Son**, Fadester Companion'ı başlatır. Mağaza sayfası da açılıyorsa Companion sayfayı örtmemek için saatin yanında, bildirim alanında başlar: açmak için oradaki simgesine tıklayın.\n**VJster'ı Chrome'a ekle** işaretliyse **Son**, VJster'ın Chrome Web Mağazası'ndaki sayfasını açar: orada **{{ui:addToChrome}}** düğmesine tıklayın. Sayfa öğenin etkin olmadığını söylüyorsa [VJster](page:vjster) sayfasına bakın.\nWindows'un yeniden başlaması gerekiyorsa kurulum şimdi yeniden başlatılıp başlatılmayacağını sorar. Şimdi yeniden başlatırsanız başka hiçbir şey açılmaz.\nBir satır Fadester for OBS'nin OpenDeck'e eklenmediğini söylüyorsa, OpenDeck klasörü bir bağlantıdır ya da kurulum bu OpenDeck'in size ait olduğundan emin olamamıştır (örneğin kurulum için başka bir hesabın parolası yazıldıysa). OpenDeck'te hiçbir şey değiştirilmedi. Onu OpenDeck'in kendisinde ekleyin: **Plugins** düğmesine tıklayın ve listeden **Fadester for OBS** eklentisini kurun; [OpenDeck kılavuzu](page:opendeck#install) bunu gösterir. Ya da Windows'ta kendi hesabınızla oturum açmışken Fadester Suite Setup'ı yeniden çalıştırın.\nHâlâ geride kalan şeyler, örneğin eski bir eklenti, **Yardım** ile biten kendi cümlesiyle gösterilir: adımları görmek için ona tıklayın."
+        },
+        "finish-removal": {
+          "title": "Fadester for OBS eklenmedi",
+          "text": "Stream Deck eski bir Fadester for OBS'yi kaldırmayı bitirmemişti, bu yüzden kurulum yenisini eklemedi. Stream Deck'ten çıkın (saatin yanındaki simgesine sağ tıklayın → **Quit Stream Deck**), yeniden başlatın, sonra Fadester Suite Setup'ı bir kez daha çalıştırın."
+        },
+        "old-vjster-plugin": {
+          "title": "Eski VJster eklentisi",
+          "text": "Fadester for OBS, VJster'ın tuşlarını ve kadranlarını zaten içerir. Aynı anda yalnızca bir VJster bağlantısı çalışır, bu yüzden eski VJster eklentisine gerek yoktur. Ondan yerleştirilen tuşlar ve kadranlar, eklenti gidince soru işareti gösterir: onları **Fadester for OBS** altındaki eylemlerden yeniden yerleştirin.\nStream Deck'te: **Preferences** penceresini açmak için dişli simgesine (pencerenin sağ üstünde) tıklayın, **Plugins** sekmesini seçin, listede **VJster** öğesini seçin ve listenin sol altındaki eksi düğmesine (**−**) tıklayın.\nOpenDeck'te: OpenDeck penceresini kapatın; OpenDeck'in saatin yanında hâlâ bir simgesi varsa ona sağ tıklayıp **Quit** komutunu seçin. Dosya Gezgini'nde %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin klasörünü masaüstünüze taşıyın, sonra OpenDeck'i yeniden başlatın."
+        },
+        "old-opendeck-copy": {
+          "title": "OpenDeck'teki eski Fadester for OBS",
+          "text": "0.10 sürümünden önce Fadester for OBS'nin başka bir kimliği vardı; bu yüzden OpenDeck'te geçerli kopyanın yanında eski bir kopya olabilir ve eylemleri OpenDeck'in eylem listesinde iki kez görünür. Kurulum, OpenDeck tuşlarınız eski kopyayı hâlâ kullanırken bu satırı işaretsiz bırakır: onu kaldırmak tuşları soru işaretine çevirir. Önce o tuşları geçerli kopyadan yeniden yerleştirin.\nKaldırmak için: OpenDeck penceresini kapatın; OpenDeck'in saatin yanında hâlâ bir simgesi varsa ona sağ tıklayıp **Quit** komutunu seçin. Dosya Gezgini'nde %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin klasörünü masaüstünüze taşıyın, sonra OpenDeck'i yeniden başlatın. Geçerli kopyanın klasörü io.github ile başlar: ona dokunmayın."
+        },
+        "old-extension": {
+          "title": "Chrome'da eski bir VJster",
+          "text": "Önceki bir Fadester Suite Setup, Chrome'a paketsiz bir VJster koydu ve siz kaldırana kadar Chrome onu kullanmaya devam eder. Chrome'da chrome://extensions sayfasını açın, VJster'ı bulun ve altındaki **Kaldır** düğmesine tıklayın. Sonra VJster'ı Chrome Web Mağazası'ndan ekleyin: [VJster'ı Chrome'a ekle](page:vjster#add)."
+        },
+        "both-ids": {
+          "title": "Stream Deck'te iki kez Fadester for OBS",
+          "text": "0.10 sürümünden önce Fadester for OBS'nin başka bir kimliği vardı; bu yüzden Stream Deck'te geçerli kopyanın yanında eski bir kopya olabilir ve eylemleri iki kez görünür. Stream Deck'te **Preferences** penceresini açmak için dişli simgesine (pencerenin sağ üstünde) tıklayın, **Plugins** sekmesini seçin, listede eski Fadester for OBS'yi (düşük sürüm numaralı olanı) seçin ve listenin sol altındaki eksi düğmesine (**−**) tıklayın. Ondan yerleştirilen tuşlar ve kadranlar bundan sonra soru işareti gösterir: onları geçerli kopyadan yeniden yerleştirin."
+        },
+        "old-stream-deck-copy": {
+          "title": "Stream Deck'te eski bir Fadester for OBS",
+          "text": "Stream Deck'te 0.10 sürümünden önceki eski bir Fadester for OBS var, bu yüzden kurulum ikinci bir kopya eklemedi. Stream Deck'te **Preferences** penceresini açmak için dişli simgesine (pencerenin sağ üstünde) tıklayın, **Plugins** sekmesini seçin, listede eski Fadester for OBS'yi seçin ve listenin sol altındaki eksi düğmesine (**−**) tıklayın. Sonra Fadester Suite Setup'ı yeniden çalıştırın. Eski kopyadan yerleştirilen tuşlar ve kadranlar bundan sonra soru işareti gösterir ve yeniden yerleştirilmeleri gerekir."
+        },
+        "put-back": {
+          "title": "Taşınan bir klasörü geri koyun",
+          "text": "Kurulum eski bir eklenti klasörünü asla silmez: onu %LOCALAPPDATA%\\Fadester Suite\\Moved aside içine, tarih ve saatle adlandırılmış bir klasöre, onun içinde StreamDeck ya da OpenDeck klasörüne, onun içinde de eklentinin kendi klasörüne taşır. Moved aside içindeki moved.txt dosyası her klasörün nereden geldiğini kaydeder.\nBirini geri koymak için önce geldiği uygulamadan çıkın. Stream Deck: saatin yanındaki simgesine sağ tıklayın → **Quit Stream Deck**. OpenDeck: penceresini kapatın, sonra saatin yanındaki simgesi oradaysa ona sağ tıklayıp **Quit** komutunu seçin.\nDosya Gezgini'nde moved.txt dosyasının onun için yazdığı klasörü açın. Orada aynı adlı bir klasör zaten varsa durun: ikisini de olduğu gibi bırakın, çünkü oradaki kullanımdadır. Yoksa klasörü oraya geri taşıyın ve uygulamayı yeniden başlatın."
+        },
+        "uninstall": {
+          "title": "Fadester Suite'i kaldır",
+          "text": "Fadester Suite'i Windows'un yüklü uygulamalarından kaldırmak **Fadester Suite'i kaldır** penceresini açar. İşaretli olanlar: bu kurulumun kurduğu parçalar. İşaretsiz parçalar kurulu kalır; her birinin Windows'un yüklü uygulamalarında kendi girdisi vardır. Devam etmek için sağ alttaki **Kaldır** düğmesine tıklayın.\n**VJster'ı Chrome'dan da kaldır**, kurulum Chrome'dan VJster'ı sunmasını istediyse görünür. Bu istek bilgisayarın tamamı için geçerlidir: her Windows hesabı ve her Chrome profili. Bu yüzden kutu yalnızca kurulum VJster'ı artık hiçbir şeyin kullanmadığından emin olduğunda işaretlidir: Fadester Companion kaldırılır (ya da kurulu değildir), Stream Deck'te veya OpenDeck'te hiçbir Fadester for OBS ve hiçbir eski VJster eklentisi kalmaz ve bu, bilgisayardaki tek Windows hesabıdır. Yoksa işaretsiz başlar ve nedeni altında yazar: **Fadester Companion hâlâ VJster'ı kullanıyor, bu yüzden bu seçenek başlangıçta işaretsiz.** ya da **Kurulum bu bilgisayardaki her Windows hesabını ve Chrome profilini denetleyemez, bu yüzden bu seçenek başlangıçta işaretsiz.** Yine de işaretleyebilirsiniz.\nİşaretliyse Chrome, onu tamamen kapattıktan sonraki ilk açılışında VJster'ı sahip olan her profilden kaldırır (sağ üstteki **⋮** → **{{chrome:exit}}**). Bu pencere olmadan yapılan sessiz bir kaldırma onu asla kaldırmaz.\nFadester for OBS, sahibi olan Stream Deck'te kalır: Stream Deck'te **Preferences** penceresini açmak için dişli simgesine (pencerenin sağ üstünde) tıklayın, **Plugins** sekmesini seçin, Fadester for OBS'yi seçin ve listenin sol altındaki eksi düğmesine (**−**) tıklayın.",
+          "textNoChrome": "Fadester Suite'i Windows'un yüklü uygulamalarından kaldırmak **Fadester Suite'i kaldır** penceresini açar. İşaretli olanlar: bu kurulumun kurduğu parçalar. İşaretsiz parçalar kurulu kalır; her birinin Windows'un yüklü uygulamalarında kendi girdisi vardır. Devam etmek için sağ alttaki **Kaldır** düğmesine tıklayın.\n**VJster'ı Chrome'dan da kaldır**, kurulum Chrome'dan VJster'ı sunmasını istediyse görünür. Bu istek bilgisayarın tamamı için geçerlidir: her Windows hesabı ve her Chrome profili. Bu yüzden kutu yalnızca kurulum VJster'ı artık hiçbir şeyin kullanmadığından emin olduğunda işaretlidir: Fadester Companion kaldırılır (ya da kurulu değildir), Stream Deck'te veya OpenDeck'te hiçbir Fadester for OBS ve hiçbir eski VJster eklentisi kalmaz ve bu, bilgisayardaki tek Windows hesabıdır. Yoksa işaretsiz başlar ve nedeni altında yazar: **Fadester Companion hâlâ VJster'ı kullanıyor, bu yüzden bu seçenek başlangıçta işaretsiz.** ya da **Kurulum bu bilgisayardaki her Windows hesabını ve Chrome profilini denetleyemez, bu yüzden bu seçenek başlangıçta işaretsiz.** Yine de işaretleyebilirsiniz.\nİşaretliyse Chrome, onu sağ üstteki **⋮** menüsünden tamamen kapattıktan sonraki ilk açılışında VJster'ı sahip olan her profilden kaldırır. Bu pencere olmadan yapılan sessiz bir kaldırma onu asla kaldırmaz.\nFadester for OBS, sahibi olan Stream Deck'te kalır: Stream Deck'te **Preferences** penceresini açmak için dişli simgesine (pencerenin sağ üstünde) tıklayın, **Plugins** sekmesini seçin, Fadester for OBS'yi seçin ve listenin sol altındaki eksi düğmesine (**−**) tıklayın."
+        },
+        "uninstall-settings": {
+          "title": "Fadester Companion ayarlarını silmek",
+          "text": "**Fadester Companion ayarlarını da sil** işaretlidir. **Kaldır** düğmesine tıkladığınızda kurulum üç düğmeyle bir kez daha sorar: **Ayarları sil ve kaldır** ayarları siler ve işaretli parçaları kaldırır, **Geri dön** listeyi seçimlerinizle yeniden gösterir, **İptal** ise hiçbir şeyi kaldırmaz. Silinen ayarlar geri getirilemez. Onları korumak için **Kaldır** düğmesine tıklamadan önce kutunun işaretini kaldırın. Sessiz bir kaldırma onları asla silmez."
         }
       }
     }

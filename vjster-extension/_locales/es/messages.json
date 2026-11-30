@@ -9,13 +9,13 @@
     "message": "Opciones de VJster"
   },
   "companionNote": {
-    "message": "VJster necesita un programa gratuito en este ordenador: Fadester for OBS o el plugin de VJster (para Stream Deck u OpenDeck), o Fadester Companion. Sin uno, solo funcionan los atajos de teclado de más abajo."
+    "message": "VJster necesita un programa gratuito en este ordenador: Fadester for OBS (para Stream Deck u OpenDeck) o Fadester Companion. El plugin de VJster antiguo también sirve. Sin uno, solo funcionan los atajos de teclado de más abajo."
   },
   "linkGet": {
     "message": "Descargas"
   },
-  "linkHelp": {
-    "message": "Pasos de instalación"
+  "linkHelpSite": {
+    "message": "Ayuda de Fadester"
   },
   "linkPrivacy": {
     "message": "Política de privacidad"
@@ -27,13 +27,13 @@
     "message": "Guardar"
   },
   "portNote": {
-    "message": "El puerto que usa VJster en Fadester for OBS, en el plugin de VJster o en Fadester Companion, solo en este ordenador. Cámbialo solo si lo cambiaste allí."
+    "message": "El puerto que usa VJster en Fadester for OBS o en Fadester Companion (o en el plugin de VJster antiguo), solo en este ordenador. Cámbialo solo si lo cambiaste allí."
   },
   "idLabel": {
     "message": "ID de esta extensión"
   },
   "idNote": {
-    "message": "Para que solo se conecte esta extensión, pega el ID en los ajustes de VJster de Fadester for OBS, del plugin de VJster o de Fadester Companion."
+    "message": "Para que solo se conecte esta extensión, pega el ID en los ajustes de VJster de Fadester for OBS o de Fadester Companion (o del plugin de VJster antiguo)."
   },
   "allSites": {
     "message": "Controlar vídeos en todos los sitios, no solo en YouTube"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "El puerto de aquí debe ser el mismo que en los ajustes de VJster de ese programa."
+  },
+  "linkMoreHelp": {
+    "message": "Más ayuda:"
   },
   "statusLinkChecking": {
     "message": "Conectando con VJster…"

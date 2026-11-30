@@ -224,6 +224,25 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 24px 40px; }
 .layout-note { color: var(--orange-soft); font-size: .92rem; }
 .more-link { font-weight: 700; }
 
+/* Topics (a topics page, and a steps page's notes): each a section at its own address */
+.topic-list ul { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.topic-list a {
+  display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); text-decoration: none; font-size: .95rem;
+}
+.topic-list a:hover { border-color: var(--purple); }
+.topics { margin-top: 18px; }
+.topic {
+  margin: 0 0 18px; padding: 18px 22px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
+  scroll-margin-top: 80px; max-width: 78ch;
+}
+.topic:target { border-color: var(--orange); box-shadow: 0 0 0 2px color-mix(in srgb, var(--orange) 45%, transparent); }
+.topic-title { font-size: 1.3rem; letter-spacing: -.02em; margin: 0 0 8px; }
+.topic-text p { margin: 0 0 10px; }
+.topic-text p:last-child { margin-bottom: 0; }
+.topic .pic-frame { margin: 8px 0 12px; }
+.anchor { display: block; position: relative; top: -80px; visibility: hidden; }
+
 /* TourBox control list */
 .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--line); }
 table { border-collapse: collapse; width: 100%; font-size: .96rem; background: var(--surface); }

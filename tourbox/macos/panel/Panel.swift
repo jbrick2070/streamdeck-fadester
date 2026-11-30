@@ -1306,7 +1306,7 @@ private final class PillActionButton: NSControl {
         // TourBox used on this Mac: Console found, Console holding presets, or the preset saved for import here. A key the
         // TourBox sends cannot be told from the same key typed, so keys are not a sign; nothing assumes a TourBox.
         // Console's factory presets left after an uninstall do not count: only the Fadester preset in Console does.
-        let tourBoxUsed = consoleReady || presetState == .current || presetState == .old || savedPresetHash != nil || lastSavedPreset != nil
+        let tourBoxUsed = tourBoxUsedHere
         let tbState = Readiness.tourBox(consoleRunning: tourboxConsoleRunning, consoleInstalled: consoleReady, mixOnly: onlyMix, oldPreset: presetState == .old, noPreset: presetState == .none, used: tourBoxUsed)
         let vjEnabled = vjster.state == .on
         let vjState = Readiness.vjster(enabled: vjEnabled, controlsOn: controlsOn, connectedPeers: vjsterPeers.count, portBusy: vjsterPortBusy, mixOnly: onlyMix, usedBefore: vjsterUsed, onDeck: vjsterOnDeck)
@@ -1997,8 +1997,17 @@ private final class PillActionButton: NSControl {
         }
     }
 
-    /// Help (the header's button, the menu bar icon's menu and Help → Help, Command-?): what RuntimePaths.help names, in the panel's language.
-    @objc func openHelp() { if !previewMode { NSWorkspace.shared.open(paths.help) } }
+    /// TourBox used on this Mac: Console found, Console holding presets, or the preset saved for import here (refreshIndicators).
+    private var tourBoxUsedHere: Bool {
+        tourboxConsoleInstalled || tourboxConsoleRunning || presetState == .current || presetState == .old || savedPresetHash != nil || lastSavedPreset != nil
+    }
+    /// Help (the header's button, the menu bar icon's menu and Help → Help, Command-?): what RuntimePaths.help names, in the
+    /// panel's language, for what is in use (RuntimePaths.helpPage): the Control map tab, or TourBox without mix-only.
+    @objc func openHelp() {
+        guard !previewMode else { return }
+        let onMap = (tabs.selectedTabViewItem?.identifier as? String) == L("controlMap")
+        NSWorkspace.shared.open(paths.help(page: RuntimePaths.helpPage(controlMapTab: onMap, tourBoxUsed: tourBoxUsedHere, mixOnly: mixOnlyChosen)))
+    }
 
     /// With the controls on, closing the window only hides it: the show goes on, and the icon in the menu bar (or the Dock
     /// icon) brings it back. Quit, in the menu bar icon's menu or the app menu, stops the controls and ends the app.

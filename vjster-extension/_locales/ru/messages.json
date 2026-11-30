@@ -9,13 +9,13 @@
     "message": "Параметры VJster"
   },
   "companionNote": {
-    "message": "Для работы VJster нужна одна бесплатная программа на этом компьютере: Fadester for OBS или плагин VJster (для Stream Deck или OpenDeck) либо Fadester Companion. Без неё работают только горячие клавиши ниже."
+    "message": "Для работы VJster нужна одна бесплатная программа на этом компьютере: Fadester for OBS (для Stream Deck или OpenDeck) или Fadester Companion. Подойдёт и старый плагин VJster. Без неё работают только горячие клавиши ниже."
   },
   "linkGet": {
     "message": "Загрузки"
   },
-  "linkHelp": {
-    "message": "Инструкция по установке"
+  "linkHelpSite": {
+    "message": "Справка Fadester"
   },
   "linkPrivacy": {
     "message": "Политика конфиденциальности"
@@ -27,13 +27,13 @@
     "message": "Сохранить"
   },
   "portNote": {
-    "message": "Порт (только на этом компьютере), который VJster использует в Fadester for OBS, в плагине VJster или в Fadester Companion. Меняйте его, только если изменили там."
+    "message": "Порт (только на этом компьютере), который VJster использует в Fadester for OBS или в Fadester Companion (или в старом плагине VJster). Меняйте его, только если изменили там."
   },
   "idLabel": {
     "message": "Идентификатор этого расширения"
   },
   "idNote": {
-    "message": "Чтобы подключаться могло только это расширение, вставьте идентификатор в настройки VJster в Fadester for OBS, в плагине VJster или в Fadester Companion."
+    "message": "Чтобы подключаться могло только это расширение, вставьте идентификатор в настройки VJster в Fadester for OBS или в Fadester Companion (или в старом плагине VJster)."
   },
   "allSites": {
     "message": "Управлять видео на всех сайтах, а не только на YouTube"
@@ -72,6 +72,9 @@
   },
   "linkDownPort": {
     "message": "Порт здесь должен совпадать с портом в настройках VJster этой программы."
+  },
+  "linkMoreHelp": {
+    "message": "Подробнее:"
   },
   "statusLinkChecking": {
     "message": "Подключение к VJster…"

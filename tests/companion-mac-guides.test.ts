@@ -46,10 +46,25 @@ describe("the Mac's offline help (the help home, scripts/help/build-help.ts)", (
     expect(pack).toContain('test -f "$shipped/Contents/Resources/presets/$locale/OBS Fadester for TourBox.tb"');
     expect(pack).toContain('test -f "$shipped/Contents/Resources/help/$locale/index.html"');
     expect(pack).toContain('test -f "$check/Fadester Companion/help/$locale/index.html"');
-    // Help opens the panel's language, else English, else the web (RuntimePaths.help).
+    // Help opens the page for what is in use in the panel's language, else the same page on the web in that language
+    // (RuntimePaths.help(page:), design v2 A3): no English step, since the app holds all 13 languages.
     const paths = read("tourbox/macos/panel/HostController.swift");
-    expect(paths).toContain('resources.appendingPathComponent("help/\\(language)/index.html")');
+    expect(paths).toContain('resources.appendingPathComponent("help/\\(language)/\\(page).html")');
+    expect(paths).toContain('return URL(string: RuntimePaths.helpSite + language + "/" + page + ".html")!');
+    expect(paths).not.toMatch(/for language in \[PanelText\.locale, "en"\]/);
     expect(paths).toContain('static let helpSite = "https://jbrick2070.github.io/streamdeck-fadester/help/"');
+    // The page: the Control map tab, or TourBox in use without mix-only, opens the TourBox page; else the help home.
+    expect(paths).toContain('controlMapTab || (tourBoxUsed && !mixOnly) ? "tourbox" : "index"');
+    const panel = read("tourbox/macos/panel/Panel.swift");
+    expect(panel).toContain("paths.help(page: RuntimePaths.helpPage(controlMapTab: onMap, tourBoxUsed: tourBoxUsedHere, mixOnly: mixOnlyChosen))");
+    // The panel's self-test runs the page map and the two steps, and finds each page in the app in every language.
+    expect(read("tourbox/macos/panel/Main.swift")).toContain("try RuntimePaths.helpSelfTest()");
+    expect(paths).toContain('["index", "tourbox"].allSatisfy');
+    for (const language of languages) {
+      expect(help.has(`help/${language}/tourbox.html`), language).toBe(true);
+      // No xbox page on the Mac, so Help never asks for one.
+      expect(paths).not.toContain('"xbox"');
+    }
   });
 });
 

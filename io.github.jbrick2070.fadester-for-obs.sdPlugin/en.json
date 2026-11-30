@@ -442,8 +442,8 @@
     "ptoOpenFailed": "Couldn't open OBS",
     "ptoSentencePress": "OBS isn't running. Press a Fadester for OBS key or dial to open it.",
     "ptoSentenceStarting": "Starting OBS… The keys work again as soon as OBS answers.",
-    "ptoSentenceNotFound": "OBS was not found on this computer. Install OBS Studio from obsproject.com, then press a key again. A portable OBS, or one in another folder, can't be opened from a key: start it yourself, or untick “Press a key to open OBS when it isn't running” under “OBS connection” on this page.",
-    "ptoSentenceOpenFailed": "OBS could not be opened. Start OBS yourself; the keys connect by themselves. To stop trying, untick “Press a key to open OBS when it isn't running” under “OBS connection” on this page.",
+    "ptoSentenceNotFound": "OBS was not found on this computer. Install OBS Studio from obsproject.com, then press a key again. A portable OBS, or one in another folder, can't be opened from a key: start it yourself, or untick “Press a key to open OBS when it isn't running” under “OBS connection” on this page. If the page has a Fadester for OBS line at its foot, open it first.",
+    "ptoSentenceOpenFailed": "OBS could not be opened. Start OBS yourself; the keys connect by themselves. To stop trying, untick “Press a key to open OBS when it isn't running” under “OBS connection” on this page. If the page has a Fadester for OBS line at its foot, open it first.",
     "ptoSentenceNotAnswering": "OBS is running but does not answer yet. If OBS shows a window with a question, answer it: the keys connect by themselves. Otherwise, in OBS: Tools > WebSocket Server Settings > Enable WebSocket server.",
     "pi": {
       "helpLink": "Help",

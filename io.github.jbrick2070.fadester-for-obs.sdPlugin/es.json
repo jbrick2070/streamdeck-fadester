@@ -442,8 +442,8 @@
     "ptoOpenFailed": "No se pudo abrir OBS",
     "ptoSentencePress": "OBS no está abierto. Pulsa una tecla o un dial de Fadester for OBS para abrirlo.",
     "ptoSentenceStarting": "Abriendo OBS… Las teclas vuelven a funcionar en cuanto OBS responda.",
-    "ptoSentenceNotFound": "No se encontró OBS en este equipo. Instala OBS Studio desde obsproject.com y vuelve a pulsar una tecla. Un OBS portátil, o en otra carpeta, no se puede abrir desde una tecla: ábrelo tú, o desmarca «Pulsar una tecla abre OBS si no está abierto» en «Conexión con OBS» en esta página.",
-    "ptoSentenceOpenFailed": "No se pudo abrir OBS. Ábrelo tú; las teclas se conectan solas. Para que no se intente más, desmarca «Pulsar una tecla abre OBS si no está abierto» en «Conexión con OBS» en esta página.",
+    "ptoSentenceNotFound": "No se encontró OBS en este equipo. Instala OBS Studio desde obsproject.com y vuelve a pulsar una tecla. Un OBS portátil, o en otra carpeta, no se puede abrir desde una tecla: ábrelo tú, o desmarca «Pulsar una tecla abre OBS si no está abierto» en «Conexión con OBS» en esta página. Si la página tiene una línea «Fadester for OBS» al pie, ábrela primero.",
+    "ptoSentenceOpenFailed": "No se pudo abrir OBS. Ábrelo tú; las teclas se conectan solas. Para que no se intente más, desmarca «Pulsar una tecla abre OBS si no está abierto» en «Conexión con OBS» en esta página. Si la página tiene una línea «Fadester for OBS» al pie, ábrela primero.",
     "ptoSentenceNotAnswering": "OBS está abierto pero aún no responde. Si OBS muestra una ventana con una pregunta, respóndela: las teclas se conectan solas. Si no, en OBS: Herramientas > Ajustes del servidor WebSocket > Habilitar servidor WebSocket.",
     "pi": {
       "helpLink": "Ayuda",

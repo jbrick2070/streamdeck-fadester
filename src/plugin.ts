@@ -126,6 +126,16 @@ const pressToOpenSetting = new PressToOpenSettingController({
 // The pages' connection saves go through the store's queue; the enhanced client is kept in sync
 // too, should the operator later add an enhanced action.
 const persistSharedConnection = connectionSaver(settingsStore, [enhancedClient, directClient]);
+// A connection save may move OBS to another computer (the press-to-open prompt goes) or back to this one (the process
+// check starts): the coordinator is told after every one, also one Stream Deck refused. Stream Deck sends the plugin
+// no echo of its own save, and a new host does not always change the status.
+const persistConnection = async (settings: FadesterGlobalSettings): Promise<void> => {
+  try {
+    await persistSharedConnection(settings);
+  } finally {
+    pressToOpenObs.settingsChanged();
+  }
+};
 
 // bin/fadester.js runs inside the installed suite, including after the launcher restarts this child.
 const pluginDir = fileURLToPath(new URL("../", import.meta.url));
@@ -143,9 +153,7 @@ const bridge = new PropertyInspectorBridge(store, enhancedClient, {
     }
     void streamDeck.ui.sendToPropertyInspector(payload as JsonObject);
   },
-  // A new host reconnects the clients; the coordinator reads the host afresh on every decision and follows the
-  // status change that reconnect brings.
-  persistGlobalSettings: persistSharedConnection,
+  persistGlobalSettings: persistConnection,
   getLanguage: () => languageChoice.state(),
   isOpenDeck: () => isOpenDeckInstall(pluginDir)
 });
@@ -158,7 +166,7 @@ const directBridge = new DirectObsPropertyInspectorBridge(directClient, {
     void streamDeck.ui.sendToPropertyInspector(payload as JsonObject);
   },
   isInspectorOpen: () => Boolean(streamDeck.ui.action),
-  persistGlobalSettings: persistSharedConnection,
+  persistGlobalSettings: persistConnection,
   getLanguage: () => languageChoice.state(),
   // The setup checklist probes the port VJster is set to (the suite shows it to Fadester, src/suite/mux.ts).
   getVjsterPort: () => vjsterPortFrom(settingsStore.snapshot()),

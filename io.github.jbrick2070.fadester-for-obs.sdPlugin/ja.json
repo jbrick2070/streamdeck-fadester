@@ -442,8 +442,8 @@
     "ptoOpenFailed": "OBS を開けません",
     "ptoSentencePress": "OBS が起動していません。Fadester for OBS のキーかダイヤルを押すと OBS が開きます。",
     "ptoSentenceStarting": "OBS を起動中… OBS が応答すると、キーはすぐにまた使えます。",
-    "ptoSentenceNotFound": "このコンピューターで OBS が見つかりません。obsproject.com から OBS Studio をインストールしてから、もう一度キーを押してください。ポータブル版や別のフォルダーにある OBS はキーから開けません。自分で起動するか、このページの「OBS 接続」にある「OBS が起動していないとき、キーを押して OBS を開く」のチェックを外してください。",
-    "ptoSentenceOpenFailed": "OBS を開けませんでした。OBS を自分で起動してください。キーは自動で接続します。今後試さないようにするには、このページの「OBS 接続」にある「OBS が起動していないとき、キーを押して OBS を開く」のチェックを外してください。",
+    "ptoSentenceNotFound": "このコンピューターで OBS が見つかりません。obsproject.com から OBS Studio をインストールしてから、もう一度キーを押してください。ポータブル版や別のフォルダーにある OBS はキーから開けません。自分で起動するか、このページの「OBS 接続」にある「OBS が起動していないとき、キーを押して OBS を開く」のチェックを外してください。ページ下部に「Fadester for OBS」の行がある場合は、先にそれを開いてください。",
+    "ptoSentenceOpenFailed": "OBS を開けませんでした。OBS を自分で起動してください。キーは自動で接続します。今後試さないようにするには、このページの「OBS 接続」にある「OBS が起動していないとき、キーを押して OBS を開く」のチェックを外してください。ページ下部に「Fadester for OBS」の行がある場合は、先にそれを開いてください。",
     "ptoSentenceNotAnswering": "OBS は起動していますが、まだ応答しません。OBS に質問のウィンドウが出ていたら答えてください。キーは自動で接続します。そうでなければ、OBS で：ツール > WebSocket サーバー設定 > WebSocketサーバーを有効にする。",
     "pi": {
       "helpLink": "ヘルプ",

@@ -68,6 +68,8 @@ export interface PressToOpenOptions {
   log?(message: string): void;
   /** How often the display's process state is refreshed while OBS is unreachable. */
   pollMs?: number;
+  /** The slower refresh once the answer stayed the same a few times (snaps back on any press, status or setting). */
+  slowPollMs?: number;
   /** How long "Starting OBS…" lasts at most before the state is checked again. */
   startingMs?: number;
   /** How often every running client is asked to reconnect while OBS starts. */
@@ -75,6 +77,9 @@ export interface PressToOpenOptions {
 }
 
 export const DEFAULT_POLL_MS = 4000;
+export const DEFAULT_SLOW_POLL_MS = 20000;
+/** Equal answers in a row after which the refresh slows down. */
+export const POLLS_BEFORE_SLOW = 3;
 export const DEFAULT_STARTING_MS = 60000;
 export const DEFAULT_NUDGE_MS = 1500;
 
@@ -95,7 +100,11 @@ export class PressToOpenObs {
   private processState: ObsProcessState = "unknown";
   private probing: Promise<void> | null = null;
   private inFlight = false;
-  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Equal process answers in a row while polling (the refresh slows down after a few). */
+  private steadyPolls = 0;
+  /** The switch and the clients' hosts last seen by settingsChanged (a not-found state ends only when these change). */
+  private settingsKey = "";
   private nudgeTimer: ReturnType<typeof setInterval> | null = null;
   private startingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly latches = new Map<string, Latch>();
@@ -107,6 +116,7 @@ export class PressToOpenObs {
     this.reset();
     this.options = {
       pollMs: DEFAULT_POLL_MS,
+      slowPollMs: DEFAULT_SLOW_POLL_MS,
       startingMs: DEFAULT_STARTING_MS,
       nudgeMs: DEFAULT_NUDGE_MS,
       ...options
@@ -125,6 +135,8 @@ export class PressToOpenObs {
     this.processState = "unknown";
     this.probing = null;
     this.inFlight = false;
+    this.steadyPolls = 0;
+    this.settingsKey = "";
     this.latches.clear();
   }
 
@@ -236,6 +248,7 @@ export class PressToOpenObs {
   /** A key went down. True: the press is used up (it opens OBS, or OBS is starting); the action must not run. */
   public keyDown(context: string, source: ObsLinkSource, takesPart: () => boolean): boolean {
     if (!this.isActive() || !takesPart()) return false;
+    this.touched();
     const link = resolveLink(source);
     const state = this.surfaceState(link);
     if (state === "none") return false;
@@ -252,6 +265,7 @@ export class PressToOpenObs {
   /** A dial went down: latched, nothing starts until it comes up unturned. */
   public dialDown(context: string, source: ObsLinkSource, takesPart: () => boolean): boolean {
     if (!this.isActive() || !takesPart()) return false;
+    this.touched();
     const link = resolveLink(source);
     if (this.surfaceState(link) === "none") return false;
     this.latches.set(context, { link, dial: true, turned: false });
@@ -269,6 +283,7 @@ export class PressToOpenObs {
       return true;
     }
     if (!this.isActive() || !takesPart()) return false;
+    this.touched();
     const link = resolveLink(source);
     if (this.surfaceState(link) === "none") return false;
     if (this.isRunning(link)) link.nudgeReconnect(2000);
@@ -288,10 +303,18 @@ export class PressToOpenObs {
   /** A tap on the Stream Deck + strip. True when used up (it opens OBS, or OBS is starting). */
   public touchTap(_context: string, source: ObsLinkSource, takesPart: () => boolean): boolean {
     if (!this.isActive() || !takesPart()) return false;
+    this.touched();
     const state = this.surfaceState(resolveLink(source));
     if (state === "none") return false;
     if (state === "press") void this.requestLaunch();
     return true;
+  }
+
+  /** Someone used a control: the slowed refresh of the process state goes back to its quick pace. */
+  private touched(): void {
+    if (this.steadyPolls === 0) return;
+    this.steadyPolls = 0;
+    this.restartPolling();
   }
 
   /** The control left the deck: a latched press is forgotten. */
@@ -301,21 +324,45 @@ export class PressToOpenObs {
 
   // ------------------------------------------------------------------ state changes
 
-  /** The stored settings changed (read late, sent by Stream Deck, the switch, a host). */
+  /** What a not-found or couldn't-open state depends on: the switch, the stored settings being known, the hosts. */
+  private currentSettingsKey(): string {
+    const options = this.options;
+    if (!options) return "";
+    return JSON.stringify([options.switchOn(), options.settingsKnown(), options.links.map((link) => link.getSettings().host)]);
+  }
+
+  /**
+   * The stored settings may have changed (read late, sent by Stream Deck, the switch, a connection save). Not found
+   * and couldn't open end only when the switch or a host really changed, not on another key's save (the language).
+   */
   public settingsChanged(): void {
+    const key = this.currentSettingsKey();
+    const changed = key !== this.settingsKey;
+    this.settingsKey = key;
     if (!this.isActive()) {
-      this.stopPolling();
-      if (this.phase !== "idle" && !this.inFlight) {
-        this.stopStarting();
-        this.phase = "idle";
-      }
+      this.goInactive();
       this.emit();
       return;
     }
-    if (this.phase === "not_found" || this.phase === "launch_failed") this.phase = "idle";
-    this.syncPolling();
+    if (changed && (this.phase === "not_found" || this.phase === "launch_failed")) this.phase = "idle";
+    this.steadyPolls = 0;
+    this.restartPolling();
     this.refreshProcess();
     this.emit();
+  }
+
+  /**
+   * Not active any more (switch off, OBS on another computer, settings not known): no timers, no polling, no state.
+   * The process state goes back to unknown, so a return to this computer shows today's words until a fresh listing.
+   */
+  private goInactive(): void {
+    this.stopPolling();
+    this.processState = "unknown";
+    this.steadyPolls = 0;
+    if (this.phase !== "idle" && !this.inFlight) {
+      this.stopStarting();
+      this.phase = "idle";
+    }
   }
 
   private linkStatusChanged(): void {
@@ -324,10 +371,13 @@ export class PressToOpenObs {
       this.stopStarting();
       if (this.phase !== "checking") this.phase = "idle";
       this.processState = "present";
-    } else if (this.isActive() && this.phase === "idle") {
+    } else if (!this.isActive()) {
+      this.goInactive();
+    } else if (this.phase === "idle" || this.phase === "not_found" || this.phase === "launch_failed") {
       this.refreshProcess();
     }
-    this.syncPolling();
+    this.steadyPolls = 0;
+    this.restartPolling();
     this.emit();
   }
 
@@ -349,8 +399,19 @@ export class PressToOpenObs {
   }
 
   private setProcessState(next: ObsProcessState): void {
-    if (this.processState === next) return;
+    // An OBS that appears (started by hand, a portable copy) ends "not found" and "couldn't open": the keys then
+    // show the usual guidance for a running OBS (OBS not connected, Turn on OBS WebSocket).
+    const clears = next === "present" && (this.phase === "not_found" || this.phase === "launch_failed");
+    if (this.processState === next && !clears) {
+      this.steadyPolls++;
+      return;
+    }
+    this.steadyPolls = 0;
     this.processState = next;
+    if (clears) {
+      this.phase = "idle";
+      this.restartPolling();
+    }
     this.emit();
   }
 
@@ -379,18 +440,39 @@ export class PressToOpenObs {
     return this.options.links.some((link) => this.isRunning(link) && link.getStatus().kind === "obs_unreachable");
   }
 
+  /** Starts the refresh when wanted and none runs; stops it when not wanted. */
   private syncPolling(): void {
     if (!this.wantsPolling()) {
       this.stopPolling();
       return;
     }
-    if (this.pollTimer) return;
-    this.pollTimer = setInterval(() => this.refreshProcess(), this.options!.pollMs);
+    if (!this.pollTimer) this.schedulePoll();
+  }
+
+  /** The refresh starts again at its quick pace (after a press, a status change or a setting). */
+  private restartPolling(): void {
+    this.stopPolling();
+    this.syncPolling();
+  }
+
+  /**
+   * One refresh after a delay: quick at first, slower once the answer stayed the same a few times, so a closed OBS
+   * does not mean a process listing every 4 s for hours.
+   */
+  private schedulePoll(): void {
+    const options = this.options!;
+    const delay = this.steadyPolls >= POLLS_BEFORE_SLOW ? options.slowPollMs : options.pollMs;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      if (!this.wantsPolling()) return;
+      this.refreshProcess();
+      this.schedulePoll();
+    }, delay);
     this.pollTimer.unref?.();
   }
 
   private stopPolling(): void {
-    if (this.pollTimer) clearInterval(this.pollTimer);
+    if (this.pollTimer) clearTimeout(this.pollTimer);
     this.pollTimer = null;
   }
 
@@ -444,6 +526,12 @@ export class PressToOpenObs {
       }
       const result = await options.launcher.start(target).catch((error: unknown): { kind: "failed"; detail: string } =>
         ({ kind: "failed", detail: error instanceof Error ? error.message : String(error) }));
+      // The start took a while (macOS `open` up to 10 s): the switch, the host or OBS itself may have changed meanwhile.
+      if (!this.stillAllowed()) {
+        options.log?.(`Open OBS: ${result.kind === "started" ? "started, but" : "start ended;"} the settings or OBS changed meanwhile`);
+        this.setPhase("idle");
+        return;
+      }
       if (result.kind === "not_found") {
         options.log?.("Open OBS: OBS was not found");
         this.setPhase("not_found");
@@ -493,7 +581,6 @@ export class PressToOpenObs {
     if (this.phase !== "starting") return;
     this.processState = fresh;
     this.setPhase("idle");
-    this.emit();
   }
 }
 

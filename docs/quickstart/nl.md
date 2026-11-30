@@ -17,7 +17,7 @@ Fadester for OBS zet OBS Studio op je Stream Deck: scènes, overgangen, bronnen,
 2. **Zet de WebSocket-server van OBS aan.** In OBS: **Tools → WebSocket Server Instellingen**, vink **WebSocket server inschakelen** aan en klik op **OK**. Laat **Authenticatie inschakelen** zoals het is: er valt niets over te nemen.
 3. **Sleep Scene naar een toets.** Sleep in de actielijst van Stream Deck, categorie *Fadester for OBS*, **Scene** naar een toets. Die begint als **Volgende scène**: druk erop en OBS gaat naar de volgende scène.
 
-Klaar. Staat OBS op dezelfde computer, dan meldt de plugin zich vanzelf aan. Zolang OBS niet verbonden is, zegt de toets wat je moet doen, bijvoorbeeld **Zet OBS-WebSocket aan** of **Start OBS**.
+Klaar. Staat OBS op dezelfde computer, dan meldt de plugin zich vanzelf aan. Zolang OBS niet verbonden is, zegt de toets wat je moet doen, bijvoorbeeld **Zet OBS-WebSocket aan**. Draait OBS niet op deze computer, dan tonen de toetsen **Druk om OBS te openen**: één druk opent OBS en doet verder niets; draaien opent OBS nooit.
 
 [Volledige handleiding (Engels)](../../README.md)
 

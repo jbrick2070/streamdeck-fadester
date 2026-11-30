@@ -76,6 +76,8 @@ function drawnTexts(): Array<{ key: StringKey; params?: TextParams; boxes: Box[]
   }
   // The Neo Info Bars have no press: they say OBS isn't running, or how the launch stands.
   for (const key of ["ptoNotRunning", "ptoStarting", "ptoNotFound", "ptoOpenFailed"] as const) add(key, [B.infobarStatus, B.stateNeo]);
+  // OBS running but not answering: the Neo Info Bars say "OBS not connected" too.
+  add("statusUnreachableShort", [B.infobarStatus, B.stateNeo]);
   for (const key of ["errorDisconnected", "errorConnectionReset"] as const) add(key, [B.keySub, B.layerStatus]);
   add("errorRequestFailed", [B.keySub, B.layerStatus], { code: 600 });
   add("errorRequestTimeout", [B.keySub, B.layerStatus], { request: "SetCurrentProgramScene", ms: 4000 });
@@ -244,11 +246,14 @@ function fits(text: string, box: Box): boolean {
     }
     case "keyTitle": {
       const layout = keyTitleLines(text);
-      return layout.lines.every((part) => fitsBox(part, layout.fontSize, 102) && !part.endsWith("…"));
+      return layout.lines.every((part, index) => fitsBox(part, layout.fontSize, 102) &&
+        (!part.endsWith("…") || (index === layout.lines.length - 1 && text.endsWith(part))));
     }
     case "compactTitle": {
       const layout = compactKeyTitle(text);
-      return [layout.firstLine, layout.secondLine ?? ""].every((part) => fitsBox(part, layout.fontSize, 104) && !part.endsWith("…"));
+      const parts = [layout.firstLine, layout.secondLine ?? ""].filter((part, index) => index === 0 || part !== "");
+      return parts.every((part, index) => fitsBox(part, layout.fontSize, 104) &&
+        (!part.endsWith("…") || (index === parts.length - 1 && text.endsWith(part))));
     }
   }
 }

@@ -12,7 +12,7 @@ This release ships Fadester for OBS 1.6.0, Fadester Companion 1.6.0, the VJster 
 ### Press a key to open OBS
 
 #### Added
-- **Fadester for OBS:** when OBS isn't running on this computer, the keys say **Press to open OBS**, and one press (a dial's release, a strip tap) opens OBS and does nothing else; turning a dial never does. On by default; untick **Press a key to open OBS when it isn't running** under **OBS connection** to turn it off. Windows and macOS, OBS on this computer only; it checks that OBS is not already running first, never closes OBS and writes nothing to OBS. New words **Starting OBS…**, **OBS not found**, **Couldn't open OBS** and **OBS isn't running** (Neo Info Bar) in 13 languages.
+- **Fadester for OBS:** when OBS isn't running on this computer, the keys say **Press to open OBS**, and one press (a dial's release, a strip tap) opens OBS and does nothing else; turning a dial never does. On by default; to turn it off, on a Fadester for OBS key's settings page, click the **Fadester for OBS** line at its foot and untick **Press a key to open OBS when it isn't running** under **OBS connection**; on the settings page of a Midi Fadester key or dial (**Midi Fadester Fader (optional)**, **Midi Fadester Auto-fade (optional)**), the same switch is in the **OBS connection** section. Windows and macOS, OBS on this computer only; it checks that OBS is not already running first, never closes OBS, and the launch press itself writes nothing to OBS (the T-bar's reconnect rules run as before once OBS connects). New words **Starting OBS…**, **OBS not found**, **Couldn't open OBS** and **OBS isn't running** (Neo Info Bar) in 13 languages.
 
 ### Versions
 

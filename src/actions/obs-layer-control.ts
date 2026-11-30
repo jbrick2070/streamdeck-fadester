@@ -47,6 +47,11 @@ export class ObsLayerInstanceController {
     if (this.layers.client.isConnected() && !this.layers.getScene(this.settings).error) this.lastError = null;
     this.render();
   };
+  /** A new connection status: an error from the last connection is not this one's (and never hides OBS's status). */
+  private readonly onStatusChanged = (): void => {
+    this.lastError = null;
+    this.onChanged();
+  };
 
   /** Keeps a fixed scene through a rename in OBS, by its UUID (name-binding.ts). */
   private followBinding(): void {
@@ -78,7 +83,7 @@ export class ObsLayerInstanceController {
     this.offLanguage();
     this.offLanguage = onLanguageChanged(() => this.render());
     this.layers.on("changed", this.onChanged);
-    this.layers.client.on("statusChanged", this.onChanged);
+    this.layers.client.on("statusChanged", this.onStatusChanged);
     this.layers.client.on("directStateChanged", this.onChanged);
     this.unwatch = this.layers.watch(this.settings);
     this.followBinding();
@@ -92,7 +97,7 @@ export class ObsLayerInstanceController {
     this.unwatch?.();
     this.unwatch = undefined;
     this.layers.off("changed", this.onChanged);
-    this.layers.client.off("statusChanged", this.onChanged);
+    this.layers.client.off("statusChanged", this.onStatusChanged);
     this.layers.client.off("directStateChanged", this.onChanged);
     this.limiter.dispose();
     this.pendingTicks = 0;
@@ -177,9 +182,12 @@ export class ObsLayerInstanceController {
       ? this.settings.sceneItemId : state.selectedId;
     const layer = state.layers.find((entry) => entry.sceneItemId === id &&
       (!fixedTarget || matchesLayerIdentity(entry, this.settings)));
-    const reason = wordText(this.lastError ?? state.error, translate) ||
-      obsCellReason(this.layers.client.getStatus(), translate);
     const connected = this.layers.client.isConnected();
+    // Offline, the control always draws OBS's current status ("Press to open OBS" while OBS isn't running): a stale
+    // error from before would hide it while a press still opens OBS (press-to-open.ts).
+    const reason = connected
+      ? wordText(this.lastError ?? state.error, translate) || obsCellReason(this.layers.client.getStatus(), translate)
+      : obsCellReason(this.layers.client.getStatus(), translate);
     const loaded = this.layers.hasScene(state.sceneName);
     const missingSource = t(!connected ? "layerConnectObs" : !state.sceneName ? "layerChooseScene" :
       !loaded ? "layerLoading" : fixedTarget && this.settings.sceneItemId >= 0 && !layer ? "layerFixedUnavailable" :

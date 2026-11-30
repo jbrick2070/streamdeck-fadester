@@ -311,8 +311,8 @@
     "ptoOpenFailed": "Impossibile aprire OBS",
     "ptoSentencePress": "OBS non è avviato. Premi un tasto o una manopola di Fadester for OBS per aprirlo.",
     "ptoSentenceStarting": "Avvio di OBS… I tasti tornano a funzionare appena OBS risponde.",
-    "ptoSentenceNotFound": "OBS non è stato trovato su questo computer. Installa OBS Studio da obsproject.com, poi premi di nuovo un tasto. Un OBS portatile, o in un'altra cartella, non si può aprire da un tasto: avvialo tu, oppure togli la spunta a «Un tasto apre OBS quando non è avviato» sotto «Connessione a OBS» in questa pagina.",
-    "ptoSentenceOpenFailed": "Impossibile aprire OBS. Avvia OBS tu; i tasti si collegano da soli. Per non riprovare più, togli la spunta a «Un tasto apre OBS quando non è avviato» sotto «Connessione a OBS» in questa pagina.",
+    "ptoSentenceNotFound": "OBS non è stato trovato su questo computer. Installa OBS Studio da obsproject.com, poi premi di nuovo un tasto. Un OBS portatile, o in un'altra cartella, non si può aprire da un tasto: avvialo tu, oppure togli la spunta a «Un tasto apre OBS quando non è avviato» sotto «Connessione a OBS» in questa pagina. Se la pagina ha una riga «Fadester for OBS» in fondo, aprila prima.",
+    "ptoSentenceOpenFailed": "Impossibile aprire OBS. Avvia OBS tu; i tasti si collegano da soli. Per non riprovare più, togli la spunta a «Un tasto apre OBS quando non è avviato» sotto «Connessione a OBS» in questa pagina. Se la pagina ha una riga «Fadester for OBS» in fondo, aprila prima.",
     "ptoSentenceNotAnswering": "OBS è avviato ma non risponde ancora. Se OBS mostra una finestra con una domanda, rispondi: i tasti si collegano da soli. Altrimenti, in OBS: Strumenti > Impostazioni server WebSocket > Abilita il server WebSocket.",
     "pi": {
       "helpLink": "Aiuto",

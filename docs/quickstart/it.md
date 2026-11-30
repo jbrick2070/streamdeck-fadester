@@ -17,7 +17,7 @@ Fadester for OBS porta OBS Studio sul tuo Stream Deck: scene, transizioni, fonti
 2. **Attiva il server WebSocket di OBS.** In OBS: **Strumenti → Impostazioni server WebSocket**, seleziona **Abilita il server WebSocket**, premi **OK**. Lascia **Abilita autenticazione** com’è: non c’è niente da copiare.
 3. **Trascina Scene su un tasto.** Nella lista delle azioni di Stream Deck, categoria *Fadester for OBS*, trascina **Scene** su un tasto. Parte come **Scena successiva**: premilo e OBS passa alla scena successiva.
 
-Fatto. Con OBS sullo stesso computer, il plugin si collega da solo. Finché OBS non è collegato, il tasto dice cosa fare, per esempio **Attiva WebSocket OBS** o **Avvia OBS**.
+Fatto. Con OBS sullo stesso computer, il plugin si collega da solo. Finché OBS non è collegato, il tasto dice cosa fare, per esempio **Attiva WebSocket OBS**. Se OBS non è avviato su questo computer, i tasti mostrano **Premi per aprire OBS**: una pressione apre OBS e non fa altro; girare una manopola non apre mai OBS.
 
 [Guida completa (in inglese)](../../README.md)
 

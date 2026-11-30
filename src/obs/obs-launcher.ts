@@ -172,14 +172,28 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * `open` ran and answered with a non-zero exit (Launch Services does not know the bundle), as opposed to `open`
+ * itself failing: not started, timed out (killed), or a system error code such as ENOENT or EACCES.
+ */
+export function isPlainExitFailure(error: unknown): boolean {
+  const e = error as { code?: unknown; killed?: unknown; signal?: unknown } | null;
+  return typeof e?.code === "number" && e.killed !== true && !e.signal;
+}
+
 async function startMac(deps: LauncherDeps, target: Extract<ObsTarget, { kind: "mac" }>): Promise<ObsStartResult> {
+  let bundleError: unknown;
   try {
     await deps.run("/usr/bin/open", ["-b", target.bundleId], RUN_TIMEOUT_MS);
     return { kind: "started" };
-  } catch {
+  } catch (error) {
     // Launch Services does not know the bundle: try OBS.app by its path, when there is one.
+    bundleError = error;
   }
-  if (target.appPaths.length === 0) return { kind: "not_found" };
+  if (target.appPaths.length === 0) {
+    // Only an answer from `open` says OBS is not installed; `open` that could not run or timed out says nothing.
+    return isPlainExitFailure(bundleError) ? { kind: "not_found" } : { kind: "failed", detail: describeError(bundleError) };
+  }
   let detail = "";
   for (const path of target.appPaths) {
     try {

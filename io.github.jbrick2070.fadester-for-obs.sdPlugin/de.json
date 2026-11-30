@@ -442,8 +442,8 @@
     "ptoOpenFailed": "OBS-Start misslungen",
     "ptoSentencePress": "OBS läuft nicht. Drücken Sie eine Taste oder einen Drehregler von Fadester for OBS, um OBS zu öffnen.",
     "ptoSentenceStarting": "OBS startet… Die Tasten funktionieren wieder, sobald OBS antwortet.",
-    "ptoSentenceNotFound": "OBS wurde auf diesem Computer nicht gefunden. Installieren Sie OBS Studio von obsproject.com und drücken Sie dann erneut eine Taste. Ein portables OBS oder eines in einem anderen Ordner lässt sich nicht per Taste öffnen: Starten Sie es selbst, oder entfernen Sie den Haken bei „Taste drücken öffnet OBS, wenn es nicht läuft“ unter „OBS-Verbindung“ auf dieser Seite.",
-    "ptoSentenceOpenFailed": "OBS ließ sich nicht öffnen. Starten Sie OBS selbst; die Tasten verbinden sich von allein. Damit es nicht mehr versucht wird, entfernen Sie den Haken bei „Taste drücken öffnet OBS, wenn es nicht läuft“ unter „OBS-Verbindung“ auf dieser Seite.",
+    "ptoSentenceNotFound": "OBS wurde auf diesem Computer nicht gefunden. Installieren Sie OBS Studio von obsproject.com und drücken Sie dann erneut eine Taste. Ein portables OBS oder eines in einem anderen Ordner lässt sich nicht per Taste öffnen: Starten Sie es selbst, oder entfernen Sie den Haken bei „Taste drücken öffnet OBS, wenn es nicht läuft“ unter „OBS-Verbindung“ auf dieser Seite. Hat die Seite unten eine Zeile „Fadester for OBS“, öffnen Sie diese zuerst.",
+    "ptoSentenceOpenFailed": "OBS ließ sich nicht öffnen. Starten Sie OBS selbst; die Tasten verbinden sich von allein. Damit es nicht mehr versucht wird, entfernen Sie den Haken bei „Taste drücken öffnet OBS, wenn es nicht läuft“ unter „OBS-Verbindung“ auf dieser Seite. Hat die Seite unten eine Zeile „Fadester for OBS“, öffnen Sie diese zuerst.",
     "ptoSentenceNotAnswering": "OBS läuft, antwortet aber noch nicht. Zeigt OBS ein Fenster mit einer Frage, beantworten Sie sie: Die Tasten verbinden sich von allein. Sonst in OBS: Werkzeuge > WebSocket-Servereinstellungen > WebSocket-Server aktivieren.",
     "pi": {
       "helpLink": "Hilfe",

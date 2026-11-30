@@ -355,8 +355,11 @@ describe("ready-made presets operate an existing OBS collection", () => {
     try {
       control.appear();
       await control.press();
-      await vi.waitFor(() => expect(image).toContain("OBS is not connected"));
-      expect(alerts).toHaveBeenCalledOnce();
+      // Offline, the key draws OBS's connection status, never the press's own error (which would hide the
+      // press-to-open prompt, src/obs/press-to-open.ts); the press still alerts.
+      await vi.waitFor(() => expect(alerts).toHaveBeenCalledOnce());
+      expect(image).toContain("OBS not connected");
+      expect(image).not.toContain("OBS is not connected");
       connection.mockRestore();
       direct.emit("statusChanged", direct.getStatus());
       await layers.refresh({ scope: "auto" });

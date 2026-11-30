@@ -6010,7 +6010,7 @@
       "foldTiming": "Tempos",
       "foldAdvanced": "Avançado",
       "openObsLabel": "Pressionar uma tecla abre o OBS quando ele não está aberto",
-      "openObsNote": "Quando o OBS não está aberto neste computador, pressionar uma tecla ou um dial do Fadester for OBS o abre. Esse toque só abre o OBS: não executa a ação da tecla. Girar um dial nunca abre o OBS.",
+      "openObsNote": "Quando o OBS não está aberto neste computador, pressionar uma tecla ou um dial do Fadester for OBS o abre. Ao pressionar assim, o OBS apenas é aberto: a ação da tecla não é executada. Girar um dial nunca abre o OBS.",
       "openObsRemote": "Sem uso: o OBS está configurado em outro computador.",
       "openObsUnsupported": "Indisponível neste sistema."
     },

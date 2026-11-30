@@ -151,7 +151,7 @@ describe("finding OBS on macOS and Linux", () => {
       platform: "darwin", env: {}, homedir: "/Users/me", runs,
       run: async (file, args) => {
         runs.push([file, ...args]);
-        if (!openWorks(args)) throw new Error("open failed");
+        if (!openWorks(args)) throw Object.assign(new Error("open failed"), { code: 1 });
         return "";
       },
       isFile: async () => false,

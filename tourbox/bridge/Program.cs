@@ -270,8 +270,9 @@ internal static class Program
     }
 
     /** The first connection's memory for a journal the last bridge left: its throw to look at, or the T-bar left to the operator. */
-    internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use) =>
-        new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true, JournalLeft = true }, null);
+    /// <param name="cleared">Not acted on: whether its removal was written through (if not, the first connection tries again).</param>
+    internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use, bool cleared = true) =>
+        new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true, JournalOpen = !cleared }, null);
 
     /**
      * The first connection's memory for a journal the last bridge left: the decision (LeftJournalAsync) applied, the journal
@@ -283,9 +284,9 @@ internal static class Program
         bool use; string words;
         try { (use, words) = await decide(); }
         catch (Exception x) { (use, words) = (false, $"T-bar: {StudioFader.JournalLeftToOperator} ({x.GetType().Name})"); } // a stop too: the stop goes on by its own token
-        if (!use) journal.Note(null, durable: true);
+        bool cleared = use || journal.Note(null, durable: true);
         if (words.Length > 0) say(words);
-        return LeftJournalMemory(e, use);
+        return LeftJournalMemory(e, use, cleared);
     }
 
     /** The bridge's handling of a journal the last bridge left (LeftJournalAsync, LeftJournalMemory, TakeLeftJournalAsync). */

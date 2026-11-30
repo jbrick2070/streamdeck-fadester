@@ -278,8 +278,9 @@ public sealed class StudioFader
          *  its T-bar part-way (ResumeAsync). */
         internal bool Restored;
 
-        /** A journaled throw was left to the operator: the journal is cleared through at the next connection's first action. */
-        internal bool JournalLeft;
+        /** The journal may still hold an entry for this fader (a clearing not yet written through): the next connection's
+         *  first action clears it through (agy QA round 7). */
+        internal bool JournalOpen;
 
         /** What a bridge that ended mid-throw left in its T-bar journal, for the next bridge's first connection. */
         internal static Memory FromJournal(Held held) => new() { Held = held, Restored = true };
@@ -296,7 +297,7 @@ public sealed class StudioFader
         Direction = direction,
         TakeAt = takeAt,
         Restored = restored && sweep == null && held != null,
-        JournalLeft = journalLeft
+        JournalOpen = journalOpen
     };
 
     public StudioFader(Func<string, JsonObject?, Task<JsonObject>> rpc, double step = 0.05,
@@ -313,9 +314,9 @@ public sealed class StudioFader
         held = resume.Held;
         leftToOperator = resume.LeftToOperator;
         restored = resume.Restored && held != null;
-        // What the journal holds for it, cleared through when it ends; a journaled T-bar left to the operator is cleared through
-        // at the first action too, in case the last connection's clearing was refused as it left (Sonnet QA rounds 5 and 6).
-        journalOpen = held != null || sweep != null || resume.JournalLeft; // not for an operator's hand within the run
+        // What the journal holds for it, cleared through when it ends; a clearing the last connection could not write through
+        // (refused as it left, or the file held) is written through at the first action (Sonnet QA rounds 5 and 6, agy QA round 7).
+        journalOpen = held != null || sweep != null || resume.JournalOpen; // not for an operator's hand within the run
         // The debt crosses a reconnect (a dropped connection is the likeliest reason both writes failed), with its time:
         // repaid only before the next T-bar action, within the same 30 s (Sonnet QA round 17, finding 7).
         if (resume.StudioOwedAt != 0) { studioOwed = true; studioOwedAt = resume.StudioOwedAt; }
@@ -477,10 +478,7 @@ public sealed class StudioFader
     }
 
     /** Forgotten, and the operator's from here on: no later Cancel or stop releases that T-bar (as for any left to them). */
-    private void LeaveRestoredToOperator() { sweep = null; Position = 0; held = null; needsReset = false; leftToOperator = true; journalLeft = true; }
-    /** A restored throw was left to the operator here: the next connection clears the journal through at its first action,
-     *  in case this one's clearing was refused as it left (Memory.JournalLeft; Sonnet QA rounds 5 and 6). */
-    private bool journalLeft;
+    private void LeaveRestoredToOperator() { sweep = null; Position = 0; held = null; needsReset = false; leftToOperator = true; }
 
     /** The journal position OBS's slider sits on, when OBS proves the restored throw is the fader's and still open; else null. Only reads. */
     private async Task<double?> ProveRestoredAsync(Held h)
@@ -2103,14 +2101,17 @@ internal sealed class TbarJournal
     /// <param name="durable">On the disk before this returns (written through, replaced atomically); otherwise written soon
     /// after by the background writer.</param>
     /// <param name="left">The connection noting it: once that connection has been left, it never changes the file again.</param>
-    /// <returns>False only for a durable entry that could not be written while the file could not be removed either: an
-    /// older entry may still be on the disk, and what it guards must not be sent.</returns>
+    /// <returns>False for a durable entry that was not written and whose absence is not safe: the file could not be removed
+    /// either (an older entry may still be there), or it is a release (no entry would say it was sent), or the connection was
+    /// left. What it guards must not be sent.</returns>
     internal bool Note(StudioFader.Held? held, bool durable = false, CancellationToken left = default)
     {
         string text; long mine;
         lock (gate)
         {
-            if (left.IsCancellationRequested) return true; // a left connection: its OBS writes are refused anyway (GatedRpc)
+            // A left connection changes nothing: a durable entry says false (what it guards is not sent; its OBS writes are
+            // refused anyway, GatedRpc), so a clearing refused as it left is tried again by the next connection.
+            if (left.IsCancellationRequested) return !durable;
             text = held == null ? "" : Serialize(held, DateTime.UtcNow, obs);
             mine = ++sequence;
             if (!durable)
@@ -2128,7 +2129,7 @@ internal sealed class TbarJournal
         {
             for (int attempt = 1; ; attempt++)
             {
-                if (Superseded(mine, left)) return true;
+                if (Superseded(mine, left)) return !left.IsCancellationRequested;
                 if (TryWrite(text, durable: true)) { Record(text, mine); return true; }
                 if (attempt >= Tries) break;
                 Thread.Sleep(RetryMs);
@@ -2136,8 +2137,11 @@ internal sealed class TbarJournal
             // Not written: no older entry may stay to be acted on. Removed if it can be: with no journal, nothing is done.
             for (int attempt = 1; ; attempt++)
             {
-                if (Superseded(mine, left)) return true;
-                if (TryWrite("", durable: true)) { Record("", mine); return true; }
+                if (Superseded(mine, left)) return !left.IsCancellationRequested;
+                // Removed: no older entry is left to act on. Enough for a move (with no journal a fresh bridge does nothing),
+                // not for a release: with no entry saying it was sent, a later bridge's Cancel could release a stalled T-bar
+                // a second time, so a release whose entry was not written is not sent (agy QA round 7).
+                if (TryWrite("", durable: true)) { Record("", mine); return held is not { Released: true }; }
                 if (attempt >= Tries) break;
                 Thread.Sleep(RetryMs);
             }
@@ -2218,8 +2222,14 @@ internal sealed class TbarJournal
     /** The throw a bridge left, or null: none, or a file that cannot be read whole. */
     internal Entry? Read()
     {
-        try { return File.Exists(path) ? Parse(File.ReadAllText(path)) : null; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+        // A file held for a moment (a scanner) is tried again, as writes are (agy QA round 7); none, or one that does not
+        // parse, is none at once.
+        for (int attempt = 1; ; attempt++)
+        {
+            try { return File.Exists(path) ? Parse(File.ReadAllText(path)) : null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { if (attempt >= Tries) return null; }
+            Thread.Sleep(RetryMs);
+        }
     }
 
     internal static string Serialize(StudioFader.Held h, DateTime savedUtc, string obs) => new JsonObject

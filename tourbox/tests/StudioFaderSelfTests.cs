@@ -1307,13 +1307,56 @@ internal static class StudioFaderSelfTests
                 Check(obs.Releases == releases && said == Left, $"{when}: a later bridge never releases it again (releases +{obs.Releases - releases}): " + said + " | " + cancel);
                 new TbarJournal(file).Note(null, durable: true);
             }
+            // A release whose entry cannot be written, while the old file can be removed: not sent (no entry would say it was),
+            // and not remembered as sent (agy QA round 7).
+            {
+                var obs = new Obs();
+                int failures = 0;
+                var journal = new TbarJournal(file) { TestSeams = new() { Fail = () => failures-- > 0 } };
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove)
+                {
+                    Journal = (h, d) => { if (d && h is { Released: true }) failures = 3; return journal.Note(h, d); }, // its 3 writes fail, the removal works
+                    DelayAsync = NoWait
+                };
+                await fader.MoveToAsync(0.4);
+                string said = await Said(() => fader.CancelAsync());
+                Check(said == StudioFader.JournalUnwritable && obs.Releases == 0 && fader.Leave().Held is not { Released: true } && !File.Exists(file),
+                    $"a release whose entry cannot be written is not sent (releases {obs.Releases}, held {fader.Leave().Held}): " + said);
+                await journal.Idle;
+                new TbarJournal(file).Note(null, durable: true);
+            }
+            // A clearing that cannot be written through is carried to the next connections until it is (agy QA round 7); an
+            // operator's hand within the run asks for no clearing through.
+            {
+                var obs = new Obs();
+                var journal = new TbarJournal(file);
+                bool refuse = true; var durables = new List<StudioFader.Held?>();
+                bool Note(StudioFader.Held? h, bool d) { if (d) durables.Add(h); return !(refuse && d && h == null) && journal.Note(h, d); }
+                var first = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { Journal = Note, DelayAsync = NoWait };
+                await first.MoveToAsync(0.3);
+                await first.CancelAsync(); // closed; its clearing through is refused
+                var m1 = first.Leave();
+                var second = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: m1) { Journal = Note, DelayAsync = NoWait };
+                await second.ResumeAsync(); // refused again
+                var m2 = second.Leave();
+                refuse = false;
+                var third = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: m2) { Journal = Note, DelayAsync = NoWait };
+                await third.ResumeAsync();
+                Check(m1.JournalOpen && m2.JournalOpen && !File.Exists(file) && !third.Leave().JournalOpen,
+                    "a clearing not written through goes to the next connections, and stops once written");
+                durables.Clear();
+                var hand = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: new StudioFader.Memory { LeftToOperator = true }) { Journal = Note, DelayAsync = NoWait };
+                await hand.ResumeAsync();
+                Check(durables.Count == 0, "an operator's hand within the run asks for no clearing through");
+                await journal.Idle;
+            }
             // A T-bar left to the operator on the last connection: the next connection's first action clears the journal
             // through, in case the clearing was refused as that connection left (Sonnet QA round 5).
             {
                 var obs = new Obs();
                 var journal = new TbarJournal(file);
                 journal.Note(new StudioFader.Held(new(new("a", "b"), "Fondu-id"), 0.4, false, null), durable: true);
-                var next = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: new StudioFader.Memory { LeftToOperator = true, JournalLeft = true })
+                var next = new StudioFader(obs.Call, nativeMove: obs.NativeMove, resume: new StudioFader.Memory { LeftToOperator = true, JournalOpen = true })
                     { Journal = (h, d) => journal.Note(h, d), DelayAsync = NoWait };
                 Check(await next.ResumeAsync() == "" && !File.Exists(file) && obs.Writes.Count == 0, "the next connection clears it through at once, writing nothing to OBS");
             }
@@ -1507,10 +1550,10 @@ internal static class StudioFaderSelfTests
                     left.Cancel();
                     pausing = false; pause.Release(); await journal.Idle;
                     Check(OnDisk() is { Position: 0.5 }, "an entry of a connection left while it waited is never written");
-                    Check(journal.Note(null, durable: true, left.Token), "a left connection is refused quietly");
+                    Check(!journal.Note(null, durable: true, left.Token), "a left connection's durable entry is refused (what it guards is not sent)");
                     using var leaving = new CancellationTokenSource();
                     journal.TestSeams!.Fail = () => { leaving.Cancel(); return true; }; // left while its first try fails
-                    Check(journal.Note(null, durable: true, leaving.Token) && OnDisk() is { Position: 0.5 }, "a connection left during a durable retry writes nothing more");
+                    Check(!journal.Note(null, durable: true, leaving.Token) && OnDisk() is { Position: 0.5 }, "a connection left during a durable retry writes nothing more");
                     journal.TestSeams!.Fail = () => failures-- > 0;
                     journal.Note(null, left: left.Token); await journal.Idle;
                     Check(OnDisk() is { Position: 0.5 }, "a left connection never clears or overwrites the journal");

@@ -1065,7 +1065,7 @@ public sealed class StudioFader
             if (needsReset) throw new InvalidOperationException("The previous transition changed or could not be confirmed. Check OBS and cancel/reset the fader before using it again.");
             await RepayAsync();
             // Like a second Take press: a full pull from rest right after a take must not take straight back.
-            if (target == 1 && sweep == null && takeAt != 0 && ElapsedMs(takeAt) < 450) return false;
+            if (ToSliderTick(target) == SliderMax && sweep == null && takeAt != 0 && ElapsedMs(takeAt) < 450) return false; // a full pull by tick (agy QA round 13)
             // No "parked at full" flag (Sonnet QA round 16, finding 1): the controller's trigger sends 1 once per pull and
             // nothing when it comes back to rest (PadTbar), so a second 1 is a new pull and must take; repeats within a
             // pull are the 450 ms double press above.
@@ -1320,7 +1320,15 @@ public sealed class StudioFader
         if (ToSliderTick(next) == SliderMax) next = 1;
         else if (ToSliderTick(next) == 0 && ToSliderTick(Position) > 0) next = 0;
         else if (ToSliderTick(next) == 0 && ToSliderTick(Position) == 0 && next > Position) next = 1.0 / SliderMax;
-        if (next == Position) return; // Repeated ticks towards a parked rail cannot start a second take.
+        // A step smaller than a tick mid-throw (a Dial or key step) moves one tick its way; an absolute move (the trigger) to the
+        // same tick moves nothing. So no move is ever written with equal ticks, which the helper would take for a read
+        // (agy QA round 13).
+        else if (ToSliderTick(next) == ToSliderTick(Position) && next != Position && snapToRail)
+        {
+            int tick = Math.Clamp(ToSliderTick(Position) + Math.Sign(delta), 0, SliderMax);
+            next = tick == SliderMax ? 1 : tick == 0 && ToSliderTick(Position) > 0 ? 0 : (double)tick / SliderMax;
+        }
+        if (ToSliderTick(next) == ToSliderTick(Position)) return; // Repeated ticks towards a parked rail cannot start a second take.
         if (sweep == null)
         {
             if (!await VersionSupportedAsync())

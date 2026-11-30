@@ -18,7 +18,7 @@ const read = (file: string): string => readFileSync(join(ROOT, file), "utf8").re
 function keys(source: string, name: RegExp): string[] {
   const match = name.exec(source);
   expect(match, String(name)).not.toBeNull();
-  return [...match![1]!.matchAll(/"([A-Za-z]+)"/g)].map((m) => m[1]!);
+  return [...match![1]!.matchAll(/"([A-Za-z0-9]+)"/g)].map((m) => m[1]!);
 }
 
 /** C# string literals with their offsets (comments and char literals skipped; an interpolation's value becomes {}). */
@@ -63,7 +63,8 @@ function literals(src: string): Array<{ text: string; at: number }> {
   return out;
 }
 
-const norm = (text: string): string => text.replace(/\{\d?\}/g, "{}").replace(/\\"/g, '"').trim();
+// A value in a C# literal ({0}), a Swift one (\(...)) or a key, all read as {}.
+const norm = (text: string): string => text.replace(/\\\([^)]*\)/g, "{}").replace(/\{\d?\}/g, "{}").replace(/\\"/g, '"').trim();
 const sentence = (text: string): boolean => text.length > 12 && text.includes(" ") && /[a-z]{3}/.test(text);
 
 /** Files whose every sentence can reach the operator (exceptions and lines about the T-bar and its slider helper). */
@@ -73,13 +74,19 @@ const TBAR_FILES = ["tourbox/bridge/Program.cs", "tourbox/bridge/DeskActions.cs"
 /** The slider helpers (C++ and Swift): their sentences, which start with a capital (agy QA round 12). Their lower-case reasons
  *  ("native T-bar disabled or range changed") are guard details: the bridge and host say a translated sentence of their own
  *  for each case an operator can act on, and pass the reason on after it as it is. */
-const HELPER_FILES = ["tourbox/native/NativeSlider.cpp", "tourbox/macos/native/AXSlider.swift"];
-const SAYS = /Console\.WriteLine\(|\bLog\(|\blog\(|const string|Exception\(|return /;
+const HELPER_FILES = ["tourbox/native/NativeSlider.cpp", "tourbox/macos/native/AXSlider.swift", "tourbox/macos/native/Protocol.swift"];
+const SAYS = /Console\.WriteLine\(|\bLog\(|\blog\(|Notes\.Add\(|const string|Exception\(|return /;
+/** What makes a line in those files a T-bar line: the T-bar, the trigger that drives it, or the easy-mode holds that stand in
+ *  for it (agy QA round 13: the easy-mode hold line named neither). */
+/** The Mac host's --help text: the developer command line, started by Fadester Companion.app, never shown in the panel. */
+const DEVELOPER_HELP = /^FadesterMacHost --/;
+/** The Mac host's own tags, which the panel keeps as they are and translates what follows (PanelText.HostTag). */
+const HOST_TAG = /^(?:(?:RESULT|REFUSED) [A-Za-z0-9.]+|DROPPED): /;
+const ABOUT_TBAR = /t-bar|\btrigger\b|easy mode/i;
 
 /** Sentences that stay English on purpose, each with why. Not T-bar lines an operator reads in normal use. */
 const ENGLISH_ON_PURPOSE: Record<string, string> = {
   "actual (\\d+(?:\\.\\d+)?)": "a regular expression reading the helper's refusal, never shown",
-  "guard: external movement": "the Mac helper's refusal prefix, matched, never shown by itself",
   "Unknown Studio fader action:": "a programming error (an action id the dispatcher does not know)",
   "No manual sweep.": "an internal invariant (an ownership check with no throw open), never reached from a control",
   "Synthetic write failure.": "the self-tests' disk seam",
@@ -96,7 +103,6 @@ const ENGLISH_ON_PURPOSE: Record<string, string> = {
   "VJster is disabled in Setup.": "not a T-bar line (VJster)",
   "PASS: dispatcher, Studio T-bar, game controller and {} mapped shortcuts. No live OBS commands sent.": "the bridge's --self-test summary",
   "Windows UI Automation 2 unavailable": "the helper's guard detail for a Windows component missing (an OS fault)",
-  "UI Automation would change focus": "the helper's guard detail (it refuses rather than take the focus)",
   "OBS window no longer owned": "the helper's guard detail (OBS's window changed owner mid-call)",
   "WebSocket port does not belong uniquely to the requested OBS PID": "the Mac helper's guard detail (the host says tbListenerMatch's sentence for it)",
   "AXValue not settable": "the Mac helper's guard detail (an Accessibility attribute)"
@@ -107,23 +113,26 @@ const mac = read("tourbox/macos/panel/PanelText.swift");
 const sentences = keys(panel, /TbarSentenceKeys = \{([^}]*)\}/);
 const prefixes = keys(panel, /TbarPrefixKeys = \{([^}]*)\}/);
 const wholes = keys(panel, /TbarWholeKeys = \{([^}]*)\}/);
-const all = [...sentences, ...prefixes, ...wholes];
+const readouts = keys(panel, /TbarReadoutKeys = \{([^}]*)\}/);
+const all = [...sentences, ...prefixes, ...wholes, ...readouts];
 
 function shown(): Array<{ file: string; text: string }> {
   const out: Array<{ file: string; text: string }> = [];
   for (const file of [...WHOLE_FILES, ...TBAR_FILES, ...HELPER_FILES]) {
     const src = read(file);
     for (const { text, at } of literals(src)) {
-      if (!sentence(text)) continue;
-      if (HELPER_FILES.includes(file) && (!/^[A-Z]/.test(text) || text.startsWith("ERR "))) continue;
+      if (!sentence(text) || DEVELOPER_HELP.test(text.trim())) continue;
+      // A helper's protocol reply ("ERR T-bar moved; actual ...") is read without its "ERR " (agy QA round 13).
+      const words = HELPER_FILES.includes(file) ? text.replace(/^ERR /, "") : text;
+      if (HELPER_FILES.includes(file) && !/^[A-Z]/.test(words)) continue;
       if (TBAR_FILES.includes(file)) {
-        if (!/t-bar/i.test(text)) continue;
+        if (!ABOUT_TBAR.test(text)) continue;
         // The line it is on, and the one before (a call that starts a line above its text).
         const lineStart = src.lastIndexOf("\n", at) + 1, prevStart = src.lastIndexOf("\n", Math.max(0, lineStart - 2)) + 1;
         const lines = src.slice(prevStart, src.indexOf("\n", at));
         if (lines.includes("Check(") || !SAYS.test(lines)) continue;
       }
-      out.push({ file, text: norm(text) });
+      out.push({ file, text: norm(words) });
     }
   }
   return out;
@@ -152,8 +161,12 @@ describe("Companion T-bar lines", () => {
   });
 
   it("has a key for every T-bar sentence the sources can show, or says why it stays English", () => {
+    // A line is covered when it is a key's English (or a piece of one), or when the keys it holds leave no words over: a short
+    // key inside a longer line ("Preview to Program") does not cover the rest of it (agy QA round 13).
+    const byLength = english.filter((words) => words.length > 0).sort((a, b) => b.length - a.length);
+    const leftOver = (text: string): string => byLength.reduce((rest, words) => rest.split(words).join(" "), text.replace(HOST_TAG, ""));
     const missing = shown().filter(({ text }) => !(text in ENGLISH_ON_PURPOSE) &&
-      !english.some((words) => text === words || text.includes(words) || words.includes(text)));
+      !english.some((words) => text === words || words.includes(text)) && /[A-Za-z]{3}/.test(leftOver(text)));
     expect(missing).toEqual([]);
     // Every reason on the list still names a sentence the sources say.
     const texts = new Set(shown().map(({ text }) => text));
@@ -164,5 +177,6 @@ describe("Companion T-bar lines", () => {
     expect(keys(mac, /tbarSentenceKeys = \[([^\]]*)\]/)).toEqual(sentences);
     expect(keys(mac, /tbarPrefixKeys = \[([^\]]*)\]/)).toEqual(prefixes);
     expect(keys(mac, /tbarWholeKeys = \[([^\]]*)\]/)).toEqual(wholes);
+    expect(keys(mac, /tbarReadoutKeys = \[([^\]]*)\]/)).toEqual(readouts);
   });
 });

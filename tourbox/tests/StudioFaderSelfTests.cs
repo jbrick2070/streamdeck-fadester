@@ -1654,6 +1654,47 @@ internal static class StudioFaderSelfTests
                     "a step smaller than a tick from rest moves one tick: " + said);
                 await fader.CancelAsync();
             }
+            // Steps smaller than a tick mid-throw move one tick each, and no slider call has equal ticks but the one read before
+            // the throw starts (the helper takes equal ticks for a read). With a hand on the slider, the next step is refused by
+            // the helper and is still a move, never a read (agy QA round 13).
+            foreach (bool hand in new[] { false, true })
+            {
+                var obs = new Obs();
+                var fader = new StudioFader(obs.Call, step: 0.001, nativeMove: obs.NativeMove) { DelayAsync = NoWait };
+                for (int i = 1; i <= 12; i++)
+                {
+                    if (hand && i == 8) obs.Slider = 0.3; // the operator's hand
+                    string said = await Said(() => fader.DispatchAsync("fader.fineForward"));
+                    if (hand && i >= 8) { Check(said.Length > 0 && obs.Slider == 0.3, $"a hand's slider refuses step {i}: {said}"); break; }
+                    Check(said == "" && StudioFader.ToSliderTick(fader.Position) == i, $"step {i} moves to tick {i} (tick {StudioFader.ToSliderTick(fader.Position)}): {said}");
+                }
+                var reads = obs.NativeCalls.Where(c => StudioFader.ToSliderTick(c.From) == StudioFader.ToSliderTick(c.To)).ToList();
+                Check(reads.Count == 1 && reads[0] == (0d, 0d) && obs.NativeCalls[0] == (0d, 0d),
+                    $"only the read before the throw has equal ticks{(hand ? " (hand)" : "")}: " + string.Join(" ", obs.NativeCalls));
+            }
+            // A move to the tick the fader is on writes nothing.
+            {
+                var obs = new Obs();
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { DelayAsync = NoWait };
+                await fader.MoveToAsync(0.5);
+                int calls = obs.NativeCalls.Count, writes = obs.Writes.Count;
+                bool moved = await fader.MoveToAsync(0.5 + 0.3 / StudioFader.SliderMax);
+                Check(moved && obs.NativeCalls.Count == calls && obs.Writes.Count == writes && StudioFader.ToSliderTick(fader.Position) == StudioFader.ToSliderTick(0.5),
+                    $"a move within the same tick is no move (calls +{obs.NativeCalls.Count - calls}, writes +{obs.Writes.Count - writes})");
+                await fader.CancelAsync();
+            }
+            // A full pull judged by tick: 0.9996 (tick 1023) right after a take is the second pull and writes nothing (agy QA round 13).
+            {
+                var obs = new Obs();
+                var fader = new StudioFader(obs.Call, nativeMove: obs.NativeMove) { DelayAsync = NoWait };
+                await fader.MoveToAsync(0.5);
+                await fader.MoveToAsync(1);
+                Check(obs.Program == "b" && !fader.HasRememberedSweep, "the first pull took");
+                int calls = obs.NativeCalls.Count, writes = obs.Writes.Count;
+                bool moved = await fader.MoveToAsync(0.9996);
+                Check(!moved && obs.NativeCalls.Count == calls && obs.Writes.Count == writes && obs.Program == "b",
+                    $"a pull to tick {StudioFader.ToSliderTick(0.9996)} right after a take is ignored (calls +{obs.NativeCalls.Count - calls}, writes +{obs.Writes.Count - writes})");
+            }
             // A throw whose position rounds to tick 0 is still at rest: its next move is its first, journaled at the spot it goes
             // to and on the disk before it is sent, never naming tick 0 (Sonnet QA round 10).
             {

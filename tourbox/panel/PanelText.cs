@@ -241,6 +241,12 @@ namespace Fadester.TourBox {
       { "tbPadLeftAt", new[] { "Game controller: T-bar left at {0}%.", "Mando: T-bar dejado en {0} %.", "Manette : T-bar laissé à {0} %.", "手柄：T-bar 停在 {0}%。" } },
       { "tbPadTriggerWaits", new[] { "Game controller: the right trigger waits while the T-bar is left part-way.", "Mando: el gatillo derecho espera mientras el T-bar está a medias.", "Manette : la gâchette droite attend tant que le T-bar est à mi-course.", "手柄：T-bar 停在中途时，右扳机会等待。" } },
       { "tbPadHold", new[] { "Hold {0} to carry on, press {1} to finish at once or {2} to go back to Program.", "Mantén {0} para continuar, pulsa {1} para terminar de inmediato o {2} para volver a Programa.", "Maintenez {0} pour continuer, appuyez sur {1} pour terminer tout de suite ou sur {2} pour revenir au Programme.", "按住 {0} 继续，按 {1} 立即完成，或按 {2} 回到输出。" } },
+      { "tbNativeMoved", new[] { "T-bar moved; actual {0}", "El T-bar se movió a mano (está en {0}); no se tocó", "Le T-bar a été déplacé à la main (il est à {0}) ; il n’a pas été touché", "T-bar 已被手动移动（现在在 {0}）；未作改动" } },
+      { "tbMacMoved", new[] { "guard: external movement: actual {0}, expected {1}", "el T-bar se movió a mano: está en {0}, se esperaba {1}", "le T-bar a été déplacé à la main : il est à {0}, {1} était attendu", "T-bar 已被手动移动：现在在 {0}，预期 {1}" } },
+      { "tbPadFiresOnRelease", new[] { "{0} fires when the trigger is let go, so it cannot be {1}. Put {1} on a press.", "{0} actúa al soltar el gatillo, así que no puede ser {1}. Asigna {1} a una pulsación.", "{0} agit quand la gâchette est relâchée, donc ce ne peut pas être {1}. Mettez {1} sur un appui.", "{0} 在松开扳机时触发，因此不能是 {1}。请把 {1} 设为按下时触发。" } },
+      { "tbPadLetGoTooSoon", new[] { "Game controller: {0} was let go too soon. OBS plays its own transition here, so Preview to Program needs a {1} s hold (easy mode).", "Mando: {0} se soltó demasiado pronto. Aquí OBS hace su propia transición, así que «Vista previa a Programa» necesita mantener {1} s (modo fácil).", "Manette : {0} a été relâché trop tôt. Ici OBS joue sa propre transition, donc « Aperçu en Programme » demande un maintien de {1} s (mode facile).", "手柄：{0} 松开得太早。这里由 OBS 播放它自己的过渡，所以“预览推至输出”需要按住 {1} 秒（简易模式）。" } },
+      { "tbPadTooBrief", new[] { "Game controller: {0} was pressed too briefly. Hold it for {1} s for {2} (easy mode).", "Mando: {0} se pulsó demasiado poco. Mantenlo {1} s para {2} (modo fácil).", "Manette : {0} a été appuyé trop brièvement. Maintenez-le {1} s pour {2} (mode facile).", "手柄：{0} 按得太短。要执行 {2}，请按住 {1} 秒（简易模式）。" } },
+      { "tbNoFocusChange", new[] { "UI Automation would change focus", "Leer el T-bar habría quitado el foco a OBS, así que no se tocó", "Lire le T-bar aurait retiré le focus à OBS ; il n’a donc pas été touché", "读取 T-bar 会让 OBS 失去焦点，因此没有动它" } },
       { "activity", new[] { "Activity", "Actividad", "Activité", "活动" } },
       { "saveStart", new[] { "Start", "Iniciar", "Démarrer", "启动" } },
       { "save", new[] { "Save assignments", "Guardar asignaciones", "Enregistrer les affectations", "保存分配" } },
@@ -436,12 +442,13 @@ namespace Fadester.TourBox {
     // shows each known sentence, and the prefix the bridge puts before it, in its language; anything else in the line stays as
     // the bridge said it (Sonnet QA round 10). tests/companion-tbar-lines.test.ts holds each English text to the bridge's.
     static readonly Regex HostTag = new Regex(@"^(?:(?:RESULT|REFUSED) [A-Za-z0-9.]+|DROPPED): ");
-    internal static readonly string[] TbarSentenceKeys = { "tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbObs33", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn", "tbStatusThrow", "tbStatusOn", "tbStatusOff", "tbResult", "tbHostArmedReadyOn", "tbHostArmedReadyOff", "tbHostArmedWaitOn", "tbHostArmedWaitOff", "tbHostStdin", "tbHostShortcuts", "tbTcpTable", "tbLsofMeta", "tbLsofRecord", "tbLsofPid", "tbLsofFd", "tbLsofEndpoint", "tbNativeNoWindow", "tbNativeNoTbar", "tbMacAx", "tbObsExited", "tbObsExitedIdentity", "tbPadRemap", "tbPadLeftAt", "tbPadTriggerWaits", "tbPadHold" };
+    internal static readonly string[] TbarSentenceKeys = { "tbLeftPartWay", "tbSliderUnreachable", "tbCancelCutShort", "tbRailNotParked", "tbJournalUnwritable", "tbJournalLeft", "tbJournalOff", "tbJournalClosed", "tbFinishedReconnect", "tbBackReconnect", "tbCouldNotFinish", "tbCouldNotBack", "tbStuckCancel", "tbCheckCancel", "tbNoRelease", "tbInProgress", "tbLatched", "tbChanged", "tbStillPartWay", "tbSettling", "tbChangedPP", "tbNotConfirmedProgram", "tbWentBack", "tbDoublePress", "tbSamePreview", "tbStudioOff", "tbNoCursor", "tbOverride", "tbNoFade", "tbChangedBeforeMove", "tbTransitionChangedBeforeMove", "tbDifferentPreview", "tbNotStarted", "tbReleaseUnchecked", "tbCancelUnchecked", "tbLostFinished", "tbLostReturned", "tbChangedRecovery", "tbSceneChangedRelease", "tbReleaseExpected", "tbObsReported", "tbPreviewOnProgramBut", "tbProgramChangedAfter", "tbTransitionChangedTo", "tbTransitionNotConfirmed", "tbNoCut", "tbOverrideCut", "tbChangedBeforeTransition", "tbTransitionChangedBeforeCut", "tbCutSentBut", "tbNoCutSent", "tbStayedOn", "tbStillPartWayPutBack", "tbStillOn", "tbNotReturned", "tbElevated", "tbNotObs", "tbHelperMissing", "tbHelperNotOpened", "tbHelperLost", "tbHelperOdd", "tbNotParkedNative", "tbNotConfirmedSlider", "tbListenerUnknown", "tbListenerUnread", "tbListenerMatch", "tbFinishFirst", "tbStrayTick", "tbHostNotParked", "tbHostReadable", "tbHostLookAgain", "tbHostNoReset", "tbHostStray", "tbHostMixOnly", "tbHelperStartFailed", "tbMacAppMissing", "tbMacAppNotStarted", "tbMacLost", "tbMacReply", "tbMacExpired", "tbMacExpiredStart", "tbMacNotParked", "tbMacNotConfirmed", "tbMacListenerOwner", "tbMacListenerInspect", "tbMacListenerUnknown", "tbHostInactive", "tbHostNoReadback", "tbPadPushing", "tbPadEasy", "tbHostMixOnlyOn", "tbHostArmedReadyOn", "tbHostArmedReadyOff", "tbHostArmedWaitOn", "tbHostArmedWaitOff", "tbHostStdin", "tbHostShortcuts", "tbTcpTable", "tbLsofMeta", "tbLsofRecord", "tbLsofPid", "tbLsofFd", "tbLsofEndpoint", "tbNativeNoWindow", "tbNativeNoTbar", "tbMacAx", "tbObsExited", "tbObsExitedIdentity", "tbPadRemap", "tbPadLeftAt", "tbPadTriggerWaits", "tbPadHold", "tbNativeMoved", "tbMacMoved", "tbPadFiresOnRelease", "tbPadLetGoTooSoon", "tbPadTooBrief", "tbNoFocusChange", "tbObs33" };
+    internal static readonly string[] TbarReadoutKeys = { "tbStatusThrow", "tbStatusOn", "tbStatusOff", "tbResult" };
     internal static readonly string[] TbarPrefixKeys = { "tbPadPrefix", "tbCancelFailPrefix", "tbAfterReconnectPrefix", "tbPrefix", "tbHostPrefix", "tbSliderPrefix" };
     internal static readonly string[] TbarWholeKeys = { "tbPadSecondPull", "tbPadTook", "tbPadBack" };
 
     /** A bridge line with its known T-bar sentences and prefix in this language; English, or a line with none, as it is.
-     *  A sentence with a value in it ({0}: a scene, a transition, an action) is matched around the value, which stays as it is. */
+     *  A sentence with values ({0}: a scene, a transition, an action) is matched around them, and they stay as they are. */
     internal string Tbar(string line) {
       if (String.IsNullOrEmpty(line) || Array.IndexOf(Locales, Locale) == 0) return line;
       string head = "", rest = line;
@@ -457,32 +464,102 @@ namespace Fadester.TourBox {
         }
       }
       foreach (var key in TbarWholeKeys) if (rest == Messages[key][0]) return head + Get(key);
+      // The readouts are whole lines, tried in this order (the fader.status ones before the generic result readout, whatever
+      // their lengths; Sonnet QA round 13).
+      foreach (var key in TbarReadoutKeys) {
+        var m = new Regex("^" + TbarPattern(Messages[key][0]) + "$").Match(rest);
+        if (m.Success) return head + Get(key, TbarValues(m));
+      }
       foreach (var key in TbarSentenceKeys.OrderByDescending(k => Messages[k][0].Length)) {
         string en = Messages[key][0];
         if (en.IndexOf('{') < 0) { if (rest.IndexOf(en, StringComparison.Ordinal) >= 0) rest = rest.Replace(en, Get(key)); continue; }
-        var pattern = new Regex(TbarPattern(en));
-        rest = pattern.Replace(rest, m => Get(key, m.Groups.Cast<Group>().Skip(1).Select(g => (object)g.Value).ToArray()));
+        rest = TbarReplace(rest, key, en);
       }
       return head + rest;
     }
 
+    /** Each value of a match, by its number ({0}, {1}…), however often and in whatever order the sentence names them. */
+    static object[] TbarValues(Match m) {
+      var values = new List<object>();
+      for (int i = 0; m.Groups["p" + i].Success; i++) values.Add(m.Groups["p" + i].Value);
+      return values.ToArray();
+    }
+
     /**
-     * A sentence with values ({0}, {1}…) as a pattern: the words as they are, each value between them (Sonnet QA round 12).
-     * A value before a full stop runs to the stop that ends the sentence (". " or the end), so "cursor 0.4." keeps 0.4; a
-     * value at the end of the sentence runs to the end of the line, so a name with spaces is kept whole; a value the
-     * sentence starts with must start the line (after the prefixes) and hold no colon, so it never takes in words before it.
+     * Every match of a sentence with values in the line, in this language. A sentence that ends with a value and its full stop
+     * ("…changed to {0}.") takes the value to the first ". " (or the end) after which the line goes on with a known sentence or
+     * ends, so a name with a full stop in it ("Mr. Cam") is kept whole and the next sentence is never taken in (Sonnet QA
+     * round 13).
+     */
+    string TbarReplace(string rest, string key, string en) {
+      int last = en.LastIndexOf('{');
+      string tail = en.Substring(en.IndexOf('}', last) + 1);
+      bool endsWithValue = tail == ".";
+      var pattern = new Regex(endsWithValue ? TbarPattern(en.Substring(0, last)) : TbarPattern(en));
+      int from = 0;
+      while (from <= rest.Length) {
+        var m = pattern.Match(rest, from);
+        if (!m.Success) break;
+        int end = m.Index + m.Length;
+        var values = TbarValues(m).ToList();
+        if (endsWithValue) {
+          int stop = TbarSentenceEnd(rest, end);
+          if (stop < 0) { from = m.Index + 1; continue; }
+          values.Add(rest.Substring(end, stop - end));
+          end = stop + 1;
+        }
+        string said = Get(key, values.ToArray());
+        rest = rest.Substring(0, m.Index) + said + rest.Substring(end);
+        from = m.Index + said.Length;
+      }
+      return rest;
+    }
+
+    /** The full stop that ends a value's sentence: the first ". " (or the final ".") after which the line ends or goes on with a
+     *  known sentence or prefix, in English or in this language; else the first. -1 when there is none. */
+    int TbarSentenceEnd(string rest, int from) {
+      var stops = new List<int>();
+      for (int i = from; i < rest.Length; i++)
+        if (rest[i] == '.' && i > from && (i + 1 == rest.Length || Char.IsWhiteSpace(rest[i + 1]))) stops.Add(i);
+      if (stops.Count == 0) return -1;
+      for (int s = 0; s < stops.Count; s++) {
+        string next = rest.Substring(stops[s] + 1).TrimStart();
+        if (next.Length == 0 || TbarKnownStart(next)) return stops[s];
+      }
+      return stops[0];
+    }
+
+    bool TbarKnownStart(string text) {
+      foreach (var key in TbarSentenceKeys.Concat(TbarPrefixKeys).Concat(TbarWholeKeys)) {
+        foreach (var words in new[] { Messages[key][0], Get(key) }) {
+          int brace = words.IndexOf('{');
+          string start = brace < 0 ? words : words.Substring(0, brace);
+          if (start.Trim().Length >= 4 && text.StartsWith(start.TrimEnd(), StringComparison.Ordinal)) return true;
+        }
+      }
+      return false;
+    }
+
+    /**
+     * A sentence with values ({0}, {1}…) as a pattern: the words as they are, each value between them, captured by its number
+     * (a value named twice must be the same both times). A value before a full stop runs to the stop that ends the sentence
+     * (". " or the end), so "cursor 0.4." keeps 0.4; a value at the end runs to the end of the line, so a name with spaces is
+     * kept whole; a value the sentence starts with must start the line (after the prefixes) and hold no colon, so it never takes
+     * in words before it.
      */
     internal static string TbarPattern(string en) {
+      var marks = Regex.Matches(en, @"\{(\d)\}").Cast<Match>().ToList();
       var parts = Regex.Split(en, @"\{\d\}");
-      var sb = new System.Text.StringBuilder(parts[0].Length == 0 ? "^" : "");
+      var sb = new System.Text.StringBuilder(parts[0].Length == 0 && marks.Count > 0 ? "^" : "");
+      var seen = new HashSet<string>();
       for (int i = 0; i < parts.Length; i++) {
         sb.Append(Regex.Escape(parts[i]));
         if (i == parts.Length - 1) break;
-        string next = parts[i + 1];
-        if (i == 0 && parts[0].Length == 0) sb.Append("([^:]+?)");
-        else if (next.Length == 0) sb.Append("(.+)$");
-        else if (next[0] == '.') sb.Append(@"(.+?)(?=\.(?:\s|$))");
-        else sb.Append("(.+?)");
+        string n = marks[i].Groups[1].Value, next = parts[i + 1];
+        if (!seen.Add(n)) { sb.Append(@"\k<p" + n + ">"); continue; }
+        string body = i == 0 && parts[0].Length == 0 ? "[^:]+?" : next.Length == 0 ? ".+" : "(?:.+?)";
+        string after = next.Length == 0 ? "$" : next[0] == '.' ? @"(?=\.(?:\s|$))" : "";
+        sb.Append("(?<p" + n + ">" + body + ")" + after);
       }
       return sb.ToString();
     }

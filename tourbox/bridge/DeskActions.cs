@@ -98,9 +98,11 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     public async Task<string> TbarTo(double target)
     {
         CancelArmedTake();
-        bool moving = fader.Position > 0;
+        // By slider tick, as the fader judges rails and rest (agy QA round 13).
+        int tick = StudioFader.ToSliderTick(Math.Clamp(target, 0, 1));
+        bool moving = StudioFader.ToSliderTick(fader.Position) > 0;
         if (!await fader.MoveToAsync(target)) return "Controller T-bar: ignored a second full pull right after the last one";
-        return target >= 1 ? "Controller T-bar: Preview to Program" : target <= 0 && moving ? "Controller T-bar: back to Program" : "";
+        return tick == StudioFader.SliderMax ? "Controller T-bar: Preview to Program" : tick == 0 && moving ? "Controller T-bar: back to Program" : "";
     }
 
     /** The game controller's take: how to move the T-bar for it, or null for OBS's own take (StudioFader.SlidePlanAsync). */

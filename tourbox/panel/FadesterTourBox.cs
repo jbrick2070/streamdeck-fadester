@@ -738,6 +738,17 @@ namespace Fadester.TourBox {
         string wrapped="OBS's T-bar helper could not start (Invalid local listener PID.). Nothing was moved; turn the Dial again.";
         string wantWrapped=locale=="en" ? wrapped : lt.Get("tbHelperStartFailed",lt.Get("tbLsofPid"));
         if (lt.Tbar(composite2)!=want2 || lt.Tbar(wrapped)!=wantWrapped) throw new Exception("T-bar composite lines: "+locale+": "+lt.Tbar(composite2)+" | "+lt.Tbar(wrapped));
+        // A value with a full stop inside it, a value said twice, the helpers' own refusals, and the version refusal (agy and
+        // Sonnet QA round 13).
+        string[] cases={
+          "The selected OBS transition changed to Mr. Cam.", lt.Get("tbTransitionChangedTo","Mr. Cam"),
+          "Left trigger fires when the trigger is let go, so it cannot be Cut. Put Cut on a press.", lt.Get("tbPadFiresOnRelease","Left trigger","Cut"),
+          "T-bar moved; actual 512", lt.Get("tbNativeMoved","512"),
+          "guard: external movement: actual 512, expected 400", lt.Get("tbMacMoved","512","400"),
+          "UI Automation would change focus", lt.Get("tbNoFocusChange"),
+          "T-bar: "+en.Get("tbObs33"), lt.Get("tbPrefix")+" "+lt.Get("tbObs33") };
+        for (int c=0; c<cases.Length; c+=2)
+          if (lt.Tbar(cases[c])!=(locale=="en" ? cases[c] : cases[c+1])) throw new Exception("T-bar line: "+locale+": "+cases[c]+" -> "+lt.Tbar(cases[c]));
       }
       // While Quit waits it says so, in every language, within the tooltip's 63 characters.
       foreach (var locale in PanelText.AllLocales) {

@@ -1485,23 +1485,34 @@ function Test-LeftGuards {
     $sd = New-LeftFixture 'sd' @($vj)
     $r = Run-Left 'left-proc-unknown' @('/LEFTTESTPROCUNKNOWN') -root $root
     Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: Stream Deck is running, or setup cannot tell\.' -and (Test-Path -LiteralPath (Join-Path $sd $vj))) 'setup that cannot tell whether Stream Deck runs keeps the folder'
+    # Each case below starts from a fresh fixture: a mutation run may have moved the folder in the case before, and
+    # each case must still say its own result (CI, PR #80: one moved folder made the next cases fail or throw).
     # Stream Deck running: kept
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj)
     $fake = Start-Pretend 'StreamDeck.exe'
     try {
       $r = Run-Left 'left-running' -root $root
       Check (Test-Path -LiteralPath (Join-Path $sd $vj)) 'a running StreamDeck.exe keeps the folder'
     } finally { Stop-Process -Id $fake.Id -Force -ErrorAction SilentlyContinue }
     # a file held open in the folder: the move fails, the folder is whole, setup still succeeds
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj)
     $held = [System.IO.File]::Open((Join-Path $sd "$vj\plugin.js"), 'Open', 'Read', 'None')
     try {
       $r = Run-Left 'left-held' -root $root
       Check ($r.Code -eq 0 -and $r.Log -cmatch 'LEFT-MOVE-FAILED: LEFT-VJSTER-SD' -and (Test-Path -LiteralPath (Join-Path $sd "$vj\manifest.json"))) 'a file held open: LEFT-MOVE-FAILED, the folder whole, exit 0'
     } finally { $held.Dispose() }
     # a backup of that name is there already: " (2)"
+    Remove-LeftFixtures
+    $sd = New-LeftFixture 'sd' @($vj)
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $root "fixed\StreamDeck\$vj")
     $r = Run-Left 'left-collision' @('/LEFTTESTSTAMP=fixed') -root $root
     Check (Test-Path -LiteralPath (Join-Path $root "fixed\StreamDeck\$vj (2)\manifest.json")) 'a backup that is there already gets " (2)", never overwritten'
-    # a person setup cannot tell for sure: kept
+    # a person setup cannot tell for sure: kept. A SID with no profile in the system's list is used: whether a runner's
+    # session has an Explorer of its own (SignedInByDesktop) is not known, so leaving /LEFTTESTSID out would not give
+    # one result every time; the "not the desktop's owner" branch is held statically (suite-setup-leftovers.test.ts)
+    # and by the BREAK_LEFT_USER_GUARD mutation.
     Remove-LeftFixtures
     $sd = New-LeftFixture 'sd' @($vj)
     $r = Run-Setup (Left-TestSetup) @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"', '/LEFTTESTSID=S-1-5-21-1-2-3-4', "/LEFTTESTROOT=$root") 'left-user'

@@ -41,6 +41,8 @@ The Marketplace product's ID is `io.github.jbrick2070.fadester-for-obs`, the sam
 
 Before every upload, open the product's page in Maker Console and read its ID and current version: the ID must be `io.github.jbrick2070.fadester-for-obs`, and the version the one before the release being uploaded. Then choose **Create version** on that product, upload the release's own `io.github.jbrick2070.fadester-for-obs.streamDeckPlugin` (the file attached to the GitHub release), and write the release notes from `CHANGELOG.md`. The listing's pictures and video need changing only when the window they show has changed, not for a new version number. Publishing there is the owner's word, as every release is.
 
+Support link (owner's hand step with the 1.6.0 version, help everywhere and tidy, design v2, F): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
+
 ### Release notes for 1.6.0 (Maker Console)
 
 Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English. No second model has read it yet.

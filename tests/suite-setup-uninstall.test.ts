@@ -181,7 +181,9 @@ describe("Fadester Suite uninstall", () => {
     // ticked while offered (owner decision 3), deleted only after the extra approval
     expect(plan).toContain("USettingsSelected := USettingsOffered and CompanionGoes;");
     // the list's Companion row turns the box on (ticked) and off
-    expect(body("UninstallListClick")).toContain("if CompanionGoes and not USettingsBox.Enabled then USettingsBox.Checked := True;");
+    // ...remembering the person's own untick across Companion-row clicks
+    expect(body("UninstallListClick")).toContain("if CompanionGoes and not USettingsBox.Enabled then USettingsBox.Checked := not USettingsUserOff;");
+    expect(body("USettingsBoxClick")).toContain("if (USettingsBox <> nil) and USettingsBox.Enabled then USettingsUserOff := not USettingsBox.Checked;");
     expect(plan).toContain("Log('UNINSTALL-PLAN: Companion settings offered ' + YesNo(USettingsOffered) + ', chosen ' + YesNo(USettingsSelected) + '.');");
     const step = body("CurUninstallStepChanged");
     const trees = [...step.matchAll(/DelTree\((\w+),/g)].map((m) => m[1]);

@@ -163,7 +163,8 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(owner).not.toContain("ItemIndex(0)");
     expect(body("RecordPerson")).toContain("RegWriteStringValue(HKLM64, OwnerKey, 'InstallerByDesktop', YesNo(SignedInByDesktop and (SignedInSid <> '')));");
     const atDesk = body("RecordedPersonAtDesktop");
-    expect(atDesk).toContain("if (URecordSid = '') or not RecordSays('InstallerByDesktop', 'yes') then Exit;");
+    // a record that says the person was guessed is refused; a 1.5.x record without the flag needs the match below
+    expect(atDesk).toContain("if (URecordSid = '') or RecordSays('InstallerByDesktop', 'no') then Exit;");
     expect(atDesk).toContain("Result := CompareText(DesktopOwnerSid(Session), URecordSid) = 0;");
     expect(body("LoadUninstallPlan")).toMatch(/\(not UInstalled\[PCo\] or \(UExe\[PCo\] <> ''\)\) and\s+RecordedPersonAtDesktop\(\);/);
     expect(body("SettingsDeleteAllowed")).toContain("else if not RecordedPersonAtDesktop() then");
@@ -194,7 +195,12 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
 
   it("writes the OpenDeck copy only for a person known for sure, and removes only the recorded copy with its own token", () => {
     const write = body("OpenDeckWriteSafe");
-    expect(write).toContain("if not SignedInByDesktop and (not WizardSilent() or (CompareText(UserAppData(), ExpandConstant('{userappdata}')) <> 0) or (SessionAccounts() > 1)) then");
+    // without the desktop's owner: only a silent run as a person (not SYSTEM), Windows answering, no other account
+    expect(write).toMatch(/Accounts := SessionAccounts\(\);\s+if not SignedInByDesktop and \(not WizardSilent\(\) or NoPersonToCheck\(\) or \(Accounts < 0\) or \(Accounts > 1\) or/);
+    expect(body("SessionAccounts")).toMatch(/begin\s+Result := -1;[\s\S]*?if not RegGetSubkeyNames\(HKEY_USERS, '', Names\) then Exit;\s+Result := 0;/);
+    // the comment that says so sits right above the function it describes
+    const at = script.indexOf("function OpenDeckWriteSafe(): Boolean;\nvar");
+    expect(script.slice(at - 400, at)).toContain("The OpenDeck copy is written only where it is safe");
     const remove = body("OpenDeckRemoveSafe");
     expect(remove).toContain("(CompareText(UOpenDeck, URecordAppData + '\\opendeck\\plugins\\' + OwnPluginFolder) = 0)");
     expect(remove).toContain("(UOpenDeckToken <> '') and (OpenDeckMarkerToken(UOpenDeck) = UOpenDeckToken)");
@@ -205,7 +211,11 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     const ask = body("LeftAppsClosed");
     expect(ask).toMatch(/if NoCheck then\s+begin[\s\S]*?Result := False;/);
     expect(body("LeftListClickCheck")).toContain("(LeftList.Checked[I] <> LeftTicked[LeftRowId[I]])");
-    expect(body("CollectLeftovers").match(/LeftScanned\[Id\] := False;\s+LeftUserSet\[Id\] := False;/g)?.length).toBe(3);
+    expect(body("CollectLeftovers").match(/LeftScanned\[Id\] := False;\s+LeftUserSet\[Id\] := False;\s+LeftNoCheck\[Id\] := False;/g)?.length).toBe(3);
+    // the "could not check" reason goes when the app can be checked again, and every way out of the ask shows it
+    expect(ask).toMatch(/else\s+begin\s+\{[^}]*\}\s+LeftNoCheck\[Id\] := False;/);
+    expect(ask.match(/if NoCheck then\s+begin[\s\S]*?Result := False;/g)?.length).toBe(2);
+    expect(ask).toMatch(/Log\('LEFT-ASK: closed; the choose page stays\.'\);\s+FillLeftList\(\);\s+LayoutLeftovers\(\);/);
   });
 
   it("updates the lines when a tick changes, with the mouse or the space bar", () => {

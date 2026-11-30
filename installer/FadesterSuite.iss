@@ -497,7 +497,7 @@ var
   UChromeSafe, UChromeUserSet: Boolean;
   UChromeWhy: String;
   UChromeWhyLabel: TNewStaticText;
-  UChromeSetting: Boolean;
+  UChromeSetting, USettingsUserOff: Boolean;
   { The uninstall's steps ("Removing ... (k of N)"). }
   UStepTotal, UStepNo: Integer;
   { Chrome's entry for VJster: this setup wrote it (the record says so and it is still the one it wrote), and whether
@@ -1159,6 +1159,8 @@ end;
 { The OpenDeck PROGRAM, not its settings folder (a leftover %APPDATA%\opendeck says nothing): its uninstall entry,
   per machine or for the signed-in person, its program in the usual per-user and per-machine places, or OpenDeck
   running now. }
+function ProcessState(const Name: String): Integer; forward;
+
 function OpenDeckProgramPresent(): Boolean;
 var
   Found: Boolean;
@@ -1173,7 +1175,7 @@ begin
                FileExists(SignedInLocalAppData + '\Programs\OpenDeck\opendeck.exe') or
                FileExists(ExpandConstant('{commonpf64}\OpenDeck\opendeck.exe')) or
                FileExists(ExpandConstant('{commonpf32}\OpenDeck\opendeck.exe')) or
-               ProcessRunning('opendeck.exe');
+               (ProcessState('opendeck.exe') = 1);
     if Found then
     begin
       OpenDeckProgram := 1;
@@ -1660,12 +1662,14 @@ begin
     begin
       LeftScanned[Id] := False;
       LeftUserSet[Id] := False;
+      LeftNoCheck[Id] := False;
       Continue;
     end;
     if not Interactive then
     begin
       LeftScanned[Id] := False;
       LeftUserSet[Id] := False;
+      LeftNoCheck[Id] := False;
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': silent (a silent run never moves folders).');
       Continue;
     end;
@@ -1678,6 +1682,7 @@ begin
     begin
       LeftScanned[Id] := False;
       LeftUserSet[Id] := False;
+      LeftNoCheck[Id] := False;
       Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': this setup''s Fadester for OBS is not in ' + LeftAppName(Id) + '.');
       Continue;
     end;
@@ -1853,28 +1858,33 @@ begin
   Result := True;
 end;
 
-{ The OpenDeck copy is written only where it is safe (Codex review of design v2, 5): when setup runs as another
-  account, only for a person known for sure (the desktop's owner); and the folder and every folder above it, up to the
-  person's profile folder, is no junction or symbolic link. Decided once; said in the log and on the last page. }
-{ How many accounts have this Windows session in their settings (Volatile Environment\<session>). }
+function NoPersonToCheck(): Boolean; forward;
+
+{ How many accounts have this Windows session in their settings (Volatile Environment\<session>); -1 when Windows
+  could not be asked. }
 function SessionAccounts(): Integer;
 var
   Names: TArrayOfString;
   I: Integer;
   Session: DWORD;
 begin
-  Result := 0;
+  Result := -1;
   Session := 0;
   if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
   if not RegGetSubkeyNames(HKEY_USERS, '', Names) then Exit;
+  Result := 0;
   for I := 0 to GetArrayLength(Names) - 1 do
     if ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) and (Pos('_Classes', Names[I]) = 0) and
        RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then Result := Result + 1;
 end;
 
+{ The OpenDeck copy is written only where it is safe (Codex review of design v2, 5): when setup runs as another
+  account, only for a person known for sure (the desktop's owner); and the folder and every folder above it, up to the
+  person's profile folder, is no junction or symbolic link. Decided once; said in the log and on the last page. }
 function OpenDeckWriteSafe(): Boolean;
 var
   Profile: String;
+  Accounts: Integer;
 begin
   if OpenDeckSafe = 0 then
   begin
@@ -1882,8 +1892,11 @@ begin
     FindSignedInUser();
     Profile := ExtractFileDir(ExtractFileDir(UserAppData()));
     { The person must be the desktop's owner for sure. Without that, only a silent run (a deployment tool, CI: no
-      desktop) with exactly one signed-in session on this PC, running as that same account, may write. }
-    if not SignedInByDesktop and (not WizardSilent() or (CompareText(UserAppData(), ExpandConstant('{userappdata}')) <> 0) or (SessionAccounts() > 1)) then
+      desktop of its own) may write, into the folders of the account it runs as, and only when that account is a
+      person (not the system account), Windows says who has this session, and no other account does. }
+    Accounts := SessionAccounts();
+    if not SignedInByDesktop and (not WizardSilent() or NoPersonToCheck() or (Accounts < 0) or (Accounts > 1) or
+       (CompareText(UserAppData(), ExpandConstant('{userappdata}')) <> 0)) then
     begin
       OpenDeckSafe := 2;
       Log('OPENDECK: not written: the person at this PC could not be told for sure (setup may run as another account).');
@@ -3381,9 +3394,14 @@ begin
           NoCheck := True;
           Log('LEFT-SKIPPED: ' + LeftMarker(Id) + ': setup could not check whether ' + LeftAppName(Id) + ' is running; unticked.');
         end
-        else if State = 1 then
+        else
         begin
-          if LeftApp(Id) = LeftAppSd then SdOpen := True else OdOpen := True;
+          { Readable again: the "could not check" reason goes. }
+          LeftNoCheck[Id] := False;
+          if State = 1 then
+          begin
+            if LeftApp(Id) = LeftAppSd then SdOpen := True else OdOpen := True;
+          end;
         end;
       end;
     if not SdOpen and not OdOpen then
@@ -3415,11 +3433,19 @@ begin
         end;
       FillLeftList();
       LayoutLeftovers();
+      { A line unticked because its app could not be checked: the page stays once so its reason is seen. }
+      if NoCheck then
+      begin
+        Log('LEFT-ASK: a line was unticked (its app could not be checked); the choose page stays to show why.');
+        Result := False;
+      end;
       Exit;
     end
     else if Answer <> mrRetry then
     begin
       Log('LEFT-ASK: closed; the choose page stays.');
+      FillLeftList();
+      LayoutLeftovers();
       Result := False;
       Exit;
     end;
@@ -4665,7 +4691,9 @@ var
   Session: DWORD;
 begin
   Result := False;
-  if (URecordSid = '') or not RecordSays('InstallerByDesktop', 'yes') then Exit;
+  { "no": the person was guessed when recorded. Missing (a record from Suite Setup 1.5.x): the match below is the
+    proof. }
+  if (URecordSid = '') or RecordSays('InstallerByDesktop', 'no') then Exit;
   Session := 0;
   if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
   Result := CompareText(DesktopOwnerSid(Session), URecordSid) = 0;
@@ -4740,8 +4768,9 @@ begin
   ListChoices(CompanionGoes, OpenDeckGoes);
   if USettingsBox <> nil then
   begin
-    { Ticked whenever the Companion goes, unless the person unticked it; never while the Companion stays. }
-    if CompanionGoes and not USettingsBox.Enabled then USettingsBox.Checked := True;
+    { Ticked whenever the Companion goes, unless the person unticked it (kept across Companion-row clicks); never
+      while the Companion stays. }
+    if CompanionGoes and not USettingsBox.Enabled then USettingsBox.Checked := not USettingsUserOff;
     USettingsBox.Enabled := CompanionGoes;
     if not CompanionGoes then USettingsBox.Checked := False;
   end;
@@ -4758,6 +4787,11 @@ begin
       UChromeSetting := False;
     end;
   end;
+end;
+
+procedure USettingsBoxClick(Sender: TObject);
+begin
+  if (USettingsBox <> nil) and USettingsBox.Enabled then USettingsUserOff := not USettingsBox.Checked;
 end;
 
 procedure UChromeBoxClick(Sender: TObject);
@@ -4894,6 +4928,7 @@ begin
       USettingsBox.Caption := CustomMessage('UninstSettings');
       { Ticked (the owner's decision); Remove then asks once more before anything is deleted. }
       USettingsBox.Checked := USettingsSelected;
+      USettingsBox.OnClick := @USettingsBoxClick;
       { The rest of the sentence, with the folder, wraps under the tick box. }
       PathLabel := TNewStaticText.Create(Form);
       PathLabel.Parent := Form;

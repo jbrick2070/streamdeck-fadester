@@ -894,19 +894,30 @@ function Test-CompanionDowngrade {
 }
 
 function Test-HandOffCheck {
-  Write-Host 'hand-off-check: setup hands things to the person only through its unelevated original process, shown to be'
-  Write-Host '  the desktop''s owner; the release build ignores the test switch'
+  Write-Host 'hand-off-check: setup hands things to the person only through its unelevated original process (Inno Setup''s'
+  Write-Host '  spawn server), checked by its own token; started elevated, as here, nothing is; %ComSpec% plays no part'
   $exe = Left-TestSetup
   if (-not $exe) { Check $false 'the test-only build is needed for this test'; return }
-  $log = Join-Path $work 'hand-off-check.log'
-  $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTHANDOFF', "/LOG=`"$log`"") 'hand-off check' $log
+  # A ComSpec of the test's own that would leave a mark if anything ran it: the check runs no command interpreter.
+  $mark = Join-Path $work ('comspec-ran-' + [Guid]::NewGuid().ToString('N'))
+  $bogus = Join-Path $work 'bogus-comspec.cmd'
+  Set-Content -LiteralPath $bogus -Value "@echo ran> `"$mark`"" -Encoding ascii
+  $comSpec = $env:ComSpec
+  $env:ComSpec = $bogus
+  try {
+    $log = Join-Path $work 'hand-off-check.log'
+    $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTHANDOFF', "/LOG=`"$log`"") 'hand-off check' $log
+  } finally { $env:ComSpec = $comSpec }
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   Check ($p.ExitCode -ne 0) "the check stops setup before anything changes (exit $($p.ExitCode))"
-  Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed (yes|no)') 'the check gives a verdict'
-  Check ($text -cmatch "DESKTOP: setup's original process is (the desktop's owner, unelevated|not the desktop's owner with an unelevated token)") 'the verdict comes from the original process''s own probe'
-  # With UAC off every token of an administrator is elevated: nothing may be handed over then.
-  $lua = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -ErrorAction SilentlyContinue).EnableLUA
-  if ($lua -eq 0) { Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'UAC off: nothing handed over' }
+  # This run is started from an elevated session: there is no unelevated original process, so the verdict is fixed.
+  # (A positive case needs Windows to elevate setup from an unelevated start, through the UAC prompt: no headless
+  # runner can answer it, so the morning hand test covers it.)
+  Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'started elevated: nothing is handed over'
+  Check ($text -cmatch "DESKTOP: setup was started elevated \(it has no unelevated original process\)\.") 'started elevated: said so'
+  Check ($text -cmatch 'DESKTOP: nothing started for CI check\.') 'started elevated: nothing started'
+  Check (-not (Test-Path -LiteralPath $mark)) 'nothing ran the ComSpec the test set'
+  Remove-Item -LiteralPath $mark, $bogus -Force -ErrorAction SilentlyContinue
   # A release build has no such switch: it runs as usual and says nothing of it.
   if ((Split-Path -Leaf $Setup) -notmatch 'TEST-ONLY') {
     try {

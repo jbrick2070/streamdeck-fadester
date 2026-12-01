@@ -280,7 +280,9 @@ describe("Fadester Suite uninstall", () => {
   it("opens Help from the uninstall windows without an elevated browser, else shows the address (A4, agy 3, Codex 6)", () => {
     // the shared hand-off (hand-to-desktop.iss): a page needs no shortcut, so nothing is written for it
     expect(script).not.toMatch(/^function OpenUrlUnelevated/m);
-    expect(body("UninstHelpClick")).toContain("if HandToDesktop(Url, '', 'page') then Log('HELP: opened ' + Url) else ShowAddress(Url);");
+    // starts nothing (no unelevated process of the person while uninstalling): the address, to open by hand
+    expect(body("UninstHelpClick")).toContain("ShowAddress(Url);");
+    expect(body("UninstHelpClick")).not.toMatch(/HandToDesktop|ShellExec|Exec\(/);
     expect(body("ShowAddress")).toContain("FmtMessage(CustomMessage('VjsterOpenFailed'), [''])");
     expect(body("ShowAddress")).toContain("Address.ReadOnly := True;");
     // nothing that runs at uninstall time starts a program as the original user (not supported there)

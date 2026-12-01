@@ -1464,9 +1464,9 @@ begin
   Result := (A <> InvalidAttributes) and ((A and ReparsePoint) = 0);
 end;
 
-{ Opening as the person at this desktop, verified: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop (shared with
-  FadesterCompanion.iss, so the finish-page actions, Help and the Stream Deck hand-off run as the desktop's owner, as
-  the Companion's own setup does). }
+{ Opening as the person at this desktop, verified: RunsAsDesktopOwner, HandToDesktop (shared with FadesterCompanion.iss,
+  so the finish-page actions, Help and the Stream Deck hand-off run as the desktop's owner, as the Companion's own setup
+  does). }
 #include "hand-to-desktop.iss"
 
 procedure ShowAddress(const Url: String); forward;
@@ -4591,8 +4591,10 @@ var
   Url: String;
 begin
   Url := HelpUrl('setup', Link);
-  { The desktop user's own shell (HandToDesktop: nothing written for a page); otherwise the address, to open by hand. }
-  if HandToDesktop(Url, '', 'page') then Log('HELP: opened ' + Url) else ShowAddress(Url);
+  { The uninstaller runs as administrator and has no unelevated process of the person to open a page as (Inno Setup:
+    none while uninstalling), so it starts nothing (reviews 5 and 6 of PR #92): the address, to open by hand. }
+  Log('HELP: the address is shown: ' + Url);
+  ShowAddress(Url);
 end;
 
 { A Help link at the bottom left of an uninstall window, opposite its buttons. }

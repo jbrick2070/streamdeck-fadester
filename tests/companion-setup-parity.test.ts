@@ -24,6 +24,9 @@ function bodyIn(source: string, name: string): string {
   const next = rest.search(/\n(procedure|function|const|var) /);
   return source.slice(start, next < 0 ? undefined : start + 1 + next);
 }
+function ciTests(): string {
+  return read("installer/tests/Test-Suite.ps1");
+}
 function body(name: string): string {
   return bodyIn(iss, name);
 }
@@ -99,38 +102,36 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
     expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
     const hand = bodyIn(handOff, "HandToDesktop");
-    // setup (review 5 of PR #92): through Inno Setup's own unelevated original process, once it is shown to be the
-    // desktop's owner with a medium token; no shortcut, no folder, no new Explorer
-    expect(hand).toMatch(/if not IsUninstaller\(\) then\n\s+begin\n\s+if not OriginalUserIsDesktopOwner\(Action \+ ': ' \+ Target\) then Exit;/);
+    // setup (reviews 5 and 6 of PR #92): through Inno Setup's own unelevated original process, once it is checked by
+    // its own token; a program is started directly, a page or file through the shell, as that process
+    expect(hand).toContain("if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;");
     expect(hand).toContain("if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)");
     expect(hand).toContain("else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);");
+    // nothing is run to decide it: no command line interpreter, no probe, nothing written; no shortcut, no folder
+    const code = handOff.replace(/\{[^}]*\}/g, "");
+    expect(code).not.toMatch(/cmd\.exe|whoami|findstr|ComSpec|CreateShellLink|CreateDir|DeleteFile|SaveStringToFile|explorer\.exe/i);
+    expect(code.match(/\bExecAsOriginalUser\(/g)?.length).toBe(1);
     const original = bodyIn(handOff, "OriginalUserIsDesktopOwner");
     expect(original).toContain("if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);");
-    // Windows' own whoami, as the original process: the owner's SID exactly (closing quote included) and Medium, by exit code
-    expect(original).toContain("'\\whoami.exe /user /fo csv /nh | ' + Sys + '\\findstr.exe /l /c:\",\\\"' + Owner + '\\\"\" >nul && '");
-    expect(original).toContain("'\\whoami.exe /groups /fo csv /nh | ' + Sys + '\\findstr.exe /l /c:\"S-1-16-8192\" >nul'");
-    expect(original).toContain("if ExecAsOriginalUser(Sys + '\\cmd.exe', Probe, '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) then");
-    expect(handOff).not.toMatch(/CreateShellLink|CreateDir|DeleteFile|RemoveDir|SaveStringToFile|Fadester Hand-off/);
-    for (const script of [iss, suite]) expect(script).not.toMatch(/CleanHandOffLinks|HandOffTitle/);
-    // the uninstaller (no original process there): only a page, through the desktop's shell, checked by its token
-    expect(hand).toMatch(/if Params <> '' then\n\s+begin\n[^\n]*the uninstaller starts no program[^\n]*\n\s+Exit;/);
-    expect(hand).toContain("if not DesktopHandOffCheck(Action + ': ' + Target, ShellPid) then Exit;");
-    const allowed = bodyIn(handOff, "DesktopHandOffCheck");
-    expect(allowed).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(allowed).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(allowed).toMatch(/if not DesktopShellVerified\(Pid, Why\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    const shell = bodyIn(handOff, "DesktopShellVerified");
-    expect(shell).toContain("GetWindowThreadProcessId(GetShellWindow(), Pid)");
-    // each account read once per call
-    expect(shell.match(/ProcessOwnerSid\(/g)?.length).toBe(2);
-    expect(shell).toContain("if (Owner = '') or (Me = '') or (CompareText(Owner, Me) <> 0) then");
-    expect(shell).toContain("Process := OpenProcess($1000, False, Pid);");
-    expect(shell).toContain("if not OpenProcessToken(Process, $0008, Token) then Exit;");
-    expect(shell).toContain("if not GetTokenInformation(Token, 20, Elevated, 4, Returned) then Exit;");
-    expect(shell).toMatch(/if Elevated <> 0 then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(hand).toMatch(/if not DesktopShellVerified\(Again, Why\) or \(Again <> ShellPid\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n\s+Result := Exec\(/);
-    // setup and uninstaller ask the right one
-    expect(bodyIn(handOff, "DesktopHandOffAllowed")).toContain("if IsUninstaller() then Result := DesktopHandOffCheck(What, Pid)\n  else Result := OriginalUserIsDesktopOwner(What);");
+    expect(original).toContain("else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then");
+    // elevated: Inno Setup's spawn server must be there, the desktop owner's, unelevated by its own token
+    expect(original).toContain("Server := SpawnServerProcess();");
+    expect(original).toMatch(/if Server = 0 then\n\s+Log\('DESKTOP: setup was started elevated \(it has no unelevated original process\)\.'\)/);
+    expect(original).toContain("else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then");
+    expect(original).toContain("else if not ProcessTokenElevation(Server, ServerElevated) then");
+    const spawn = bodyIn(handOff, "SpawnServerProcess");
+    expect(spawn).toContain("P := Pos('/SPAWNWND=$', Tail);");
+    expect(spawn).toContain("if (GetWindowThreadProcessId(Wnd, Pid) <> 0) and (Pid <> GetCurrentProcessId()) then Result := Pid;");
+    const token = bodyIn(handOff, "ProcessTokenElevation");
+    expect(token).toContain("Process := OpenProcess($1000, False, Pid);");
+    expect(token).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
+    // the uninstallers hand nothing over
+    expect(bodyIn(handOff, "DesktopHandOffAllowed")).toMatch(/if IsUninstaller\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    for (const script of [iss, suite]) {
+      const help = bodyIn(script, "UninstHelpClick");
+      expect(help).toContain("ShowAddress(Url);");
+      expect(help).not.toMatch(/HandToDesktop|ShellExec|Exec\(/);
+    }
     // the Companion first, then the store page (as Suite Setup)
     expect(body("NextButtonClick")).toMatch(/FinishCompanion\(\);\n\s+FinishVjster\(\);/);
   });
@@ -142,15 +143,15 @@ describe("Fadester Companion setup: the pages", () => {
     // never waited on, and the original process is asked about only once per run
     expect(bodyIn(handOff, "HandToDesktop")).not.toContain("ewWaitUntilTerminated");
     expect(bodyIn(handOff, "OriginalUserIsDesktopOwner")).toMatch(/if OriginalUserState = 0 then\n\s+begin\n\s+OriginalUserState := 2;/);
+    expect(ciTests()).toContain("'started elevated: nothing is handed over'");
+    expect(ciTests()).toContain("'nothing ran the ComSpec the test set'");
     // one copy, in both setups
     for (const script of [iss, suite]) {
       expect(script).toContain('#include "hand-to-desktop.iss"');
       expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|RunsAsDesktopOwner|DesktopRunsElevated|OpenUrlUnelevated)\b/m);
     }
     // CI: the check's verdict on the runner's desktop, and the release build ignores the test switch
-    const ciTests = read("installer/tests/Test-Suite.ps1");
-    expect(ciTests).toContain("'the release build has no hand-off check switch (no line of its own about it)'");
-    expect(ciTests).toContain("'the verdict comes from the original process''s own probe'");
+    expect(ciTests()).toContain("'the release build has no hand-off check switch (no line of its own about it)'");
     expect(suite).toMatch(/#ifdef LEFT_SILENT_TEST[\s\S]*if SwitchGiven\('\/LEFTTESTHANDOFF'\) then[\s\S]*#endif\nend;/);
   });
 
@@ -174,10 +175,10 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("HelpUrl")).toContain("HelpSite + HelpLangCode() + '/setup.html#' + Anchor");
     expect(body("OpenAsPerson")).toContain("if HandToDesktop(Url, '', 'page') then");
     expect(body("OpenAsPerson")).toContain("else ShowAddress(Url);");
-    // the uninstaller's Help: the desktop user's shell; with another administrator's password, normally as that
-    // account (a public page, still one click); the address only if that fails too (Codex review 6)
+    // the uninstaller's Help starts nothing (no unelevated process of the person there): the address, to open by hand
     const uhelp = body("UninstHelpClick");
-    expect(uhelp).toMatch(/if HandToDesktop\(Url, '', 'page'\) then\n[^\n]*\n\s+else if ShellExec\('', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code\) then\n[^\n]*\n\s+else\n\s+begin\n[^\n]*\n\s+ShowAddress\(Url\);/);
+    expect(uhelp).toContain("ShowAddress(Url);");
+    expect(uhelp).not.toMatch(/HandToDesktop|ShellExec|Exec\(/);
     expect(iss.match(/UninstHelpLink\(Form, 'companion-uninstall'\)/g)?.length).toBe(3);
     const topics = (JSON.parse(read("docs/help-src/pages.json")) as { pages: { setup: { topics: Array<{ id: string }> } } }).pages.setup.topics.map((t) => t.id);
     expect(topics).toEqual(expect.arrayContaining(["companion-setup", "companion-uninstall"]));

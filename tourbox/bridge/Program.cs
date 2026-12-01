@@ -741,12 +741,13 @@ internal static class Program
             // Dispose while the request waits for the panel's job: no helper is ever started.
             var job = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            int helpers = 0;
+            int helpers = 0, starts = 0;
             var first = new NativeTBar(1)
             {
                 ObsForTests = Process.GetCurrentProcess,
                 HelperForTests = pid => { Interlocked.Increment(ref helpers); return Helper(pid); },
-                BeforeChildForTests = () => { waiting.TrySetResult(); return job.Task; }
+                BeforeChildForTests = () => { waiting.TrySetResult(); return job.Task; },
+                StartedForTests = _ => Interlocked.Increment(ref starts)
             };
             var read = Said(() => first.ReadAsync());
             await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -754,10 +755,16 @@ internal static class Program
             job.SetResult();
             Check(await read.WaitAsync(TimeSpan.FromSeconds(10)) == lost, "Dispose during the panel's job: a lost connection");
             await Task.Delay(300);
-            Check(!File.Exists(mark), "Dispose during the panel's job: no helper was started");
+            Check(Volatile.Read(ref helpers) == 1 && Volatile.Read(ref starts) == 0 && !File.Exists(mark),
+                $"Dispose during the panel's job: the helper was prepared but never started (prepared {helpers}, started {starts})");
 
             // Dispose while the helper has the request: the request ends at once as a lost connection.
-            var second = new NativeTBar(1) { ObsForTests = Process.GetCurrentProcess, HelperForTests = Helper, BeforeChildForTests = () => Task.CompletedTask };
+            int startedId = 0;
+            var second = new NativeTBar(1)
+            {
+                ObsForTests = Process.GetCurrentProcess, HelperForTests = Helper, BeforeChildForTests = () => Task.CompletedTask,
+                StartedForTests = p => startedId = p.Id
+            };
             var clock = Stopwatch.StartNew();
             var reading = Said(() => second.ReadAsync());
             for (int i = 0; i < 200 && !File.Exists(mark); i++) await Task.Delay(25);
@@ -765,6 +772,14 @@ internal static class Program
             second.Dispose();
             Check(await reading.WaitAsync(TimeSpan.FromSeconds(10)) == lost && clock.ElapsedMilliseconds < 10000,
                 "Dispose during a request: a lost connection, at once (" + clock.ElapsedMilliseconds + " ms)");
+            // The helper itself is gone: Dispose closed its input (it ends then) or ended it. Its Process object was
+            // disposed with the connection, so it is looked up again by its id (taken when it started).
+            int helperId = startedId;
+            Check(helperId != 0, "the stand-in helper was started (precondition)");
+            bool helperGone;
+            try { using var again = Process.GetProcessById(helperId); helperGone = again.WaitForExit(5000); }
+            catch (ArgumentException) { helperGone = true; } // no such process any more
+            Check(helperGone, "Dispose during a request: the helper ended");
         }
         finally { try { File.Delete(mark); } catch (Exception) { } }
     }

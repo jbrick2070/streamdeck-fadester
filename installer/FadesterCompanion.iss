@@ -535,8 +535,7 @@ begin
   Result := TrimText(Result);
 end;
 
-{ Opening as the person at this desktop: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop (shared with
-  FadesterSuite.iss). }
+{ Opening as the person at this desktop: RunsAsDesktopOwner, HandToDesktop (shared with FadesterSuite.iss). }
 #include "hand-to-desktop.iss"
 
 { Never beside the Microsoft Store edition (as Fadester Suite Setup, which checks it before it runs this setup): two
@@ -1187,22 +1186,12 @@ end;
 procedure UninstHelpClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
 var
   Url: String;
-  Code: Integer;
 begin
   Url := HelpUrl(Link);
-  { The same verified hand-off to the desktop user's own shell as setup (HandToDesktop). Run with another
-    administrator's password, the uninstaller has no token of the desktop user to open it as them: the Help page is
-    public and changes nothing, so it opens normally as the account the uninstaller runs as, still one click (Codex
-    review 6). Only if that fails too, the address is shown. }
-  if HandToDesktop(Url, '', 'page') then
-    Log('HELP: opened ' + Url)
-  else if ShellExec('', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
-    Log('HELP: opened as the account the uninstaller runs as: ' + Url)
-  else
-  begin
-    Log('HELP: could not open ' + Url + ': ' + SysErrorMessage(Code));
-    ShowAddress(Url);
-  end;
+  { The uninstaller runs as administrator and has no unelevated process of the person to open a page as (Inno Setup:
+    none while uninstalling), so it starts nothing (reviews 5 and 6 of PR #92): the address, to open by hand. }
+  Log('HELP: the address is shown: ' + Url);
+  ShowAddress(Url);
 end;
 
 { A Help link at the bottom left of an uninstall window, opposite its buttons. }

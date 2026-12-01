@@ -186,17 +186,13 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("SettingsDeleteAllowed")).toContain("else if not (RecordedPersonAtDesktop() or TestStandsInForDesktop()) then");
     // the stand-in is the test-only build's alone (CI suite-settings-store): a release build's is always False
     expect(body("TestStandsInForDesktop")).toMatch(/Result := False;\n#ifdef LEFT_SILENT_TEST\n\s+Result := SwitchGiven\('\/COTESTDELETECHECK'\);\n#endif/);
-    // Help in the uninstall windows: an elevated desktop (UAC off, the built-in Administrator) gets the address
-    // (HandToDesktop, shared with the Companion's setup: hand-to-desktop.iss) asks DesktopRunsElevated first
-    const sharedCode = read("installer/hand-to-desktop.iss");
-    const allowedAt = sharedCode.indexOf("function DesktopHandOffCheck(");
-    expect(sharedCode.indexOf("if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then", allowedAt)).toBeGreaterThan(allowedAt);
-    // shared with the Companion's setup (installer/hand-to-desktop.iss)
+    // the hand-off (shared with the Companion's setup: hand-to-desktop.iss) reads elevation from the tokens themselves
+    // (UAC off or the built-in Administrator show up there as elevated), never from policy guesses
     const shared = read("installer/hand-to-desktop.iss");
-    const elevated = shared.slice(shared.indexOf("function DesktopRunsElevated("), shared.indexOf("\nend;\n", shared.indexOf("function DesktopRunsElevated(")));
-    expect(elevated).toContain("'EnableLUA'");
-    expect(elevated).toContain("'FilterAdministratorToken'");
-    expect(elevated).toContain("(Copy(Sid, Length(Sid) - 3, 4) = '-500')");
+    const elevated = shared.slice(shared.indexOf("function ProcessTokenElevation("), shared.indexOf("\nend;\n", shared.indexOf("function ProcessTokenElevation(")));
+    expect(elevated).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
+    expect(elevated).toContain("Elevated := Value <> 0;");
+    expect(shared).not.toMatch(/EnableLUA|FilterAdministratorToken/);
   });
 
   // Hand test 2026-11-30, F1: "assume they want to upgrade"; F5: "not have some weird checkbox". The leftover lines

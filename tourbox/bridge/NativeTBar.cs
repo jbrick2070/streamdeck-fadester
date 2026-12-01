@@ -77,6 +77,7 @@ internal sealed class NativeTBar(int port) : IDisposable
     internal Func<Process>? ObsForTests;
     internal Func<int, ProcessStartInfo>? HelperForTests;
     internal Func<Task>? BeforeChildForTests;
+    internal Action<Process>? StartedForTests;
 
     /// <summary>
     /// The helper for this connection, started when none runs. Every field it shares with Dispose is read or set under
@@ -122,6 +123,7 @@ internal sealed class NativeTBar(int port) : IDisposable
                 target = obs;
                 helper = started;
                 obs = null; // the connection's now: Close disposes it
+                StartedForTests?.Invoke(started);
                 PanelLine.ForwardErrors(started); // never straight to the panel: through this process's guarded stderr
             }
         }

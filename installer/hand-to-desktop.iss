@@ -3,23 +3,20 @@
   this file: DesktopOwnerSid (the account that owns this session's desktop), ProcessOwnerSid, GetCurrentProcessId and
   ProcessIdToSessionId.
 
-  Setup (review 5 of PR #92): through Inno Setup's own unelevated original process (ExecAsOriginalUser,
-  ShellExecAsOriginalUser), which started the elevated one, and only once that process is shown, by itself, to be the
-  desktop's owner with an unelevated (medium) token. That process asks a tiny probe of Windows' own (whoami, findstr),
-  run as it, and only its exit code counts; nothing is written anywhere. No shortcut, no new Explorer, no folder: so
-  nothing of the hand-off can be written, swapped or raced, and a person who typed an administrator's password over a
-  standard account still gets their programs as themselves. Setup started already elevated (an elevated prompt, another
-  account), or anything that cannot be told: nothing is started, and the caller says how to do it by hand.
+  Setup only (reviews 5 and 6 of PR #92). Things are started through Inno Setup's own unelevated original process
+  (ExecAsOriginalUser, ShellExecAsOriginalUser): the setup process that asked Windows for the elevated one and serves
+  it as its "spawn server"; Inno Setup names that server's window to the elevated process on its command line
+  (/SPAWNWND=$<window>, as Setup.e32 writes it). Before anything is started, and before anything at all is run as that
+  process, the process owning that window is checked from here by its own token: it must belong to the desktop's
+  owner and not be elevated. Nothing is run to find this out (no command line, no cmd.exe, nothing %ComSpec% or the
+  person's settings could change), and nothing is written anywhere. When setup itself was started elevated (an
+  elevated prompt, "Run as administrator", another account) its parent is elevated or someone else's, so nothing is
+  started, and the caller says how to do it by hand. A person who typed an administrator's password over their own
+  standard account still gets these as themselves.
 
-  The uninstaller has no such original process (Inno Setup: not supported while uninstalling). It hands only pages to
-  the desktop's shell, never a program: Explorer, started with the address, passes it to the running shell, and only
-  when setup runs as the desktop's owner, the desktop is not elevated by policy, and the running shell itself, checked
-  by its own token, is this account's and not elevated, checked again right before. What remains there: if that shell
-  exits in the instant between the last check and the start, the started Explorer could become an elevated shell for
-  that page; the uninstaller's Help is a public web page that changes nothing. }
+  The uninstallers never hand anything over (Inno Setup has no original process while uninstalling): their Help shows
+  its address, to be opened by hand. }
 
-function GetShellWindow(): HWND;
-  external 'GetShellWindow@user32.dll stdcall';
 function GetWindowThreadProcessId(Wnd: HWND; var ProcessId: DWORD): DWORD;
   external 'GetWindowThreadProcessId@user32.dll stdcall';
 function OpenProcess(Access: DWORD; Inherit: BOOL; ProcessId: DWORD): Longint;
@@ -32,8 +29,7 @@ function HandOffCloseHandle(Handle: Longint): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 
 var
-  { The original process checked once per run: 0 not yet, 1 it is the desktop's owner, unelevated; 2 it is not, or
-    that cannot be told. }
+  { Setup's original process checked once per run: 0 not yet, 1 it may be used, 2 it may not (or that cannot be told). }
   OriginalUserState: Integer;
 
 { This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder
@@ -51,105 +47,72 @@ begin
   Result := (Owner <> '') and (Me <> '') and (CompareText(Owner, Me) = 0);
 end;
 
-{ The desktop of account Sid runs with full administrator rights: UAC is off (EnableLUA 0), or Sid is the built-in
-  Administrator (RID 500) without Admin Approval Mode (FilterAdministratorToken not 1). A missing value is Windows'
-  default. }
-function DesktopRunsElevated(const Sid: String): Boolean;
-var
-  Lua, Filter: Cardinal;
-  Policies: String;
-begin
-  Policies := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System';
-  if not RegQueryDWordValue(HKLM64, Policies, 'EnableLUA', Lua) then Lua := 1;
-  Result := Lua = 0;
-  if not Result and (Copy(Sid, Length(Sid) - 3, 4) = '-500') then
-  begin
-    if not RegQueryDWordValue(HKLM64, Policies, 'FilterAdministratorToken', Filter) then Filter := 0;
-    Result := Filter <> 1;
-  end;
-end;
-
-{ The running desktop shell (the process that owns the shell's desktop window: Explorer), checked by its own token
-  (Codex review 4 of PR #92): it is the account setup runs as, and its token is not elevated. Pid is that process.
-  False, with Why, when any of it cannot be told: fail closed. }
-function DesktopShellVerified(var Pid: DWORD; var Why: String): Boolean;
+{ Process Pid's own token is elevated (Elevated), read from the token itself; False when it cannot be read. }
+function ProcessTokenElevation(Pid: DWORD; var Elevated: Boolean): Boolean;
 var
   Process, Token: Longint;
-  Elevated, Returned: DWORD;
-  Owner, Me: String;
+  Value, Returned: DWORD;
 begin
   Result := False;
-  Pid := 0;
-  Why := 'the desktop''s shell cannot be found';
-  if (GetShellWindow() = 0) or (GetWindowThreadProcessId(GetShellWindow(), Pid) = 0) or (Pid = 0) then Exit;
-  { Each account read once per call (WMI). }
-  Owner := ProcessOwnerSid(Pid);
-  Me := ProcessOwnerSid(GetCurrentProcessId());
-  if (Owner = '') or (Me = '') or (CompareText(Owner, Me) <> 0) then
-  begin
-    Why := 'the desktop''s shell is not this account''s, or its account cannot be told';
-    Exit;
-  end;
-  Why := 'the desktop shell''s rights cannot be checked';
+  Elevated := True;
   Process := OpenProcess($1000, False, Pid); { PROCESS_QUERY_LIMITED_INFORMATION }
   if Process = 0 then Exit;
   try
     Token := 0;
     if not OpenProcessToken(Process, $0008, Token) then Exit; { TOKEN_QUERY }
     try
-      Elevated := 1;
+      Value := 1;
       Returned := 0;
-      if not GetTokenInformation(Token, 20, Elevated, 4, Returned) then Exit; { TokenElevation }
-      if Elevated <> 0 then
-      begin
-        Why := 'the desktop''s shell itself runs elevated';
-        Exit;
-      end;
+      if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit; { TokenElevation }
+      Elevated := Value <> 0;
+      Result := True;
     finally
       HandOffCloseHandle(Token);
     end;
   finally
     HandOffCloseHandle(Process);
   end;
-  Why := '';
-  Result := True;
 end;
 
-{ Anything may be handed to the desktop's own shell now: this runs as the desktop's owner, that desktop is not elevated
-  by policy, and the running shell itself, checked by its token, is this account's and not elevated. Logged with What
-  when not; Pid is the verified shell. }
-function DesktopHandOffCheck(const What: String; var Pid: DWORD): Boolean;
+{ The process of Inno Setup's spawn server, which ExecAsOriginalUser runs things through: the owner of the window that
+  /SPAWNWND=$<window> on this process's command line names. 0 when there is none (setup was not elevated by its own
+  original process) or it cannot be told. }
+function SpawnServerProcess(): DWORD;
 var
-  Why: String;
+  Tail, Hex: String;
+  P, I: Integer;
+  Wnd: Integer;
+  Pid: DWORD;
 begin
-  Result := False;
-  if not RunsAsDesktopOwner() then
+  Result := 0;
+  Tail := Uppercase(GetCmdTail());
+  P := Pos('/SPAWNWND=$', Tail);
+  if P = 0 then Exit;
+  Hex := '';
+  I := P + Length('/SPAWNWND=$');
+  while (I <= Length(Tail)) and (Pos(Tail[I], '0123456789ABCDEF') > 0) and (Length(Hex) < 16) do
   begin
-    Log('DESKTOP: setup does not run as the desktop''s owner (or it cannot be told); nothing started for ' + What + '.');
-    Exit;
+    Hex := Hex + Tail[I];
+    I := I + 1;
   end;
-  if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then
-  begin
-    Log('DESKTOP: the desktop itself runs elevated (UAC off, or the built-in Administrator); nothing started for ' + What + '.');
-    Exit;
-  end;
-  if not DesktopShellVerified(Pid, Why) then
-  begin
-    Log('DESKTOP: ' + Why + '; nothing started for ' + What + '.');
-    Exit;
-  end;
-  Result := True;
+  if Hex = '' then Exit;
+  Wnd := StrToIntDef('$' + Hex, 0);
+  if Wnd = 0 then Exit;
+  Pid := 0;
+  if (GetWindowThreadProcessId(Wnd, Pid) <> 0) and (Pid <> GetCurrentProcessId()) then Result := Pid;
 end;
 
-{ Setup's original (unelevated) process is the desktop's owner, with a medium token: Windows' own whoami, run as that
-  process (ExecAsOriginalUser), must name the desktop owner's SID exactly and the Medium Mandatory Level; only the
-  probe's exit code counts (0 for both). Asked once per run. False, logged with What, when not or when it cannot be
-  told. }
+{ The process ExecAsOriginalUser runs things as may be used: the desktop's owner, unelevated. Setup elevated (as it
+  always is): Inno Setup's spawn server (SpawnServerProcess) must be there, be the desktop's owner and not be elevated;
+  without one, ExecAsOriginalUser would run things as this elevated process, so nothing is. Setup not elevated: it runs
+  things as itself, so it must be the desktop's owner. The desktop's owner is the account that owns this session's Explorer (DesktopOwnerSid): the person
+  at the screen, whom these are for; a session with none, or with two accounts' Explorers, has no such person. Decided
+  once per run; False, logged with What, when not. Nothing is run to decide it. }
 function OriginalUserIsDesktopOwner(const What: String): Boolean;
 var
-  Session: DWORD;
-  Owner, Sys, Probe: String;
-  Code: Integer;
+  Session, Server: DWORD;
+  Owner: String;
+  MeElevated, ServerElevated: Boolean;
 begin
   if OriginalUserState = 0 then
   begin
@@ -157,66 +120,58 @@ begin
     Session := 0;
     Owner := '';
     if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);
-    if (Owner <> '') and (Pos('"', Owner) = 0) then
+    if Owner = '' then
+      Log('DESKTOP: the desktop''s owner cannot be told.')
+    else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then
+      Log('DESKTOP: setup''s own rights cannot be read.')
+    else if not MeElevated then
     begin
-      Sys := ExpandConstant('{sys}');
-      Probe := '/d /c ' + Sys + '\whoami.exe /user /fo csv /nh | ' + Sys + '\findstr.exe /l /c:",\"' + Owner + '\"" >nul && ' +
-        Sys + '\whoami.exe /groups /fo csv /nh | ' + Sys + '\findstr.exe /l /c:"S-1-16-8192" >nul';
-      if ExecAsOriginalUser(Sys + '\cmd.exe', Probe, '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) then
+      if CompareText(ProcessOwnerSid(GetCurrentProcessId()), Owner) = 0 then OriginalUserState := 1
+      else Log('DESKTOP: setup runs unelevated as someone other than the desktop''s owner.');
+    end
+    else
+    begin
+      Server := SpawnServerProcess();
+      if Server = 0 then
+        Log('DESKTOP: setup was started elevated (it has no unelevated original process).')
+      else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then
+        Log('DESKTOP: setup''s original process is not the desktop''s owner''s.')
+      else if not ProcessTokenElevation(Server, ServerElevated) then
+        Log('DESKTOP: the rights of setup''s original process cannot be read.')
+      else if ServerElevated then
+        Log('DESKTOP: setup''s original process is elevated.')
+      else
         OriginalUserState := 1;
     end;
-    if OriginalUserState = 1 then Log('DESKTOP: setup''s original process is the desktop''s owner, unelevated.')
-    else Log('DESKTOP: setup''s original process is not the desktop''s owner with an unelevated token (or it cannot be told).');
+    if OriginalUserState = 1 then Log('DESKTOP: setup''s original process is the desktop''s owner, unelevated.');
   end;
   Result := OriginalUserState = 1;
   if not Result then Log('DESKTOP: nothing started for ' + What + '.');
 end;
 
-{ Anything may be handed to the person at this desktop now: in setup, through its original process
-  (OriginalUserIsDesktopOwner); in the uninstaller, a page through the desktop's own shell (DesktopHandOffCheck). }
+{ Anything may be handed to the person at this desktop now (setup only; never in the uninstaller). }
 function DesktopHandOffAllowed(const What: String): Boolean;
-var
-  Pid: DWORD;
 begin
-  if IsUninstaller() then Result := DesktopHandOffCheck(What, Pid)
-  else Result := OriginalUserIsDesktopOwner(What);
+  Result := False;
+  if IsUninstaller() then
+  begin
+    Log('DESKTOP: the uninstaller hands nothing over; nothing started for ' + What + '.');
+    Exit;
+  end;
+  Result := OriginalUserIsDesktopOwner(What);
 end;
 
-{ Opens a page or a file, or starts a program, as the person at this desktop, verified (see the top of this file):
-  setup through its original process; the uninstaller only pages, through the verified desktop shell. False when
-  nothing was started: the caller says how to do it by hand. Action names it in the log. }
+{ Opens a page or a file, or starts a program, as the person at this desktop, through setup's verified original
+  process (see the top of this file). False when nothing was started (also always in the uninstaller): the caller says
+  how to do it by hand. A program is started directly (no command line interpreter). Action names it in the log. }
 function HandToDesktop(const Target, Params, Action: String): Boolean;
 var
   Code: Integer;
-  Why: String;
-  ShellPid, Again: DWORD;
 begin
   Result := False;
-  if not IsUninstaller() then
-  begin
-    if not OriginalUserIsDesktopOwner(Action + ': ' + Target) then Exit;
-    if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)
-    else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);
-    if Result then Log('DESKTOP: started as the desktop''s owner (' + Action + '): ' + Target + ' ' + Params)
-    else Log('DESKTOP: could not start ' + Target + ': ' + SysErrorMessage(Code));
-    Exit;
-  end;
-  if Params <> '' then
-  begin
-    Log('DESKTOP: the uninstaller starts no program as the person; nothing started for ' + Action + ': ' + Target + '.');
-    Exit;
-  end;
-  if not DesktopHandOffCheck(Action + ': ' + Target, ShellPid) then Exit;
-  { The same verified shell, checked again right before: Explorer, started with the address, hands it to the running
-    shell, which opens it unelevated. A shell that changed or cannot be checked now: nothing is started. }
-  if not DesktopShellVerified(Again, Why) or (Again <> ShellPid) then
-  begin
-    Log('DESKTOP: the desktop''s shell changed or cannot be checked now; nothing started for ' + Action + ': ' + Target + '.');
-    Exit;
-  end;
-  Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + Target + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
-  if Result then Log('DESKTOP: handed to the desktop''s Explorer (' + Action + '): ' + Target)
-  else Log('DESKTOP: Explorer could not be started: ' + SysErrorMessage(Code));
-  if Result and (not DesktopShellVerified(Again, Why) or (Again <> ShellPid)) then
-    Log('DESKTOP: warning: the desktop''s shell changed while ' + Action + ' was handed over.');
+  if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;
+  if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)
+  else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  if Result then Log('DESKTOP: started as the desktop''s owner (' + Action + '): ' + Target + ' ' + Params)
+  else Log('DESKTOP: could not start ' + Target + ': ' + SysErrorMessage(Code));
 end;

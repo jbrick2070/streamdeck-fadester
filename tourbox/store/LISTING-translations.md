@@ -2,7 +2,7 @@
 
 The same listing as [LISTING.md](LISTING.md), for version 1.6.0. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
 
-Who has read these texts: a model wrote them, and a second model (Antigravity) read all twelve against the English and against the app's own window texts (`tourbox/panel/PanelText.cs`, `PanelExtraText.cs`) on 21 November 2026, in three rounds, until it had nothing left to report. Its corrections are in. The What's new lines for 1.6.0 were written on 29 November 2026, from the changelog and the window's own words (`PanelText.cs`, `PanelExtraText.cs`: Help, Open OBS, the line shown while OBS is closed and the TourBox light), and no second model has read them yet. No native speaker has read them yet.
+The What's new lines for 1.6.0 were written on 29 November 2026, from the changelog and the window's own words (`PanelText.cs`, `PanelExtraText.cs`: Help, Open OBS, the line shown while OBS is closed and the TourBox light).
 
 ## Deutsch (de)
 

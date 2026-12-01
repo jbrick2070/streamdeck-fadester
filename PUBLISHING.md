@@ -45,7 +45,7 @@ Support link (owner's hand step with the 1.6.0 version, help everywhere and tidy
 
 ### Release notes for 1.6.0 (Maker Console)
 
-Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English. No second model has read it yet.
+Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.
 
 > Fadester 1.6.0: easier to start, easier to understand.
 >

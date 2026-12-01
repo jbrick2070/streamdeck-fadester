@@ -59,7 +59,7 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 
 **Data use form:** it collects no user data for transmission anywhere. Tick none of the collected data types; certify that data is not sold, not used for unrelated purposes and not used for creditworthiness. The keyboard hotkeys (version 1.5.1) are off until the user turns them on, look at a key only to act on `[`, `]` or `\`, and keep and send no key; `PRIVACY.md` says so.
 
-**Screenshots** (1280x800): the options page; a YouTube tab with the deck simulator beside it.
+**Screenshots** (1280x800): the options page; a YouTube tab with the deck simulator beside it. To add before the next store submission.
 
 **What changed in 1.6.0** (written on 29 November 2026; the dashboard has no release-notes field, so this is for the description or the reviewer if wanted; English only, as the listing is):
 

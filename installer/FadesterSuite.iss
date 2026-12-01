@@ -181,6 +181,9 @@ SetupLogging=yes
 ; The Windows display language when it is one of the 13, else English (the first language listed). "no": never a
 ; language question; "auto" would ask on a Windows whose language is none of the 13.
 ShowLanguageDialog=no
+; And the current one on an update too, never the language the last install used (Inno Setup's default, yes;
+; Codex's Midi Fadester review).
+UsePreviousLanguage=no
 ; The OpenDeck copy goes to the signed-in user's own OpenDeck folder on purpose ({code:OpenDeckPlugins}).
 UsedUserAreasWarning=no
 #ifdef SIGN
@@ -511,6 +514,8 @@ var
   { What was there before this run touched anything (for the ownership record). }
   BeforeCaptured, RecordExisted, LegacySuite, OpenDeckExistedBefore: Boolean;
   PresentBefore: TBoolList;
+  { A part the record says this setup installed ("new") that is still that installation (its stamp matches). }
+  OwnStillBefore: TBoolList;
   { Uninstall: the plan, per part, and the other things the record names. }
   UInstalled, USelected: TBoolList;
   UOwner, UVersion, UExe, UAppPath: TArrayOfString;
@@ -1126,9 +1131,35 @@ begin
   end;
 end;
 
+{ Whether OBS runs: 0 no, 1 yes, -1 setup cannot tell (the process query failed). The install and uninstall preflights
+  count -1 as running, as the OpenDeck guard does (Codex final review, finding 5): "could not ask" is never "not running". }
+function ObsState(): Integer;
+var
+  Locator, Service, Found: Variant;
+begin
+  Result := -1;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId FROM Win32_Process WHERE Name = ''obs64.exe'' OR Name = ''obs32.exe''');
+    if Found.Count > 0 then Result := 1 else Result := 0;
+  except
+    Log('Could not check whether OBS is running: ' + GetExceptionMessage);
+    Result := -1;
+  end;
+#ifdef LEFT_SILENT_TEST
+  { CI only: the query made to fail, so the preflights' "cannot tell" is tested on its own. }
+  if SwitchGiven('/OBSTESTPROCUNKNOWN') then Result := -1;
+#endif
+#ifdef BREAK_OBSUNKNOWN_GUARD
+  if Result = -1 then Result := 0;
+#endif
+end;
+
+{ OBS runs, or setup cannot tell: either way nothing OBS holds is changed. }
 function ObsRunning(): Boolean;
 begin
-  Result := ProcessRunning('obs64.exe') or ProcessRunning('obs32.exe');
+  Result := ObsState() <> 0;
 end;
 
 { The Store edition's state in one user's settings: present, absent or unknown (store-state.iss, the same file
@@ -2986,6 +3017,49 @@ begin
     if RegValueExists(HKLM64, OwnerKey, ProductName(P)) then Result := True;
 end;
 
+function UninstallEntry(const AppId: String; var Version, Exe, AppPath: String): Boolean; forward;
+
+{ The installation a part's uninstall entry names now, told apart from an earlier or later one (Codex final review,
+  finding 4): its Inno Setup uninstall log (unins*.dat beside the uninstaller), which every install of the part rewrites,
+  by its time and size. '' when it cannot be read. }
+function PartStamp(P: Integer): String;
+var
+  Version, Exe, AppPath, Dat: String;
+  Found: TFindRec;
+begin
+  Result := '';
+  if not UninstallEntry(ProductAppId(P), Version, Exe, AppPath) or (Exe = '') then Exit;
+  Dat := ChangeFileExt(Exe, '.dat');
+  if not FindFirst(Dat, Found) then Exit;
+  try
+    { Its last write (100 ns units) and its size. }
+    Result := IntToStr(Found.LastWriteTime.dwHighDateTime) + ':' + IntToStr(Found.LastWriteTime.dwLowDateTime) + ' ' +
+              IntToStr(Found.SizeHigh) + ':' + IntToStr(Found.SizeLow);
+  finally
+    FindClose(Found);
+  end;
+end;
+
+{ The name of a part's stamp in the ownership record. }
+function StampName(P: Integer): String;
+begin
+  Result := ProductName(P) + ' installation';
+end;
+
+{ The part's installation is the one this setup recorded: both stamps known and the same. }
+function StampMatches(P: Integer): Boolean;
+var
+  Recorded, Now: String;
+begin
+  Recorded := '';
+  RegQueryStringValue(HKLM64, OwnerKey, StampName(P), Recorded);
+  Now := PartStamp(P);
+  Result := (Recorded <> '') and (Now <> '') and (Recorded = Now);
+#ifdef BREAK_OWNERSTAMP_GUARD
+  Result := True;
+#endif
+end;
+
 procedure CaptureBefore();
 var
   P: Integer;
@@ -2998,8 +3072,12 @@ begin
   RecordExisted := RecordHasParts();
   LegacySuite := ((not RecordExisted) and (InstalledVersion('{#SuiteAppId}') <> '')) or RecordSays('Legacy', 'yes');
   SetArrayLength(PresentBefore, ProductCount);
+  SetArrayLength(OwnStillBefore, ProductCount);
   for P := 0 to ProductCount - 1 do
+  begin
     PresentBefore[P] := InstalledVersion(ProductAppId(P)) <> '';
+    OwnStillBefore[P] := PresentBefore[P] and RecordSays(ProductName(P), 'new') and StampMatches(P);
+  end;
   OpenDeckExistedBefore := DirExists(OwnOpenDeckFolder());
   { A recorded OpenDeck copy that is gone, or that is no longer the one this setup made (its marker is missing or
     different: OpenDeck or the person replaced it), is no longer this setup's. }
@@ -3087,10 +3165,15 @@ begin
   Old := '';
   RegQueryStringValue(HKLM64, OwnerKey, ProductName(P), Old);
   if not PresentBefore[P] then Value := 'new'
+  { Recorded as this setup's, but installed again on its own since (Codex final review, finding 4): not this setup's. }
+  else if (Old = 'new') and not OwnStillBefore[P] then Value := 'present'
   else if (Old <> '') and (Old <> 'skipped') then Value := Old
   else if LegacySuite then Value := 'unknown'
   else Value := 'present';
   RegWriteStringValue(HKLM64, OwnerKey, ProductName(P), Value);
+  { This setup's installation, told by its stamp: a later install on its own makes it another one. }
+  if Value = 'new' then RegWriteStringValue(HKLM64, OwnerKey, StampName(P), PartStamp(P))
+  else RegDeleteValue(HKLM64, OwnerKey, StampName(P));
   Log('OWNER: ' + ProductName(P) + ' ' + Value);
 end;
 
@@ -3377,7 +3460,7 @@ begin
 #endif
   if Running then
   begin
-    Log('OBS-RUNNING: setup stopped before changing anything.');
+    Log('OBS-RUNNING: OBS is running, or setup cannot tell; setup stopped before changing anything.');
     Result := CustomMessage('StopObsOpen');
     Exit;
   end;
@@ -4193,8 +4276,15 @@ begin
     Owner := '';
     if not RegQueryStringValue(HKLM64, OwnerKey, ProductName(P), Owner) then Owner := '';
     if Owner = '' then Owner := 'unknown';
-    UOwner[P] := Owner;
     UInstalled[P] := UninstallEntry(ProductAppId(P), Version, Exe, AppPath);
+    { Recorded as this setup's, but not the installation it recorded (removed and installed again on its own, or no stamp
+      to tell): not known who installed it, so never ticked (Codex final review, finding 4). }
+    if UInstalled[P] and (Exe <> '') and (Owner = 'new') and not StampMatches(P) then
+    begin
+      Log('UNINSTALL-PLAN: ' + ProductName(P) + ' is recorded as this setup''s, but it is not the installation setup recorded (installed again on its own); not chosen.');
+      Owner := 'unknown';
+    end;
+    UOwner[P] := Owner;
     UVersion[P] := Version;
     UExe[P] := Exe;
     UAppPath[P] := AppPath;
@@ -4967,7 +5057,7 @@ begin
 #endif
   if ObsHolds then
   begin
-    Log('UNINSTALL-OBS-RUNNING: nothing was removed.');
+    Log('UNINSTALL-OBS-RUNNING: OBS is running, or setup cannot tell; nothing was removed.');
     TellPerson(CustomMessage('UninstObsOpen'));
     Result := False;
   end
@@ -5121,6 +5211,7 @@ begin
   begin
     Log('UNINSTALLED: ' + ProductName(P));
     RegDeleteValue(HKLM64, OwnerKey, ProductName(P));
+    RegDeleteValue(HKLM64, OwnerKey, StampName(P));
     URemoved := URemoved + ProductName(P) + ' ';
     case P of
       PMf: PruneEmpty(ExpandConstant('{commonappdata}\obs-studio\plugins\midi-fadester'));

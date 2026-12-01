@@ -498,7 +498,7 @@ public sealed class StudioFader
      * releases it, and the journal goes. So the throw never becomes an ordinary remembered one, and nothing but this one
      * proven close is ever written from a restored journal.
      */
-    private async Task<bool> CloseRestoredAsync(Held h, bool halfWay)
+    private async Task<bool> CloseRestoredAsync(Held h, bool halfWay, bool gesture = false)
     {
         // The Midi Fadester route (design 6): the closer and nothing else, after the sign-in fence, with the name the journal
         // holds and only on a tick the journal holds (CloseByNameAsync). An entry without a name, or a throw Midi Fadester does
@@ -508,7 +508,7 @@ public sealed class StudioFader
             try
             {
                 if (h.Sweep.Id.Length == 0) throw LeaveRestored(null);
-                return await CloseByNameAsync(h, halfWay ? null : false);
+                return await CloseByNameAsync(h, halfWay ? null : false, gesture);
             }
             catch (LeftToOperatorException e) { throw LeaveRestored(e); }
             finally { restored = false; }
@@ -681,22 +681,24 @@ public sealed class StudioFader
      * Only with allowAutoCloseout (the Mac host keeps the latch for the operator's Cancel). Returns true when nothing of
      * the sweep is open any more; otherwise the memory and the latch stay as they were.
      */
-    private async Task<bool> CloseRememberedCoreAsync(bool halfWay = false)
+    /// <param name="gesture">The operator's own Cancel (fader.cancel), not a close-out the app started (a stop, a Cue): on
+    /// the Midi Fadester route its end wins over a release sent before whose answer was lost (Codex final review, finding 1).</param>
+    private async Task<bool> CloseRememberedCoreAsync(bool halfWay = false, bool gesture = false)
     {
         // Every way a remembered throw is closed ends the fader's own transition: its start is not another's (agy review r2, 3).
         var closing = held?.Sweep;
-        bool closed = await CloseRememberedInnerAsync(halfWay);
+        bool closed = await CloseRememberedInnerAsync(halfWay, gesture);
         if (closed && closing != null) EndedOwn(closing);
         return closed;
     }
 
-    private async Task<bool> CloseRememberedInnerAsync(bool halfWay)
+    private async Task<bool> CloseRememberedInnerAsync(bool halfWay, bool gesture)
     {
         if (!allowAutoCloseout) return false;
         if (sweep != null || held is not { } h) return true;
-        if (restored) return await CloseRestoredAsync(h, halfWay);
+        if (restored) return await CloseRestoredAsync(h, halfWay, gesture && !halfWay);
         // The Midi Fadester route (design 6): the closer, and none of the decision code below, which is today's path's.
-        if (vendor != null) return await CloseByNameAsync(h, halfWay ? null : false);
+        if (vendor != null) return await CloseByNameAsync(h, halfWay ? null : false, gesture && !halfWay);
         bool wasLatched = needsReset;
         var look = await LookAsync(h.Spots());
         if (look.Hand) throw LeaveToOperator(null);
@@ -856,30 +858,42 @@ public sealed class StudioFader
      * 2. Slider at tick 0: nothing to write. No throw open: it has ended and is forgotten. One open: not ours, the operator's.
      * 3. Midi Fadester's open throw must carry the remembered name, and the slider sit on a tick this fader put it on (the
      *    throw's spots and, once a release was sent, tick 1 or 1023). Not both: the operator's; forgotten, nothing written.
-     * 4. One release from that tick to the wanted end: a release already sent, its own end; else wantTake (null: half-way, by
-     *    the tick). Saved as released (durably) before it is sent, put back if it is plainly refused. "Not yours": the
+     * 4. One release from that tick to the wanted end: the operator's own Cancel (gesture), always back to Program, also over a
+     *    take sent before whose answer was lost (it did not land: the throw is still open under this name; Codex final review,
+     *    finding 1); otherwise a release already sent, its own end; else wantTake (null: half-way, by the tick). A Cancel is
+     *    never answered with a take. When that earlier take did land (step 2: ended), nothing more is sent and Cancel came too
+     *    late (closerTooLate). Saved as released (durably) before it is sent, put back if it is plainly refused. "Not yours": the
      *    operator's. Any other refusal: stop as in 1. Uncertain: the throw stays remembered as released.
      * Returns true when nothing of the throw is open any more; throws otherwise (LeftToOperatorException for the operator's).
      */
-    private async Task<bool> CloseByNameAsync(Held h, bool? wantTake)
+    /// <param name="gesture">wantTake is the operator's own gesture (a Cancel), not an end the app chose.</param>
+    private async Task<bool> CloseByNameAsync(Held h, bool? wantTake, bool gesture = false)
     {
         var v = vendor!;
-        closerReleased = false;
+        closerReleased = false; closerTooLate = false;
+        // A release that went out unanswered: the end it was sent with.
+        bool sentTake = h.Released && h.Unanswered && h.Position >= 0.5;
         TbarAnswer read;
         try { read = await v.Read(true); }
         catch (Exception e) when (e is not OperationCanceledException) { needsReset = true; throw new InvalidOperationException(SliderUnreachable, e); }
         int tick = read.Tick;
         if (tick == 0)
         {
-            if (!read.Open) { held = null; needsReset = false; return true; }
-            throw LeaveToOperator(null);
+            if (read.Open) throw LeaveToOperator(null);
+            // Ended. A release sent before whose answer was lost landed: what OBS did stands, and a gesture asking for the
+            // other end came too late. Nothing more is sent.
+            closerTooLate = gesture && h.Released && h.Unanswered && wantTake is bool asked && asked != sentTake;
+            held = null; needsReset = false; return true;
         }
         var mine = h.Spots().Select(ToSliderTick).ToHashSet();
         if (h.Released) { mine.Add(1); mine.Add(SliderMax); }
         if (h.Sweep.Id.Length == 0 || read.Throw != h.Sweep.Id || !mine.Contains(tick)) throw LeaveToOperator(null);
         // A release that went out unanswered goes to its own end; a released entry the disk cannot tell from a refused one, back
         // to Program (Codex review r2, finding 4).
-        bool take = h.Released ? h.Unanswered && h.Position >= 0.5 : wantTake ?? tick >= (SliderMax + 1) / 2;
+        // The operator's Cancel wins over an earlier release that did not land (Codex final review, finding 1): a Cancel is
+        // never answered with a take.
+        bool take = gesture && wantTake is bool explicitEnd ? explicitEnd && !(h.Released && !h.Unanswered)
+            : h.Released ? sentTake : wantTake ?? tick >= (SliderMax + 1) / 2;
         var before = held;
         var releasing = new Held(h.Sweep, take ? 1 : 0, true, null, tick / (double)SliderMax) { Also = [.. h.Spots()] };
         Note(releasing, durable: true); // a release whose note is not on the disk is not sent (JournalRefusal)
@@ -911,6 +925,10 @@ public sealed class StudioFader
     }
     /** The closer's last run sent its release and Midi Fadester carried it out (not only found the throw ended). */
     private bool closerReleased;
+    /** The closer's last run found the throw ended by a release sent before, the other end from the operator's gesture. */
+    private bool closerTooLate;
+    /** Said when a Cancel finds Preview to Program, sent before with its answer lost, already finished by OBS. */
+    internal const string CancelTooLate = "Preview to Program was already sent and OBS finished it, so Cancel came too late.";
 
     /**
      * A released sweep is at rest: Program is where its release goes, the slider is not away from 0, and Preview is another
@@ -1323,12 +1341,13 @@ public sealed class StudioFader
         {
             if (action == "fader.cancel")
             {
+                closerTooLate = false;
                 if (sweep != null) await CancelSweepAsync();
                 // A sweep the fader still holds in memory: closed by the one rule, or left to the operator; a T-bar
                 // there is never released by a Cancel (agy QA round 5, finding 2; Sonnet QA round 13, finding 3).
                 else if (held != null)
                 {
-                    if (allowAutoCloseout) await CloseRememberedCoreAsync();
+                    if (allowAutoCloseout) await CloseRememberedCoreAsync(gesture: true);
                     // The Mac host: the operator's Cancel clears the latch without a write, as before; a T-bar it may
                     // have left part-way is then never release-written by a later Cancel (leftToOperator), and if it is
                     // part-way now the operator is told at once (Sonnet QA round 14, finding 3).
@@ -1357,6 +1376,9 @@ public sealed class StudioFader
                 // The one rule decides what it keeps (CloseRememberedCoreAsync); the Mac host's Cancel forgets.
                 if (!allowAutoCloseout) held = null;
                 await RepayAsync();
+                // A release sent before (its answer lost) had already finished the throw: what OBS did stands (Codex final review,
+                // finding 1).
+                if (closerTooLate) return "T-bar: " + CancelTooLate;
                 return "";
             }
             if (needsReset) throw new InvalidOperationException("The previous transition changed or could not be confirmed. Check OBS and cancel/reset the fader before using it again.");

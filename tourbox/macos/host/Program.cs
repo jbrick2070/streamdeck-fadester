@@ -564,7 +564,11 @@ internal static class MacDevelopmentHost
         catch (Exception error) when (error is System.Net.Sockets.SocketException or OperationCanceledException && !stop.IsCancellationRequested) { return false; }
     }
     /** One session's T-bar route (the T-bar design v7, section 6): the route, the OBS its memory belongs to, the backend. */
-    internal sealed record HostTbar(TbarRoute Route, string Identity, TbarBackend? Backend);
+    internal sealed record HostTbar(TbarRoute Route, string Identity, TbarBackend? Backend)
+    {
+        /** The T-bar off with no fence answered: the fences asked again in the background (TbarSignIn.FenceUntilAnsweredAsync). */
+        public Task<bool>? Fencing { get; init; }
+    }
 
     /**
      * Before TbarGate and its look (design 6, Mac host): the hello, the sign-in fence, one backend, the identity and the carried
@@ -577,6 +581,8 @@ internal static class MacDevelopmentHost
     {
         var decision = readOnly || vendor is null ? new TbarSignIn.Decision(TbarRoute.Today, "") : await TbarSignIn.DecideAsync(vendor, gone, stop, delay, routeOverride);
         if (!readOnly) log("T-BAR: " + TbarSignIn.RouteLine(decision.Route));
+        // The T-bar off and no fence answered: fenced again in the background until one is (Codex final review, finding 2).
+        var fencing = decision.FenceAgain && vendor is not null ? TbarSignIn.FenceUntilAnsweredAsync(vendor, gone, stop, delay) : null;
         var backend = decision.Route switch
         {
             TbarRoute.MidiFadester => vendor!.Backend(),
@@ -586,7 +592,7 @@ internal static class MacDevelopmentHost
         string identity = TbarSignIn.Identity(decision.Route, host, port, decision.Instance, decision.Route == TbarRoute.Today ? await processIdentity() : "");
         if (!readOnly) carried = TbarSignIn.ForObs(carried, identity, log, $"{host}:{port}");
         string? blocked = decision.Route == TbarRoute.Today ? await look() : null;
-        return (new(decision.Route, identity, backend), blocked);
+        return (new(decision.Route, identity, backend) { Fencing = fencing }, blocked);
     }
 
     static async Task<bool> RunSession(BridgeConfig config, ObsConnection connection, string nativeApp, string? inputApp, string? mapPath, CommandIngress ingress, CancellationToken stop, bool readOnly, bool noMixProvider, VjsterDesk? vjster = null)

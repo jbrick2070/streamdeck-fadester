@@ -116,11 +116,12 @@ jobs:
         run: |
           $candidate = 'release\candidates\windows-macos'
           & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\suite -Iscc $env:INNO_ISCC
-          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEDELETE', 'CHROMEOWNER', 'CHROMEKEEP') {
+          foreach ($g in 'OBS', 'OBSUNKNOWN', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OWNERSTAMP', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEDELETE', 'CHROMEOWNER', 'CHROMEKEEP') {
             # The Chrome entry test removes an old entry with /REMOVEVJSTERCHROME, which only the test-only build honours
-            # (a release's quiet uninstall never removes browser data): those variants are test-only builds too.
+            # (a release's quiet uninstall never removes browser data): those variants are test-only builds too, and so is
+            # OBSUNKNOWN, whose test makes the process query fail with a CI-only switch.
             $defines = @("BREAK_$($g)_GUARD")
-            if ($g -in 'CHROME', 'CHROMEDELETE', 'CHROMEOWNER', 'CHROMEKEEP') { $defines += 'LEFT_SILENT_TEST' }
+            if ($g -in 'OBSUNKNOWN', 'CHROME', 'CHROMEDELETE', 'CHROMEOWNER', 'CHROMEKEEP') { $defines += 'LEFT_SILENT_TEST' }
             & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define $defines -Iscc $env:INNO_ISCC
           }
           # The test-only build (help everywhere and tidy, design v2, B7): silent leftover moves into the tests' own
@@ -227,6 +228,10 @@ jobs:
           - { test: companion-store, guard: STORE, expect: 'setup does not install beside the Store edition' }
           - { test: suite-uninstall, guard: OWNER, expect: 'Playlister, there before the suite, is kept' }
           - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
+          # Codex final review: an OBS that cannot be told counts as running (finding 5), and a part installed again on its
+          # own is not the suite's any more (finding 4).
+          - { test: obs-unknown, guard: OBSUNKNOWN, expect: 'setup that cannot tell whether OBS runs installs nothing' }
+          - { test: suite-uninstall-reinstalled, guard: OWNERSTAMP, expect: 'Midi Fadester installed again on its own is kept by a quiet suite uninstall' }
           - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }
           - { test: silent-default-all-parts, guard: SETUPTYPE, expect: 'it installs Midi Fadester although the first run left it out' }
           # Stream Deck still removing an older copy (hand test finding 24), and Chrome's entry for VJster (OD-A): never

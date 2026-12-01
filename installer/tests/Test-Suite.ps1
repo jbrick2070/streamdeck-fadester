@@ -1268,6 +1268,49 @@ function Test-SuiteUninstallObsRunning {
   Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester removed'
 }
 
+# Codex final review, finding 5: a process query that fails is "cannot tell", which counts as OBS running, at install and
+# at uninstall (the test-only build's /OBSTESTPROCUNKNOWN makes the query fail).
+function Test-ObsUnknown {
+  Write-Host 'obs-unknown: setup that cannot tell whether OBS runs changes nothing OBS holds, at install and at uninstall'
+  $exe = Left-TestSetup
+  if (-not $exe) { Check $false 'obs-unknown needs the test-only setup (-TestSetup)'; return }
+  try {
+    $r = Run-Setup $exe @('/COMPONENTS="obs\mf"', '/OBSTESTPROCUNKNOWN') 'obs-unknown-install'
+    Check ($r.Code -ne 0) "setup exits with an error when it cannot tell whether OBS runs (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OBS-RUNNING: OBS is running, or setup cannot tell') 'its log says why'
+    Check (-not (Installed $c.midiFadester.appId)) 'setup that cannot tell whether OBS runs installs nothing'
+    $r = Run-Setup $exe @('/COMPONENTS="obs\mf"') 'obs-unknown-install-ok'
+    Check ($r.Code -eq 0 -and (Installed $c.midiFadester.appId)) "with the query working it installs (exit $($r.Code))"
+    $u = Uninstall-Suite 'obs-unknown-uninstall' @('/OBSTESTPROCUNKNOWN')
+    Check ($u -and $u.Code -ne 0) "the suite's uninstaller refuses when it cannot tell whether OBS runs (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-OBS-RUNNING: OBS is running, or setup cannot tell') 'its log says why (uninstall)'
+    Check (Installed $c.midiFadester.appId) 'an uninstall that cannot tell whether OBS runs removes nothing'
+    $u = Uninstall-Suite 'obs-unknown-uninstall-ok'
+    Check ($u -and $u.Code -eq 0 -and -not (Installed $c.midiFadester.appId)) "with the query working the uninstall removes it (exit $($u.Code))"
+  } finally { Remove-Everything 'obs-unknown' }
+}
+
+# Codex final review, finding 4: a part Suite Setup installed, removed on its own and later installed again on its own is
+# not the installation the record names, so a quiet uninstall of the suite leaves it (and the window shows it unticked).
+function Test-SuiteUninstallReinstalled {
+  Write-Host 'suite-uninstall-reinstalled: a part installed again on its own after the suite installed it is kept'
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'reinstalled-install'
+    Check ($r.Code -eq 0 -and $r.Log -cmatch 'OWNER: Midi Fadester new') 'Midi Fadester is recorded as the suite''s (precondition)'
+    Check ([string]((Get-ItemProperty -LiteralPath $ownerKey).'Midi Fadester installation') -ne '') 'the record holds the installation''s stamp'
+    $u = Uninstall $c.midiFadester.appId 'reinstalled-mf-own'
+    Check ($u -and $u.Code -eq 0 -and -not (Installed $c.midiFadester.appId)) 'Midi Fadester removed on its own'
+    Start-Sleep -Seconds 2 # a later stamp, whatever the file system's time resolution
+    $mf = Pinned-Installer 'midiFadester'
+    $p = Start-Bounded $mf @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-') 'Midi Fadester on its own again'
+    Check ($p.ExitCode -eq 0 -and (Installed $c.midiFadester.appId)) 'Midi Fadester installed again on its own'
+    $u = Uninstall-Suite 'reinstalled-uninstall'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Midi Fadester is recorded as this setup''s, but it is not the installation setup recorded') 'its log says the record does not name this installation'
+    Check (Installed $c.midiFadester.appId) 'Midi Fadester installed again on its own is kept by a quiet suite uninstall'
+  } finally { Remove-Everything 'reinstalled' }
+}
+
 function Test-SuiteUninstallOpenDeckRunning {
   Write-Host 'uninstall-opendeck-running: the suite never removes its OpenDeck copy while OpenDeck runs, and never closes OpenDeck'
   $hadDeck = Test-Path -LiteralPath $openDeckRoot
@@ -2081,7 +2124,8 @@ function Test-ChromeQuietIgnored {
 }
 
 $tests = [ordered]@{
-  checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }
+  checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; 'obs-unknown' = { Test-ObsUnknown }
+  'suite-uninstall-reinstalled' = { Test-SuiteUninstallReinstalled }
   # These two install and remove Fadester Suite themselves: before 'full', whose parts (Midi Fadester for the downgrade
   # test) the later tests need, so they never take those away (Codex review 4).
   'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }

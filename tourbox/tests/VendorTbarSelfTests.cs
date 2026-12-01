@@ -386,6 +386,45 @@ internal static class VendorTbarSelfTests
         // The sign-in fence: three not answered from OBS's thread turn the T-bar off.
         Check((await Decide(m => { m.Next("tbar_read", "lost"); m.Next("tbar_read", "tbar_timeout"); m.Next("tbar_read", "shutting_down"); })).Route == TbarRoute.Off,
             "three fences not answered from OBS's thread: T-bar off");
+        // Codex final review, finding 2: the T-bar off still fences (once after no answer, up to three times after an unclear
+        // one); with none answered the caller fences again in the background (FenceAgain), and nothing else is sent.
+        {
+            var three = new Rig();
+            three.Mf.Next("tbar_read", "lost"); three.Mf.Next("tbar_read", "lost"); three.Mf.Next("tbar_read", "lost");
+            var d = await TbarSignIn.DecideAsync(three.Vendor, () => false, CancellationToken.None, _ => Task.CompletedTask, "");
+            Check(d.Route == TbarRoute.Off && d.FenceAgain, "three sign-in fences unanswered: off, fenced again");
+            var unclear = new Rig();
+            unclear.Mf.Hello = new JsonObject { ["ok"] = true, ["tbar"] = 0, ["instance"] = "x" };
+            d = await TbarSignIn.DecideAsync(unclear.Vendor, () => false, CancellationToken.None, _ => Task.CompletedTask, "");
+            Check(d.Route == TbarRoute.Off && !d.FenceAgain && unclear.Mf.Log.SequenceEqual(["presence", "read+fence"]), "an unclear hello: off, its fence sent and answered: " + string.Join(",", unclear.Mf.Log));
+            var unclearLost = new Rig();
+            unclearLost.Mf.Hello = new JsonObject { ["ok"] = false };
+            for (int i = 0; i < 3; i++) unclearLost.Mf.Next("tbar_read", "lost");
+            d = await TbarSignIn.DecideAsync(unclearLost.Vendor, () => false, CancellationToken.None, _ => Task.CompletedTask, "");
+            Check(d.Route == TbarRoute.Off && d.FenceAgain && unclearLost.Mf.Log.Count(l => l.StartsWith("read+fence", StringComparison.Ordinal)) == 3,
+                "an unclear hello, its three fences unanswered: off, fenced again: " + string.Join(",", unclearLost.Mf.Log));
+            var silent = new Rig();
+            silent.Mf.HellosSilent = 3; silent.Mf.Next("tbar_read", "lost");
+            d = await TbarSignIn.DecideAsync(silent.Vendor, () => false, CancellationToken.None, _ => Task.CompletedTask, "");
+            Check(d.Route == TbarRoute.Off && d.FenceAgain && silent.Mf.Log.SequenceEqual(["presence", "presence", "presence", "read+fence !lost"]),
+                "no answer to the hello: one fence, unanswered: fenced again: " + string.Join(",", silent.Mf.Log));
+            // In the background: only fences, a second apart, until one is answered; then a late earlier write is refused.
+            long dead = silent.Mf.Epoch; // the epoch an earlier connection's write carries
+            silent.Mf.Next("tbar_read", "lost"); silent.Mf.Next("tbar_read", "tbar_timeout");
+            var again = new List<int>();
+            bool answered = await TbarSignIn.FenceUntilAnsweredAsync(silent.Vendor, () => false, CancellationToken.None, ms => { again.Add(ms); return Task.CompletedTask; });
+            Check(answered && again.Count == 3 && again.All(w => w == TbarSignIn.OffFenceRetryMs) &&
+                  silent.Mf.Log.Skip(4).SequenceEqual(["read+fence !lost", "read+fence !tbar_timeout", "read+fence"]), "fenced again until answered: " + string.Join(",", silent.Mf.Log));
+            var late = await silent.Mf.Call("tbar_release", new JsonObject { ["epoch"] = dead, ["throw"] = "old", ["from"] = 409, ["end"] = "take" }, 700);
+            Check((string?)late["error_code"] == "tbar_stale" && silent.Mf.Writes == 0, "an earlier write after the answered background fence is refused");
+            // No such request: nothing to wait for. The connection gone: it stops.
+            int asked = 0;
+            var missing = new VendorTBar((_, _, _) => { asked++; return Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 604, "No request")); });
+            Check(!await TbarSignIn.FenceUntilAnsweredAsync(missing, () => false, CancellationToken.None, _ => Task.CompletedTask) && asked == 1, "no such request: stops");
+            int tries = 0;
+            var lost = new VendorTBar((_, _, _) => { tries++; return Task.FromException<JsonObject>(new IOException("no answer")); });
+            Check(!await TbarSignIn.FenceUntilAnsweredAsync(lost, () => tries >= 4, CancellationToken.None, _ => Task.CompletedTask) && tries == 4, "the connection gone: stops");
+        }
         Check((await Decide(m => { m.Next("tbar_read", "lost"); m.Next("tbar_read", "tbar_no_studio_mode"); })).Route == TbarRoute.MidiFadester,
             "a fence refused from OBS's thread (Studio Mode off) still proves it");
         // FADESTER_TBAR_ROUTE=accessibility (hand tests): signs in and fences, then today's path.
@@ -532,21 +571,41 @@ internal static class VendorTbarSelfTests
             Check(rig.Obs.Program == "b" && !fader.ThrowOpen && rig.Requests.Count(r => r.StartsWith("release")) == 2, "K15: the next press releases");
         }
         // K16: a release uncertain: remembered as released with its end and origin (never the half-way rule): a cancel from above
-        // 0.5 stays a cancel and a take from below stays a take, closed by the next Cancel through the closer.
-        foreach (var (steps, action, program) in new[] { (14, "fader.cancel", "a"), (6, "take", "b") })
+        // 0.5 stays a cancel and a take from below stays a take, for a close-out the app starts.
+        // Codex final review, finding 1 (the owner's rule): the next Cancel's closer reads first. Still open under the dial's name
+        // (the release never landed): the Cancel wins, a release to Program; a Cancel never sends a take. Ended (it landed): what
+        // OBS did stands, nothing more is sent, and after a lost take the Cancel came too late.
+        foreach (var (steps, action, fault, program) in new[] { (14, "fader.cancel", "lost", "a"), (6, "take", "lost", "a"), (6, "take", "landed", "b"), (14, "fader.cancel", "landed", "a") })
         {
             var rig = new Rig(); await rig.SignInAsync();
             var fader = rig.Fader();
             for (int i = 0; i < steps; i++) await fader.DispatchAsync("fader.forward");
             int tick = StudioFader.ToSliderTick(fader.Position);
-            rig.Mf.Next("tbar_release", "lost");
+            rig.Mf.Next("tbar_release", fault);
             string said = await Said(() => fader.DispatchAsync(action));
-            Check(said == VendorTBar.NotConfirmed && fader.HasRememberedSweep && rig.Notes.Last().Held is { Released: true } h &&
+            Check(said == VendorTBar.NotConfirmed && fader.HasRememberedSweep && rig.Notes.Last().Held is { Released: true, Unanswered: true } h &&
                   (h.Position == 1) == (action == "take") && h.EarlierTarget is double e && StudioFader.ToSliderTick(e) == tick, $"K16: {action} uncertain: remembered as released: {said}");
             Check(!rig.Requests.Any(r => r.StartsWith("move") && r.EndsWith("->1023")) && !rig.Wire.Contains("SetStudioModeEnabled"), "K16: never into the old recovery");
-            said = await Said(() => fader.DispatchAsync("fader.cancel"));
-            Check(rig.Obs.Program == program && rig.Obs.Origin == null && !fader.HasRememberedSweep, $"K16: {action} closed to its own end ({rig.Obs.Program}): {said}");
-            Check(rig.Requests.Last() == $"release {tick} {(action == "take" ? "take" : "cancel")}", "K16: from the tick it was released from: " + rig.Requests.Last());
+            int sent = rig.Mf.Sent;
+            said = await fader.DispatchAsync("fader.cancel");
+            Check(rig.Obs.Program == program && rig.Obs.Origin == null && !fader.HasRememberedSweep, $"K16: {action} {fault}, then Cancel: Program {rig.Obs.Program}: {said}");
+            Check(!rig.Requests.Any(r => r.EndsWith(" take", StringComparison.Ordinal) && action != "take"), "K16: a Cancel never sends a take");
+            if (fault == "lost")
+                Check(rig.Mf.Sent == sent + 1 && rig.Requests.Last() == $"release {tick} cancel" && said == "", $"K16: {action} that did not land: the Cancel wins, from the tick it was released from: {rig.Requests.Last()} {said}");
+            else
+                Check(rig.Mf.Sent == sent && said == (action == "take" ? "T-bar: " + StudioFader.CancelTooLate : ""), $"K16: {action} that landed: nothing more sent: {said}");
+        }
+        // An automatic close-out (the stop's cancel, a Cue) is not the operator's gesture: a take sent before whose answer was
+        // lost goes to its own end.
+        {
+            var rig = new Rig(); await rig.SignInAsync();
+            var fader = rig.Fader();
+            for (int i = 0; i < 6; i++) await fader.DispatchAsync("fader.forward");
+            int tick = StudioFader.ToSliderTick(fader.Position);
+            rig.Mf.Next("tbar_release", "lost");
+            await Said(() => fader.DispatchAsync("take"));
+            await fader.CancelOwnedAsync();
+            Check(rig.Obs.Program == "b" && !fader.HasRememberedSweep && rig.Requests.Last() == $"release {tick} take", "K16: the stop's close-out keeps the take's own end: " + rig.Requests.Last());
         }
         // An uncertain move mid-throw: the closer, with the end the lost write was going for (as today: by where the throw was).
         foreach (bool landed in new[] { false, true })
@@ -603,7 +662,9 @@ internal static class VendorTbarSelfTests
                         Check(said == "T-bar: closed the T-bar the last run left part-way in OBS.", "restart: said " + said);
                         fader = next;
                     }
-                    Check(rig.Obs.Program == (take ? "b" : "a") && rig.Obs.Origin == null && !fader.ThrowOpen, $"K17 {where} {(take ? "take" : "cancel")}: closed to the right end ({rig.Obs.Program}): {said}");
+                    // The memory case is closed by the operator's Cancel, which wins over a take that never landed (Codex final
+                    // review, finding 1); a reconnect and a restart close it to the release's own end.
+                    Check(rig.Obs.Program == (take && where != "memory" ? "b" : "a") && rig.Obs.Origin == null && !fader.ThrowOpen, $"K17 {where} {(take ? "take" : "cancel")}: closed to the right end ({rig.Obs.Program}): {said}");
                     Check(!rig.Wire.Contains("SetStudioModeEnabled") && !rig.Wire.Contains("SetCurrentProgramScene"), $"K17 {where}: the old decision code did not run: " + string.Join(",", rig.Wire));
                 }
                 finally

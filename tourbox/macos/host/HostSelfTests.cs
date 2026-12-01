@@ -277,12 +277,30 @@ internal static class HostSelfTests
                 {
                     TbarRoute.MidiFadester => ["presence", "tbar_read+fence", "log:T-BAR: " + VendorTBar.ViaMidiFadester, filtered],
                     TbarRoute.Today => ["presence", "log:T-BAR: " + VendorTBar.ViaHelper, "identity", filtered, "look"],
-                    _ => ["presence", "presence", "presence", "log:T-BAR: " + VendorTBar.OffLine, filtered]
+                    _ => ["presence", "presence", "presence", "tbar_read+fence", "log:T-BAR: " + VendorTBar.OffLine, filtered]
                 };
                 Check(tbar.Route == route && order.SequenceEqual(want), $"X2 ({why}): hello, fence, backend, identity, filter, then the look: {string.Join(" | ", order)}");
                 Check((route == TbarRoute.Today) == (blocked != null) && (route == TbarRoute.Today ? tbar.Backend == null : tbar.Backend?.Route == route), $"X3 ({why}): the helper's look only on today's path");
                 Check(tbar.Identity == route switch { TbarRoute.MidiFadester => "127.0.0.1:4455/mf:" + mf.Instance, TbarRoute.Today => "127.0.0.1:4455/42@7", _ => "" }, $"X2 ({why}): the identity");
                 Check(MacDevelopmentHost.carried is { Fader: { Held: null, LeftToOperator: true } } kept && kept.Duck == duck, $"X2 ({why}): the memory filter ran (another OBS run)");
+            }
+            // X2b (Codex final review, finding 2): the T-bar off with its fence unanswered keeps fencing in the background, sends
+            // nothing else, and once a fence is answered an earlier connection's late write is refused.
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs) { HellosSilent = 3 };
+                long dead = mf.Epoch;
+                mf.Next("tbar_read", "lost"); mf.Next("tbar_read", "lost"); mf.Next("tbar_read", "lost");
+                MacDevelopmentHost.carried = null;
+                var waits = new List<int>();
+                var (tbar, _) = await MacDevelopmentHost.PrepareTbarAsync(false, new VendorTBar(mf.Call), () => false, CancellationToken.None, "127.0.0.1", 4455,
+                    () => Task.FromResult("42@7"), () => Task.FromResult<string?>(null), _ => { }, ms => { waits.Add(ms); return Task.CompletedTask; });
+                Check(tbar.Route == TbarRoute.Off && tbar.Fencing != null && await tbar.Fencing, "X2b: the T-bar off, fenced again until answered");
+                Check(mf.Log.SequenceEqual(["presence", "presence", "presence", "read+fence !lost", "read+fence !lost", "read+fence !lost", "read+fence"]) &&
+                      waits.SequenceEqual([TbarSignIn.OffFenceRetryMs, TbarSignIn.OffFenceRetryMs, TbarSignIn.OffFenceRetryMs]),
+                    "X2b: only fences, a second apart: " + string.Join(",", mf.Log) + " / " + string.Join(",", waits));
+                var late = await mf.Call("tbar_move", new System.Text.Json.Nodes.JsonObject { ["epoch"] = dead, ["throw"] = "old", ["from"] = 0, ["to"] = 400 }, 700);
+                Check((string?)late["error_code"] == "tbar_stale" && mf.Writes == 0, "X2b: an earlier connection's write after the answered fence is refused");
             }
             // X4: --read-only sends no hello and keeps MacNativeTBar's read-only look.
             {

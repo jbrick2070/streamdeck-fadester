@@ -273,7 +273,11 @@ internal static class Program
 
     /** One connection's T-bar: its route, the OBS its memory belongs to, and the backend on the Midi Fadester route or the
      *  closed one when the T-bar is off (null on today's path). */
-    internal sealed record TbarSetup(TbarRoute Route, string Identity, TbarBackend? Backend);
+    internal sealed record TbarSetup(TbarRoute Route, string Identity, TbarBackend? Backend)
+    {
+        /** The T-bar off with no fence answered: the fences asked again in the background (TbarSignIn.FenceUntilAnsweredAsync). */
+        public Task<bool>? Fencing { get; init; }
+    }
 
     /**
      * The order on each connection (the T-bar design v7, section 6), before the desk exists: the hello (gone or stopping: it
@@ -288,6 +292,8 @@ internal static class Program
     {
         var decision = await TbarSignIn.DecideAsync(vendor, gone, stop, delay, routeOverride);
         say("T-bar: " + TbarSignIn.RouteLine(decision.Route));
+        // The T-bar off and no fence answered: fenced again in the background until one is (Codex final review, finding 2).
+        var fencing = decision.FenceAgain ? TbarSignIn.FenceUntilAnsweredAsync(vendor, gone, stop, delay) : null;
         var backend = decision.Route switch
         {
             TbarRoute.MidiFadester => vendor.Backend(),
@@ -306,7 +312,7 @@ internal static class Program
             left.Entry = null; // only once its memory is set: one shot, whatever the decision did
         }
         memory = TbarSignIn.ForObs(memory, identity, say, $"{cfg.Host}:{cfg.Port}");
-        return (new(decision.Route, identity, backend), memory);
+        return (new(decision.Route, identity, backend) { Fencing = fencing }, memory);
     }
 
     /**
@@ -451,6 +457,23 @@ internal static class Program
                 else
                     Check(setup.Identity == "" && setup.Backend?.Route == TbarRoute.Off && helper == 0 && said.SequenceEqual(["T-bar: " + VendorTBar.OffLine]) &&
                           mf.Log.Count(l => l == "presence") == 3, "K4: silent three times: the T-bar off, the closed backend, no helper started, said once");
+            }
+            // K4b (Codex final review, finding 2): the T-bar off with its fence unanswered keeps fencing in the background, sends
+            // nothing else, and once a fence is answered an earlier connection's late write is refused.
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs) { HellosSilent = 3 };
+                long dead = mf.Epoch;
+                mf.Next("tbar_read", "lost"); mf.Next("tbar_read", "lost"); mf.Next("tbar_read", "lost");
+                var waits = new List<int>();
+                var (setup, _) = await SetUpTbarAsync(cfg, new VendorTBar(mf.Call), () => false, CancellationToken.None, () => "42@7", new TbarJournal(file), new LeftBehind(), null, NoRpc, _ => { },
+                    ms => { waits.Add(ms); return Task.CompletedTask; });
+                Check(setup.Route == TbarRoute.Off && setup.Backend?.Route == TbarRoute.Off && setup.Fencing != null && await setup.Fencing, "K4b: the T-bar off, fenced again until answered");
+                Check(mf.Log.SequenceEqual(["presence", "presence", "presence", "read+fence !lost", "read+fence !lost", "read+fence !lost", "read+fence"]) &&
+                      waits.SequenceEqual([TbarSignIn.OffFenceRetryMs, TbarSignIn.OffFenceRetryMs, TbarSignIn.OffFenceRetryMs]),
+                    "K4b: only fences, a second apart: " + string.Join(",", mf.Log) + " / " + string.Join(",", waits));
+                var late = await mf.Call("tbar_move", new JsonObject { ["epoch"] = dead, ["throw"] = "old", ["from"] = 0, ["to"] = 400 }, 700);
+                Check((string?)late["error_code"] == "tbar_stale" && mf.Writes == 0, "K4b: an earlier connection's write after the answered fence is refused");
             }
             // K5: the sign-in fence before the left journal is looked at; a dead bridge's move and release, delivered after the
             // fence, are refused (their epoch is older).

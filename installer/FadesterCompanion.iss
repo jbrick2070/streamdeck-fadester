@@ -94,6 +94,9 @@ CloseApplications=no
 ; The Windows display language when it is one of the suite's 13, else English (the first language listed). "no":
 ; never a language question; "auto" would ask on a Windows whose language is none of the 13.
 ShowLanguageDialog=no
+; And the current one on an update too, never the language the last install used (Inno Setup's default, yes;
+; Codex's Midi Fadester review).
+UsePreviousLanguage=no
 #ifdef SIGN
 SignTool=fadester
 #endif

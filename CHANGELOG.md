@@ -22,6 +22,21 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 #### Developer notes
 - The T-bar design v7 (sections 4 to 6), checklist 17.3 and 17.4: `tourbox/bridge/VendorTBar.cs` (the three requests through `CallKeepingConnection(holdOpen: null)`, the sign-in, the route table, the identity, the carried memory's filter, `RunningTransitions`); `StudioFader` takes a `TbarBackend` (one way in: `SetTBarPosition` and Studio Mode off refused in its rpc; `WriteVendorAsync`; the closer `CloseByNameAsync`; the throw's name `Sweep.Id`, journaled as `throw`); `Program.SetUpTbarAsync` and the Mac host's `PrepareTbarAsync` set the route up before the desk. Tests: `tourbox/tests/VendorTbarSelfTests.cs` (a fake Midi Fadester, with its own fuzz), `Program.CheckTbarRoute`, `HostSelfTests.CheckTbarRoute`, `ObsTransportChecks.VendorTbarTransportAsync`, `tests/companion-tbar-route.test.ts`. The live checks (17.5) and the owner's hardware steps (17.6) are still to be done.
 
+### Codex final review fixes (2026-12-01)
+
+#### Fixed
+- **Fadester Companion: Cancel after a Preview to Program whose answer was lost** (Midi Fadester route, Windows and Mac). Cancel first reads OBS's T-bar with the fence. If Preview to Program had landed, nothing more is sent and Activity says "Preview to Program was already sent and OBS finished it, so Cancel came too late." (13 languages); if the throw is still open under the Companion's name, Cancel wins and the T-bar goes back to Program. A Cancel never sends Preview to Program, as in the Stream Deck plugin. A close-out the Companion starts itself (a stop, a Cue, a reconnect) still finishes the way the lost release was going.
+- **Fadester Companion: with the T-bar off for a connection, earlier writes are still fenced.** After an unclear or silent hello, or three sign-in fences with no answer, the Companion keeps sending a fence once a second in the background until Midi Fadester answers one from OBS's thread, says it has no such request, or the connection ends. It sends nothing else of the T-bar, and the T-bar stays off for that connection, as in the Stream Deck plugin.
+- **Fadester Companion: a move or release counts as done only when Midi Fadester's answer names the right throw**: a move names the Companion's throw, and a release names any throw but that one. Anything else is uncertain and goes to the closer.
+- **Fadester Suite Setup: a part removed and installed again on its own is no longer removed by the suite's uninstaller.** The ownership record now also keeps which installation Suite Setup made (its uninstall log's time and size). One that does not match is not ticked and not removed in a quiet uninstall, and a later Suite Setup run records it as there before.
+- **Fadester Suite Setup: when setup cannot tell whether OBS is running, it counts OBS as running**, at install and at uninstall, as it already did for OpenDeck. Nothing OBS holds is changed.
+- **Both setups follow the current Windows language on an update** (`UsePreviousLanguage=no`), not the language the last install used.
+
+#### Developer notes
+- `StudioFader.CloseByNameAsync` takes `gesture` (only `fader.cancel` passes it, through `CloseRememberedCoreAsync` and `CloseRestoredAsync`); `CancelTooLate` and the panel key `tbCancelTooLate`. `VendorTBar`: `FenceOutcome`, `WriteAsync(closes)`; `TbarSignIn.Decision.FenceAgain`, `FenceUntilAnsweredAsync` (started by `SetUpTbarAsync` and the Mac host's `PrepareTbarAsync`, exposed as `Fencing`). Self-tests: K16, K17 and the sign-in table in `tourbox/tests/VendorTbarSelfTests.cs`, K4b in the bridge, X2b in `HostSelfTests.cs`.
+- `FadesterSuite.iss`: `ObsState` (three states, `/OBSTESTPROCUNKNOWN` in the test-only build, `BREAK_OBSUNKNOWN_GUARD`); `PartStamp`, `StampMatches`, the `<part> installation` record value and `OwnStillBefore` (`BREAK_OWNERSTAMP_GUARD`). `Test-Suite.ps1`: `obs-unknown` and `suite-uninstall-reinstalled`, each with a broken-guard run in `suite-installer.yml`.
+- `tourbox-macos.yml` now runs when only `tourbox/tests/VendorTbarSelfTests.cs` changes.
+
 ### Fadester Companion's own setup: as clear and helpful as Fadester Suite Setup
 
 #### Changed

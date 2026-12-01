@@ -138,3 +138,5 @@ CoReadyNewer=インストールされている Fadester Companion %1 は、こ�
 CoUninstIntro=「%2」をクリックすると、Fadester Companion %1 をスタート メニューのショートカットと一緒にこの PC から削除します。
 CoUninstOpen=Fadester Companion が開いています。「%1」で先に閉じます。コントロールは停止します。
 CoUninstSettingsStore=Fadester Companion の設定は %1 に残ります。Microsoft Store 版も同じ設定を使うためです。
+CoStoreUnknown=Windows にサインインしている人に Microsoft Store 版の Fadester Companion がインストールされているかどうかを確認できなかったため、セットアップは何もインストールしませんでした。2 つあると OBS への接続と VJster のポート 48150 を取り合います。自分のアカウントで Windows にサインインした状態で、もう一度セットアップを実行してください。
+CoUninstSettingsPartial=Fadester Companion の設定を %1 からすべて削除することはできませんでした。一部は削除された可能性があり、残りはそのまま残っています。

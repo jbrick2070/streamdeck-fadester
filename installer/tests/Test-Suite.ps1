@@ -388,21 +388,47 @@ function Test-Companion {
 
 function Test-CompanionStoreEdition {
   Write-Host 'companion-store: the Companion''s own setup, run silently beside the Microsoft Store edition, installs nothing'
+  Write-Host '  and shows no box, also without /SUPPRESSMSGBOXES (Codex review 1)'
   $companionSetup = Get-ChildItem -LiteralPath (Split-Path -Parent $Setup) -Filter 'FadesterCompanion-*-Setup.exe' | Select-Object -First 1
   if (-not $companionSetup) { Check $false "the Companion's own setup is next to the suite setup ($(Split-Path -Parent $Setup))"; return }
   if (Installed $c.companion.appId) { Check $false 'Fadester Companion must not be installed before this test'; return }
   $null = New-Item -Path $storeKey -Force
   try {
-    $log = Join-Path $work 'companion-store.log'
-    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion setup beside the Store edition' $log
-    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
-    Check ($p.ExitCode -ne 0) "the Companion's own setup exits with an error beside the Store edition (exit $($p.ExitCode))"
-    Check ($text -cmatch 'STORE-EDITION: the Microsoft Store edition of Fadester Companion is installed') 'the log says the Store edition is why'
-    Check (-not (Installed $c.companion.appId)) 'the Companion''s own setup does not install beside the Store edition'
-    Check (-not (Test-Path -LiteralPath (Join-Path $companionDir 'Fadester Companion.exe'))) 'no Companion files were written'
+    foreach ($case in @(
+        @{ Name = 'verysilent-suppress'; Args = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') },
+        # A box here would wait for a click nobody gives: Start-Bounded ends it after 2 minutes and the checks fail.
+        @{ Name = 'silent'; Args = @('/SILENT', '/NORESTART') },
+        @{ Name = 'verysilent'; Args = @('/VERYSILENT', '/NORESTART') })) {
+      $log = Join-Path $work "companion-store-$($case.Name).log"
+      $p = Start-Bounded $companionSetup.FullName (@($case.Args) + @("/LOG=`"$log`"")) "Companion setup beside the Store edition ($($case.Name))" $log 2
+      $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+      Check ($p.ExitCode -eq 1) "$($case.Name): the Companion's own setup exits with 1 beside the Store edition, without waiting on a box (exit $($p.ExitCode))"
+      Check ($text -cmatch 'STORE-EDITION: the Microsoft Store edition of Fadester Companion is installed') "$($case.Name): the log says the Store edition is why"
+      Check (-not (Installed $c.companion.appId)) "$($case.Name): the Companion's own setup does not install beside the Store edition"
+      Check (-not (Test-Path -LiteralPath (Join-Path $companionDir 'Fadester Companion.exe'))) "$($case.Name): no Companion files were written"
+    }
   } finally {
     Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
   }
+}
+
+function Test-CompanionStoreUnknown {
+  Write-Host 'companion-store-unknown: when the Store lookup cannot be read, the Companion''s own setup (test-only build)'
+  Write-Host '  installs nothing: unknown is not absent (Codex review 1)'
+  if (-not $TestSetup) { Check $false 'companion-store-unknown needs the test-only build (-TestSetup)'; return }
+  $companionSetup = Get-ChildItem -LiteralPath (Split-Path -Parent $TestSetup) -Filter 'FadesterCompanion-*-Setup.exe' | Select-Object -First 1
+  if (-not $companionSetup) { Check $false "the test-only Companion setup is next to the test-only suite setup ($(Split-Path -Parent $TestSetup))"; return }
+  if (Installed $c.companion.appId) { Check $false 'Fadester Companion must not be installed before this test'; return }
+  $log = Join-Path $work 'companion-store-unknown.log'
+  $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/NORESTART', '/COTESTSTOREUNKNOWN', "/LOG=`"$log`"") 'Companion setup, Store lookup failing' $log 2
+  $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+  Check ($p.ExitCode -eq 1) "a failed Store lookup: the Companion's own setup exits with 1 (exit $($p.ExitCode))"
+  Check ($text -cmatch 'STORE-EDITION: could not tell whether the Microsoft Store edition of Fadester Companion is installed') 'a failed Store lookup: the log says setup could not tell'
+  Check (-not (Installed $c.companion.appId)) 'a failed Store lookup: nothing installed (unknown is not absent)'
+  # Without the switch the same test-only build installs, so it was the lookup that stopped it; removed again after.
+  $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') 'Companion setup, test-only, normal lookup'
+  Check ($p.ExitCode -eq 0) "the same test-only setup installs without the switch (exit $($p.ExitCode))"
+  if (Installed $c.companion.appId) { $null = Uninstall $c.companion.appId 'companion-store-unknown-cleanup' }
 }
 
 function Companion-Processes {
@@ -1722,7 +1748,7 @@ function Test-ChromeQuietIgnored {
 
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
-  'companion-store' = { Test-CompanionStoreEdition }
+  'companion-store' = { Test-CompanionStoreEdition }; 'companion-store-unknown' = { Test-CompanionStoreUnknown }
   companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
   'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
   'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }

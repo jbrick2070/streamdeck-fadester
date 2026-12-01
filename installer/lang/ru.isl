@@ -138,3 +138,5 @@ CoReadyNewer=Установленный Fadester Companion %1 новее вер�
 CoUninstIntro=Кнопка «%2» удалит Fadester Companion %1 с этого ПК вместе с ярлыками в меню «Пуск».
 CoUninstOpen=Fadester Companion открыт: кнопка «%1» сначала закроет его, и управление остановится.
 CoUninstSettingsStore=Настройки Fadester Companion останутся в %1: их использует и версия из Microsoft Store.
+CoStoreUnknown=Программа установки не смогла выяснить, установлен ли Fadester Companion из Microsoft Store у пользователя, вошедшего в Windows, поэтому ничего не установила: две копии будут спорить за подключение к OBS и за порт VJster 48150. Запустите программу установки снова, войдя в Windows под своей учётной записью.
+CoUninstSettingsPartial=Не все настройки Fadester Companion удалось удалить из %1: часть из них, возможно, удалена, остальные остались на месте.

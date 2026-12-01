@@ -16,7 +16,8 @@ const suite = read("installer/FadesterSuite.iss");
 
 /** A [Code] routine's text, from its header to the next routine at the left margin. */
 function body(name: string): string {
-  const start = iss.search(new RegExp(`^(procedure|function) ${name}\\b`, "m"));
+  // the routine itself, not a forward declaration of it
+  const start = iss.search(new RegExp(`^(procedure|function) ${name}\\b(?![^\\n]*forward;)`, "m"));
   expect(start, name).toBeGreaterThan(0);
   const rest = iss.slice(start + 1);
   const next = rest.search(/\n(procedure|function|const|var) /);
@@ -108,18 +109,43 @@ describe("Fadester Companion setup: the pages", () => {
 });
 
 describe("Fadester Companion setup: never beside the Microsoft Store edition", () => {
-  it("stops before any page, silent or not, with Suite Setup's own sentence; the mutation switch is Suite Setup's", () => {
+  it("stops before any page when it is there or setup cannot tell; a box only with a person at the screen", () => {
     const init = body("InitializeSetup");
-    expect(init).toContain("if StoreEditionInstalled() then");
-    expect(init).toContain("SuppressibleMsgBox(CustomMessage('NoteStore'), mbInformation, MB_OK, IDOK);");
-    expect(init).toContain("Log('STORE-EDITION: ");
+    expect(init).toContain("Store := StoreForPerson();");
+    expect(init).toContain("if Store <> StoreAbsent then");
+    // Codex review 1: never a box in a silent run, /SUPPRESSMSGBOXES or not; unknown is said in its own words
+    expect(init).toMatch(/if not WizardSilent\(\) then\n\s+begin\n\s+if Store = StorePresent then MsgBox\(CustomMessage\('NoteStore'\), mbInformation, MB_OK\)\n\s+else MsgBox\(CustomMessage\('CoStoreUnknown'\), mbError, MB_OK\);/);
+    expect(init).not.toContain("SuppressibleMsgBox");
+    expect(init).toContain("Log('STORE-EDITION: could not tell whether the Microsoft Store edition of Fadester Companion is installed");
     expect(init).toMatch(/Result := False;\n\s+Exit;/);
-    const store = body("StoreEditionInstalled");
-    expect(store).toContain("StorePackageUnder(HKCU, '')");
-    expect(store).toContain("StorePackageUnder(HKEY_USERS, Sid + '\\')");
-    expect(store).toMatch(/#ifdef BREAK_STORE_GUARD\n[^\n]*\n\s+Result := False;\n#endif/);
-    // the person's own packages when setup was elevated with another account
+  });
+
+  it("present, absent or unknown: a package list that cannot be read is unknown, never absent", () => {
+    const state = body("StoreState");
+    expect(state).toMatch(/if RegGetSubkeyNames\(Root, Prefix \+ PackagesKey, Names\) then\n\s+begin\n\s+Result := StoreAbsent;/);
+    expect(state).toContain("else if not RegKeyExists(Root, Prefix + PackagesKey) then\n    Result := StoreAbsent\n  else\n    Result := StoreUnknown;");
+    // the test-only build can make the lookup fail (CI companion-store-unknown); a release build cannot
+    expect(state).toMatch(/#ifdef LEFT_SILENT_TEST\n[^\n]*\n\s+if SwitchGiven\('\/COTESTSTOREUNKNOWN'\) then/);
+    expect(body("InitializeSetup")).toMatch(/#ifdef LEFT_SILENT_TEST\n\s+if GetEnv\('CI'\) <> 'true' then/);
+    expect(iss).not.toContain("StorePackageUnder");
+  });
+
+  it("decides by the person signed in: HKCU only when setup runs as them, else their own hive; nobody known is unknown", () => {
+    const person = body("StoreForPerson");
+    expect(person).toContain("if (PersonSid <> '') and (Me <> '') and (CompareText(PersonSid, Me) = 0) then\n  begin\n    Result := StoreState(HKCU, '');");
+    expect(person).toContain("else if (PersonSid <> '') and RegKeyExists(HKEY_USERS, PersonSid) then\n  begin\n    Result := StoreState(HKEY_USERS, PersonSid + '\\');");
+    // a silent run (deployment, CI, Suite Setup's own run after its check) falls back to setup's own account, said
+    expect(person).toMatch(/else if WizardSilent\(\) then\n\s+begin\n\s+Result := StoreState\(HKCU, ''\);/);
+    expect(person).toMatch(/else\n\s+begin\n\s+Result := StoreUnknown;/);
+    expect(person).toMatch(/#ifdef BREAK_STORE_GUARD\n[^\n]*\n\s+Result := StoreAbsent;\n#endif/);
     expect(body("SignedInSid")).toContain("DesktopOwnerSid(Session)");
+    const tests = read("installer/tests/Test-Suite.ps1");
+    expect(tests).toContain("'companion-store-unknown' = { Test-CompanionStoreUnknown }");
+    for (const args of ["@('/SILENT', '/NORESTART')", "@('/VERYSILENT', '/NORESTART')"]) expect(tests, args).toContain(`Name = '${args.includes("/SILENT'") ? "silent" : "verysilent"}'; Args = ${args}`);
+    expect(read(".github/workflows/suite-installer.yml")).toContain("dist/test-only/FadesterCompanion-*-Setup.exe");
+  });
+
+  it("keeps building with the package family and the guard switches from build-suite.ps1", () => {
     // build-suite.ps1 passes the package family and the guard switches to this compile too
     const build = read("installer/build-suite.ps1");
     const coCompile = build.slice(build.indexOf("$companionSetup = "), build.indexOf("Fadester Companion installer build failed"));
@@ -142,13 +168,16 @@ describe("Fadester Companion setup: uninstall", () => {
     expect(suite).toContain("Exec(UExe[P], '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=\"' + LogFile + '\"'");
   });
 
-  it("the window comes first with a person at the screen; then the Companion is closed without a second box", () => {
+  it("the window comes first; the Companion is closed only after every question, at usAppMutexCheck", () => {
     const init = body("InitializeUninstall");
     expect(init).toMatch(/if UninstallInteractive\(\) then\n\s+begin\n(\s+\{[^}]*\}\n)?\s+UCompanionOpen := [^\n]+\n\s+LoadSettingsPlan\(\);\n\s+if not ShowUninstallChoices\(\) then/);
-    expect(init).toContain("Closed := CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\\Fadester Companion.exe'), True);");
-    expect(init.indexOf("ShowUninstallChoices")).toBeLessThan(init.indexOf("CloseCompanion("));
-    // a Companion that cannot be closed still stops the uninstall with nothing removed (companion-stuck on CI)
-    expect(init).toContain("Result := False;");
+    // nothing is closed in InitializeUninstall: Inno Setup's own box (a run by hand) comes after it
+    expect(init).not.toContain("CloseCompanion(");
+    const close = body("CloseRunningOrStop");
+    expect(close).toContain("Closed := CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\\Fadester Companion.exe'), True);");
+    // a Companion that cannot be closed still stops the uninstall with nothing removed, exit 1 (companion-stuck on CI)
+    expect(close).toMatch(/Log\('CLOSE-COMPANION: uninstall stopped, nothing removed'\);[\s\S]*Abort;/);
+    expect(body("CurUninstallStepChanged")).toMatch(/if CurUninstallStep = usAppMutexCheck then\n\s+CloseRunningOrStop\(\)\n\s+else if CurUninstallStep = usUninstall then/);
     expect(body("CloseCompanion")).toMatch(/#ifdef BREAK_CLOSE_GUARD\n\s+Result := CloseDone;\n\s+Exit;\n#endif/);
     expect(iss).not.toMatch(/^AppMutex=/m);
     // the window says that Remove closes a running Companion
@@ -159,8 +188,10 @@ describe("Fadester Companion setup: uninstall", () => {
     const plan = body("LoadSettingsPlan");
     expect(plan).toContain("if not RunsAsDesktopOwner() then");
     expect(plan).toContain("USettingsFolder := ExpandConstant('{localappdata}\\FadesterTourBox');");
-    expect(plan).toContain("UStoreUses := StorePackageUnder(HKCU, '');");
-    expect(plan).toContain("USettingsOffered := not UStoreUses;");
+    expect(plan).toContain("UStore := StoreState(HKCU, '');");
+    expect(plan).toContain("UStoreUses := UStore = StorePresent;");
+    // only when absence is established: unknown keeps the settings (Codex review 1)
+    expect(plan).toContain("USettingsOffered := UStore = StoreAbsent;");
     expect(plan).toContain("USettingsSelected := USettingsOffered;");
     expect(body("ShowUninstallWindow")).toContain("FmtMessage(CustomMessage('CoUninstSettingsStore'), [USettingsFolder])");
   });
@@ -186,7 +217,7 @@ describe("Fadester Companion setup: uninstall", () => {
       "else if UninstallUnattended() then Why := 'a quiet uninstall'",
       "CompareText(USettingsFolder, USettingsAskedFor) <> 0",
       "else if not RunsAsDesktopOwner() then",
-      "else if StorePackageUnder(HKCU, '') then",
+      "else if StoreState(HKCU, '') <> StoreAbsent then",
       "not AttributesSafe(USettingsFolder) or not AttributesSafe(Local)",
       // up to and including the profile folder, as Suite Setup's PathChainSafe
       "not AttributesSafe(ExtractFileDir(ExtractFileDir(Local)))",
@@ -199,6 +230,10 @@ describe("Fadester Companion setup: uninstall", () => {
     expect(steps.match(/DelTree\(/g)?.length).toBe(1);
     // a quiet uninstall shows nothing and keeps the settings
     expect(steps).toContain("if not UninstallInteractive() then Exit;");
+    // a deletion that stopped part-way is never said to have kept them (Codex review 1), and it is said first
+    expect(steps).toContain("USettingsPartial := True;");
+    expect(steps).toMatch(/if USettingsPartial then\n\s+Final := FmtMessage\(CustomMessage\('CoUninstSettingsPartial'\), \[USettingsFolder\]\)\n\s+else if/);
+    expect(iss).toMatch(/^en\.CoUninstSettingsPartial=.*some may have been removed/m);
   });
 
   it("names each step with k of N, and closes with a window of its own with Help", () => {
@@ -211,18 +246,15 @@ describe("Fadester Companion setup: uninstall", () => {
     expect(steps).toContain("FmtMessage(CustomMessage('UninstSettingsKept'), [USettingsFolder])");
   });
 
-  it("started by hand, hands over to /SILENT /FADESTERUI: one window, no Inno Setup box, nothing closed before Remove", () => {
+  it("started by hand: no hand-over to a second copy (its exit code lied), Inno Setup's box last, nothing closed before it", () => {
     const init = body("InitializeUninstall");
-    expect(init).toContain("if UninstallInteractive() and not UninstallSilent() then");
-    // started directly (no cmd.exe: no AutoRun, no %VAR% expansion of the folder), /NORESTART passed on, and no
-    // hand-over with /LOG (the new copy could not write the same log)
-    expect(init).toContain("Args := '/SILENT /FADESTERUI';");
-    expect(init).toContain("if SwitchGiven('/NORESTART') then Args := Args + ' /NORESTART';");
-    expect(init).toMatch(/if SwitchGiven\('\/LOG'\) then\n\s+Log\([^\n]+\)\n\s+else if Exec\(ExpandConstant\('\{uninstallexe\}'\), Args, '', SW_SHOWNORMAL, ewNoWait, Code\) then/);
+    // Codex review 1: the hand-over returned 1 while the real uninstall went on; it is gone
+    expect(iss).not.toMatch(/Exec\(ExpandConstant\('\{uninstallexe\}'\)/);
     expect(iss).not.toContain("{cmd}");
-    expect(init.indexOf("/SILENT /FADESTERUI")).toBeLessThan(init.indexOf("ShowUninstallChoices"));
-    expect(init.indexOf("/SILENT /FADESTERUI")).toBeLessThan(init.indexOf("CloseCompanion("));
-    // "open" only when known to run; Windows not answering is not shown as open (CloseCompanion still stops then)
+    expect(init).not.toContain("Exec(");
+    // the close waits for usAppMutexCheck, which Inno Setup runs after its own "Are you sure" (Setup.Uninstall.pas)
+    expect(init).not.toContain("CloseCompanion(");
+    // "open" only when known to run; Windows not answering is not shown as open (the close still stops then)
     expect(init).toContain("UCompanionOpen := CompanionProcessesIn(ExpandConstant('{app}'), False) > 0;");
   });
 
@@ -256,8 +288,8 @@ describe("Fadester Companion setup: the person signed in when elevated with anot
     expect(chrome).toContain("RegQueryStringValue(HKEY_USERS, PersonSid + '\\' + ChromeAppPath");
     expect(chrome).not.toContain("ExpandConstant('{localappdata}\\Google");
     expect(body("FindPerson")).toContain("Profile := ProfileFolder(PersonSid);");
-    const store = body("StoreEditionInstalled");
-    expect(store).toContain("Log('STORE-EDITION: found in the settings of the account setup runs as (HKCU).')");
-    expect(store).toContain("Log('STORE-EDITION: found in the signed-in person''s settings (HKEY_USERS\\' + Sid + ').')");
+    const store = body("StoreForPerson");
+    expect(store).toContain("Log('STORE-EDITION: looked in the settings of the person signed in, which setup runs as (HKCU): '");
+    expect(store).toContain("Log('STORE-EDITION: looked in the signed-in person''s settings (HKEY_USERS\\' + PersonSid + '): '");
   });
 });

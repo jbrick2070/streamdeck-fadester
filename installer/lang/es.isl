@@ -138,3 +138,5 @@ CoReadyNewer=Tu Fadester Companion %1 es más reciente que el %2 de este instala
 CoUninstIntro=Al hacer clic en «%2» se quita Fadester Companion %1 de este PC, con sus accesos directos del menú Inicio.
 CoUninstOpen=Fadester Companion está abierto: «%1» lo cierra primero y sus controles se detienen.
 CoUninstSettingsStore=La configuración de Fadester Companion se queda en %1: la edición de Microsoft Store también la usa.
+CoStoreUnknown=El instalador no pudo saber si la edición de Microsoft Store de Fadester Companion está instalada para la persona que ha iniciado sesión en Windows, así que no instaló nada: dos copias se disputarían la conexión con OBS y el puerto 48150 de VJster. Vuelve a ejecutar el instalador con tu propia sesión de Windows iniciada.
+CoUninstSettingsPartial=No se pudo borrar toda la configuración de Fadester Companion de %1: puede que una parte se haya quitado y el resto sigue ahí.

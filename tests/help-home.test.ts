@@ -740,7 +740,7 @@ describe("help everywhere: each surface's page and anchor", () => {
       const islCode = ({ "pt-BR": "ptbr", "zh-CN": "zhcn", "zh-TW": "zhtw" } as Record<string, string>)[language] ?? language;
       const coTitle = new RegExp(`^${islCode}\\.UninstallAppFullTitle=(.*)$`, "m").exec(read("installer/lang/companion-messages.isl"))![1]!.trim();
       const setupTopic = topics["companion-setup"].text as string, uninstallTopic = topics["companion-uninstall"].text as string;
-      for (const key of ["OpenCompanion", "VjsterTick"]) expect(setupTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);
+      for (const key of ["OpenCompanion", "VjsterTick", "VjsterTickEdge"]) expect(setupTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);
       expect(setupTopic, language).toContain("**{{ui:addToChrome}}**");
       // The Companion's own setup is not attached to the release (suite-installer.yml attaches Suite Setup only): the
       // topic names the file Suite Setup runs, and never sends you to the download page for it.

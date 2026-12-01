@@ -603,7 +603,7 @@
         },
         "companion-setup": {
           "title": "Fadester Companion 自己的安装程序",
-          "text": "Fadester Suite Setup 使用 Fadester Companion 自己的安装程序 FadesterCompanion-<版本>-Setup.exe 来安装 Fadester Companion，不会显示它。单独启动这个安装程序时，会显示下面这些页面。首次安装时，它会显示安装文件夹：点击右下角的 **安装**，或先点击 **浏览** 选择其他文件夹。如果已经安装了 Fadester Companion，它唯一的一页会说明要更新哪个版本；你的设置保持不变。如果 Fadester Companion 已打开，安装程序会先请你关闭它，控制会停止。在那里点击 **取消** 则保持打开，不做任何更改。\n在最后一页，勾选 **打开 Fadester Companion** 时，**完成** 会启动 Fadester Companion。首次安装且找到 Chrome 或 Edge 时，**将 VJster 添加到 Chrome** 也会勾选：**完成** 随后会打开 Chrome 网上应用店中 VJster 的页面（在那里点击 **{{ui:addToChrome}}**），Companion 则在时钟旁边的通知区域启动，以免挡住页面：点击那里的图标即可打开它。\n如果已安装 Microsoft Store 版的 Fadester Companion，安装程序不会再安装第二个副本：两个副本会争用 OBS 连接和 VJster 的端口。如需切换，请先在 Windows 的“已安装的应用”中卸载 Store 版，然后重新运行安装程序。"
+          "text": "Fadester Suite Setup 使用 Fadester Companion 自己的安装程序 FadesterCompanion-<版本>-Setup.exe 来安装 Fadester Companion，不会显示它。单独启动这个安装程序时，会显示下面这些页面。首次安装时，它会显示安装文件夹：点击右下角的 **安装**，或先点击 **浏览** 选择其他文件夹。如果已经安装了 Fadester Companion，它唯一的一页会说明要更新哪个版本；你的设置保持不变。如果 Fadester Companion 已打开，安装程序会先请你关闭它，控制会停止。在那里点击 **取消** 则保持打开，不做任何更改。\n在最后一页，勾选 **打开 Fadester Companion** 时，**完成** 会启动 Fadester Companion。首次安装且找到 Chrome 或 Edge 时，**将 VJster 添加到 Chrome** 也会勾选（只找到 Edge 时为 **将 VJster 添加到 Edge**）：**完成** 随后会打开 Chrome 网上应用店中 VJster 的页面（在那里点击 **{{ui:addToChrome}}**），Companion 则在时钟旁边的通知区域启动，以免挡住页面：点击那里的图标即可打开它。\n如果已安装 Microsoft Store 版的 Fadester Companion，安装程序不会再安装第二个副本：两个副本会争用 OBS 连接和 VJster 的端口。如需切换，请先在 Windows 的“已安装的应用”中卸载 Store 版，然后重新运行安装程序。"
         },
         "companion-uninstall": {
           "title": "移除 Fadester Companion",

@@ -138,3 +138,5 @@ CoReadyNewer=Yüklü Fadester Companion %1, bu kurulumdaki %2 sürümünden daha
 CoUninstIntro=“%2” düğmesine tıklamak Fadester Companion %1 uygulamasını Başlat menüsündeki kısayollarıyla birlikte bu bilgisayardan kaldırır.
 CoUninstOpen=Fadester Companion açık: “%1” önce onu kapatır ve kontroller durur.
 CoUninstSettingsStore=Fadester Companion ayarları %1 içinde kalır: Microsoft Store sürümü de bunları kullanır.
+CoStoreUnknown=Kurulum, Windows'ta oturum açmış kişi için Fadester Companion'ın Microsoft Store sürümünün yüklü olup olmadığını anlayamadı, bu yüzden hiçbir şey yüklemedi: iki kopya OBS bağlantısı ve VJster'ın 48150 numaralı bağlantı noktası için çakışır. Windows'ta kendi hesabınızla oturum açmışken kurulumu yeniden çalıştırın.
+CoUninstSettingsPartial=Fadester Companion ayarlarının hepsi %1 içinden silinemedi: bazıları silinmiş olabilir, geri kalanı hâlâ orada.

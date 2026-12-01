@@ -143,6 +143,8 @@ en.CoReadyNewer=Your Fadester Companion %1 is newer than this setup's %2. Click 
 en.CoUninstIntro=Clicking %2 removes Fadester Companion %1 from this PC, with its shortcuts in the Start menu.
 en.CoUninstOpen=Fadester Companion is open: %1 closes it first, and its controls stop.
 en.CoUninstSettingsStore=Fadester Companion's settings stay in %1: the Microsoft Store edition uses them too.
+en.CoStoreUnknown=Setup could not tell whether the Microsoft Store edition of Fadester Companion is installed for the person signed in to Windows, so it installed nothing: two copies would fight over the OBS connection and VJster port 48150. Run setup again while signed in to Windows as yourself.
+en.CoUninstSettingsPartial=Not all of Fadester Companion's settings could be deleted from %1: some may have been removed, the rest are still there.
 
 [Messages]
 #include "lang\companion-messages.isl"
@@ -229,7 +231,8 @@ var
   PersonSid, PersonLocalAppData: String;
   { Uninstall: what the person chose, and what was done. }
   USettingsFolder, USettingsAskedFor, USettingsKeptWhy: String;
-  USettingsOffered, USettingsSelected, USettingsConfirmed, USettingsDeleted, UStoreUses, UCompanionOpen: Boolean;
+  USettingsOffered, USettingsSelected, USettingsConfirmed, USettingsDeleted, USettingsPartial, UStoreUses, UCompanionOpen: Boolean;
+  UStore: Integer;
   UStepNo, UStepTotal: Integer;
 
 function ProcessIdToSessionId(ProcessId: DWORD; var SessionId: DWORD): BOOL;
@@ -421,37 +424,77 @@ begin
   Result := (Owner <> '') and (Me <> '') and (CompareText(Owner, Me) = 0);
 end;
 
-{ A Store package of Fadester Companion under one user's settings (HKCU and '', or HKEY_USERS and '<SID>\'). }
-function StorePackageUnder(Root: Integer; const Prefix: String): Boolean;
+const
+  StoreAbsent = 0;
+  StorePresent = 1;
+  StoreUnknown = -1;
+
+{ Fadester Companion's Store package under one user's settings (HKCU and '', or HKEY_USERS and '<SID>\'):
+  StorePresent, StoreAbsent only when that is established (the user's package list is not there at all, or it was
+  read and holds none), else StoreUnknown (the list is there but could not be read: Inno Setup's RegGetSubkeyNames
+  returns False then, which is no proof of absence; Codex review 1). }
+function StoreState(Root: Integer; const Prefix: String): Integer;
 var
   Names: TArrayOfString;
   I: Integer;
 begin
-  Result := False;
+#ifdef LEFT_SILENT_TEST
+  { CI only (the test-only build): the lookup made to fail, so the "cannot tell" paths are tested. }
+  if SwitchGiven('/COTESTSTOREUNKNOWN') then
+  begin
+    Result := StoreUnknown;
+    Exit;
+  end;
+#endif
   if RegGetSubkeyNames(Root, Prefix + PackagesKey, Names) then
+  begin
+    Result := StoreAbsent;
     for I := 0 to GetArrayLength(Names) - 1 do
-      if Pos('{#StorePrefix}', Names[I]) = 1 then Result := True;
+      if Pos('{#StorePrefix}', Names[I]) = 1 then Result := StorePresent;
+  end
+  else if not RegKeyExists(Root, Prefix + PackagesKey) then
+    Result := StoreAbsent
+  else
+    Result := StoreUnknown;
 end;
 
-{ The Microsoft Store edition, for the person signed in (the Store keeps its packages per user) or this account. }
-function StoreEditionInstalled(): Boolean;
+{ The Microsoft Store edition for the person signed in at this PC, the one who will use the Companion (the Store
+  keeps its packages per user). Their own settings decide: HKCU when setup runs as them, their settings hive under
+  HKEY_USERS when setup was elevated with another account's password (an administrator's own Store copy never blocks
+  them; Codex review 1). When the person cannot be told: with someone at the screen, StoreUnknown (setup refuses); in
+  a silent run (deployment tools, CI, Fadester Suite Setup, which checked before) setup's own account decides, said in
+  the log. }
+procedure FindPerson(); forward;
+
+function StoreForPerson(): Integer;
 var
-  Sid: String;
+  Me: String;
 begin
-  Result := StorePackageUnder(HKCU, '');
-  if Result then
-    Log('STORE-EDITION: found in the settings of the account setup runs as (HKCU).')
+  FindPerson();
+  Me := ProcessOwnerSid(GetCurrentProcessId());
+  if (PersonSid <> '') and (Me <> '') and (CompareText(PersonSid, Me) = 0) then
+  begin
+    Result := StoreState(HKCU, '');
+    Log('STORE-EDITION: looked in the settings of the person signed in, which setup runs as (HKCU): ' + IntToStr(Result) + '.');
+  end
+  else if (PersonSid <> '') and RegKeyExists(HKEY_USERS, PersonSid) then
+  begin
+    Result := StoreState(HKEY_USERS, PersonSid + '\');
+    Log('STORE-EDITION: looked in the signed-in person''s settings (HKEY_USERS\' + PersonSid + '): ' + IntToStr(Result) + '.');
+  end
+  else if WizardSilent() then
+  begin
+    Result := StoreState(HKCU, '');
+    Log('STORE-EDITION: the person signed in cannot be told (no desktop of theirs); a silent run, so the account setup runs as decides (HKCU): ' + IntToStr(Result) + '.');
+  end
   else
   begin
-    { Setup elevated with another account's password: HKCU is that administrator's; the person's own packages are in
-      their settings hive. }
-    Sid := SignedInSid();
-    if Sid <> '' then Result := StorePackageUnder(HKEY_USERS, Sid + '\');
-    if Result then Log('STORE-EDITION: found in the signed-in person''s settings (HKEY_USERS\' + Sid + ').');
+    Result := StoreUnknown;
+    Log('STORE-EDITION: the person signed in cannot be told, or their settings are not loaded.');
   end;
 #ifdef BREAK_STORE_GUARD
-  { CI's mutation run (the same switch as Fadester Suite Setup's guard): never found. }
-  Result := False;
+  { CI's mutation run (the same switch as Fadester Suite Setup's guard): never found, never unknown. }
+  Result := StoreAbsent;
 #endif
 end;
 
@@ -479,16 +522,36 @@ begin
 end;
 
 { Never beside the Microsoft Store edition (as Fadester Suite Setup, which checks it before it runs this setup): two
-  copies would fight over the OBS connection and VJster port 48150. Stops before any page, silent or not; the box is
-  Suite Setup's own sentence (NoteStore), and /SUPPRESSMSGBOXES leaves only the log line. }
+  copies would fight over the OBS connection and VJster port 48150. Stops before any page, also when setup cannot tell
+  (Codex review 1: unknown is not absent). With a person at the screen a box says why (Suite Setup's own sentence, or
+  CoStoreUnknown); a silent run shows nothing, /SUPPRESSMSGBOXES or not (exit code 1 and the log say it). }
 function InitializeSetup(): Boolean;
+var
+  Store: Integer;
 begin
   Result := True;
-  PrevVersion := InstalledVersion();
-  if StoreEditionInstalled() then
+#ifdef LEFT_SILENT_TEST
+  if GetEnv('CI') <> 'true' then
   begin
-    Log('STORE-EDITION: the Microsoft Store edition of Fadester Companion is installed; the standalone copy is not installed beside it. Nothing was changed.');
-    SuppressibleMsgBox(CustomMessage('NoteStore'), mbInformation, MB_OK, IDOK);
+    Log('TEST: this test-only build runs only on CI (CI=true); stopped.');
+    if not WizardSilent() then MsgBox('This Fadester Companion setup is a test-only build for CI. Use the release setup.', mbCriticalError, MB_OK);
+    Result := False;
+    Exit;
+  end;
+#endif
+  PrevVersion := InstalledVersion();
+  Store := StoreForPerson();
+  if Store <> StoreAbsent then
+  begin
+    if Store = StorePresent then
+      Log('STORE-EDITION: the Microsoft Store edition of Fadester Companion is installed; the standalone copy is not installed beside it. Nothing was changed.')
+    else
+      Log('STORE-EDITION: could not tell whether the Microsoft Store edition of Fadester Companion is installed; nothing was installed. Nothing was changed.');
+    if not WizardSilent() then
+    begin
+      if Store = StorePresent then MsgBox(CustomMessage('NoteStore'), mbInformation, MB_OK)
+      else MsgBox(CustomMessage('CoStoreUnknown'), mbError, MB_OK);
+    end;
     Result := False;
     Exit;
   end;
@@ -1114,11 +1177,13 @@ begin
     USettingsFolder := '';
     Exit;
   end;
-  UStoreUses := StorePackageUnder(HKCU, '');
-  USettingsOffered := not UStoreUses;
+  UStore := StoreState(HKCU, '');
+  UStoreUses := UStore = StorePresent;
+  { Offered only when it is established that no Store edition uses them (unknown is not absent; Codex review 1). }
+  USettingsOffered := UStore = StoreAbsent;
   { Ticked (the owner's decision, as in Fadester Suite Setup); Remove then asks once more before anything is deleted. }
   USettingsSelected := USettingsOffered;
-  Log('UNINSTALL: settings in ' + USettingsFolder + '; offered ' + Copy('yes', 1, 3 * Ord(USettingsOffered)) + Copy('no (the Store edition uses them)', 1, 33 * Ord(not USettingsOffered)) + '.');
+  Log('UNINSTALL: settings in ' + USettingsFolder + '; offered ' + Copy('yes', 1, 3 * Ord(USettingsOffered)) + Copy('no (the Store edition uses them, or setup cannot tell: ' + IntToStr(UStore) + ')', 1, 200 * Ord(not USettingsOffered)) + '.');
 end;
 
 { The "Remove Fadester Companion" window: what goes, that a running Companion is closed first, and the settings box
@@ -1362,45 +1427,22 @@ begin
   end;
 end;
 
-{ The uninstall closes the app here, before anything is done, silent or not: InitializeUninstall returning False is
-  the documented way to stop it ("Return False to abort Uninstall"), with a non-zero exit code and nothing removed (up
-  to 1.5.2 it was how a running app stopped the uninstall, exit 1, hand test 2026-11-27 finding 15). CI proves the
-  silent case (installer/tests/Test-Suite.ps1, companion-stuck). With a person at the screen, the window comes first
-  (it says that Remove closes a running Companion), so Cancel there changes nothing and Remove needs no second box.
-  Started by hand (unins000.exe with no switches): Inno Setup would add its own "Are you sure" box after this, and the
-  Companion would already be closed if that were answered No. So this copy hands over to the uninstaller started
-  again with /SILENT /FADESTERUI, exactly as Installed apps starts it (one window, nothing closed before Remove), and
-  stops itself without changing anything (exit 1). The new copy is started directly (no cmd.exe, so no AutoRun and no
-  %VAR% expansion of the folder), with /NORESTART passed on when given; a probe uninstaller in %TEMP% handed over
-  cleanly in every try (2026-11-30). With /LOG the hand-over is skipped (the new copy could not open that same log while
-  this one still has it): the old way goes on, as it does when the new copy cannot be started: this window, then Inno
-  Setup's box. }
+{ With a person at the screen, the window first: what goes, that Remove closes a running Companion, the settings box.
+  Cancel there changes nothing. Nothing is closed here: the Companion is closed at usAppMutexCheck (CloseRunningOrStop),
+  which Inno Setup runs after its own "Are you sure" box (Setup.Uninstall.pas, RunSecondPhase, Inno Setup 6.7.1), so
+  whatever the run, the Companion is never closed before the person's last answer. Installed apps starts the
+  uninstaller with /SILENT /FADESTERUI: the window is the one decision. Started by hand without /SILENT, Inno Setup's
+  own box follows the window (it cannot be left out), and answering No there leaves everything as it was, the
+  Companion still running; the exit code stays Inno Setup's own (0 once removed). The earlier hand-over to a second
+  copy is gone: it returned 1 while the real uninstall went on (Codex review 1). }
 function InitializeUninstall(): Boolean;
-var
-  Closed, Code: Integer;
-  Args: String;
 begin
   Result := True;
   Log('UNINSTALL: interactive ' + Copy('yes', 1, 3 * Ord(UninstallInteractive())) + Copy('no', 1, 2 * Ord(not UninstallInteractive())) +
     ', command line ' + GetCmdTail);
-  if UninstallInteractive() and not UninstallSilent() then
-  begin
-    Args := '/SILENT /FADESTERUI';
-    if SwitchGiven('/NORESTART') then Args := Args + ' /NORESTART';
-    if SwitchGiven('/LOG') then
-      Log('UNINSTALL: started by hand with /LOG; no hand-over, so the log has the whole uninstall. Inno Setup''s own box follows the window.')
-    else if Exec(ExpandConstant('{uninstallexe}'), Args, '', SW_SHOWNORMAL, ewNoWait, Code) then
-    begin
-      Log('UNINSTALL: started by hand; handed over to "' + ExpandConstant('{uninstallexe}') + '" ' + Args + '. Nothing was changed here.');
-      Result := False;
-      Exit;
-    end
-    else
-      Log('UNINSTALL: could not hand over (' + SysErrorMessage(Code) + '); Inno Setup''s own box follows the window.');
-  end;
   if UninstallInteractive() then
   begin
-    { "Open" only when it is known to run; Windows not answering (-1) is not said here, and CloseCompanion still
+    { "Open" only when it is known to run; Windows not answering (-1) is not said here, and CloseRunningOrStop still
       stops the uninstall in that case. }
     UCompanionOpen := CompanionProcessesIn(ExpandConstant('{app}'), False) > 0;
     LoadSettingsPlan();
@@ -1421,13 +1463,23 @@ begin
     USettingsConfirmed := True;
   end;
 #endif
+end;
+
+{ The Companion closed before anything is removed, silent or not (hand test 2026-11-27, findings 15 and 18): at
+  usAppMutexCheck, after every question and before the progress window and the files. If it cannot be closed (or
+  Windows cannot say), Abort stops the uninstall there with nothing removed and exit code 1 (Inno Setup keeps its
+  exit code at 1 until the files are gone; CI's companion-stuck proves it for a silent run). }
+procedure CloseRunningOrStop();
+var
+  Closed: Integer;
+begin
   Closed := CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), True);
   if Closed <> CloseDone then
   begin
     Log('CLOSE-COMPANION: uninstall stopped, nothing removed');
     if UninstallInteractive() and (Closed = CloseRunning) then MsgBox(CustomMessage('CompanionStillRunning'), mbError, MB_OK);
     if UninstallInteractive() and (Closed = CloseUnchecked) then MsgBox(CustomMessage('CompanionCheckFailed'), mbError, MB_OK);
-    Result := False;
+    Abort;
   end;
 end;
 
@@ -1481,7 +1533,7 @@ begin
   else if (USettingsFolder = '') or (CompareText(USettingsFolder, USettingsAskedFor) <> 0) or
           (CompareText(USettingsFolder, Local + '\FadesterTourBox') <> 0) then Why := 'not the folder that was approved'
   else if not RunsAsDesktopOwner() then Why := 'the uninstaller does not run as the person at this desktop for sure'
-  else if StorePackageUnder(HKCU, '') then Why := 'the Store edition uses the settings'
+  else if StoreState(HKCU, '') <> StoreAbsent then Why := 'the Store edition uses the settings, or setup cannot tell'
   else if not AttributesSafe(USettingsFolder) or not AttributesSafe(Local) or not AttributesSafe(ExtractFileDir(Local)) or
           not AttributesSafe(ExtractFileDir(ExtractFileDir(Local))) then
     Why := 'a link or an unreadable folder is on the way'
@@ -1548,7 +1600,9 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Final: String;
 begin
-  if CurUninstallStep = usUninstall then
+  if CurUninstallStep = usAppMutexCheck then
+    CloseRunningOrStop()
+  else if CurUninstallStep = usUninstall then
   begin
     { Real progress (as Fadester Suite): the Companion, then its settings when chosen and approved. }
     UStepNo := 0;
@@ -1573,8 +1627,9 @@ begin
       end
       else
       begin
-        USettingsKeptWhy := 'could not be deleted';
-        Log('UNINSTALL-SETTINGS: kept (could not be deleted)');
+        { DelTree can remove some files before it stops (Codex review 1): never said to be kept then. }
+        USettingsPartial := True;
+        Log('UNINSTALL-SETTINGS: could not all be deleted; some may have been removed (' + USettingsFolder + ')');
       end;
     end
     else
@@ -1584,7 +1639,9 @@ begin
       window says it was removed. Started by hand, Inno Setup's own box says that, and this window only says where
       the settings are. }
     Final := '';
-    if (USettingsFolder <> '') and DirExists(USettingsFolder) then
+    if USettingsPartial then
+      Final := FmtMessage(CustomMessage('CoUninstSettingsPartial'), [USettingsFolder])
+    else if (USettingsFolder <> '') and DirExists(USettingsFolder) then
     begin
       if USettingsSelected and USettingsConfirmed and (USettingsKeptWhy <> '') then
         Final := FmtMessage(CustomMessage('UninstSettingsKeptWhy'), [USettingsFolder])

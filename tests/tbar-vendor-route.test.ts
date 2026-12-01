@@ -238,22 +238,29 @@ describe("S2–S7 sign-in and the route table", () => {
       const second = await connectTo(server, port, { waitPreview: false });
       expect(route(second.client)).toBe(row.route);
       expect(second.routes).toEqual([row.route]);
+      if (row.hello === "silent") {
+        // Asked three times, then the T-bar is off.
+        expect(server.vendorCallLog.filter((c) => c.requestType === "presence").length).toBeGreaterThanOrEqual(3 + 1);
+      }
       const sentBySecond = server.tbarLog.slice(tbarCountBefore).map((e) => e.requestType);
-      if (row.route === "vendor") expect(sentBySecond[0]).toBe("tbar_read"); // the sign-in fence
-      else expect(sentBySecond.filter((t) => t !== "tbar_read" || row.route !== "today")).toEqual([]);
+      // Midi Fadester's route and the T-bar off: the sign-in fence, and nothing else; today's path: nothing.
+      if (row.route === "vendor") expect(server.tbarLog[tbarCountBefore].requestData).toEqual({ fence: true }); // first of all
+      if (row.route === "vendor") expect(sentBySecond.every((t) => t === "tbar_read")).toBe(true);
+      if (row.route === "off") {
+        // One sign-in fence (answered from OBS's thread at once; with a silent Midi Fadester one try, unanswered).
+        expect(server.tbarLog.slice(tbarCountBefore).map((e) => e.requestData)).toEqual([{ fence: true }]);
+      }
+      if (row.route === "today") expect(sentBySecond).toEqual([]);
 
       // The held move arrives now. A Midi Fadester without the requests (or no Midi Fadester) is another OBS run,
       // where a request sent to the old one can no longer arrive: it is gone with it.
       if (row.route === "today") server.dropHeldTbar();
       else server.deliverHeldTbar();
       const held = server.tbarLog[server.tbarLog.length - 1];
-      if (row.route === "vendor") {
-        expect(held.reply).toMatchObject({ ok: false, error_code: "tbar_stale" }); // fenced out
-        expect(server.nativeSlider).toBe(at);
-      }
-      if (row.route === "today") expect(server.nativeSlider).toBe(at);
-      // A silent Midi Fadester runs nothing, so the late move cannot land either.
-      if (row.hello === "silent") expect(server.nativeSlider).toBe(at);
+      // Fenced out by the new connection's sign-in (also with the T-bar off); a silent Midi Fadester runs nothing; a
+      // Midi Fadester without the requests is another OBS run. On every row the late move lands nowhere.
+      if (row.route !== "today" && row.hello !== "silent") expect(held.reply).toMatchObject({ ok: false, error_code: "tbar_stale" });
+      expect(server.nativeSlider).toBe(at);
       if (row.route === "off") {
         // Whatever Midi Fadester does with the late move (with a malformed hello it may land), the T-bar-off
         // connection never takes it for a throw of its own and never writes after it: no state, no request, through
@@ -289,7 +296,8 @@ describe("S2–S7 sign-in and the route table", () => {
       await h.client.takeTbar().catch(() => undefined);
       await h.client.setTbarPosition(0).catch(() => undefined);
       await h.client.refreshNativeTbar();
-      expect(h.server.tbarLog).toEqual([]);
+      // Only the sign-in fence, sent while signing in; nothing of the T-bar after it.
+      expect(h.server.tbarLog.map((e) => e.requestData)).toEqual([{ fence: true }]);
       expect(h.factory).not.toHaveBeenCalled();
       expect(h.server.nativeSlider).toBe(0);
       expect(h.server.manualTransitionActive).toBe(false);
@@ -411,9 +419,10 @@ describe("S9–S11 the backend's answer table, Uncertain and the fence", () => {
     }
   });
 
-  it("reads a release's answer the same way, and any whole tick of an ok release is done", async () => {
-    for (const [answer, done] of [[{ ok: true, tick: 0 }, true], [{ ok: true, tick: 1023 }, true], [{ ok: true, tick: -1 }, false],
-      [{ ok: false, error_code: "tbar_unconfirmed" }, false]] as const) {
+  it("reads a release's answer the same way: done only with the slider parked at 0 and the throw no longer open", async () => {
+    for (const [answer, done] of [[{ ok: true, tick: 0, throw: "" }, true], [{ ok: true, tick: 0 }, true],
+      [{ ok: true, tick: 1023, throw: "" }, false], [{ ok: true, tick: 1, throw: "" }, false], [{ ok: true, tick: 0, throw: "t" }, false],
+      [{ ok: true, tick: -1 }, false], [{ ok: false, error_code: "tbar_unconfirmed" }, false]] as const) {
       const backend = new NativeTbarVendor(scripted([answer]).call, { epoch: 1 });
       const outcome = await backend.release(0.9, "take", "t").then(() => "done", (e: unknown) => e);
       if (done) expect(outcome).toBe("done");
@@ -850,10 +859,14 @@ describe("S20–S22 picking up, the background read and a throw carried across a
     h.client.reconnectNow();
     await vi.waitFor(() => expect(saved).not.toBeNull(), { timeout: 2000 });
     expect(saved).toMatchObject({ instance: h.server.tbarInstance, name, wasNative: true });
-    await vi.waitFor(() => expect(internals(h.client).pickedUpNativeSlider).toBe(true), { timeout: 3000 });
+    // Same OBS run, a fenced read naming the throw on the dial's own tick: it goes on as the dial's own.
+    await vi.waitFor(() => expect(internals(h.client).nativeThrow?.name).toBe(name), { timeout: 3000 });
+    expect(internals(h.client).pickedUpNativeSlider).toBe(false);
     expect(h.client.getTbarScenes().live).toBe(live); // the remembered start, same OBS run
+    await h.client.nudgeTbar(0.1);
+    expect(h.server.tbarRequests("tbar_move").at(-1)).toMatchObject({ throw: name, to: nativeTick(0.4) });
 
-    // Another OBS run (a new instance): the remembered throw is not used.
+    // Another OBS run (a new instance): the remembered throw is not used; the open fade is a plain pickup.
     const other = await vendorHarness();
     await other.client.nudgeTbar(0.3);
     other.server.tbarInstance = "mf-instance-2";
@@ -879,7 +892,7 @@ describe("S20–S22 picking up, the background read and a throw carried across a
     server.dropClients();
     await vi.waitFor(() => expect(saved).not.toBeNull(), { timeout: 2000 });
     expect(saved).toMatchObject({ instance: server.tbarInstance, name });
-    await vi.waitFor(() => expect(internals(client).pickedUpNativeSlider).toBe(true), { timeout: 3000 });
+    await vi.waitFor(() => expect(internals(client).nativeThrow?.name).toBe(name), { timeout: 3000 });
     expect(client.getTbarScenes().live).toBe(live);
     await client.takeTbar();
     expect(server.tbarCompletionCount).toBe(1);
@@ -926,5 +939,207 @@ describe("S24 the T-bar lines in 13 languages", () => {
     expect(generated.match(/"sliderNoAnswer"/g)).toHaveLength(languages.length);
     expect(generated.match(/"sliderVendorRefused"/g)).toHaveLength(languages.length);
     expect(readFileSync(resolve(plugin, "ui/obs-fader-dial.html"), "utf8")).toContain('noAnswer: "sliderNoAnswer", vendorRefused: "sliderVendorRefused"');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+describe("code review r1 (agy, Codex) on 4a67b0e", () => {
+  it("a release answered ok without the park (tick 0, throw closed) is unclear: fenced read and the closer, not a closed throw", async () => {
+    const h = await vendorHarness();
+    const next = h.client.getCatalog().currentPreviewScene;
+    await h.client.nudgeTbar(0.6);
+    h.server.tbarAnswerNext.set("tbar_release", { written: { ok: true, tick: 1023 } });
+    const count = h.server.tbarLog.length;
+    await expect(h.client.takeTbar()).resolves.toBe(0);
+    expect(h.server.tbarLog.slice(count).map((e) => [e.requestType, e.requestData.fence ?? e.requestData.end])).toEqual([
+      ["tbar_release", "take"], ["tbar_read", true]
+    ]);
+    expect(h.server.programSceneName).toBe(next);
+    expect(internals(h.client).nativeThrow).toBeNull();
+  });
+
+  it("a first move whose answer was lost before a reconnect is kept, and on the same OBS run proven and taken on as the dial's", async () => {
+    const { server, port } = await startServer("tbar");
+    const h = await connectTo(server, port, { timeouts: { read: 1000, move: 3000 } });
+    server.tbarAnswerNext.set("tbar_move", "drop"); // the move lands, its answer never comes
+    const turning = h.client.nudgeTbar(0.2).catch(() => undefined);
+    await vi.waitFor(() => expect(server.nativeSlider).toBe(nativeTick(0.2)), { timeout: 2000 });
+    const name = server.tbarRecord?.name;
+    let saved: Internals = null;
+    h.client.once("statusChanged", () => { saved = { ...internals(h.client).disconnectedThrow }; });
+    h.client.reconnectNow();
+    await turning;
+    expect(saved).toMatchObject({ name, lastSent: nativeTick(0.2), instance: server.tbarInstance });
+    await vi.waitFor(() => expect(internals(h.client).nativeThrow?.name).toBe(name), { timeout: 3000 });
+    await h.client.setTbarPosition(0);
+    expect(server.tbarRequests("tbar_release")).toEqual([expect.objectContaining({ throw: name, end: "cancel" })]);
+    expect(server.manualTransitionActive).toBe(false);
+  });
+
+  it("a remembered throw that a hand moved meanwhile is the operator's after the reconnect: nothing adopted, nothing written", async () => {
+    const h = await vendorHarness();
+    await h.client.nudgeTbar(0.3);
+    let saved = false;
+    h.client.once("statusChanged", () => { saved = true; h.server.handMovesSlider(500); });
+    h.client.reconnectNow();
+    await vi.waitFor(() => expect(saved).toBe(true), { timeout: 2000 });
+    await vi.waitFor(() => expect(h.client.getStatus().kind).toBe("connected"), { timeout: 3000 });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(internals(h.client).nativeThrow).toBeNull();
+    expect(internals(h.client).pickedUpNativeSlider).toBe(false);
+    expect(h.client.getCatalog().tbarPosition).toBe(0);
+    expect(h.server.tbarRequests("tbar_release")).toEqual([]);
+    expect(h.server.nativeSlider).toBe(500);
+  });
+
+  it("a take from rest whose release is refused keeps the throw shown open, and the next take finishes it", async () => {
+    const h = await vendorHarness();
+    const next = h.client.getCatalog().currentPreviewScene;
+    const emitted: number[] = [];
+    h.client.on("directStateChanged", () => emitted.push(h.client.getCatalog().tbarPosition));
+    h.server.tbarAnswerNext.set("tbar_release", { code: "tbar_busy" });
+    await expect(h.client.takeTbar()).resolves.toBeCloseTo(NATIVE_NEAR_END, 9);
+    expect(internals(h.client).tbarThrow).toMatchObject({ next });
+    expect(emitted.at(-1)).toBeCloseTo(NATIVE_NEAR_END, 9);
+    await h.client.refreshCatalog(); // OBS 33 names the open fade's target as Program and Preview
+    expect(h.client.getCatalog().currentProgramScene).toBe(h.client.getCatalog().currentPreviewScene);
+    await expect(h.client.takeTbar()).resolves.toBe(0);
+    expect(h.server.programSceneName).toBe(next);
+    expect(h.server.tbarCompletionCount).toBe(1);
+  });
+
+  it("a take of a fade a hand left at 1022 takes it over with one move to the end, then releases it", async () => {
+    const h = await vendorHarness();
+    h.server.handMovesSlider(1022);
+    await expect(h.client.takeTbar()).resolves.toBe(0);
+    expect(h.server.tbarRequests("tbar_move")).toEqual([expect.objectContaining({ from: 1022, to: 1023 })]);
+    expect(h.server.tbarRequests("tbar_release")).toEqual([expect.objectContaining({ from: 1023, end: "take" })]);
+    expect(h.server.tbarCompletionCount).toBe(1);
+  });
+
+  it("a take of a picked-up throw Midi Fadester holds a record of is one release, with no move", async () => {
+    const { server, port } = await startServer("tbar");
+    const other = await connectTo(server, port);
+    await other.client.nudgeTbar(0.3);
+    const h = await connectTo(server, port, { waitPreview: false });
+    await vi.waitFor(() => expect(internals(h.client).pickedUpNativeSlider).toBe(true), { timeout: 3000 });
+    const moves = server.tbarRequests("tbar_move").length;
+    await expect(h.client.takeTbar()).resolves.toBe(0);
+    expect(server.tbarRequests("tbar_move").length).toBe(moves);
+    expect(server.tbarRequests("tbar_release").at(-1)).toMatchObject({ from: nativeTick(0.3), end: "take" });
+  });
+
+  it("a take from rest whose opening move is unclear is closed as a take, not a cancel", async () => {
+    const h = await vendorHarness();
+    const next = h.client.getCatalog().currentPreviewScene;
+    h.server.tbarAnswerNext.set("tbar_move", "unconfirmed");
+    await expect(h.client.takeTbar()).resolves.toBe(0);
+    expect(h.server.tbarRequests("tbar_release")).toEqual([expect.objectContaining({ from: 1022, end: "take" })]);
+    expect(h.server.programSceneName).toBe(next);
+  });
+
+  it("a step that rounds to the tick the slider is on sends nothing and starts or takes over nothing", async () => {
+    const h = await vendorHarness();
+    await expect(h.client.setTbarPosition(0.0001)).resolves.toBe(0);
+    expect(h.server.tbarRequests("tbar_move")).toEqual([]);
+    expect(internals(h.client).nativeThrow).toBeNull();
+  });
+
+  it("the take-over move: an unclear answer goes to the closer, which proves it by the new name and closes the fade", async () => {
+    const h = await vendorHarness();
+    h.server.handMovesSlider(400);
+    await h.client.nudgeTbar(-0.01); // picked up; the turn goes to 0.38 and takes the throw over with a move
+    expect(h.server.tbarRecord?.name).toBe(internals(h.client).nativeThrow.name);
+    const fresh = await vendorHarness();
+    fresh.server.handMovesSlider(400);
+    fresh.server.tbarAnswerNext.set("tbar_move", "unconfirmed");
+    await fresh.client.takeTbar();
+    expect(fresh.server.tbarRequests("tbar_release")).toEqual([expect.objectContaining({ from: 1023, end: "take" })]);
+    expect(fresh.server.manualTransitionActive).toBe(false);
+  });
+
+  it("Scene loop: a late 'transition ended' while the dial's throw is open (obs-websocket's cursor wrong) changes nothing", async () => {
+    const h = await vendorHarness();
+    h.server.wsCursorWrong = 0;
+    h.server.tbarStartedCursorZero = true;
+    await h.client.nudgeTbar(0.3, true);
+    h.server.emitObsEvent("SceneTransitionEnded", { transitionName: h.server.currentTransitionName });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(h.server.previewSceneName).toBe("Scene Preview");
+    expect(h.client.getCatalog().tbarPosition).toBeCloseTo(0.3, 9);
+    expect(internals(h.client).nativeThrow).not.toBeNull();
+  });
+
+  it("today's path never uses a throw remembered on Midi Fadester's route", async () => {
+    const h = await vendorHarness("absent");
+    expect(route(h.client)).toBe("today");
+    h.server.moveNativeSlider(400);
+    const c = internals(h.client);
+    c.disconnectedThrow = { live: "Scene Live", next: h.server.manualTransitionTarget, at: 0.4, wasNative: true, instance: "mf-other-run", name: "x" };
+    const recover = vi.spyOn(c, "recoverFailedNativeThrow");
+    await c.queueTbar((g: number) => c.pickUpOpenFade(g));
+    expect(recover).not.toHaveBeenCalled();
+    expect(c.disconnectedThrow).toBeNull();
+  });
+
+  it("a take at rest that waits on Midi Fadester (read failed, a timed transition) is said, never reported as 0", async () => {
+    const h = await vendorHarness();
+    h.server.tbarAnswerQueue.set("tbar_read", ["silent", "silent"]);
+    await expect(h.client.takeTbar()).rejects.toMatchObject({ code: 500 });
+    h.server.timedTransitionActive = true;
+    await expect(h.client.takeTbar()).rejects.toMatchObject({ code: 500 });
+    expect(h.server.tbarRequests("tbar_move")).toEqual([]);
+  });
+
+  it("S3 a NotReady scene list keeps no route decision: one decision, after it", async () => {
+    const { server, port } = await startServer("tbar");
+    server.sceneListNotReadyCount = 1;
+    const h = await connectTo(server, port);
+    expect(server.sceneListNotReadyCount).toBe(0);
+    expect(h.routes).toEqual(["vendor"]);
+    expect(server.vendorCallLog.filter((c) => c.requestType === "presence")).toHaveLength(1);
+  });
+
+  it("S5 the hello: unanswered twice then answered → Midi Fadester's route, after three hellos", async () => {
+    const { server, port } = await startServer("tbar");
+    server.presenceSilentCount = 2;
+    const h = await connectTo(server, port);
+    expect(h.routes).toEqual(["vendor"]);
+    expect(server.vendorCallLog.filter((c) => c.requestType === "presence")).toHaveLength(3);
+  });
+
+  it("S5 the sign-in fence: refused at the door three times → T-bar off; answered from OBS's thread with Studio Mode off → Midi Fadester's route", async () => {
+    const { server, port } = await startServer("tbar");
+    server.tbarAnswerQueue.set("tbar_read", [{ code: "tbar_timeout" }, "silent", { code: "tbar_timeout" }]);
+    const off = await connectTo(server, port, { waitPreview: false });
+    expect(off.routes).toEqual(["off"]);
+    expect(server.tbarRequests("tbar_read")).toEqual([{ fence: true }, { fence: true }, { fence: true }]);
+    expect(off.factory).not.toHaveBeenCalled();
+    off.client.stop();
+
+    const studioOff = await startServer("tbar");
+    studioOff.server.studioMode = false;
+    const on = await connectTo(studioOff.server, studioOff.port, { waitPreview: false });
+    expect(on.routes).toEqual(["vendor"]);
+  });
+
+  it("a fenced read with a negative epoch proves nothing", () => {
+    expect(tbarAnsweredFromObsThread({ ok: false, error_code: "tbar_no_studio_mode", epoch: -1 })).toBe(false);
+    expect(parseTbarRead({ ok: true, tick: 0, epoch: -1, throw: "", active: false, cursor: 0 })).toBeNull();
+  });
+
+  it("the closer: slider at 0 with a transition open is the operator's, nothing written", async () => {
+    const h = await vendorHarness();
+    await h.client.nudgeTbar(0.2);
+    h.server.tbarAnswerNext.set("tbar_move", "unconfirmed");
+    h.server.tbarAnswerNext.set("tbar_read", "silent");
+    await h.client.nudgeTbar(0.2);
+    // Meanwhile the operator ends the throw by hand and a Fade key starts a timed transition.
+    h.server.handMovesSlider(0);
+    h.server.manualTransitionActive = false;
+    h.server.timedTransitionActive = true;
+    await expect(h.client.setTbarPosition(0)).rejects.toMatchObject({ code: 409 });
+    expect(h.server.tbarRequests("tbar_release")).toEqual([]);
+    expect(internals(h.client).nativeThrow).toBeNull();
   });
 });

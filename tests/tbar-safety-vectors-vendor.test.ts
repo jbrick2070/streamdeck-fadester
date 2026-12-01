@@ -259,7 +259,7 @@ describe("the rest of the shared safety vectors on Midi Fadester's route", () =>
       expect(h.client.getCatalog().tbarPosition).toBe(0);
       h.server.tbarHello = "tbar";
       h.client.reconnectNow();
-      await vi.waitFor(() => expect((h.client as Internals).pickedUpNativeSlider).toBe(true), { timeout: 3000 });
+      await vi.waitFor(() => expect((h.client as Internals).pickedUpNativeSlider || (h.client as Internals).nativeThrow !== null).toBe(true), { timeout: 3000 });
       expect(h.client.getCatalog().tbarPosition).toBeCloseTo(throwPos, 2);
       if (finish) await h.client.takeTbar();
       else await h.client.setTbarPosition(0);
@@ -272,7 +272,7 @@ describe("the rest of the shared safety vectors on Midi Fadester's route", () =>
       const next2 = h2.client.getCatalog().currentPreviewScene;
       await h2.client.nudgeTbar(throwPos);
       h2.client.reconnectNow();
-      await vi.waitFor(() => expect((h2.client as Internals).pickedUpNativeSlider).toBe(true), { timeout: 3000 });
+      await vi.waitFor(() => expect((h2.client as Internals).nativeThrow !== null && h2.client.getCatalog().tbarPosition > 0).toBe(true), { timeout: 3000 });
       expect(h2.client.getCatalog().tbarPosition).toBeCloseTo(throwPos, 2);
       h2.server.currentTransitionName = "Cut";
       h2.server.tbarAnswerNext.set("tbar_move", "silent");
@@ -292,7 +292,7 @@ describe("the rest of the shared safety vectors on Midi Fadester's route", () =>
       await vi.waitFor(() => {
         expect(h3.server.connectionCount).toBeGreaterThan(connections);
         expect(h3.client.getStatus().kind).toBe("connected");
-        expect((h3.client as Internals).pickedUpNativeSlider).toBe(true);
+        expect((h3.client as Internals).nativeThrow !== null && h3.client.getCatalog().tbarPosition > 0).toBe(true);
       }, { timeout: 4000 });
       expect(h3.client.getCatalog().tbarPosition).toBeCloseTo(throwPos, 2);
       expect(h3.server.manualTransitionActive).toBe(true);

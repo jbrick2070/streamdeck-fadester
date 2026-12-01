@@ -96,7 +96,7 @@ export function tbarErrorCode(reply: Record<string, unknown>): string {
 /** Whether a fenced read was answered from OBS's thread: ok, or one of the refusals OBS's thread gives. */
 export function tbarAnsweredFromObsThread(reply: Record<string, unknown>): boolean {
   if (parseTbarRead(reply)) return true;
-  return TBAR_OBS_THREAD_CODES.has(tbarErrorCode(reply)) && isWhole(reply.epoch);
+  return TBAR_OBS_THREAD_CODES.has(tbarErrorCode(reply)) && isWhole(reply.epoch) && reply.epoch >= 0;
 }
 
 /** The outcome of the `presence` hello at sign-in, as the route table reads it (design 4.1). */
@@ -217,12 +217,13 @@ export class NativeTbarVendor implements NativeTbar {
       if (expected < 1) throw new NativeTbarRefusal("A release from 0: not sent.", "step");
       if (end !== "take" && end !== "cancel") throw new NativeTbarRefusal("A release names take or cancel.", "step");
       await this.readyToWrite(expected);
+      // Done only as OBS leaves it after a release: the slider parked at 0 and no throw of this name still open.
       const reply = await this.write("tbar_release", {
         epoch: this.epoch,
         throw: throwName ?? "",
         from: expected,
         end
-      }, () => true);
+      }, (tick, answer) => tick === 0 && answer.throw !== throwName);
       return reply / NATIVE_TBAR_MAX;
     });
   }
@@ -250,7 +251,7 @@ export class NativeTbarVendor implements NativeTbar {
     if (fenced && tbarAnsweredFromObsThread(reply)) {
       this.uncertain = false;
       this.needsRead = false;
-      if (isWhole(reply.epoch)) this.epoch = reply.epoch;
+      if (isWhole(reply.epoch) && reply.epoch >= 0) this.epoch = reply.epoch;
     } else if (read) {
       this.epoch = read.epoch;
       this.needsRead = false;
@@ -279,7 +280,7 @@ export class NativeTbarVendor implements NativeTbar {
   private async write(
     requestType: "tbar_move" | "tbar_release",
     data: Record<string, unknown>,
-    tickIsRight: (tick: number) => boolean
+    tickIsRight: (tick: number, reply: Record<string, unknown>) => boolean
   ): Promise<number> {
     let reply: Record<string, unknown>;
     try {
@@ -292,7 +293,7 @@ export class NativeTbarVendor implements NativeTbar {
     }
     if (reply.ok === true) {
       const tick = reply.tick;
-      if (isTick(tick) && tickIsRight(tick)) return tick;
+      if (isTick(tick) && tickIsRight(tick, reply)) return tick;
       this.uncertain = true;
       throw new NativeTbarUncertain("Midi Fadester did not confirm the T-bar position.");
     }

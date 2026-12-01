@@ -2346,8 +2346,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Drop the settle guard on the press and verify the settle-window press test fails",
     filePath: resolve(ROOT, "src/obs/direct-obs-client.ts"),
-    target: '      if (Date.now() < this.tbarSettleUntil) {\n        this.noteTbarIgnored("settling after a take");\n        return this.catalog.tbarPosition;\n      }\n      if (!(await this.pickUpOpenFadeOrRetry(generation))) return this.catalog.tbarPosition; // a timed transition runs: wait\n      return this.performTbarTake(',
-    mutated: '      if (Date.now() < 0) {\n        this.noteTbarIgnored("settling after a take");\n        return this.catalog.tbarPosition;\n      }\n      if (!(await this.pickUpOpenFadeOrRetry(generation))) return this.catalog.tbarPosition; // a timed transition runs: wait\n      return this.performTbarTake(',
+    target: '      if (Date.now() < this.tbarSettleUntil) {\n        this.noteTbarIgnored("settling after a take");\n        return this.catalog.tbarPosition;\n      }\n      if (!(await this.pickUpOpenFadeOrRetry(generation))) {',
+    mutated: '      if (Date.now() < 0) {\n        this.noteTbarIgnored("settling after a take");\n        return this.catalog.tbarPosition;\n      }\n      if (!(await this.pickUpOpenFadeOrRetry(generation))) {',
     testFile: "tests/scene-cycle.test.ts"
   },
   {

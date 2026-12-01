@@ -117,10 +117,18 @@ How Fadester for OBS (Stream Deck, OpenDeck) uses them:
   a sign-in fence (`tbar_read { fence: true }` answered from OBS's thread, up to 3 tries). "No such vendor / request",
   or `ok` without a `tbar` field → today's path (OBS's slider through Windows UI Automation / macOS Accessibility, or
   obs-websocket). Anything else → the T-bar is off for that connection (the dial's settings page says Midi Fadester
-  did not answer). NotReady is asked again on the same connection. `FADESTER_TBAR_ROUTE=accessibility` (hand tests)
+  did not answer); that connection still sends the sign-in fence once while signing in (up to 3 times when the hello
+  was answered), so a write an earlier connection left on its way cannot land, and nothing of the T-bar after it. NotReady is asked again on the same connection. `FADESTER_TBAR_ROUTE=accessibility` (hand tests)
   signs in and fences, then takes today's path.
 - **On that route the dial sends only these three requests**: never `SetTBarPosition`, never Studio Mode off. Moves
   and releases wait 700 ms for an answer, reads 1000 ms; one call at a time.
+- **A release is done** only when its answer is `ok` with `tick` 0 (OBS parked the slider) and that throw no longer
+  open; any other `ok` is unclear.
+- **A throw a hand opened** (no name in `tbar_read`) gets its record only from a move, so before its release the dial
+  sends one `tbar_move` toward the release's end (to 1, or to 1023), which takes it over; then the one release.
+- **After a reconnect** a remembered throw is taken on only on the same `instance`, with a fenced read that names it
+  and a tick the dial put the slider on; one whose release was sent goes to the closer; anything else is left to the
+  operator.
 - **Answers:** the ten "no" rows wrote nothing; `tbar_moved` / `tbar_no_throw` mean the T-bar is no longer the dial's
   (it lets go); any other refusal drops the step and nothing is sent again by itself (after `tbar_stale` the next
   action reads first). Anything else on a move or release (`tbar_unconfirmed`, an odd reply, no reply, a lost link) is

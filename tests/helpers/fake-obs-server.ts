@@ -159,6 +159,12 @@ export const FAKE_HOTKEY_NAMES = [
 const NATIVE_TBAR_TOP = 1023;
 const NATIVE_TBAR_CLAMP = 102;
 
+/**
+ * A scripted Midi Fadester answer: written then `tbar_unconfirmed`; written with no answer; nothing done and no answer;
+ * refused with a code (nothing written); or written and answered with exactly this reply.
+ */
+export type TbarScriptedAnswer = "unconfirmed" | "drop" | "silent" | { code: string; actual?: number } | { written: Record<string, unknown> };
+
 /** The kind OBS reports for a transition name in this model (Fade unless named otherwise). */
 function fakeTransitionKind(name: string): string {
   if (name === "Cut") return "cut_transition";
@@ -668,9 +674,12 @@ export class FakeObsServer {
    * default, so every other test keeps today's path), `tbar` (the route), a bad `tbar` or `instance`, or no answer.
    */
   public tbarHello: "absent" | "tbar" | "badTbar" | "noInstance" | "longInstance" | "notOk" | "silent" = "absent";
-  /** The `presence` hello: answered after this delay; the next this many answered NotReady (207). */
+  /** The `presence` hello: answered after this delay; the next this many answered NotReady (207), or not at all. */
   public presenceDelayMs = 0;
   public presenceNotReadyCount = 0;
+  public presenceSilentCount = 0;
+  /** The next this many `GetSceneList` answered NotReady (207). */
+  public sceneListNotReadyCount = 0;
   /** Midi Fadester's `instance` (one per OBS run). */
   public tbarInstance = "mf-instance-1";
   /** The fence counter: one for the OBS run. */
@@ -691,7 +700,9 @@ export class FakeObsServer {
    * The next answer for a T-bar request type: written then answered `tbar_unconfirmed`, written with no answer, nothing
    * done and no answer, or refused with a code (nothing written).
    */
-  public readonly tbarAnswerNext = new Map<string, "unconfirmed" | "drop" | "silent" | { code: string; actual?: number }>();
+  public readonly tbarAnswerNext = new Map<string, TbarScriptedAnswer>();
+  /** Answers for the next requests of a type, one each, in order (after `tbarAnswerNext`). */
+  public readonly tbarAnswerQueue = new Map<string, TbarScriptedAnswer[]>();
   /** T-bar requests held before they reach the door, delivered later with `deliverHeldTbar()`. */
   private readonly tbarHeld: Array<{ type: string; deliver: () => void }> = [];
   private readonly tbarHoldNext = new Set<string>();
@@ -1614,6 +1625,11 @@ export class FakeObsServer {
     }
 
     if (requestType === "GetSceneList") {
+      if (this.sceneListNotReadyCount > 0) {
+        this.sceneListNotReadyCount--;
+        this.sendResponse(ws, requestId, requestType, false, 207, "OBS is not ready to perform the request.");
+        return;
+      }
       if (this.sceneListDelayMs > 0) await new Promise((r) => setTimeout(r, this.sceneListDelayMs));
       this.sendResponse(ws, requestId, requestType, true, 100, "", {
         currentProgramSceneName: this.reportedProgramScene(),
@@ -2330,6 +2346,11 @@ export class FakeObsServer {
         this.sendResponse(ws, requestId, requestType, false, 207, "OBS is not ready to perform the request.");
         return;
       }
+      if (vReqType === "presence" && this.presenceSilentCount > 0) {
+        this.presenceSilentCount--;
+        this.vendorCallLog.push({ requestType: vReqType, requestData: vReqData });
+        return;
+      }
       if (vReqType === "presence" && this.presenceDelayMs > 0) await new Promise((r) => setTimeout(r, this.presenceDelayMs));
       if (vReqType === "presence" && this.tbarHello === "silent") {
         this.vendorCallLog.push({ requestType: vReqType, requestData: vReqData });
@@ -2356,12 +2377,17 @@ export class FakeObsServer {
     const entry: { requestType: string; requestData: Record<string, unknown>; reply: Record<string, unknown> | null } =
       { requestType: type, requestData: { ...data }, reply: null };
     this.tbarLog.push(entry);
-    const scripted = this.tbarAnswerNext.get(type);
+    let scripted = this.tbarAnswerNext.get(type);
     if (scripted !== undefined) this.tbarAnswerNext.delete(type);
+    else scripted = this.tbarAnswerQueue.get(type)?.shift();
     if (scripted === "silent") return null;
     const common = (): Record<string, unknown> => ({ epoch: this.tbarEpoch, throw: this.tbarRecord?.name ?? "", ...this.tbarOutput() });
     const answer = (reply: Record<string, unknown>): Record<string, unknown> | null => {
       if (scripted === "drop") return null;
+      if (typeof scripted === "object" && "written" in scripted) {
+        entry.reply = { ...scripted.written };
+        return entry.reply;
+      }
       if (scripted === "unconfirmed") {
         entry.reply = { ok: false, error_code: "tbar_unconfirmed", error: "Unconfirmed.", comment: "Unconfirmed.", ...common() };
         return entry.reply;
@@ -2373,7 +2399,7 @@ export class FakeObsServer {
       entry.reply = { ok: false, error_code: code, error: code, comment: code, ...extra, ...common() };
       return entry.reply;
     };
-    if (typeof scripted === "object") return refuse(scripted.code, scripted.actual !== undefined ? { actual: scripted.actual } : {});
+    if (typeof scripted === "object" && "code" in scripted) return refuse(scripted.code, scripted.actual !== undefined ? { actual: scripted.actual } : {});
     const whole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
 
     if (type === "tbar_read") {

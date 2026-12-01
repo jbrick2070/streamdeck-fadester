@@ -2,7 +2,7 @@
 import streamDeck, { type Device } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 import { fileURLToPath } from "node:url";
-import { isOpenDeckInstall, provisionOpenDeckStarter } from "./opendeck/starter.js";
+import { isRunningInOpenDeck, provisionOpenDeckStarter } from "./opendeck/starter.js";
 import { FadesterClient } from "./obs/fadester-client.js";
 import { DirectObsClient } from "./obs/direct-obs-client.js";
 import { savedObsPasswordFor, savedObsServerFor } from "../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
@@ -31,7 +31,6 @@ import {
 } from "./pi/pi-bridge.js";
 import { DirectObsPropertyInspectorBridge } from "./pi/direct-obs-bridge.js";
 import { presenceAppForPlugin, startPluginPresence } from "./obs/presence.js";
-import { isRunningInOpenDeck } from "./opendeck/starter.js";
 import { pluginVersion } from "./pi/plugin-version.js";
 import { vjsterPortFrom } from "./obs/setup-checklist.js";
 import { profilePathForSlug } from "./types/layouts.js";
@@ -167,7 +166,7 @@ const bridge = new PropertyInspectorBridge(store, enhancedClient, {
   },
   persistGlobalSettings: persistConnection,
   getLanguage: () => languageChoice.state(),
-  isOpenDeck: () => isOpenDeckInstall(pluginDir)
+  isOpenDeck: () => isRunningInOpenDeck(pluginDir)
 });
 
 const directBridge = new DirectObsPropertyInspectorBridge(directClient, {
@@ -183,9 +182,9 @@ const directBridge = new DirectObsPropertyInspectorBridge(directClient, {
   // The setup checklist probes the port VJster is set to (the suite shows it to Fadester, src/suite/mux.ts).
   getVjsterPort: () => vjsterPortFrom(settingsStore.snapshot()),
   getDeviceType: () => streamDeck.ui.action?.device.type,
-  isOpenDeck: () => isOpenDeckInstall(pluginDir),
+  isOpenDeck: () => isRunningInOpenDeck(pluginDir),
   getOpenDeckStarter() {
-    if (!isOpenDeckInstall(pluginDir)) return undefined;
+    if (!isRunningInOpenDeck(pluginDir)) return undefined;
     const device = streamDeck.ui.action?.device;
     return { profileName: device ? openDeckStarters.get(device.id) ?? null : null };
   },

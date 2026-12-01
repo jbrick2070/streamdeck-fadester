@@ -68,14 +68,19 @@ export function obsWebsocketConfigRelPath(configPath: string): string {
   return OBS_WEBSOCKET_REL_PATH;
 }
 
-/** True only when `host` names this machine's loopback interface. */
+/** One IPv4 part, 0..255, written plainly (no leading zero, no sign). */
+const IPV4_PART = "(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])";
+/** All of 127.0.0.0/8, as four plain dotted parts. */
+const LOOPBACK_V4 = new RegExp(`^127[.]${IPV4_PART}[.]${IPV4_PART}[.]${IPV4_PART}$`);
+
+/** True only when `host` names this machine's loopback interface: localhost, ::1, or any of 127.0.0.0/8. */
 export function isLoopbackObsHost(host: string | undefined): boolean {
   const normalized = (host ?? "").trim().toLowerCase();
   return (
-    normalized === "127.0.0.1" ||
     normalized === "localhost" ||
     normalized === "::1" ||
-    normalized === "[::1]"
+    normalized === "[::1]" ||
+    LOOPBACK_V4.test(normalized)
   );
 }
 

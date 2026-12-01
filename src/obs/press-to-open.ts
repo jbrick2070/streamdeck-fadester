@@ -127,6 +127,8 @@ export class PressToOpenObs {
   private startingTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly latches = new Map<string, Latch>();
   private readonly listeners = new Set<() => void>();
+  /** The clients' state last acted on by linkStatusChanged (currentLinkKey). */
+  private linkKey = "";
   private readonly onLinkStatus = (): void => this.linkStatusChanged();
 
   /** Wires the coordinator to the plugin's clients and system access. Until then it is never active. */
@@ -155,6 +157,7 @@ export class PressToOpenObs {
     this.inFlight = false;
     this.steadyPolls = 0;
     this.settingsKey = "";
+    this.linkKey = "";
     this.startingId = 0;
     this.latches.clear();
   }
@@ -369,6 +372,8 @@ export class PressToOpenObs {
     const key = this.currentSettingsKey();
     const changed = key !== this.settingsKey;
     this.settingsKey = key;
+    // Everything below acts on the clients as they are now: the same status again afterwards changes nothing.
+    this.linkKey = this.currentLinkKey();
     this.generation++;
     if (!this.isActive()) {
       this.goInactive();
@@ -397,7 +402,21 @@ export class PressToOpenObs {
     }
   }
 
+  /** What a status event can change here: active or not, and each client's running, signed-in and status words. */
+  private currentLinkKey(): string {
+    const links = this.options?.links ?? [];
+    return JSON.stringify([this.isActive(), links.map((link) => {
+      const status = link.getStatus();
+      return [this.isRunning(link), link.isConnected(), link.isIdentified(), status.kind, status.unreachableReason ?? ""];
+    })]);
+  }
+
   private linkStatusChanged(): void {
+    // The same status again (a reconnect try that failed the same way): nothing to redraw, and the poll timer lists
+    // the processes at its own pace, slowing down as before.
+    const key = this.currentLinkKey();
+    if (key === this.linkKey) return;
+    this.linkKey = key;
     this.generation++;
     if (!this.isActive()) {
       // First: an OBS on another computer that answers says nothing about this computer's processes.

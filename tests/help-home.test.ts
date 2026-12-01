@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
-import { buildHelp, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
+import { buildHelp, checkBounds, flagValue, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
 
 // These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
 // over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
@@ -315,11 +315,13 @@ describe("Help on the Stream Deck settings pages", () => {
     // The Midi Fadester pages hear it from the plugin too (PropertyInspectorBridge: isOpenDeck).
     expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/pi-common.js")).toContain("window.FadesterHelp.setOpenDeck(p.isOpenDeck === true);");
     expect(read("src/pi/pi-bridge.ts")).toContain("isOpenDeck: this.transport.isOpenDeck?.() === true");
-    expect(read("src/plugin.ts")).toContain("isOpenDeck: () => isOpenDeckInstall(pluginDir)");
+    expect(read("src/plugin.ts")).toContain("isOpenDeck: () => isRunningInOpenDeck(pluginDir)");
     // And the other pages (direct-pi.js) from the same flag, through DirectObsPropertyInspectorBridge.
     expect(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/direct-pi.js")).toContain("window.FadesterHelp.setOpenDeck(currentState.isOpenDeck === true ||");
     expect(read("src/pi/direct-obs-bridge.ts")).toContain("isOpenDeck: this.transport.isOpenDeck?.() === true");
-    expect(read("src/plugin.ts").match(/isOpenDeck: \(\) => isOpenDeckInstall\(pluginDir\)/g)).toHaveLength(2);
+    // The same read-only check as the T-bar hello: a fresh OpenDeck with no profiles/ yet still opens the OpenDeck page.
+    expect(read("src/plugin.ts").match(/isOpenDeck: \(\) => isRunningInOpenDeck\(pluginDir\)/g)).toHaveLength(2);
+    expect(read("src/plugin.ts")).not.toMatch(/isOpenDeck: \(\) => isOpenDeckInstall/);
   });
 
   it("says Help in the runtime texts the pages load (ui/i18n.js, both VJster copies)", () => {
@@ -848,5 +850,15 @@ describe("help everywhere: each surface's page and anchor", () => {
     for (const note of ["#not-connected", "#opendeck", "#enable"]) expect(run(note), note).toEqual({ current: 0, written: [], scrolled: true });
     // An address that is neither a step nor anything on the page keeps its hash too, and nothing is scrolled.
     expect(run("#nothing-here")).toEqual({ current: 0, written: [], scrolled: false });
+  });
+});
+
+describe("build-help's command line", () => {
+  it("reads a flag's value, and refuses a flag with no value or another flag after it", () => {
+    expect(flagValue(["--site", "out"], "--site")).toBe("out");
+    expect(flagValue(["--check"], "--site")).toBeUndefined();
+    expect(() => flagValue(["--site"], "--site")).toThrow("--site needs a value");
+    expect(() => flagValue(["--site", ""], "--site")).toThrow("--site needs a value");
+    expect(() => flagValue(["--offline", "--platform", "mac"], "--offline")).toThrow("--offline needs a value");
   });
 });

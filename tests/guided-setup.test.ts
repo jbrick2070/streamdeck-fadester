@@ -109,6 +109,12 @@ describe("P1-5 Guided Setup Pass", () => {
       expect(isLoopbackObsHost("::1")).toBe(true);
       expect(isLoopbackObsHost("[::1]")).toBe(true);
       expect(isLoopbackObsHost("192.168.1.42")).toBe(false);
+      // All of 127.0.0.0/8 is this computer; nothing that only looks like it.
+      for (const host of ["127.0.0.2", "127.1.2.3", "127.255.255.255", " 127.0.1.1 "]) expect(isLoopbackObsHost(host)).toBe(true);
+      for (const host of ["127.0.0.256", "127.0.0", "127.0.0.1.5", "127.01.0.1", "127.0.0.1:4455", "128.0.0.1", "127.0.0.1.example.com", "0x7f.0.0.1", ""]) {
+        expect(isLoopbackObsHost(host)).toBe(false);
+      }
+      expect(isLoopbackObsHost(undefined)).toBe(false);
     });
 
     it("reads fixture files for valid password, missing file, no password, invalid JSON, and refuses non-local hosts without touching disk", () => {

@@ -92,6 +92,15 @@ describe("finding OBS on Windows", () => {
     expect(expandWindowsEnv("%Unknown%\\x", {})).toBe("%Unknown%\\x");
   });
 
+  it("takes only an absolute Windows path: an unset default, a relative path or an unknown %NAME% gives none", () => {
+    expect(parseRegDefaultValue("    (Default)    REG_SZ    (value not set)\r\n")).toBeNull();
+    expect(parseRegDefaultValue("    (Standard)    REG_SZ    (Wert nicht festgelegt)\r\n")).toBeNull();
+    expect(parseRegDefaultValue("    (Default)    REG_SZ    obs-studio\r\n")).toBeNull();
+    expect(parseRegDefaultValue("    (Default)    REG_SZ    \\obs-studio\r\n")).toBeNull();
+    expect(parseRegDefaultValue("    (Default)    REG_EXPAND_SZ    %Unknown%\\obs-studio\r\n", {})).toBeNull();
+    expect(parseRegDefaultValue("    (Default)    REG_SZ    \\\\server\\share\\obs-studio\r\n")).toBe("\\\\server\\share\\obs-studio");
+  });
+
   it("tries the 64-bit view, the 32-bit view, then Program Files, without repeats", async () => {
     const deps = windowsDeps({ "64": "D:\\OBS64", "32": "C:\\Program Files\\obs-studio\\" }, []);
     expect(await windowsInstallCandidates(deps)).toEqual(["D:\\OBS64", "C:\\Program Files\\obs-studio"]);

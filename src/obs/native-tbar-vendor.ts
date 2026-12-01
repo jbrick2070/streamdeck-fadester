@@ -28,7 +28,7 @@ export const TBAR_NAME_MAX = 64;
 export const TBAR_RELEASE_TICK: Readonly<Record<TbarEnd, number>> = { take: NATIVE_TBAR_MAX, cancel: 1 };
 
 /**
- * The ten "nothing was written" answers (design section 2). Anything else on a move or a release — `tbar_unconfirmed`,
+ * The eleven "nothing was written" answers (design section 2). Anything else on a move or a release — `tbar_unconfirmed`,
  * an empty or odd reply, an unknown code, no reply, a lost link — may have written.
  */
 export const TBAR_NOTHING_WRITTEN_CODES: ReadonlySet<string> = new Set([

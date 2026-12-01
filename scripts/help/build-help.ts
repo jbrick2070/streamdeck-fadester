@@ -1513,11 +1513,17 @@ export function writeHelp(out: string, platform: Platform, version: string): num
   return files.size;
 }
 
+/** A flag's value, or undefined when the flag is absent; a flag with no value (or another flag after it) is an error. */
+export function flagValue(argv: readonly string[], flag: string): string | undefined {
+  const at = argv.indexOf(flag);
+  if (at < 0) return undefined;
+  const next = argv[at + 1];
+  if (next === undefined || next === "" || next.startsWith("--")) throw new Error(`${flag} needs a value`);
+  return next;
+}
+
 function main(argv: string[]): void {
-  const value = (flag: string): string | undefined => {
-    const at = argv.indexOf(flag);
-    return at >= 0 ? argv[at + 1] : undefined;
-  };
+  const value = (flag: string): string | undefined => flagValue(argv, flag);
   const version = value("--version") ?? (JSON.parse(read(join(ROOT, "package.json"))) as { version: string }).version;
   if (!/^[0-9A-Za-z.-]+$/.test(version)) throw new Error("Invalid --version");
   if (argv.includes("--check")) {

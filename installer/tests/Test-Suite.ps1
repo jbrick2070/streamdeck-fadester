@@ -1308,9 +1308,11 @@ function Test-SuiteUninstallReinstalled {
     $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'reinstalled-suite-again'
     Check ($r.Code -eq 0) "Suite Setup runs again over it (exit $($r.Code))"
     Check ($r.Log -cnotmatch 'OWNER: Midi Fadester new') 'a Suite Setup run over the part installed on its own does not record it as the suite''s'
+    Check ([string]((Get-ItemProperty -LiteralPath $ownerKey).'Midi Fadester') -ceq 'unknown') 'that run records it as unknown'
     $u = Uninstall-Suite 'reinstalled-uninstall'
     Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (exit $($u.Code))"
-    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Midi Fadester is recorded as this setup''s, but it is not the installation setup recorded') 'its log says the record does not name this installation'
+    # The second run recorded 'unknown' (not the installation it recorded), so the uninstaller keeps the part as unknown.
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Midi Fadester installed yes, owner unknown, remove no') 'its log says the part is unknown and kept'
     Check (Installed $c.midiFadester.appId) 'Midi Fadester installed again on its own is kept by a quiet suite uninstall'
   } finally { Remove-Everything 'reinstalled' }
 }

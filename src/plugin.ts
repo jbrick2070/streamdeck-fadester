@@ -30,7 +30,9 @@ import {
   PropertyInspectorBridge
 } from "./pi/pi-bridge.js";
 import { DirectObsPropertyInspectorBridge } from "./pi/direct-obs-bridge.js";
-import { startPluginPresence } from "./obs/presence.js";
+import { presenceAppForPlugin, startPluginPresence } from "./obs/presence.js";
+import { isRunningInOpenDeck } from "./opendeck/starter.js";
+import { pluginVersion } from "./pi/plugin-version.js";
 import { vjsterPortFrom } from "./obs/setup-checklist.js";
 import { profilePathForSlug } from "./types/layouts.js";
 import {
@@ -73,8 +75,18 @@ const readSavedPassword = (host: string, port: number): string => savedObsPasswo
 const readSavedServer = (host: string): ReturnType<typeof savedObsServerFor> => savedObsServerFor(host);
 const enhancedClient = new FadesterClient(DEFAULT_GLOBAL_SETTINGS, { readSavedPassword, readSavedServer });
 const store = new FadesterStore(enhancedClient);
-const directClient = new DirectObsClient(DEFAULT_GLOBAL_SETTINGS, { readSavedPassword, readSavedServer });
+// The T-bar route's sign-in hello (Midi Fadester's `presence`) names this app as presence does: "opendeck" inside
+// OpenDeck, "streamdeck" in the Stream Deck app. `pluginDir` is read on connect, after this file has run.
+const directClient = new DirectObsClient(DEFAULT_GLOBAL_SETTINGS, {
+  readSavedPassword,
+  readSavedServer,
+  tbarHelloApp: () => presenceAppForPlugin(isRunningInOpenDeck(pluginDir)),
+  tbarHelloVersion: pluginVersion
+});
 directClient.on("tbarTurnIgnored", (reason: string) => streamDeck.logger.info(`T-bar dial: ${reason}`));
+// One line per connection: which way the T-bar dial reaches OBS's T-bar.
+directClient.on("tbarRoute", (route: string) => streamDeck.logger.info(`T-bar route: ${
+  route === "vendor" ? "Midi Fadester" : route === "off" ? "off (Midi Fadester did not answer)" : "accessibility / obs-websocket"}`));
 const layers = new LayerController(directClient);
 // The VJ rig (PLAN.md 10): one filter controller and one panic latch for every control.
 const filters = new FilterController(directClient);

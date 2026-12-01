@@ -22,14 +22,35 @@ import {
   NativeTbarUncertain,
   nativeTbarBlocker,
   nativeTbarEligible,
-  nativeTick
+  nativeTick,
+  TbarEnd
 } from "./native-tbar.js";
+import {
+  NativeTbarVendor,
+  TBAR_RELEASE_TICK,
+  TBAR_VENDOR_MOVE_TIMEOUT_MS,
+  TBAR_VENDOR_NAME,
+  TBAR_VENDOR_READ_TIMEOUT_MS,
+  TBAR_VENDOR_ROUTE_ENABLED,
+  TBAR_VENDOR_SIGN_IN_TRIES,
+  TbarHelloOutcome,
+  TbarRoute,
+  TbarVendorCall,
+  TbarVendorRead,
+  newThrowName,
+  tbarAnsweredFromObsThread,
+  tbarReadOpen,
+  tbarRouteForHello
+} from "./native-tbar-vendor.js";
+import { PRESENCE_REQUEST_TYPE, PresenceApp, presenceRequestData } from "./presence.js";
 
 export { defaultNativeTbar };
 import {
   ObsVendorClient,
   ObsVendorClientOptions,
-  ObsVendorError
+  ObsVendorError,
+  isObsNotReady,
+  isObsVendorMissingError
 } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 
 export const DIRECT_SCENE_NEXT = "__next_scene__";
@@ -60,6 +81,26 @@ export const TBAR_TIMED_TRANSITION_MAX_MS = 10_000;
 const SCENE_CYCLE_HOLD_MAX_MS = 2000;
 
 export type DirectSceneOperation = "preview" | "cut" | "transition";
+
+/** With the T-bar off and its sign-in fence unanswered, the fence is asked again this often until it is answered. */
+export const TBAR_OFF_FENCE_RETRY_MS = 1000;
+/**
+ * Midi Fadester's own timing at its door: 150 ms for a write to start on OBS's thread (else it is given up,
+ * `tbar_timeout`), then a 300 ms answer wait (after which it answers `tbar_unconfirmed`; a started job may still be
+ * running), and a margin. It bounds nothing for certain: a write from an earlier connection that reaches the door
+ * before any fence of this one is answered can still land. The T-bar is off on such a connection, and nothing it
+ * shows or does takes that landing for a throw of its own.
+ */
+export const TBAR_ADMISSION_WINDOW_MS = 150 + 300 + 100;
+/**
+ * A new connection to an OBS does not say hello or fence until this long after the last socket to it that carried
+ * T-bar writes closed, so a write still on its way there has usually been run or given up by then and the sign-in fence
+ * comes after it. It narrows the window and proves nothing: only an answered fence does (a write reaching the door
+ * after it is refused). Reconnects normally wait longer anyway.
+ */
+export const TBAR_SIGN_IN_QUIET_MS = TBAR_ADMISSION_WINDOW_MS + 100;
+/** When a socket that carried T-bar writes to an OBS (`host:port`) last closed, on this process's monotonic clock. */
+const tbarWriterClosedAt = new Map<string, number>();
 
 export function sceneTargetIndex(target: string): number | undefined {
   const match = /^__scene_index_(\d+)__$/.exec(target);
@@ -292,6 +333,15 @@ export type DirectObsClientOptions = Pick<
    */
   nativeTbar?: false | ((port: number) => NativeTbar | undefined);
   nativePlatform?: string;
+  /**
+   * Midi Fadester's T-bar route (design v7): the `app` the sign-in hello names ("opendeck" inside OpenDeck, from
+   * src/plugin.ts), the version it sends, the time limits of its calls (tests shorten them), and the hand-test switch
+   * (`FADESTER_TBAR_ROUTE=accessibility` by default from the environment: sign in and fence, then today's path).
+   */
+  tbarHelloApp?: () => PresenceApp;
+  tbarHelloVersion?: () => string;
+  tbarVendorTimeoutsMs?: { read: number; move: number };
+  tbarRouteOverride?: string;
 };
 
 /**
@@ -307,6 +357,8 @@ export type NativeTbarStatus =
   | "permission"
   | "unreachable"
   | "unavailable"
+  | "noAnswer"
+  | "vendorRefused"
   | "off";
 
 /** A throw that moves OBS's real slider: the scenes it started between and where the slider was last put. */
@@ -316,6 +368,19 @@ interface NativeThrow {
   at: number;
   started: boolean;
   released: boolean;
+  /** Midi Fadester's route: the throw's name, made when it started from rest (or taken from the read on a pickup). */
+  name?: string;
+  /** Midi Fadester's route: the tick of the last move target sent (it may have landed). */
+  lastSent?: number;
+  /** Midi Fadester's route: the end of the release that was sent. */
+  releasedEnd?: TbarEnd;
+  /** Midi Fadester's route: a write's answer was unclear and the closer could not prove anything yet. */
+  unsettled?: boolean;
+  /**
+   * Midi Fadester's route: a picked-up throw Midi Fadester holds no record of (a hand opened it). Its record opens only
+   * on a move (design 3.3), so a release is preceded by one move toward its end, which takes the throw over.
+   */
+  takeOver?: boolean;
 }
 
 interface PendingTbarNudge {
@@ -445,9 +510,43 @@ export class DirectObsClient extends ObsVendorClient {
   private nativeTried = false;
   private nativeThrow: NativeThrow | null = null;
   /** Remembered open throw across an automatic reconnect or reconnectNow so starting Program and position survive. */
-  private disconnectedThrow: { live: string; next: string; at: number; wasNative: boolean } | null = null;
+  private disconnectedThrow: {
+    live: string;
+    next: string;
+    at: number;
+    wasNative: boolean;
+    /** Midi Fadester's route: the OBS run (`instance`) and the throw's name; used only on the same instance. */
+    instance?: string;
+    name?: string;
+    released?: boolean;
+    releasedEnd?: TbarEnd;
+    lastSent?: number;
+  } | null = null;
   /** True when pickUpOpenFade adopted an open throw whose real Qt slider was confirmed above tick 0. */
   private pickedUpNativeSlider = false;
+  /** Midi Fadester's route: the name a picked-up throw goes on with (the read's, or a new one). */
+  private pickedUpName = "";
+  /**
+   * The T-bar route this connection's sign-in chose (design 4.1), tied to the connection and the socket: Midi Fadester
+   * (its backend), today's path, or off (a closed backend). Null before the decision.
+   */
+  private tbarRoute: {
+    connection: number;
+    socket: object | null;
+    route: TbarRoute;
+    instance: string;
+    backend: NativeTbarVendor | null;
+    /** The OBS (`host:port`) this connection signed in to, as it was then: its writes went there. */
+    endpoint: string;
+  } | null = null;
+  private readonly tbarHelloApp: () => PresenceApp;
+  private readonly tbarHelloVersion: () => string;
+  private readonly tbarVendorTimeoutsMs: { read: number; move: number };
+  private readonly tbarRouteOverride: string;
+  /** The end the closer last closed a throw at (to tell a take the closer finished from a refused opening move). */
+  private lastCloserEnd: TbarEnd | null = null;
+  /** Whether the closer ran since it was last reset (a take tells its own release from the closer's). */
+  private closerRan = false;
   private lastBeginNativeFailure: unknown = null;
   /** Backend chosen at rest and pinned for the whole throw ("native" UIA vs "toggle" obs-websocket). */
   private throwBackend: "none" | "native" | "toggle" = "none";
@@ -458,7 +557,7 @@ export class DirectObsClient extends ObsVendorClient {
   private inFlightTerminal = false;
   private pendingNudge: PendingTbarNudge | null = null;
   /** What the helper last found: OBS's slider read, Accessibility denied, refused (window closed/minimised, admin), or no helper. */
-  private nativeReach: "unknown" | "following" | "permission" | "unreachable" | "unavailable" = "unknown";
+  private nativeReach: "unknown" | "following" | "permission" | "unreachable" | "unavailable" | "vendorRefused" = "unknown";
   /** The selected transition's kind, as last read: OBS's slider mixes only with a Fade. */
   private transitionKind = "";
   /** Why the last catalog read got no scene list, or null. */
@@ -488,6 +587,10 @@ export class DirectObsClient extends ObsVendorClient {
     this.mediaPauseWaitMs = options?.mediaPauseWaitMs ?? MEDIA_PAUSE_WAIT_MS;
     this.nativeOption = options?.nativeTbar ?? defaultNativeTbar;
     this.nativePlatform = options?.nativePlatform ?? process.platform;
+    this.tbarHelloApp = options?.tbarHelloApp ?? (() => "streamdeck");
+    this.tbarHelloVersion = options?.tbarHelloVersion ?? (() => "");
+    this.tbarVendorTimeoutsMs = options?.tbarVendorTimeoutsMs ?? { read: TBAR_VENDOR_READ_TIMEOUT_MS, move: TBAR_VENDOR_MOVE_TIMEOUT_MS };
+    this.tbarRouteOverride = options?.tbarRouteOverride ?? process.env.FADESTER_TBAR_ROUTE ?? "";
     // Several controls on a full deck intentionally share this one client.
     this.setMaxListeners(0);
     this.on("connectionReset", () => this.wholeMix.reset());
@@ -525,15 +628,27 @@ export class DirectObsClient extends ObsVendorClient {
 
   private saveDisconnectedThrow(): void {
     const activeAt = this.nativeThrow ? clampUnit(this.nativeThrow.at) : clampUnit(this.catalog.tbarPosition);
+    // Midi Fadester's route: a first move whose answer never came may have landed: kept with its name and target.
+    const inFlight = (this.nativeThrow?.lastSent ?? 0) > 0;
     const activeScenes = this.nativeThrow
       ? { live: this.nativeThrow.live, next: this.nativeThrow.next }
       : this.tbarThrow;
-    if (activeScenes && activeScenes.next && activeAt > 0) {
+    if (activeScenes && activeScenes.next && (activeAt > 0 || inFlight)) {
       this.disconnectedThrow = {
         live: activeScenes.live,
         next: activeScenes.next,
         at: activeAt,
-        wasNative: this.nativeThrow !== null || this.throwBackend === "native" || this.pickedUpNativeSlider
+        wasNative: this.nativeThrow !== null || this.throwBackend === "native" || this.pickedUpNativeSlider,
+        // The connection's route is read without its socket: the socket may already be gone when the status changes.
+        ...(this.tbarRoute && this.tbarRoute.connection === this.connectionGeneration && this.tbarRoute.route !== "today"
+          ? {
+              instance: this.tbarRoute?.instance ?? "",
+              name: this.nativeThrow?.name ?? (this.pickedUpNativeSlider ? this.pickedUpName : ""),
+              released: this.nativeThrow?.released ?? false,
+              ...(this.nativeThrow?.releasedEnd ? { releasedEnd: this.nativeThrow.releasedEnd } : {}),
+              ...(this.nativeThrow?.lastSent !== undefined ? { lastSent: this.nativeThrow.lastSent } : {})
+            }
+          : {})
       };
     }
   }
@@ -945,6 +1060,8 @@ export class DirectObsClient extends ObsVendorClient {
       };
     }
     try {
+      // Midi Fadester's route (and the T-bar off): its own step, never the obs-websocket write below.
+      if (this.onVendorRoute()) return await this.writeTbarVendor(position, generation);
       // Backend is chosen at rest and pinned for the whole throw ("native" UIA vs "toggle" obs-websocket).
       let moved = false;
       if (this.throwBackend !== "toggle") {
@@ -999,7 +1116,7 @@ export class DirectObsClient extends ObsVendorClient {
         // Back at Live, a release ends OBS's manual transition. OBS's own slider never moved, so its release takes
         // the cancel branch, which is what 0 means; short of 0 the transition stays active and follows the next write.
         const releaseAtLive = position === 0 && this.catalog.tbarPosition > 0;
-        await this.sendObsRequest("SetTBarPosition", { position, release: releaseAtLive });
+        await this.tbarFallback({ position, release: releaseAtLive });
         this.requireControlGeneration(generation);
         // A release cancels only while OBS's own slider is near its start. One a hand (or an earlier helper) left
         // part-way keeps the fade open, and OBS's transition buttons locked: then the fade is finished instead.
@@ -1027,6 +1144,8 @@ export class DirectObsClient extends ObsVendorClient {
   /** The helper for OBS's own slider when it can reach this OBS (Windows, OBS 33 on this computer). */
   private nativeSlider(): NativeTbar | null {
     if (this.nativeOption === false || !this.isConnected()) return null;
+    // Midi Fadester's route skips the accessibility gates (OS, local, OBS 33): its backend, or a closed one.
+    if (this.onVendorRoute()) return this.vendorBackend();
     if (!nativeTbarEligible(this.nativePlatform, this.settings.host, this.obsVersion)) return null;
     if (!this.native && !this.nativeTried) {
       this.nativeTried = true;
@@ -1040,6 +1159,12 @@ export class DirectObsClient extends ObsVendorClient {
   /** For the dial's settings page: whether OBS's own slider follows the dial, or why not. */
   public getNativeTbarStatus(): NativeTbarStatus {
     if (this.nativeOption === false || !this.isConnected() || !this.catalog.studioMode) return "off";
+    const route = this.currentTbarRoute();
+    if (route === "off") return "noAnswer";
+    // On Midi Fadester's route the slider follows with any transition, on any computer, in any OBS it runs in.
+    if (route === "vendor") {
+      return this.nativeReach === "following" || this.nativeReach === "vendorRefused" ? this.nativeReach : "off";
+    }
     const blocker = nativeTbarBlocker(this.nativePlatform, this.settings.host, this.obsVersion);
     if (blocker) return blocker;
     if (this.nativeReach === "unavailable") return "unavailable";
@@ -1057,6 +1182,23 @@ export class DirectObsClient extends ObsVendorClient {
     if (this.nativeOption === false || !this.isConnected() || !this.catalog.studioMode) return;
     const connection = this.connectionGeneration;
     const before = this.getNativeTbarStatus();
+    if (this.onVendorRoute()) {
+      // Only the status: a background read never changes a throw.
+      const native = this.vendorBackend();
+      if (!native.isClosed()) {
+        try {
+          await native.readState();
+          if (connection === this.connectionGeneration) this.nativeReach = "following";
+        } catch (error) {
+          if (connection === this.connectionGeneration) {
+            this.nativeReach = "unknown";
+            this.noteVendorRefusal(error, false);
+          }
+        }
+      }
+      if (connection === this.connectionGeneration && this.getNativeTbarStatus() !== before) this.emitDirectState();
+      return;
+    }
     try {
       const native = this.nativeSlider();
       if (native) {
@@ -1099,6 +1241,13 @@ export class DirectObsClient extends ObsVendorClient {
 
   /** Ends the mover and any throw it was driving: the next connection finds OBS again. */
   private endNative(): void {
+    // A connection that sent T-bar writes ends: the next sign-in to this OBS waits out the admission window.
+    // Against the OBS this socket signed in to, not the settings now (they may have changed while it was open).
+    if (this.tbarRoute?.route === "vendor" && this.tbarRoute.backend?.hasSentWrites()) {
+      tbarWriterClosedAt.set(this.tbarRoute.endpoint, monotonicNow());
+    }
+    this.tbarRoute?.backend?.close();
+    this.tbarRoute = null;
     this.nativeThrow = null;
     this.pickedUpNativeSlider = false;
     this.lastBeginNativeFailure = null;
@@ -1148,7 +1297,11 @@ export class DirectObsClient extends ObsVendorClient {
         this.catalog.studioMode &&
         Boolean(this.catalog.currentProgramScene) &&
         this.catalog.currentProgramScene === this.catalog.currentPreviewScene;
+      // Not before the connection is ready and its T-bar route chosen (the sign-in may be waiting out its window).
+      if (!this.isConnected() || this.currentTbarRoute() === "undecided") return this.catalog.tbarPosition;
       if (this.catalog.tbarPosition === 0 && !this.nativeThrow && !sameProgramAndPreview) return 0;
+      // A throw the closer could not settle stays for the next gesture, which proves it with a fenced read first.
+      if (this.nativeThrow?.unsettled) return this.catalog.tbarPosition;
       const cursor = await this.readTransitionCursor(generation);
       if (!(cursor > 0 && cursor < 1)) {
         this.catalog.tbarPosition = 0;
@@ -1287,7 +1440,7 @@ export class DirectObsClient extends ObsVendorClient {
         // At <= 102 OBS's release cancels the manual transition: Program stays the scene the throw started from.
         if (!own.released) {
           own.released = true;
-          await this.sendObsRequest("SetTBarPosition", { position: 0, release: true });
+          await this.tbarFallback({ position: 0, release: true });
         }
         this.requireControlGeneration(generation);
         await this.confirmNativeRelease(native, own.live, own.next, generation, "errorControlChanged");
@@ -1332,7 +1485,762 @@ export class DirectObsClient extends ObsVendorClient {
     }
   }
 
+  // ---- Midi Fadester's T-bar route (design v7, sections 4 and 5) ----
+
+  /** The route this connection's sign-in chose, or "undecided" (before the decision, or for another connection). */
+  private currentTbarRoute(): TbarRoute | "undecided" {
+    const record = this.tbarRoute;
+    if (!record || record.connection !== this.connectionGeneration || record.socket !== this.currentSocket()) return "undecided";
+    return record.route;
+  }
+
+  /** Midi Fadester's route or the T-bar off: the T-bar code sends only the three vendor requests (or nothing). */
+  private onVendorRoute(): boolean {
+    const route = this.currentTbarRoute();
+    return route === "vendor" || route === "off";
+  }
+
+  /** This connection's backend on Midi Fadester's route; a closed one (every call refused, nothing sent) otherwise. */
+  private vendorBackend(): NativeTbarVendor {
+    const record = this.tbarRoute;
+    if (record?.backend && this.onVendorRoute()) return record.backend;
+    return new NativeTbarVendor(() => Promise.reject(new Error("The T-bar is off.")), { closed: true });
+  }
+
+  /**
+   * The one way OBS's T-bar is written over obs-websocket (`SetTBarPosition`), or Studio Mode is left to finish or end
+   * a fade: today's path only. On Midi Fadester's route, with the T-bar off, or before the route is chosen, it is
+   * refused here and nothing is sent.
+   */
+  private tbarFallback(step: { position: number; release: boolean } | "leaveStudioMode"): Promise<Record<string, unknown>> {
+    if (this.currentTbarRoute() !== "today") {
+      return Promise.reject(new DirectObsError(ownText("errorControlChanged"), 409));
+    }
+    if (step === "leaveStudioMode") return this.sendObsRequest("SetStudioModeEnabled", { studioModeEnabled: false });
+    return this.sendObsRequest("SetTBarPosition", { position: step.position, release: step.release });
+  }
+
+  /**
+   * The route table at sign-in (design 4.1): the `presence` hello (asked up to 3 times when it gets no answer in 1 s),
+   * then on Midi Fadester's route the sign-in fence (`tbar_read { fence: true }` answered from OBS's thread, up to 3
+   * tries; else the T-bar is off). A lost connection, a stopping client or NotReady throws and nothing is kept.
+   */
+  private async decideTbarRoute(connection: number, socket: object | null): Promise<void> {
+    this.tbarRoute?.backend?.close();
+    this.tbarRoute = null;
+    const endpoint = this.tbarEndpoint(); // the OBS this socket signed in to
+    const record = (route: TbarRoute, instance = "", backend: NativeTbarVendor | null = null): void => {
+      this.tbarRoute = { connection, socket, route, instance, backend, endpoint };
+      this.emit("tbarRoute", route);
+    };
+    if (this.nativeOption === false || !TBAR_VENDOR_ROUTE_ENABLED) {
+      record("today");
+      return;
+    }
+    const gone = (): boolean =>
+      connection !== this.connectionGeneration || socket === null || this.currentSocket() !== socket ||
+      !this.isIdentified() || !this.isRunning();
+    const passUp = (error: unknown): boolean => gone() || isObsNotReady(error);
+    const call: TbarVendorCall = (requestType, requestData, timeoutMs) =>
+      this.callVendorRaw(TBAR_VENDOR_NAME, requestType, requestData, timeoutMs);
+    const lost = (): DirectObsError => new DirectObsError(ownText("errorConnectionReset"), 500);
+
+    // Nothing is sent until the admission window after the last socket to this OBS that carried T-bar writes closed
+    // has passed: a write from it has usually been run or given up by then. Only an answered fence settles anything.
+    const closedAt = tbarWriterClosedAt.get(endpoint);
+    if (closedAt !== undefined) {
+      const wait = closedAt + TBAR_SIGN_IN_QUIET_MS - monotonicNow();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (gone()) throw lost();
+    }
+
+    let outcome: TbarHelloOutcome | null = null;
+    for (let attempt = 0; attempt < TBAR_VENDOR_SIGN_IN_TRIES && outcome === null; attempt++) {
+      try {
+        const hello = presenceRequestData(this.tbarHelloApp(), this.tbarHelloVersion());
+        outcome = { kind: "reply", data: await call(PRESENCE_REQUEST_TYPE, { ...hello }, this.tbarVendorTimeoutsMs.read) };
+      } catch (error) {
+        if (passUp(error)) throw error;
+        const noAnswer = (error as { code?: unknown } | null)?.code === 504;
+        if (!noAnswer || attempt === TBAR_VENDOR_SIGN_IN_TRIES - 1) outcome = { kind: "error", error };
+      }
+    }
+    if (gone()) throw lost();
+    let route = tbarRouteForHello(outcome!);
+    let backend: NativeTbarVendor | null = null;
+    let instance = "";
+    let offFenceAgain = false;
+    /** The sign-in fence: a fenced read answered from OBS's thread, up to `tries` times. Its epoch, or null. */
+    const fence = async (tries: number): Promise<number | null> => {
+      for (let attempt = 0; attempt < tries; attempt++) {
+        try {
+          const reply = await call("tbar_read", { fence: true }, this.tbarVendorTimeoutsMs.read);
+          if (tbarAnsweredFromObsThread(reply)) return reply.epoch as number;
+        } catch (error) {
+          if (passUp(error)) throw error;
+        }
+      }
+      return null;
+    };
+    if (route === "vendor") {
+      instance = String((outcome as { data: Record<string, unknown> }).data.instance);
+      const epoch = await fence(TBAR_VENDOR_SIGN_IN_TRIES);
+      if (gone()) throw lost();
+      if (epoch === null) {
+        route = "off";
+        offFenceAgain = true;
+      } else {
+        backend = new NativeTbarVendor(call, { epoch, readTimeoutMs: this.tbarVendorTimeoutsMs.read, moveTimeoutMs: this.tbarVendorTimeoutsMs.move });
+      }
+    } else if (route === "off") {
+      // The T-bar off: nothing of the T-bar is sent on this connection, except this sign-in fence (once when Midi
+      // Fadester gave no answer at all; up to 3 times when it answered something unclear). Once a fence is answered, a
+      // write an earlier connection left on its way that reaches the door after it is refused; until then nothing is
+      // promised. Its outcome does not change the route.
+      const fenced = await fence(outcome!.kind === "reply" ? TBAR_VENDOR_SIGN_IN_TRIES : 1);
+      if (gone()) throw lost();
+      if (fenced === null) offFenceAgain = true;
+    }
+    // Hand tests: sign in and fence first, then today's path.
+    if (route === "vendor" && this.tbarRouteOverride === "accessibility") {
+      route = "today";
+      backend = null;
+    }
+    if (route === "off") backend = new NativeTbarVendor(call, { closed: true });
+    record(route, instance, backend);
+    if (route === "off" && offFenceAgain) this.fenceUntilAnswered(connection, socket, call);
+  }
+
+  /**
+   * The T-bar off and its sign-in fence unanswered: an unanswered fence proves nothing, so it is asked again once a
+   * second, in the background, until one is answered from OBS's thread or the connection ends. Nothing else of the
+   * T-bar is sent, and the T-bar stays off for the connection either way.
+   */
+  private fenceUntilAnswered(connection: number, socket: object | null, call: TbarVendorCall): void {
+    const again = (): void => {
+      const timer = setTimeout(() => {
+        const record = this.tbarRoute;
+        if (!record || record.connection !== connection || record.socket !== socket || record.route !== "off" ||
+          this.currentSocket() !== socket || !this.isRunning()) return;
+        call("tbar_read", { fence: true }, this.tbarVendorTimeoutsMs.read).then(
+          (reply) => {
+            if (!tbarAnsweredFromObsThread(reply)) again();
+          },
+          // No such request: there is no fence to wait for (and nothing it could fence). Anything else: again.
+          (error: unknown) => {
+            if (!isObsVendorMissingError(error)) again();
+          }
+        );
+      }, TBAR_OFF_FENCE_RETRY_MS);
+      timer.unref?.();
+    };
+    again();
+  }
+
+  /**
+   * The settings page's line on Midi Fadester's route: "could not move the T-bar" after Midi Fadester itself refused
+   * (anything but "not yours any more", a first move OBS did not start, or a stale fence, which say nothing about the
+   * T-bar); "follows" again after the next step or read it carries out.
+   */
+  private noteVendorRefusal(error: unknown, emit = true): void {
+    if (!(error instanceof NativeTbarRefusal) || !error.code) return;
+    if (error.reason === "moved" || error.reason === "noStart" || error.code === "tbar_stale" || error.code === "tbar_busy") return;
+    const before = this.getNativeTbarStatus();
+    this.nativeReach = "vendorRefused";
+    if (emit && this.getNativeTbarStatus() !== before) this.emitDirectState();
+  }
+
+  /** The OBS a connection's T-bar writes go to: host (loopback names as one) and port. */
+  private tbarEndpoint(): string {
+    const host = this.settings.host.trim().toLowerCase();
+    const same = host === "localhost" || host === "::1" || host === "[::1]" ? "127.0.0.1" : host;
+    return `${same}:${this.getActivePort()}`;
+  }
+
+  /** The end a close-out the app did not ask for goes to: a sent release's own; a take; else as today, by position. */
+  private automaticEnd(own: NativeThrow, wantTake: boolean): TbarEnd {
+    if (own.released && own.releasedEnd) return own.releasedEnd;
+    if (wantTake) return "take";
+    return clampUnit(own.at) >= 0.5 ? "take" : "cancel";
+  }
+
+  /** The ticks the app itself put the slider on during `own`: where it was, the last target sent, a sent release's. */
+  private ownTicks(own: NativeThrow): Set<number> {
+    const ticks = new Set<number>([nativeTick(clampUnit(own.at))]);
+    if (own.lastSent !== undefined) ticks.add(own.lastSent);
+    if (own.released && own.releasedEnd) ticks.add(TBAR_RELEASE_TICK[own.releasedEnd]);
+    return ticks;
+  }
+
+  /** One dial step on Midi Fadester's route: moved, closed (the throw ended: 0) or dropped (nothing changes). */
+  private async writeTbarVendor(position: number, generation: number): Promise<number> {
+    const outcome = await this.moveNativeTbarVendor(this.vendorBackend(), position, generation, false);
+    this.requireControlGeneration(generation);
+    if (outcome === "dropped") {
+      this.noteTbarIgnored("Midi Fadester refused the step: it was dropped");
+      return this.catalog.tbarPosition;
+    }
+    if (outcome === "closed") {
+      this.nativeThrow = null;
+      this.tbarThrow = null;
+      this.pickedUpNativeSlider = false;
+      this.disconnectedThrow = null;
+      this.throwBackend = "none";
+      this.catalog.tbarPosition = 0;
+      // Nothing is open (a refused first move, or a throw closed): a Scene loop step started for it is dropped.
+      this.cancelSceneCycle();
+      this.emitDirectState();
+      return 0;
+    }
+    this.throwBackend = "native";
+    this.catalog.tbarPosition = position;
+    this.emitDirectState();
+    return position;
+  }
+
+  /**
+   * `moveNativeTbar` on Midi Fadester's route (design 5): a move, or at 0 one cancel release. A refusal mid-throw (or on
+   * a picked-up slider's first read, or a closer that stopped) is *dropped* and changes nothing; a refusal of the first
+   * move from rest clears the throw ("choose a different scene" when OBS did not start); "not yours any more" lets go;
+   * an unclear answer goes to the closer.
+   */
+  private async moveNativeTbarVendor(
+    native: NativeTbarVendor,
+    position: number,
+    generation: number,
+    wantTake: boolean
+  ): Promise<"moved" | "closed" | "dropped"> {
+    if (!this.nativeThrow) {
+      if (position <= 0 && this.catalog.tbarPosition <= 0) return "closed";
+      const begun = await this.beginNativeThrowVendor(native, generation);
+      if (begun !== "ok") return begun;
+    }
+    const own = this.nativeThrow!;
+    if (!this.nativeThrowHolds(own)) {
+      this.abandonNativeThrow();
+      throw new DirectObsError(ownText("errorControlChanged"), 409);
+    }
+    const fromRest = !own.started && own.at === 0;
+    const cue = this.catalog.currentPreviewScene;
+    const queueNextScene = this.sceneCycle !== null;
+    // After an unclear write the closer could not settle, every step goes to the closer: a Cancel to cancel, a turn
+    // to the end it would have closed at. Nothing is moved from a tick that may no longer be where the slider is.
+    if (own.unsettled) {
+      return this.closeThrowVendor(native, own, position <= 0 ? "cancel" : this.automaticEnd(own, wantTake), cue, queueNextScene, generation);
+    }
+    if (position <= 0) {
+      if (fromRest) {
+        this.nativeThrow = null;
+        return "closed";
+      }
+      return this.releaseNativeThrowVendor(native, own, "cancel", cue, queueNextScene, generation);
+    }
+    if (nativeTick(position) === nativeTick(clampUnit(own.at))) {
+      // Nothing to write (the step rounds to the tick the slider is on): no move is sent, nothing changes.
+      if (fromRest) {
+        this.nativeThrow = null;
+        return "closed";
+      }
+      return "moved";
+    }
+    const lastSent = own.lastSent;
+    own.lastSent = nativeTick(position);
+    try {
+      const landed = await native.move(own.at, position, own.name);
+      this.requireControlGeneration(generation);
+      own.at = landed;
+      own.started = true; // Midi Fadester answers a first move only once OBS really started (else tbar_no_start)
+      own.takeOver = false; // a move from above 0 opens Midi Fadester's record when none was open
+      this.holdNativeThrow(own);
+      this.nativeReach = "following";
+      return "moved";
+    } catch (error) {
+      this.requireControlGeneration(generation);
+      if (this.nativeThrow !== own) {
+        this.abandonNativeThrow();
+        if (error instanceof DirectObsError) throw error;
+        throw new DirectObsError(ownText("errorControlChanged"), 409);
+      }
+      if (error instanceof NativeTbarRefusal) {
+        own.lastSent = lastSent; // nothing was written
+        this.noteVendorRefusal(error);
+        if (fromRest) {
+          this.nativeThrow = null;
+          if (error.reason === "noStart") {
+            this.tbarThrow = null;
+            this.throwBackend = "none";
+            this.catalog.tbarPosition = 0;
+            this.emitDirectState();
+            this.noteTbarIgnored("Live and Next are the same scene");
+            throw new DirectObsError(ownText("mixerChooseDifferent"), 409);
+          }
+          return "closed";
+        }
+        if (error.reason === "moved") {
+          this.abandonNativeThrow();
+          this.emitDirectState();
+          throw new DirectObsError(ownText("errorControlChanged"), 409);
+        }
+        return "dropped";
+      }
+      if (error instanceof NativeTbarUncertain) {
+        return this.closeThrowVendor(native, own, this.automaticEnd(own, wantTake), cue, queueNextScene, generation);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * `beginNativeThrow` on Midi Fadester's route: from rest a new throw with a new name (Midi Fadester itself refuses a
+   * first move that cannot start); a picked-up throw is read first and goes on with the read's name. Any transition.
+   */
+  private async beginNativeThrowVendor(native: NativeTbarVendor, generation: number): Promise<"ok" | "closed" | "dropped"> {
+    const studio = this.catalogEventRevisions.studio;
+    const pickedUp = this.catalog.tbarPosition > 0 && this.tbarThrow !== null;
+    const live = pickedUp ? this.tbarThrow!.live : this.catalog.currentProgramScene;
+    const next = pickedUp ? this.tbarThrow!.next : this.catalog.currentPreviewScene;
+    if (!next || (!pickedUp && (!live || live === next))) return "closed";
+    if (!pickedUp) {
+      this.nativeThrow = { live, next, at: 0, started: false, released: false, name: newThrowName() };
+      return "ok";
+    }
+    let read: TbarVendorRead;
+    try {
+      read = await native.readState();
+    } catch {
+      this.requireControlGeneration(generation);
+      if (!this.catalog.studioMode || this.catalogEventRevisions.studio !== studio) throw new DirectObsError(ownText("errorControlChanged"), 409);
+      return "dropped";
+    }
+    this.requireControlGeneration(generation);
+    // Studio Mode changed while the read was on its way: the picked-up throw is gone with OBS's old T-bar.
+    if (!this.catalog.studioMode || this.catalogEventRevisions.studio !== studio) throw new DirectObsError(ownText("errorControlChanged"), 409);
+    if (!tbarReadOpen(read)) return "closed"; // the fade ended meanwhile
+    if (read.tick <= 0) {
+      // A transition runs with the slider at rest: not a throw on OBS's slider. The operator's.
+      this.abandonNativeThrow();
+      this.emitDirectState();
+      throw new DirectObsError(ownText("errorControlChanged"), 409);
+    }
+    const name = (this.pickedUpNativeSlider ? this.pickedUpName : "") || read.throwName || newThrowName();
+    this.nativeThrow = {
+      live, next, at: read.position, started: true, released: false, name, lastSent: read.tick,
+      ...(read.throwName ? {} : { takeOver: true })
+    };
+    return "ok";
+  }
+
+  /** One release that names its end. Refused: `released` goes back to false and the step is dropped. Unclear: closer. */
+  private async releaseNativeThrowVendor(
+    native: NativeTbarVendor,
+    own: NativeThrow,
+    end: TbarEnd,
+    cue: string,
+    queueNextScene: boolean,
+    generation: number
+  ): Promise<"closed" | "dropped"> {
+    if (own.takeOver) {
+      // A throw Midi Fadester holds no record of: one move toward the end first takes it over (design 3.3).
+      const at = nativeTick(clampUnit(own.at));
+      const toward = end === "cancel" ? (at === 1 ? 2 : 1) : (at === NATIVE_TBAR_MAX ? NATIVE_TBAR_MAX - 1 : NATIVE_TBAR_MAX);
+      const lastSent = own.lastSent;
+      own.lastSent = toward;
+      try {
+        own.at = await native.move(own.at, toward / NATIVE_TBAR_MAX, own.name);
+        own.takeOver = false;
+        this.requireControlGeneration(generation);
+        this.holdNativeThrow(own);
+      } catch (error) {
+        this.requireControlGeneration(generation);
+        if (this.nativeThrow !== own) {
+          this.abandonNativeThrow();
+          if (error instanceof DirectObsError) throw error;
+          throw new DirectObsError(ownText("errorControlChanged"), 409);
+        }
+        if (error instanceof NativeTbarRefusal) {
+          own.lastSent = lastSent;
+          if (error.reason === "moved") {
+            this.abandonNativeThrow();
+            this.emitDirectState();
+            throw new DirectObsError(ownText("errorControlChanged"), 409);
+          }
+          return "dropped";
+        }
+        if (error instanceof NativeTbarUncertain) return this.closeThrowVendor(native, own, end, cue, queueNextScene, generation);
+        throw error;
+      }
+      this.requireControlGeneration(generation);
+    }
+    const wasReleased = own.released;
+    const wasEnd = own.releasedEnd;
+    own.released = true;
+    own.releasedEnd = end;
+    try {
+      await native.release(own.at, end, own.name);
+    } catch (error) {
+      this.requireControlGeneration(generation);
+      if (this.nativeThrow !== own) {
+        this.abandonNativeThrow();
+        if (error instanceof DirectObsError) throw error;
+        throw new DirectObsError(ownText("errorControlChanged"), 409);
+      }
+      if (error instanceof NativeTbarRefusal) {
+        own.released = wasReleased;
+        own.releasedEnd = wasEnd;
+        this.noteVendorRefusal(error);
+        if (error.reason === "moved") {
+          this.abandonNativeThrow();
+          this.emitDirectState();
+          throw new DirectObsError(ownText("errorControlChanged"), 409);
+        }
+        return "dropped";
+      }
+      if (error instanceof NativeTbarUncertain) return this.closeThrowVendor(native, own, end, cue, queueNextScene, generation);
+      throw error;
+    }
+    this.requireControlGeneration(generation);
+    this.nativeReach = "following";
+    // Studio Mode changed while the answer was on its way (the throw was ended then): no Preview repair from it.
+    if (this.nativeThrow !== own || !this.catalog.studioMode) return "closed";
+    await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
+    return "closed";
+  }
+
+  /**
+   * The closer (design 4.5): after an unclear write, after a reconnect, for a remembered throw. A fenced read; tick 0
+   * means the throw ended (or, still open, is the operator's); otherwise the read must name this throw and sit on a tick
+   * the app put the slider on, and then one release goes to the wanted end. Nothing else is ever written. "dropped":
+   * nothing could be proven or the release was refused, and the throw stays remembered. The operator's: it lets go.
+   */
+  private async closeThrowVendor(
+    native: NativeTbarVendor,
+    own: NativeThrow,
+    end: TbarEnd,
+    cue: string,
+    queueNextScene: boolean,
+    generation: number
+  ): Promise<"closed" | "dropped"> {
+    this.nativeReconciling = true;
+    this.closerRan = true;
+    this.clearPendingNudge();
+    this.cancelSceneCycle();
+    try {
+      let read: TbarVendorRead;
+      try {
+        read = await native.readState(true);
+      } catch {
+        this.requireControlGeneration(generation);
+        // Studio Mode changed (or the throw was ended) while the read was on its way: nothing is shown or kept.
+        if (this.nativeThrow !== own || !this.catalog.studioMode) throw new DirectObsError(ownText("errorControlChanged"), 409);
+        own.unsettled = true;
+        this.showUnsettled(own);
+        this.noteTbarIgnored("cannot reach OBS's T-bar slider");
+        return "dropped";
+      }
+      this.requireControlGeneration(generation);
+      // Studio Mode changed (or the throw was ended) while the read was on its way: the throw is gone, nothing more.
+      if (this.nativeThrow !== own || !this.catalog.studioMode) throw new DirectObsError(ownText("errorControlChanged"), 409);
+      const lettingGo = (): never => {
+        this.abandonNativeThrow();
+        this.emitDirectState();
+        this.noteTbarIgnored("the T-bar is the operator's now");
+        throw new DirectObsError(ownText("errorControlChanged"), 409);
+      };
+      if (read.tick === 0) {
+        if (tbarReadOpen(read)) lettingGo();
+        // The throw has ended. When a release was sent and its answer lost, it landed: what OBS did stands, and a
+        // later gesture asking for the other end came too late. Nothing more is sent.
+        if (own.released && own.releasedEnd && own.releasedEnd !== end) {
+          this.noteTbarIgnored(own.releasedEnd === "take"
+            ? "a take already sent was finished; Cancel came too late"
+            : "a cancel already sent was finished; the take came too late");
+        }
+        await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
+        return "closed";
+      }
+      if (!own.name || read.throwName !== own.name || !this.ownTicks(own).has(read.tick)) lettingGo();
+      own.at = read.position; // proven the dial's: where it is now, also if the release's answer is lost
+      // Still open under the dial's name: a release sent before did not land. The end is the caller's (an automatic
+      // close-out passes the sent release's own); a Cancel is never answered with a take, nor a take with a cancel.
+      const wanted = end;
+      const wasReleased = own.released;
+      const wasEnd = own.releasedEnd;
+      own.released = true;
+      own.releasedEnd = wanted;
+      try {
+        await native.release(read.position, wanted, own.name);
+      } catch (error) {
+        this.requireControlGeneration(generation);
+        // Studio Mode changed (or the throw was ended) while the release was on its way: nothing is brought back.
+        if (this.nativeThrow !== own || !this.catalog.studioMode) throw new DirectObsError(ownText("errorControlChanged"), 409);
+        if (error instanceof NativeTbarRefusal) {
+          if (error.reason === "moved") lettingGo();
+          own.released = wasReleased;
+          own.releasedEnd = wasEnd;
+          own.unsettled = true;
+          this.showUnsettled(own);
+          this.noteTbarIgnored("cannot reach OBS's T-bar slider");
+          return "dropped";
+        }
+        if (error instanceof NativeTbarUncertain) {
+          own.unsettled = true; // remembered as released
+          this.showUnsettled(own);
+          return "dropped";
+        }
+        throw error;
+      }
+      this.requireControlGeneration(generation);
+      this.lastCloserEnd = wanted;
+      // Studio Mode changed while the release's answer was on its way: OBS's state is not the throw's any more.
+      if (this.nativeThrow !== own || !this.catalog.studioMode) return "closed";
+      await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
+      return "closed";
+    } finally {
+      this.nativeReconciling = false;
+    }
+  }
+
+  /**
+   * A throw the closer could not settle, opened from rest (the dial still shows 0): shown open where it may be, so the
+   * next step goes to the closer instead of starting a new throw over it.
+   */
+  private showUnsettled(own: NativeThrow): void {
+    if (this.catalog.tbarPosition > 0) return;
+    const at = Math.max(clampUnit(own.at), (own.lastSent ?? 0) / NATIVE_TBAR_MAX);
+    if (at <= 0) return;
+    this.tbarThrow ??= { live: own.live, next: own.next };
+    this.throwBackend = "native";
+    this.catalog.tbarPosition = Math.min(at, NATIVE_NEAR_END);
+    this.emitDirectState();
+  }
+
+  /** After a throw closed (taken or cancelled): the dial at rest, Live and Next on different scenes, as today's close. */
+  private async settleAfterClosedThrow(own: NativeThrow, cue: string, queueNextScene: boolean, generation: number): Promise<void> {
+    this.abandonNativeThrow();
+    // Studio Mode turning off or on does not advance the control generation: after each wait it is looked at again,
+    // and a change ends the repair (OBS rebuilt its T-bar; Preview is the operator's now).
+    const studio = this.catalogEventRevisions.studio;
+    const stillSo = (): boolean => {
+      this.requireControlGeneration(generation);
+      return this.catalog.studioMode && this.catalogEventRevisions.studio === studio;
+    };
+    if (!stillSo()) return;
+    await this.refreshCurrentSceneNames();
+    if (!stillSo()) return;
+    const programNow = this.catalog.currentProgramScene;
+    if (programNow === own.next) {
+      const currentPreview = this.catalog.currentPreviewScene;
+      const previewTarget = queueNextScene ? await this.sceneAfter(own.next, generation)
+        : cue && cue !== own.next ? cue
+          : own.live && own.live !== own.next ? own.live
+            : currentPreview && currentPreview !== own.next ? currentPreview
+              : await this.sceneAfter(own.next, generation);
+      if (!stillSo()) return;
+      if (previewTarget && previewTarget !== this.catalog.currentPreviewScene) {
+        await this.sendObsRequest("SetCurrentPreviewScene", { sceneName: previewTarget });
+        if (!stillSo()) return;
+        this.catalog.currentPreviewScene = previewTarget;
+      }
+      this.tbarSettleUntil = Date.now() + TBAR_SETTLE_MS;
+      this.tbarSettleCap = Date.now() + TBAR_SETTLE_MAX_MS;
+    } else if (programNow && this.catalog.currentPreviewScene === programNow) {
+      const previewTarget = cue && cue !== programNow ? cue
+        : own.next && own.next !== programNow ? own.next
+          : await this.sceneAfter(programNow, generation);
+      if (!stillSo()) return;
+      if (previewTarget) {
+        await this.sendObsRequest("SetCurrentPreviewScene", { sceneName: previewTarget });
+        if (!stillSo()) return;
+        this.catalog.currentPreviewScene = previewTarget;
+      }
+    }
+    this.emitDirectState();
+  }
+
+  /**
+   * The take on Midi Fadester's route. A throw already open (the dial's, or one picked up) gets one release that names
+   * the take. From rest: the opening move to one step short of the end (it opens the throw), then that release; an
+   * unclear opening move goes to the closer with the take. A take that cannot be done is dropped (at the open position)
+   * or throws: it never reports 0 as if it had finished, and never falls back to the Studio Mode toggle.
+   */
+  private async performTbarTakeVendor(live: string, next: string, cue: string, queueNextScene: boolean, generation: number): Promise<number> {
+    const native = this.vendorBackend();
+    const dropped = (): number => {
+      this.noteTbarIgnored("Midi Fadester refused the take: it was dropped");
+      if (this.catalog.tbarPosition <= 0) throw new DirectObsError(ownText("errorTakeUnconfirmed"), 500);
+      this.emitDirectState();
+      return this.catalog.tbarPosition;
+    };
+    const ended = (): never => {
+      this.nativeThrow = null;
+      this.tbarThrow = null;
+      this.pickedUpNativeSlider = false;
+      this.throwBackend = "none";
+      this.catalog.tbarPosition = 0;
+      this.emitDirectState();
+      throw new DirectObsError(ownText("errorTakeUnconfirmed"), 500);
+    };
+    if (!this.nativeThrow) {
+      if (this.catalog.tbarPosition > 0 && this.tbarThrow) {
+        // A picked-up throw: read and adopt it, then release it once (no move of its own).
+        const begun = await this.beginNativeThrowVendor(native, generation);
+        this.requireControlGeneration(generation);
+        if (begun === "dropped") return dropped();
+        if (begun === "closed") ended();
+      } else {
+        this.tbarThrow = { live, next };
+        this.lastCloserEnd = null;
+        const outcome = await this.moveNativeTbarVendor(native, NATIVE_NEAR_END, generation, true);
+        this.requireControlGeneration(generation);
+        // An unclear opening move the closer settled as the take: done.
+        if (outcome === "closed" && this.lastCloserEnd === "take") return 0;
+        if (outcome === "closed") ended();
+        if (outcome === "dropped") return dropped();
+        const opened = this.nativeThrow as NativeThrow | null;
+        if (opened) this.catalog.tbarPosition = clampUnit(opened.at);
+        this.emitDirectState();
+      }
+      this.throwBackend = "native";
+    }
+    const own = this.nativeThrow as NativeThrow | null;
+    if (!own) return 0; // the opening move's closer already finished it
+    if (!this.nativeThrowHolds(own) || own.next !== next) {
+      this.abandonNativeThrow();
+      throw new DirectObsError(ownText("errorControlChanged"), 409);
+    }
+    this.lastCloserEnd = null;
+    this.closerRan = false;
+    const unsettled = own.unsettled === true;
+    const outcome = unsettled
+      ? await this.closeThrowVendor(native, own, "take", cue, queueNextScene, generation)
+      : await this.releaseNativeThrowVendor(native, own, "take", cue, queueNextScene, generation);
+    this.requireControlGeneration(generation);
+    if (outcome === "dropped") return dropped();
+    // The closer (for an unsettled throw, or after this release's unclear answer) found the throw already ended without
+    // a take (a cancel landed): no take happened, and that is said.
+    if (this.closerRan && this.lastCloserEnd !== "take" && this.catalog.currentProgramScene !== own.next) {
+      throw new DirectObsError(ownText("errorTakeUnconfirmed"), 500);
+    }
+    return 0;
+  }
+
+  /**
+   * `pickUpOpenFade` on Midi Fadester's route: the read failed, or the slider is at 0 with a transition open → wait,
+   * nothing adopted; the slider above 0 with a transition open → picked up with the read's name. A throw remembered
+   * across a reconnect counts only on the same OBS run (`instance`) and only with proof, as the closer asks it: a fenced
+   * read that names it and a tick the dial put the slider on (then it goes on as the dial's own; one whose release was
+   * sent goes to the closer). Anything else is the operator's: nothing is adopted.
+   */
+  private async pickUpOpenFadeVendor(generation: number): Promise<boolean> {
+    if (!this.catalog.studioMode) {
+      this.disconnectedThrow = null;
+      this.pickedUpNativeSlider = false;
+      return true;
+    }
+    const studio = this.catalogEventRevisions.studio;
+    const unchanged = (): boolean =>
+      this.catalog.studioMode && this.catalog.tbarPosition <= 0 && this.catalogEventRevisions.studio === studio;
+    if (!unchanged()) return true;
+    const instance = this.tbarRoute?.instance ?? "";
+    const remembered = this.disconnectedThrow && instance && this.disconnectedThrow.instance === instance && this.disconnectedThrow.name
+      ? this.disconnectedThrow : null;
+    if (!remembered) this.disconnectedThrow = null;
+    const native = this.vendorBackend();
+    if (native.isClosed()) {
+      this.disconnectedThrow = null;
+      return true;
+    }
+    let read: TbarVendorRead;
+    try {
+      read = await native.readState(remembered !== null);
+    } catch {
+      this.requireControlGeneration(generation);
+      return false;
+    }
+    this.requireControlGeneration(generation);
+    if (!unchanged()) return true;
+    const open = tbarReadOpen(read);
+    if (read.tick === 0 || !open) {
+      if (read.tick === 0 && open) return false; // a timed transition (or a throw not on the slider) runs: wait
+      this.disconnectedThrow = null;
+      this.pickedUpNativeSlider = false;
+      return true;
+    }
+    const reply = await this.sendObsRequest("GetCurrentProgramScene");
+    this.requireControlGeneration(generation);
+    const target = String(reply.currentProgramSceneName ?? reply.sceneName ?? "");
+    if (!target) {
+      this.disconnectedThrow = null;
+      return true;
+    }
+    if (!unchanged()) return true;
+    const live = this.catalog.currentProgramScene && this.catalog.currentProgramScene !== target
+      ? this.catalog.currentProgramScene
+      : remembered && remembered.next === target && remembered.live && remembered.live !== target && this.catalog.scenes.includes(remembered.live)
+        ? remembered.live
+        : "";
+    this.disconnectedThrow = null;
+    if (remembered) {
+      const own: NativeThrow = {
+        live,
+        next: target,
+        at: remembered.at,
+        started: true,
+        released: remembered.released === true,
+        ...(remembered.releasedEnd ? { releasedEnd: remembered.releasedEnd } : {}),
+        name: remembered.name,
+        ...(remembered.lastSent !== undefined ? { lastSent: remembered.lastSent } : {})
+      };
+      if (read.throwName !== own.name || !this.ownTicks(own).has(read.tick)) {
+        // Not provably the dial's throw any more: the operator's. Nothing is adopted, nothing is written.
+        this.noteTbarIgnored("the T-bar is the operator's now");
+        this.emitDirectState();
+        return true;
+      }
+      this.nativeThrow = own;
+      this.tbarThrow = { live, next: target };
+      this.throwBackend = "native";
+      if (own.released && own.releasedEnd) {
+        // Its release was sent before the connection dropped: closed by the closer, to that release's end.
+        own.at = read.position;
+        this.catalog.tbarPosition = Math.min(read.position, NATIVE_NEAR_END);
+        this.emitDirectState();
+        const outcome = await this.closeThrowVendor(native, own, own.releasedEnd, this.catalog.currentPreviewScene, false, generation);
+        if (outcome === "dropped") {
+          this.disconnectedThrow = remembered;
+          this.emitDirectState();
+        }
+        return true;
+      }
+      own.at = read.position;
+      this.catalog.tbarPosition = Math.min(read.position, NATIVE_NEAR_END);
+      this.emitDirectState();
+      return true;
+    }
+    this.tbarThrow = { live, next: target };
+    this.pickedUpNativeSlider = true;
+    this.pickedUpName = read.throwName || newThrowName();
+    this.throwBackend = "native";
+    this.catalog.tbarPosition = Math.min(read.position, NATIVE_NEAR_END);
+    this.emitDirectState();
+    return true;
+  }
+
   private async readTransitionCursor(generation: number): Promise<number> {
+    if (this.currentTbarRoute() === "vendor") {
+      // Midi Fadester's read of the transition on OBS's output 0: open is `active` and `cursor < 1` (a throw started
+      // with its cursor still at 0 is open), given as a part-way value; otherwise 0 or 1.
+      let read: TbarVendorRead;
+      try {
+        read = await this.vendorBackend().readState();
+      } catch {
+        this.requireControlGeneration(generation);
+        throw new DirectObsError(ownText("errorControlChanged"), 500);
+      }
+      this.requireControlGeneration(generation);
+      if (tbarReadOpen(read)) return Math.min(0.999, Math.max(0.001, read.cursor));
+      return read.cursor >= 1 ? 1 : 0;
+    }
     const cursor = Number((await this.sendObsRequest("GetCurrentSceneTransitionCursor")).transitionCursor);
     this.requireControlGeneration(generation);
     return cursor;
@@ -1427,7 +2335,7 @@ export class DirectObsClient extends ObsVendorClient {
       this.holdNativeThrow(own);
       if (!own.released) {
         own.released = true;
-        await this.sendObsRequest("SetTBarPosition", { position: 1, release: true });
+        await this.tbarFallback({ position: 1, release: true });
       }
       this.requireControlGeneration(generation);
       const expectedSwapPreview = cue && cue !== next ? cue : live;
@@ -1494,6 +2402,12 @@ export class DirectObsClient extends ObsVendorClient {
     generation: number,
     error?: unknown
   ): Promise<number> {
+    if (this.onVendorRoute()) {
+      // On Midi Fadester's route this is the closer; entered because of a refusal, the step is dropped at once.
+      if (error instanceof NativeTbarRefusal) return this.catalog.tbarPosition;
+      const outcome = await this.closeThrowVendor(this.vendorBackend(), own, this.automaticEnd(own, wantTake), cue, queueNextScene, generation);
+      return outcome === "closed" ? 0 : this.catalog.tbarPosition;
+    }
     this.nativeReconciling = true;
     this.clearPendingNudge();
     this.cancelSceneCycle();
@@ -1546,10 +2460,10 @@ export class DirectObsClient extends ObsVendorClient {
           const tick = nativeTick(actual);
           if (tick >= NATIVE_FINISH_MIN_TICK) {
             own.released = true;
-            await this.sendObsRequest("SetTBarPosition", { position: 1, release: true });
+            await this.tbarFallback({ position: 1, release: true });
           } else if (tick <= NATIVE_CANCEL_MAX_TICK && !wantTake) {
             own.released = true;
-            await this.sendObsRequest("SetTBarPosition", { position: 0, release: true });
+            await this.tbarFallback({ position: 0, release: true });
           } else {
             const endpoint = wantTake ? 1 : 0;
             const landed = await native.move(actual, endpoint);
@@ -1559,10 +2473,10 @@ export class DirectObsClient extends ObsVendorClient {
             const landedTick = nativeTick(landed);
             if (wantTake && landedTick >= NATIVE_FINISH_MIN_TICK) {
               own.released = true;
-              await this.sendObsRequest("SetTBarPosition", { position: 1, release: true });
+              await this.tbarFallback({ position: 1, release: true });
             } else if (!wantTake && landedTick <= NATIVE_CANCEL_MAX_TICK) {
               own.released = true;
-              await this.sendObsRequest("SetTBarPosition", { position: 0, release: true });
+              await this.tbarFallback({ position: 0, release: true });
             }
           }
         } catch (reconcileError) {
@@ -1873,6 +2787,8 @@ export class DirectObsClient extends ObsVendorClient {
    * fade's target as Program. False: a timed transition is running, and this gesture waits for it.
    */
   private async pickUpOpenFade(generation: number): Promise<boolean> {
+    if (this.onVendorRoute()) return this.pickUpOpenFadeVendor(generation);
+    if (this.disconnectedThrow?.instance) this.disconnectedThrow = null;
     const studio = this.catalogEventRevisions.studio;
     if (!this.catalog.studioMode) {
       this.disconnectedThrow = null;
@@ -2054,7 +2970,12 @@ export class DirectObsClient extends ObsVendorClient {
         this.noteTbarIgnored("settling after a take");
         return this.catalog.tbarPosition;
       }
-      if (!(await this.pickUpOpenFadeOrRetry(generation))) return this.catalog.tbarPosition; // a timed transition runs: wait
+      if (!(await this.pickUpOpenFadeOrRetry(generation))) {
+        // A timed transition runs (or Midi Fadester's read failed): wait. On Midi Fadester's route a take at rest that
+        // did not happen is said, never reported as 0.
+        if (this.onVendorRoute() && this.catalog.tbarPosition <= 0) throw new DirectObsError(ownText("errorTakeUnconfirmed"), 500);
+        return this.catalog.tbarPosition;
+      }
       return this.performTbarTake(queueNextScene, generation);
     });
   }
@@ -2089,6 +3010,8 @@ export class DirectObsClient extends ObsVendorClient {
       this.emitDirectState();
       throw new DirectObsError(ownText("mixerChooseDifferent"), 409);
     }
+    // Midi Fadester's route: the opening move from rest, then one release that names the take. Never the toggle take.
+    if (this.onVendorRoute()) return this.performTbarTakeVendor(live, next, cue, queueNextScene, generation);
     const native = this.throwBackend !== "toggle" ? this.nativeSlider() : null;
     if (native) {
       const taken = await this.takeWithNativeTbar(native, live, next, cue, queueNextScene, generation);
@@ -2132,7 +3055,7 @@ export class DirectObsClient extends ObsVendorClient {
       // Never `release: true`: that is the cancel. At the end of a throw this only re-aims the
       // manual transition (its eased value moves by about one percent before the next request);
       // from rest it starts one, and Program keeps showing Live until the step below.
-      await this.sendObsRequest("SetTBarPosition", { position: 1, release: false });
+      await this.tbarFallback({ position: 1, release: false });
       this.requireControlGeneration(generation);
       // Leaving Studio Mode finishes OBS's open fade at its own target, which OBS 33 names as Program while the fade
       // is open: that, not the dial's memory, is the scene the take is confirmed against.
@@ -2142,7 +3065,7 @@ export class DirectObsClient extends ObsVendorClient {
       left = true;
       // Nothing may sit between leaving and re-entering: once OBS was asked to leave Studio
       // Mode it is always asked back, whatever the answer, the connection or the collection does.
-      await this.sendObsRequest("SetStudioModeEnabled", { studioModeEnabled: false });
+      await this.tbarFallback("leaveStudioMode");
       restoreTried = true;
       restored = await this.restoreStudioMode();
     } finally {
@@ -2224,7 +3147,7 @@ export class DirectObsClient extends ObsVendorClient {
     let restored = false;
     try {
       left = true;
-      await this.sendObsRequest("SetStudioModeEnabled", { studioModeEnabled: false });
+      await this.tbarFallback("leaveStudioMode");
       restoreTried = true;
       restored = await this.restoreStudioMode();
     } finally {
@@ -2350,7 +3273,8 @@ export class DirectObsClient extends ObsVendorClient {
       const task = this.sceneQueue.catch(() => {}).then(async () => {
         if (cycle.token !== this.sceneCycleGeneration || !this.isConnected() || !this.catalog.studioMode) return;
         // A late Ended from an earlier transition while a fade is still open: leave that fade alone.
-        const cursor = Number((await this.sendObsRequest("GetCurrentSceneTransitionCursor")).transitionCursor);
+        if (this.nativeThrow) return; // the dial's throw is still open
+        const cursor = await this.readTransitionCursor(this.controlGeneration);
         if (cursor > 0 && cursor < 1) return;
         await this.refreshCurrentSceneNames();
         // Aborts, unrelated transitions and an operator's new Preview choice
@@ -2619,6 +3543,11 @@ export class DirectObsClient extends ObsVendorClient {
       // tried again on this socket by the base client; any other failure drops the socket and reconnects.
       if (this.sceneListFailure !== null) throw this.sceneListFailure;
       if (this.sceneListReadOn !== connection && !this.collectionChanging) throw new Error("OBS scene list was not read");
+      // The T-bar route (design 4.1): the hello and the sign-in fence, after the catalog read and before "connected".
+      // A lost socket or NotReady (207) goes up and nothing is kept; every other outcome decides here.
+      await this.decideTbarRoute(connection, socket);
+      if (connection !== this.connectionGeneration) return;
+      if (socket === null || this.currentSocket() !== socket || !this.isIdentified()) return;
       this.reconnectAttempt = 0;
       this.haltedReason = "none";
       this.setStatus({

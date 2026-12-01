@@ -223,7 +223,8 @@ describe("Presence over a real socket (fake OBS)", () => {
   it("reaches Midi Fadester as the contract's CallVendorRequest, one per interval, and Midi Fadester takes it", async () => {
     server = new FakeObsServer({ obsVersion: "33.0.0", fadesterVersion: "1.5.2" });
     const port = await server.start();
-    client = new DirectObsClient({ host: "127.0.0.1", port, password: "" });
+    // No T-bar route (`nativeTbar: false`): its sign-in hello is not one of the sender's (tests/tbar-vendor-route.test.ts).
+    client = new DirectObsClient({ host: "127.0.0.1", port, password: "" }, { nativeTbar: false });
     sender = new PresenceSender(client, () => "streamdeck", () => "1.5.2", { intervalMs: 60 });
     client.start();
     const hellos = () => server!.vendorCallLog.filter((c) => c.requestType === "presence");
@@ -244,7 +245,8 @@ describe("Presence over a real socket (fake OBS)", () => {
       server.disabledMidiFadesterRequests.add("presence");
       server.missingRequestCode = code;
       const port = await server.start();
-      client = new DirectObsClient({ host: "127.0.0.1", port, password: "" });
+      // No T-bar route: its sign-in hello is not one of the sender's.
+      client = new DirectObsClient({ host: "127.0.0.1", port, password: "" }, { nativeTbar: false });
       const vendorErrors: unknown[] = [];
       const statuses: string[] = [];
       client.on("vendorError", (e: unknown) => vendorErrors.push(e));

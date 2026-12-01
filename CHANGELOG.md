@@ -4,6 +4,14 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### The T-bar dial through Midi Fadester
+
+#### Added
+- **With Midi Fadester 1.6.0 in OBS, the T-bar dial moves OBS's own T-bar through Midi Fadester:** any transition, OBS minimised or running as administrator, OBS on another computer, no helper started and no Accessibility prompt; Studio Mode is never left. The way is chosen once per connection. If Midi Fadester does not answer then, the T-bar dial is off until the next connection and its settings page says so; when Midi Fadester refuses a step, the page says it could not move the T-bar (13 languages). Without Midi Fadester nothing changes.
+
+#### Developer notes
+- `src/obs/native-tbar-vendor.ts` (`tbar_read` / `tbar_move` / `tbar_release`, the answer table, the fence); the route, the one helper for `SetTBarPosition` and Studio Mode off, and the closer in `direct-obs-client.ts`; `callVendorRaw` in the shared OBS client. Tests: `tests/tbar-vendor-route.test.ts`, `tests/tbar-safety-vectors-vendor.test.ts` and `tests/tbar-recovery.test.ts` on both routes, with the fake OBS's model of Midi Fadester's requests. Two deliberate deviations from the design: a T-bar-off connection still sends its sign-in fence (again in the background until answered), and the settings page has a fourth line, "could not move the T-bar". `npm run test:mutation` runs to the end again (13 stale targets moved to today's code; two T-bar route mutations added).
+
 ### Fadester Companion: the T-bar through Midi Fadester
 
 #### Changed

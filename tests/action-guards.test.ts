@@ -39,12 +39,16 @@ describe("Action guards: offline nudges, unavailable slots, label and readout op
     dial.appear();
     const t0 = 1_000_000;
     await vi.waitFor(() => expect(client!.hasLiveSocket()).toBe(false), { timeout: 5000 });
+    // Before each tick the attempt the one before started has failed (nothing listens on port 1): a tick while an
+    // attempt is still on its way would leave it alone (B-05), so only the 2 s limit can hold the ticks in between.
+    // The times are the test's own; the sockets are real.
+    const offline = (): Promise<void> => vi.waitFor(() => expect(client!.hasLiveSocket()).toBe(false), { timeout: 5000 });
     await dial.handleRotate(1, t0);
+    await offline();
     await dial.handleRotate(1, t0 + 100);
+    await offline();
     await dial.handleRotate(1, t0 + 1900);
-    // The attempt the first tick started has failed by now (nothing listens on port 1). A tick while an attempt is
-    // still on its way would leave it alone (B-05); the times here are the test's own, the sockets are real.
-    await vi.waitFor(() => expect(client!.hasLiveSocket()).toBe(false), { timeout: 5000 });
+    await offline();
     await dial.handleRotate(1, t0 + 2100);
     expect(alerts).toBe(4);
     // Exactly two forced reconnects: at t0 and t0 + 2100.

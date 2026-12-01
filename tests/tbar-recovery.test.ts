@@ -8,22 +8,30 @@ import { ObsFaderDialInstanceController } from "../src/actions/obs-fader-dial.js
 import { DirectObsClient, TBAR_SETTLE_MS } from "../src/obs/direct-obs-client.js";
 import { FakeObsServer } from "./helpers/fake-obs-server.js";
 
-describe("the T-bar dial recovers by itself", () => {
+// Both routes: today's (no Midi Fadester: obs-websocket and Studio Mode), and Midi Fadester's T-bar requests
+// (design v7; the fake OBS models them). On Midi Fadester's route neither SetTBarPosition nor Studio Mode off is sent.
+describe.each(["today", "vendor"] as const)("the T-bar dial recovers by itself (%s's route)", (route) => {
   let server: FakeObsServer;
   const clients: DirectObsClient[] = [];
+  const vendor = route === "vendor";
 
   async function start(): Promise<number> {
-    server = new FakeObsServer({ missingPlugin: true });
+    server = vendor ? new FakeObsServer() : new FakeObsServer({ missingPlugin: true });
+    if (vendor) server.tbarHello = "tbar";
     return server.start();
   }
 
   async function connect(port: number): Promise<DirectObsClient> {
-    const client = new DirectObsClient({ host: "127.0.0.1", port, password: "" });
+    const client = new DirectObsClient({ host: "127.0.0.1", port, password: "" }, {
+      tbarRouteOverride: "",
+      ...(vendor ? { tbarVendorTimeoutsMs: { read: 300, move: 300 } } : {})
+    });
     clients.push(client);
     const ready = once(client, "statusChanged", { signal: AbortSignal.timeout(3000) });
     client.start();
     await ready;
     await vi.waitFor(() => expect(client.getCatalog().currentPreviewScene).not.toBe(""), { timeout: 3000 });
+    expect((client as unknown as { currentTbarRoute(): string }).currentTbarRoute()).toBe(route);
     return client;
   }
 
@@ -39,6 +47,10 @@ describe("the T-bar dial recovers by itself", () => {
   };
 
   afterEach(async () => {
+    if (vendor && server) {
+      expect(server.directCallLog.filter((call) => call.requestType === "SetTBarPosition" ||
+        (call.requestType === "SetStudioModeEnabled" && call.requestData?.studioModeEnabled === false))).toEqual([]);
+    }
     for (const client of clients.splice(0)) client.stop();
     await server?.stop();
   });
@@ -119,13 +131,20 @@ describe("the T-bar dial recovers by itself", () => {
     const client = await connect(await start());
     await new Promise((resolve) => setTimeout(resolve, 60)); // the look for an open fade made on connecting is done
     server.emitObsEvent("SceneTransitionStarted", { transitionName: "Fade" }); // OBS's Transition button
+    if (vendor) server.timedTransitionActive = true; // what Midi Fadester reads on OBS's output 0
     await vi.waitFor(() => expect((client as unknown as { transitionStartedAt: number }).transitionStartedAt).toBeGreaterThan(0));
     server.cursorScript = [0.3, 0.5, 0.6, 0.7]; // the cursor moves on its own, also on the second look
     await client.nudgeTbar(0.2);
     expect(server.directCallLog.filter((call) => call.requestType === "SetTBarPosition")).toEqual([]);
+    expect(server.tbarRequests("tbar_move")).toEqual([]);
+    if (vendor) server.timedTransitionActive = false;
     await client.nudgeTbar(0.2); // it has ended: the dial throws as usual
-    expect(server.directCallLog.filter((call) => call.requestType === "SetTBarPosition").at(-1)?.requestData)
-      .toEqual({ position: 0.2, release: false });
+    if (vendor) {
+      expect(server.tbarRequests("tbar_move").at(-1)).toMatchObject({ from: 0, to: 205 });
+    } else {
+      expect(server.directCallLog.filter((call) => call.requestType === "SetTBarPosition").at(-1)?.requestData)
+        .toEqual({ position: 0.2, release: false });
+    }
   });
 
   it("turns back an open fade it did not start and cancels it at the start", async () => {
@@ -171,7 +190,8 @@ describe("the T-bar dial recovers by itself", () => {
       await client.nudgeTbar(0.2);
       expect(server.manualTransitionActive).toBe(true);
       expect(client.getCatalog().tbarPosition).toBeCloseTo(0.2);
-      expect(notes.some((note) => note.includes("cursor"))).toBe(true);
+      // Today's path says why it went ahead; Midi Fadester's read says no transition runs, so there is nothing to say.
+      if (!vendor) expect(notes.some((note) => note.includes("cursor"))).toBe(true);
     });
 
     it("adopts an open manual fade across a restart even while OBS 33's manual cursor is still easing", async () => {
@@ -183,7 +203,8 @@ describe("the T-bar dial recovers by itself", () => {
       // OBS 33 reports Program === Preview === target while its manual cursor eases toward 0.45
       server.cursorScript = [0.22, 0.34];
       const after = await connect(port);
-      await vi.waitFor(() => expect(after.getCatalog().tbarPosition).toBeCloseTo(0.34, 2), { timeout: 3000 });
+      // Midi Fadester reads the slider itself (0.45); obs-websocket's easing cursor says 0.34.
+      await vi.waitFor(() => expect(after.getCatalog().tbarPosition).toBeCloseTo(vendor ? 0.45 : 0.34, 2), { timeout: 3000 });
       await after.nudgeTbar(0.7);
       expect(server.programSceneName).toBe("Scene Preview");
       unlocked();

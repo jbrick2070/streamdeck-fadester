@@ -67,15 +67,10 @@ const MUTATIONS: MutationCheck[] = [
     id: "M-1.2b",
     step: "Step 1.2 (OBS Client Post-Error get_state Resync)",
     description:
-      "Disable post-error get_state() resync on inner vendor validation error in obs-vendor-client.ts and verify fadester-client.test.ts fails",
-    filePath: resolve(
-      ROOT,
-      "packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.ts"
-    ),
-    target:
-      'if (resyncOnError && requestType !== "get_state" && this.identified) {\n        void this.getState().catch(() => {});\n      }\n      throw vendorErr;\n    }\n\n    return innerData as TResponse;',
-    mutated:
-      'if (false) {\n        void this.getState().catch(() => {});\n      }\n      throw vendorErr;\n    }\n\n    return innerData as TResponse;',
+      "Disable post-error get_state() resync on inner vendor validation error in FadesterClient.callVendor (it overrides the shared client's) and verify fadester-client.test.ts fails",
+    filePath: resolve(ROOT, "src/obs/fadester-client.ts"),
+    target: 'if (resyncOnError && !isObsVendorRequestMissingError(err) && this.identified) {\n        void this.getState().catch(() => {});\n      }',
+    mutated: 'if (false) {\n        void this.getState().catch(() => {});\n      }',
     testFile: "tests/fadester-client.test.ts"
   },
   {
@@ -169,8 +164,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Disable the zero-duration release branch and verify actions-integration.test.ts fails",
     filePath: resolve(ROOT, "src/actions/auto-fade-key.ts"),
-    target: "if (this.settings.durationMs === 0) {",
-    mutated: "if (false) {",
+    target: 'if (ms === 0) {',
+    mutated: 'if (false) {',
     testFile: "tests/actions-integration.test.ts"
   },
   {
@@ -226,8 +221,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Return the English text without consulting the active language and verify i18n-strings.test.ts fails",
     filePath: resolve(ROOT, "src/i18n/strings.ts"),
-    target: "return fillTemplate(lookupText(activeTable, key), params);",
-    mutated: "return fillTemplate(EN[key], params);",
+    target: '    text = lookupText(activeTable, key);',
+    mutated: '    text = EN[key];',
     testFile: "tests/i18n-strings.test.ts"
   },
   {
@@ -619,7 +614,7 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Keep the latch across a reconnect, and verify visual-panic.test.ts fails",
     filePath: resolve(ROOT, "src/control/visual-safety.ts"),
-    target: '      this.setLatched(false);\n      this.emit("reset");',
+    target: '      this.setState(false, 0);\n      this.emit("reset");',
     mutated: '      this.emit("reset");',
     testFile: "tests/visual-panic.test.ts"
   },
@@ -629,8 +624,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Swallow a Panic press while the latch is set (a press gated on the latch, not a timed debounce), and verify visual-panic.test.ts fails",
     filePath: resolve(ROOT, "src/control/visual-safety.ts"),
-    target: "    this.setLatched(true);",
-    mutated: "    if (this.latched) return;\n    this.setLatched(true);",
+    target: '    this.inFlightPanics++;\n    this.setState(true, this.sinceMs || Date.now());',
+    mutated: '    if (this.latched) return;\n    this.inFlightPanics++;\n    this.setState(true, this.sinceMs || Date.now());',
     testFile: "tests/visual-panic.test.ts"
   },
   {
@@ -639,8 +634,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Toggle a filter from the controller's cached state, and verify obs-filter-control.test.ts fails",
     filePath: resolve(ROOT, "src/control/filter-controller.ts"),
-    target: "    const record = this.recordFor(target);\n    await this.readFilter(record, generation);\n    this.requireReady(record, { ...target, setting: \"\" }, generation);",
-    mutated: "    const record = this.recordFor(target);\n    if (record.read !== \"ok\") await this.readFilter(record, generation);\n    this.requireReady(record, { ...target, setting: \"\" }, generation);",
+    target: '      await this.readFilter(record, generation);\n      this.requireReady(record, { ...target, setting: "" }, generation);',
+    mutated: '      if (record.read !== "ok") await this.readFilter(record, generation);\n      this.requireReady(record, { ...target, setting: "" }, generation);',
     testFile: "tests/obs-filter-control.test.ts"
   },
   {
@@ -699,8 +694,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Set the latch only after OBS answered the Panic, and verify visual-panic.test.ts fails",
     filePath: resolve(ROOT, "src/control/visual-safety.ts"),
-    target: "    this.setLatched(true);\n    try {\n      await this.client.triggerHotkeyByName(VS_PANIC_HOTKEY);",
-    mutated: "    try {\n      await this.client.triggerHotkeyByName(VS_PANIC_HOTKEY);\n      this.setLatched(true);",
+    target: '    this.setState(true, this.sinceMs || Date.now());\n    try {',
+    mutated: '    try {',
     testFile: "tests/visual-panic.test.ts"
   },
   {
@@ -729,8 +724,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Keep the latch when OBS has no Visual Sidechain hotkey, and verify visual-panic.test.ts fails",
     filePath: resolve(ROOT, "src/control/visual-safety.ts"),
-    target: "    if (this.panics === panics) this.setLatched(false);\n    return new DirectObsError(",
-    mutated: "    return new DirectObsError(",
+    target: '    if (this.panics === panics) this.setState(false, 0);\n    return new DirectObsError(',
+    mutated: '    return new DirectObsError(',
     testFile: "tests/visual-panic.test.ts"
   },
   {
@@ -739,8 +734,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Clear the latch on every accepted Restore, ignoring the Panics counter, and verify visual-panic.test.ts fails",
     filePath: resolve(ROOT, "src/control/visual-safety.ts"),
-    target: "    if (this.panics === panics) this.setLatched(false);\n  }",
-    mutated: "    this.setLatched(false);\n  }",
+    target: '    if (this.panics === panics && this.inFlightPanics === 0) this.setState(false, 0);\n  }',
+    mutated: '    this.setState(false, 0);\n  }',
     testFile: "tests/visual-panic.test.ts"
   },
   {
@@ -849,8 +844,9 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Tell no control of a language change (no redraw), and verify language-choice.test.ts fails",
     filePath: resolve(ROOT, "src/i18n/strings.ts"),
-    target: "for (const listener of [...languageListeners]) {",
-    mutated: "for (const listener of [] as Array<(language: string) => void>) {",
+    // setLanguage's own loop (redrawAllControls has the same line first).
+    target: "  if (activeLanguage === previous) return;\n  for (const listener of [...languageListeners]) {",
+    mutated: "  if (activeLanguage === previous) return;\n  for (const listener of [] as Array<(language: string) => void>) {",
     testFile: "tests/language-choice.test.ts"
   },
   {
@@ -929,8 +925,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Let a late start-up read replace what the store wrote, and verify language-choice.test.ts fails",
     filePath: resolve(ROOT, "src/settings/global-store.ts"),
-    target: "if (!this.known) this.learn(copyOf(stored));",
-    mutated: "this.learn(copyOf(stored));",
+    target: '        if (this.known) return;\n        this.learn(copyOf(stored));',
+    mutated: '        this.learn(copyOf(stored));',
     testFile: "tests/language-choice.test.ts"
   },
   {
@@ -1036,8 +1032,8 @@ const MUTATIONS: MutationCheck[] = [
     step: "Step L.2 (the direct settings pages)",
     description: "Redraw only the connection after a state message (no refreshControls), so the pages' drawn texts stay in the old language, and verify direct-pi-language.test.ts fails",
     filePath: resolve(ROOT, "io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/direct-pi.js"),
-    target: "          updateLanguage(currentState.language);\n          updateConnection(currentState);\n          refreshControls();",
-    mutated: "          updateLanguage(currentState.language);\n          updateConnection(currentState);",
+    target: '          updateConnection(currentState);\n          refreshControls();\n        }',
+    mutated: '          updateConnection(currentState);\n        }',
     testFile: "tests/direct-pi-language.test.ts"
   },
   {
@@ -2328,8 +2324,8 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Release the T-bar at the take (the kit 1.1 failure) instead of leaving Studio Mode and verify the take test fails",
     filePath: resolve(ROOT, "src/obs/direct-obs-client.ts"),
-    target: 'await this.sendObsRequest("SetTBarPosition", { position: 1, release: false });\n      this.requireControlGeneration(generation);\n      left = true;',
-    mutated: 'await this.sendObsRequest("SetTBarPosition", { position: 1, release: true });\n      this.requireControlGeneration(generation);\n      return 0;',
+    target: 'await this.tbarFallback({ position: 1, release: false });\n      this.requireControlGeneration(generation);',
+    mutated: 'await this.tbarFallback({ position: 1, release: true });\n      this.requireControlGeneration(generation);\n      return 0;',
     testFile: "tests/scene-cycle.test.ts"
   },
   {
@@ -2348,9 +2344,29 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Drop the settle guard on the press and verify the settle-window press test fails",
     filePath: resolve(ROOT, "src/obs/direct-obs-client.ts"),
-    target: "      if (Date.now() < this.tbarSettleUntil) return Promise.resolve(this.catalog.tbarPosition);",
-    mutated: "      if (Date.now() < 0) return Promise.resolve(this.catalog.tbarPosition);",
+    target: '      if (Date.now() < this.tbarSettleUntil) {\n        this.noteTbarIgnored("settling after a take");\n        return this.catalog.tbarPosition;\n      }\n      if (!(await this.pickUpOpenFadeOrRetry(generation))) {',
+    mutated: '      if (Date.now() < 0) {\n        this.noteTbarIgnored("settling after a take");\n        return this.catalog.tbarPosition;\n      }\n      if (!(await this.pickUpOpenFadeOrRetry(generation))) {',
     testFile: "tests/scene-cycle.test.ts"
+  },
+  {
+    id: "M-TB.4",
+    step: "T-bar through Midi Fadester (one way in)",
+    description:
+      "Let SetTBarPosition and Studio Mode off through on Midi Fadester's route and verify the one-way-in test fails",
+    filePath: resolve(ROOT, "src/obs/direct-obs-client.ts"),
+    target: '    if (this.currentTbarRoute() !== "today") {\n      return Promise.reject(new DirectObsError(ownText("errorControlChanged"), 409));',
+    mutated: '    if (false) {\n      return Promise.reject(new DirectObsError(ownText("errorControlChanged"), 409));',
+    testFile: "tests/tbar-vendor-route.test.ts"
+  },
+  {
+    id: "M-TB.5",
+    step: "T-bar through Midi Fadester (the closer uses only the name the dial gave its throw)",
+    description:
+      "Drop the closer's name check and verify a new throw at a remembered tick is released (the closer test fails)",
+    filePath: resolve(ROOT, "src/obs/direct-obs-client.ts"),
+    target: "if (!own.name || read.throwName !== own.name || !this.ownTicks(own).has(read.tick)) lettingGo();",
+    mutated: "if (!this.ownTicks(own).has(read.tick)) lettingGo();",
+    testFile: "tests/tbar-vendor-route.test.ts"
   }
 ];
 

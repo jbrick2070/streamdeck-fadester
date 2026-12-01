@@ -160,6 +160,21 @@ const NATIVE_TBAR_TOP = 1023;
 const NATIVE_TBAR_CLAMP = 102;
 
 /**
+ * A scripted Midi Fadester answer: written then `tbar_unconfirmed`; written with no answer; nothing done and no answer;
+ * refused with a code (nothing written); or written and answered with exactly this reply.
+ */
+export type TbarScriptedAnswer = "unconfirmed" | "drop" | "silent" | { code: string; actual?: number } | { written: Record<string, unknown> };
+
+/** The kind OBS reports for a transition name in this model (Fade unless named otherwise). */
+function fakeTransitionKind(name: string): string {
+  if (name === "Cut") return "cut_transition";
+  if (name === "Stinger") return "obs_stinger_transition";
+  if (name === "Swipe") return "swipe_transition";
+  if (name === "Slide") return "slide_transition";
+  return "fade_transition";
+}
+
+/**
  * obs-websocket's event categories (EventSubscription). A client gets an event only when the mask it sent in Identify
  * has the event's category; without a mask it gets every category below the high-volume ones (All).
  */
@@ -615,7 +630,9 @@ export class FakeObsServer {
   public nativeSlider = 0;
 
   /** What OBS does when its real slider moves (TBarChanged): starts the manual transition and follows the widget. */
-  public moveNativeSlider(value: number): void {
+  public moveNativeSlider(value: number, byMidiFadester = false): void {
+    // Midi Fadester's throw record ends when anything else changes the slider (design v7, 3.3).
+    if (!byMidiFadester && value !== this.nativeSlider) this.tbarRecord = null;
     this.nativeSlider = value;
     const wasActive = this.manualTransitionActive;
     if (!wasActive && value > 0 && this.programSceneName !== this.previewSceneName) {
@@ -633,6 +650,7 @@ export class FakeObsServer {
 
   /** Studio Mode turned on or off in OBS's own window (not by a request): OBS rebuilds its T-bar. */
   public setStudioModeExternally(enabled: boolean): void {
+    this.tbarRecord = null;
     // Leaving Studio Mode finishes an open fade at its target, as SetStudioModeEnabled does.
     if (!enabled && this.manualTransitionActive) this.programSceneName = this.manualTransitionTarget;
     this.studioMode = enabled;
@@ -649,6 +667,81 @@ export class FakeObsServer {
 
   /** A transition cursor script: each GetCurrentSceneTransitionCursor takes the next value (a timed transition running). */
   public cursorScript: number[] = [];
+
+  // ---- Midi Fadester 1.6.0's T-bar route (design v7: vendor requests tbar_read / tbar_move / tbar_release) ----
+  /**
+   * What the `presence` hello says about the T-bar: `absent` (no `tbar` field, as Midi Fadester before the route; the
+   * default, so every other test keeps today's path), `tbar` (the route), a bad `tbar` or `instance`, or no answer.
+   */
+  public tbarHello: "absent" | "tbar" | "badTbar" | "noInstance" | "longInstance" | "notOk" | "silent" = "absent";
+  /** The `presence` hello: answered after this delay; the next this many answered NotReady (207), or not at all. */
+  public presenceDelayMs = 0;
+  public presenceNotReadyCount = 0;
+  public presenceSilentCount = 0;
+  /** The next `GetCurrentProgramScene` is answered this many ms late. */
+  public programSceneDelayNextMs = 0;
+  /** The next this many `GetSceneList` answered NotReady (207). */
+  public sceneListNotReadyCount = 0;
+  /** Midi Fadester's `instance` (one per OBS run). */
+  public tbarInstance = "mf-instance-1";
+  /** The fence counter: one for the OBS run. */
+  public tbarEpoch = 0;
+  /** Midi Fadester's throw record: the open throw's name (design 3.3); null when none is open. */
+  public tbarRecord: { name: string } | null = null;
+  /** Every T-bar request that reached Midi Fadester's door, with its answer (null: none was sent). */
+  public tbarLog: Array<{ requestType: string; requestData: Record<string, unknown>; reply: Record<string, unknown> | null; at?: number }> = [];
+  /** A timed transition (a Fade key) running on output 0: Midi Fadester's `active`, with the slider left at 0. */
+  public timedTransitionActive = false;
+  /** A scene's own transition took over the first move: OBS's transition runs while its cursor still reads 0. */
+  public tbarStartedCursorZero = false;
+  /** OBS does not start a manual transition for the first move (the undo path, step 11). */
+  public tbarNoStart = false;
+  /** obs-websocket's GetCurrentSceneTransitionCursor reports this, wrong on purpose (the transition on output 0 differs). */
+  public wsCursorWrong: number | null = null;
+  /**
+   * The next answer for a T-bar request type: written then answered `tbar_unconfirmed`, written with no answer, nothing
+   * done and no answer, or refused with a code (nothing written).
+   */
+  public readonly tbarAnswerNext = new Map<string, TbarScriptedAnswer>();
+  /** The next request of a type is carried out at once, and its answer sent this many ms later. */
+  public readonly tbarReplyDelayMs = new Map<string, number>();
+  /** Answers for the next requests of a type, one each, in order (after `tbarAnswerNext`). */
+  public readonly tbarAnswerQueue = new Map<string, TbarScriptedAnswer[]>();
+  /** T-bar requests held before they reach the door, delivered later with `deliverHeldTbar()`. */
+  private readonly tbarHeld: Array<{ type: string; deliver: () => void }> = [];
+  /** A held request whose socket closed reaches the door this long after the close (within the admission window). */
+  public tbarHeldDoorMs = 100;
+  private readonly tbarHoldNext = new Set<string>();
+
+  /** Holds the next T-bar request of this type before Midi Fadester's door; `deliverHeldTbar()` lets it in. */
+  public holdNextTbar(requestType: string): void {
+    this.tbarHoldNext.add(requestType);
+  }
+
+  public heldTbarCount(): number {
+    return this.tbarHeld.length;
+  }
+
+  /** Lets the held T-bar requests reach the door now, in order (their answers go to their own socket, if still open). */
+  public deliverHeldTbar(): void {
+    for (const held of this.tbarHeld.splice(0)) held.deliver();
+  }
+
+  /** Forgets the held T-bar requests: OBS restarted, and requests sent to the old run never arrive. */
+  public dropHeldTbar(): void {
+    this.tbarHeld.splice(0);
+  }
+
+  /** A hand drags OBS's own T-bar: the slider moves and Midi Fadester's record ends. */
+  public handMovesSlider(value: number): void {
+    this.moveNativeSlider(value, false);
+  }
+
+  /** The T-bar requests that reached the door, by type, with their data. */
+  public tbarRequests(type?: string): Array<Record<string, unknown>> {
+    return this.tbarLog.filter((entry) => !type || entry.requestType === type).map((entry) => entry.requestData);
+  }
+
 
   /** Sends the StudioModeStateChanged events held by `deferStudioModeEvents`, in order. */
   public flushStudioModeEvents(): void {
@@ -1538,6 +1631,11 @@ export class FakeObsServer {
     }
 
     if (requestType === "GetSceneList") {
+      if (this.sceneListNotReadyCount > 0) {
+        this.sceneListNotReadyCount--;
+        this.sendResponse(ws, requestId, requestType, false, 207, "OBS is not ready to perform the request.");
+        return;
+      }
       if (this.sceneListDelayMs > 0) await new Promise((r) => setTimeout(r, this.sceneListDelayMs));
       this.sendResponse(ws, requestId, requestType, true, 100, "", {
         currentProgramSceneName: this.reportedProgramScene(),
@@ -1705,7 +1803,7 @@ export class FakeObsServer {
         currentSceneTransitionName: this.currentTransitionName,
         transitions: this.transitionNames.map((transitionName) => ({
           transitionName,
-          transitionKind: transitionName === "Cut" ? "cut_transition" : "fade_transition"
+          transitionKind: fakeTransitionKind(transitionName)
         }))
       });
       return;
@@ -1714,7 +1812,7 @@ export class FakeObsServer {
     if (requestType === "GetCurrentSceneTransition") {
       this.sendResponse(ws, requestId, requestType, true, 100, "", {
         transitionName: this.currentTransitionName,
-        transitionKind: this.currentTransitionName === "Cut" ? "cut_transition" : "fade_transition"
+        transitionKind: fakeTransitionKind(this.currentTransitionName)
       });
       return;
     }
@@ -1723,6 +1821,7 @@ export class FakeObsServer {
       // OBS's transition time: part-way during a manual throw, 0 at rest; a script stands in for a timed transition.
       const scripted = this.cursorScript.shift();
       const cursor = scripted !== undefined ? scripted
+        : this.wsCursorWrong !== null ? this.wsCursorWrong
         : this.manualTransitionActive ? Math.min(0.999, Math.max(0.001, this.directTbarPosition)) : 0;
       this.sendResponse(ws, requestId, requestType, true, 100, "", { transitionCursor: cursor });
       return;
@@ -1750,6 +1849,11 @@ export class FakeObsServer {
     }
 
     if (requestType === "GetCurrentProgramScene") {
+      if (this.programSceneDelayNextMs > 0) {
+        const delay = this.programSceneDelayNextMs;
+        this.programSceneDelayNextMs = 0;
+        await new Promise((r) => setTimeout(r, delay));
+      }
       this.sendResponse(ws, requestId, requestType, true, 100, "", {
         currentProgramSceneName: this.reportedProgramScene(),
         sceneName: this.reportedProgramScene()
@@ -1791,6 +1895,7 @@ export class FakeObsServer {
     }
 
     if (requestType === "SetTBarPosition") {
+      this.tbarRecord = null;
       if (!this.studioMode) {
         this.sendResponse(ws, requestId, requestType, false, 400, "Studio Mode is off.");
       } else {
@@ -2225,8 +2330,66 @@ export class FakeObsServer {
         return;
       }
 
+      if (vReqType === "tbar_read" || vReqType === "tbar_move" || vReqType === "tbar_release") {
+        if (this.tbarHello === "absent") {
+          // A Midi Fadester without the T-bar requests.
+          this.sendResponse(ws, requestId, requestType, false, 600, "No request was found by that name.");
+          return;
+        }
+        const run = (): void => {
+          if (this.tbarHello === "silent") {
+            // A silent Midi Fadester runs nothing and answers nothing (a held request too).
+            this.tbarLog.push({ requestType: vReqType, requestData: { ...vReqData }, reply: null, at: Date.now() });
+            return;
+          }
+          const reply = this.handleTbarRequest(vReqType, vReqData);
+          if (!reply) return;
+          const send = (): void => this.sendResponse(ws, requestId, requestType, true, 100, "", { vendorName, requestType: vReqType, responseData: reply });
+          const delay = this.tbarReplyDelayMs.get(vReqType);
+          if (delay !== undefined) {
+            this.tbarReplyDelayMs.delete(vReqType);
+            setTimeout(send, delay); // done at once in OBS; the answer is slow to arrive
+          } else {
+            send();
+          }
+        };
+        if (this.tbarHoldNext.delete(vReqType)) {
+          const held = { type: vReqType, deliver: run };
+          this.tbarHeld.push(held);
+          // OBS still carries a request whose socket has closed to Midi Fadester's door, which runs it or gives it up
+          // within its admission window: here, `tbarHeldDoorMs` after the close.
+          ws.once("close", () => {
+            setTimeout(() => {
+              const index = this.tbarHeld.indexOf(held);
+              if (index < 0) return;
+              this.tbarHeld.splice(index, 1);
+              held.deliver();
+            }, this.tbarHeldDoorMs);
+          });
+          return;
+        }
+        run();
+        return;
+      }
+      if (vReqType === "presence" && this.presenceNotReadyCount > 0) {
+        this.presenceNotReadyCount--;
+        this.sendResponse(ws, requestId, requestType, false, 207, "OBS is not ready to perform the request.");
+        return;
+      }
+      if (vReqType === "presence" && this.presenceSilentCount > 0) {
+        this.presenceSilentCount--;
+        this.vendorCallLog.push({ requestType: vReqType, requestData: vReqData });
+        return;
+      }
+      if (vReqType === "presence" && this.presenceDelayMs > 0) await new Promise((r) => setTimeout(r, this.presenceDelayMs));
+      if (vReqType === "presence" && this.tbarHello === "silent") {
+        this.vendorCallLog.push({ requestType: vReqType, requestData: vReqData });
+        return; // Midi Fadester does not answer
+      }
+
       this.vendorCallLog.push({ requestType: vReqType, requestData: vReqData });
       const responseData = this.handleVendorCall(vReqType, vReqData);
+
       this.sendResponse(ws, requestId, requestType, true, 100, "", {
         vendorName,
         requestType: vReqType,
@@ -2237,6 +2400,118 @@ export class FakeObsServer {
 
     // A request type this model does not have: obs-websocket answers UnknownRequestType at once (never silence).
     this.sendResponse(ws, requestId, requestType, false, 204, "Your request type is not valid.");
+  }
+
+  /** Midi Fadester's T-bar requests as design v7 specifies them, on this model of OBS 33's T-bar. Null: no answer. */
+  private handleTbarRequest(type: string, data: Record<string, unknown>): Record<string, unknown> | null {
+    const entry: { requestType: string; requestData: Record<string, unknown>; reply: Record<string, unknown> | null; at: number } =
+      { requestType: type, requestData: { ...data }, reply: null, at: Date.now() };
+    this.tbarLog.push(entry);
+    let scripted = this.tbarAnswerNext.get(type);
+    if (scripted !== undefined) this.tbarAnswerNext.delete(type);
+    else scripted = this.tbarAnswerQueue.get(type)?.shift();
+    if (scripted === "silent") return null;
+    const common = (): Record<string, unknown> => ({ epoch: this.tbarEpoch, throw: this.tbarRecord?.name ?? "", ...this.tbarOutput() });
+    const answer = (reply: Record<string, unknown>): Record<string, unknown> | null => {
+      if (scripted === "drop") return null;
+      if (typeof scripted === "object" && "written" in scripted) {
+        entry.reply = { ...scripted.written };
+        return entry.reply;
+      }
+      if (scripted === "unconfirmed") {
+        entry.reply = { ok: false, error_code: "tbar_unconfirmed", error: "Unconfirmed.", comment: "Unconfirmed.", ...common() };
+        return entry.reply;
+      }
+      entry.reply = { ...reply, ...common() };
+      return entry.reply;
+    };
+    const refuse = (code: string, extra: Record<string, unknown> = {}): Record<string, unknown> | null => {
+      entry.reply = { ok: false, error_code: code, error: code, comment: code, ...extra, ...common() };
+      return entry.reply;
+    };
+    if (typeof scripted === "object" && "code" in scripted) return refuse(scripted.code, scripted.actual !== undefined ? { actual: scripted.actual } : {});
+    const whole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
+
+    if (type === "tbar_read") {
+      if (data.fence === true) this.tbarEpoch++;
+      if (!this.studioMode) return refuse("tbar_no_studio_mode");
+      return answer({ ok: true, tick: this.nativeSlider, max: NATIVE_TBAR_TOP });
+    }
+    // At the door: parameters, then the epoch.
+    const name = data.throw;
+    if (!whole(data.epoch) || !whole(data.from) || typeof name !== "string") return refuse("missing_parameter");
+    if (name.length < 1 || name.length > 64 || data.from < 0 || data.from > NATIVE_TBAR_TOP) return refuse("invalid_parameter");
+    if (type === "tbar_move" && (!whole(data.to) || data.to < 1 || data.to > NATIVE_TBAR_TOP || data.to === data.from)) {
+      return refuse("invalid_parameter");
+    }
+    if (type === "tbar_release" && (data.from < 1 || (data.end !== "take" && data.end !== "cancel"))) return refuse("invalid_parameter");
+    if (data.epoch !== this.tbarEpoch) return refuse("tbar_stale");
+    // On OBS's thread.
+    if (!this.studioMode) return refuse("tbar_no_studio_mode");
+    if (this.nativeSlider !== data.from) return refuse("tbar_moved", { actual: this.nativeSlider });
+    const outputActive = this.manualTransitionActive || this.timedTransitionActive;
+
+    if (type === "tbar_move") {
+      const to = data.to as number;
+      if (data.from === 0) {
+        if (outputActive) return refuse("tbar_busy");
+        if (this.programSceneName === this.previewSceneName) return refuse("tbar_no_start");
+        if (this.tbarNoStart) return refuse("tbar_no_start"); // written, not started, undone in the same job
+        this.moveNativeSlider(to, true);
+        this.tbarRecord = { name };
+        return answer({ ok: true, tick: this.nativeSlider });
+      }
+      if (this.tbarRecord) {
+        if (this.tbarRecord.name !== name) return refuse("tbar_no_throw");
+      } else if (this.manualTransitionActive) {
+        this.tbarRecord = { name }; // a throw someone else opened (a hand) is taken over
+      } else {
+        return refuse("tbar_no_throw");
+      }
+      this.moveNativeSlider(to, true);
+      return answer({ ok: true, tick: this.nativeSlider });
+    }
+
+    // tbar_release: the record open with this name, its transition running; then the named zone, then OBS's release.
+    if (!this.tbarRecord || this.tbarRecord.name !== name || !this.manualTransitionActive) return refuse("tbar_no_throw");
+    const end = data.end as "take" | "cancel";
+    if (end === "take" && this.nativeSlider < NATIVE_TBAR_TOP - NATIVE_TBAR_CLAMP) this.moveNativeSlider(NATIVE_TBAR_TOP, true);
+    if (end === "cancel" && this.nativeSlider > NATIVE_TBAR_CLAMP) this.moveNativeSlider(1, true);
+    this.tbarRecord = null;
+    const finished = this.nativeSlider >= NATIVE_TBAR_TOP - NATIVE_TBAR_CLAMP;
+    if (finished) {
+      const was = this.programSceneName;
+      this.programSceneName = this.manualTransitionTarget;
+      this.previewSceneName = was;
+      this.tbarCompletionCount++;
+    } else {
+      this.tbarAbortCount++;
+    }
+    this.directTbarPosition = 0;
+    this.nativeSlider = 0;
+    this.manualTransitionActive = false;
+    const reply = answer({ ok: true, tick: 0 });
+    // OBS answers the request first; its events follow.
+    setTimeout(() => {
+      this.emitObsEvent("SceneTransitionEnded", { transitionName: this.currentTransitionName });
+      if (finished) {
+        this.emitObsEvent("CurrentProgramSceneChanged", { sceneName: this.programSceneName });
+        this.emitObsEvent("CurrentPreviewSceneChanged", { sceneName: this.previewSceneName });
+      }
+    }, 0);
+    return reply;
+  }
+
+  /** `active` and `cursor` of the transition on OBS's output 0, as Midi Fadester reads them. */
+  private tbarOutput(): { active: boolean; cursor: number } {
+    if (this.manualTransitionActive) {
+      return {
+        active: true,
+        cursor: this.tbarStartedCursorZero ? 0 : Math.min(0.999, Math.max(0.001, this.nativeSlider / NATIVE_TBAR_TOP))
+      };
+    }
+    if (this.timedTransitionActive) return { active: true, cursor: 0.5 };
+    return { active: false, cursor: 0 };
   }
 
   private notePresence(reply: Record<string, unknown>): Record<string, unknown> {
@@ -2270,7 +2545,14 @@ export class FakeObsServer {
         const t = vReqData.ttlMs;
         ttlMs = !Number.isFinite(t) ? 10000 : t <= 3000 ? 3000 : t >= 30000 ? 30000 : Math.trunc(t);
       }
-      return this.notePresence({ ok: true, app, ttlMs });
+      const tbarFields: Record<string, unknown> =
+        this.tbarHello === "tbar" ? { version: "1.6.0", tbar: 1, instance: this.tbarInstance }
+          : this.tbarHello === "badTbar" ? { version: "1.6.0", tbar: "1", instance: this.tbarInstance }
+            : this.tbarHello === "noInstance" ? { version: "1.6.0", tbar: 1 }
+              : this.tbarHello === "longInstance" ? { version: "1.6.0", tbar: 1, instance: "x".repeat(65) }
+                : {};
+      if (this.tbarHello === "notOk") return this.notePresence({ ok: false, error_code: "internal", error: "No.", comment: "No." });
+      return this.notePresence({ ok: true, app, ttlMs, ...tbarFields });
     }
 
     if (vReqType === "load_profile") {

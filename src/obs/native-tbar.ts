@@ -36,11 +36,22 @@ export const UIA_STUCK_TERMINATE_MS = 10000;
 /** Ensures macOS Accessibility consent is requested at most once per plugin process lifetime across OBS reconnects. */
 let darwinAxPromptBudget = true;
 
-export type NativeTbarRefusalReason = WorkerRefusalReason;
+/**
+ * Why nothing was written. The worker's reasons, and Midi Fadester's (native-tbar-vendor.ts): `step` is a plain refusal
+ * (the step is dropped), `noStart` a first move OBS did not start (Preview and Program the same, or undone).
+ */
+export type NativeTbarRefusalReason = WorkerRefusalReason | "step" | "noStart";
 
 /** Nothing was written: OBS is as it was (slider moved by hand, OBS closed/minimised, admin on Win, or AX denied on Mac). */
 export class NativeTbarRefusal extends Error {
-  public constructor(message: string, public readonly reason: NativeTbarRefusalReason = "refused") {
+  public constructor(
+    message: string,
+    public readonly reason: NativeTbarRefusalReason = "refused",
+    /** Where Midi Fadester found the slider, on a "moved" refusal, when it said so with a whole tick 0..1023. */
+    public readonly actual?: number,
+    /** Midi Fadester's `error_code`, when Midi Fadester itself refused. */
+    public readonly code?: string
+  ) {
     super(message);
   }
 }
@@ -58,12 +69,23 @@ export class NativeTbarUncertain extends Error {}
 /** The backend did not answer within its deadline: uncertain until the late reply arrives and a fresh read succeeds. */
 export class NativeTbarTimeout extends NativeTbarUncertain {}
 
+/** The end a release puts OBS's T-bar on before it lets go (Midi Fadester's `tbar_release`). */
+export type TbarEnd = "take" | "cancel";
+
 /** Moves and reads OBS's real T-bar slider, in normalised 0..1 positions. */
 export interface NativeTbar {
   /** The slider's position now. */
   read(): Promise<number>;
-  /** Moves the slider from `from` (refused if it is no longer there) to `to`; equal values wait for it to park there. */
-  move(from: number, to: number): Promise<number>;
+  /**
+   * Moves the slider from `from` (refused if it is no longer there) to `to`; equal values wait for it to park there.
+   * `throwName` names the throw the move belongs to (Midi Fadester's route; the accessibility helper ignores it).
+   */
+  move(from: number, to: number, throwName?: string): Promise<number>;
+  /**
+   * Midi Fadester's route only: puts the slider on `end` from `from` and lets go, in one step inside OBS. The
+   * accessibility helper has no release; today's path releases over obs-websocket.
+   */
+  release?(from: number, end: TbarEnd, throwName?: string): Promise<number>;
   /** Drops cached UIA element handles (for example when Studio Mode toggles and OBS rebuilds its T-bar). */
   invalidate?(): void;
   /** Ends the backend for good: a request after this is refused without starting it again. */

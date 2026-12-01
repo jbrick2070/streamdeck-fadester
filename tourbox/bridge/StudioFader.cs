@@ -927,8 +927,9 @@ public sealed class StudioFader
     private bool closerReleased;
     /** The closer's last run found the throw ended by a release sent before, the other end from the operator's gesture. */
     private bool closerTooLate;
-    /** Said when a Cancel finds Preview to Program, sent before with its answer lost, already finished by OBS. */
-    internal const string CancelTooLate = "Preview to Program was already sent and OBS finished it, so Cancel came too late.";
+    /** Said when a Cancel finds the throw ended after Preview to Program was sent with its answer lost. Only what the fenced read
+     *  proves (the T-bar at rest, nothing open): OBS finished it, or a hand took it back (agy review r1 on PR #91, note 2). */
+    internal const string CancelTooLate = "Preview to Program was already sent and OBS's T-bar is at rest, so Cancel came too late and did nothing.";
 
     /**
      * A released sweep is at rest: Program is where its release goes, the slider is not away from 0, and Preview is another

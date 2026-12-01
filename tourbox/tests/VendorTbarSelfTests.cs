@@ -330,6 +330,37 @@ internal static class VendorTbarSelfTests
         Check(await odd.FenceAsync(), "fence");
         try { await odd.Backend().Move("t", 0, 51); Check(false, "a wrong tick was taken as written"); } catch (TbarUncertain) { }
         Check(odd.Uncertain, "a wrong tick: uncertain");
+        // agy review r1 on PR #91, finding 1: an ok answer with the right tick but the wrong throw is no confirmation either: a
+        // move that names another throw (or none), a release that still names its own. Uncertain, and a fenced read goes next.
+        foreach (var (why, type, named) in new (string, string, Func<string, string>)[]
+        {
+            ("a move naming another throw", "tbar_move", _ => "someone-else"),
+            ("a move naming no throw", "tbar_move", _ => ""),
+            ("a release still naming its own throw", "tbar_release", own => own)
+        })
+        {
+            var t = new Rig(); await t.SignInAsync();
+            var mf = t.Mf;
+            var mixed = new VendorTBar(async (kind, data, ms) =>
+            {
+                var a = await mf.Call(kind, data, ms);
+                if (kind == type && (bool?)a["ok"] == true) a["throw"] = named((string)data["throw"]!);
+                return a;
+            });
+            Check(await mixed.FenceAsync(), why + ": fence");
+            var backend = mixed.Backend();
+            if (type == "tbar_release") await backend.Move("t", 0, 409); // a throw to release, its move confirmed
+            try
+            {
+                if (type == "tbar_move") await backend.Move("t", 0, 51); else await backend.Release("t", 409, true);
+                Check(false, why + ": taken as written");
+            }
+            catch (TbarUncertain) { }
+            Check(mixed.Uncertain, why + ": uncertain");
+            int at = mf.Log.Count;
+            try { await backend.Read(false); } catch (TbarRefusal) { }
+            Check(mf.Log.Skip(at).SequenceEqual(["read+fence"]) && !mixed.Uncertain, why + ": the next thing sent is a fenced read: " + string.Join(",", mf.Log.Skip(at)));
+        }
         // A failed read is a refusal and never sets Uncertain.
         var f = new Rig(); await f.SignInAsync();
         f.Mf.Next("tbar_read", "lost");

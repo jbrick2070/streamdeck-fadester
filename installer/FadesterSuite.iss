@@ -3165,8 +3165,9 @@ begin
   Old := '';
   RegQueryStringValue(HKLM64, OwnerKey, ProductName(P), Old);
   if not PresentBefore[P] then Value := 'new'
-  { Recorded as this setup's, but installed again on its own since (Codex final review, finding 4): not this setup's. }
-  else if (Old = 'new') and not OwnStillBefore[P] then Value := 'present'
+  { Recorded as this setup's, but not the installation it recorded (installed again on its own since, or recorded before
+    setup kept a stamp; Codex final review, finding 4): not known who installed it, as the uninstaller reads it too. }
+  else if (Old = 'new') and not OwnStillBefore[P] then Value := 'unknown'
   else if (Old <> '') and (Old <> 'skipped') then Value := Old
   else if LegacySuite then Value := 'unknown'
   else Value := 'present';

@@ -123,10 +123,11 @@ namespace Fadester.TourBox {
     /** VJster's Chrome Web Store page (Fadester Suite Setup's VjsterStoreUrl); no ?hl=, the store picks its own language. */
     internal const string VjsterStoreUrl = "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb";
     /**
-     * Whether the VJster section shows "Don't have VJster yet? Add VJster to Chrome" (owner decision 2026-11-30): while no
-     * VJster peer is connected (Chrome may just be closed, so it never says VJster is missing), hidden once one is. As on the Mac.
+     * Whether the VJster section shows "Don't have VJster yet? Add VJster to Chrome" (owner decision 2026-11-30): while the
+     * Chrome extension is not connected (Chrome may just be closed, so it never says VJster is missing), hidden once it is.
+     * Only the Chrome extension ("browser") counts: the OBS video page says nothing about VJster being in Chrome. As on the Mac.
      */
-    internal static bool ShowsVjsterStore(int peers) { return peers <= 0; }
+    internal static bool ShowsVjsterStore(ICollection<string> peers) { return peers == null || !peers.Contains("browser"); }
     /** The store line: the lead-in, then the link words (a space between, none after a full-width question mark). */
     internal static string VjsterStoreLine(string lead, string link) { return lead + (lead.EndsWith("？", StringComparison.Ordinal) ? "" : " ") + link; }
     /** Which VJster peers are connected after this bridge line (VjsterLink.cs prints these). */
@@ -303,7 +304,8 @@ namespace Fadester.TourBox {
           s(Vjster(true, false, true, 0, true, false)) != "Amber liVjPort vjsterPort" || s(Vjster(true, false, true, 1, false, false)) != "Green liVjOn -")
         throw new InvalidOperationException("VJster light");
       // Add VJster to Chrome: shown until a VJster peer connects, hidden while one is; the store page exactly.
-      if (!ShowsVjsterStore(0) || ShowsVjsterStore(1) || ShowsVjsterStore(2) ||
+      if (!ShowsVjsterStore(new HashSet<string>()) || ShowsVjsterStore(new HashSet<string> { "browser" }) ||
+          ShowsVjsterStore(new HashSet<string> { "browser", "obs" }) || !ShowsVjsterStore(new HashSet<string> { "obs" }) ||
           VjsterStoreUrl != "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb" ||
           VjsterStoreLine("Don't have VJster yet?", "Add VJster to Chrome") != "Don't have VJster yet? Add VJster to Chrome" ||
           VjsterStoreLine("还没有 VJster？", "将 VJster 添加到 Chrome") != "还没有 VJster？将 VJster 添加到 Chrome")

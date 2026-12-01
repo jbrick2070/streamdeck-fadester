@@ -252,12 +252,15 @@ describe("Suite Setup: VJster in Chrome, the store page only (OD-A, owner decisi
     expect(steps).toMatch(/else if not UChromeOwned and \(UChromeInChrome or ChromePresent\(\)\) then\s+begin\s+ChromeNote := CustomMessage\('UninstVjsterStays'\);/);
     expect(steps).toContain("if ChromeNote <> '' then Final := Final + #13#10#13#10 + ChromeNote;");
     // the closing note gets Help (setup.html#uninstall-vjster) whenever it says something about Chrome
-    expect(steps).toContain("if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') then ShowUninstallDone(Final, 'uninstall-vjster')");
+    expect(steps).toContain("if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') and UChromeRemoved then ShowUninstallDone(Final, 'uninstall')");
+    expect(steps).toContain("else if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') then ShowUninstallDone(Final, 'uninstall-vjster')");
+    // Enter in the scrolling box presses OK
+    expect(body("ShowUninstallDone")).toContain("Box.WantReturns := False;");
     const done = body("ShowUninstallDone");
     expect(done).toContain("Help := UninstHelpLink(Form, Anchor);");
     expect(done).toContain("OkButton.ModalResult := mrOk;");
     expect(body("UninstHelpClick")).toContain("Url := HelpUrl('setup', Link);");
-    expect(message("en", "UninstVjsterStays")).toBe("VJster stays in Chrome. To remove it, right-click its icon in Chrome and choose Remove from Chrome.");
+    expect(message("en", "UninstVjsterStays")).toBe("If VJster is in Chrome, it stays there. To remove it, right-click its icon in Chrome and choose Remove from Chrome.");
     // Chrome's own menu item in each language, as the help names it ({{ui:removeFromChrome}})
     for (const code of ["en", ...codes]) {
       const help = JSON.parse(read(`docs/help-src/locales/${code}.json`)) as { ui: Record<string, string>; pages: { setup: { topics: Record<string, { title: string; text: string }> } } };

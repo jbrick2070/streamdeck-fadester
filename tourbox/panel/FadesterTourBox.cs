@@ -518,7 +518,7 @@ namespace Fadester.TourBox {
         w.vjPeers.Add("browser"); w.ShowVjsterStore();
         if (w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: hidden while the Chrome extension is connected, "+locale);
         w.vjPeers.Clear(); w.vjPeers.Add("obs"); w.ShowVjsterStore();
-        if (w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: hidden while the OBS page is connected, "+locale);
+        if (!w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: still shown while only the OBS page is connected, "+locale);
         w.ShowStatus(); // controls off: no peer is connected any more
         if (!w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: shown again once VJster is not connected, "+locale);
       }
@@ -1175,10 +1175,10 @@ namespace Fadester.TourBox {
     /** Whether Add VJster to Chrome is asked to show (a window that is not on screen reports every child hidden). */
     bool vjStoreWanted;
     internal bool VjsterStoreShown() { return vjStoreWanted; }
-    /** Add VJster to Chrome under the VJster title: shown while no VJster peer (the Chrome extension, the OBS page) is connected. */
+    /** Add VJster to Chrome under the VJster title: shown while the Chrome extension is not connected (the OBS page does not count). */
     void ShowVjsterStore() {
       if(vjStore==null) return;
-      vjStoreWanted=Readiness.ShowsVjsterStore(vjPeers.Count); vjStore.Visible=vjStoreWanted;
+      vjStoreWanted=Readiness.ShowsVjsterStore(vjPeers); vjStore.Visible=vjStoreWanted;
     }
     /** Whether the line that says who decides is asked to show (a window that is not on screen reports every child hidden). */
     bool signInNoteWanted;

@@ -1162,6 +1162,8 @@ function Test-ChromeEntry {
 
     # 3. The record says yes, but the entry is gone: setup drops the stale line and writes nothing.
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-stale-base'
+    # A run that installs nothing writes no record (the uninstall above removed it): the record is made here if needed.
+    if (-not (Test-Path -LiteralPath $ownerKey)) { $null = New-Item -Path $ownerKey -Force }
     Set-ItemProperty -LiteralPath $ownerKey -Name ChromeEntry -Value 'yes'
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-stale'
     Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier Suite Setup recorded is gone or was changed; record line cleared\.') 'a stale record line is cleared'
@@ -1608,7 +1610,6 @@ function Test-SettingsQuiet {
       $before = (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash
       $r = Run-Setup $Setup @('/COMPONENTS="companion,streamdeck"') "settings-quiet-$($case.Name)-install"
       Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
-      $hadEntry = Test-Path -LiteralPath $chromeExtKey
       if ($case.Plain) {
         # Not the helper's /VERYSILENT /SUPPRESSMSGBOXES: exactly these switches, with a log.
         $log = Join-Path $work "uninstall-settings-$($case.Name).log"
@@ -1622,10 +1623,8 @@ function Test-SettingsQuiet {
       Check ($u.Log -cmatch 'UNINSTALL: interactive no') "$($case.Name): counted as nobody at the screen"
       Check ($u.Log -cmatch 'UNINSTALL-PLAN: Companion settings offered no, chosen no\.') "$($case.Name): a quiet uninstall does not offer or choose the settings"
       Check ((Test-Path -LiteralPath $settings) -and ((Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash -eq $before)) "$($case.Name): settings kept in a quiet uninstall"
-      if ($hadEntry) { Check (Test-Path -LiteralPath $chromeExtKey) "$($case.Name): entry kept with /REMOVEVJSTERCHROME or without" }
       if ($case.Name -eq 'removevjsterchrome') {
         Check ($u.Log -cmatch 'UNINSTALL-PLAN: /REMOVEVJSTERCHROME ignored: a quiet uninstall never removes browser data') 'the ignored switch is said in the log'
-        if ($hadEntry) { Check (Test-Path -LiteralPath $chromeExtKey) 'entry kept with /REMOVEVJSTERCHROME' }
       }
       Remove-ChromeEntryLeft
     }

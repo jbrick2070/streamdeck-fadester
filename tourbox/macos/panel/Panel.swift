@@ -406,7 +406,7 @@ private final class PillActionButton: NSControl {
     /// The folded parts of the Setup page, and which of them the user left open (a preference of this window, not a setting of the controls).
     private var folds: [SetupFold] = []
     private var obsFold: SetupFold?, mixFold: SetupFold?, vjFold: SetupFold?
-    /// "Don't have VJster yet? Add VJster to Chrome" under the VJster section's title: shown while no VJster peer is connected.
+    /// "Don't have VJster yet? Add VJster to Chrome" under the VJster section's title: shown while the Chrome extension is not connected.
     private var vjsterStoreRow: NSStackView?
     private var openFolds: [String] { UserDefaults.standard.stringArray(forKey: "fadester.openFolds") ?? [] }
     private var showMeWindow: ObsShowMeWindow?
@@ -1329,7 +1329,7 @@ private final class PillActionButton: NSControl {
         obsLight.display(obsState, enabled: !scanning)
         tourboxLight.display(tbState, enabled: true)
         vjsterLight.display(vjState, enabled: true)
-        vjsterStoreRow?.isHidden = !Readiness.showsVjsterStore(connectedPeers: vjsterPeers.count)
+        vjsterStoreRow?.isHidden = !Readiness.showsVjsterStore(peers: vjsterPeers)
         // Its Stop is unavailable while a stop or Quit waits (agy QA round 4, finding 5).
         let stopping = controlsOn && (terminating || host.isStopping)
         controlsLight.display(ctlState, enabled: !stopping && (controlsOn || !axReady || canAct))

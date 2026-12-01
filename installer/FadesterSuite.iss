@@ -291,7 +291,7 @@ en.UninstRestartNote=Restart Windows to finish removing what was removed.
 en.UninstVjster=Also remove VJster from Chrome
 en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster, for every Windows account and Chrome profile on this PC. Ticked, that request goes, and Chrome removes VJster the next time it starts after you close it completely (⋮ at the top right of Chrome), even if you added it from the Chrome Web Store. Unticked, VJster stays in Chrome.
 en.UninstVjsterKept=VJster stays in Chrome. To remove it later, open chrome://extensions in Chrome and click Remove under VJster.
-en.UninstVjsterStays=VJster stays in Chrome. To remove it, right-click its icon in Chrome and choose Remove from Chrome.
+en.UninstVjsterStays=If VJster is in Chrome, it stays there. To remove it, right-click its icon in Chrome and choose Remove from Chrome.
 en.UninstVjsterGone=Chrome removes VJster from every profile that has it the next time it starts after you close it completely (⋮ at the top right of Chrome).
 en.ChooseLabel=Setup ticked what this PC needs. No controller is required — tick anything else you want, then click %1.
 en.LeftDetailVjster=Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older plugin is not needed. During Install, setup moves it to %1 with %2 closed, so it can be put back; Help on the last page says how.
@@ -3698,7 +3698,7 @@ begin
     VjsterNoteLabel.Parent := Page;
     VjsterNoteLabel.AutoSize := False;
     VjsterNoteLabel.WordWrap := True;
-    { Ticked when Chrome or Edge is found and a silent-run switch did not turn it off; untick to skip both. }
+    { Ticked when Chrome or Edge is found and a silent-run switch did not turn it off; untick to skip opening the store page. }
     VjsterBox.Checked := (ChromePresent() or EdgePresent()) and WizardIsTaskSelected('vjsterchrome');
     Log('VJSTER-STORE: Add VJster to Chrome starts ' + YesNo(VjsterBox.Checked) + ' (Chrome ' + YesNo(ChromePresent()) + ', Edge ' + YesNo(EdgePresent()) + ').');
   end;
@@ -5031,6 +5031,7 @@ begin
       Box.Parent := Form;
       Box.ReadOnly := True;
       Box.WordWrap := True;
+      Box.WantReturns := False;
       Box.ScrollBars := ssVertical;
       Box.SetBounds(Margin, ScaleY(12), Form.ClientWidth - 2 * Margin, Most - ScaleY(12) - ScaleY(51));
       Box.Text := Text;
@@ -5183,7 +5184,7 @@ begin
     Final := '';
     if StreamDeckHoldsPlugin() then Final := CustomMessage('UninstDoneNote');
     if Kept <> '' then Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstKept'), [Kept]);
-    { Said plainly: what happens to VJster in Chrome, with Help (setup.html#uninstall-vjster). An old entry removed when
+    { Said plainly: what happens to VJster in Chrome, with Help (ShowUninstallDone). An old entry removed when
       asked: said always, since VJster can be in a Chrome profile setup does not look in (--user-data-dir). An old
       entry kept: said only when VJster was found (or may be, the UserDataDir policy). No old entry (OD-A: setup never
       wrote one): nothing of Chrome's was touched, and one plain line says VJster stays in Chrome and how to remove it
@@ -5213,8 +5214,10 @@ begin
     if UninstallSilent() then Final := FmtMessage(SetupMessage(msgUninstalledAll), ['Fadester Suite']) + #13#10#13#10 + Final;
     Final := TrimText(Final);
     Log('UNINSTALL-SUMMARY: removed ' + TrimText(URemoved) + '; kept ' + Kept + '.');
-    { With a line about Chrome, the note comes with Help (setup.html#uninstall-vjster); else Windows' own box. }
-    if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') then ShowUninstallDone(Final, 'uninstall-vjster')
+    { With a line about Chrome, the note comes with Help: setup.html#uninstall when an old entry was removed (that topic
+      explains its box and closing Chrome), else #uninstall-vjster (removing VJster in Chrome). Else Windows' own box. }
+    if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') and UChromeRemoved then ShowUninstallDone(Final, 'uninstall')
+    else if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') then ShowUninstallDone(Final, 'uninstall-vjster')
     else if UninstallInteractive() and (Final <> '') then MsgBox(Final, mbInformation, MB_OK);
   end;
 end;

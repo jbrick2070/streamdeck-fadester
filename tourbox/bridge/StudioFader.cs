@@ -1348,6 +1348,15 @@ public sealed class StudioFader
                 else if (held != null)
                 {
                     if (allowAutoCloseout) await CloseRememberedCoreAsync(gesture: true);
+                    // The Mac host on the Midi Fadester route, a release that went out unanswered: the operator's own Cancel
+                    // goes to the closer as on Windows (Codex review of the final fixes, r1): the fenced read first; still open
+                    // under the fader's name, back to Program (never a take); ended, nothing sent, and after a lost Preview to
+                    // Program the Cancel came too late. The host itself still closes nothing (no automatic close-out).
+                    else if (vendor != null && held is { Released: true, Unanswered: true } sent)
+                    {
+                        bool closed = restored ? await CloseRestoredAsync(sent, halfWay: false, gesture: true) : await CloseByNameAsync(sent, false, gesture: true);
+                        if (closed) EndedOwn(sent.Sweep);
+                    }
                     // The Mac host: the operator's Cancel clears the latch without a write, as before; a T-bar it may
                     // have left part-way is then never release-written by a later Cancel (leftToOperator), and if it is
                     // part-way now the operator is told at once (Sonnet QA round 14, finding 3).

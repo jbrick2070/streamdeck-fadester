@@ -363,6 +363,34 @@ internal static class HostSelfTests
                 sent = lost.Mf.Sent;
                 try { await mac.Desk.Dispatch("fader.cancel"); } catch (InvalidOperationException) { }
                 Check(lost.Mf.Sent == sent && !lost.Mf.Log.Skip(lost.Mf.Log.Count - 2).Any(l => l.StartsWith("release")), "X7: no automatic close-out on the Mac: the Cancel releases nothing");
+                // X7b (Codex review of the final fixes, r1): a release whose answer was lost, then the operator's Cancel, on the
+                // Mac as on Windows: the fenced read first; still open under the fader's name, back to Program (never a take);
+                // ended, nothing more sent, and after a lost Preview to Program the Cancel came too late. The host's own stop
+                // (CancelOwnedAsync) still closes nothing.
+                foreach (var (action, fault, program) in new[] { ("take", "lost", "a"), ("take", "landed", "b"), ("fader.cancel", "lost", "a"), ("fader.cancel", "landed", "a") })
+                {
+                    var r = new VendorTbarSelfTests.Rig();
+                    await r.SignInAsync();
+                    var host = new HostSession(new BridgeConfig(), ingress, generation, r.Rpc, (_, _) => Task.CompletedTask, () => true, CancellationToken.None,
+                        tbar: r.Vendor.Backend(), obsIdentity: VendorTbarSelfTests.Rig.Identity);
+                    for (int i = 0; i < (action == "take" ? 6 : 14); i++) await host.Desk.Dispatch("fader.forward");
+                    int tick = StudioFader.ToSliderTick(host.Desk.TbarPosition);
+                    r.Mf.Next("tbar_release", fault);
+                    await Refused(() => host.Desk.Dispatch(action));
+                    Check(r.Requests.Last() == $"release {tick} {(action == "take" ? "take" : "cancel")} !{fault}", $"X7b {action} {fault}: the release went out, its answer lost: {string.Join(",", r.Requests)}");
+                    int before = r.Mf.Sent;
+                    await host.Desk.CancelOwnedAsync(); // the host's own close-out: nothing
+                    Check(r.Mf.Sent == before, $"X7b {action} {fault}: the host's own stop releases nothing");
+                    int beforeCancel = r.Requests.Count();
+                    string said = await host.Desk.Dispatch("fader.cancel");
+                    Check(r.Obs.Program == program && r.Obs.Origin == null, $"X7b {action} {fault}, then Cancel: Program {r.Obs.Program}: {said}");
+                    Check(!r.Requests.Skip(beforeCancel).Any(l => l.EndsWith(" take", StringComparison.Ordinal)), $"X7b {action} {fault}: a Cancel never sends a take");
+                    if (fault == "lost")
+                        Check(r.Mf.Sent == before + 1 && r.Requests.Last() == $"release {tick} cancel", $"X7b {action} not landed: the Cancel wins: {string.Join(",", r.Requests)}");
+                    else
+                        Check(r.Mf.Sent == before && said.Contains(StudioFader.CancelTooLate) == (action == "take"),
+                            $"X7b {action} landed: nothing more sent; too late only after Preview to Program: {said}");
+                }
             }
             // X6: MacNativeTBar's identity, pid@start from the listener's owner; never equal to a Midi Fadester identity.
             int pid = MacNativeTBar.ParseOwner("p4242\nf31\nn127.0.0.1:4455\n", 4455);

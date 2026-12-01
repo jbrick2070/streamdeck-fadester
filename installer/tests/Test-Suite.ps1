@@ -662,6 +662,8 @@ function Test-OpenDeckNestedJunction {
     if (Test-Path -LiteralPath $link) { & cmd.exe /c rmdir "$link" 2>&1 | Out-Null }
     if ($hadDeck) { & cmd.exe /c rmdir /s /q "$openDeckCopy" 2>&1 | Out-Null } else { & cmd.exe /c rmdir /s /q "$openDeckRoot" 2>&1 | Out-Null }
     & cmd.exe /c rmdir /s /q "$root" 2>&1 | Out-Null
+    # The suite this case installed goes too, so the next case starts from a clean PC (agy QA of the r1 fixes, note 7).
+    Uninstall-Suite 'opendeck-nested-junction-cleanup' | Out-Null
   }
 }
 
@@ -1557,6 +1559,17 @@ function Test-LeftOpenDeck {
     $profile = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $env:APPDATA 'opendeck\profiles\sd-FIXTURE\Default.json')
     Check ($profile -match 'com\.jbrick2070\.fadester-for-obs\.no-such-action' -and $profile -match 'io\.github\.jbrick2070\.fadester-for-obs\.vjster-pin') 'an unknown action: its key is untouched, the VJster key moved over'
     Check ($r.Log -cmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]' -and $r.Log -cmatch 'Summary \[UPGRADED-VJSTER-OD\]') 'an unknown action: the last page says what was replaced and what stays'
+    # Codex review of 1.6.0, r1, 3: the separate VJster's OBS token differs from the current plugin's VJster: it stays
+    # with its keys, and the last page says why, with Help
+    Remove-LeftFixtures
+    $od = New-OpenDeckUpgradeFixture @($vj) @('com.jbrick2070.vjster.pin')
+    $settings = Join-Path $env:APPDATA 'opendeck\settings'
+    Set-Content -LiteralPath (Join-Path $settings 'com.jbrick2070.vjster.sdPlugin.json') -Value '{ "port": 48151, "obsToken": "0123456789abcdef0123456789abcdef" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $settings 'io.github.jbrick2070.fadester-for-obs.sdPlugin.json') -Value '{ "vjster": { "obsToken": "fedcba9876543210fedcba9876543210" } }' -Encoding ascii
+    $r = Run-Left 'left-od-vjster-obs' -root $root
+    Check ($r.Log -cmatch 'OD-UPGRADE: CONFLICT com\.jbrick2070\.vjster obs-connection port,token') 'a VJster OBS connection of each: the helper says CONFLICT'
+    Check ((Test-Path -LiteralPath (Join-Path $od "$vj\plugin.js")) -and (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $env:APPDATA 'opendeck\profiles\sd-FIXTURE\Default.json')) -match 'com\.jbrick2070\.vjster\.pin') 'a VJster OBS connection of each: the separate VJster stays with its keys'
+    Check ($r.Log -cmatch 'Summary \[FIN-OD-VJSTER-OBS\] \(with Help: setup\.html#opendeck-upgrade\): The separate VJster plugin is still in OpenDeck' -and $r.Log -cnotmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]') 'a VJster OBS connection of each: the last page says why, with Help (one sentence)'
   } finally {
     Remove-LeftFixtures
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

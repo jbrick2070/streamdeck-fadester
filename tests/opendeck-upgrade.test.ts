@@ -74,7 +74,7 @@ function instance(uuid: string, plugin: string, page: string, extra: Json = {}, 
 }
 
 /** An OpenDeck folder with the current plugin, both old plugins, a profile using them and their settings files. */
-function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: boolean; newSettings?: Json; vjsterSettings?: Json } = {}) {
+function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: boolean; newSettings?: Json; vjsterSettings?: Json; oldSettings?: Json } = {}) {
   // the long, canonical form (a runner's temp folder can be an 8.3 short path): what the helper reports
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "od-upgrade-")));
   dirs.push(dir);
@@ -112,7 +112,7 @@ function fixture(options: { vjsterName?: string; malformed?: boolean; noRefs?: b
   writeFileSync(join(od, "profiles", "sd-ABC", "notes.txt"), "not json");
   if (options.malformed) writeFileSync(join(od, "profiles", "sd-ABC", "Broken.json"), "{ \"keys\": [");
   mkdirSync(join(od, "settings"), { recursive: true });
-  writeFileSync(join(od, "settings", `${OLD}.sdPlugin.json`), JSON.stringify({ host: "192.168.1.20", port: 4460, password: "pässword", vjster: { obsToken: "tok", port: 48150 } }));
+  writeFileSync(join(od, "settings", `${OLD}.sdPlugin.json`), JSON.stringify(options.oldSettings ?? { host: "192.168.1.20", port: 4460, password: "pässword", vjster: { obsToken: "tok", port: 48150 } }));
   writeFileSync(join(od, "settings", `${VJSTER_PLUGIN_ID}.sdPlugin.json`), JSON.stringify(options.vjsterSettings ?? { port: 48151, language: "de", target: "tab" }));
   if (options.newSettings) writeFileSync(join(od, "settings", `${NEW_FOLDER}.json`), JSON.stringify(options.newSettings));
   return { dir, od, newPlugin, backup: join(dir, "Moved aside", "stamp", "OpenDeck"), result: join(dir, "result.txt") };
@@ -218,7 +218,7 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
   // Codex review of 1.6.0, r1, 3: the OBS pages the separate VJster gave out carry its port and token.
   const TOKEN_A = "0123456789abcdef0123456789abcdef";
   const TOKEN_B = "fedcba9876543210fedcba9876543210";
-  it("keeps the separate VJster's OBS port and token where the current plugin's VJster has none, the default port or no real token", () => {
+  it("keeps the separate VJster's OBS port and token where the current plugin's VJster has none, the default port or no real token", { timeout: 60_000 }, () => {
     for (const vjster of [undefined, { port: 48150 }, { obsToken: "not-a-token", port: "48160" }]) {
       const f = fixture({ newSettings: vjster ? { vjster } : undefined, vjsterSettings: { port: 48151, obsToken: TOKEN_A, target: "tab" } });
       const r = run(f);
@@ -240,12 +240,15 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
     expect(readJson(join(f.od, "settings", `${NEW_FOLDER}.json`)).vjster).toEqual({ port: 48151, obsToken: TOKEN_A });
   });
 
-  it("leaves the separate VJster whole, and says CONFLICT, when both have their own OBS port or token and they differ", () => {
+  it("leaves the separate VJster whole, and says CONFLICT, when both have their own OBS port or token and they differ", { timeout: 60_000 }, () => {
     for (const [mine, theirs, what] of [
       [{ port: 48160 }, { port: 48151 }, "port"],
       [{ port: 48160 }, { obsToken: TOKEN_A }, "port"], // the separate plugin listened on the default port
       [{ obsToken: TOKEN_B }, { obsToken: TOKEN_A }, "token"],
-      [{ port: 48160, obsToken: TOKEN_B }, { port: 48151, obsToken: TOKEN_A }, "port,token"]
+      [{ port: 48160, obsToken: TOKEN_B }, { port: 48151, obsToken: TOKEN_A }, "port,token"],
+      // a real token fixes the port it listens on, the default one too (agy QA of the r1 fixes, finding 3; Sonnet S1)
+      [{ obsToken: TOKEN_B }, { port: 48151 }, "port"],
+      [{ port: 48150, obsToken: TOKEN_B }, { port: 48151 }, "port"]
     ] as const) {
       const f = fixture({ newSettings: { vjster: mine }, vjsterSettings: { ...theirs, target: "tab" } });
       const r = run(f);
@@ -262,6 +265,50 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
       const merged = readJson(join(f.od, "settings", `${NEW_FOLDER}.json`)).vjster;
       expect(merged.target, what).toBeUndefined();
       for (const [key, value] of Object.entries(mine)) expect(merged[key], what).toBe(value);
+    }
+  });
+
+  // agy QA of the r1 fixes, finding 3, and Sonnet S2: the VJster inside the older Fadester for OBS gave out OBS pages too.
+  it("checks the older Fadester for OBS's VJster connection as well: against the current plugin, and the separate VJster against it", { timeout: 60_000 }, () => {
+    const withVjster = (vjster: Json) => ({ host: "192.168.1.20", port: 4460, vjster });
+    // both old plugins, real tokens on both: the older Fadester for OBS comes over (its token and port), the separate VJster stays
+    for (const [theirs, what] of [[{ obsToken: TOKEN_B }, "token"], [{ port: 48151 }, "port"], [{ port: 48151, obsToken: TOKEN_B }, "port,token"]] as const) {
+      const f = fixture({ oldSettings: withVjster({ port: 48150, obsToken: TOKEN_A }), vjsterSettings: theirs });
+      const r = run(f);
+      expect(r.code, what).toBe(0);
+      expect(r.lines, what).toContain(`READY ${OLD} 6`);
+      expect(r.lines, what).toContain(`CONFLICT ${VJSTER_PLUGIN_ID} obs-connection ${what}`);
+      expect(r.lines.some((l) => l.startsWith(`READY ${VJSTER_PLUGIN_ID}`)), what).toBe(false);
+      expect(readJson(join(f.od, "settings", `${NEW_FOLDER}.json`)).vjster, what).toEqual({ port: 48150, obsToken: TOKEN_A });
+    }
+    // the older Fadester for OBS against the current plugin: a token of each, so it stays whole (its keys as they are)
+    const f = fixture({ newSettings: { vjster: { obsToken: TOKEN_B } }, oldSettings: withVjster({ obsToken: TOKEN_A }), vjsterSettings: { language: "de" } });
+    const r = run(f);
+    expect(r.code).toBe(0);
+    expect(r.lines).toContain(`CONFLICT ${OLD} obs-connection token`);
+    expect(r.lines).toContain(`BLOCKED ${OLD} its VJster's OBS connection (token) differs from the current plugin's VJster`);
+    expect(r.lines.some((l) => l.startsWith(`READY ${OLD}`))).toBe(false);
+    expect(r.lines).toContain(`READY ${VJSTER_PLUGIN_ID} 2`);
+    const after = readJson(join(f.od, "profiles", "sd-ABC", "Default.json"));
+    expect(after.keys[0].action.UUID).toBe(`${OLD}.scene-transition`);
+    const merged = readJson(join(f.od, "settings", `${NEW_FOLDER}.json`));
+    expect(merged.host).toBeUndefined();
+    expect(merged.vjster).toEqual({ obsToken: TOKEN_B, language: "de" });
+    // its port with no token of its own and the default: nothing to keep, the current one stays
+    const g = fixture({ newSettings: { vjster: { port: 48160 } }, oldSettings: withVjster({ port: 48150 }), vjsterSettings: { language: "de" } });
+    const rg = run(g);
+    expect(rg.lines).toContain(`READY ${OLD} 6`);
+    expect(readJson(join(g.od, "settings", `${NEW_FOLDER}.json`)).vjster.port).toBe(48160);
+  });
+
+  it("keeps the separate VJster whole when the current plugin's vjster setting is not an object and it has a port or token of its own", { timeout: 60_000 }, () => {
+    for (const theirs of [{ port: 48151 }, { obsToken: TOKEN_A }]) {
+      const f = fixture({ newSettings: { vjster: "odd" }, vjsterSettings: theirs });
+      const r = run(f);
+      expect(r.code).toBe(0);
+      expect(r.lines).toContain(`CONFLICT ${VJSTER_PLUGIN_ID} obs-connection setting`);
+      expect(r.lines.some((l) => l.startsWith(`READY ${VJSTER_PLUGIN_ID}`))).toBe(false);
+      expect(readJson(join(f.od, "profiles", "sd-ABC", "Default.json")).sliders[0].action.uuid).toBe(`${VJSTER_PLUGIN_ID}.speed`);
     }
   });
 
@@ -475,7 +522,7 @@ describe.skipIf(process.platform !== "win32")("OpenDeck upgrade helper on fixtur
   });
 
   it("leaves VJster's settings alone, and says so, when the current plugin's vjster setting is not an object", () => {
-    const f = fixture({ newSettings: { vjster: "odd" } });
+    const f = fixture({ newSettings: { vjster: "odd" }, vjsterSettings: { language: "de", target: "tab" } });
     const r = run(f);
     expect(r.code).toBe(0);
     expect(r.lines).toContain(`SETTINGS skipped ${VJSTER_PLUGIN_ID}: the current plugin's vjster setting is not an object`);

@@ -288,7 +288,9 @@ internal static class Program
         return (held, durable, left) =>
         {
             if (held == null || Volatile.Read(ref fenced) == 1) return true; // nothing noted: nothing to guard
-            if (!journal.Fence()) return false;
+            // A left connection removes nothing: what a durable note guards is not sent (as TbarJournal.Note).
+            if (left.IsCancellationRequested) return !durable;
+            if (!journal.Fence(left)) return false;
             if (Interlocked.Exchange(ref fenced, 1) == 0) say("T-bar: " + JournalOffLine);
             return true;
         };
@@ -368,7 +370,7 @@ internal static class Program
      * Codex review r1, finding 1): the entry is removed before any T-bar move goes without notes, or the moves are refused
      * until it can be; then, the folder writable again, a restarted bridge finds no old entry to close a new throw as.
      */
-    private static void CheckJournalFence()
+    private static async Task CheckJournalFence()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Journal fence self-test: " + message); }
         var old = new StudioFader.Held(new(new("a", "b"), "t"), 0.4, false, null);
@@ -406,6 +408,65 @@ internal static class Program
             // A folder that can be written: the journal itself.
             var on = new TbarJournal(file) { Obs = Obs };
             Check(TbarJournalFor(on, true, said.Add) != null && said.Count == 1, "a writable folder: the journal, nothing said");
+            // The removal is believed only when Windows says the file is gone (agy QA of the Codex r1 fixes, finding 1): a
+            // journal file that cannot be removed (read-only), or a look that ends in an access error, is never "gone".
+            Leave(); said.Clear();
+            File.SetAttributes(file, FileAttributes.ReadOnly);
+            var stuck = new TbarJournal(file) { Obs = Obs };
+            var stuckNote = TbarJournalFor(stuck, false, said.Add);
+            Check(stuckNote != null && !stuckNote(fresh, true, default) && new TbarJournal(file).Read() != null && said.Count == 0, "a journal file that cannot be removed: moves refused, the entry kept");
+            File.SetAttributes(file, FileAttributes.Normal);
+            Check(stuckNote!(fresh, true, default) && new TbarJournal(file).Read() == null && said.Count == 1, "removable again: the next move removes it first");
+            Leave(); said.Clear();
+            bool blind = true;
+            var unseen = new TbarJournal(file) { Obs = Obs, TestSeams = new() { FailLook = () => blind } };
+            Check(!unseen.Fence() && !File.Exists(file), "removed, but the look that confirms it fails: not fenced (the file is gone here, which the look could not tell)");
+            blind = false;
+            Check(unseen.Fence(), "the look answers: fenced");
+            // A left connection removes nothing and sends nothing a durable note guards (agy finding 4); Idle waits for a fence.
+            Leave(); said.Clear();
+            bool held2 = true;
+            var gated = new TbarJournal(file) { Obs = Obs, TestSeams = new() { Fail = () => held2 } };
+            var gatedNote = TbarJournalFor(gated, false, said.Add)!;
+            using (var gone = new CancellationTokenSource())
+            {
+                gone.Cancel();
+                held2 = false;
+                Check(!gatedNote(fresh, true, gone.Token) && gatedNote(fresh, false, gone.Token) && new TbarJournal(file).Read() != null, "a left connection: nothing removed, the durable move refused");
+                Check(!gated.Fence(gone.Token) && new TbarJournal(file).Read() != null, "Fence for a left connection removes nothing");
+            }
+            await gated.Idle;
+            new TbarJournal(file).Note(null, durable: true);
+
+            // A real fader (agy finding 2): a refused first move from rest, here with a Cut that lends a Fade, latches
+            // nothing and gives the Fade back; Preview to Program and Cut still work; once the entry can be removed the next
+            // move goes.
+            Leave(); said.Clear();
+            bool down2 = true;
+            var real = new TbarJournal(file) { Obs = Obs, TestSeams = new() { Fail = () => down2 } };
+            Check(!real.Probe(), "the probe fails (fader case)");
+            var realNote = TbarJournalFor(real, false, said.Add);
+            var obs = new StudioFaderSelfTests.Obs { Transition = "Coupe" };
+            StudioFader Fader(StudioFaderSelfTests.Obs o) => new(o.Call, 0.05, o.NativeMove) { Journal = ForConnection(realNote, default), DelayAsync = _ => Task.CompletedTask };
+            var fader = Fader(obs);
+            string refused = "";
+            try { await fader.MoveToAsync(0.4); } catch (IOException e) { refused = e.Message; }
+            Check(refused == StudioFader.JournalUnwritable && obs.Moves == 0 && obs.Cursor == 0 && obs.Transition == "Coupe" && !fader.HasRememberedSweep,
+                $"a refused first move: nothing sent, the lent Fade given back ({obs.Transition}), no throw remembered: {refused}");
+            refused = "";
+            try { await fader.DispatchAsync("fader.forward"); } catch (IOException e) { refused = e.Message; }
+            Check(refused == StudioFader.JournalUnwritable && obs.Moves == 0, "the next move tries again (refused again, not latched): " + refused);
+            await fader.DispatchAsync("take");
+            Check(obs.Program == "b" && obs.Transition == "Coupe", $"Preview to Program still works (Program {obs.Program}, transition {obs.Transition})");
+            obs.Preview = obs.Program == "a" ? "b" : "a"; string before = obs.Program;
+            await Task.Delay(500); // past the double-press window after the take
+            await fader.DispatchAsync("take.cut");
+            Check(obs.Program != before, $"Cut still works (Program {obs.Program}, was {before})");
+            down2 = false;
+            Check(await fader.MoveToAsync(0.4) && obs.Moves == 1 && obs.Cursor is > 0 and < 1 && new TbarJournal(file).Read() == null && said.Count == 1,
+                $"storage back: the old entry is removed, then the move goes (moves {obs.Moves}, cursor {obs.Cursor})");
+            await fader.CancelAsync();
+            await real.Idle;
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -497,7 +558,7 @@ internal static class Program
         await CheckRound15();
         CheckPanelJob();
         await CheckLeftJournal();
-        CheckJournalFence();
+        await CheckJournalFence();
         Console.WriteLine(await StudioFaderFuzz.RunAsync());
     }
 

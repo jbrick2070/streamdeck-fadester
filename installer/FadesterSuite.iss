@@ -3517,11 +3517,15 @@ begin
     SetFinish('FIN-OD-UPGRADE-OPEN', CustomMessage('FinUpgradeOdRunning'), 'opendeck-upgrade')
   else if OdUpgradeState = 4 then
     SetFinish('FIN-OD-UPGRADE-RESTORE', FmtMessage(CustomMessage('FinUpgradeOdRestoreFailed'), [OdUpgradeBackup]), 'put-back')
-  else if (OdUpgradeState = 3) and OdVjsterObsDiffers and LeftStays(LVjsterOd) and not LeftStays(LOldIdOd) then
-    { Only VJster stays, on purpose: its OBS pages would stop connecting (said plainly, with Help). }
-    SetFinish('FIN-OD-VJSTER-OBS', CustomMessage('FinUpgradeOdVjsterObs'), 'opendeck-upgrade')
   else if (OdUpgradeState = 3) and (LeftStays(LVjsterOd) or LeftStays(LOldIdOd)) then
-    SetFinish('FIN-OD-UPGRADE-FAILED', CustomMessage('FinUpgradeOdFailed'), 'opendeck-upgrade')
+  begin
+    { VJster kept on purpose, its OBS pages would stop connecting: said plainly, with Help, also when the older
+      Fadester for OBS stays too (Sonnet QA of the r1 fixes, S3). The general line for anything else that stays. }
+    if OdVjsterObsDiffers and LeftStays(LVjsterOd) then
+      SetFinish('FIN-OD-VJSTER-OBS', CustomMessage('FinUpgradeOdVjsterObs'), 'opendeck-upgrade');
+    if LeftStays(LOldIdOd) or not (OdVjsterObsDiffers and LeftStays(LVjsterOd)) then
+      SetFinish('FIN-OD-UPGRADE-FAILED', CustomMessage('FinUpgradeOdFailed'), 'opendeck-upgrade');
+  end
   else
   begin
     if LeftStays(LVjsterOd) then SetFinish('FIN-VJSTER-OD', FmtMessage(CustomMessage('FinVjsterLeft'), ['OpenDeck']), 'old-vjster-plugin');
@@ -3552,7 +3556,14 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   { The entry's own command is set as soon as the entry is there (ssPostInstall: before the last page shows), and
     checked again at the very end; it is changed only once. }
-  if CurStep = ssPostInstall then
+  if CurStep = ssInstall then
+  begin
+    { The OpenDeck copy's guard is decided again right before [Files] copies (agy QA of the Codex r1 fixes, finding 5):
+      the choose page may have asked minutes earlier, before the parts' installers ran. Once for the whole copy, then
+      kept for the last page. }
+    OpenDeckSafe := 0;
+  end
+  else if CurStep = ssPostInstall then
   begin
     { Every run, silent or not: nothing is written for Chrome, and an entry an older setup wrote stays. }
     NoteChromeEntry();

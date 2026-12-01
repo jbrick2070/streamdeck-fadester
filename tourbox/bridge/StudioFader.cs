@@ -9,6 +9,8 @@ namespace Fadester.TourBox;
 /// OBS is as it was, so a fader that gets this needs no Cancel before it is used again.
 /// </summary>
 internal sealed class NativeRefusal(string message) : InvalidOperationException(message);
+/** A move or release not sent because its T-bar note could not be saved (StudioFader.Journal said false): nothing went to OBS. */
+internal sealed class JournalRefusal(string message) : IOException(message);
 
 /** A hand was found and the T-bar left to the operator (StudioFader.LeaveToOperator): final, never undone by a caller's
  *  cleanup (agy QA round 9, finding 1). Its message is StudioFader.LeftPartWay. */
@@ -187,7 +189,7 @@ public sealed class StudioFader
     {
         if (Journal is { } journal)
         {
-            if (!journal(state, durable) && durable) throw new IOException(JournalUnwritable);
+            if (!journal(state, durable) && durable) throw new JournalRefusal(JournalUnwritable);
             journalOpen = state != null;
         }
     }
@@ -1363,9 +1365,10 @@ public sealed class StudioFader
             await CheckOwnershipAsync();
             await WritePositionAsync(next, false);
         }
-        catch (NativeRefusal) when (firstMove && !needsReset)
+        catch (Exception e) when (firstMove && !needsReset && e is NativeRefusal or JournalRefusal)
         {
-            // The helper wrote nothing (no latch was set), so a Fade lent for this sweep goes back at once.
+            // The helper wrote nothing, or nothing was sent for want of its note (no latch was set), so a Fade lent for
+            // this sweep goes back at once (agy QA of the Codex r1 fixes, finding 2).
             try { await RepayAsync(); } catch (Exception) { } // the refusal is the one to report
             throw;
         }
@@ -1654,6 +1657,14 @@ public sealed class StudioFader
             if (ToSliderTick(activePos) > 0 && IsOperatorMovedSlider(refused) && held == null) leftToOperator = true;
             // The helper wrote nothing: OBS is as it was, so the sweep ends without the latch and the next move or a
             // Cancel works at once. A T-bar left part-way by an earlier move stays there, as after any refusal.
+            sweep = null; Position = 0;
+            throw;
+        }
+        catch (JournalRefusal) when (!dispatched && !releaseSent && !released && ToSliderTick(activePos) == 0)
+        {
+            // A throw's first move or release from rest whose note could not be saved: nothing went to OBS, so the sweep
+            // ends without the latch, as after a refusal, and the next move tries again (a journal that could not be
+            // fenced is retried there: Program.TbarJournalFor; agy QA of the Codex r1 fixes, finding 2).
             sweep = null; Position = 0;
             throw;
         }
@@ -2112,6 +2123,7 @@ internal sealed class TbarJournal
         public Action? BeforeBackgroundWrite;
         public Action<int>? BeforeRead; // with the attempt's number
         public Func<bool>? FailDelete;  // the probe's removal
+        public Func<bool>? FailLook;    // the look that confirms the journal is gone: an access or storage error
     }
     internal Seams? TestSeams { get; init; }
 
@@ -2229,7 +2241,13 @@ internal sealed class TbarJournal
         try
         {
             if (TestSeams?.Fail?.Invoke() == true) throw new IOException("Synthetic write failure.");
-            if (text.Length == 0) { if (File.Exists(path)) File.Delete(path); return true; }
+            if (text.Length == 0)
+            {
+                // Removed directly, never behind File.Exists (which says false on an access or storage error, too), and
+                // gone only when Windows says so (agy QA of the Codex r1 fixes, finding 1).
+                try { File.Delete(path); } catch (DirectoryNotFoundException) { }
+                return ConfirmedAbsent();
+            }
             string? dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             string next = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -2290,24 +2308,53 @@ internal sealed class TbarJournal
         }
     }
 
+    /** The journal file is not there, for certain: Windows says the file, or a folder above it, is not found. Any other
+     *  answer (an access or storage error included) is not "gone". Called under disk. */
+    private bool ConfirmedAbsent()
+    {
+        try
+        {
+            if (TestSeams?.FailLook?.Invoke() == true) throw new UnauthorizedAccessException("Synthetic look failure.");
+            File.GetAttributes(path);
+            return false;
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return true; }
+        catch (Exception e) when (e is not OperationCanceledException) { return false; }
+    }
+
     /**
      * Removes an entry an earlier bridge left, for a bridge that runs without a journal (Probe said false; Codex review r1,
      * finding 1): that bridge never updates the file, so an old entry left there could later match a new throw of this run
-     * and be closed as the old one once the folder can be written again. Tried a few times; true when no entry is left.
+     * and be closed as the old one once the folder can be written again. Tried a few times; true when the entry is gone
+     * for certain (ConfirmedAbsent). Ordered like a durable note (agy QA of the Codex r1 fixes, finding 4): Idle waits for
+     * it, a left connection changes nothing (false), and a removal that fails leaves what the file holds not known.
      */
-    internal bool Fence()
+    internal bool Fence(CancellationToken left = default)
     {
-        lock (disk)
+        long mine;
+        lock (gate)
         {
-            for (int attempt = 1; ; attempt++)
+            if (left.IsCancellationRequested) return false;
+            mine = ++sequence;
+            latest = null;
+            durableActive++;
+        }
+        try
+        {
+            lock (disk)
             {
-                long mine;
-                lock (gate) mine = ++sequence;
-                if (TryWrite("", durable: true) && !File.Exists(path)) { Record("", mine); return true; }
-                if (attempt >= Tries) return false;
-                Thread.Sleep(RetryMs);
+                for (int attempt = 1; ; attempt++)
+                {
+                    if (left.IsCancellationRequested) return false;
+                    if (TryWrite("", durable: true)) { Record("", mine); return true; }
+                    if (attempt >= Tries) break;
+                    Thread.Sleep(RetryMs);
+                }
+                Record(null, mine);
+                return false;
             }
         }
+        finally { lock (gate) { durableActive--; Monitor.PulseAll(gate); } }
     }
 
     /**

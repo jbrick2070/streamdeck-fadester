@@ -265,6 +265,8 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     const suite = read("installer/tests/Test-Suite.ps1");
     expect(suite).toContain("'opendeck-nested-junction' = { Test-OpenDeckNestedJunction }");
     expect(suite).toContain("mklink /J \"$(Join-Path $openDeckCopy 'imgs\\actions')\" \"$target\"");
+    // decided again right before the copy, not kept from the choose page (agy QA of the r1 fixes, finding 5)
+    expect(body("CurStepChanged")).toMatch(/if CurStep = ssInstall then\s+begin\s+\{[^}]*\}\s+OpenDeckSafe := 0;\s+end/);
   });
 
   it("works out again what Install replaces when a tick changes, with the mouse or the space bar", () => {
@@ -425,7 +427,7 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(run).toContain("Log('OD-UPGRADE: the backup of OpenDeck''s layouts and settings is in ' + Backup + '.');");
     const summary = body("BuildSummary");
     expect(summary).toMatch(/if OdUpgradeState = 2 then\s+SetFinish\('FIN-OD-UPGRADE-OPEN', CustomMessage\('FinUpgradeOdRunning'\), 'opendeck-upgrade'\)/);
-    expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and \(LeftStays\(LVjsterOd\) or LeftStays\(LOldIdOd\)\) then\s+SetFinish\('FIN-OD-UPGRADE-FAILED', CustomMessage\('FinUpgradeOdFailed'\), 'opendeck-upgrade'\)/);
+    expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and \(LeftStays\(LVjsterOd\) or LeftStays\(LOldIdOd\)\) then\s+begin[\s\S]*?if LeftStays\(LOldIdOd\) or not \(OdVjsterObsDiffers and LeftStays\(LVjsterOd\)\) then\s+SetFinish\('FIN-OD-UPGRADE-FAILED', CustomMessage\('FinUpgradeOdFailed'\), 'opendeck-upgrade'\);/);
     expect(body("RunLeftoverMoves")).toContain("SetOutcome('MOVED-' + LeftMarker(Id), CustomMessage('DoneVjsterSdReplaced'));");
     // no outcome names a folder (F3): the moved-aside path is in the log and moved.txt
     expect(script).not.toMatch(/SetOutcome\([^;]*LeftMovedTo/);
@@ -435,9 +437,10 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(summary).toMatch(/else if OdUpgradeState = 4 then\s+SetFinish\('FIN-OD-UPGRADE-RESTORE', FmtMessage\(CustomMessage\('FinUpgradeOdRestoreFailed'\), \[OdUpgradeBackup\]\), 'put-back'\)/);
     for (const code of ["en", ...codes]) expect(message(code, "FinUpgradeOdRestoreFailed"), code).toContain("%1");
     expect(message("en", "FinUpgradeOdRestoreFailed")).not.toContain("work as before");
-    // Codex review of 1.6.0, r1, 3: VJster kept on purpose (its OBS connection differs), when it is the only one left
+    // Codex review of 1.6.0, r1, 3: VJster kept on purpose (its OBS connection differs), also when the older Fadester for
+    // OBS stays too (Sonnet QA of the r1 fixes, S3)
     expect(run).toContain("if LeftOffered[LVjsterOd] and (Pos('CONFLICT com.jbrick2070.vjster obs-connection ', Lines[I]) = 1) then OdVjsterObsDiffers := True;");
-    expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and OdVjsterObsDiffers and LeftStays\(LVjsterOd\) and not LeftStays\(LOldIdOd\) then\s+\{[^}]*\}\s+SetFinish\('FIN-OD-VJSTER-OBS', CustomMessage\('FinUpgradeOdVjsterObs'\), 'opendeck-upgrade'\)\s+else if \(OdUpgradeState = 3\) and \(LeftStays/);
+    expect(summary).toMatch(/\}\s+if OdVjsterObsDiffers and LeftStays\(LVjsterOd\) then\s+SetFinish\('FIN-OD-VJSTER-OBS', CustomMessage\('FinUpgradeOdVjsterObs'\), 'opendeck-upgrade'\);/);
     expect(message("en", "FinUpgradeOdVjsterObs")).toContain("Your keys work as before.");
   });
 

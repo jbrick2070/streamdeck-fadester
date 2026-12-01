@@ -1400,3 +1400,37 @@ describe("code review r4 (Codex) on a2430a1", () => {
     expect((oneFence?.at ?? 0) - closedAt).toBeGreaterThanOrEqual(TBAR_ADMISSION_WINDOW_MS); // the OBS it wrote to: waits
   });
 });
+
+describe("code review r4 (agy) on a2430a1", () => {
+  it("a 'transition ended' while the sign-in waits out its window neither reads the cursor nor forgets the carried throw", async () => {
+    const h = await vendorHarness();
+    await h.client.nudgeTbar(0.3); // a write: the reconnect's sign-in waits out the admission window
+    const name = internals(h.client).nativeThrow.name;
+    const requests = vi.spyOn(internals(h.client), "sendObsRequest");
+    h.client.reconnectNow();
+    await vi.waitFor(() => expect(h.client.isIdentified() && h.client.getStatus().kind !== "connected").toBe(true), { timeout: 2000 });
+    expect(internals(h.client).disconnectedThrow).not.toBeNull();
+    h.server.emitObsEvent("SceneTransitionEnded", { transitionName: "Fade" });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(h.client.getStatus().kind).not.toBe("connected"); // still inside the window
+    expect(requests.mock.calls.some((call) => call[0] === "GetCurrentSceneTransitionCursor")).toBe(false);
+    expect(internals(h.client).disconnectedThrow).not.toBeNull();
+    // After the window the carried throw is proven and taken on as the dial's own.
+    await vi.waitFor(() => expect(internals(h.client).nativeThrow?.name).toBe(name), { timeout: 3000 });
+  });
+
+  it("a take whose release goes unanswered while the operator cancels by hand is said, never 0", async () => {
+    const h = await vendorHarness();
+    const live = h.client.getCatalog().currentProgramScene;
+    await h.client.nudgeTbar(0.4);
+    h.server.tbarAnswerNext.set("tbar_release", "silent"); // the take's release never runs, no answer
+    const taking = h.client.takeTbar();
+    await vi.waitFor(() => expect(h.server.tbarRequests("tbar_release")).toHaveLength(1), { timeout: 2000 });
+    // Meanwhile the operator cancels the fade in OBS's own window.
+    h.server.handMovesSlider(0);
+    h.server.manualTransitionActive = false;
+    await expect(taking).rejects.toMatchObject({ code: 500 });
+    expect(h.server.programSceneName).toBe(live);
+    expect(h.server.tbarRequests("tbar_release")).toHaveLength(1);
+  });
+});

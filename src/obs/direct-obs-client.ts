@@ -543,6 +543,8 @@ export class DirectObsClient extends ObsVendorClient {
   private readonly tbarRouteOverride: string;
   /** The end the closer last closed a throw at (to tell a take the closer finished from a refused opening move). */
   private lastCloserEnd: TbarEnd | null = null;
+  /** Whether the closer ran since it was last reset (a take tells its own release from the closer's). */
+  private closerRan = false;
   private lastBeginNativeFailure: unknown = null;
   /** Backend chosen at rest and pinned for the whole throw ("native" UIA vs "toggle" obs-websocket). */
   private throwBackend: "none" | "native" | "toggle" = "none";
@@ -1293,6 +1295,8 @@ export class DirectObsClient extends ObsVendorClient {
         this.catalog.studioMode &&
         Boolean(this.catalog.currentProgramScene) &&
         this.catalog.currentProgramScene === this.catalog.currentPreviewScene;
+      // Not before the connection is ready and its T-bar route chosen (the sign-in may be waiting out its window).
+      if (!this.isConnected() || this.currentTbarRoute() === "undecided") return this.catalog.tbarPosition;
       if (this.catalog.tbarPosition === 0 && !this.nativeThrow && !sameProgramAndPreview) return 0;
       // A throw the closer could not settle stays for the next gesture, which proves it with a fenced read first.
       if (this.nativeThrow?.unsettled) return this.catalog.tbarPosition;
@@ -1914,6 +1918,7 @@ export class DirectObsClient extends ObsVendorClient {
     generation: number
   ): Promise<"closed" | "dropped"> {
     this.nativeReconciling = true;
+    this.closerRan = true;
     this.clearPendingNudge();
     this.cancelSceneCycle();
     try {
@@ -2101,14 +2106,16 @@ export class DirectObsClient extends ObsVendorClient {
       throw new DirectObsError(ownText("errorControlChanged"), 409);
     }
     this.lastCloserEnd = null;
+    this.closerRan = false;
     const unsettled = own.unsettled === true;
     const outcome = unsettled
       ? await this.closeThrowVendor(native, own, "take", cue, queueNextScene, generation)
       : await this.releaseNativeThrowVendor(native, own, "take", cue, queueNextScene, generation);
     this.requireControlGeneration(generation);
     if (outcome === "dropped") return dropped();
-    // The closer found the throw already ended (a cancel sent earlier landed): no take happened, and that is said.
-    if (unsettled && this.lastCloserEnd !== "take" && this.catalog.currentProgramScene !== own.next) {
+    // The closer (for an unsettled throw, or after this release's unclear answer) found the throw already ended without
+    // a take (a cancel landed): no take happened, and that is said.
+    if (this.closerRan && this.lastCloserEnd !== "take" && this.catalog.currentProgramScene !== own.next) {
       throw new DirectObsError(ownText("errorTakeUnconfirmed"), 500);
     }
     return 0;

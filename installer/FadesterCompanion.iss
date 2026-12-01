@@ -227,7 +227,7 @@ var
   CompanionBox, VjsterBox: TNewCheckBox;
   VjsterNoteLabel, ResultLabel: TNewStaticText;
   { The person signed in (FindPerson), found once. }
-  PersonChecked, PersonIsMe: Boolean;
+  PersonChecked, PersonIsMe, IdentityAmbiguous: Boolean;
   PersonSid, PersonLocalAppData: String;
   { Uninstall: what the person chose, and what was done. }
   USettingsFolder, USettingsAskedFor, USettingsKeptWhy: String;
@@ -398,21 +398,22 @@ var
 begin
   Result := '';
 #ifdef LEFT_SILENT_TEST
-  { CI only (the test-only build): nobody found, or more than one candidate, so those paths are tested. }
+  IdentityAmbiguous := False;
+  { CI only (the test-only build): nobody found, so that path is tested. }
   if SwitchGiven('/COTESTNOPERSON') then
   begin
     Log('TEST: the person signed in is made unknown (/COTESTNOPERSON).');
-    Exit;
-  end;
-  if SwitchGiven('/COTESTAMBIGUOUS') then
-  begin
-    Log('ORIGINAL-USER: more than one account''s settings carry this session (/COTESTAMBIGUOUS); the person signed in cannot be told.');
     Exit;
   end;
 #endif
   Session := 0;
   if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
   Result := DesktopOwnerSid(Session);
+#ifdef LEFT_SILENT_TEST
+  { CI only: a runner may have a desktop of its own; without it the settings hives below decide, for real (two
+    test-made hives that both carry this session make it ambiguous; Codex review 3). }
+  if SwitchGiven('/COTESTNODESKTOP') then Result := '';
+#endif
   if (Result <> '') and RegKeyExists(HKEY_USERS, Result) then Exit;
   Result := '';
   if not RegGetSubkeyNames(HKEY_USERS, '', Names) then Exit;
@@ -428,6 +429,7 @@ begin
   if Matches > 1 then
   begin
     Log('ORIGINAL-USER: more than one account''s settings carry this session; the person signed in cannot be told.');
+    IdentityAmbiguous := True;
     Result := '';
   end;
 end;
@@ -447,21 +449,6 @@ begin
   Result := (Owner <> '') and (Me <> '') and (CompareText(Owner, Me) = 0);
 end;
 
-const
-  StoreAbsent = 0;
-  StorePresent = 1;
-  StoreUnknown = -1;
-  { RegOpenKeyExW: the key opened, or it is not there (the only answer that proves absence); KEY_READ in the 64-bit
-    view, as Inno Setup reads it in 64-bit install mode. }
-  RegOk = 0;
-  RegNotFound = 2;
-  KeyReadWow64 = $20119;
-
-function RegOpenKeyExW(Root: Integer; SubKey: String; Options: DWORD; Access: DWORD; var Handle: Integer): Integer;
-  external 'RegOpenKeyExW@advapi32.dll stdcall';
-function RegCloseKey(Handle: Integer): Integer;
-  external 'RegCloseKey@advapi32.dll stdcall';
-
 { The value of /NAME=value on the command line ('' when it is not there), argument by argument (as FadesterSuite.iss). }
 function CmdValue(const Name: String): String;
 var
@@ -476,63 +463,14 @@ begin
   end;
 end;
 
-{ Where a user's Store packages are listed, under their settings. }
-function PackagesPath(Root: Integer): String;
-begin
-  Result := PackagesKey;
-#ifdef LEFT_SILENT_TEST
-  { CI only (the test-only build): another HKCU key in its place, one the test denies read access to, so the real
-    "could not be read" branch runs (Codex review 2). }
-  if (Root = HKCU) and (CmdValue('/COTESTSTOREKEY') <> '') then Result := CmdValue('/COTESTSTOREKEY');
-#endif
-end;
-
-{ Fadester Companion's Store package under one user's settings (HKCU and '', or HKEY_USERS and '<SID>\'):
-  StorePresent; StoreAbsent only when that is established (Windows says the package list is not there, or it was
-  read and holds none); else StoreUnknown. Opened first with RegOpenKeyExW, whose answer says why it failed: only
-  "not found" counts as absent; access denied or any other error is unknown (Inno Setup's RegKeyExists and
-  RegGetSubkeyNames return False for every error alike; Codex reviews 1 and 2). }
-function StoreState(Root: Integer; const Prefix: String): Integer;
-var
-  Names: TArrayOfString;
-  I, Code, Handle: Integer;
-  Path: String;
-begin
-  Path := Prefix + PackagesPath(Root);
-  Handle := 0;
-  Code := RegOpenKeyExW(Root, Path, 0, KeyReadWow64, Handle);
-  if Code = RegNotFound then
-  begin
-    Result := StoreAbsent;
-    Exit;
-  end;
-  if Code <> RegOk then
-  begin
-    Log('STORE-EDITION: the package list could not be opened (' + SysErrorMessage(Code) + '): ' + Path);
-    Result := StoreUnknown;
-    Exit;
-  end;
-  RegCloseKey(Handle);
-  if RegGetSubkeyNames(Root, Path, Names) then
-  begin
-    Result := StoreAbsent;
-    for I := 0 to GetArrayLength(Names) - 1 do
-      if Pos('{#StorePrefix}', Names[I]) = 1 then Result := StorePresent;
-  end
-  else
-  begin
-    Log('STORE-EDITION: the package list could not be read: ' + Path);
-    Result := StoreUnknown;
-  end;
-end;
+{ The Store edition's state in one user's settings: present, absent or unknown (shared with FadesterSuite.iss). }
+#include "store-state.iss"
 
 { The Microsoft Store edition for the person signed in at this PC, the one who will use the Companion (the Store
   keeps its packages per user). Their own settings decide: HKCU when setup runs as them, their settings hive under
   HKEY_USERS when setup was elevated with another account's password (an administrator's own Store copy never blocks
   them). When the person cannot be told, or their settings are not loaded, the answer is StoreUnknown, silent run or
-  not (Codex review 2): setup refuses. A headless deployment names the person with /PERSONSID=<SID> (FindPerson);
-  Fadester Suite Setup, which checked the Store edition itself right before, says so with /FADESTERSUITE
-  (InitializeSetup). }
+  not (Codex review 2): setup refuses. Who the person is: FindPerson (with the /PERSONSID rules). }
 procedure FindPerson(); forward;
 
 function StoreForPerson(): Integer;
@@ -604,15 +542,8 @@ begin
   end;
 #endif
   PrevVersion := InstalledVersion();
-  { Fadester Suite Setup runs this setup only after its own Store check, right before (FadesterSuite.iss, ChainOne),
-    and says so with /FADESTERSUITE: an explicit switch, said in the log, not a guess (Codex review 2). }
-  if SwitchGiven('/FADESTERSUITE') then
-  begin
-    Store := StoreAbsent;
-    Log('STORE-EDITION: checked by Fadester Suite Setup right before it ran this setup (/FADESTERSUITE); not checked again.');
-  end
-  else
-    Store := StoreForPerson();
+  { Always its own check, with the same rules, also when Fadester Suite Setup runs it (Codex review 3). }
+  Store := StoreForPerson();
   if Store <> StoreAbsent then
   begin
     if Store = StorePresent then
@@ -873,30 +804,58 @@ end;
 { The person signed in, found once: their SID and their own Local AppData folder. Setup runs as administrator; when
   that is another account (a standard user typed an administrator's password), Local AppData and HKCU are the
   administrator's, so the person's per-user Chrome is looked for in their own profile and settings hive. }
+{ An account SID as Windows writes it: S-1-5-21- or S-1-12-1- and then digits and dashes only (no backslash, no
+  _Classes, nothing else; Sonnet review 5). }
+function PersonSidShape(const Sid: String): Boolean;
+var
+  I, Start: Integer;
+begin
+  Result := False;
+  if Pos('S-1-5-21-', Sid) = 1 then Start := 10
+  else if Pos('S-1-12-1-', Sid) = 1 then Start := 10
+  else Exit;
+  if Length(Sid) < Start then Exit;
+  for I := Start to Length(Sid) do
+    if not (((Sid[I] >= '0') and (Sid[I] <= '9')) or (Sid[I] = '-')) then Exit;
+  Result := True;
+end;
+
 procedure FindPerson();
 var
-  Profile, Named, Me: String;
+  Profile, Named, Me, Found: String;
 begin
   if PersonChecked then Exit;
   PersonChecked := True;
-  { A headless deployment (no desktop of the person's, or setup started as SYSTEM) names the person explicitly: an
-    account SID whose settings are loaded. Never guessed (Codex review 2). }
+  { The person: the desktop's owner, else the one account whose settings carry this session (SignedInSid). A
+    headless deployment, or Fadester Suite Setup passing on the person it found, may name them with /PERSONSID=<SID>
+    (an account SID, loaded): taken only when nobody can be told here, or when it is the very person found here; a
+    different account, or two candidates here, is unknown (Codex review 3). }
+  Found := SignedInSid();
   Named := TrimText(CmdValue('/PERSONSID'));
-  if Named <> '' then
+  if IdentityAmbiguous then
+    PersonSid := ''
+  else if Named = '' then
+    PersonSid := Found
+  else if not PersonSidShape(Named) or not RegKeyExists(HKEY_USERS, Named) then
   begin
-    if ((Pos('S-1-5-21-', Named) = 1) or (Pos('S-1-12-1-', Named) = 1)) and RegKeyExists(HKEY_USERS, Named) then
-    begin
-      PersonSid := Named;
-      Log('ORIGINAL-USER: the person is named on the command line (/PERSONSID=' + Named + ').');
-    end
-    else
-    begin
-      PersonSid := '';
-      Log('ORIGINAL-USER: /PERSONSID=' + Named + ' names no account whose settings are loaded; the person cannot be told.');
-    end;
+    PersonSid := '';
+    Log('ORIGINAL-USER: /PERSONSID=' + Named + ' names no account whose settings are loaded; the person cannot be told.');
+  end
+  else if Found = '' then
+  begin
+    PersonSid := Named;
+    Log('ORIGINAL-USER: nobody can be told here; the person is named on the command line (/PERSONSID=' + Named + ').');
+  end
+  else if CompareText(Found, Named) = 0 then
+  begin
+    PersonSid := Found;
+    Log('ORIGINAL-USER: /PERSONSID=' + Named + ' is the person found here.');
   end
   else
-    PersonSid := SignedInSid();
+  begin
+    PersonSid := '';
+    Log('ORIGINAL-USER: /PERSONSID=' + Named + ' is not the person found here (' + Found + '); the person cannot be told.');
+  end;
   { The person's own Local AppData (their per-user Chrome): from their profile in the system's list, or setup's own
     when setup is known to run as them. Otherwise none: an elevating administrator's own folder is never taken for
     the person's (Codex review 2). }

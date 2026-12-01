@@ -222,7 +222,7 @@ describe("Suite Setup: VJster in Chrome, the store page only (OD-A, owner decisi
     expect(choices).toContain("ChromeLabel.Caption := CustomMessage('UninstVjsterWhat');");
     expect(choices).toContain("UChromeWhyLabel.Caption := UChromeWhy;");
     const safe = body("ChromeRemovalSafe");
-    for (const part of ["AccountCount() <> 1", "RegKeyExists(HKEY_USERS, URecordSid)", "URecordAppData = ''", "StorePackageUnder(HKEY_USERS, URecordSid + '\\')",
+    for (const part of ["AccountCount() <> 1", "RegKeyExists(HKEY_USERS, URecordSid)", "URecordAppData = ''", "StoreState(HKEY_USERS, URecordSid + '\\') <> StoreAbsent",
       "DirExists(Plugins + OwnPluginFolder) or DirExists(Plugins + OldPluginFolder)", "DirExists(Plugins + VjsterPluginFolder)", "DirExists(Od + OldPluginFolder)", "DirExists(Od + VjsterPluginFolder)",
       "if not CompanionGoes then"]) expect(safe, part).toContain(part);
     expect(safe).toContain("Why := CustomMessage('UninstVjsterOthers');");
@@ -588,7 +588,7 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
   it("checks the log of the quoted /TYPE=full run as it does every silent run", () => {
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("function Run-Setup([string]$exe, [string[]]$extra, [string]$name, [int]$minutes = 0, [string[]]$Leading = @()) {");
-    expect(tests).toContain("$argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', \"/LOG=`\"$log`\"\") + $extra");
+    expect(tests).toContain("$argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', \"/LOG=`\"$log`\"\", $personArg) + $extra");
     expect(tests).toContain("$r = Run-Setup $Setup @() 'quoted-type-full' -Leading @('\"/TYPE=full\"')");
     // every Suite Setup run goes through Run-Setup; Start-Bounded alone is for uninstallers and the other setups
     expect(tests).not.toMatch(/Start-Bounded \$Setup\b/);

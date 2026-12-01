@@ -189,7 +189,9 @@ function Start-Bounded([string]$exe, [object[]]$argv, [string]$name, [string]$lo
 # -Leading: switches that must come before the runner's own (cmdline-quoting puts "/TYPE=full" first).
 function Run-Setup([string]$exe, [string[]]$extra, [string]$name, [int]$minutes = 0, [string[]]$Leading = @()) {
   $log = Join-Path $work "$name.log"
-  $argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"") + $extra
+  # /PERSONSID: Suite Setup passes it on to the Companion's own setup, which checks the Store edition of that person
+  # (a runner has no desktop user it could find; Codex review 3). Named explicitly, as a headless deployment would.
+  $argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/LOG=`"$log`"", $personArg) + $extra
   if ($minutes -le 0) {
     $joined = (@($Leading) + @($extra)) -join ' '
     $full = ($joined -notmatch '/COMPONENTS') -or (($joined -match 'obs\\mf') -and ($joined -match 'companion'))
@@ -415,6 +417,49 @@ function Test-CompanionStoreEdition {
   }
 }
 
+# A Store package list the runner's own account may not read (read denied to Everyone): the real RegOpenKeyExW
+# access-denied branch, for the test-only builds' /COTESTSTOREKEY. Remove-DeniedStoreKey puts the access back first.
+$deniedRel = 'Software\FadesterSuiteTest\DeniedPackages'
+function New-DeniedStoreKey {
+  $denied = "HKCU:\$deniedRel"
+  $null = New-Item -Path $denied -Force
+  $script:deniedBefore = Get-Acl -LiteralPath $denied
+  $acl = Get-Acl -LiteralPath $denied
+  $everyone = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
+  $rights = [System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys
+  $acl.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule($everyone, $rights, 'Deny')))
+  Set-Acl -LiteralPath $denied -AclObject $acl
+}
+function Remove-DeniedStoreKey {
+  if ($script:deniedBefore) { Set-Acl -LiteralPath "HKCU:\$deniedRel" -AclObject $script:deniedBefore -ErrorAction SilentlyContinue }
+  Remove-Item -LiteralPath 'HKCU:\Software\FadesterSuiteTest' -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# Account settings hives of made-up users, loaded under HKEY_USERS from an empty hive file, optionally carrying this
+# session's "Volatile Environment" key as a signed-in user's do: the setups' real search for the person signed in then
+# finds one, two or none of them (Codex review 3). reg.exe only, so no handle keeps a hive from unloading.
+$session = [System.Diagnostics.Process]::GetCurrentProcess().SessionId
+$mySid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+function New-FakeHive([string]$sid, [switch]$Session) {
+  $dir = Join-Path $work 'hives'
+  $null = New-Item -ItemType Directory -Force -Path $dir
+  $file = Join-Path $dir "$sid.hiv"
+  if (-not (Test-Path -LiteralPath $file)) {
+    & reg.exe add 'HKCU\Software\FadesterSuiteTest\EmptyHive' /f | Out-Null
+    & reg.exe save 'HKCU\Software\FadesterSuiteTest\EmptyHive' $file /y | Out-Null
+  }
+  & reg.exe load "HKU\$sid" $file | Out-Null
+  if ($Session) { & reg.exe add "HKU\$sid\Volatile Environment\$script:session" /f | Out-Null }
+}
+function Remove-FakeHive([string]$sid) {
+  [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+  & reg.exe unload "HKU\$sid" 2>$null | Out-Null
+}
+# Whether the runner's own settings already carry this session (then it is one of the candidates itself).
+function Runner-CarriesSession { return [bool](Test-Path -LiteralPath "HKCU:\Volatile Environment\$script:session") }
+$fakeA = 'S-1-5-21-911-922-933-1001'
+$fakeB = 'S-1-5-21-911-922-933-1002'
+
 function Test-CompanionSetupTestOnly {
   # The Companion's own test-only setup (LEFT_SILENT_TEST: CI's switches, refuses unless CI=true), next to the
   # test-only suite setup.
@@ -428,16 +473,7 @@ function Test-CompanionStoreUnknown {
   $companionSetup = Test-CompanionSetupTestOnly
   if (-not $companionSetup) { Check $false 'companion-store-unknown needs the test-only Companion setup next to -TestSetup'; return }
   if (Installed $c.companion.appId) { Check $false 'Fadester Companion must not be installed before this test'; return }
-  # A package list the runner's own account may not read: the real RegOpenKeyExW access-denied branch, no injection.
-  $deniedRel = 'Software\FadesterSuiteTest\DeniedPackages'
-  $denied = "HKCU:\$deniedRel"
-  $null = New-Item -Path $denied -Force
-  $before = Get-Acl -LiteralPath $denied
-  $acl = Get-Acl -LiteralPath $denied
-  $everyone = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
-  $rights = [System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys
-  $acl.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule($everyone, $rights, 'Deny')))
-  Set-Acl -LiteralPath $denied -AclObject $acl
+  New-DeniedStoreKey
   $settings = Join-Path $env:LOCALAPPDATA 'FadesterTourBox\config.json'
   try {
     $log = Join-Path $work 'companion-store-unknown.log'
@@ -470,30 +506,102 @@ function Test-CompanionStoreUnknown {
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
     Check ($text -cmatch 'UNINSTALL-SETTINGS: deleted ') 'with the normal list, the same approved deletion goes through (the Store check decided)'
   } finally {
-    Set-Acl -LiteralPath $denied -AclObject $before -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath 'HKCU:\Software\FadesterSuiteTest' -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-DeniedStoreKey
     Remove-Item -LiteralPath $settings -Force -ErrorAction SilentlyContinue
     if (Installed $c.companion.appId) { $null = Uninstall $c.companion.appId 'companion-store-unknown-cleanup' }
   }
 }
 
 function Test-CompanionIdentity {
-  Write-Host 'companion-identity: when the person signed in cannot be told (nobody, or more than one account), the'
-  Write-Host '  Companion''s own setup installs nothing, silent or not; /PERSONSID must name a loaded account (Codex review 2)'
+  Write-Host 'companion-identity: when the person signed in cannot be told (nobody, two candidates for real, a /PERSONSID'
+  Write-Host '  that is not the person found, or not an account SID), the Companion''s own setup installs nothing (Codex review 3)'
   $companionSetup = Test-CompanionSetupTestOnly
   if (-not $companionSetup) { Check $false 'companion-identity needs the test-only Companion setup next to -TestSetup'; return }
   if (Installed $c.companion.appId) { Check $false 'Fadester Companion must not be installed before this test'; return }
-  foreach ($case in @(
-      @{ Name = 'nobody'; Args = @('/COTESTNOPERSON'); Says = 'TEST: the person signed in is made unknown' },
-      @{ Name = 'ambiguous'; Args = @('/COTESTAMBIGUOUS'); Says = 'ORIGINAL-USER: more than one account''s settings carry this session' },
-      @{ Name = 'personsid-unloaded'; Args = @('/PERSONSID=S-1-5-21-1-2-3-4999'); Says = 'names no account whose settings are loaded' })) {
-    $log = Join-Path $work "companion-identity-$($case.Name).log"
-    $p = Start-Bounded $companionSetup.FullName (@('/VERYSILENT', '/NORESTART') + $case.Args + @("/LOG=`"$log`"")) "Companion setup, identity $($case.Name)" $log 2
-    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
-    Check ($p.ExitCode -eq 1) "$($case.Name): the Companion's own setup exits with 1 (exit $($p.ExitCode))"
-    Check ($text.Contains($case.Says)) "$($case.Name): the log says why the person is not known"
-    Check ($text -cmatch 'STORE-EDITION: the person signed in cannot be told') "$($case.Name): the Store check counts it as unknown"
-    Check (-not (Installed $c.companion.appId)) "$($case.Name): nothing installed when the person cannot be told"
+  $runnerMatches = Runner-CarriesSession
+  $cases = @(
+    @{ Name = 'nobody'; Args = @('/COTESTNOPERSON'); Says = 'TEST: the person signed in is made unknown'; Hives = @() },
+    # Two accounts carry this session: the real count in SignedInSid (no test switch but the one that sets aside a
+    # runner's own desktop owner, so the hives decide).
+    @{ Name = 'ambiguous'; Args = @('/COTESTNODESKTOP', $personArg); Says = 'ORIGINAL-USER: more than one account''s settings carry this session'
+       Hives = $(if ($runnerMatches) { @("$fakeA|1") } else { @("$fakeA|1", "$fakeB|1") }) },
+    # A loaded account that is not the one person found here: refused, never taken in its place.
+    @{ Name = 'conflict'; Says = 'is not the person found here'
+       Args = $(if ($runnerMatches) { @('/COTESTNODESKTOP', "/PERSONSID=$fakeA") } else { @('/COTESTNODESKTOP', $personArg) })
+       Hives = $(if ($runnerMatches) { @("$fakeA|0") } else { @("$fakeA|1") }) },
+    @{ Name = 'personsid-unloaded'; Args = @('/COTESTNODESKTOP', '/PERSONSID=S-1-5-21-1-2-3-4999'); Says = 'names no account whose settings are loaded'; Hives = @() },
+    # Only "S-1-5-21-" or "S-1-12-1-" and then digits and dashes: a loaded hive's _Classes, a path, letters.
+    @{ Name = 'personsid-classes'; Args = @('/COTESTNODESKTOP', "/PERSONSID=$($mySid)_Classes"); Says = 'names no account whose settings are loaded'; Hives = @() },
+    @{ Name = 'personsid-backslash'; Args = @('/COTESTNODESKTOP', "/PERSONSID=$mySid\Software"); Says = 'names no account whose settings are loaded'; Hives = @() },
+    @{ Name = 'personsid-letters'; Args = @('/COTESTNODESKTOP', '/PERSONSID=S-1-5-21-abc'); Says = 'names no account whose settings are loaded'; Hives = @() })
+  foreach ($case in $cases) {
+    # Each "SID|1" (carrying this session) or "SID|0" (loaded only).
+    foreach ($h in @($case.Hives)) { $parts = $h -split '\|'; if ($parts[1] -eq '1') { New-FakeHive $parts[0] -Session } else { New-FakeHive $parts[0] } }
+    try {
+      $log = Join-Path $work "companion-identity-$($case.Name).log"
+      $p = Start-Bounded $companionSetup.FullName (@('/VERYSILENT', '/NORESTART') + $case.Args + @("/LOG=`"$log`"")) "Companion setup, identity $($case.Name)" $log 2
+      $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+      Check ($p.ExitCode -eq 1) "$($case.Name): the Companion's own setup exits with 1 (exit $($p.ExitCode))"
+      Check ($text.Contains($case.Says)) "$($case.Name): the log says why the person is not known"
+      Check ($text -cmatch 'STORE-EDITION: the person signed in cannot be told') "$($case.Name): the Store check counts it as unknown"
+      Check (-not (Installed $c.companion.appId)) "$($case.Name): nothing installed when the person cannot be told"
+    } finally {
+      foreach ($h in @($case.Hives)) { Remove-FakeHive (($h -split '\|')[0]) }
+    }
+  }
+}
+
+function Test-SuiteStoreChain {
+  Write-Host 'suite-store-chain: through Fadester Suite Setup (test-only), the Companion''s own setup still checks the Store'
+  Write-Host '  edition itself: an unreadable package list or two candidate persons install no Companion (Codex review 3)'
+  if (-not $TestSetup) { Check $false 'suite-store-chain needs the test-only build (-TestSetup)'; return }
+  if (Installed $c.companion.appId) { Check $false 'Fadester Companion must not be installed before this test'; return }
+  New-DeniedStoreKey
+  try {
+    $r = Run-Setup $TestSetup @('/COMPONENTS="companion"', "/COTESTSTOREKEY=$deniedRel") 'suite-store-chain-unreadable'
+    Check ($r.Log -cmatch 'STORE-EDITION: could not tell whether the Microsoft Store edition is installed; Fadester Companion''s own setup decides') 'unreadable list: Suite Setup says it cannot tell and leaves it to the Companion''s setup'
+    Check ($r.Log -cmatch 'COMPANION: its own setup runs with [^\r\n]*/COTESTSTOREKEY=') 'unreadable list: the switch reaches the Companion''s setup'
+    Check ($r.Log -cmatch 'FAILED: Fadester Companion exit code 1') 'unreadable list: the Companion''s own setup refuses (exit 1)'
+    Check (-not (Installed $c.companion.appId)) 'unreadable list: no Companion installed through Suite Setup'
+  } finally { Remove-DeniedStoreKey }
+  $hives = $(if (Runner-CarriesSession) { @($fakeA) } else { @($fakeA, $fakeB) })
+  foreach ($h in $hives) { New-FakeHive $h -Session }
+  try {
+    $r = Run-Setup $TestSetup @('/COMPONENTS="companion"', '/COTESTNODESKTOP') 'suite-store-chain-ambiguous'
+    Check ($r.Log -cmatch 'COMPANION: its own setup runs with [^\r\n]*/COTESTNODESKTOP') 'two persons: the switch reaches the Companion''s setup'
+    Check ($r.Log -cmatch 'FAILED: Fadester Companion exit code 1') 'two persons: the Companion''s own setup refuses (exit 1)'
+    Check (-not (Installed $c.companion.appId)) 'two persons: no Companion installed through Suite Setup'
+  } finally { foreach ($h in $hives) { Remove-FakeHive $h } }
+  # Suite Setup's entry for this run (it installed nothing else) goes again.
+  if (Installed $m.suiteAppId) { $null = Uninstall-Suite 'suite-store-chain-cleanup' }
+}
+
+function Test-SuiteSettingsStore {
+  Write-Host 'suite-settings-store: Fadester Suite Setup''s uninstaller (test-only) keeps Fadester Companion''s settings when'
+  Write-Host '  the Store package list cannot be read, and deletes them with the normal list (Codex review 3)'
+  if (-not $TestSetup) { Check $false 'suite-settings-store needs the test-only build (-TestSetup)'; return }
+  $settings = Join-Path $env:LOCALAPPDATA 'FadesterTourBox\config.json'
+  try {
+    foreach ($case in @(@{ Name = 'unreadable'; Denied = $true }, @{ Name = 'normal'; Denied = $false })) {
+      # The runner's own account recorded as the person (/LEFTTESTSID: a runner has no desktop of its own).
+      $r = Run-Setup $TestSetup @('/COMPONENTS="companion"', "/LEFTTESTSID=$mySid") "suite-settings-store-$($case.Name)-install"
+      Check ($r.Code -eq 0) "$($case.Name): the test-only suite setup installs the Companion (exit $($r.Code))"
+      $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $settings)
+      Set-Content -LiteralPath $settings -Value '{ "suitetest": "keep me" }' -Encoding ascii
+      $hash = (Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash
+      $extra = @('/COTESTDELETECHECK')
+      if ($case.Denied) { New-DeniedStoreKey; $extra += "/COTESTSTOREKEY=$deniedRel" }
+      try { $u = Uninstall-Suite "suite-settings-store-$($case.Name)" $extra } finally { if ($case.Denied) { Remove-DeniedStoreKey } }
+      Check ($u -and $u.Code -eq 0) "$($case.Name): the suite's uninstaller succeeds (exit $($u.Code))"
+      if ($case.Denied) {
+        Check ($u.Log -cmatch 'UNINSTALL-SETTINGS: kept \(the person''s settings are not loaded, or a Store edition uses the settings, or setup cannot tell\)') 'unreadable: the log says the settings were kept because setup cannot tell'
+        Check ((Test-Path -LiteralPath $settings) -and ((Get-FileHash -LiteralPath $settings -Algorithm SHA256).Hash -eq $hash)) 'unreadable: the settings are kept byte for byte'
+      } else {
+        Check ($u.Log -cmatch 'UNINSTALL-SETTINGS: deleted') 'normal: the same approved deletion goes through (the Store check decided)'
+      }
+    }
+  } finally {
+    Remove-Item -LiteralPath $settings -Force -ErrorAction SilentlyContinue
   }
 }
 
@@ -517,6 +625,8 @@ function Test-CompanionUnreadablePath {
     $p = Start-Bounded (Uninstaller-Path $c.companion.appId) @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/COTESTNULLPATH', "/LOG=`"$log`"") 'Companion uninstall, unreadable folder' $log
     Start-Sleep -Seconds 3
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    # Exactly 1: Abort at usAppMutexCheck leaves Inno Setup's exit code at 1 (Setup.Uninstall.pas at is-6_7_1, and a
+    # probe uninstaller run in %TEMP%: aborted 1, normal 0).
     Check ($p.ExitCode -eq 1) "uninstall with a Companion program whose folder cannot be read stops with 1 (exit $($p.ExitCode))"
     Check ($text -cmatch 'CLOSE-COMPANION: uninstall stopped, nothing removed') 'uninstall: the log says nothing was removed'
     Check (Installed $c.companion.appId) 'uninstall: the Fadester Companion entry is still there'
@@ -1845,7 +1955,7 @@ function Test-ChromeQuietIgnored {
 
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
-  'companion-store' = { Test-CompanionStoreEdition }; 'companion-store-unknown' = { Test-CompanionStoreUnknown }; 'companion-identity' = { Test-CompanionIdentity }; 'companion-unreadable-path' = { Test-CompanionUnreadablePath }
+  'companion-store' = { Test-CompanionStoreEdition }; 'companion-store-unknown' = { Test-CompanionStoreUnknown }; 'companion-identity' = { Test-CompanionIdentity }; 'companion-unreadable-path' = { Test-CompanionUnreadablePath }; 'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }
   companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
   'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
   'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }

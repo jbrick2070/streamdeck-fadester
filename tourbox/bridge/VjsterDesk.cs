@@ -444,13 +444,19 @@ internal sealed class VjsterHost : IAsyncDisposable
         void Once(string message) { if (message != last) { last = message; log(message); } }
         // Who holds the port is asked once (one /whoami) for each stretch it is taken, not at every retry.
         bool asked = false; string? holder = null;
+        // Set when the Companion has just let go of the port for a deck app: that decision is said as it stands, not
+        // asked again after StopAsync. Asking twice could find the grace over or the deck app gone by then (a slow
+        // StopAsync), so the port was let go with no line saying why and the panels never showed the deck's light.
+        bool letGo = false;
         while (!stop.IsCancellationRequested)
         {
             // R-LNK-6: a deck app that has just started gets the port first. Up to 1.5.2 the Companion took the port in
             // the seconds Stream Deck was restarting and kept it, so the deck's VJster read PORT IN USE (hand test
             // 2026-11-27, finding 14).
-            if (deck.LeaveToDeck())
+            if (letGo || deck.LeaveToDeck())
             {
+                // Said after "VJster link stopped", which the panels read as clearing the deck's light.
+                letGo = false;
                 Once(LeftToDeckLine(Link.Port, deck.Grace));
                 asked = false;
                 if (!await Wait(look, stop)) return;
@@ -478,7 +484,7 @@ internal sealed class VjsterHost : IAsyncDisposable
             while (true)
             {
                 if (!await Wait(look, stop)) return;
-                if (deck.LeaveToDeck()) { await Link.StopAsync(); break; }
+                if (deck.LeaveToDeck()) { await Link.StopAsync(); letGo = true; break; }
             }
         }
     }

@@ -488,5 +488,23 @@ internal static class BridgeSelfTests
         await capDesk.Dispatch("take");
         Check(capDesk.IsTakeArmed && recordedDelayMs == 4000, "next_bar wait at 60 BPM is capped at 4000 ms");
         await capDesk.Dispatch("fader.cancel");
+
+        // 8. A wait that is over at once still fires: the take is armed before its run starts (as 1.5.2 did).
+        var instantDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, clockMs: () => nowMs, delayAsync: (_, _) => Task.CompletedTask);
+        int beforeInstant = takesTriggered;
+        string instantLine = instantDesk.Arm(2000, 0);
+        await instantDesk.ArmedTakeRun;
+        Check(instantLine.EndsWith(" · ARMED", StringComparison.Ordinal) && !instantDesk.IsTakeArmed && takesTriggered == beforeInstant + 1,
+            "an armed take whose wait is over at once fires and is not left armed");
+
+        // 9. A cancelled take that is still unwinding is not "still going out": the next arm is taken.
+        var rearmDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, clockMs: () => nowMs, delayAsync: FakeDelay);
+        rearmDesk.Arm(2000, 1000);
+        string rearmCancelled = await rearmDesk.Dispatch("fader.cancel");
+        string rearmed = rearmDesk.Arm(2000, 1000);
+        Check(rearmCancelled.EndsWith(" · CANCELLED", StringComparison.Ordinal) && rearmed.EndsWith(" · ARMED", StringComparison.Ordinal) && rearmDesk.IsTakeArmed,
+            "a new arm right after a cancel is armed, not refused as still going out");
+        await rearmDesk.Dispatch("fader.cancel");
+        await rearmDesk.ArmedTakeRun;
     }
 }

@@ -26,6 +26,8 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
 
     private readonly object armGate = new();
     private ArmedTake? armedTake;
+    // The armed take that is going out now (its wait is over and it fires): a press meanwhile is a double press.
+    private ArmedTake? firingTake;
     // The armed take's own run, waiting or firing: a stop waits for it as for an action under way (Program.StopConnectionAsync).
     private Task armedRun = Task.CompletedTask;
     /** The armed take's run: done at once when none is armed or firing. */
@@ -361,15 +363,17 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             }
             // One armed take going out at a time: a press while it fires is a double press (its 0.45 s guard counts
             // only from when it went out), and a stop must wait for the one that is going out (Sonnet QA round 8).
-            if (armedTake == null && !armedRun.IsCompleted)
+            // Only one that really fires counts: a cancelled one still unwinding (CancelArmedTake) never goes out.
+            if (firingTake != null)
             {
                 entry.Cts.Dispose();
                 return $"{ActionNames.Of("take")} ignored: the armed one is still going out";
             }
+            // Armed before its run starts: a wait that is over at once (0 ms) finds itself armed and fires.
+            armedTake = entry;
             var run = RunArmedTakeAsync(entry);
             // A run that has ended is dropped, so the chain never grows past the ones still running.
             armedRun = armedRun.IsCompleted ? run : Task.WhenAll(armedRun, run);
-            armedTake = entry;
         }
         return $"{ActionNames.Of("take")} · ARMED";
     }
@@ -385,6 +389,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
                 if (ReferenceEquals(armedTake, entry))
                 {
                     armedTake = null;
+                    firingTake = entry;
                     shouldFire = true;
                 }
             }
@@ -395,7 +400,11 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         }
         catch (OperationCanceledException) { }
         catch (Exception e) { onStatus?.Invoke(ActionNames.Of("take") + ": " + e.Message); }
-        finally { entry.Cts.Dispose(); }
+        finally
+        {
+            lock (armGate) { if (ReferenceEquals(firingTake, entry)) firingTake = null; }
+            entry.Cts.Dispose();
+        }
     }
     /** The scene item a Layer action drives: scene and source from the panel's Assignments. */
     private (string Scene, string Source, string Label) Layer(string id)

@@ -159,6 +159,18 @@ internal sealed class ObsConnection : IDisposable
         finally { Close(); }
     }
 
+    /** How long a CallKeepingConnection write waits for the send lock before it is not sent (see CallKeepingConnection). */
+    internal const int SendWaitMs = 250;
+    internal const int WriteWaitMs = 1_000;
+    /** How often a write held past WriteWaitMs during a throw looks again whether the throw is still open. */
+    internal const int HoldStepMs = 50;
+
+    static bool Holding(Func<bool>? holdOpen)
+    {
+        if (holdOpen is null) return false;
+        try { return holdOpen(); } catch (Exception) { return true; } // unknown: held, as for an open throw
+    }
+
     /**
      * A request whose answer may never come without that saying anything about the link (presence: Midi Fadester busy
      * with its engine): after timeoutMs the caller stops waiting and the request is forgotten, but the connection stays
@@ -172,17 +184,6 @@ internal sealed class ObsConnection : IDisposable
      * never ends a throw itself (codexfix review round 1, finding 4; PresenceSender also sends nothing during a throw).
      * A late answer finds nothing waiting and is dropped.
      */
-    internal const int SendWaitMs = 250;
-    internal const int WriteWaitMs = 1_000;
-    /** How often a write held past WriteWaitMs during a throw looks again whether the throw is still open. */
-    internal const int HoldStepMs = 50;
-
-    static bool Holding(Func<bool>? holdOpen)
-    {
-        if (holdOpen is null) return false;
-        try { return holdOpen(); } catch (Exception) { return true; } // unknown: held, as for an open throw
-    }
-
     public async Task<JsonObject> CallKeepingConnection(string request, JsonObject? args, int timeoutMs, Func<bool>? holdOpen = null)
     {
         if (Disconnected.IsCompleted) throw ObsCall.NotSent(new IOException("OBS is disconnected."));
@@ -192,9 +193,15 @@ internal sealed class ObsConnection : IDisposable
         try
         {
             var packet = new JsonObject { ["op"] = 6, ["d"] = new JsonObject { ["requestType"] = request, ["requestId"] = id, ["requestData"] = args?.DeepClone() ?? new JsonObject() } };
-            if (!await send.WaitAsync(SendWaitMs, lifetime.Token)) throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection is busy writing."));
+            bool locked;
+            // Closed while waiting for the lock: nothing of it was written.
+            try { locked = await send.WaitAsync(SendWaitMs, lifetime.Token); }
+            catch (OperationCanceledException) { throw ObsCall.NotSent(new IOException("OBS disconnected.")); }
+            if (!locked) throw ObsCall.NotSent(new IOException($"{request} was not sent: the connection is busy writing."));
             try
             {
+                // The lock can come free just as the connection closes: nothing is started then.
+                if (lifetime.IsCancellationRequested) throw ObsCall.NotSent(new IOException("OBS disconnected."));
                 using var bound = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                 Task write;
                 // A socket already disposed (closed just now) refuses before anything is written.

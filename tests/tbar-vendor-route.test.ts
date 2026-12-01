@@ -193,7 +193,9 @@ describe("S2–S7 sign-in and the route table", () => {
     expect(reply({ ok: true, tbar: 2, instance: "x".repeat(64) })).toBe("vendor");
     expect(reply({ ok: true, app: "streamdeck" })).toBe("today"); // no tbar field at all
     expect(tbarRouteForHello({ kind: "error", error: missing })).toBe("today");
-    expect(tbarRouteForHello({ kind: "error", error: new ObsVendorError("No request was found by that name.", 604) })).toBe("today");
+    expect(tbarRouteForHello({ kind: "error", error: new ObsVendorError("No request was found by that name.", 600) })).toBe("today");
+    // Only obs-websocket's real answer (600, for no vendor and no request alike) means "no such vendor"; 604 does not.
+    expect(tbarRouteForHello({ kind: "error", error: new ObsVendorError("No request was found by that name.", 604) })).toBe("off");
     expect(reply({ ok: true, tbar: "1", instance: "a" })).toBe("off");
     expect(reply({ ok: true, tbar: 0, instance: "a" })).toBe("off");
     expect(reply({ ok: true, tbar: 1.5, instance: "a" })).toBe("off");

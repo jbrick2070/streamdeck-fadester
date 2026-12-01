@@ -40,7 +40,8 @@ import {
   newThrowName,
   tbarAnsweredFromObsThread,
   tbarReadOpen,
-  tbarRouteForHello
+  tbarRouteForHello,
+  isTbarNoSuchVendor
 } from "./native-tbar-vendor.js";
 import { PRESENCE_REQUEST_TYPE, PresenceApp, presenceRequestData } from "./presence.js";
 
@@ -49,8 +50,7 @@ import {
   ObsVendorClient,
   ObsVendorClientOptions,
   ObsVendorError,
-  isObsNotReady,
-  isObsVendorMissingError
+  isObsNotReady
 } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 
 export const DIRECT_SCENE_NEXT = "__next_scene__";
@@ -1628,7 +1628,7 @@ export class DirectObsClient extends ObsVendorClient {
           },
           // No such request: there is no fence to wait for (and nothing it could fence). Anything else: again.
           (error: unknown) => {
-            if (!isObsVendorMissingError(error)) again();
+            if (!isTbarNoSuchVendor(error)) again();
           }
         );
       }, TBAR_OFF_FENCE_RETRY_MS);

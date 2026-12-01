@@ -112,14 +112,16 @@ internal sealed class VendorTBar
     /** This connection's backend on the Midi Fadester route. */
     internal TbarBackend Backend() => new(TbarRoute.MidiFadester, ReadAsync, MoveAsync, ReleaseAsync);
 
-    /** The ten "nothing was written" codes (design 4.3); obs-websocket's own "no such vendor / request" is told apart below. */
+    /** The eleven "nothing was written" codes (design 4.3); obs-websocket's own "no such vendor / request" is told apart below. */
     static readonly HashSet<string> NotWritten = ["tbar_moved", "tbar_no_throw", "tbar_no_studio_mode", "tbar_no_slider", "tbar_busy",
         "tbar_no_start", "tbar_stale", "tbar_timeout", "shutting_down", "missing_parameter", "invalid_parameter"];
     /** Answered from OBS's thread (design section 2): a fenced read with one of these proves the fence. */
     static readonly HashSet<string> FromObsThread = ["tbar_moved", "tbar_no_throw", "tbar_no_studio_mode", "tbar_no_slider", "tbar_busy", "tbar_no_start"];
 
-    /** obs-websocket says it has no such vendor or request (Midi Fadester missing, or older than 1.6.0). */
-    internal static bool NoSuchVendor(Exception e) => e is ObsError { Code: 600 or 604 };
+    /** obs-websocket says it has no such vendor or request (Midi Fadester missing, or older than 1.6.0): CallVendorRequest
+     *  answers 600 (ResourceNotFound) for both, "No vendor was found by that name." or "No request was found by that name.".
+     *  Any other code (604 InvalidResourceState included) is not that answer. */
+    internal static bool NoSuchVendor(Exception e) => e is ObsError { Code: 600 };
 
     /** The words for a refusal: the lines the Companion already says (design 7: everything else uses existing lines). */
     static string Words(string code, int? actual) => code switch
@@ -178,7 +180,9 @@ internal sealed class VendorTBar
         {
             if (NoSuchVendor(e)) return (Hello.Today, "");
             if (e is ObsError { Code: 207 }) return (Hello.NotReady, "");
-            if (e is IOException && !ObsCall.WasNotSent(e)) return (Hello.Silent, "");
+            // No answer in time, or never sent at all (the connection busy writing): says nothing about Midi Fadester, so the
+            // hello is asked again, as for one with no answer.
+            if (e is IOException) return (Hello.Silent, "");
             return (Hello.Off, "");
         }
         stop.ThrowIfCancellationRequested();

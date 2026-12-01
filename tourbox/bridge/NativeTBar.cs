@@ -61,7 +61,7 @@ internal sealed class NativeTBar(int port) : IDisposable
     /// </summary>
     internal const string ElevatedObs = "OBS is running as administrator, so Windows blocks the T-bar. Close OBS and start it normally (or start Fadester Companion as administrator too). Fade, Cut and the other controls still work.";
 
-    private void Open()
+    private async Task OpenAsync()
     {
         if (helper != null && !helper.HasExited && target is { HasExited: false }) return;
         Close();
@@ -79,7 +79,7 @@ internal sealed class NativeTBar(int port) : IDisposable
             RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = AppContext.BaseDirectory
         };
         start.ArgumentList.Add(target.Id.ToString(CultureInfo.InvariantCulture));
-        PanelJob.BeforeChild(); // in the panel's job first, so the helper is in it from its start
+        await PanelJob.BeforeChildAsync(); // in the panel's job first, so the helper is in it from its start
         helper = Process.Start(start) ?? throw new IOException("Could not open the OBS slider helper.");
         PanelLine.ForwardErrors(helper); // never straight to the panel: through this process's guarded stderr
     }
@@ -105,7 +105,7 @@ internal sealed class NativeTBar(int port) : IDisposable
         await serial.WaitAsync();
         try
         {
-            Open();
+            await OpenAsync();
             await helper!.StandardInput.WriteLineAsync(request);
             await helper.StandardInput.FlushAsync();
             string? line = await helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(3));
@@ -186,17 +186,18 @@ internal static class PanelJob
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr handle);
 
-    /// <summary>Once per run: this process in the panel's job, or nothing to wait for any more.</summary>
-    internal static void BeforeChild()
+    /// <summary>Once per run: this process in the panel's job, or nothing to wait for any more. Never blocks a thread while it
+    /// waits (the T-bar move path runs on it).</summary>
+    internal static async Task BeforeChildAsync()
     {
         if (Volatile.Read(ref settled) != 0) return;
         using var self = Process.GetCurrentProcess();
-        Wait(self.Handle, Environment.GetEnvironmentVariable(Variable), WaitMs);
+        await WaitAsync(self.Handle, Environment.GetEnvironmentVariable(Variable), WaitMs);
         Volatile.Write(ref settled, 1);
     }
 
     /// <returns>True when the process is in the named job, or there is no such job to wait for; false when the wait ran out.</returns>
-    internal static bool Wait(IntPtr process, string? name, int timeoutMs)
+    internal static async Task<bool> WaitAsync(IntPtr process, string? name, int timeoutMs)
     {
         if (string.IsNullOrEmpty(name)) return true; // not started by the panel
         var job = OpenJobObject(JobObjectQuery, false, name);
@@ -210,7 +211,7 @@ internal static class PanelJob
                 if (!IsProcessInJob(process, job, out bool inJob)) return false;
                 if (inJob) return true;
                 if (waited.ElapsedMilliseconds >= timeoutMs) return false;
-                Thread.Sleep(10);
+                await Task.Delay(10);
             }
         }
         finally { CloseHandle(job); }

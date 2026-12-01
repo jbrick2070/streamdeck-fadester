@@ -707,6 +707,7 @@ internal static class Program
     private static void CheckPanelJob()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Panel job self-test: " + message); }
+        static bool Wait(IntPtr process, string? job, int timeoutMs) => PanelJob.WaitAsync(process, job, timeoutMs).GetAwaiter().GetResult();
         string name = @"Local\FadesterCompanionJobTest-" + Guid.NewGuid().ToString("N");
         IntPtr job = CreateJobObject(IntPtr.Zero, name);
         Check(job != IntPtr.Zero, "a job of the test's own");
@@ -715,15 +716,15 @@ internal static class Program
         Task<bool> adding = Task.FromResult(false);
         try
         {
-            Check(PanelJob.Wait(child.Handle, null, 1000) && PanelJob.Wait(child.Handle, "", 1000), "not started by the panel: no wait");
-            Check(PanelJob.Wait(child.Handle, name + "-gone", 1000), "a job that is gone: no wait");
+            Check(Wait(child.Handle, null, 1000) && Wait(child.Handle, "", 1000), "not started by the panel: no wait");
+            Check(Wait(child.Handle, name + "-gone", 1000), "a job that is gone: no wait");
             var waited = Stopwatch.StartNew();
-            Check(!PanelJob.Wait(child.Handle, name, 200) && waited.ElapsedMilliseconds >= 190, "outside the job: waited for, up to the limit");
+            Check(!Wait(child.Handle, name, 200) && waited.ElapsedMilliseconds >= 190, "outside the job: waited for, up to the limit");
             // Put in the job while the bridge waits, as the panel does a moment after the start.
             adding = Task.Run(async () => { await Task.Delay(100); return AssignProcessToJobObject(job, child.Handle); });
             waited.Restart();
-            Check(PanelJob.Wait(child.Handle, name, 5000) && adding.Result && waited.ElapsedMilliseconds < 4000, "put in the job meanwhile: the wait ends");
-            Check(PanelJob.Wait(child.Handle, name, 0), "in the job: no wait");
+            Check(Wait(child.Handle, name, 5000) && adding.Result && waited.ElapsedMilliseconds < 4000, "put in the job meanwhile: the wait ends");
+            Check(Wait(child.Handle, name, 0), "in the job: no wait");
         }
         // The job handle stays open until the add has run, whatever failed.
         finally { try { adding.Wait(5000); } catch (Exception) { } try { child.Kill(); } catch (Exception) { } CloseHandle(job); }

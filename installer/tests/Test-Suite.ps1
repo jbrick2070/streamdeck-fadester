@@ -572,9 +572,9 @@ function Test-OldIdPlugin {
     Set-Content -LiteralPath $oldManifest -Value '{ "Name": "Fadester for OBS", "Version": "0.8.0.0", "UUID": "com.jbrick2070.fadester-for-obs" }' -Encoding ascii
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'old-id-plugin'
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    Check ($r.Log -cmatch 'OLD-ID-PLUGIN: An older Fadester for OBS \(0\.8\.0\.0\), from before version 0\.10, is in Stream Deck') 'log says the older plugin is there and no second copy is offered'
+    Check ($r.Log -cmatch 'OLD-ID-PLUGIN: An older Fadester for OBS \(0\.8\.0\), from before version 0\.10, is in Stream Deck') 'log says the older plugin is there and no second copy is offered'
     Check ($r.Log -cnotmatch 'BOTH-IDS:') 'one copy is not reported as two'
-    Check ($r.Log -cmatch 'An older Fadester for OBS \(0\.8\.0\.0\), from before version 0\.10, is in Stream Deck, so setup adds no second copy \(it carries ') 'the last page says no second copy is added, with both versions'
+    Check ($r.Log -cmatch 'An older Fadester for OBS \(0\.8\.0\), from before version 0\.10, is in Stream Deck, so setup adds no second copy \(it carries ') 'the last page says no second copy is added, with both versions'
     Check ($r.Log -cmatch 'click the gear icon \(top right of the window\) to open Preferences, choose the Plugins tab') 'the last page names the gear icon, Preferences and the Plugins tab'
     Check ($r.Log -cnotmatch [regex]::Escape($offered)) 'the last page does not offer this setup''s copy'
     Check ((Get-Content -Raw -LiteralPath $oldManifest) -match '0\.8\.0\.0') 'the older plugin is untouched'
@@ -597,7 +597,7 @@ function Test-OldIdPlugin {
     Check ($r.Code -eq 0) "setup succeeds with both IDs (exit $($r.Code))"
     Check ($r.Log -cmatch 'BOTH-IDS: Fadester for OBS is in Stream Deck twice') 'log says the plugin is there twice'
     Check ($r.Log -cnotmatch 'OLD-ID-PLUGIN:') 'the offer is not held back when this setup''s copy is there too'
-    Check ($r.Log -cmatch 'is in Stream Deck twice: an older copy \(0\.8\.0\.0\), from before version 0\.10, and the current one') 'the last page says the plugin is there twice'
+    Check ($r.Log -cmatch 'is in Stream Deck twice: an older copy \(0\.8\.0\), from before version 0\.10, and the current one') 'the last page says the plugin is there twice'
     Check ($r.Log -cmatch [regex]::Escape($offered)) 'this setup''s copy is offered as always'
     Check ((Get-Content -Raw -LiteralPath $oldManifest) -match '0\.8\.0\.0') 'the older plugin is still untouched'
   } finally {
@@ -713,6 +713,11 @@ function Test-OpenDeck {
     Check ($r.Code -eq 0) "setup succeeds with OpenDeck found (exit $($r.Code))"
     Check ($r.Log -cmatch 'OPENDECK: the OpenDeck program was found') 'OpenDeck is found by its uninstall entry'
     Check (-not (Test-Path -LiteralPath $openDeckCopy)) '/COMPONENTS="streamdeck" alone does not add the OpenDeck copy'
+    # The OpenDeck line is the "opendeck" component (hand test 2026-11-30, F6), but a silent run decides by the task
+    # alone: naming the component without /TASKS="opendeck" adds nothing.
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck,opendeck"') 'opendeck-component-silent'
+    Check ($r.Code -eq 0) "setup succeeds with the opendeck component named (exit $($r.Code))"
+    Check (-not (Test-Path -LiteralPath $openDeckCopy)) 'a silent run with /COMPONENTS="streamdeck,opendeck" and no /TASKS="opendeck" does not add the OpenDeck copy'
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'opendeck-task'
     Check ($r.Code -eq 0) "setup succeeds with /TASKS=opendeck (exit $($r.Code))"
     Check (Test-Path -LiteralPath (Join-Path $openDeckCopy 'manifest.json')) '/TASKS="opendeck" adds the copy'
@@ -1331,8 +1336,9 @@ function Test-SdPending {
 
 # ---------- leftovers setup may move aside (help everywhere and tidy, design v2, B1-B7) ----------
 # The moves run only with a person at the screen. CI cannot click, so they are tested with the test-only build
-# (LEFT_SILENT_TEST, named TEST-ONLY, refuses to run unless CI=true): its silent run moves the lines that would start
-# ticked, it takes the person's SID from /LEFTTESTSID (a runner has no desktop of its own), and it moves into the
+# (LEFT_SILENT_TEST, named TEST-ONLY, refuses to run unless CI=true): its silent run replaces what a run with a person
+# at the screen replaces (there is no tick box for it: hand test 2026-11-30, F5), it takes the person's SID from
+# /LEFTTESTSID (a runner has no desktop of its own), and it moves into the
 # test's own folder (/LEFTTESTROOT), so a test never touches real backups under %LOCALAPPDATA%\Fadester Suite.
 function Left-TestSetup {
   if ($TestSetup) { return $TestSetup }
@@ -1423,7 +1429,7 @@ function New-OpenDeckUpgradeFixture([string[]]$leftovers, [string[]]$uses, [swit
 
 function Test-LeftAll {
   Write-Host 'left-all: every leftover at once (test-only build): the Stream Deck VJster plugin nothing uses moves aside; the'
-  Write-Host '  OpenDeck line backs up the layouts, moves every key over to the current plugin, carries the settings over and moves'
+  Write-Host '  OpenDeck upgrade backs up the layouts, moves every key over to the current plugin, carries the settings over and moves'
   Write-Host '  both older copies aside; Stream Deck''s layouts are never written, the live plugins never move, a second run does nothing'
   if (-not (Left-TestSetup)) { Check $false 'left-all needs the test-only build (-TestSetup)'; return }
   $root = New-LeftTestRoot 'all'
@@ -1462,7 +1468,7 @@ function Test-LeftAll {
     Check ((Folder-Hash (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')) -eq $sdProfiles) 'Stream Deck''s layouts are never written'
     Check ((Test-Path -LiteralPath (Join-Path $sd 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json')) -and (Test-Path -LiteralPath (Join-Path $od 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json'))) 'the live io.github plugin is never moved'
     Check ($r.Log -cmatch 'Summary \[MOVED-LEFT-VJSTER-SD\]: Replaced the separate VJster plugin in Stream Deck') 'the result says what was replaced in Stream Deck, in plain words'
-    Check ($r.Log -cmatch 'Summary \[UPGRADED-OPENDECK\]: Replaced your older Fadester for OBS in OpenDeck with ') 'the result says the older Fadester for OBS was replaced'
+    Check ($r.Log -cmatch 'Summary \[UPGRADED-OPENDECK\]: Replaced your older Fadester for OBS in OpenDeck with \d+\.\d+\.\d+\. Your keys') 'the result says the older Fadester for OBS was replaced, its version in three parts (the manifest says 1.6.0.0)'
     Check ($r.Log -cmatch 'Summary \[UPGRADED-VJSTER-OD\]: Replaced the separate VJster plugin in OpenDeck') 'the result says the VJster plugin was replaced in OpenDeck'
     Check ($r.Log -cnotmatch 'Summary \[[A-Z-]+\][^\r\n]*Moved aside') 'no result line names the backup folder (it is in the log and Help)'
     Check ($r.Log -cnotmatch 'Summary \[FIN-(OLDID-OD|VJSTER-OD|OD-UPGRADE)') 'no OpenDeck leftover sentence on the last page'
@@ -1526,6 +1532,7 @@ function Test-LeftGuards {
     $sd = New-LeftFixture 'sd' @($vj)
     $r = Run-Left 'left-proc-unknown' @('/LEFTTESTPROCUNKNOWN') -root $root
     Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: Stream Deck is running, or setup cannot tell\.' -and (Test-Path -LiteralPath (Join-Path $sd $vj))) 'setup that cannot tell whether Stream Deck runs keeps the folder'
+    Check ($r.Log -cmatch 'Summary \[FIN-VJSTER-SD-OPEN\] \(with Help: setup\.html#old-vjster-plugin\): The separate VJster plugin in Stream Deck wasn''t replaced: Stream Deck was open, or setup could not tell\. Close Stream Deck and run setup again\.') 'setup that cannot tell whether Stream Deck runs: the last page says so, to close it and run setup again, with Help (no dialog)'
     # Each case below starts from a fresh fixture: a mutation run may have moved the folder in the case before, and
     # each case must still say its own result (CI, PR #80: one moved folder made the next cases fail or throw).
     # Stream Deck running: kept
@@ -1535,6 +1542,7 @@ function Test-LeftGuards {
     try {
       $r = Run-Left 'left-running' -root $root
       Check (Test-Path -LiteralPath (Join-Path $sd $vj)) 'a running StreamDeck.exe keeps the folder'
+      Check ($r.Code -eq 0 -and (Count $r.Log 'Summary \[FIN-VJSTER-SD-OPEN\] \(with Help: setup\.html#old-vjster-plugin\)') -eq 1 -and $r.Log -cnotmatch 'Summary \[FIN-VJSTER-SD\]') 'a running StreamDeck.exe: one sentence on the last page, close Stream Deck and run setup again (no dialog)'
     } finally { Stop-Process -Id $fake.Id -Force -ErrorAction SilentlyContinue }
     # a file held open in the folder: the move fails, the folder is whole, setup still succeeds
     Remove-LeftFixtures
@@ -1577,7 +1585,7 @@ function Test-LeftGuards {
 }
 
 function Test-LeftOpenDeck {
-  Write-Host 'left-opendeck: the OpenDeck line changes nothing while OpenDeck runs, or when a layout is not JSON, or for an old copy'
+  Write-Host 'left-opendeck: the OpenDeck upgrade changes nothing while OpenDeck runs, or when a layout is not JSON, or for an old copy'
   Write-Host '  a key uses an action of that the current plugin lacks; each time the last page says so in one sentence with Help'
   if (-not (Left-TestSetup)) { Check $false 'left-opendeck needs the test-only build (-TestSetup)'; return }
   $old = 'com.jbrick2070.fadester-for-obs.sdPlugin'
@@ -1674,7 +1682,7 @@ function Test-LeftSilentRelease {
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
     Check ($r.Log -cmatch 'LEFT-SKIPPED: LEFT-VJSTER-SD: silent') 'the log says a silent run never moves folders'
     Check ($r.Log -cnotmatch 'LEFT-MOVED:') 'a silent run moves nothing'
-    # RunOpenDeckUpgrade's own rule (BREAK_OD_SILENT_GUARD): never in a silent release run, whatever offered the line
+    # RunOpenDeckUpgrade's own rule (BREAK_OD_SILENT_GUARD): never in a silent release run, whatever offered the upgrade
     Check ((Folder-Hash (Join-Path $env:APPDATA 'opendeck')) -eq $odBefore -and $r.Log -cnotmatch 'OD-UPGRADE:') 'a silent run never rewrites the OpenDeck layouts'
     Check ((Test-Path -LiteralPath (Join-Path $sd 'com.jbrick2070.vjster.sdPlugin\plugin.js')) -and (Test-Path -LiteralPath (Join-Path $od 'com.jbrick2070.vjster.sdPlugin\plugin.js'))) 'both folders stay where they are'
     Check ($r.Log -cmatch 'Summary \[FIN-VJSTER-SD\] \(with Help: setup\.html#old-vjster-plugin\): The old VJster plugin is still in Stream Deck\.') 'the last page says it stays, with Help'

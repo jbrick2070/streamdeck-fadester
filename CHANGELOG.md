@@ -4,6 +4,17 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Suite Setup: simpler still, no tick box for the upgrade (hand test 2026-11-30, F5-F7)
+
+#### Changed
+- **No tick box for replacing an older copy.** When OpenDeck has the Fadester for OBS from before 0.10 and/or the separate VJster plugin, Install always replaces them and keeps your keys, as long as every safety check passes (OpenDeck closed, its layouts readable, no unfinished save, the person at the PC known for sure); still never in a silent run. The separate VJster plugin in Stream Deck is replaced the same way, only when no Stream Deck key uses it. Selecting Fadester for OBS, or the OpenDeck line, says in the box under the list what Install will replace. With OpenDeck or Stream Deck open (or setup unable to tell), setup asks nothing: that app is left as it is and the last page says to close it and run setup again, with Help. When the OpenDeck line is hidden or unticked but the upgrade will still run, the box under the list says so among its notes. The "Try again" / "Install without replacing" window is gone.
+- **"Add Fadester for OBS to OpenDeck" is a line of the components list**, right under Fadester for OBS, with the same "(already installed, up to date)" style end as the other lines, instead of a separate tick box under the list.
+- **Versions in three parts everywhere:** the OpenDeck lines and the last page say "1.6.0", not "1.6.0.0".
+- **Fadester Help:** the Suite Setup page (choose, installing, the OpenDeck upgrade, the old VJster plugin) and the OpenDeck guide's install step say it the new way, in 13 languages.
+
+#### Developer notes
+- The OpenDeck line is the `opendeck` component (`Check: OpenDeckLineShown`, in no type); Install turns it into the `opendeck` task, and a silent run still decides by the task alone. The leftover list, its reason rows and the close-the-app window are removed (`LeftList`, `LeftAppsClosed`, `LeftAppsAsk`, `LeftTicked`, and the messages `LeftVjsterSd`, `LeftUpgradeOd`, `LeftUpgradeOdVjster`, `LeftWhyNoCheck`, `LeftAppsOpenSd`, `LeftTryAgain`, `LeftInstallWithout`); new `FinVjsterSdRunning` (last page `FIN-VJSTER-SD-OPEN`) and `ShownVersion`. `Test-Suite.ps1`'s `left-guards` checks the new last-page sentence; the `BREAK_OD_SILENT_GUARD` mutation is unchanged.
+
 ### Fadester Suite Setup: old copies are replaced, and your keys come along (hand test 2026-11-30)
 
 #### Changed

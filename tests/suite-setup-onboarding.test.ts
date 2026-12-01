@@ -66,7 +66,7 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
   // page any more; with Stream Deck closed setup moves its own ID's stale folder aside, so the update just happens.
   it("never blocks Install, has no row on the choose page, and moves its own ID's stale folder aside with Stream Deck closed", () => {
     expect(script).not.toMatch(/LeftSdPendingInfo|PendingButton|PendingLabel|PendingAgainClick|LayoutPending|CustomMessage\('SdPending/);
-    expect(body("FillLeftList")).not.toContain("SdPendingRemoval()");
+    expect(script).not.toContain("FillLeftList");
     const next = body("NextButtonClick");
     expect(next).not.toContain("SdPendingRemoval()");
     expect(next).not.toContain("SuppressibleMsgBox");
@@ -79,7 +79,7 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
     expect(collect.indexOf("if not Interactive then")).toBeLessThan(collect.indexOf("if (Id = LSdPending) or (Id = LSdPendingOld) then"));
     // Stream Deck closed, checked right before the rename (MoveAsideOwnPlugin), and no ask: open, the last page says so
     expect(body("MoveAsideOwnPlugin")).toContain("if (Id <> LSdPending) and (Id <> LSdPendingOld) then");
-    expect(body("LeftAppsClosed")).not.toContain("LSdPending");
+    expect(script).not.toContain("LeftAppsClosed");
     // moved before Stream Deck is handed this copy (RunLeftoverMoves, then BuildSummary's StreamDeckOutcome)
     const step = body("CurStepChanged");
     expect(step.indexOf("RunLeftoverMoves();")).toBeLessThan(step.indexOf("BuildSummary();"));
@@ -102,18 +102,20 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
     expect(script).not.toContain("#ifndef BREAK_PENDING_GUARD");
   });
 
-  it("names Stream Deck's own tray item in each language where it asks to close Stream Deck (Stream Deck 7.6, English where it is not translated)", () => {
+  // Setup no longer asks (hand test 2026-11-30, F5): the last page says Stream Deck was open, and its Help (the old
+  // VJster plugin topic) names Stream Deck's own tray item.
+  it("names Stream Deck's own tray item in each language where the help says to close Stream Deck (Stream Deck 7.6, English where it is not translated)", () => {
     const tray: Record<string, string> = {
       en: "Quit Stream Deck", de: "Stream Deck beenden", es: "Salir de Stream Deck", fr: "Quitter Stream Deck",
       ja: "Stream Deckを終了", ko: "Stream Deck 종료", "zh-CN": "退出 Stream Deck", "zh-TW": "退出 Stream Deck",
       it: "Quit Stream Deck", nl: "Quit Stream Deck", "pt-BR": "Quit Stream Deck", ru: "Quit Stream Deck", tr: "Quit Stream Deck",
     };
     for (const code of ["en", ...codes]) {
-      expect(message(code, "LeftAppsOpenSd"), code).toContain(tray[code]);
-      expect(message(code, "LeftAppsOpenSd"), code).toContain("%1");
+      const topic = JSON.parse(read(`docs/help-src/locales/${code}.json`)).pages.setup.topics["old-vjster-plugin"].text as string;
+      expect(topic, code).toContain(`**${tray[code]}**`);
+      expect(message(code, "FinVjsterSdRunning"), code).toContain("Stream Deck");
     }
-    // %1 is the Try again button's own caption
-    expect(body("LeftAppsClosed")).toContain("FmtMessage(CustomMessage('LeftAppsOpenSd'), [TryAgain])");
+    expect(script).not.toMatch(/LeftAppsOpenSd|LeftAppsClosed/);
   });
 });
 
@@ -430,12 +432,15 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     expect(page).toContain("FinLinks[I].Caption := FinTexts[I] + ' <a id=\"' + FinTopics[I] + '\">' + CustomMessage('HelpLink') + '</a>';");
   });
 
-  it("puts the leftover lines between the OpenDeck box and the explanation box, giving up the box's room first", () => {
-    const layout = body("LayoutLeftovers");
-    expect(layout).toContain("if Shown > 4 then Shown := 4;");
-    expect(layout).toContain("if LeftList.Visible and (ChooseBottom - ChooseMemoTop - LeftHeight - ScaleY(6) < ScaleY(48)) then Shift := ScaleY(22);");
-    expect(layout).toContain("List.Height := ChooseListHeight - Shift;");
-    expect(layout).toMatch(/else\s+begin\s+DetailMemo\.Visible := False;/);
+  // Hand test 2026-11-30, F5 and F6: no leftover lines and no OpenDeck box under the list any more; the list grows by
+  // one row for the OpenDeck line and the explanation box takes the rest of the page.
+  it("lays out only the list and the explanation box under it, one row more for the OpenDeck line", () => {
+    expect(script).not.toMatch(/LayoutLeftovers|LeftList|OpenDeckBox|ChooseMemoTop|ChooseOpenDeckTop/);
+    const page = body("BuildChoosePage");
+    expect(page).toContain("List.Height := ScaleY(112);");
+    expect(page).toContain("if OpenDeckLineThere then List.Height := List.Height + ScaleY(20);");
+    expect(page).toContain("Y := List.Top + List.Height + ScaleY(6);");
+    expect(page).toContain("if PageBottom - Y > ScaleY(48) then DetailMemo.Height := PageBottom - Y else DetailMemo.Height := ScaleY(48);");
   });
 
   it("offers VJster for the Store edition and an OpenDeck copy that is there, and in Edge says Edge", () => {
@@ -507,8 +512,8 @@ describe("Suite Setup: agy round 2 on step 4", () => {
     expect(adjust).toBeGreaterThan(caption);
     expect(top).toBeGreaterThan(adjust);
     expect(page).not.toContain("List.Top := WizardForm.TypesCombo.Top;");
-    // the pending layout's saved positions are taken after the list has moved
-    expect(page.indexOf("ChooseMemoTop := DetailMemo.Top;")).toBeGreaterThan(top);
+    // the explanation box is placed after the list has moved
+    expect(page.indexOf("DetailMemo.Top := Y;")).toBeGreaterThan(top);
   });
 });
 

@@ -537,9 +537,8 @@ end;
 
 { Opening as the person at this desktop: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop, CleanHandOffLinks
   (shared with FadesterSuite.iss). }
-{ Shortcuts go in the install folder's hand-off folder: Program Files, where only administrators write (none when the folder chosen is
-  elsewhere: then the action is said instead). }
-#define HandOffBase "{app}"
+{ Shortcuts go in Program Files\Fadester Hand-off, shared with Fadester Suite Setup (never in the install folder, which a
+  standard user may be able to write). }
 #define HandOffTitle "Fadester Companion setup"
 #include "hand-to-desktop.iss"
 
@@ -1117,7 +1116,7 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  { The folder is known now: an earlier run's shortcuts in its hand-off folder go before this run makes its own. }
+  { The run goes ahead (every check and question is behind it): earlier runs' shortcuts go before this run makes its own. }
   if CurStep = ssInstall then CleanHandOffLinks();
   if (CurStep = ssPostInstall) or (CurStep = ssDone) then UninstallOpensWindow();
 end;
@@ -1504,7 +1503,6 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
-  CleanHandOffLinks();
   Log('UNINSTALL: interactive ' + Copy('yes', 1, 3 * Ord(UninstallInteractive())) + Copy('no', 1, 2 * Ord(not UninstallInteractive())) +
     ', command line ' + GetCmdTail);
   if UninstallInteractive() then
@@ -1694,6 +1692,8 @@ begin
     CloseRunningOrStop()
   else if CurUninstallStep = usUninstall then
   begin
+    { Removing now (every question answered, the Companion closed): earlier runs' shortcuts go too. }
+    CleanHandOffLinks();
     { Real progress (as Fadester Suite): the Companion, then its settings when chosen and approved. }
     UStepNo := 0;
     UStepTotal := 1;

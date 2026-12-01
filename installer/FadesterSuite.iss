@@ -1466,9 +1466,7 @@ end;
 { Opening as the person at this desktop, verified: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop,
   CleanHandOffLinks (shared with FadesterCompanion.iss, so the finish-page actions, Help and the Stream Deck hand-off
   run as the desktop's owner, as the Companion's own setup does). }
-{ Shortcuts go in Program Files\Fadester Suite\hand-off, where only administrators write; the uninstaller removes it. }
-#define HandOffBase "{commonpf64}\Fadester Suite"
-#define HandOffBaseOwned
+{ Shortcuts go in Program Files\Fadester Hand-off, shared with the Companion's setup; removed when empty. }
 #define HandOffTitle "Fadester Suite Setup"
 #include "hand-to-desktop.iss"
 
@@ -3275,7 +3273,6 @@ procedure BuildHelpLink(); forward;
 function InitializeSetup(): Boolean;
 begin
   Result := True;
-  CleanHandOffLinks();
 #ifdef LEFT_SILENT_TEST
   if GetEnv('CI') <> 'true' then
   begin
@@ -3768,6 +3765,8 @@ begin
     checked again at the very end; it is changed only once. }
   if CurStep = ssInstall then
   begin
+    { The run goes ahead (every check is behind it): earlier runs' shortcuts go before this run makes its own. }
+    CleanHandOffLinks();
     { The OpenDeck copy's guard is decided again right before [Files] copies (agy QA of the Codex r1 fixes, finding 5):
       the choose page may have asked minutes earlier, before the parts' installers ran. Once for the whole copy, then
       kept for the last page. }
@@ -5124,8 +5123,6 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
-  { Setup's own shortcut folder in Program Files goes with the Suite (earlier runs' shortcuts, then the folder). }
-  CleanHandOffLinks();
   ULeftFolders := '';
   { Proves that /SILENT /FADESTERUI from the entry reached this copy of the uninstaller (the one that does the work). }
   Log('UNINSTALL: interactive ' + YesNo(UninstallInteractive()) + ', fadesterui ' + YesNo(SwitchGiven('/FADESTERUI')) +
@@ -5558,6 +5555,8 @@ begin
   end
   else if CurUninstallStep = usPostUninstall then
   begin
+    { Removed (every question answered, nothing refused): setup's earlier shortcuts go too, then their empty folder. }
+    CleanHandOffLinks();
     RegDeleteKeyIncludingSubkeys(HKLM64, OwnerKey);
     { Chrome's entry kept (VJster is in Chrome and removing it was not asked for): its line in the record stays, so a
       later Suite Setup and its uninstaller still know the entry is this setup's. }

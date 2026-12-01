@@ -125,39 +125,52 @@ describe("Fadester Companion setup: the pages", () => {
     expect(hand.indexOf("CreateShellLink(")).toBeLessThan(hand.indexOf("explorer.exe"));
     // never in the person's %TEMP% (Codex 1 and 2, agy 1 on PR #92): nothing in the shared code makes or deletes there
     expect(handOff).not.toMatch(/GetTempDir|\{tmp\}|\{localappdata\}|\{userappdata\}/);
+    // one fixed folder for both setups, a direct child of Program Files (never an install folder a standard user may
+    // write: Codex review 2 of PR #92), canonical before every check
+    const path = bodyIn(handOff, "HandOffPath");
+    expect(path).toContain("ExpandFileName(AddBackslash(ExpandConstant('{commonpf64}')) + 'Fadester Hand-off')");
+    expect(bodyIn(handOff, "HandOffUnderProgramFiles")).toContain("CompareText(ExtractFileDir(Folder), RemoveBackslashUnlessRoot(ExpandFileName(ExpandConstant('{commonpf64}')))) = 0");
+    expect(handOff).not.toMatch(/HandOffBase|\{app\}/);
+    for (const script of [iss, suite]) expect(script).not.toMatch(/#define HandOffBase/);
     const folder = bodyIn(handOff, "HandOffFolder");
-    expect(folder).toContain("Dir := Base + '\\hand-off';");
-    expect(folder).toMatch(/if not HandOffInProgramFiles\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(folder).toContain("Dir := HandOffPath();");
+    expect(folder).toMatch(/if not HandOffUnderProgramFiles\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     // every folder on the way checked, each time (nothing reused unchecked)
     expect(folder).toMatch(/if not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n\s+Result := Dir;/);
     expect(handOff).not.toMatch(/HandOffDir/);
     const chain = bodyIn(handOff, "HandOffChainSafe");
+    expect(chain).toContain("Path := RemoveBackslashUnlessRoot(ExpandFileName(Path));");
     expect(chain).toContain("if (A = InvalidAttributes) or ((A and ReparsePoint) <> 0) or ((A and FILE_ATTRIBUTE_DIRECTORY) = 0) then Exit;");
-    expect(bodyIn(handOff, "HandOffInProgramFiles")).toContain("ExpandConstant('{commonpf64}')");
     // a GUID from Windows itself, or none (no weaker fallback)
     const token = bodyIn(handOff, "HandOffToken");
     expect(token).toContain("if CoCreateGuid(Guid) <> 0 then Exit;");
     expect(token).toContain("if StringFromGUID2(Guid, Buffer, 40) <> 39 then Exit;");
     expect(handOff).not.toMatch(/Scriptlet|Random\(|GetDateTimeString/);
-    expect(iss).toContain('#define HandOffBase "{app}"');
-    expect(suite).toContain('#define HandOffBase "{commonpf64}\\Fadester Suite"');
-    // cleaned only in the protected folder, never through a link, plain .lnk files only
+    // cleaned only there, never through a link, plain .lnk files only; then the folder when empty
     const clean = bodyIn(handOff, "CleanHandOffLinks");
-    expect(clean).toMatch(/if not HandOffInProgramFiles\(Dir\) or not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(clean).toMatch(/if not HandOffUnderProgramFiles\(Dir\) or not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     expect(clean).toContain("if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and DeleteFile(Dir + '\\' + Rec.Name) then");
+    expect(clean).toContain("if RemoveDir(Dir) then");
     // one copy, in both setups
     for (const script of [iss, suite]) {
       expect(script).toContain('#include "hand-to-desktop.iss"');
       expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|CleanHandOffLinks|RunsAsDesktopOwner|DesktopRunsElevated|OpenUrlUnelevated)\b/m);
     }
-    // the Companion's setup cleans once the folder is known (ssInstall; {app} is not known in InitializeSetup), and
-    // both uninstallers clean (the Suite's removes its own folder in Program Files too: HandOffBaseOwned)
+    // cleaned only once a run really goes ahead, after every guard, question and refusal (agy review 2 of PR #92):
+    // setup at ssInstall, the uninstallers while they remove (the Companion's after it was closed, the Suite's at the end)
+    for (const script of [iss, suite]) {
+      expect(bodyIn(script, "InitializeSetup")).not.toContain("CleanHandOffLinks");
+      expect(bodyIn(script, "InitializeUninstall")).not.toContain("CleanHandOffLinks");
+    }
     expect(body("CurStepChanged")).toContain("if CurStep = ssInstall then CleanHandOffLinks();");
-    expect(body("InitializeSetup")).not.toContain("CleanHandOffLinks");
-    expect(body("InitializeUninstall")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
-    expect(bodyIn(suite, "InitializeSetup")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
-    expect(bodyIn(suite, "InitializeUninstall")).toMatch(/Result := True;\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
-    expect(suite).toContain("#define HandOffBaseOwned");
+    expect(bodyIn(suite, "CurStepChanged")).toMatch(/if CurStep = ssInstall then\n\s+begin\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
+    expect(body("CurUninstallStepChanged")).toMatch(/else if CurUninstallStep = usUninstall then\n\s+begin\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
+    expect(bodyIn(suite, "CurUninstallStepChanged")).toMatch(/else if CurUninstallStep = usPostUninstall then\n\s+begin\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
+    // the runtime checks on Windows CI: a planted junction is refused, the folder emptied and removed, %TEMP% untouched
+    const ciTests = read("installer/tests/Test-Suite.ps1");
+    expect(ciTests).toContain("$null = New-Item -ItemType Junction -Path $handOff -Target $victim");
+    expect(ciTests).toContain("'nothing was deleted or made through the junction'");
+    expect(ciTests).toContain("'nothing in %TEMP% was touched'");
   });
 
   it("VJster: the Chrome Web Store page only, as the person; never a registry entry for Chrome, never in a silent run", () => {

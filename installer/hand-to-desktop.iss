@@ -1,17 +1,16 @@
 { Opening a page or starting a program as the person at this desktop, verified. Included in the [Code] of
   FadesterSuite.iss and FadesterCompanion.iss (one copy, so the two decide alike). The including script defines, before
   this file: DesktopOwnerSid (the account that owns this session's desktop), ProcessOwnerSid, GetCurrentProcessId,
-  ProcessIdToSessionId, the constant ReparsePoint, and the ISPP defines HandOffBase (an Inno Setup constant expression:
-  the folder that holds the "hand-off" folder: Fadester Companion's install folder, Fadester Suite's own folder in
-  Program Files) and HandOffTitle (the shortcut's description). HandOffBaseOwned, when defined, lets CleanHandOffLinks remove
-  HandOffBase too once it is empty (the Suite's, which nothing else uses).
+  ProcessIdToSessionId, the constant ReparsePoint, and the ISPP define HandOffTitle (the shortcut's description).
 
-  Where shortcuts go (review of PR #92, Codex 1 and 2, agy 1): never the person's %TEMP%, which they can write, so an
-  elevated setup could be made to write or delete through a link put there. Only <HandOffBase>\hand-off, inside Program
-  Files, where Windows lets every user read and only administrators write (Explorer, as the person, reads the
-  shortcut; nobody but an administrator can put anything in its way), and only when no folder on the way to it is a
-  junction or link. Otherwise nothing is made, and the caller says how to do it by hand. Nothing is ever created or
-  deleted under %TEMP% by setup or the uninstaller. }
+  Where shortcuts go (review of PR #92, rounds 1 and 2): never the person's %TEMP%, which they can write, and never a
+  folder under an install folder (Fadester Companion may be installed in a folder a standard user can write, even
+  inside Program Files). One fixed folder for both setups, "Fadester Hand-off", a direct child of the system's Program
+  Files folder: standard users cannot create anything there, so the folder exists only if an administrator made it,
+  and what inherits Program Files' rights lets every user read (Explorer, as the person, reads the shortcut) and only
+  administrators write. Paths are made canonical (ExpandFileName) before every check, its parent must be exactly
+  Program Files, and no folder on the way may be a junction or link, each time it is used or cleaned. Otherwise nothing
+  is made, and the caller says how to do it by hand. Nothing is ever created or deleted under %TEMP%. }
 
 type
   { A GUID's 16 bytes as CoCreateGuid writes them (the last eight as two LongWords: the same layout). }
@@ -93,7 +92,7 @@ begin
   Result := Copy(Buffer, 2, 36);
 end;
 
-{ Path and every folder above it, up to the drive's root, are there and none is a junction or link. }
+{ Path and every folder above it, up to the drive's root, are there, are folders, and none is a junction or link. }
 function HandOffChainSafe(Path: String): Boolean;
 var
   A: DWORD;
@@ -101,7 +100,7 @@ var
   Guard: Integer;
 begin
   Result := False;
-  Path := RemoveBackslashUnlessRoot(Path);
+  Path := RemoveBackslashUnlessRoot(ExpandFileName(Path));
   for Guard := 0 to 64 do
   begin
     A := GetFileAttributesW(Path);
@@ -116,65 +115,63 @@ begin
   end;
 end;
 
-{ Folder is inside Program Files (64-bit or 32-bit), where only administrators can write. }
-function HandOffInProgramFiles(const Folder: String): Boolean;
-var
-  F, P64, P32: String;
+{ The one folder the shortcuts go in: Program Files\Fadester Hand-off (64-bit Program Files), canonical. }
+function HandOffPath(): String;
 begin
-  F := AddBackslash(Folder);
-  P64 := AddBackslash(ExpandConstant('{commonpf64}'));
-  P32 := AddBackslash(ExpandConstant('{commonpf32}'));
-  Result := ((Length(F) > Length(P64)) and (CompareText(Copy(F, 1, Length(P64)), P64) = 0)) or
-            ((Length(F) > Length(P32)) and (CompareText(Copy(F, 1, Length(P32)), P32) = 0));
+  Result := RemoveBackslashUnlessRoot(ExpandFileName(AddBackslash(ExpandConstant('{commonpf64}')) + 'Fadester Hand-off'));
 end;
 
-{ The protected folder the shortcuts go in, made when needed: <HandOffBase>\hand-off inside Program Files, every folder
-  on the way checked for junctions and links (each time: nothing is reused unchecked). '' when there is no such place. }
+{ Folder's parent is exactly the system's Program Files folder (canonical, compared whole). }
+function HandOffUnderProgramFiles(const Folder: String): Boolean;
+begin
+  Result := CompareText(ExtractFileDir(Folder), RemoveBackslashUnlessRoot(ExpandFileName(ExpandConstant('{commonpf64}')))) = 0;
+end;
+
+{ The folder the shortcuts go in, made by this (elevated) setup when it is not there, every folder on the way checked
+  each time (nothing reused unchecked). '' when there is no such place. }
 function HandOffFolder(): String;
 var
-  Base, Dir: String;
+  Dir: String;
 begin
   Result := '';
-  Base := RemoveBackslashUnlessRoot(ExpandConstant('{#HandOffBase}'));
-  Dir := Base + '\hand-off';
-  if not HandOffInProgramFiles(Dir) then
+  Dir := HandOffPath();
+  if not HandOffUnderProgramFiles(Dir) then
   begin
-    Log('DESKTOP: no shortcut: ' + Dir + ' is not inside Program Files, where only administrators can write.');
+    Log('DESKTOP: no shortcut: ' + Dir + ' is not directly in Program Files.');
     Exit;
   end;
-  if not DirExists(Base) and not (HandOffChainSafe(ExtractFileDir(Base)) and CreateDir(Base)) then
+  if not HandOffChainSafe(ExtractFileDir(Dir)) then
   begin
-    Log('DESKTOP: no shortcut: could not make ' + Base + '.');
+    Log('DESKTOP: no shortcut: Program Files is a junction or link, or cannot be read.');
     Exit;
   end;
-  if not DirExists(Dir) and not (HandOffChainSafe(Base) and CreateDir(Dir)) then
+  if not DirExists(Dir) and not CreateDir(Dir) then
   begin
     Log('DESKTOP: no shortcut: could not make ' + Dir + '.');
     Exit;
   end;
   if not HandOffChainSafe(Dir) then
   begin
-    Log('DESKTOP: no shortcut: a folder on the way to ' + Dir + ' is a junction or link, or cannot be read.');
+    Log('DESKTOP: no shortcut: ' + Dir + ' is a junction or link, or cannot be read; nothing is made in it.');
     Exit;
   end;
   Result := Dir;
 end;
 
 { Earlier runs' shortcuts (kept so Explorer, which starts on its own time, can still read them: Codex review 6) are
-  deleted at the next start of setup and in the uninstaller: only plain .lnk files in <HandOffBase>\hand-off, and only
-  while no folder on the way is a junction or link; then the folder, when empty. Older builds' shortcuts in %TEMP% are
-  left where they are (setup never deletes anything there). }
+  deleted once a run really goes ahead (setup at the install step, the uninstaller while it removes): only plain .lnk
+  files in Program Files\Fadester Hand-off, and only while no folder on the way is a junction or link; then the folder,
+  when empty. Older builds' shortcuts in %TEMP% are left where they are (setup never deletes anything there). }
 procedure CleanHandOffLinks();
 var
   Rec: TFindRec;
-  Base, Dir: String;
+  Dir: String;
 begin
-  Base := RemoveBackslashUnlessRoot(ExpandConstant('{#HandOffBase}'));
-  Dir := Base + '\hand-off';
+  Dir := HandOffPath();
   if not DirExists(Dir) then Exit;
-  if not HandOffInProgramFiles(Dir) or not HandOffChainSafe(Dir) then
+  if not HandOffUnderProgramFiles(Dir) or not HandOffChainSafe(Dir) then
   begin
-    Log('DESKTOP: earlier shortcuts left in ' + Dir + ': it is not a plain folder inside Program Files.');
+    Log('DESKTOP: earlier shortcuts left in ' + Dir + ': it is not a plain folder directly in Program Files.');
     Exit;
   end;
   if FindFirst(Dir + '\*.lnk', Rec) then
@@ -186,10 +183,8 @@ begin
   finally
     FindClose(Rec);
   end;
-  RemoveDir(Dir);
-#ifdef HandOffBaseOwned
-  RemoveDir(Base);
-#endif
+  { Only when empty (RemoveDir never removes a folder with anything left in it). }
+  if RemoveDir(Dir) then Log('DESKTOP: removed the empty ' + Dir + '.');
 end;
 
 { Opens a page or a file, or starts a program, in the desktop user's own, unelevated shell, verified (Codex review 5):

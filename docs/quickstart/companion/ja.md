@@ -1,5 +1,3 @@
-*これは英語のクイックスタートの翻訳です。AI モデルで作成し、別のモデルが確認しました。ネイティブスピーカーによる確認はまだです。*
-
 # クイックスタート: Fadester Companion と VJster
 
 [Fadester Companion](#companion) · [ゲームコントローラー](#gamepad) · [VJster](#vjster) · [VJster: インストール](#vjster-install) · [TourBox で VJster](#vjster-tourbox)

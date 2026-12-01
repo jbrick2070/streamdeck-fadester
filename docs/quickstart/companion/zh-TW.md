@@ -1,5 +1,3 @@
-*本文是英文快速入門的翻譯，由 AI 模型完成並經第二個模型檢查，尚未經過母語人士審閱。*
-
 # 快速入門：Fadester Companion 與 VJster
 
 [Fadester Companion](#companion) · [遊戲控制器](#gamepad) · [VJster](#vjster) · [VJster：安裝](#vjster-install) · [用 TourBox 控制 VJster](#vjster-tourbox)

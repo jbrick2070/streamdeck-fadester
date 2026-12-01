@@ -45,7 +45,6 @@
     "Tooltip": "Das Video abspielen oder anhalten."
   },
   "Localization": {
-    "_comment": "Deutsch: entworfen von Claude Opus 5.5 und geprüft von Gemini 4 Argon (zwei KI-Modelle); noch nicht von Muttersprachlern geprüft. Korrekturen: siehe docs/vjster/INSTALL.md.",
     "statusPortInUse": "PORT BELEGT",
     "statusExtensionOff": "ERWEITERUNG AUS",
     "statusPageOff": "KEINE SEITE",

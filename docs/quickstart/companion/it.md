@@ -1,5 +1,3 @@
-*Questa è una traduzione delle guide rapide inglesi, fatta con un modello di IA e controllata da un secondo modello; nessun madrelingua l’ha ancora rivista.*
-
 # Guida rapida: Fadester Companion e VJster
 
 [Fadester Companion](#companion) · [Controller di gioco](#gamepad) · [VJster](#vjster) · [VJster: installazione](#vjster-install) · [VJster con TourBox](#vjster-tourbox)

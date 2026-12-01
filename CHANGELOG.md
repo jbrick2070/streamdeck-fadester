@@ -51,7 +51,7 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 ## 1.6.0 - 2026-11-29
 Fadester 1.6.0: easier to start, easier to understand. Fadester Suite Setup, Fadester for OBS, Fadester Companion and Fadester Help now walk you from install to your first fade, whatever controller you use — or none — with Help one click away in 13 languages, and every label matching what OBS shows.
 
-This release ships Fadester for OBS 1.6.0, Fadester Companion 1.6.0, the VJster Chrome extension 1.6.0, the standalone VJster plugin 1.6.0 and Fadester Suite Setup 1.6.0: every product of the Fadester suite moves to 1.6.0 together, with Midi Fadester and Playlister. None of it has been through the hand tests on real hardware yet.
+This release ships Fadester for OBS 1.6.0, Fadester Companion 1.6.0, the VJster Chrome extension 1.6.0 and Fadester Suite Setup 1.6.0 (the standalone VJster plugin, built from source and not attached to the release, is 1.6.0 too): every product of the Fadester suite moves to 1.6.0 together, with Midi Fadester and Playlister. None of it has been through the hand tests on real hardware yet.
 
 ### Help one click away everywhere, and Suite Setup clears up after itself
 

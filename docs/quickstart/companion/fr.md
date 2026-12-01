@@ -1,5 +1,3 @@
-*Ceci est une traduction des prises en main anglaises, faite avec un modèle d’IA et vérifiée par un second modèle ; aucun locuteur natif ne l’a encore relue.*
-
 # Prise en main : Fadester Companion et VJster
 
 [Fadester Companion](#companion) · [Manette de jeu](#gamepad) · [VJster](#vjster) · [VJster : installation](#vjster-install) · [VJster avec la TourBox](#vjster-tourbox)

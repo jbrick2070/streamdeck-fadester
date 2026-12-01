@@ -45,7 +45,6 @@
     "Tooltip": "Lire la vidéo ou la mettre en pause."
   },
   "Localization": {
-    "_comment": "Français : rédigé par Claude Opus 5.5 et relu par Gemini 4 Argon (deux modèles d'IA) ; pas encore relu par des locuteurs natifs. Corrections : voir docs/vjster/INSTALL.md.",
     "statusPortInUse": "PORT UTILISÉ",
     "statusExtensionOff": "EXTENSION INACTIVE",
     "statusPageOff": "PAS DE PAGE",

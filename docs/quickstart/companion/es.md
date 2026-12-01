@@ -1,5 +1,3 @@
-*Esta es una traducción de los inicios rápidos en inglés, hecha con un modelo de IA y revisada por un segundo modelo; todavía no la ha revisado ningún hablante nativo.*
-
 # Inicio rápido: Fadester Companion y VJster
 
 [Fadester Companion](#companion) · [Mando de juego](#gamepad) · [VJster](#vjster) · [VJster: instalación](#vjster-install) · [VJster con TourBox](#vjster-tourbox)

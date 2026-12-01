@@ -1,6 +1,5 @@
 {
   "Localization": {
-    "_comment": "Nederlands: opgesteld door Claude Opus 5.5 en nagekeken door Gemini 4 Argon (twee AI-modellen); nog niet door moedertaalsprekers nagekeken. Correcties: zie docs/vjster/INSTALL.md.",
     "statusPortInUse": "POORT BEZET",
     "statusExtensionOff": "EXTENSIE UIT",
     "statusPageOff": "GEEN PAGINA",

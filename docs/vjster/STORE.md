@@ -37,7 +37,7 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 >
 > It talks only to your own computer. No account, no tracking, nothing sent to any server.
 >
-> Made with the help of AI (Claude, by Anthropic); the code is open source (GPL-2.0-or-later).
+> The code is open source (GPL-2.0-or-later).
 
 **Category:** Productivity. **Language:** English (the listing; the extension itself has 13).
 

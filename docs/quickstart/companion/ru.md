@@ -1,5 +1,3 @@
-*Это перевод английских кратких инструкций, сделанный с помощью ИИ-модели и проверенный второй моделью; носители языка его ещё не проверяли.*
-
 # Быстрый старт: Fadester Companion и VJster
 
 [Fadester Companion](#companion) · [Геймпад](#gamepad) · [VJster](#vjster) · [VJster: установка](#vjster-install) · [VJster с TourBox](#vjster-tourbox)

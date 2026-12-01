@@ -1,7 +1,5 @@
 # Fadester for OBS: hızlı başlangıçlar
 
-*Bu, İngilizce hızlı başlangıçların bir yapay zekâ modeliyle yapılmış ve ikinci bir yapay zekâ modeliyle denetlenmiş çevirisidir; henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi.*
-
 [Fadester for OBS](#fadester-for-obs) · [Buradan başlayın](#start-here) · [Hazır düzenler](#layouts) · [OpenDeck](#opendeck) · [VJster ile tek eklenti](#suite) · [Düzen dosyalarını elle içe aktarma](#profiles)
 
 Stream Deck'in Türkçesi yok: eylem listesinde İngilizce adlar görünür (örneğin **Scene**). Fadester for OBS'in tuşları ve ayar sayfaları, **Dil** altında seçtiğinizde Türkçe olur.

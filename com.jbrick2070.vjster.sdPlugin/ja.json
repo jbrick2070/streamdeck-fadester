@@ -45,7 +45,6 @@
     "Tooltip": "動画を再生または一時停止します。"
   },
   "Localization": {
-    "_comment": "日本語: Claude Opus 5.5 が作成し、Gemini 4 Argon が確認しました (どちらも AI モデル)。ネイティブ話者による確認はまだです。修正の送り方は docs/vjster/INSTALL.md を参照してください。",
     "statusPortInUse": "ポート使用中",
     "statusExtensionOff": "拡張機能オフ",
     "statusPageOff": "ページなし",

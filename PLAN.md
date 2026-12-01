@@ -99,7 +99,7 @@ C:\streamdeck-fadester\
   IDEAS.md                                 Future Visual Sidechain & Playlister ideas
   MIDI-FADESTER-PROPOSAL.md                Original Midi Fadester proposal notes
   LICENSE                                  GPL-2.0
-  README.md                                Project overview, third-party & AI disclosures
+  README.md                                Project overview, third-party notices
   REQUIREMENTS.md                          Numbered requirements (R-*) & decisions (D-*)
   PLAN.md                                  This implementation plan
   package.json                             Pinned @elgato/streamdeck 3.0.3, vitest, rollup, typescript

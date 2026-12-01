@@ -1,7 +1,5 @@
 # Fadester for OBS: 빠른 시작
 
-*이 문서는 영어 빠른 시작을 번역한 것으로, AI 모델이 만들고 다른 AI 모델이 검토했습니다. 아직 원어민 검토는 받지 않았습니다.*
-
 [Fadester for OBS](#fadester-for-obs) · [여기서 시작](#start-here) · [준비된 레이아웃](#layouts) · [OpenDeck](#opendeck) · [VJster가 들어 있는 하나의 플러그인](#suite) · [레이아웃 파일 직접 가져오기](#profiles)
 
 <a id="fadester-for-obs"></a>

@@ -1,6 +1,5 @@
 {
   "Localization": {
-    "_comment": "Русский: составлено Claude Fable 5.2 (модель ИИ); носители языка ещё не проверяли. Исправления: см. docs/vjster/INSTALL.md.",
     "statusPortInUse": "ПОРТ ЗАНЯТ",
     "statusExtensionOff": "НЕТ РАСШИРЕНИЯ",
     "statusPageOff": "НЕТ СТРАНИЦЫ",

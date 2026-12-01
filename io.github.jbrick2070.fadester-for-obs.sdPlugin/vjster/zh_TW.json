@@ -45,7 +45,6 @@
     "Tooltip": "播放或暫停影片。"
   },
   "Localization": {
-    "_comment": "繁體中文：由 Claude Opus 5.5 起草，經 Gemini 4 Argon 審閱（皆為 AI 模型）；尚未經母語人士審閱。如需提交更正，請參閱 docs/vjster/INSTALL.md。",
     "statusPortInUse": "連接埠使用中",
     "statusExtensionOff": "擴充功能未開啟",
     "statusPageOff": "無頁面",

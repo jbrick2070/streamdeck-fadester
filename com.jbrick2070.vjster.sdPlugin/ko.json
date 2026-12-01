@@ -45,7 +45,6 @@
     "Tooltip": "동영상을 재생하거나 일시중지합니다."
   },
   "Localization": {
-    "_comment": "한국어: Claude Opus 5.5가 작성하고 Gemini 4 Argon이 검토했습니다(둘 다 AI 모델). 원어민 검토는 아직입니다. 수정 제안: docs/vjster/INSTALL.md를 참고하세요.",
     "statusPortInUse": "포트 사용 중",
     "statusExtensionOff": "확장 꺼짐",
     "statusPageOff": "페이지 없음",

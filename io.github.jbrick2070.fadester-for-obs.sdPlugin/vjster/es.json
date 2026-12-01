@@ -45,7 +45,6 @@
     "Tooltip": "Reproduce o pausa el vídeo."
   },
   "Localization": {
-    "_comment": "Español: redactado por Claude Opus 5.5 y revisado por Gemini 4 Argon (dos modelos de IA); aún sin revisión de hablantes nativos. Correcciones: ver docs/vjster/INSTALL.md.",
     "statusPortInUse": "PUERTO EN USO",
     "statusExtensionOff": "SIN EXTENSIÓN",
     "statusPageOff": "SIN PÁGINA",

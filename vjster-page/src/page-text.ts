@@ -12,9 +12,7 @@
 // same address holds the link (two OBS sources with one address), so this
 // page is not controlled. It goes away by itself after a short while.
 //
-// The English texts were written with Claude Opus 5.5, an AI model; the other
-// languages were drafted by Claude Opus 5.5 and reviewed by a second AI model,
-// Gemini 4 Argon (PLAN.md 8.7). Corrections: docs/vjster/INSTALL.md.
+// Corrections: docs/vjster/INSTALL.md.
 
 export const NOTE_KEYS = ["noToken", "noVideo", "playerMissing", "retry", "standby"] as const;
 export type NoteKey = (typeof NOTE_KEYS)[number];

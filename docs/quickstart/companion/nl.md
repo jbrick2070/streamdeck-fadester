@@ -1,5 +1,3 @@
-*Dit is een vertaling van de Engelse snelstarts, gemaakt met een AI-model en gecontroleerd door een tweede model; er heeft nog geen moedertaalspreker naar gekeken.*
-
 # Snelstart: Fadester Companion en VJster
 
 [Fadester Companion](#companion) · [Gamecontroller](#gamepad) · [VJster](#vjster) · [VJster: installatie](#vjster-install) · [VJster met de TourBox](#vjster-tourbox)

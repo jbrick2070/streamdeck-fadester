@@ -56,7 +56,7 @@ VJster comes in thirteen languages, the same as the rest of the Fadester suite: 
 | Chrome extension | `vjster-extension/_locales/<lang>/messages.json` |
 | OBS page | `vjster-page/src/page-text.ts` |
 
-The English texts were written with Claude Opus 5.5, an AI model, and every other language was drafted by Claude. A second AI model, Gemini 4 Argon, reviewed the earlier ones; the plugin's Italian, Brazilian Portuguese, Russian and Turkish, the extension's Italian and the OBS page's Italian and Dutch (drafted by Claude Fable 5.2) have had no second review yet. No native speaker has checked any of them. Corrections are welcome as an issue or pull request on `jbrick2070/streamdeck-fadester`: name the file, the text and your wording. Words on keys must stay short (a test checks they fit).
+Wrong translation? Report it on GitHub Issues for `jbrick2070/streamdeck-fadester`: name the file, the text and your wording. Words on keys must stay short (a test checks they fit).
 
 ## Uninstall
 

@@ -96,7 +96,7 @@ Every other message (wrong password, Studio Mode, unbound keys, **PANIC SENT**, 
 
 ## Languages
 
-Fadester for OBS speaks thirteen languages, the same thirteen as the rest of the Fadester suite. Choose under **Language** in the line at the foot of any settings page; **Automatic** follows Stream Deck, which offers eight of them. The translations were drafted by AI and have not been checked by native speakers; corrections are welcome. Details: [docs/ACTIONS.md](docs/ACTIONS.md#languages).
+Fadester for OBS speaks thirteen languages, the same thirteen as the rest of the Fadester suite. Choose under **Language** in the line at the foot of any settings page; **Automatic** follows Stream Deck, which offers eight of them. Found a problem or a wrong translation? Report it on [GitHub Issues](https://github.com/jbrick2070/streamdeck-fadester/issues). Details: [docs/ACTIONS.md](docs/ACTIONS.md#languages).
 
 ## Bring your own controller or robot
 

@@ -45,7 +45,6 @@
     "Tooltip": "Play or pause the video."
   },
   "Localization": {
-    "_comment": "VJster's English texts, the source for every other language. Written with Claude Opus 5.5 (an AI model); see docs/vjster/INSTALL.md for how to send corrections.",
     "statusPortInUse": "PORT IN USE",
     "statusExtensionOff": "EXTENSION OFF",
     "statusPageOff": "NO PAGE",

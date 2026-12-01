@@ -1,5 +1,3 @@
-*이 문서는 영어 빠른 시작을 번역한 것으로, AI 모델로 만들고 두 번째 모델이 검토했습니다. 아직 원어민 검토는 받지 않았습니다.*
-
 # 빠른 시작: Fadester Companion과 VJster
 
 [Fadester Companion](#companion) · [게임 컨트롤러](#gamepad) · [VJster](#vjster) · [VJster: 설치](#vjster-install) · [TourBox로 VJster 쓰기](#vjster-tourbox)

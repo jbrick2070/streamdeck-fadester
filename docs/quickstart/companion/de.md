@@ -1,5 +1,3 @@
-*Dies ist eine Übersetzung der englischen Schnellstarts, erstellt mit einem KI-Modell und von einem zweiten Modell geprüft; Muttersprachler haben sie noch nicht geprüft.*
-
 # Schnellstart: Fadester Companion und VJster
 
 [Fadester Companion](#companion) · [Gamecontroller](#gamepad) · [VJster](#vjster) · [VJster: Installation](#vjster-install) · [VJster mit der TourBox](#vjster-tourbox)

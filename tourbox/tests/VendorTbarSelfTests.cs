@@ -574,9 +574,10 @@ internal static class VendorTbarSelfTests
             {
                 var rig = new Rig(); await rig.SignInAsync();
                 string dir = Path.Combine(Path.GetTempPath(), "fadester-vendor-journal-" + Guid.NewGuid().ToString("N"));
+                TbarJournal? journal = null;
                 try
                 {
-                    var journal = new TbarJournal(TbarJournal.Location(dir, 4455)) { Obs = Rig.Identity };
+                    journal = new TbarJournal(TbarJournal.Location(dir, 4455)) { Obs = Rig.Identity };
                     var fader = rig.Fader(journal: (h, d) => { rig.Note(h, d); return journal.Note(h, d); });
                     for (int i = 0; i < (take ? 6 : 14); i++) await fader.DispatchAsync("fader.forward");
                     rig.Mf.Next("tbar_release", "lost");
@@ -605,7 +606,13 @@ internal static class VendorTbarSelfTests
                     Check(rig.Obs.Program == (take ? "b" : "a") && rig.Obs.Origin == null && !fader.ThrowOpen, $"K17 {where} {(take ? "take" : "cancel")}: closed to the right end ({rig.Obs.Program}): {said}");
                     Check(!rig.Wire.Contains("SetStudioModeEnabled") && !rig.Wire.Contains("SetCurrentProgramScene"), $"K17 {where}: the old decision code did not run: " + string.Join(",", rig.Wire));
                 }
-                finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+                finally
+                {
+                    // The journal's background writer finishes first: a write under way holds its .tmp file open (a removal then
+                    // failed on a busy CI machine).
+                    if (journal != null) await journal.Idle;
+                    try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                }
             }
         // K18: the closer saves "released" durably before it sends, and puts it back on a plain refusal.
         {
@@ -929,6 +936,43 @@ internal static class VendorTbarSelfTests
             running.Forget(never);
             running.OnEvent("SceneTransitionStarted", "Fondu");
             Check(running.Names().Contains("Fondu") && never.Seq == null, "Codex r5: a claim that never got its start forgets nothing and stops waiting");
+        }
+        // Codex r6: a throw that never opened gives up its claim, and a newer throw's claim replaces one still waiting: a later
+        // throw's start is never given to an earlier claim.
+        {
+            var running = new RunningTransitions();
+            var stale = running.ClaimNext("Fondu");
+            var next = running.ClaimNext("Fondu");
+            running.OnEvent("SceneTransitionStarted", "Fondu");
+            Check(stale.Seq == null && next.Seq != null, "Codex r6: the newest claim gets the start, not a stale one");
+            var dropped = running.ClaimNext("Swipe");
+            running.Release(dropped);
+            running.OnEvent("SceneTransitionStarted", "Swipe");
+            Check(dropped.Seq == null && running.Names().Contains("Swipe"), "Codex r6: a released claim gets no start");
+        }
+        // Through the fader: a first move refused (the throw never opened), then a throw that opens: that throw's own start is
+        // forgotten when it ends, and Cut goes.
+        {
+            var rig = new Rig();
+            var running = new RunningTransitions();
+            running.OnEvent("SceneTransitionEnded", "x");
+            rig.Obs.Transition = "Coupe";
+            int calls = 0;
+            Task Move(double from, double to)
+            {
+                if (StudioFader.ToSliderTick(from) != StudioFader.ToSliderTick(to) && ++calls == 1) throw new NativeRefusal("native T-bar disabled or range changed");
+                return rig.Obs.NativeMove(from, to);
+            }
+            var fader = new StudioFader(rig.Obs.Call, 0.05, Move, null, true, null)
+            { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
+            string said = await Said(() => fader.DispatchAsync("fader.forward"));
+            Check(said.Length > 0 && !fader.ThrowOpen, "Codex r6: the first move refused, the throw never opened: " + said);
+            await fader.DispatchAsync("fader.forward"); // opens, lending "Fondu" again
+            running.OnEvent("SceneTransitionStarted", "Fondu"); // this throw's own start
+            await fader.DispatchAsync("fader.cancel");
+            Check(!running.Names().Contains("Fondu"), "Codex r6: the throw that opened forgets its own start");
+            await fader.DispatchAsync("take.cut");
+            Check(rig.Obs.Takes == 1, "Codex r6: and a Cut goes");
         }
         // Codex r5: a lent Fade's put-back that OBS refuses keeps the throw on the debt; the retry that succeeds forgets its start.
         {

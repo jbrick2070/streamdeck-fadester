@@ -1607,6 +1607,22 @@ public sealed class StudioFader
             held = null; leftToOperator = false;
         }
         bool firstMove = ToSliderTick(Position) == 0; // from rest by tick (agy QA round 11)
+        var opening = firstMove ? sweep : null;
+        try
+        {
+            await MoveFromAsync(next, firstMove);
+        }
+        catch
+        {
+            // A first move that never opened the throw (refused, abandoned, nothing held of it): its claim on a start goes, so it
+            // can never take a later throw's start (Codex review r6).
+            if (opening?.StartClaim is { } claim && !ReferenceEquals(sweep, opening) && !ReferenceEquals(held?.Sweep, opening)) claim.Watch.Release(claim);
+            throw;
+        }
+    }
+
+    private async Task MoveFromAsync(double next, bool firstMove)
+    {
         try
         {
             if (next == 0) { await CancelSweepAsync(); await RepayAsync(); return; }

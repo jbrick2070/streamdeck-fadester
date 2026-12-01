@@ -433,17 +433,23 @@ internal sealed class RunningTransitions
         public long? Seq { get; set; }
     }
 
-    /** A throw on this transition begins now: its own start is the next one of that name OBS reports. */
+    /** A throw on this transition begins now: its own start is the next one of that name OBS reports. A new throw's claim
+     *  replaces any earlier claim still waiting on that name (a throw that never opened): only the newest throw can be given
+     *  a start (Codex review r6). */
     public Claim ClaimNext(string name)
     {
         var claim = new Claim(this, name);
         lock (started)
         {
+            claims.RemoveAll(c => c.Name == name);
             claims.Add(claim);
-            if (claims.Count > 32) claims.RemoveAt(0); // a throw that never started does not hold a claim for ever
+            if (claims.Count > 32) claims.RemoveAt(0);
         }
         return claim;
     }
+
+    /** A throw that never opened gives up its claim: nothing is forgotten, a later start is never given to it. */
+    public void Release(Claim claim) { lock (started) claims.Remove(claim); }
 
     public void OnEvent(string kind, string name)
     {
@@ -454,7 +460,7 @@ internal sealed class RunningTransitions
                 // A new start proves the earlier ones stopped: OBS does not start a transition over one still running.
                 started.Clear();
                 started[name] = ++sequence;
-                // The oldest throw waiting on this name gets it, at the moment it arrives.
+                // The throw waiting on this name (only ever the newest) gets it, at the moment it arrives.
                 int waiting = claims.FindIndex(c => c.Name == name);
                 if (waiting >= 0) { claims[waiting].Seq = sequence; claims.RemoveAt(waiting); }
                 seen = true;

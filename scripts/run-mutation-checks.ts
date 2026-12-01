@@ -67,13 +67,10 @@ const MUTATIONS: MutationCheck[] = [
     id: "M-1.2b",
     step: "Step 1.2 (OBS Client Post-Error get_state Resync)",
     description:
-      "Disable post-error get_state() resync on inner vendor validation error in obs-vendor-client.ts and verify fadester-client.test.ts fails",
-    filePath: resolve(
-      ROOT,
-      "packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.ts"
-    ),
-    target: 'if (resyncOnError && requestType !== "get_state" && this.identified) {\n        void this.getState().catch(() => {});\n      }\n      throw vendorErr;',
-    mutated: 'if (false) {\n        void this.getState().catch(() => {});\n      }\n      throw vendorErr;',
+      "Disable post-error get_state() resync on inner vendor validation error in FadesterClient.callVendor (it overrides the shared client's) and verify fadester-client.test.ts fails",
+    filePath: resolve(ROOT, "src/obs/fadester-client.ts"),
+    target: 'if (resyncOnError && !isObsVendorRequestMissingError(err) && this.identified) {\n        void this.getState().catch(() => {});\n      }',
+    mutated: 'if (false) {\n        void this.getState().catch(() => {});\n      }',
     testFile: "tests/fadester-client.test.ts"
   },
   {

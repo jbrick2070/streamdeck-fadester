@@ -49,7 +49,8 @@ import {
   ObsVendorClient,
   ObsVendorClientOptions,
   ObsVendorError,
-  isObsNotReady
+  isObsNotReady,
+  isObsVendorMissingError
 } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 
 export const DIRECT_SCENE_NEXT = "__next_scene__";
@@ -83,6 +84,13 @@ export type DirectSceneOperation = "preview" | "cut" | "transition";
 
 /** With the T-bar off and its sign-in fence unanswered, the fence is asked again this often until it is answered. */
 export const TBAR_OFF_FENCE_RETRY_MS = 1000;
+/**
+ * How long after it reaches Midi Fadester's door a write can still act: 150 ms to start on OBS's thread (else it is
+ * given up, `tbar_timeout`), 300 ms more to finish (else `tbar_unconfirmed`), and a margin. A write from an earlier
+ * connection that reaches the door before any fence of this one is answered can land within this window; the T-bar
+ * is off on such a connection, and nothing it shows or does takes that landing for a throw of its own.
+ */
+export const TBAR_ADMISSION_WINDOW_MS = 150 + 300 + 100;
 
 export function sceneTargetIndex(target: string): number | undefined {
   const match = /^__scene_index_(\d+)__$/.exec(target);
@@ -1549,6 +1557,7 @@ export class DirectObsClient extends ObsVendorClient {
       if (gone()) throw lost();
       if (epoch === null) {
         route = "off";
+        offFenceAgain = true;
       } else {
         backend = new NativeTbarVendor(call, { epoch, readTimeoutMs: this.tbarVendorTimeoutsMs.read, moveTimeoutMs: this.tbarVendorTimeoutsMs.move });
       }
@@ -1585,7 +1594,10 @@ export class DirectObsClient extends ObsVendorClient {
           (reply) => {
             if (!tbarAnsweredFromObsThread(reply)) again();
           },
-          () => again()
+          // No such request: there is no fence to wait for (and nothing it could fence). Anything else: again.
+          (error: unknown) => {
+            if (!isObsVendorMissingError(error)) again();
+          }
         );
       }, TBAR_OFF_FENCE_RETRY_MS);
       timer.unref?.();
@@ -1744,6 +1756,7 @@ export class DirectObsClient extends ObsVendorClient {
    * first move that cannot start); a picked-up throw is read first and goes on with the read's name. Any transition.
    */
   private async beginNativeThrowVendor(native: NativeTbarVendor, generation: number): Promise<"ok" | "closed" | "dropped"> {
+    const studio = this.catalogEventRevisions.studio;
     const pickedUp = this.catalog.tbarPosition > 0 && this.tbarThrow !== null;
     const live = pickedUp ? this.tbarThrow!.live : this.catalog.currentProgramScene;
     const next = pickedUp ? this.tbarThrow!.next : this.catalog.currentPreviewScene;
@@ -1757,9 +1770,12 @@ export class DirectObsClient extends ObsVendorClient {
       read = await native.readState();
     } catch {
       this.requireControlGeneration(generation);
+      if (!this.catalog.studioMode || this.catalogEventRevisions.studio !== studio) throw new DirectObsError(ownText("errorControlChanged"), 409);
       return "dropped";
     }
     this.requireControlGeneration(generation);
+    // Studio Mode changed while the read was on its way: the picked-up throw is gone with OBS's old T-bar.
+    if (!this.catalog.studioMode || this.catalogEventRevisions.studio !== studio) throw new DirectObsError(ownText("errorControlChanged"), 409);
     if (!tbarReadOpen(read)) return "closed"; // the fade ended meanwhile
     if (read.tick <= 0) {
       // A transition runs with the slider at rest: not a throw on OBS's slider. The operator's.
@@ -1874,6 +1890,8 @@ export class DirectObsClient extends ObsVendorClient {
         read = await native.readState(true);
       } catch {
         this.requireControlGeneration(generation);
+        // Studio Mode changed (or the throw was ended) while the read was on its way: nothing is shown or kept.
+        if (this.nativeThrow !== own || !this.catalog.studioMode) throw new DirectObsError(ownText("errorControlChanged"), 409);
         own.unsettled = true;
         this.showUnsettled(own);
         this.noteTbarIgnored("cannot reach OBS's T-bar slider");
@@ -1959,8 +1977,16 @@ export class DirectObsClient extends ObsVendorClient {
   /** After a throw closed (taken or cancelled): the dial at rest, Live and Next on different scenes, as today's close. */
   private async settleAfterClosedThrow(own: NativeThrow, cue: string, queueNextScene: boolean, generation: number): Promise<void> {
     this.abandonNativeThrow();
+    // Studio Mode turning off or on does not advance the control generation: after each wait it is looked at again,
+    // and a change ends the repair (OBS rebuilt its T-bar; Preview is the operator's now).
+    const studio = this.catalogEventRevisions.studio;
+    const stillSo = (): boolean => {
+      this.requireControlGeneration(generation);
+      return this.catalog.studioMode && this.catalogEventRevisions.studio === studio;
+    };
+    if (!stillSo()) return;
     await this.refreshCurrentSceneNames();
-    this.requireControlGeneration(generation);
+    if (!stillSo()) return;
     const programNow = this.catalog.currentProgramScene;
     if (programNow === own.next) {
       const currentPreview = this.catalog.currentPreviewScene;
@@ -1969,9 +1995,10 @@ export class DirectObsClient extends ObsVendorClient {
           : own.live && own.live !== own.next ? own.live
             : currentPreview && currentPreview !== own.next ? currentPreview
               : await this.sceneAfter(own.next, generation);
+      if (!stillSo()) return;
       if (previewTarget && previewTarget !== this.catalog.currentPreviewScene) {
         await this.sendObsRequest("SetCurrentPreviewScene", { sceneName: previewTarget });
-        this.requireControlGeneration(generation);
+        if (!stillSo()) return;
         this.catalog.currentPreviewScene = previewTarget;
       }
       this.tbarSettleUntil = Date.now() + TBAR_SETTLE_MS;
@@ -1980,9 +2007,10 @@ export class DirectObsClient extends ObsVendorClient {
       const previewTarget = cue && cue !== programNow ? cue
         : own.next && own.next !== programNow ? own.next
           : await this.sceneAfter(programNow, generation);
+      if (!stillSo()) return;
       if (previewTarget) {
         await this.sendObsRequest("SetCurrentPreviewScene", { sceneName: previewTarget });
-        this.requireControlGeneration(generation);
+        if (!stillSo()) return;
         this.catalog.currentPreviewScene = previewTarget;
       }
     }
@@ -2040,11 +2068,17 @@ export class DirectObsClient extends ObsVendorClient {
       this.abandonNativeThrow();
       throw new DirectObsError(ownText("errorControlChanged"), 409);
     }
-    const outcome = own.unsettled
+    this.lastCloserEnd = null;
+    const unsettled = own.unsettled === true;
+    const outcome = unsettled
       ? await this.closeThrowVendor(native, own, "take", cue, queueNextScene, generation)
       : await this.releaseNativeThrowVendor(native, own, "take", cue, queueNextScene, generation);
     this.requireControlGeneration(generation);
     if (outcome === "dropped") return dropped();
+    // The closer found the throw already ended (a cancel sent earlier landed): no take happened, and that is said.
+    if (unsettled && this.lastCloserEnd !== "take" && this.catalog.currentProgramScene !== own.next) {
+      throw new DirectObsError(ownText("errorTakeUnconfirmed"), 500);
+    }
     return 0;
   }
 

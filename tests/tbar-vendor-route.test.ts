@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DirectObsClient, NATIVE_NEAR_END } from "../src/obs/direct-obs-client.js";
+import { DirectObsClient, NATIVE_NEAR_END, TBAR_ADMISSION_WINDOW_MS } from "../src/obs/direct-obs-client.js";
 import { NativeTbarRefusal, NativeTbarUncertain, nativeTick } from "../src/obs/native-tbar.js";
 import {
   NativeTbarVendor,
@@ -1208,19 +1208,36 @@ describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
   }
 
   it("a release whose answer is slow, with Studio Mode turned off and on and a new Preview meanwhile: no Preview repair from it", async () => {
-    const h = await vendorHarness();
-    await h.client.nudgeTbar(0.6);
+    // Time limits longer than the slow answer, so the answer itself arrives (not the time limit's closer).
+    const h = await vendorHarness("tbar", { timeouts: { read: 1000, move: 1000 } });
+    await h.client.nudgeTbar(0.6, true); // Scene loop on: a settled take would put the scene after Next in Preview
     h.server.tbarReplyDelayMs.set("tbar_release", 300);
-    const taking = h.client.takeTbar().catch(() => undefined);
+    const taking = h.client.takeTbar(true);
     await vi.waitFor(() => expect(h.server.tbarRequests("tbar_release")).toHaveLength(1), { timeout: 2000 });
     h.server.setStudioModeExternally(false);
     h.server.setStudioModeExternally(true);
     await vi.waitFor(() => expect(h.client.getCatalog().studioMode).toBe(true), { timeout: 2000 });
-    h.server.previewSceneName = "Scene 3";
-    h.server.emitObsEvent("CurrentPreviewSceneChanged", { sceneName: "Scene 3" });
-    await taking;
+    h.server.previewSceneName = "Scene Live"; // the operator's new Preview
+    h.server.emitObsEvent("CurrentPreviewSceneChanged", { sceneName: "Scene Live" });
+    await expect(taking).resolves.toBe(0); // the release's own answer, after the change
     await new Promise((r) => setTimeout(r, 100));
-    expect(h.server.previewSceneName).toBe("Scene 3");
+    expect(h.server.previewSceneName).toBe("Scene Live");
+    expect(h.server.directCallLog.filter((c) => c.requestType === "SetCurrentPreviewScene")).toEqual([]);
+  });
+
+  it("the settlement's own scene read is slow, and Studio Mode turns off and on meanwhile: no Preview repair", async () => {
+    const h = await vendorHarness("tbar", { timeouts: { read: 1000, move: 1000 } });
+    await h.client.nudgeTbar(0.6, true);
+    h.server.programSceneDelayNextMs = 300; // settleAfterClosedThrow's first read
+    const taking = h.client.takeTbar(true);
+    await vi.waitFor(() => expect(h.server.tbarCompletionCount).toBe(1), { timeout: 2000 });
+    h.server.setStudioModeExternally(false);
+    h.server.setStudioModeExternally(true);
+    h.server.previewSceneName = "Scene Live";
+    h.server.emitObsEvent("CurrentPreviewSceneChanged", { sceneName: "Scene Live" });
+    await taking.catch(() => undefined);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(h.server.previewSceneName).toBe("Scene Live");
     expect(h.server.directCallLog.filter((c) => c.requestType === "SetCurrentPreviewScene")).toEqual([]);
   });
 
@@ -1256,7 +1273,8 @@ describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
       h.server.tbarAnswerNext.set("tbar_read", "silent");
       await h.client.setTbarPosition(0); // the cancel's release goes out; no answer; the closer cannot read
       expect(internals(h.client).nativeThrow?.releasedEnd).toBe("cancel");
-      await h.client.takeTbar().catch(() => undefined);
+      if (landed) await expect(h.client.takeTbar()).rejects.toMatchObject({ code: 500 }); // no take happened: said
+      else await expect(h.client.takeTbar()).resolves.toBe(0);
       expect(h.server.tbarRequests("tbar_release").map((r) => r.end)).toEqual(landed ? ["cancel"] : ["cancel", "take"]);
       expect(h.server.programSceneName).toBe(landed ? live : next);
       expect(h.server.manualTransitionActive).toBe(false);
@@ -1281,5 +1299,71 @@ describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
     h.server.tbarAnswerNext.set("tbar_move", { code: "tbar_busy" });
     await expect(h.client.nudgeTbar(0.2, true)).resolves.toBe(0);
     expect(internals(h.client).sceneCycle).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+describe("code review r3 (Codex, agy) on bf0eedf", () => {
+  async function heldMoveFromAnEarlierConnection(): Promise<{ server: FakeObsServer; port: number; at: number }> {
+    const { server, port } = await startServer("tbar");
+    const first = await connectTo(server, port);
+    await first.client.nudgeTbar(0.2);
+    const at = server.nativeSlider;
+    server.holdNextTbar("tbar_move");
+    void first.client.nudgeTbar(0.2).catch(() => undefined);
+    await vi.waitFor(() => expect(server.heldTbarCount()).toBe(1), { timeout: 2000 });
+    first.client.stop();
+    return { server, port, at };
+  }
+
+  it("a valid hello whose three sign-in fences go unanswered: T-bar off, fenced in the background, the old write refused", async () => {
+    const { server, port, at } = await heldMoveFromAnEarlierConnection();
+    server.tbarAnswerQueue.set("tbar_read", ["silent", "silent", "silent"]);
+    const before = server.tbarLog.length;
+    const second = await connectTo(server, port, { waitPreview: false });
+    expect(second.routes).toEqual(["off"]);
+    await vi.waitFor(() => expect(server.tbarLog.slice(before).some((e) => e.requestData.fence === true && e.reply?.ok === true)).toBe(true),
+      { timeout: 4000 });
+    server.deliverHeldTbar();
+    expect(server.tbarLog.at(-1)?.reply).toMatchObject({ ok: false, error_code: "tbar_stale" });
+    expect(server.nativeSlider).toBe(at);
+  });
+
+  it(`the residual: an old write delivered as soon as Midi Fadester answers again, before any fence is answered, can land within the admission window (${TBAR_ADMISSION_WINDOW_MS} ms); the T-bar-off connection never takes it for its own throw`, async () => {
+    const { server, port, at } = await heldMoveFromAnEarlierConnection();
+    server.tbarHello = "silent";
+    const second = await connectTo(server, port, { waitPreview: false });
+    expect(route(second.client)).toBe("off");
+    server.tbarHello = "badTbar"; // answers again, and the old write arrives first
+    server.deliverHeldTbar();
+    const landed = server.nativeSlider !== at;
+    expect(landed).toBe(true); // nothing on the app's side can stop a write that reaches the door first
+    const sentBefore = server.tbarLog.length;
+    await new Promise((r) => setTimeout(r, TBAR_ADMISSION_WINDOW_MS + 1100)); // the window, then a background fence
+    expect(throwState(second.client)).toMatchObject({ nativeThrow: null, tbarThrow: null, pickedUpNativeSlider: false, throwBackend: "none", tbarPosition: 0 });
+    expect(server.tbarLog.slice(sentBefore).every((e) => e.requestType === "tbar_read" && e.requestData.fence === true)).toBe(true);
+    expect(second.client.getNativeTbarStatus()).toBe("noAnswer");
+  });
+
+  it("the closer's fenced read fails while Studio Mode turns off and on: nothing of the old throw is shown or kept", async () => {
+    const h = await vendorHarness("tbar", { timeouts: { read: 300, move: 300 } });
+    await h.client.nudgeTbar(0.2);
+    h.server.tbarAnswerNext.set("tbar_move", "unconfirmed");
+    h.server.tbarAnswerNext.set("tbar_read", "silent");
+    const turning = h.client.nudgeTbar(0.2);
+    await vi.waitFor(() => expect(h.server.tbarLog.at(-1)?.requestData).toEqual({ fence: true }), { timeout: 2000 });
+    h.server.setStudioModeExternally(false);
+    h.server.setStudioModeExternally(true);
+    await expect(turning).rejects.toMatchObject({ code: 409 });
+    expect(throwState(h.client)).toMatchObject({ nativeThrow: null, tbarThrow: null, throwBackend: "none", tbarPosition: 0 });
+  });
+
+  it("the background fence stops when Midi Fadester has no such request", async () => {
+    const h = await vendorHarness("silent");
+    expect(route(h.client)).toBe("off");
+    const calls = vi.spyOn(internals(h.client), "callVendorRaw");
+    h.server.tbarHello = "absent"; // a Midi Fadester without the T-bar requests now: obs-websocket answers 600
+    await new Promise((r) => setTimeout(r, 2600));
+    expect(calls.mock.calls.length).toBe(1); // asked once more, answered 600: not asked again
   });
 });

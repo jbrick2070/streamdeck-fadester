@@ -678,6 +678,8 @@ export class FakeObsServer {
   public presenceDelayMs = 0;
   public presenceNotReadyCount = 0;
   public presenceSilentCount = 0;
+  /** The next `GetCurrentProgramScene` is answered this many ms late. */
+  public programSceneDelayNextMs = 0;
   /** The next this many `GetSceneList` answered NotReady (207). */
   public sceneListNotReadyCount = 0;
   /** Midi Fadester's `instance` (one per OBS run). */
@@ -1845,6 +1847,11 @@ export class FakeObsServer {
     }
 
     if (requestType === "GetCurrentProgramScene") {
+      if (this.programSceneDelayNextMs > 0) {
+        const delay = this.programSceneDelayNextMs;
+        this.programSceneDelayNextMs = 0;
+        await new Promise((r) => setTimeout(r, delay));
+      }
       this.sendResponse(ws, requestId, requestType, true, 100, "", {
         currentProgramSceneName: this.reportedProgramScene(),
         sceneName: this.reportedProgramScene()

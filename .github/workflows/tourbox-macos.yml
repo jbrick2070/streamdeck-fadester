@@ -11,6 +11,7 @@ on:
       - tourbox/tests/StudioFaderSelfTests.cs
       - tourbox/tests/StudioFaderFuzz.cs
       - tourbox/tests/TbarSafetyVectorChecks.cs
+      - tourbox/tests/VendorTbarSelfTests.cs
       - tests/vectors/**
       - installer/*.iss
       - installer/lang/**
@@ -47,6 +48,7 @@ on:
       - tourbox/tests/StudioFaderSelfTests.cs
       - tourbox/tests/StudioFaderFuzz.cs
       - tourbox/tests/TbarSafetyVectorChecks.cs
+      - tourbox/tests/VendorTbarSelfTests.cs
       - tests/vectors/**
       - installer/*.iss
       - installer/lang/**

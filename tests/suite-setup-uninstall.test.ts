@@ -304,7 +304,7 @@ describe("Fadester Suite uninstall", () => {
     expect(tests).toContain("if ($ExpectFailing -and -not ($script:failures | Where-Object { $_.Contains($ExpectFailing) })) {");
     const workflow = read(".github", "workflows", "suite-installer.yml");
     const rows = [...workflow.matchAll(/- \{ test: ([\w-]+), guard: (\w+), expect: '([^']+)' \}/g)];
-    expect(rows.length).toBe(17);
+    expect(rows.length).toBe(20);
     // Every row is read (none skipped by an apostrophe): the text goes into a single-quoted PowerShell string.
     expect(rows.length).toBe([...workflow.matchAll(/^\s+- \{ test: [\w-]+, guard: \w+, expect: /gm)].length);
     // -ExpectFailing matches a part of the check's text, so each row's text must be in a check of Test-Suite.ps1.

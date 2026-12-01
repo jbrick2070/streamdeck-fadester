@@ -194,25 +194,33 @@ internal sealed class VendorTBar
 
     /** A fenced read: true when answered from OBS's thread (ok, or a refusal from there), which proves no earlier move or
      *  release can still act (design 3.2). Under the call lock. */
-    async Task<bool> FenceCoreAsync()
+    async Task<bool> FenceCoreAsync() => await FenceOutcomeCoreAsync() == FenceOutcome.Answered;
+
+    internal enum FenceOutcome { Answered, Unanswered, NoSuchRequest }
+
+    /** A fenced read and what came of it: answered from OBS's thread, not (no answer, or an unclear one), or obs-websocket
+     *  says Midi Fadester has no such request (nothing of it can be waiting to act). */
+    async Task<FenceOutcome> FenceOutcomeCoreAsync()
     {
         JsonObject r;
         try { r = await call("tbar_read", new JsonObject { ["fence"] = true }, ReadWaitMs); }
-        catch (Exception e) when (e is not OperationCanceledException) { return false; }
+        catch (Exception e) when (e is not OperationCanceledException) { return NoSuchVendor(e) ? FenceOutcome.NoSuchRequest : FenceOutcome.Unanswered; }
         bool proven;
         if (Flag(r["ok"]) == true) proven = Answer(r) != null;
         else proven = Text(r["error_code"]) is { } code && FromObsThread.Contains(code) && WholeLong(r["epoch"]) != null;
-        if (!proven) return false;
+        if (!proven) return FenceOutcome.Unanswered;
         Interlocked.Exchange(ref epoch, WholeLong(r["epoch"])!.Value);
         uncertain = false; stale = false;
-        return true;
+        return FenceOutcome.Answered;
     }
 
     /** The sign-in fence (design 4.1): a fenced read answered from OBS's thread. */
-    internal async Task<bool> FenceAsync()
+    internal async Task<bool> FenceAsync() => await FenceOutcomeAsync() == FenceOutcome.Answered;
+
+    internal async Task<FenceOutcome> FenceOutcomeAsync()
     {
         await one.WaitAsync();
-        try { return await FenceCoreAsync(); }
+        try { return await FenceOutcomeCoreAsync(); }
         finally { one.Release(); }
     }
 
@@ -264,17 +272,19 @@ internal sealed class VendorTBar
     {
         if (name.Length is 0 or > 64 || from is < 0 or > StudioFader.SliderMax || to is < 1 or > StudioFader.SliderMax || from == to)
             throw new ArgumentOutOfRangeException(nameof(to), "Not a T-bar move.");
-        return await WriteAsync("tbar_move", name, from, new JsonObject { ["to"] = to }, to);
+        return await WriteAsync("tbar_move", name, from, new JsonObject { ["to"] = to }, to, closes: false);
     }
 
     async Task<int> ReleaseAsync(string name, int from, bool take)
     {
         if (name.Length is 0 or > 64 || from is < 1 or > StudioFader.SliderMax) throw new ArgumentOutOfRangeException(nameof(from), "Not a T-bar release.");
         // OBS parks its slider at 0 inside the release (TBarReleased): that is the tick the answer carries.
-        return await WriteAsync("tbar_release", name, from, new JsonObject { ["end"] = take ? "take" : "cancel" }, 0);
+        return await WriteAsync("tbar_release", name, from, new JsonObject { ["end"] = take ? "take" : "cancel" }, 0, closes: true);
     }
 
-    async Task<int> WriteAsync(string type, string name, int from, JsonObject extra, int expected)
+    /// <param name="closes">A release: its answer must name a throw other than this one (this one is closed); a move's must
+    /// name this one (Codex final review, finding 3).</param>
+    async Task<int> WriteAsync(string type, string name, int from, JsonObject extra, int expected, bool closes)
     {
         await one.WaitAsync();
         try
@@ -292,8 +302,10 @@ internal sealed class VendorTBar
             if (Flag(r["ok"]) == true)
             {
                 // Every answer carries the epoch, the throw and output 0's state; the tick is what the job left the slider on. An
-                // answer missing any of them is no confirmation: uncertain, and the next thing sent is a fenced read.
-                if (Answer(r) is { } a && a.Tick == expected) return expected;
+                // answer missing any of them is no confirmation: uncertain, and the next thing sent is a fenced read. So is one
+                // whose throw is not what the write left: a move's own name, after a release any name but this one (Codex final
+                // review, finding 3).
+                if (Answer(r) is { } a && a.Tick == expected && (closes ? a.Throw != name : a.Throw == name)) return expected;
                 uncertain = true;
                 throw new TbarUncertain(NotConfirmed);
             }
@@ -316,7 +328,12 @@ internal static class TbarSignIn
     /** Hand tests only (design 4.1): signs in and fences, then takes today's path. */
     internal const string RouteVariable = "FADESTER_TBAR_ROUTE";
 
-    internal sealed record Decision(TbarRoute Route, string Instance);
+    /** The wait between the off route's fences asked again in the background (FenceUntilAnsweredAsync). */
+    internal const int OffFenceRetryMs = 1000;
+
+    /// <param name="FenceAgain">The T-bar is off and no fence of this connection was answered from OBS's thread: an earlier
+    /// connection's write may still be on its way, so the caller keeps fencing in the background (FenceUntilAnsweredAsync).</param>
+    internal sealed record Decision(TbarRoute Route, string Instance, bool FenceAgain = false);
 
     /**
      * Which way this connection's T-bar goes. Throws (no decision, nothing else touched) when the connection is gone, the app
@@ -343,17 +360,60 @@ internal static class TbarSignIn
             }
             if (outcome == VendorTBar.Hello.Silent && ++silent < SilentTries) continue;
             if (outcome == VendorTBar.Hello.Today) return new(TbarRoute.Today, "");
-            if (outcome != VendorTBar.Hello.MidiFadester) return new(TbarRoute.Off, "");
+            if (outcome != VendorTBar.Hello.MidiFadester)
+            {
+                // The T-bar off (Codex final review, finding 2; as the Stream Deck plugin): nothing of the T-bar is sent on this
+                // connection except fences. One when Midi Fadester gave no answer at all, up to three when it answered something
+                // unclear; none answered from OBS's thread: asked again in the background (FenceAgain). The route stays off.
+                var fenced = await FenceTimesAsync(vendor, gone, stop, outcome == VendorTBar.Hello.Silent ? 1 : FenceTries);
+                return new(TbarRoute.Off, "", fenced != VendorTBar.FenceOutcome.Answered && fenced != VendorTBar.FenceOutcome.NoSuchRequest);
+            }
             instance = named;
             break;
         }
-        for (int fence = 0; fence < FenceTries; fence++)
+        var signIn = await FenceTimesAsync(vendor, gone, stop, FenceTries);
+        if (signIn == VendorTBar.FenceOutcome.Answered) return Decided(TbarRoute.MidiFadester, instance, routeOverride);
+        return new(TbarRoute.Off, "", signIn != VendorTBar.FenceOutcome.NoSuchRequest);
+    }
+
+    /** Up to tries fences, until one is answered from OBS's thread or obs-websocket says there is no such request. Throws when
+     *  the connection is gone or the app stops: no decision. */
+    static async Task<VendorTBar.FenceOutcome> FenceTimesAsync(VendorTBar vendor, Func<bool> gone, CancellationToken stop, int tries)
+    {
+        var outcome = VendorTBar.FenceOutcome.Unanswered;
+        for (int fence = 0; fence < tries; fence++)
         {
             stop.ThrowIfCancellationRequested();
-            if (await vendor.FenceAsync()) return Decided(TbarRoute.MidiFadester, instance, routeOverride);
+            outcome = await vendor.FenceOutcomeAsync();
+            if (outcome != VendorTBar.FenceOutcome.Unanswered) return outcome;
             if (gone()) throw new IOException("OBS disconnected.");
         }
-        return new(TbarRoute.Off, "");
+        return outcome;
+    }
+
+    /**
+     * The T-bar off with no fence answered (Decision.FenceAgain; Codex final review, finding 2): a fence once a second, in the
+     * background, until one is answered from OBS's thread, obs-websocket says there is no such request, the connection is
+     * gone or the app stops. Nothing else of the T-bar is sent, and the route stays off either way. Never throws; true when a
+     * fence was answered.
+     */
+    internal static async Task<bool> FenceUntilAnsweredAsync(VendorTBar vendor, Func<bool> gone, CancellationToken stop, Func<int, Task>? delay = null)
+    {
+        delay ??= ms => Task.Delay(ms, stop);
+        try
+        {
+            while (true)
+            {
+                await delay(OffFenceRetryMs);
+                if (gone() || stop.IsCancellationRequested) return false;
+                switch (await vendor.FenceOutcomeAsync())
+                {
+                    case VendorTBar.FenceOutcome.Answered: return true;
+                    case VendorTBar.FenceOutcome.NoSuchRequest: return false;
+                }
+            }
+        }
+        catch (Exception) { return false; } // stopping, or a connection that went away under the call
     }
 
     /** The hand-test override takes today's path only after a proven sign-in fence; a hello or fence that failed keeps the

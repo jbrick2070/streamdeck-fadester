@@ -277,12 +277,30 @@ internal static class HostSelfTests
                 {
                     TbarRoute.MidiFadester => ["presence", "tbar_read+fence", "log:T-BAR: " + VendorTBar.ViaMidiFadester, filtered],
                     TbarRoute.Today => ["presence", "log:T-BAR: " + VendorTBar.ViaHelper, "identity", filtered, "look"],
-                    _ => ["presence", "presence", "presence", "log:T-BAR: " + VendorTBar.OffLine, filtered]
+                    _ => ["presence", "presence", "presence", "tbar_read+fence", "log:T-BAR: " + VendorTBar.OffLine, filtered]
                 };
                 Check(tbar.Route == route && order.SequenceEqual(want), $"X2 ({why}): hello, fence, backend, identity, filter, then the look: {string.Join(" | ", order)}");
                 Check((route == TbarRoute.Today) == (blocked != null) && (route == TbarRoute.Today ? tbar.Backend == null : tbar.Backend?.Route == route), $"X3 ({why}): the helper's look only on today's path");
                 Check(tbar.Identity == route switch { TbarRoute.MidiFadester => "127.0.0.1:4455/mf:" + mf.Instance, TbarRoute.Today => "127.0.0.1:4455/42@7", _ => "" }, $"X2 ({why}): the identity");
                 Check(MacDevelopmentHost.carried is { Fader: { Held: null, LeftToOperator: true } } kept && kept.Duck == duck, $"X2 ({why}): the memory filter ran (another OBS run)");
+            }
+            // X2b (Codex final review, finding 2): the T-bar off with its fence unanswered keeps fencing in the background, sends
+            // nothing else, and once a fence is answered an earlier connection's late write is refused.
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs) { HellosSilent = 3 };
+                long dead = mf.Epoch;
+                mf.Next("tbar_read", "lost"); mf.Next("tbar_read", "lost"); mf.Next("tbar_read", "lost");
+                MacDevelopmentHost.carried = null;
+                var waits = new List<int>();
+                var (tbar, _) = await MacDevelopmentHost.PrepareTbarAsync(false, new VendorTBar(mf.Call), () => false, CancellationToken.None, "127.0.0.1", 4455,
+                    () => Task.FromResult("42@7"), () => Task.FromResult<string?>(null), _ => { }, ms => { waits.Add(ms); return Task.CompletedTask; });
+                Check(tbar.Route == TbarRoute.Off && tbar.Fencing != null && await tbar.Fencing, "X2b: the T-bar off, fenced again until answered");
+                Check(mf.Log.SequenceEqual(["presence", "presence", "presence", "read+fence !lost", "read+fence !lost", "read+fence !lost", "read+fence"]) &&
+                      waits.SequenceEqual([TbarSignIn.OffFenceRetryMs, TbarSignIn.OffFenceRetryMs, TbarSignIn.OffFenceRetryMs]),
+                    "X2b: only fences, a second apart: " + string.Join(",", mf.Log) + " / " + string.Join(",", waits));
+                var late = await mf.Call("tbar_move", new System.Text.Json.Nodes.JsonObject { ["epoch"] = dead, ["throw"] = "old", ["from"] = 0, ["to"] = 400 }, 700);
+                Check((string?)late["error_code"] == "tbar_stale" && mf.Writes == 0, "X2b: an earlier connection's write after the answered fence is refused");
             }
             // X4: --read-only sends no hello and keeps MacNativeTBar's read-only look.
             {
@@ -345,6 +363,34 @@ internal static class HostSelfTests
                 sent = lost.Mf.Sent;
                 try { await mac.Desk.Dispatch("fader.cancel"); } catch (InvalidOperationException) { }
                 Check(lost.Mf.Sent == sent && !lost.Mf.Log.Skip(lost.Mf.Log.Count - 2).Any(l => l.StartsWith("release")), "X7: no automatic close-out on the Mac: the Cancel releases nothing");
+                // X7b (Codex review of the final fixes, r1): a release whose answer was lost, then the operator's Cancel, on the
+                // Mac as on Windows: the fenced read first; still open under the fader's name, back to Program (never a take);
+                // ended, nothing more sent, and after a lost Preview to Program the Cancel came too late. The host's own stop
+                // (CancelOwnedAsync) still closes nothing.
+                foreach (var (action, fault, program) in new[] { ("take", "lost", "a"), ("take", "landed", "b"), ("fader.cancel", "lost", "a"), ("fader.cancel", "landed", "a") })
+                {
+                    var r = new VendorTbarSelfTests.Rig();
+                    await r.SignInAsync();
+                    var host = new HostSession(new BridgeConfig(), ingress, generation, r.Rpc, (_, _) => Task.CompletedTask, () => true, CancellationToken.None,
+                        tbar: r.Vendor.Backend(), obsIdentity: VendorTbarSelfTests.Rig.Identity);
+                    for (int i = 0; i < (action == "take" ? 6 : 14); i++) await host.Desk.Dispatch("fader.forward");
+                    int tick = StudioFader.ToSliderTick(host.Desk.TbarPosition);
+                    r.Mf.Next("tbar_release", fault);
+                    await Refused(() => host.Desk.Dispatch(action));
+                    Check(r.Requests.Last() == $"release {tick} {(action == "take" ? "take" : "cancel")} !{fault}", $"X7b {action} {fault}: the release went out, its answer lost: {string.Join(",", r.Requests)}");
+                    int before = r.Mf.Sent;
+                    await host.Desk.CancelOwnedAsync(); // the host's own close-out: nothing
+                    Check(r.Mf.Sent == before, $"X7b {action} {fault}: the host's own stop releases nothing");
+                    int beforeCancel = r.Requests.Count();
+                    string said = await host.Desk.Dispatch("fader.cancel");
+                    Check(r.Obs.Program == program && r.Obs.Origin == null, $"X7b {action} {fault}, then Cancel: Program {r.Obs.Program}: {said}");
+                    Check(!r.Requests.Skip(beforeCancel).Any(l => l.EndsWith(" take", StringComparison.Ordinal)), $"X7b {action} {fault}: a Cancel never sends a take");
+                    if (fault == "lost")
+                        Check(r.Mf.Sent == before + 1 && r.Requests.Last() == $"release {tick} cancel", $"X7b {action} not landed: the Cancel wins: {string.Join(",", r.Requests)}");
+                    else
+                        Check(r.Mf.Sent == before && said.Contains(StudioFader.CancelTooLate) == (action == "take"),
+                            $"X7b {action} landed: nothing more sent; too late only after Preview to Program: {said}");
+                }
             }
             // X6: MacNativeTBar's identity, pid@start from the listener's owner; never equal to a Midi Fadester identity.
             int pid = MacNativeTBar.ParseOwner("p4242\nf31\nn127.0.0.1:4455\n", 4455);

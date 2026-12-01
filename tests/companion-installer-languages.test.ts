@@ -44,6 +44,8 @@ describe("installer languages", () => {
       expect(script).toContain('#include "lang\\languages.iss"');
       // "no": never a language question; "auto" asks when Windows speaks none of the 13.
       expect(script).toContain("ShowLanguageDialog=no");
+      // An update follows the current Windows language too, not the one the last install used (Inno's default).
+      expect(script).toContain("UsePreviousLanguage=no");
     }
   });
 

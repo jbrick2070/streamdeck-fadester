@@ -393,7 +393,7 @@ describe("Fadester Companion setup: uninstall", () => {
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("'companion-quiet' = { Test-CompanionQuietUninstall }");
     expect(tests).toContain("settings kept in a quiet Companion uninstall");
-    // installer/README.md counts the mutation runners as the workflow has them (17 and 11 with the Companion's two)
+    // installer/README.md counts the mutation runners as the workflow has them (both jobs' rows, counted here)
     const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
     const first = [...workflow.matchAll(/^\s+- \{ test: [\w-]+, guard: \w+, expect: /gm)].length;
     const second = [...workflow.matchAll(/^\s+- \{ guard: \w+, defines: /gm)].length;

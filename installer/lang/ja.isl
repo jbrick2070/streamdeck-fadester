@@ -132,3 +132,15 @@ DoneNoneInstalled=何もインストールされませんでした。
 VjsterShortNote=「%1」をクリックすると Chrome ウェブストアのページが開きます。
 VjsterShortNoteEdge=「%1」をクリックすると Edge で Chrome ウェブストアのページが開きます。
 VjsterShortRestart=ストアのページを今すぐ開くには、上の「%1」を選んでください。
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Fadester Companion %1 をインストールしています...
+CoReadyUpdate=セットアップは Fadester Companion %1 を %2 に更新します。設定はそのまま残ります。続けるには「%3」をクリックしてください。
+CoReadySame=Fadester Companion %1 はすでにインストールされています。もう一度インストールするには「%2」をクリックしてください。設定はそのまま残ります。
+CoReadyNewer=インストールされている Fadester Companion %1 は、このセットアップの %2 より新しいバージョンです。それでも %2 に置き換えるには「%3」を、今のものを残すには「%4」をクリックしてください。
+CoUninstIntro=「%2」をクリックすると、Fadester Companion %1 をスタート メニューのショートカットと一緒にこの PC から削除します。
+CoUninstOpen=Fadester Companion が開いています。「%1」で先に閉じます。コントロールは停止します。
+CoUninstSettingsStore=Fadester Companion の設定は %1 に残ります。Microsoft Store 版も同じ設定を使うためです。
+CoStoreUnknown=Windows にサインインしている人に Microsoft Store 版の Fadester Companion がインストールされているかどうかを確認できなかったため、セットアップは何もインストールしませんでした。2 つあると OBS への接続と VJster のポート 48150 を取り合います。自分のアカウントで Windows にサインインした状態で、もう一度セットアップを実行してください。
+CoUninstSettingsPartial=Fadester Companion の設定を %1 からすべて削除することはできませんでした。一部は削除された可能性があり、残りはそのまま残っています。
+CoSuiteStoreUnknown=Fadester Companion はインストールされませんでした。Windows にサインインしている人に Microsoft Store 版がインストールされているかどうかを確認できず、2 つあると OBS への接続と VJster のポート 48150 を取り合うためです。ほかの部品には影響ありません。自分のアカウントで Windows にサインインした状態で、もう一度セットアップを実行してください。
+RowStoreUnknown=%1（Microsoft Store 版を確認できません）

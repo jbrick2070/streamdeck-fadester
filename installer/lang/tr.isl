@@ -132,3 +132,15 @@ DoneNoneInstalled=Hiçbir şey kurulmadı.
 VjsterShortNote=“%1” düğmesine tıklayınca Chrome Web Store sayfası açılır.
 VjsterShortNoteEdge=“%1” düğmesine tıklayınca Chrome Web Store sayfası Edge'de açılır.
 VjsterShortRestart=Mağaza sayfasını şimdi açmak için yukarıda “%1” seçeneğini seçin.
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Fadester Companion %1 yükleniyor...
+CoReadyUpdate=Kurulum, Fadester Companion %1 sürümünüzü %2 sürümüne günceller. Ayarlarınız olduğu gibi kalır. Devam etmek için “%3” düğmesine tıklayın.
+CoReadySame=Fadester Companion %1 zaten yüklü. Yeniden yüklemek için “%2” düğmesine tıklayın; ayarlarınız olduğu gibi kalır.
+CoReadyNewer=Yüklü Fadester Companion %1, bu kurulumdaki %2 sürümünden daha yeni. Yine de %2 ile değiştirmek için “%3”, kendi sürümünüzü tutmak için “%4” düğmesine tıklayın.
+CoUninstIntro=“%2” düğmesine tıklamak Fadester Companion %1 uygulamasını Başlat menüsündeki kısayollarıyla birlikte bu bilgisayardan kaldırır.
+CoUninstOpen=Fadester Companion açık: “%1” önce onu kapatır ve kontroller durur.
+CoUninstSettingsStore=Fadester Companion ayarları %1 içinde kalır: Microsoft Store sürümü de bunları kullanır.
+CoStoreUnknown=Kurulum, Windows'ta oturum açmış kişi için Fadester Companion'ın Microsoft Store sürümünün yüklü olup olmadığını anlayamadı, bu yüzden hiçbir şey yüklemedi: iki kopya OBS bağlantısı ve VJster'ın 48150 numaralı bağlantı noktası için çakışır. Windows'ta kendi hesabınızla oturum açmışken kurulumu yeniden çalıştırın.
+CoUninstSettingsPartial=Fadester Companion ayarlarının hepsi %1 içinden silinemedi: bazıları silinmiş olabilir, geri kalanı hâlâ orada.
+CoSuiteStoreUnknown=Fadester Companion yüklenmedi: kurulum, Windows'ta oturum açmış kişi için Microsoft Store sürümünün yüklü olup olmadığını anlayamadı; iki kopya OBS bağlantısı ve VJster'ın 48150 numaralı bağlantı noktası için çakışır. Diğer parçalar bundan etkilenmez. Windows'ta kendi hesabınızla oturum açmışken kurulumu yeniden çalıştırın.
+RowStoreUnknown=%1 (kurulum Microsoft Store sürümünü denetleyemiyor)

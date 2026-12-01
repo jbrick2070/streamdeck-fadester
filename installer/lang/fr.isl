@@ -132,3 +132,15 @@ DoneNoneInstalled=Rien n’a été installé.
 VjsterShortNote=Un clic sur « %1 » ouvre sa page du Chrome Web Store.
 VjsterShortNoteEdge=Un clic sur « %1 » ouvre sa page du Chrome Web Store dans Edge.
 VjsterShortRestart=Pour ouvrir maintenant sa page de la boutique, choisissez « %1 » ci-dessus.
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Installation de Fadester Companion %1…
+CoReadyUpdate=Le programme d’installation met à jour votre Fadester Companion %1 vers %2. Vos réglages restent tels quels. Cliquez sur « %3 » pour continuer.
+CoReadySame=Fadester Companion %1 est déjà installé. Cliquez sur « %2 » pour l’installer à nouveau ; vos réglages restent tels quels.
+CoReadyNewer=Votre Fadester Companion %1 est plus récent que la version %2 de ce programme d’installation. Cliquez sur « %3 » pour le remplacer quand même par %2, ou sur « %4 » pour garder le vôtre.
+CoUninstIntro=Un clic sur « %2 » supprime Fadester Companion %1 de ce PC, avec ses raccourcis du menu Démarrer.
+CoUninstOpen=Fadester Companion est ouvert : « %1 » le ferme d’abord, et ses commandes s’arrêtent.
+CoUninstSettingsStore=Les réglages de Fadester Companion restent dans %1 : l’édition Microsoft Store les utilise aussi.
+CoStoreUnknown=Le programme d’installation n’a pas pu savoir si l’édition Microsoft Store de Fadester Companion est installée pour la personne connectée à Windows ; il n’a donc rien installé : deux copies se disputeraient la connexion à OBS et le port 48150 de VJster. Relancez l’installation en étant connecté à Windows avec votre propre compte.
+CoUninstSettingsPartial=Les réglages de Fadester Companion n’ont pas tous pu être supprimés de %1 : certains ont peut-être été supprimés, les autres sont toujours là.
+CoSuiteStoreUnknown=Fadester Companion n’a pas été installé : le programme d’installation n’a pas pu savoir si son édition Microsoft Store est installée pour la personne connectée à Windows, et deux copies se disputeraient la connexion à OBS et le port 48150 de VJster. Les autres parties ne sont pas concernées. Relancez l’installation en étant connecté à Windows avec votre propre compte.
+RowStoreUnknown=%1 (impossible de vérifier l’édition Microsoft Store)

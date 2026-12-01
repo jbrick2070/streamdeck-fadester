@@ -132,3 +132,15 @@ DoneNoneInstalled=Es wurde nichts installiert.
 VjsterShortNote=Ein Klick auf „%1“ öffnet seine Seite im Chrome Web Store.
 VjsterShortNoteEdge=Ein Klick auf „%1“ öffnet seine Seite im Chrome Web Store in Edge.
 VjsterShortRestart=Um seine Store-Seite jetzt zu öffnen, wählen Sie oben „%1“.
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Fadester Companion %1 wird installiert …
+CoReadyUpdate=Setup aktualisiert Ihr Fadester Companion %1 auf %2. Ihre Einstellungen bleiben, wie sie sind. Klicken Sie auf „%3“, um fortzufahren.
+CoReadySame=Fadester Companion %1 ist bereits installiert. Klicken Sie auf „%2“, um es erneut zu installieren; Ihre Einstellungen bleiben, wie sie sind.
+CoReadyNewer=Ihr Fadester Companion %1 ist neuer als %2 aus diesem Setup. Klicken Sie auf „%3“, um es trotzdem durch %2 zu ersetzen, oder auf „%4“, um Ihres zu behalten.
+CoUninstIntro=Ein Klick auf „%2“ entfernt Fadester Companion %1 von diesem PC, mit seinen Verknüpfungen im Startmenü.
+CoUninstOpen=Fadester Companion ist geöffnet: „%1“ schließt es zuerst, und die Steuerung stoppt.
+CoUninstSettingsStore=Die Einstellungen von Fadester Companion bleiben in %1: Die Microsoft-Store-Ausgabe verwendet sie auch.
+CoStoreUnknown=Setup konnte nicht feststellen, ob die Microsoft-Store-Ausgabe von Fadester Companion für die bei Windows angemeldete Person installiert ist, und hat deshalb nichts installiert: Zwei Kopien würden sich um die OBS-Verbindung und den VJster-Port 48150 streiten. Führen Sie Setup erneut aus, während Sie selbst bei Windows angemeldet sind.
+CoUninstSettingsPartial=Nicht alle Einstellungen von Fadester Companion konnten aus %1 gelöscht werden: Einige wurden vielleicht entfernt, der Rest ist noch da.
+CoSuiteStoreUnknown=Fadester Companion wurde nicht installiert: Setup konnte nicht feststellen, ob seine Microsoft-Store-Ausgabe für die bei Windows angemeldete Person installiert ist, und zwei Kopien würden sich um die OBS-Verbindung und den VJster-Port 48150 streiten. Die anderen Teile sind davon nicht betroffen. Führen Sie Setup erneut aus, während Sie selbst bei Windows angemeldet sind.
+RowStoreUnknown=%1 (Setup kann die Microsoft-Store-Ausgabe nicht prüfen)

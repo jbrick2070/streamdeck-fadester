@@ -149,6 +149,7 @@ $c = $m.components
 $companionSetup = "FadesterCompanion-$($c.companion.version)-Setup.exe"
 & $Iscc /Q "/O$stage" "/F$([IO.Path]::GetFileNameWithoutExtension($companionSetup))" `
   "/DCompanionVersion=$($c.companion.version)" "/DCompanionAppId=$($c.companion.appId)" "/DCompanionSource=$companion" `
+  "/DStorePrefix=$($c.companion.storePackageFamilyPrefix)" `
   @signArgs @(foreach ($d in $Define) { "/D$d" }) (Join-Path $PSScriptRoot 'FadesterCompanion.iss')
 if ($LASTEXITCODE) { throw 'Fadester Companion installer build failed.' }
 

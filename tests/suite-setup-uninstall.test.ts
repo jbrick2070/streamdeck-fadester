@@ -176,8 +176,10 @@ describe("Fadester Suite uninstall", () => {
     expect(plan).toContain("FileExists(Recorded + '\\manifest.json')");
     // settings: offered only with a person at the screen, for the recorded person, when the Companion goes, and not
     // while a Store edition uses them
-    expect(plan).toContain("USettingsOffered := not UninstallUnattended() and");
-    expect(plan).toContain("not StorePackageUnder(HKEY_USERS, URecordSid + '\\') and (not UInstalled[PCo] or (UExe[PCo] <> '')) and");
+    expect(plan).toContain("USettingsOffered := (not UninstallUnattended() or TestStandsInForDesktop()) and OfferFolder and OfferStore and");
+    // three states (store-state.iss): offered only when absence is established (Codex review 3)
+    expect(plan).toContain("OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and (StoreState(HKEY_USERS, URecordSid + '\\') = StoreAbsent);");
+    expect(plan).toContain("OfferFolder := (USettingsFolder <> '') and DirExists(USettingsFolder) and (not UInstalled[PCo] or (UExe[PCo] <> ''));");
     // ticked while offered (owner decision 3), deleted only after the extra approval
     expect(plan).toContain("USettingsSelected := USettingsOffered and CompanionGoes;");
     // the list's Companion row turns the box on (ticked) and off
@@ -217,14 +219,15 @@ describe("Fadester Suite uninstall", () => {
     expect(loop).toMatch(/if Answer = mrYes then\s+begin\s+Log\('UNINSTALL-SETTINGS-ASK: delete'\);\s+USettingsConfirmed := True;\s+USettingsAskedFor := USettingsFolder;/);
     expect(loop).toContain("Log('UNINSTALL-SETTINGS-ASK: back')");
     expect(loop).toContain("Log('UNINSTALL-SETTINGS-ASK: cancel');");
-    expect(script.match(/USettingsConfirmed := True;/g)?.length).toBe(1);
+    // once, outside the test-only build's CI stand-in for an approved deletion
+    expect(script.replace(/#ifdef LEFT_SILENT_TEST[\s\S]*?#endif/g, "").match(/USettingsConfirmed := True;/g)?.length).toBe(1);
   });
 
   it("deletes the settings only when every condition still holds at that moment, and says once why they were kept", () => {
     const allowed = body("SettingsDeleteAllowed");
-    for (const part of ["if not (USettingsSelected and USettingsConfirmed) then", "else if UninstallUnattended() then",
+    for (const part of ["if not (USettingsSelected and USettingsConfirmed) then", "Person := not UninstallUnattended();", "else if not Person then Why := 'a quiet uninstall'",
       "(CompareText(USettingsFolder, USettingsAskedFor) <> 0)", "(CompareText(USettingsFolder, URecordLocalAppData + '\\FadesterTourBox') <> 0)",
-      "(URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or StorePackageUnder(HKEY_USERS, URecordSid + '\\')",
+      "(URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or StoreNotAbsentNow()",
       "not PathChainSafe(USettingsFolder, Profile, False)", "ProcessState('Fadester Companion.exe') <> 0", "ProcessState('FadesterCompanionBridge.exe') <> 0",
       "ProcessState('FadesterNativeSlider.exe') <> 0", "UInstalled[PCo] and (Pos('Fadester Companion ', URemoved) = 0)"]) expect(allowed, part).toContain(part);
     // and the two program names the app had up to 0.1.3 (spelled out only in the installers: companion-one-name.test.ts)
@@ -301,7 +304,9 @@ describe("Fadester Suite uninstall", () => {
     expect(tests).toContain("if ($ExpectFailing -and -not ($script:failures | Where-Object { $_.Contains($ExpectFailing) })) {");
     const workflow = read(".github", "workflows", "suite-installer.yml");
     const rows = [...workflow.matchAll(/- \{ test: ([\w-]+), guard: (\w+), expect: '([^']+)' \}/g)];
-    expect(rows.length).toBe(16);
+    expect(rows.length).toBe(17);
+    // Every row is read (none skipped by an apostrophe): the text goes into a single-quoted PowerShell string.
+    expect(rows.length).toBe([...workflow.matchAll(/^\s+- \{ test: [\w-]+, guard: \w+, expect: /gm)].length);
     // -ExpectFailing matches a part of the check's text, so each row's text must be in a check of Test-Suite.ps1.
     for (const [, , , expectText] of rows) expect(tests, expectText).toContain(expectText);
     for (const row of ["test: suite-uninstall, guard: OWNER", "test: uninstall-obs-running, guard: OBS", "test: uninstall-opendeck-running, guard: OPENDECK", "test: companion-running, guard: CLOSE"]) {

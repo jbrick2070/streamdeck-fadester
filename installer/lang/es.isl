@@ -132,3 +132,15 @@ DoneNoneInstalled=No se instaló nada.
 VjsterShortNote=Al hacer clic en «%1» se abre su página de Chrome Web Store.
 VjsterShortNoteEdge=Al hacer clic en «%1» se abre su página de Chrome Web Store en Edge.
 VjsterShortRestart=Para abrir ahora su página de la tienda, elige «%1» arriba.
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Instalando Fadester Companion %1...
+CoReadyUpdate=El instalador actualiza tu Fadester Companion %1 a %2. Tu configuración se queda como está. Haz clic en «%3» para continuar.
+CoReadySame=Fadester Companion %1 ya está instalado. Haz clic en «%2» para instalarlo de nuevo; tu configuración se queda como está.
+CoReadyNewer=Tu Fadester Companion %1 es más reciente que el %2 de este instalador. Haz clic en «%3» para reemplazarlo igualmente por %2, o en «%4» para conservar el tuyo.
+CoUninstIntro=Al hacer clic en «%2» se quita Fadester Companion %1 de este PC, con sus accesos directos del menú Inicio.
+CoUninstOpen=Fadester Companion está abierto: «%1» lo cierra primero y sus controles se detienen.
+CoUninstSettingsStore=La configuración de Fadester Companion se queda en %1: la edición de Microsoft Store también la usa.
+CoStoreUnknown=El instalador no pudo saber si la edición de Microsoft Store de Fadester Companion está instalada para la persona que ha iniciado sesión en Windows, así que no instaló nada: dos copias se disputarían la conexión con OBS y el puerto 48150 de VJster. Vuelve a ejecutar el instalador con tu propia sesión de Windows iniciada.
+CoUninstSettingsPartial=No se pudo borrar toda la configuración de Fadester Companion de %1: puede que una parte se haya quitado y el resto sigue ahí.
+CoSuiteStoreUnknown=Fadester Companion no se instaló: el instalador no pudo saber si su edición de Microsoft Store está instalada para la persona que ha iniciado sesión en Windows, y dos copias se disputarían la conexión con OBS y el puerto 48150 de VJster. Las demás partes no se ven afectadas. Vuelve a ejecutar el instalador con tu propia sesión de Windows iniciada.
+RowStoreUnknown=%1 (el instalador no puede comprobar la edición de Microsoft Store)

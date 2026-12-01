@@ -132,3 +132,15 @@ DoneNoneInstalled=Er is niets geïnstalleerd.
 VjsterShortNote=Als je op ‘%1’ klikt, opent zijn pagina in de Chrome Web Store.
 VjsterShortNoteEdge=Als je op ‘%1’ klikt, opent zijn pagina in de Chrome Web Store in Edge.
 VjsterShortRestart=Om de storepagina nu te openen, kies je hierboven ‘%1’.
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Fadester Companion %1 wordt geïnstalleerd...
+CoReadyUpdate=Setup werkt je Fadester Companion %1 bij naar %2. Je instellingen blijven zoals ze zijn. Klik op ‘%3’ om door te gaan.
+CoReadySame=Fadester Companion %1 is al geïnstalleerd. Klik op ‘%2’ om het opnieuw te installeren; je instellingen blijven zoals ze zijn.
+CoReadyNewer=Je Fadester Companion %1 is nieuwer dan %2 uit deze setup. Klik op ‘%3’ om het toch door %2 te vervangen, of op ‘%4’ om de jouwe te houden.
+CoUninstIntro=Een klik op ‘%2’ verwijdert Fadester Companion %1 van deze pc, met de snelkoppelingen in het Startmenu.
+CoUninstOpen=Fadester Companion is geopend: ‘%1’ sluit het eerst, en de bediening stopt.
+CoUninstSettingsStore=De instellingen van Fadester Companion blijven in %1: de Microsoft Store-editie gebruikt ze ook.
+CoStoreUnknown=Setup kon niet nagaan of de Microsoft Store-editie van Fadester Companion is geïnstalleerd voor wie bij Windows is aangemeld, en heeft daarom niets geïnstalleerd: twee kopieën zouden vechten om de OBS-verbinding en VJster-poort 48150. Start setup opnieuw terwijl je zelf bij Windows bent aangemeld.
+CoUninstSettingsPartial=Niet alle instellingen van Fadester Companion konden uit %1 worden gewist: sommige zijn misschien verwijderd, de rest staat er nog.
+CoSuiteStoreUnknown=Fadester Companion is niet geïnstalleerd: setup kon niet nagaan of de Microsoft Store-editie ervan is geïnstalleerd voor wie bij Windows is aangemeld, en twee kopieën zouden vechten om de OBS-verbinding en VJster-poort 48150. De andere onderdelen zijn er niet door geraakt. Start setup opnieuw terwijl je zelf bij Windows bent aangemeld.
+RowStoreUnknown=%1 (setup kan de Microsoft Store-editie niet controleren)

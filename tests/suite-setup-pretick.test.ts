@@ -59,8 +59,10 @@ describe("Suite Setup: components start ticked from what this PC has", () => {
   it("greys only the two guarded lines, and every other line stays tickable", () => {
     const rows = body("DecideRows");
     const disabled = [...rows.matchAll(/RowEnabled\[(Row\w+)\] := False;/g)].map((m) => m[1]);
-    expect(disabled.sort()).toEqual(["RowCo", "RowSd"]);
+    expect([...new Set(disabled)].sort()).toEqual(["RowCo", "RowSd"]);
     expect(rows).toMatch(/if Store then\s+begin[\s\S]*CustomMessage\('RowStore'\)[\s\S]*RowEnabled\[RowCo\] := False;/);
+    // and when setup cannot tell whether the Store edition is there (Sonnet review 7), with its own reason
+    expect(rows).toMatch(/else if StoreEditionUnknown\(\) then\s+begin[\s\S]*CustomMessage\('RowStoreUnknown'\)[\s\S]*RowEnabled\[RowCo\] := False;/);
     expect(rows).toMatch(/if StreamDeckOffer = 3 then\s+begin[\s\S]*CustomMessage\('RowOldId'\)[\s\S]*RowEnabled\[RowSd\] := False;/);
   });
 

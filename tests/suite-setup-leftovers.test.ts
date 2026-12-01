@@ -182,8 +182,10 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     // a record that says the person was guessed is refused; a 1.5.x record without the flag needs the match below
     expect(atDesk).toContain("if (URecordSid = '') or RecordSays('InstallerByDesktop', 'no') then Exit;");
     expect(atDesk).toContain("Result := CompareText(DesktopOwnerSid(Session), URecordSid) = 0;");
-    expect(body("LoadUninstallPlan")).toMatch(/\(not UInstalled\[PCo\] or \(UExe\[PCo\] <> ''\)\) and\s+RecordedPersonAtDesktop\(\);/);
-    expect(body("SettingsDeleteAllowed")).toContain("else if not RecordedPersonAtDesktop() then");
+    expect(body("LoadUninstallPlan")).toMatch(/USettingsOffered := \(not UninstallUnattended\(\) or TestStandsInForDesktop\(\)\) and OfferFolder and OfferStore and\s+\(RecordedPersonAtDesktop\(\) or TestStandsInForDesktop\(\)\);/);
+    expect(body("SettingsDeleteAllowed")).toContain("else if not (RecordedPersonAtDesktop() or TestStandsInForDesktop()) then");
+    // the stand-in is the test-only build's alone (CI suite-settings-store): a release build's is always False
+    expect(body("TestStandsInForDesktop")).toMatch(/Result := False;\n#ifdef LEFT_SILENT_TEST\n\s+Result := SwitchGiven\('\/COTESTDELETECHECK'\);\n#endif/);
     // Help in the uninstall windows: an elevated desktop (UAC off, the built-in Administrator) gets the address
     expect(body("OpenUrlUnelevated").indexOf("if DesktopRunsElevated(Me) then")).toBeLessThan(body("OpenUrlUnelevated").indexOf("Exec(ExpandConstant('{win}\\explorer.exe')"));
     const elevated = body("DesktopRunsElevated");

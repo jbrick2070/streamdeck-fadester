@@ -222,7 +222,7 @@ describe("Suite Setup: VJster in Chrome, the store page only (OD-A, owner decisi
     expect(choices).toContain("ChromeLabel.Caption := CustomMessage('UninstVjsterWhat');");
     expect(choices).toContain("UChromeWhyLabel.Caption := UChromeWhy;");
     const safe = body("ChromeRemovalSafe");
-    for (const part of ["AccountCount() <> 1", "RegKeyExists(HKEY_USERS, URecordSid)", "URecordAppData = ''", "StorePackageUnder(HKEY_USERS, URecordSid + '\\')",
+    for (const part of ["AccountCount() <> 1", "RegKeyExists(HKEY_USERS, URecordSid)", "URecordAppData = ''", "StoreState(HKEY_USERS, URecordSid + '\\') <> StoreAbsent",
       "DirExists(Plugins + OwnPluginFolder) or DirExists(Plugins + OldPluginFolder)", "DirExists(Plugins + VjsterPluginFolder)", "DirExists(Od + OldPluginFolder)", "DirExists(Od + VjsterPluginFolder)",
       "if not CompanionGoes then"]) expect(safe, part).toContain(part);
     expect(safe).toContain("Why := CustomMessage('UninstVjsterOthers');");

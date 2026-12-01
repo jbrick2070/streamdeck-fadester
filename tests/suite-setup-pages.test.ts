@@ -78,7 +78,9 @@ describe("Suite Setup 2: the pages", () => {
     expect(chain).toContain("Log('STORE-EDITION: Fadester Companion left alone");
     expect(chain).toContain("SetOutcome('CO', CustomMessage('DoneStore'));");
     // the broken-guard variant switches the check off where it is decided
-    expect(body("StoreEditionInstalled")).toMatch(/#ifdef BREAK_STORE_GUARD\n\s*Result := False;\n#endif/);
+    // decided once, by the person at this desktop (Codex review 4); the mutation run breaks that one place
+    expect(body("StoreEditionInstalled")).toContain("Result := StoreEditionState() = StorePresent;");
+    expect(body("StoreEditionState")).toMatch(/#ifdef BREAK_STORE_GUARD\n\s*Result := StoreAbsent;\n#endif/);
   });
 
   it("shows a moving bar and the part being installed while the parts' installers run", () => {
@@ -117,7 +119,7 @@ describe("Suite Setup 2: the pages", () => {
   it("asks to close OBS or Fadester Companion only for a part that will really run", () => {
     const willRun = body("PartWillRun");
     expect(willRun).toContain("Result := WizardIsComponentSelected(ProductComponent(P)) and (ChildState[P] = 0);");
-    expect(willRun).toContain("if Result and (P = PCo) and StoreEditionInstalled() then Result := False;");
+    expect(willRun).toContain("if Result and (P = PCo) and (StoreEditionInstalled() or StoreEditionUnknown()) then Result := False;");
     expect(willRun).toContain("if Result and NewerInstalled(ProductName(P), ProductAppId(P), ProductVersion(P)) then Result := False;");
     const prepare = body("PrepareToInstall");
     expect(prepare).toContain("Running := (PartWillRun(PMf) or PartWillRun(PPl)) and ObsRunning();");

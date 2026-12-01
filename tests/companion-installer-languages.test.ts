@@ -122,11 +122,27 @@ describe("installer languages", () => {
       it: ["Installa", "Avanti"], ja: ["インストール", "次へ"], ko: ["설치", "다음"], nl: ["Installeren", "Volgende"],
       ptbr: ["Instalar", "Avançar"], ru: ["Установить", "Далее"], tr: ["Kur", "Sonraki"], zhcn: ["安装", "下一步"], zhtw: ["安裝", "下一步"],
     };
+    // The window and uninstall titles (companion-setup parity) are the other lines: four per language, checked below.
+    const titleKeys = ["SetupWindowTitle", "SetupAppTitle", "UninstallAppTitle", "UninstallAppFullTitle"];
+    const titles = lines.filter((l) => titleKeys.some((key) => l.includes(`.${key}=`)));
+    expect(titles).toHaveLength(13 * 4);
+    for (const code of Object.keys(buttons)) {
+      for (const key of titleKeys) expect(titles.filter((l) => l.startsWith(`${code}.${key}=`)), `${code}.${key}`).toHaveLength(1);
+      const title = titles.find((l) => l.startsWith(`${code}.SetupWindowTitle=`))!;
+      // The version from the build, and the product's own name; never Inno Setup's "Setup - ..." form.
+      expect(title, code).toContain("Fadester Companion");
+      expect(title, code).toContain("{#CompanionVersion}");
+      expect(title, code).not.toMatch(/ - /);
+      expect(titles.find((l) => l.startsWith(`${code}.SetupAppTitle=`))!, code).not.toContain("{#CompanionVersion}");
+      expect(titles.find((l) => l.startsWith(`${code}.UninstallAppFullTitle=`))!.split("=")[1], code)
+        .toBe(titles.find((l) => l.startsWith(`${code}.UninstallAppTitle=`))!.split("=")[1]);
+    }
+    expect(titles).toContain("en.UninstallAppFullTitle=Remove Fadester Companion");
     const browse = lines.filter((l) => l.includes(".SelectDirBrowseLabel="));
     expect(browse.map((l) => l.split(".")[0]).sort()).toEqual(Object.keys(buttons).sort());
     for (const line of browse) expect(line, line).toContain(buttons[line.split(".")[0]][0]);
     // Japanese also names Next in the line above (Inno Setup's SelectDirLabel3); no line of any language names Next.
-    expect(lines.filter((l) => !browse.includes(l))).toEqual(["ja.SelectDirLabel3=[name] をインストールするフォルダを指定してください。"]);
+    expect(lines.filter((l) => !browse.includes(l) && !titles.includes(l))).toEqual(["ja.SelectDirLabel3=[name] をインストールするフォルダを指定してください。"]);
     for (const line of lines) expect(line, line).not.toContain(buttons[line.split(".")[0]][1]);
   });
 });

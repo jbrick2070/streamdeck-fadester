@@ -132,3 +132,15 @@ DoneNoneInstalled=Ничего не было установлено.
 VjsterShortNote=По нажатию «%1» откроется его страница в Chrome Web Store.
 VjsterShortNoteEdge=По нажатию «%1» в Edge откроется его страница в Chrome Web Store.
 VjsterShortRestart=Чтобы открыть страницу магазина сейчас, выберите выше «%1».
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Устанавливается Fadester Companion %1...
+CoReadyUpdate=Программа установки обновит Fadester Companion %1 до %2. Настройки останутся как есть. Нажмите «%3», чтобы продолжить.
+CoReadySame=Fadester Companion %1 уже установлен. Нажмите «%2», чтобы установить его заново; настройки останутся как есть.
+CoReadyNewer=Установленный Fadester Companion %1 новее версии %2 из этой программы установки. Нажмите «%3», чтобы всё равно заменить его на %2, или «%4», чтобы оставить свой.
+CoUninstIntro=Кнопка «%2» удалит Fadester Companion %1 с этого ПК вместе с ярлыками в меню «Пуск».
+CoUninstOpen=Fadester Companion открыт: кнопка «%1» сначала закроет его, и управление остановится.
+CoUninstSettingsStore=Настройки Fadester Companion останутся в %1: их использует и версия из Microsoft Store.
+CoStoreUnknown=Программа установки не смогла выяснить, установлен ли Fadester Companion из Microsoft Store у пользователя, вошедшего в Windows, поэтому ничего не установила: две копии будут спорить за подключение к OBS и за порт VJster 48150. Запустите программу установки снова, войдя в Windows под своей учётной записью.
+CoUninstSettingsPartial=Не все настройки Fadester Companion удалось удалить из %1: часть из них, возможно, удалена, остальные остались на месте.
+CoSuiteStoreUnknown=Fadester Companion не установлен: программа установки не смогла выяснить, установлена ли его версия из Microsoft Store у пользователя, вошедшего в Windows, а две копии будут спорить за подключение к OBS и за порт VJster 48150. Остальных частей это не касается. Запустите программу установки снова, войдя в Windows под своей учётной записью.
+RowStoreUnknown=%1 (не удаётся проверить версию из Microsoft Store)

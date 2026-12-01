@@ -536,6 +536,22 @@ describe("the picture check's own coordinates", () => {
     expect(koreanParticles("**{{ui:obsDocks}}**(Docks)을 클릭", () => "독")).toEqual([]);
   });
 
+  it("checks the particle after words written out in bold too, and never allows both of a pair", () => {
+    const none = () => { throw new Error("no placeholder here"); };
+    // 설치 ends in a vowel: 를 (agy review 2 of the Companion setup found **설치**을)
+    expect(koreanParticles("**설치**을 클릭하세요", none)).toHaveLength(1);
+    expect(koreanParticles("**설치**를 클릭하세요", none)).toEqual([]);
+    expect(koreanParticles("**마침**이 시작해요", none)).toEqual([]);
+    expect(koreanParticles("**마침**가 시작해요", none)).toHaveLength(1);
+    expect(koreanParticles("**취소**을(를) 클릭하세요", none)).toHaveLength(1);
+    // words that do not end in Hangul are left alone
+    expect(koreanParticles("**Plugins**를 클릭", none)).toEqual([]);
+    // a bold span with no particle never lends its closing ** to the next span (agy review 3)
+    expect(koreanParticles("**A** 그리고 **이 버튼**를 클릭", none)).toEqual(["\"이 버튼\" takes 을, not 를 (**이 버튼**를)"]);
+    expect(koreanParticles("**A** 그리고 **이 버튼**을 클릭", none)).toEqual([]);
+    expect(koreanParticles("**설정** 다음 **설치**을 클릭", none)).toHaveLength(1);
+  });
+
   it("names OBS's on-screen words in English through their placeholders", () => {
     expect(literalObsLabels({ ui: { obsPreview: "Preview" }, pages: { a: "Put it in Preview." } })).toHaveLength(1);
     expect(literalObsLabels({ ui: { obsPreview: "Preview" }, pages: { a: "Put it in **{{ui:obsPreview}}**." } })).toEqual([]);
@@ -613,7 +629,8 @@ describe("help everywhere: each surface's page and anchor", () => {
       .map((anchor) => ({ surface: `Suite Setup, finish sentence ${anchor}`, page: "setup", anchor, windowsOnly: true })),
     { surface: "Remove Fadester Suite window", page: "setup", anchor: "uninstall", windowsOnly: true },
     { surface: "Delete-settings approval window", page: "setup", anchor: "uninstall-settings", windowsOnly: true },
-    { surface: "Fadester Companion's own installer", page: "index", anchor: "" },
+    { surface: "Fadester Companion's own installer, every page", page: "setup", anchor: "companion-setup", windowsOnly: true },
+    { surface: "Remove Fadester Companion window, its settings approval and closing window", page: "setup", anchor: "companion-uninstall", windowsOnly: true },
     { surface: "Midi Fadester dock", page: "fadester-desk", anchor: "" },
     { surface: "Midi Fadester settings", page: "midi", anchor: "" },
     ...["fade", "shader", "modulator", "tubester"].map((anchor) => ({ surface: `Midi Fadester filter ${anchor}`, page: "obs-filters", anchor })),
@@ -715,6 +732,27 @@ describe("help everywhere: each surface's page and anchor", () => {
       expect(topics["uninstall-vjster"].text, language).toContain("**{{ui:removeFromChrome}}**");
       expect(word("UninstVjsterStays"), language).toContain((loadLocale(language).ui as Record<string, string>).removeFromChrome!);
       expect(Object.keys(loadLocale(language).ui as object).filter((key) => key.startsWith("chrome")), language).toEqual([]);
+      // Fadester Companion's own setup (companion-setup parity): its two topics name its boxes, its uninstall window's
+      // title and buttons, and the approval's buttons as that setup shows them (its words are the shared ones, and its
+      // window title is in companion-messages.isl).
+      const co = read("installer/FadesterCompanion.iss");
+      const coWord = (key: string): string => (language === "en" ? new RegExp(`^en\\.${key}=(.*)$`, "m").exec(co) : new RegExp(`^${key}=(.*)$`, "m").exec(isl))![1]!.trim();
+      const islCode = ({ "pt-BR": "ptbr", "zh-CN": "zhcn", "zh-TW": "zhtw" } as Record<string, string>)[language] ?? language;
+      const coTitle = new RegExp(`^${islCode}\\.UninstallAppFullTitle=(.*)$`, "m").exec(read("installer/lang/companion-messages.isl"))![1]!.trim();
+      const setupTopic = topics["companion-setup"].text as string, uninstallTopic = topics["companion-uninstall"].text as string;
+      for (const key of ["OpenCompanion", "VjsterTick", "VjsterTickEdge"]) expect(setupTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);
+      expect(setupTopic, language).toContain("**{{ui:addToChrome}}**");
+      // The Companion's own setup is not attached to the release (suite-installer.yml attaches Suite Setup only): the
+      // topic names the file Suite Setup runs, and never sends you to the download page for it.
+      expect(setupTopic, language).toContain("FadesterCompanion-<");
+      expect(setupTopic, language).not.toContain("ext:suiteReleases");
+      expect(read(".github/workflows/suite-installer.yml")).not.toMatch(/gh release upload[^\n]*FadesterCompanion-/);
+      expect(uninstallTopic, language).toContain(`**${coTitle}**`);
+      for (const key of ["UninstSettings", "UninstRemove", "UninstSettingsAskDelete", "UninstSettingsAskBack"]) {
+        expect(uninstallTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);
+      }
+      // The topic is titled as the window is, in every language.
+      expect(topics["companion-uninstall"].title, language).toBe(coTitle);
     }
   });
 

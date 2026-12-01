@@ -139,14 +139,21 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: suite-guard-test-variants
-          path: dist/broken-*/Fadester-Suite-Setup-*.exe
+          # The Companion's own setup beside each variant: build-suite.ps1 passes the BREAK_* switch to it too, so the
+          # companion-store mutation run uses the broken-STORE one.
+          path: |
+            dist/broken-*/Fadester-Suite-Setup-*.exe
+            dist/broken-*/FadesterCompanion-*-Setup.exe
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: suite-test-only
-          path: dist/test-only/Fadester-Suite-Setup-TEST-ONLY-*.exe
+          # The Companion's own test-only setup beside it: companion-store-unknown makes its Store lookup fail.
+          path: |
+            dist/test-only/Fadester-Suite-Setup-TEST-ONLY-*.exe
+            dist/test-only/FadesterCompanion-*-Setup.exe
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
@@ -215,6 +222,9 @@ jobs:
           - { test: vjster-clash, guard: VJSTER, expect: 'the log names the standalone VJster plugin' }
           - { test: old-id-plugin, guard: OLDID, expect: 'log says the older plugin is there and no second copy is offered' }
           - { test: store-components, guard: STORE, expect: 'the guard is checked right before the Companion installer' }
+          # The Companion's own setup never installs beside the Store edition either (companion-setup parity). No
+          # apostrophe in an expect text: it goes into a single-quoted PowerShell string in the step below.
+          - { test: companion-store, guard: STORE, expect: 'setup does not install beside the Store edition' }
           - { test: suite-uninstall, guard: OWNER, expect: 'Playlister, there before the suite, is kept' }
           - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
           - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }
@@ -269,6 +279,15 @@ jobs:
           - { guard: SETTINGS_SILENT, defines: 'BREAK_SETTINGS_SILENT_GUARD', test: settings-quiet, expect: 'a quiet uninstall does not offer or choose the settings' }
           - { guard: SETTINGS_RECHECK, defines: 'BREAK_SETTINGS_RECHECK_GUARD', test: settings-quiet, expect: 'settings kept in a quiet uninstall' }
           - { guard: CHROME_SILENT, defines: 'BREAK_CHROME_SILENT_GUARD', test: chrome-quiet, expect: 'entry kept with /REMOVEVJSTERCHROME' }
+          # Suite Setup's uninstaller offers to delete the Companion's settings only when the Store edition is established
+          # absent (Codex review 5): a test-only build, since the offer is checked through its CI stand-in.
+          - { guard: SETTINGS_OFFER, defines: 'BREAK_SETTINGS_OFFER_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'unreadable: the uninstall window would not offer the settings' }
+          # ... and looks at the Store edition once more right before deleting, so a change after the approval keeps
+          # them (Codex review 6); and two accounts' Explorers stay two candidates in the Companion's setup (review 7).
+          - { guard: SETTINGS_STORE_RECHECK, defines: 'BREAK_SETTINGS_STORE_RECHECK_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'store changed: the settings are kept byte for byte' }
+          - { guard: DESKTOP_CONFLICT, defines: 'BREAK_DESKTOP_CONFLICT_GUARD,LEFT_SILENT_TEST', test: companion-identity, expect: 'nothing installed when the person cannot be told' }
+          # The Companion's own uninstaller never deletes its settings when run quietly (companion-setup parity).
+          - { guard: COMPANION_QUIET, defines: 'BREAK_COMPANION_QUIET_GUARD', test: companion-quiet, expect: 'settings kept in a quiet Companion uninstall' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

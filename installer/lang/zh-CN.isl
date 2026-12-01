@@ -132,3 +132,15 @@ DoneNoneInstalled=没有安装任何内容。
 VjsterShortNote=点击“%1”会打开它在 Chrome 应用商店的页面。
 VjsterShortNoteEdge=点击“%1”会在 Edge 中打开它在 Chrome 应用商店的页面。
 VjsterShortRestart=要现在打开商店页面，请在上方选择“%1”。
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=正在安装 Fadester Companion %1...
+CoReadyUpdate=安装程序会将你的 Fadester Companion %1 更新到 %2。你的设置保持不变。点击“%3”继续。
+CoReadySame=Fadester Companion %1 已安装。点击“%2”重新安装；你的设置保持不变。
+CoReadyNewer=你的 Fadester Companion %1 比此安装程序的 %2 更新。点击“%3”仍用 %2 替换它，或点击“%4”保留你的版本。
+CoUninstIntro=点击“%2”会将 Fadester Companion %1 及其“开始”菜单快捷方式从这台电脑移除。
+CoUninstOpen=Fadester Companion 已打开：“%1”会先将其关闭，控制会停止。
+CoUninstSettingsStore=Fadester Companion 的设置保留在 %1：Microsoft Store 版也在使用这些设置。
+CoStoreUnknown=安装程序无法确定登录 Windows 的用户是否安装了 Microsoft Store 版的 Fadester Companion，因此没有安装任何内容：两个副本会争用 OBS 连接和 VJster 端口 48150。请用你自己的帐户登录 Windows 后重新运行安装程序。
+CoUninstSettingsPartial=未能从 %1 删除 Fadester Companion 的全部设置：部分设置可能已被删除，其余仍保留在那里。
+CoSuiteStoreUnknown=未安装 Fadester Companion：安装程序无法确定登录 Windows 的用户是否安装了它的 Microsoft Store 版，而两个副本会争用 OBS 连接和 VJster 端口 48150。其他部分不受影响。请用你自己的帐户登录 Windows 后重新运行安装程序。
+RowStoreUnknown=%1（无法检查 Microsoft Store 版）

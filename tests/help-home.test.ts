@@ -536,6 +536,18 @@ describe("the picture check's own coordinates", () => {
     expect(koreanParticles("**{{ui:obsDocks}}**(Docks)을 클릭", () => "독")).toEqual([]);
   });
 
+  it("checks the particle after words written out in bold too, and never allows both of a pair", () => {
+    const none = () => { throw new Error("no placeholder here"); };
+    // 설치 ends in a vowel: 를 (agy review 2 of the Companion setup found **설치**을)
+    expect(koreanParticles("**설치**을 클릭하세요", none)).toHaveLength(1);
+    expect(koreanParticles("**설치**를 클릭하세요", none)).toEqual([]);
+    expect(koreanParticles("**마침**이 시작해요", none)).toEqual([]);
+    expect(koreanParticles("**마침**가 시작해요", none)).toHaveLength(1);
+    expect(koreanParticles("**취소**을(를) 클릭하세요", none)).toHaveLength(1);
+    // words that do not end in Hangul are left alone
+    expect(koreanParticles("**Plugins**를 클릭", none)).toEqual([]);
+  });
+
   it("names OBS's on-screen words in English through their placeholders", () => {
     expect(literalObsLabels({ ui: { obsPreview: "Preview" }, pages: { a: "Put it in Preview." } })).toHaveLength(1);
     expect(literalObsLabels({ ui: { obsPreview: "Preview" }, pages: { a: "Put it in **{{ui:obsPreview}}**." } })).toEqual([]);

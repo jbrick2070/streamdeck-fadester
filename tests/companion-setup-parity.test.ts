@@ -214,7 +214,12 @@ describe("Fadester Companion setup: uninstall", () => {
   it("started by hand, hands over to /SILENT /FADESTERUI: one window, no Inno Setup box, nothing closed before Remove", () => {
     const init = body("InitializeUninstall");
     expect(init).toContain("if UninstallInteractive() and not UninstallSilent() then");
-    expect(init).toContain("ExpandConstant('{uninstallexe}') + '\" /SILENT /FADESTERUI'");
+    // started directly (no cmd.exe: no AutoRun, no %VAR% expansion of the folder), /NORESTART passed on, and no
+    // hand-over with /LOG (the new copy could not write the same log)
+    expect(init).toContain("Args := '/SILENT /FADESTERUI';");
+    expect(init).toContain("if SwitchGiven('/NORESTART') then Args := Args + ' /NORESTART';");
+    expect(init).toMatch(/if SwitchGiven\('\/LOG'\) then\n\s+Log\([^\n]+\)\n\s+else if Exec\(ExpandConstant\('\{uninstallexe\}'\), Args, '', SW_SHOWNORMAL, ewNoWait, Code\) then/);
+    expect(iss).not.toContain("{cmd}");
     expect(init.indexOf("/SILENT /FADESTERUI")).toBeLessThan(init.indexOf("ShowUninstallChoices"));
     expect(init.indexOf("/SILENT /FADESTERUI")).toBeLessThan(init.indexOf("CloseCompanion("));
     // "open" only when known to run; Windows not answering is not shown as open (CloseCompanion still stops then)
@@ -229,6 +234,14 @@ describe("Fadester Companion setup: uninstall", () => {
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("'companion-quiet' = { Test-CompanionQuietUninstall }");
     expect(tests).toContain("settings kept in a quiet Companion uninstall");
+    // installer/README.md counts the mutation runners as the workflow has them (17 and 11 with the Companion's two)
+    const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+    const first = [...workflow.matchAll(/^\s+- \{ test: [\w-]+, guard: \w+, expect: /gm)].length;
+    const second = [...workflow.matchAll(/^\s+- \{ guard: \w+, defines: /gm)].length;
+    const readme = read("installer/README.md");
+    expect(readme).toContain(`3. **Mutation runs.** ${words[first]![0]!.toUpperCase()}${words[first]!.slice(1)} more fresh runners`);
+    expect(readme).toContain(`${words[second]![0]!.toUpperCase()}${words[second]!.slice(1)} more runners (job \`mutation-v2\`)`);
+    for (const name of ["companion-store", "companion-quiet", "BREAK_COMPANION_QUIET_GUARD", "CoUninstSettingsStore"]) expect(readme, name).toContain(name);
     for (const args of ["@('/SILENT', '/NORESTART')", "@('/SILENT', '/SUPPRESSMSGBOXES', '/FADESTERUI', '/NORESTART')", "@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')"]) {
       expect(tests, args).toContain(`Args = ${args}`);
     }

@@ -1370,26 +1370,33 @@ end;
   Started by hand (unins000.exe with no switches): Inno Setup would add its own "Are you sure" box after this, and the
   Companion would already be closed if that were answered No. So this copy hands over to the uninstaller started
   again with /SILENT /FADESTERUI, exactly as Installed apps starts it (one window, nothing closed before Remove), and
-  stops itself without changing anything (exit 1). The new copy is started a second later, after this one has ended
-  (checked with a probe uninstaller in %TEMP%, 2026-11-30). If it cannot be started, the old way goes on: this window,
-  then Inno Setup's box. }
+  stops itself without changing anything (exit 1). The new copy is started directly (no cmd.exe, so no AutoRun and no
+  %VAR% expansion of the folder), with /NORESTART passed on when given; a probe uninstaller in %TEMP% handed over
+  cleanly in every try (2026-11-30). With /LOG the hand-over is skipped (the new copy could not open that same log while
+  this one still has it): the old way goes on, as it does when the new copy cannot be started: this window, then Inno
+  Setup's box. }
 function InitializeUninstall(): Boolean;
 var
   Closed, Code: Integer;
+  Args: String;
 begin
   Result := True;
   Log('UNINSTALL: interactive ' + Copy('yes', 1, 3 * Ord(UninstallInteractive())) + Copy('no', 1, 2 * Ord(not UninstallInteractive())) +
     ', command line ' + GetCmdTail);
   if UninstallInteractive() and not UninstallSilent() then
   begin
-    if Exec(ExpandConstant('{cmd}'), '/c ping -n 2 127.0.0.1 >nul & start "" "' + ExpandConstant('{uninstallexe}') + '" /SILENT /FADESTERUI',
-            '', SW_HIDE, ewNoWait, Code) then
+    Args := '/SILENT /FADESTERUI';
+    if SwitchGiven('/NORESTART') then Args := Args + ' /NORESTART';
+    if SwitchGiven('/LOG') then
+      Log('UNINSTALL: started by hand with /LOG; no hand-over, so the log has the whole uninstall. Inno Setup''s own box follows the window.')
+    else if Exec(ExpandConstant('{uninstallexe}'), Args, '', SW_SHOWNORMAL, ewNoWait, Code) then
     begin
-      Log('UNINSTALL: started by hand; handed over to "' + ExpandConstant('{uninstallexe}') + '" /SILENT /FADESTERUI. Nothing was changed here.');
+      Log('UNINSTALL: started by hand; handed over to "' + ExpandConstant('{uninstallexe}') + '" ' + Args + '. Nothing was changed here.');
       Result := False;
       Exit;
-    end;
-    Log('UNINSTALL: could not hand over (' + SysErrorMessage(Code) + '); Inno Setup''s own box follows the window.');
+    end
+    else
+      Log('UNINSTALL: could not hand over (' + SysErrorMessage(Code) + '); Inno Setup''s own box follows the window.');
   end;
   if UninstallInteractive() then
   begin

@@ -1319,6 +1319,19 @@ export function koreanParticles(text: string, label: (kind: string, key: string)
     const wanted = pair[0] === "으로" ? (final !== 0 && final !== 8 ? "으로" : "로") : final !== 0 ? pair[0] : pair[1];
     if (particle !== wanted) found.push(`"${words}" takes ${wanted}, not ${particle} (${match[0]})`);
   }
+  // The same after words written out in bold (**설치**를: a button an installer names), and never both particles of a
+  // pair after them (**설치**을(를)): the words are known, so the one right particle is written.
+  for (const match of text.matchAll(new RegExp(`\\*\\*([^*{}]+)\\*\\*(?:\\s?\\([^)]*\\))?(${all})(\\((?:${all})\\))?(?![가-힣])`, "g"))) {
+    const words = match[1]!;
+    if (match[3]) { found.push(`"${words}" takes one particle, not ${match[2]}${match[3]} (${match[0]})`); continue; }
+    const last = [...words].reverse().find((char) => /[가-힣A-Za-z0-9]/.test(char));
+    if (!last || !/[가-힣]/.test(last)) continue;
+    const final = (last.codePointAt(0)! - 0xac00) % 28;
+    const particle = match[2]!;
+    const pair = KOREAN_PARTICLES.find((p) => p.includes(particle))!;
+    const wanted = pair[0] === "으로" ? (final !== 0 && final !== 8 ? "으로" : "로") : final !== 0 ? pair[0] : pair[1];
+    if (particle !== wanted) found.push(`"${words}" takes ${wanted}, not ${particle} (${match[0]})`);
+  }
   return found;
 }
 

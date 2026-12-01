@@ -280,7 +280,8 @@ describe("S2–S7 sign-in and the route table", () => {
         await new Promise((r) => setTimeout(r, 50));
         expect(throwState(second.client)).toEqual(atRest);
         expect(internals(second.client).disconnectedThrow).toBeNull();
-        expect(server.tbarLog.length).toBe(countAfter);
+        // Nothing of the T-bar but the sign-in fence, asked again in the background while it goes unanswered.
+        expect(server.tbarLog.slice(countAfter).every((e) => e.requestType === "tbar_read" && e.requestData.fence === true)).toBe(true);
         expect(second.client.getNativeTbarStatus()).toBe("noAnswer");
         expect(second.factory).not.toHaveBeenCalled();
       }
@@ -288,7 +289,7 @@ describe("S2–S7 sign-in and the route table", () => {
     });
   }
 
-  it("S6 with the T-bar off no accessibility worker is made and no T-bar request of any kind is sent", async () => {
+  it("S6 with the T-bar off no accessibility worker is made, and nothing of the T-bar is sent but the sign-in fence", async () => {
     for (const hello of ["badTbar", "silent"] as const) {
       const h = await vendorHarness(hello);
       expect(route(h.client)).toBe("off");
@@ -296,8 +297,9 @@ describe("S2–S7 sign-in and the route table", () => {
       await h.client.takeTbar().catch(() => undefined);
       await h.client.setTbarPosition(0).catch(() => undefined);
       await h.client.refreshNativeTbar();
-      // Only the sign-in fence, sent while signing in; nothing of the T-bar after it.
-      expect(h.server.tbarLog.map((e) => e.requestData)).toEqual([{ fence: true }]);
+      // Only the sign-in fence (asked again in the background while a silent Midi Fadester leaves it unanswered).
+      expect(h.server.tbarLog.length).toBeGreaterThanOrEqual(1);
+      expect(h.server.tbarLog.every((e) => e.requestType === "tbar_read" && e.requestData.fence === true)).toBe(true);
       expect(h.factory).not.toHaveBeenCalled();
       expect(h.server.nativeSlider).toBe(0);
       expect(h.server.manualTransitionActive).toBe(false);
@@ -349,6 +351,10 @@ describe("S8 one way in", () => {
     expect(helper).toContain("studioModeEnabled: false");
     expect(outside).not.toContain('"SetTBarPosition"');
     expect(outside).not.toContain("studioModeEnabled: false");
+    // Outside the helper Studio Mode is only ever turned on: the layout step and the re-entry after today's take.
+    const enables = [...outside.matchAll(/"SetStudioModeEnabled"\s*,\s*\{([^}]*)\}/g)].map((m) => m[1].trim());
+    expect(enables).toEqual(["studioModeEnabled: true", "studioModeEnabled: true"]);
+    expect(outside.match(/SetStudioModeEnabled/g)).toHaveLength(2);
 
     const h = await vendorHarness();
     await expect(internals(h.client).tbarFallback({ position: 1, release: true })).rejects.toThrow();
@@ -371,6 +377,9 @@ describe("S9–S11 the backend's answer table, Uncertain and the fence", () => {
     };
     return { call, sent };
   }
+  /** A whole ok answer to a write of throw "t" (fields as the contract gives them), with `extra` laid over it. */
+  const whole = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
+    ({ ok: true, epoch: 4, throw: "t", active: true, cursor: 0.4, ...extra });
   const read = (tick: number, extra: Record<string, unknown> = {}) =>
     ({ ok: true, tick, max: 1023, epoch: 4, throw: "t", active: tick > 0, cursor: tick / 1023, ...extra });
 
@@ -378,7 +387,14 @@ describe("S9–S11 the backend's answer table, Uncertain and the fence", () => {
     const at = 300 / 1023;
     const to = 400 / 1023;
     const cases: Array<{ answer: Record<string, unknown> | Error; expect: "done" | "uncertain" | "refusal" | "moved" | "noStart"; actual?: number }> = [
-      { answer: { ok: true, tick: 400 }, expect: "done" },
+      { answer: whole({ tick: 400 }), expect: "done" },
+      // An ok answer is a confirmation only when whole and naming the throw: anything less is unclear.
+      { answer: { ok: true, tick: 400 }, expect: "uncertain" },
+      { answer: whole({ tick: 400, throw: "other" }), expect: "uncertain" },
+      { answer: whole({ tick: 400, epoch: -1 }), expect: "uncertain" },
+      { answer: whole({ tick: 400, active: "yes" }), expect: "uncertain" },
+      { answer: whole({ tick: 400, cursor: 2 }), expect: "uncertain" },
+      { answer: whole({ tick: 400, throw: undefined }), expect: "uncertain" },
       { answer: { ok: true, tick: 401 }, expect: "uncertain" },
       { answer: { ok: true, tick: 400.5 }, expect: "uncertain" },
       { answer: { ok: true }, expect: "uncertain" },
@@ -420,9 +436,10 @@ describe("S9–S11 the backend's answer table, Uncertain and the fence", () => {
   });
 
   it("reads a release's answer the same way: done only with the slider parked at 0 and the throw no longer open", async () => {
-    for (const [answer, done] of [[{ ok: true, tick: 0, throw: "" }, true], [{ ok: true, tick: 0 }, true],
-      [{ ok: true, tick: 1023, throw: "" }, false], [{ ok: true, tick: 1, throw: "" }, false], [{ ok: true, tick: 0, throw: "t" }, false],
-      [{ ok: true, tick: -1 }, false], [{ ok: false, error_code: "tbar_unconfirmed" }, false]] as const) {
+    const parked = (extra: Record<string, unknown> = {}) => whole({ tick: 0, throw: "", active: false, cursor: 0, ...extra });
+    for (const [answer, done] of [[parked(), true], [{ ok: true, tick: 0 }, false], [{ ok: true, tick: 0, throw: "" }, false],
+      [parked({ tick: 1023 }), false], [parked({ tick: 1 }), false], [parked({ throw: "t" }), false], [parked({ epoch: undefined }), false],
+      [parked({ cursor: Number.NaN }), false], [parked({ tick: -1 }), false], [{ ok: false, error_code: "tbar_unconfirmed" }, false]] as const) {
       const backend = new NativeTbarVendor(scripted([answer]).call, { epoch: 1 });
       const outcome = await backend.release(0.9, "take", "t").then(() => "done", (e: unknown) => e);
       if (done) expect(outcome).toBe("done");
@@ -452,7 +469,7 @@ describe("S9–S11 the backend's answer table, Uncertain and the fence", () => {
       new ObsVendorError("timeout", 504), // the fenced read: no answer
       { ok: false, error_code: "tbar_timeout", epoch: 5 }, // fenced read answered at the door: proves nothing
       read(300, { epoch: 6 }), // fenced read answered from OBS's thread, slider still where the step starts
-      { ok: true, tick: 350 }
+      whole({ tick: 350 })
     ]);
     const backend = new NativeTbarVendor(call, { epoch: 4 });
     await expect(backend.move(300 / 1023, 320 / 1023, "t")).rejects.toBeInstanceOf(NativeTbarUncertain);
@@ -1141,5 +1158,85 @@ describe("code review r1 (agy, Codex) on 4a67b0e", () => {
     await expect(h.client.setTbarPosition(0)).rejects.toMatchObject({ code: 409 });
     expect(h.server.tbarRequests("tbar_release")).toEqual([]);
     expect(internals(h.client).nativeThrow).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
+  it("T-bar off with the sign-in fence unanswered: fenced in the background once Midi Fadester answers, so the old write cannot land", async () => {
+    const { server, port } = await startServer("tbar");
+    const first = await connectTo(server, port);
+    await first.client.nudgeTbar(0.2);
+    const at = server.nativeSlider;
+    server.holdNextTbar("tbar_move");
+    void first.client.nudgeTbar(0.2).catch(() => undefined);
+    await vi.waitFor(() => expect(server.heldTbarCount()).toBe(1), { timeout: 2000 });
+    first.client.stop();
+    server.tbarHello = "silent"; // the next sign-in: no hello answered, no fence answered
+    const before = server.tbarLog.length;
+    const second = await connectTo(server, port, { waitPreview: false });
+    expect(route(second.client)).toBe("off");
+    expect(server.tbarLog.slice(before).every((e) => e.reply === null)).toBe(true); // nothing answered yet
+    server.tbarHello = "badTbar"; // Midi Fadester answers T-bar requests again
+    await vi.waitFor(() => expect(server.tbarLog.slice(before).some((e) => e.requestData.fence === true && e.reply?.ok === true)).toBe(true),
+      { timeout: 4000 });
+    const fences = server.tbarLog.length;
+    server.deliverHeldTbar();
+    expect(server.tbarLog.at(-1)?.reply).toMatchObject({ ok: false, error_code: "tbar_stale" });
+    expect(server.nativeSlider).toBe(at);
+    await new Promise((r) => setTimeout(r, 1300));
+    expect(server.tbarLog.length).toBe(fences + 1); // answered once: no more fences
+    expect(route(second.client)).toBe("off");
+  });
+
+  for (const answer of [{ code: "tbar_busy" }, "silent"] as const) {
+    it(`an unclear first move that landed, proven by the closer, whose release is ${typeof answer === "string" ? "unanswered" : "refused"}: shown open, and the next Cancel closes it`, async () => {
+      const h = await vendorHarness();
+      const live = h.client.getCatalog().currentProgramScene;
+      h.server.tbarAnswerNext.set("tbar_move", "unconfirmed");
+      h.server.tbarAnswerNext.set("tbar_release", answer);
+      await h.client.nudgeTbar(0.2);
+      expect(h.server.nativeSlider).toBe(nativeTick(0.2));
+      expect(h.server.tbarRequests("tbar_release")).toHaveLength(1); // the closer proved it and tried
+      expect(h.client.getCatalog().tbarPosition).toBeCloseTo(0.2, 2); // not 0: OBS's slider is open
+      expect(internals(h.client).nativeThrow?.unsettled).toBe(true);
+      await h.client.setTbarPosition(0);
+      expect(h.server.manualTransitionActive).toBe(false);
+      expect(h.server.programSceneName).toBe(live);
+      expect(h.client.getCatalog().tbarPosition).toBe(0);
+    });
+  }
+
+  it("a release whose answer is slow, with Studio Mode turned off and on and a new Preview meanwhile: no Preview repair from it", async () => {
+    const h = await vendorHarness();
+    await h.client.nudgeTbar(0.6);
+    h.server.tbarReplyDelayMs.set("tbar_release", 300);
+    const taking = h.client.takeTbar().catch(() => undefined);
+    await vi.waitFor(() => expect(h.server.tbarRequests("tbar_release")).toHaveLength(1), { timeout: 2000 });
+    h.server.setStudioModeExternally(false);
+    h.server.setStudioModeExternally(true);
+    await vi.waitFor(() => expect(h.client.getCatalog().studioMode).toBe(true), { timeout: 2000 });
+    h.server.previewSceneName = "Scene 3";
+    h.server.emitObsEvent("CurrentPreviewSceneChanged", { sceneName: "Scene 3" });
+    await taking;
+    await new Promise((r) => setTimeout(r, 100));
+    expect(h.server.previewSceneName).toBe("Scene 3");
+    expect(h.server.directCallLog.filter((c) => c.requestType === "SetCurrentPreviewScene")).toEqual([]);
+  });
+
+  it("Cancel after a take whose release went unanswered: the closer finishes the take and says Cancel came too late", async () => {
+    const h = await vendorHarness();
+    const next = h.client.getCatalog().currentPreviewScene;
+    const notes: string[] = [];
+    h.client.on("tbarTurnIgnored", (reason: string) => notes.push(reason));
+    await h.client.nudgeTbar(0.3);
+    h.server.tbarAnswerNext.set("tbar_release", "silent");
+    h.server.tbarAnswerNext.set("tbar_read", "silent");
+    await h.client.takeTbar(); // the take's release goes out; no answer, and the closer cannot read
+    expect(internals(h.client).nativeThrow?.releasedEnd).toBe("take");
+    await h.client.setTbarPosition(0); // the operator turns back
+    expect(h.server.tbarRequests("tbar_release").map((r) => r.end)).toEqual(["take", "take"]);
+    expect(h.server.programSceneName).toBe(next);
+    expect(notes).toContain("a take already sent was finished; Cancel came too late");
   });
 });

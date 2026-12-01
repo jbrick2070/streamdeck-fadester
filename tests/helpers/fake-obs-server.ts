@@ -701,6 +701,8 @@ export class FakeObsServer {
    * done and no answer, or refused with a code (nothing written).
    */
   public readonly tbarAnswerNext = new Map<string, TbarScriptedAnswer>();
+  /** The next request of a type is carried out at once, and its answer sent this many ms later. */
+  public readonly tbarReplyDelayMs = new Map<string, number>();
   /** Answers for the next requests of a type, one each, in order (after `tbarAnswerNext`). */
   public readonly tbarAnswerQueue = new Map<string, TbarScriptedAnswer[]>();
   /** T-bar requests held before they reach the door, delivered later with `deliverHeldTbar()`. */
@@ -2332,7 +2334,15 @@ export class FakeObsServer {
             return;
           }
           const reply = this.handleTbarRequest(vReqType, vReqData);
-          if (reply) this.sendResponse(ws, requestId, requestType, true, 100, "", { vendorName, requestType: vReqType, responseData: reply });
+          if (!reply) return;
+          const send = (): void => this.sendResponse(ws, requestId, requestType, true, 100, "", { vendorName, requestType: vReqType, responseData: reply });
+          const delay = this.tbarReplyDelayMs.get(vReqType);
+          if (delay !== undefined) {
+            this.tbarReplyDelayMs.delete(vReqType);
+            setTimeout(send, delay); // done at once in OBS; the answer is slow to arrive
+          } else {
+            send();
+          }
         };
         if (this.tbarHoldNext.delete(vReqType)) {
           this.tbarHeld.push({ type: vReqType, deliver: run });

@@ -118,12 +118,21 @@ How Fadester for OBS (Stream Deck, OpenDeck) uses them:
   or `ok` without a `tbar` field → today's path (OBS's slider through Windows UI Automation / macOS Accessibility, or
   obs-websocket). Anything else → the T-bar is off for that connection (the dial's settings page says Midi Fadester
   did not answer); that connection still sends the sign-in fence once while signing in (up to 3 times when the hello
-  was answered), so a write an earlier connection left on its way cannot land, and nothing of the T-bar after it. NotReady is asked again on the same connection. `FADESTER_TBAR_ROUTE=accessibility` (hand tests)
+  was answered) and, while none is answered from OBS's thread, once a second in the background until one is, so a
+  write an earlier connection left on its way cannot land; nothing else of the T-bar. (A deliberate deviation from
+  design v7, which sends nothing of the T-bar on such a connection: an unfenced connection could not rule out a late
+  write.) A silent Midi Fadester holds up "connected" by about 4 s (three hellos and one fence, 1 s each). NotReady is asked again on the same connection. `FADESTER_TBAR_ROUTE=accessibility` (hand tests)
   signs in and fences, then takes today's path.
 - **On that route the dial sends only these three requests**: never `SetTBarPosition`, never Studio Mode off. Moves
   and releases wait 700 ms for an answer, reads 1000 ms; one call at a time.
-- **A release is done** only when its answer is `ok` with `tick` 0 (OBS parked the slider) and that throw no longer
-  open; any other `ok` is unclear.
+- **A write is confirmed** only by a whole `ok` answer (`tick`, `epoch`, `throw`, `active`, `cursor`, all well formed):
+  a move with the tick asked and its throw open under its name; a release with `tick` 0 (OBS parked the slider) and
+  that throw no longer open. Any other `ok` is unclear.
+- **The settings page** says "Midi Fadester could not move the T-bar." after Midi Fadester itself refuses a step or a
+  read (not for a stale fence, "not yours any more", a first move OBS did not start, or another transition running).
+  A deliberate addition to design v7's lines.
+- **Cancel after a take whose release went unanswered:** the closer finishes the take (design 4.5: a sent release
+  keeps its end) and logs "a take already sent was finished; Cancel came too late".
 - **A throw a hand opened** (no name in `tbar_read`) gets its record only from a move, so before its release the dial
   sends one `tbar_move` toward the release's end (to 1, or to 1023), which takes it over; then the one release.
 - **After a reconnect** a remembered throw is taken on only on the same `instance`, with a fenced read that names it

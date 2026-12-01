@@ -81,6 +81,9 @@ const SCENE_CYCLE_HOLD_MAX_MS = 2000;
 
 export type DirectSceneOperation = "preview" | "cut" | "transition";
 
+/** With the T-bar off and its sign-in fence unanswered, the fence is asked again this often until it is answered. */
+export const TBAR_OFF_FENCE_RETRY_MS = 1000;
+
 export function sceneTargetIndex(target: string): number | undefined {
   const match = /^__scene_index_(\d+)__$/.exec(target);
   return match ? Number(match[1]) : undefined;
@@ -1525,6 +1528,7 @@ export class DirectObsClient extends ObsVendorClient {
     let route = tbarRouteForHello(outcome!);
     let backend: NativeTbarVendor | null = null;
     let instance = "";
+    let offFenceAgain = false;
     /** The sign-in fence: a fenced read answered from OBS's thread, up to `tries` times. Its epoch, or null. */
     const fence = async (tries: number): Promise<number | null> => {
       for (let attempt = 0; attempt < tries; attempt++) {
@@ -1550,8 +1554,9 @@ export class DirectObsClient extends ObsVendorClient {
       // The T-bar off: nothing of the T-bar is sent on this connection, except this one sign-in fence, so a write an
       // earlier connection left on its way cannot land once this connection has signed in. Its outcome changes nothing.
       // (Once when Midi Fadester gave no answer at all; up to 3 times when it answered something unclear.)
-      await fence(outcome!.kind === "reply" ? TBAR_VENDOR_SIGN_IN_TRIES : 1);
+      const fenced = await fence(outcome!.kind === "reply" ? TBAR_VENDOR_SIGN_IN_TRIES : 1);
       if (gone()) throw lost();
+      if (fenced === null) offFenceAgain = true;
     }
     // Hand tests: sign in and fence first, then today's path.
     if (route === "vendor" && this.tbarRouteOverride === "accessibility") {
@@ -1560,6 +1565,30 @@ export class DirectObsClient extends ObsVendorClient {
     }
     if (route === "off") backend = new NativeTbarVendor(call, { closed: true });
     record(route, instance, backend);
+    if (route === "off" && offFenceAgain) this.fenceUntilAnswered(connection, socket, call);
+  }
+
+  /**
+   * The T-bar off and its sign-in fence unanswered: an unanswered fence proves nothing, so it is asked again once a
+   * second, in the background, until one is answered from OBS's thread or the connection ends. Nothing else of the
+   * T-bar is sent, and the T-bar stays off for the connection either way.
+   */
+  private fenceUntilAnswered(connection: number, socket: object | null, call: TbarVendorCall): void {
+    const again = (): void => {
+      const timer = setTimeout(() => {
+        const record = this.tbarRoute;
+        if (!record || record.connection !== connection || record.socket !== socket || record.route !== "off" ||
+          this.currentSocket() !== socket || !this.isRunning()) return;
+        call("tbar_read", { fence: true }, this.tbarVendorTimeoutsMs.read).then(
+          (reply) => {
+            if (!tbarAnsweredFromObsThread(reply)) again();
+          },
+          () => again()
+        );
+      }, TBAR_OFF_FENCE_RETRY_MS);
+      timer.unref?.();
+    };
+    again();
   }
 
   /**
@@ -1812,6 +1841,8 @@ export class DirectObsClient extends ObsVendorClient {
     }
     this.requireControlGeneration(generation);
     this.nativeReach = "following";
+    // Studio Mode changed while the answer was on its way (the throw was ended then): no Preview repair from it.
+    if (this.nativeThrow !== own || !this.catalog.studioMode) return "closed";
     await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
     return "closed";
   }
@@ -1845,6 +1876,8 @@ export class DirectObsClient extends ObsVendorClient {
         return "dropped";
       }
       this.requireControlGeneration(generation);
+      // Studio Mode changed (or the throw was ended) while the read was on its way: the throw is gone, nothing more.
+      if (this.nativeThrow !== own || !this.catalog.studioMode) throw new DirectObsError(ownText("errorControlChanged"), 409);
       const lettingGo = (): never => {
         this.abandonNativeThrow();
         this.emitDirectState();
@@ -1872,17 +1905,22 @@ export class DirectObsClient extends ObsVendorClient {
           own.released = wasReleased;
           own.releasedEnd = wasEnd;
           own.unsettled = true;
+          this.showUnsettled(own);
           this.noteTbarIgnored("cannot reach OBS's T-bar slider");
           return "dropped";
         }
         if (error instanceof NativeTbarUncertain) {
           own.unsettled = true; // remembered as released
+          this.showUnsettled(own);
           return "dropped";
         }
         throw error;
       }
       this.requireControlGeneration(generation);
       this.lastCloserEnd = wanted;
+      if (wanted === "take" && end === "cancel") this.noteTbarIgnored("a take already sent was finished; Cancel came too late");
+      // Studio Mode changed while the release's answer was on its way: OBS's state is not the throw's any more.
+      if (this.nativeThrow !== own || !this.catalog.studioMode) return "closed";
       await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
       return "closed";
     } finally {

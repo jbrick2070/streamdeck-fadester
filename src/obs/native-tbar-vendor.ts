@@ -88,6 +88,18 @@ export function parseTbarRead(reply: Record<string, unknown>): TbarVendorRead | 
   return { tick, position: tick / NATIVE_TBAR_MAX, active, cursor, throwName: name, epoch };
 }
 
+/**
+ * Whether an ok answer to a move or release carries every field the contract gives a T-bar answer, well formed: a
+ * whole `tick` 0..1023, `epoch`, `throw` (1..64 characters or ""), `active`, `cursor` 0..1. Anything less is unclear.
+ */
+export function tbarWriteAnswerWhole(reply: Record<string, unknown>): boolean {
+  const { tick, epoch, active, cursor } = reply;
+  const name = reply.throw;
+  return reply.ok === true && isTick(tick) && isWhole(epoch) && epoch >= 0 && typeof active === "boolean" &&
+    typeof cursor === "number" && Number.isFinite(cursor) && cursor >= 0 && cursor <= 1 &&
+    typeof name === "string" && name.length <= TBAR_NAME_MAX;
+}
+
 /** Midi Fadester's error code, when the reply is a refusal. */
 export function tbarErrorCode(reply: Record<string, unknown>): string {
   return reply.ok !== true && typeof reply.error_code === "string" ? reply.error_code : "";
@@ -206,7 +218,7 @@ export class NativeTbarVendor implements NativeTbar {
         throw: throwName ?? "",
         from: expected,
         to: desired
-      }, (tick) => tick === desired);
+      }, (tick, answer) => tick === desired && answer.throw === throwName);
       return reply / NATIVE_TBAR_MAX;
     });
   }
@@ -293,7 +305,7 @@ export class NativeTbarVendor implements NativeTbar {
     }
     if (reply.ok === true) {
       const tick = reply.tick;
-      if (isTick(tick) && tickIsRight(tick, reply)) return tick;
+      if (tbarWriteAnswerWhole(reply) && isTick(tick) && tickIsRight(tick, reply)) return tick;
       this.uncertain = true;
       throw new NativeTbarUncertain("Midi Fadester did not confirm the T-bar position.");
     }

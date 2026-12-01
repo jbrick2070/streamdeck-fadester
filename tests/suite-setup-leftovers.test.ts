@@ -446,6 +446,8 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(run).toContain("if LeftOffered[LOldIdOd] and (Pos('CONFLICT com.jbrick2070.fadester-for-obs obs-connection ', Lines[I]) = 1) then OdOldIdObsDiffers := True;");
     expect(summary).toMatch(/if OdOldIdObsDiffers and LeftStays\(LOldIdOd\) then\s+SetFinish\('FIN-OD-OLDID-OBS', CustomMessage\('FinUpgradeOdOldIdObs'\), 'opendeck-upgrade'\);/);
     expect(message("en", "FinUpgradeOdOldIdObs")).toContain("Your keys work as before.");
+    // only from a run that finished: a run that was put back (exit 3 or 4) never says it (agy QA round 2 of the r1 fixes)
+    for (const flag of ["OdVjsterObsDiffers := True;", "OdOldIdObsDiffers := True;"]) expect(run.indexOf(flag), flag).toBeGreaterThan(run.indexOf("if Code <> 0 then Exit;"));
     // the help topic names both plugins, in every language
     expect(read("docs/help-src/locales/en.json")).toContain("of the separate VJster plugin, or of the VJster in the older Fadester for OBS, differs");
   });

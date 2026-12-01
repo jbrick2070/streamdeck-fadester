@@ -2220,8 +2220,6 @@ begin
   begin
     Log('OD-UPGRADE: ' + Lines[I]);
     if Pos('BACKUP ', Lines[I]) = 1 then BackedUp := True;
-    if LeftOffered[LVjsterOd] and (Pos('CONFLICT com.jbrick2070.vjster obs-connection ', Lines[I]) = 1) then OdVjsterObsDiffers := True;
-    if LeftOffered[LOldIdOd] and (Pos('CONFLICT com.jbrick2070.fadester-for-obs obs-connection ', Lines[I]) = 1) then OdOldIdObsDiffers := True;
   end;
   Log('OD-UPGRADE: the helper ended with exit code ' + IntToStr(Code) + '.');
   { moved.txt names the backup only when there is one (nothing to change: no backup, no line). }
@@ -2242,6 +2240,10 @@ begin
       if MoveAsideOwnPlugin(LOldIdOd) then SetOutcome('UPGRADED-OPENDECK', FmtMessage(CustomMessage('DoneUpgradeOd'), [Version]));
     if LeftOffered[LVjsterOd] and (Pos('READY com.jbrick2070.vjster ', Lines[I]) = 1) then
       if MoveAsideOwnPlugin(LVjsterOd) then SetOutcome('UPGRADED-VJSTER-OD', CustomMessage('DoneUpgradeOdVjster'));
+    { An old copy kept on purpose for its VJster's OBS connection: only from a run that finished (exit 0), so a run that
+      was put back never shows that line (agy QA round 2 of the r1 fixes). }
+    if LeftOffered[LVjsterOd] and (Pos('CONFLICT com.jbrick2070.vjster obs-connection ', Lines[I]) = 1) then OdVjsterObsDiffers := True;
+    if LeftOffered[LOldIdOd] and (Pos('CONFLICT com.jbrick2070.fadester-for-obs obs-connection ', Lines[I]) = 1) then OdOldIdObsDiffers := True;
   end;
   if not LeftDetectedNow(LOldIdOd) and not LeftDetectedNow(LVjsterOd) then OdUpgradeState := 1;
 end;

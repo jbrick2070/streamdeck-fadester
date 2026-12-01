@@ -468,7 +468,12 @@ internal static class Program
             await fader.CancelAsync();
             await real.Idle;
         }
-        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+        finally
+        {
+            // A journal file a failed check left read-only would make the clean-up throw and hide that failure.
+            try { if (File.Exists(TbarJournal.Location(dir, 4455))) File.SetAttributes(TbarJournal.Location(dir, 4455), FileAttributes.Normal); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
     }
 
     [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]

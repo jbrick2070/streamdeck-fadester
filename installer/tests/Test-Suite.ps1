@@ -378,6 +378,31 @@ function Test-Companion {
   foreach ($exe in 'Fadester Companion.exe', 'FadesterCompanionBridge.exe', 'FadesterNativeSlider.exe') {
     Check (Test-Path -LiteralPath (Join-Path $companionDir $exe)) "$exe installed under its exact name"
   }
+  # Its entry opens the Companion's own uninstall window from Installed apps (as Fadester Suite's does); tools keep
+  # Inno Setup's quiet command, and Suite Setup's uninstaller runs the program only, with its own arguments.
+  $entry = Get-ItemProperty -LiteralPath (Uninstall-Key $c.companion.appId)
+  Check ($entry.UninstallString -match '/SILENT /FADESTERUI$') 'Installed apps opens the Companion''s own uninstall window (/SILENT /FADESTERUI)'
+  Check ($entry.QuietUninstallString -match '"\s+/SILENT$') 'the Companion''s quiet uninstall stays as Inno Setup writes it ("...unins000.exe" /SILENT)'
+  Check ((Uninstaller-Path $c.companion.appId) -match 'unins\d+\.exe$') 'the program in the Companion''s entry is found without its arguments'
+}
+
+function Test-CompanionStoreEdition {
+  Write-Host 'companion-store: the Companion''s own setup, run silently beside the Microsoft Store edition, installs nothing'
+  $companionSetup = Get-ChildItem -LiteralPath (Split-Path -Parent $Setup) -Filter 'FadesterCompanion-*-Setup.exe' | Select-Object -First 1
+  if (-not $companionSetup) { Check $false "the Companion's own setup is next to the suite setup ($(Split-Path -Parent $Setup))"; return }
+  if (Installed $c.companion.appId) { Check $false 'Fadester Companion must not be installed before this test'; return }
+  $null = New-Item -Path $storeKey -Force
+  try {
+    $log = Join-Path $work 'companion-store.log'
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion setup beside the Store edition' $log
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -ne 0) "the Companion's own setup exits with an error beside the Store edition (exit $($p.ExitCode))"
+    Check ($text -cmatch 'STORE-EDITION: the Microsoft Store edition of Fadester Companion is installed') 'the log says the Store edition is why'
+    Check (-not (Installed $c.companion.appId)) 'the Companion''s own setup does not install beside the Store edition'
+    Check (-not (Test-Path -LiteralPath (Join-Path $companionDir 'Fadester Companion.exe'))) 'no Companion files were written'
+  } finally {
+    Remove-Item -Path $storeKey -Force -ErrorAction SilentlyContinue
+  }
 }
 
 function Companion-Processes {
@@ -423,7 +448,7 @@ function Test-CompanionStuckUninstall {
     while ((Get-Date) -lt $deadline -and (Companion-Processes).Count -eq 0) { Start-Sleep -Milliseconds 200 }
     Check ((Companion-Processes).Count -ge 1) 'the stand-in runs from the Companion''s folder'
     $log = Join-Path $work 'companion-stuck-uninstall.log'
-    $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
+    $cmd = Uninstaller-Path $c.companion.appId
     $p = Start-Bounded $cmd @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion uninstall' $log
     Start-Sleep -Seconds 2
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
@@ -470,7 +495,7 @@ function Test-CompanionRunningUninstall {
     Check (@($running | Where-Object Name -eq 'Fadester Companion.exe').Count -ge 1) "the Companion runs before the uninstall ($(@($running.Name) -join ', '))"
     Check (-not $standalone.HasExited) "the bridge of its own still runs before the uninstall (exit $(if ($standalone.HasExited) { $standalone.ExitCode }))"
     $log = Join-Path $work 'companion-running-uninstall.log'
-    $cmd = (Get-ItemProperty -LiteralPath $key).UninstallString.Trim('"')
+    $cmd = Uninstaller-Path $c.companion.appId
     $p = Start-Bounded $cmd @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion uninstall' $log
     Start-Sleep -Seconds 2
     $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
@@ -513,7 +538,7 @@ function Test-CompanionOverRunning {
     Check ($p.ExitCode -eq 0) "setup over a running Companion succeeds (exit $($p.ExitCode))"
     Check ($text -cmatch 'CLOSE-COMPANION: Fadester Companion is running from ') 'the log says the running Companion was found'
     Check ($text -cmatch 'CLOSE-COMPANION: closed') 'the log says it was closed before files were replaced'
-    Check ($panel.HasExited) 'the Companion window process ended'
+    Check ($text -cmatch 'UPDATE: Fadester Companion \S+ is installed; this setup carries ') 'the log names the version it updates (its one page says it)'    Check ($panel.HasExited) 'the Companion window process ended'
     Check (Installed $c.companion.appId) 'Fadester Companion is installed'
     foreach ($exe in 'Fadester Companion.exe', 'FadesterCompanionBridge.exe', 'FadesterNativeSlider.exe') {
       Check (Test-Path -LiteralPath (Join-Path $companionDir $exe)) "$exe is installed"
@@ -1656,6 +1681,7 @@ function Test-ChromeQuietIgnored {
 
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; full = { Test-FullInstallWithStoreEdition }
+  'companion-store' = { Test-CompanionStoreEdition }
   companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
   'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
   'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }
@@ -1670,7 +1696,7 @@ $tests = [ordered]@{
   'left-opendeck' = { Test-LeftOpenDeck }; 'left-sd-pending' = { Test-LeftSdPending }
 }
 # Mutation checks need their prerequisites in place first.
-$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }
+$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-store' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }
 if ($Only) {
   $name = if ($Only -eq 'store-edition') { 'full' } else { $Only }
   foreach ($p in @($prereq[$Only])) { if ($p) { & $tests[$p]; $script:failures = @() } }

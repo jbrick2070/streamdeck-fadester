@@ -4,6 +4,22 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion's own setup: as clear and helpful as Fadester Suite Setup
+
+#### Changed
+- **Its own title** in all 13 languages: "Fadester Companion Setup 1.6.0" (not "Setup - Fadester Companion 1.6.0"), message boxes "Fadester Companion Setup", the uninstaller's windows "Remove Fadester Companion".
+- **An update says what it does:** its one page says "Setup updates your Fadester Companion 1.5.2 to 1.6.0. Your settings stay as they are." (or that the same or a newer version is installed), instead of Inno Setup's generic Ready page with the folder in a box.
+- **One steady progress line**, "Installing Fadester Companion 1.6.0...", with the bar; no file names flickering under it.
+- **The last page** says what was installed and the next step (and the TourBox Console import step when TourBox Console is found), then **Open Fadester Companion** (ticked; Finish starts it in setup's language) and, on a first install with Chrome or Edge found, **Add VJster to Chrome** (ticked, with what Finish does): Finish opens VJster's Chrome Web Store page and the Companion starts beside the clock so it does not cover the page. The store page only: nothing is written for Chrome.
+- **Help on every page** opens the Companion setup's own topic (`setup.html#companion-setup`), and every uninstall window has Help (`#companion-uninstall`). Both topics are new on the help's Suite Setup page, in 13 languages.
+- **Never beside the Microsoft Store edition:** run by hand, the Companion's own setup now refuses with Suite Setup's sentence, as Suite Setup always did (two copies would fight over the OBS connection and VJster's port).
+- **Uninstall from Installed apps** opens one window of its own, **Remove Fadester Companion**: what goes, that a running Companion is closed first, and **Also delete Fadester Companion's settings** (ticked, with the folder; offered only for the signed-in person's own folder and never with the Store edition), Help, **Remove** / **Cancel**. Deleting the settings asks once more exactly as Suite Setup's uninstaller (**Delete settings and remove** / **Go back** / **Cancel**). Each step is named "(1 of 2)", and a closing window with Help says where the settings are when they stay. Before, Inno Setup's two plain boxes, an extra OK/Cancel box when the Companion was open, and the settings were always kept without a word.
+
+#### Developer notes
+- `FadesterCompanion.iss`: no `[Run]` line (setup's own `CompanionBox`/`VjsterBox`, `FinishCompanion` with `--language` and `--after-setup`); `InitializeSetup` reads the installed version and checks the Store edition (`BREAK_STORE_GUARD`, the switch build-suite.ps1 already passes to both compiles; it now also passes `/DStorePrefix`); `UninstallOpensWindow` appends `/SILENT /FADESTERUI` to the entry's `UninstallString` (Suite Setup's uninstaller and CI run the program only, with their own arguments); the uninstall window, the approval and the closing window are copied from `FadesterSuite.iss` (`AskSettingsDelete`, `ShowUninstallDone`, `OpenUrlUnelevated`, `ShowAddress`). `SetupLogging=yes`. Quiet runs are unchanged.
+- New keys `Co*` at the end of each `installer/lang/<code>.isl`; titles in `lang/companion-messages.isl`; reused Suite keys say the same in both scripts.
+- Tests: `tests/companion-setup-parity.test.ts`; the help surface table and label checks in `tests/help-home.test.ts`; CI `companion-store` (and its `BREAK_STORE_GUARD` mutation run, with the variants' Companion setups now uploaded), the entry's `/SILENT /FADESTERUI` and quiet string, and the update line in `companion-over-running`.
+
 ### Companion: the VJster port is always said to be left to the deck
 
 #### Fixed

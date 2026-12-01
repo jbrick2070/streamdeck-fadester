@@ -4,12 +4,34 @@
 ; The app is "Fadester Companion.exe" with its engine "FadesterCompanionBridge.exe". Up to 0.1.3 they were named
 ; "Fadester for TourBox.exe" and "FadesterTourBoxBridge.exe": setup still looks for those when it checks that the app is
 ; closed, and removes them on an update, so one install never holds both names.
-; Settings live in %LOCALAPPDATA%\FadesterTourBox and are never removed by uninstall (the Microsoft Store copy may use them).
+; Settings live in %LOCALAPPDATA%\FadesterTourBox. They are kept unless the person at the screen ticks "Also delete
+; Fadester Companion's settings" in the uninstall window and approves it once more (as in Fadester Suite Setup); a quiet
+; uninstall never deletes them, and they are never offered when the Microsoft Store edition (which uses the same
+; folder) is installed for that person, or when the uninstaller runs with another account's password.
 ; A Companion running from this install's folder is closed before files are replaced or removed (CloseCompanion): asked
 ; to quit with "Fadester Companion.exe --quit <folder>", the same Quit as its icon's menu, then, as a last resort, any of
 ; its processes still running from that folder are ended. A ZIP copy elsewhere and the Store copy are left alone.
 ; "Open when I sign in" (the app's own tick box) is one value under a user's Run key; uninstall removes it for every
 ; signed-in user whose value starts this install's program (RemoveSignInStart), so no dead start-up entry is left.
+;
+; What a person sees (parity with Fadester Suite Setup, release-drafts plan companion-setup-parity.md):
+; - The title "Fadester Companion Setup <version>" (lang\companion-messages.isl), the Windows 11 look, Help bottom left
+;   on every page (setup.html#companion-setup in setup's language, as the signed-in person).
+; - First install: the folder page (its button says Install). Update: one page that says which version it updates
+;   ("updates your 1.5.2 to 1.6.0"), or that the same or a newer one is installed (ReadyText).
+; - While it installs: one steady line, "Installing Fadester Companion <version>...", and Inno Setup's bar.
+; - The last page: what was installed and the next step; "Open Fadester Companion" (ticked: Finish starts it as the
+;   signed-in person, in setup's language); on a first install with Chrome or Edge found, "Add VJster to Chrome" (or
+;   Edge), ticked: Finish opens VJster's Chrome Web Store page and the Companion starts in the notification area
+;   (--after-setup), so it does not cover that page. Never a registry entry for Chrome.
+; - Never beside the Microsoft Store edition (STORE-EDITION): setup stops before any page, with Suite Setup's sentence.
+; - Uninstall from Installed apps (/SILENT /FADESTERUI on the entry, as Fadester Suite): one window of setup's own,
+;   "Remove Fadester Companion" (what goes, that a running Companion is closed first, the settings box), Help bottom
+;   left, Remove / Cancel; the settings approval (Delete settings and remove / Go back / Cancel); each step named with
+;   "k of N"; one closing window with Help. A quiet uninstall (Suite Setup's, a tool's) is as before: no window, the
+;   Companion closed, settings kept.
+; Log markers: STORE-EDITION, CLOSE-COMPANION, COMPANION, VJSTER-STORE, HELP, UNINSTALL, UNINSTALL-SETTINGS-ASK,
+; UNINSTALL-SETTINGS, PROGRESS.
 
 ; The Windows 11 look (WizardStyle=modern dynamic windows11, as Fadester Suite Setup) needs Inno Setup 6.7.0 or later.
 #if Ver < EncodeVer(6, 7, 0)
@@ -18,6 +40,10 @@
 
 #ifndef CompanionVersion
   #error Pass /DCompanionVersion, /DCompanionAppId and /DCompanionSource (build-suite.ps1 does).
+#endif
+; The Microsoft Store edition's package family (components.json storePackageFamilyPrefix; build-suite.ps1 passes it).
+#ifndef StorePrefix
+  #define StorePrefix "Fluxxuuss.FadesterCompanion_"
 #endif
 
 [Setup]
@@ -33,7 +59,8 @@ DisableProgramGroupPage=yes
 ; No Ready page: it only repeated the folder in a large empty box (hand test finding 5). The folder page is the last
 ; page before installing: its button says Install (CurPageChanged) and its sentence names that button
 ; (lang\companion-messages.isl). On an update Inno Setup skips the folder page; the Ready page is then the only page
-; (Inno Setup ignores DisableReadyPage when no page comes before it) and its button says Install already.
+; (Inno Setup ignores DisableReadyPage when no page comes before it): its button says Install, its text says which
+; version it updates (ReadyText), and its memo box, which only repeated the folder, is hidden.
 DisableReadyPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
@@ -42,10 +69,13 @@ UninstallDisplayIcon={app}\Fadester Companion.exe
 UninstallDisplayName=Fadester Companion
 Compression=lzma2
 SolidCompression=yes
+; A log of every run, as Fadester Suite Setup keeps one (for support: %TEMP%\Setup Log <date>.txt).
+SetupLogging=yes
 ; The Windows 11 look, light or dark as Windows is set, the same as Fadester Suite Setup, with the suite's own
 ; pictures (installer\art, made by make-wizard-art.py) instead of Inno Setup's box and disc (hand test finding 11):
 ; the suite's faders as the tall picture, the Companion's own app icon as the small one at the top right (a dark
-; rounded tile, so one set serves light and dark mode). Paths are relative to this script (installer\).
+; rounded tile, so one set serves light and dark mode). Paths are relative to this script (installer\). The style also
+; draws the uninstaller's windows and the custom ones below (CreateCustomForm); the script sets no colours.
 WizardStyle=modern dynamic windows11
 SetupIconFile=..\tourbox\panel\fadester.ico
 WizardImageFile=art\wizard-100.png,art\wizard-125.png,art\wizard-150.png,art\wizard-175.png,art\wizard-200.png,art\wizard-225.png,art\wizard-250.png
@@ -74,6 +104,7 @@ SignTool=fadester
 [CustomMessages]
 ; English. The other 12 languages are in installer\lang\<code>.isl, shared with FadesterSuite.iss.
 ; Every English entry is en.-prefixed: an entry without a prefix applies to every language and hides the translations.
+; A key FadesterSuite.iss has too says the same there (tests/companion-installer-languages.test.ts).
 en.OpenCompanion=Open Fadester Companion
 ; The shortcut before the help home (up to 1.5.2): its old name, so an update removes it.
 en.IconGuide=Fadester Companion quick guide
@@ -85,6 +116,34 @@ en.ClosingCompanion=Fadester Companion is open. Click OK to close it and go on: 
 en.CompanionCheckFailed=Windows could not say whether Fadester Companion is still running, so nothing was changed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then try again.
 en.CompanionLeftOpen=Setup stopped because you chose to leave Fadester Companion open. Nothing was changed. Run setup again when you are ready to close it.
 en.CompanionStillRunning=Fadester Companion could not be closed, so nothing was removed. Right-click the Fadester Companion icon in the notification area beside the clock, choose Quit Fadester Companion, then uninstall again.
+; Fadester Suite Setup's own words, for the same things here.
+en.NoteStore=The Microsoft Store edition of Fadester Companion is installed, so setup does not install the standalone copy: two copies would fight over the OBS connection and VJster port 48150. The Store edition updates itself. To switch to the standalone copy, uninstall the Store edition in Windows Installed apps, then run setup again.
+en.DoneInstalled=%1 installed.
+en.DoneNextCo=Open Fadester Companion from the Start menu: it finds OBS and starts its controls by itself.
+en.DoneTourBox=TourBox: to add the Fadester preset to TourBox Console, open Fadester Companion, choose its Setup tab and click Import into TourBox Console.
+en.VjsterTick=Add VJster to Chrome
+en.VjsterTickNote=VJster sets YouTube's speed and quality from your controls. Clicking %1 opens its Chrome Web Store page: click Add to Chrome there.
+en.VjsterTickEdge=Add VJster to Edge
+en.VjsterTickNoteEdge=VJster sets YouTube's speed and quality from your controls. Clicking %1 opens its Chrome Web Store page in Edge: add VJster from there.
+en.UninstRemove=Remove
+en.UninstSettings=Also delete Fadester Companion's settings
+en.UninstSettingsWhere=Ticked: deleted after one more question. They are in %1
+en.UninstSettingsAskTitle=Delete Fadester Companion's settings?
+en.UninstSettingsAskText=Fadester Companion's settings will be deleted from this folder. They cannot be brought back.
+en.UninstSettingsAskDelete=Delete settings and remove
+en.UninstSettingsAskBack=Go back
+en.UninstSettingsKept=Fadester Companion's settings were kept in %1.
+en.UninstSettingsKeptWhy=Fadester Companion's settings were kept in %1, because setup could not make sure it was safe to delete them now.
+en.UninstStepPart=Removing %1... (%2 of %3)
+en.UninstStepSettings=Deleting Fadester Companion's settings... (%1 of %2)
+; This setup's own: the update page, the progress line, and the uninstall window.
+en.CoStatusInstalling=Installing Fadester Companion %1...
+en.CoReadyUpdate=Setup updates your Fadester Companion %1 to %2. Your settings stay as they are. Click %3 to go on.
+en.CoReadySame=Fadester Companion %1 is already installed. Click %2 to install it again; your settings stay as they are.
+en.CoReadyNewer=Your Fadester Companion %1 is newer than this setup's %2. Click %3 to replace it with %2 anyway, or %4 to keep yours.
+en.CoUninstIntro=Clicking %2 removes Fadester Companion %1 from this PC, with its shortcuts in the Start menu.
+en.CoUninstOpen=Fadester Companion is open: %1 closes it first, and its controls stop.
+en.CoUninstSettingsStore=Fadester Companion's settings stay in %1: the Microsoft Store edition uses them too.
 
 [Messages]
 #include "lang\companion-messages.isl"
@@ -98,8 +157,8 @@ Source: "{#CompanionSource}\Fadester Companion.exe"; DestDir: "{tmp}"; DestName:
 Name: "{group}\Fadester Companion"; Filename: "{app}\Fadester Companion.exe"
 Name: "{group}\{cm:IconHelp}"; Filename: "{app}\START-HERE.html"
 
-[Run]
-Filename: "{app}\Fadester Companion.exe"; Description: "{cm:OpenCompanion}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; No [Run] line: "Open Fadester Companion" is a tick box of setup's own on the last page (FinishCompanion), so the
+; Companion starts in setup's language, and in the notification area when VJster's store page opens too.
 
 [InstallDelete]
 ; Files of an install made before the rename (0.1.3 and earlier).
@@ -143,29 +202,311 @@ Type: dirifempty; Name: "{app}\source\tourbox\guide"
 Type: files; Name: "{app}\source\tourbox\make-guide.cjs"
 
 [UninstallDelete]
-; Only files the app itself may leave in its own folder. %LOCALAPPDATA%\FadesterTourBox (settings, logs) is kept.
+; Only files the app itself may leave in its own folder. %LOCALAPPDATA%\FadesterTourBox (settings, logs) is kept
+; unless the person chose and approved deleting it (CurUninstallStepChanged).
 Type: filesandordirs; Name: "{app}\vjster"
 
 [Code]
-{ With no Ready page, the folder page is the last one before installing: its button says Install (Inno Setup does not
-  change it by itself). The close prompt (PrepareToInstall) still comes only after Install is clicked. }
-{ One Help link in the wizard's bottom bar, on every page, left-aligned opposite the buttons (help everywhere, design
-  v2, A4): Fadester Help's start page in setup's language, opened as the person signed in. }
-procedure HelpLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+const
+  UninstallRoot = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\';
+  PackagesKey = 'Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages';
+  ChromeAppPath = 'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe';
+  VjsterStoreUrl = 'https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb';
+  { The help home; <language>/<page>.html, as the help generator writes it (docs/help-src). }
+  HelpSite = 'https://jbrick2070.github.io/streamdeck-fadester/help/';
+  { FILE_ATTRIBUTE_REPARSE_POINT (a junction or a symbolic link), and GetFileAttributesW's "not there or unreadable". }
+  ReparsePoint = $400;
+  InvalidAttributes = $FFFFFFFF;
+
+var
+  { The version installed before this run ('' on a first install), read before anything is replaced. }
+  PrevVersion: String;
+  { The last page: setup's own boxes (in place of Inno Setup's run list) and the result under the heading. }
+  CompanionBox, VjsterBox: TNewCheckBox;
+  VjsterNoteLabel, ResultLabel: TNewStaticText;
+  { Uninstall: what the person chose, and what was done. }
+  USettingsFolder, USettingsAskedFor, USettingsKeptWhy: String;
+  USettingsOffered, USettingsSelected, USettingsConfirmed, USettingsDeleted, UStoreUses, UCompanionOpen: Boolean;
+  UStepNo, UStepTotal: Integer;
+
+function ProcessIdToSessionId(ProcessId: DWORD; var SessionId: DWORD): BOOL;
+  external 'ProcessIdToSessionId@kernel32.dll stdcall';
+function GetCurrentProcessId(): DWORD;
+  external 'GetCurrentProcessId@kernel32.dll stdcall';
+{ SM_CXFULLSCREEN (16) and SM_CYFULLSCREEN (17): the primary screen's work area, so a window of setup's own fits it. }
+function GetSystemMetrics(Index: Integer): Integer;
+  external 'GetSystemMetrics@user32.dll stdcall';
+function GetFileAttributesW(Path: String): DWORD;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+
+{ ---------- small helpers (as in FadesterSuite.iss) ---------- }
+
+function TrimText(const S: String): String;
+var
+  First, Last: Integer;
+begin
+  First := 1;
+  Last := Length(S);
+  while (First <= Last) and (S[First] <= ' ') do First := First + 1;
+  while (Last >= First) and (S[Last] <= ' ') do Last := Last - 1;
+  Result := Copy(S, First, Last - First + 1);
+end;
+
+{ A button's caption as a sentence names it: without its access key, also the "(&F)" form some languages use. }
+function ButtonName(S: String): String;
+var
+  P: Integer;
+begin
+  P := Pos('(&', S);
+  if (P > 0) and (P + 3 <= Length(S)) and (S[P + 3] = ')') then Delete(S, P, 4);
+  StringChangeEx(S, '&', '', True);
+  Result := TrimText(S);
+end;
+
+{ True when the command line has the switch Name (alone or with a value), argument by argument. }
+function SwitchGiven(const Name: String): Boolean;
+var
+  I: Integer;
+  Arg: String;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+  begin
+    Arg := ParamStr(I);
+    if (CompareText(Arg, Name) = 0) or (CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0) then
+      Result := True;
+  end;
+end;
+
+function NextNumber(var S: String): Integer;
+var
+  P: Integer;
+  Part: String;
+begin
+  P := Pos('.', S);
+  if P = 0 then begin Part := S; S := ''; end
+  else begin Part := Copy(S, 1, P - 1); Delete(S, 1, P); end;
+  Result := StrToIntDef(TrimText(Part), 0);
+end;
+
+{ Compares dotted versions numerically; anything after '-' or '+' (pre-release, build) is ignored. }
+function CompareVersions(A, B: String): Integer;
+var
+  P, I, X, Y: Integer;
+begin
+  P := Pos('-', A); if P > 0 then A := Copy(A, 1, P - 1);
+  P := Pos('+', A); if P > 0 then A := Copy(A, 1, P - 1);
+  P := Pos('-', B); if P > 0 then B := Copy(B, 1, P - 1);
+  P := Pos('+', B); if P > 0 then B := Copy(B, 1, P - 1);
+  Result := 0;
+  for I := 1 to 4 do
+  begin
+    X := NextNumber(A); Y := NextNumber(B);
+    if X > Y then begin Result := 1; Exit; end;
+    if X < Y then begin Result := -1; Exit; end;
+  end;
+end;
+
+{ The help's language folder for setup's language (also the Companion's --language and the store page's ?hl=). }
+function HelpLangCode(): String;
+begin
+  Result := ActiveLanguage();
+  if Result = 'ptbr' then Result := 'pt-BR'
+  else if Result = 'zhcn' then Result := 'zh-CN'
+  else if Result = 'zhtw' then Result := 'zh-TW';
+end;
+
+{ This setup's help topic in setup's language: setup.html#<Anchor>. }
+function HelpUrl(const Anchor: String): String;
+begin
+  Result := HelpSite + HelpLangCode() + '/setup.html#' + Anchor;
+end;
+
+{ ---------- the signed-in person ---------- }
+
+{ The account that owns Explorer (the desktop) in this Windows session, as a SID; '' when it cannot be told (as in
+  FadesterSuite.iss: every Explorer of the session must be the same account's). }
+function DesktopOwnerSid(Session: DWORD): String;
+var
+  Locator, Service, Found, Shell, Answer: Variant;
+  I: Integer;
+  Sid: String;
+begin
+  Result := '';
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT * FROM Win32_Process WHERE Name = ''explorer.exe'' AND SessionId = ' + IntToStr(Session));
+    for I := 0 to Found.Count - 1 do
+    begin
+      Shell := Found.ItemIndex(I);
+      Answer := Shell.ExecMethod_('GetOwnerSid');
+      if VarIsNull(Answer.Sid) then
+      begin
+        Result := '';
+        Exit;
+      end;
+      Sid := Answer.Sid;
+      if Result = '' then Result := Sid
+      else if CompareText(Result, Sid) <> 0 then
+      begin
+        Result := '';
+        Exit;
+      end;
+    end;
+  except
+    Log('Could not ask who owns the desktop: ' + GetExceptionMessage);
+    Result := '';
+  end;
+end;
+
+{ The account a process runs as, as a SID; '' when it cannot be told. }
+function ProcessOwnerSid(Pid: DWORD): String;
+var
+  Locator, Service, Found, Proc, Answer: Variant;
+begin
+  Result := '';
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT * FROM Win32_Process WHERE ProcessId = ' + IntToStr(Pid));
+    if Found.Count > 0 then
+    begin
+      Proc := Found.ItemIndex(0);
+      Answer := Proc.ExecMethod_('GetOwnerSid');
+      if not VarIsNull(Answer.Sid) then Result := Answer.Sid;
+    end;
+  except
+    Log('Could not ask which account setup runs as: ' + GetExceptionMessage);
+    Result := '';
+  end;
+end;
+
+{ The person signed in at this PC (whose Store packages count): the desktop's owner, else the user whose settings
+  carry this session (Volatile Environment), else ''. Setup runs as administrator, possibly another account. }
+function SignedInSid(): String;
+var
+  Names: TArrayOfString;
+  I: Integer;
+  Session: DWORD;
+begin
+  Result := '';
+  Session := 0;
+  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
+  Result := DesktopOwnerSid(Session);
+  if (Result <> '') and RegKeyExists(HKEY_USERS, Result) then Exit;
+  Result := '';
+  if not RegGetSubkeyNames(HKEY_USERS, '', Names) then Exit;
+  for I := 0 to GetArrayLength(Names) - 1 do
+    if ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) and (Pos('_Classes', Names[I]) = 0) then
+      if (Result = '') and RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then
+        Result := Names[I];
+end;
+
+{ This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder and HKCU
+  are the person's own (UAC's usual split token), not another administrator's. }
+function RunsAsDesktopOwner(): Boolean;
+var
+  Session: DWORD;
+  Owner, Me: String;
+begin
+  Result := False;
+  Session := 0;
+  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
+  Owner := DesktopOwnerSid(Session);
+  Me := ProcessOwnerSid(GetCurrentProcessId());
+  Result := (Owner <> '') and (Me <> '') and (CompareText(Owner, Me) = 0);
+end;
+
+{ A Store package of Fadester Companion under one user's settings (HKCU and '', or HKEY_USERS and '<SID>\'). }
+function StorePackageUnder(Root: Integer; const Prefix: String): Boolean;
+var
+  Names: TArrayOfString;
+  I: Integer;
+begin
+  Result := False;
+  if RegGetSubkeyNames(Root, Prefix + PackagesKey, Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if Pos('{#StorePrefix}', Names[I]) = 1 then Result := True;
+end;
+
+{ The Microsoft Store edition, for the person signed in (the Store keeps its packages per user) or this account. }
+function StoreEditionInstalled(): Boolean;
+var
+  Sid: String;
+begin
+  Result := StorePackageUnder(HKCU, '');
+  if not Result then
+  begin
+    Sid := SignedInSid();
+    if Sid <> '' then Result := StorePackageUnder(HKEY_USERS, Sid + '\');
+  end;
+#ifdef BREAK_STORE_GUARD
+  { CI's mutation run (the same switch as Fadester Suite Setup's guard): never found. }
+  Result := False;
+#endif
+end;
+
+{ A file or folder that is there, can be read, and is no junction or symbolic link. }
+function AttributesSafe(const Path: String): Boolean;
+var
+  A: DWORD;
+begin
+  A := GetFileAttributesW(Path);
+  Result := (A <> InvalidAttributes) and ((A and ReparsePoint) = 0);
+end;
+
+{ ---------- install ---------- }
+
+{ The installed version of this AppId ('' when none). }
+function InstalledVersion(): String;
+var
+  Key: String;
+begin
+  Result := '';
+  Key := UninstallRoot + '{' + '{#CompanionAppId}' + '}_is1';
+  if not RegQueryStringValue(HKLM64, Key, 'DisplayVersion', Result) then
+    if not RegQueryStringValue(HKLM32, Key, 'DisplayVersion', Result) then Result := '';
+  Result := TrimText(Result);
+end;
+
+{ Never beside the Microsoft Store edition (as Fadester Suite Setup, which checks it before it runs this setup): two
+  copies would fight over the OBS connection and VJster port 48150. Stops before any page, silent or not; the box is
+  Suite Setup's own sentence (NoteStore), and /SUPPRESSMSGBOXES leaves only the log line. }
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  PrevVersion := InstalledVersion();
+  if StoreEditionInstalled() then
+  begin
+    Log('STORE-EDITION: the Microsoft Store edition of Fadester Companion is installed; the standalone copy is not installed beside it. Nothing was changed.');
+    SuppressibleMsgBox(CustomMessage('NoteStore'), mbInformation, MB_OK, IDOK);
+    Result := False;
+    Exit;
+  end;
+  if PrevVersion <> '' then Log('UPDATE: Fadester Companion ' + PrevVersion + ' is installed; this setup carries {#CompanionVersion}.');
+end;
+
+{ Opens a page as the person signed in (setup only: not supported at uninstall time). A failure shows the address. }
+procedure OpenAsPerson(const Url: String);
 var
   Code: Integer;
-  Lang, Url: String;
 begin
-  Lang := ActiveLanguage();
-  if Lang = 'ptbr' then Lang := 'pt-BR'
-  else if Lang = 'zhcn' then Lang := 'zh-CN'
-  else if Lang = 'zhtw' then Lang := 'zh-TW';
-  Url := 'https://jbrick2070.github.io/streamdeck-fadester/help/' + Lang + '/index.html';
-  if not ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+  if ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('HELP: opened ' + Url)
+  else
   begin
     Log('HELP: could not open the browser: ' + SysErrorMessage(Code));
     SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [Url]), mbError, MB_OK, IDOK);
   end;
+end;
+
+{ One Help link in the wizard's bottom bar, on every page, left-aligned opposite the buttons (help everywhere, design
+  v2, A4): this setup's own topic on the help's setup page, in setup's language, opened as the person signed in. It
+  changes nothing, so it is safe to click while files are copied. }
+procedure HelpLinkClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+begin
+  OpenAsPerson(HelpUrl('companion-setup'));
 end;
 
 procedure InitializeWizard();
@@ -184,14 +525,33 @@ begin
   HelpLink.Anchors := [akLeft, akBottom];
 end;
 
-procedure CurPageChanged(CurPageID: Integer);
+{ The update page's sentence (the Ready page, the only page of an update): which version it updates, or that the
+  same or a newer one is installed, and the button that goes on. }
+function ReadyText(): String;
+var
+  Install: String;
 begin
-  if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
-  else if CurPageID = wpFinished then
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish)
+  Install := ButtonName(SetupMessage(msgButtonInstall));
+  if CompareVersions(PrevVersion, '{#CompanionVersion}') < 0 then
+    Result := FmtMessage(CustomMessage('CoReadyUpdate'), [PrevVersion, '{#CompanionVersion}', Install])
+  else if CompareVersions(PrevVersion, '{#CompanionVersion}') = 0 then
+    Result := FmtMessage(CustomMessage('CoReadySame'), ['{#CompanionVersion}', Install])
   else
-    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
+    Result := FmtMessage(CustomMessage('CoReadyNewer'), [PrevVersion, '{#CompanionVersion}', Install, ButtonName(SetupMessage(msgButtonCancel))]);
+end;
+
+{ The progress line: one steady sentence with the version, in place of Inno Setup's "Extracting files..." and the
+  file names flickering under it. Set again on every step of the bar (Inno Setup sets its own words between). }
+procedure ShowInstallingLine();
+begin
+  WizardForm.StatusLabel.Caption := FmtMessage(CustomMessage('CoStatusInstalling'), ['{#CompanionVersion}']);
+  WizardForm.FilenameLabel.Caption := '';
+  WizardForm.FilenameLabel.Visible := False;
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+begin
+  ShowInstallingLine();
 end;
 
 { The Companion's processes whose program is in Dir (the app, its engine, the T-bar helper, and the names used up to
@@ -214,10 +574,11 @@ begin
     begin
       Item := Found.ItemIndex(I);
       if VarIsNull(Item.ExecutablePath) then Path := '' else Path := Item.ExecutablePath;
-      if (Path <> '') and (CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0) then
+      { Dir = '': every Companion program, wherever it runs from (the settings check before deleting them). }
+      if (Dir = '') or ((Path <> '') and (CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0)) then
       begin
         Result := Result + 1;
-        if EndThem then
+        if EndThem and (Dir <> '') then
         begin
           Log('CLOSE-COMPANION: ending ' + Path);
           try
@@ -269,9 +630,10 @@ const
   under way finish, cancels a T-bar sweep, and ends) and waits for it. It runs as this setup's own account: the panel
   lets administrators signal it, so an uninstall elevated with another administrator's account reaches it too (not yet
   tried on a PC with two accounts). A panel from before this change (1.5.2 and earlier) does not hear that; whatever
-  still runs from Dir is then ended, without the engine's own stop (installer/README.md). An interactive run asks first
-  (OK closes it, Cancel leaves it and changes nothing); a silent run asks nothing. BREAK_CLOSE_GUARD (CI's mutation run)
-  closes nothing and says all is well. }
+  still runs from Dir is then ended, without the engine's own stop (installer/README.md). Setup's wizard asks first
+  (OK closes it, Cancel leaves it and changes nothing); a silent run asks nothing, and neither does the uninstaller,
+  whose own window already said that Remove closes it. BREAK_CLOSE_GUARD (CI's mutation run) closes nothing and says
+  all is well. }
 function CloseCompanion(const Dir, Helper: String; Silent: Boolean): Integer;
 var
   Code, Found: Integer;
@@ -335,6 +697,656 @@ begin
   else if Closed <> CloseDone then Result := CustomMessage('StopCompanionRunning');
 end;
 
+{ ---------- the last page ---------- }
+
+{ Chrome's program ('' when there is none): per machine, the person's own (their profile's Local AppData when setup
+  runs as them), or Windows' App Paths entry. }
+function ChromeExePath(): String;
+var
+  Path: String;
+begin
+  Result := ExpandConstant('{commonpf64}\Google\Chrome\Application\chrome.exe');
+  if not FileExists(Result) then Result := ExpandConstant('{commonpf32}\Google\Chrome\Application\chrome.exe');
+  if not FileExists(Result) then Result := ExpandConstant('{localappdata}\Google\Chrome\Application\chrome.exe');
+  if not FileExists(Result) then
+  begin
+    Result := '';
+    if RegQueryStringValue(HKLM64, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
+    else if RegQueryStringValue(HKLM32, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
+    else if RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path);
+  end;
+end;
+
+{ Microsoft Edge's program ('' when there is none): it installs VJster from its Chrome Web Store page too. }
+function EdgeExePath(): String;
+begin
+  Result := ExpandConstant('{commonpf32}\Microsoft\Edge\Application\msedge.exe');
+  if not FileExists(Result) then Result := ExpandConstant('{commonpf64}\Microsoft\Edge\Application\msedge.exe');
+  if not FileExists(Result) then Result := '';
+end;
+
+function TourBoxConsolePresent(): Boolean;
+begin
+  Result := FileExists(ExpandConstant('{commonpf64}\TourBox Console\TourBox Console.exe')) or
+            FileExists(ExpandConstant('{commonpf32}\TourBox Console\TourBox Console.exe'));
+end;
+
+{ "Add VJster to Chrome" is offered on a first install of this copy, with Chrome or Edge found. On an update the
+  Companion was there already, with its own "Add VJster to Chrome" link while VJster is not connected. }
+function VjsterOffered(): Boolean;
+begin
+  Result := (PrevVersion = '') and ((ChromeExePath() <> '') or (EdgeExePath() <> ''));
+end;
+
+{ VJster's Chrome Web Store page in setup's language (?hl=), as Fadester Suite Setup opens it. }
+function VjsterStorePage(): String;
+begin
+  Result := VjsterStoreUrl + '?hl=' + HelpLangCode();
+end;
+
+{ Opens VJster's store page as the person signed in: in Chrome when it is installed, else in Edge, else in the
+  default browser. Never in a silent run; never a registry entry for Chrome. }
+procedure OpenVjsterStore();
+var
+  Code: Integer;
+  Browser: String;
+  Done: Boolean;
+begin
+  if WizardSilent() then Exit;
+  Done := False;
+  Browser := ChromeExePath();
+  if Browser = '' then Browser := EdgeExePath();
+  if Browser <> '' then
+  begin
+    Done := ShellExecAsOriginalUser('open', Browser, VjsterStorePage(), '', SW_SHOWNORMAL, ewNoWait, Code);
+    if Done then Log('VJSTER-STORE: opened the Chrome Web Store page in ' + Browser + ': ' + VjsterStorePage())
+    else Log('VJSTER-STORE: could not start ' + Browser + ': ' + SysErrorMessage(Code) + '; trying the default browser.');
+  end;
+  if not Done then OpenAsPerson(VjsterStorePage());
+end;
+
+{ Finish with "Open Fadester Companion" ticked: it starts as the person signed in, in setup's language; in the
+  notification area (--after-setup, one balloon) when the store page opens too, so it never covers that page. }
+procedure FinishCompanion();
+var
+  Code: Integer;
+  Args: String;
+begin
+  if WizardSilent() then Exit;
+  if (CompanionBox = nil) or not CompanionBox.Checked then Exit;
+  Args := '--language ' + HelpLangCode();
+  if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';
+  if ExecAsOriginalUser(ExpandConstant('{app}\Fadester Companion.exe'), Args, '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('COMPANION: started with ' + Args)
+  else
+    Log('COMPANION: could not start Fadester Companion: ' + SysErrorMessage(Code));
+end;
+
+procedure FinishVjster();
+begin
+  if WizardSilent() or (VjsterBox = nil) or not VjsterBox.Visible then Exit;
+  if VjsterBox.Checked then OpenVjsterStore()
+  else Log('VJSTER-STORE: Add VJster to Chrome was not ticked: no store page.');
+end;
+
+procedure VjsterBoxClick(Sender: TObject);
+begin
+  VjsterNoteLabel.Enabled := VjsterBox.Checked;
+end;
+
+{ The last page: Inno Setup's sentence without its "Click Finish to exit Setup." (the button says it), what was
+  installed and the next step, then, at the bottom with room above them, "Open Fadester Companion" and, when offered,
+  "Add VJster to Chrome" (or Edge) with what Finish does. Laid out from the bottom up whatever the language. }
+procedure ShowFinishedPage();
+var
+  Page: TNewNotebookPage;
+  Left, Width, Indent, Y: Integer;
+  Caption, Finish, Text: String;
+  EdgeOnly: Boolean;
+begin
+  if WizardSilent() then Exit;
+  Page := WizardForm.FinishedPage;
+  Left := WizardForm.FinishedLabel.Left;
+  Width := WizardForm.FinishedLabel.Width;
+  Indent := ScaleX(18);
+  Finish := ButtonName(SetupMessage(msgButtonFinish));
+  EdgeOnly := (ChromeExePath() = '') and (EdgeExePath() <> '');
+  Caption := SetupMessage(msgFinishedLabelNoIcons);
+  StringChangeEx(Caption, '[name]', 'Fadester Companion', True);
+  WizardForm.FinishedLabel.Caption := Caption;
+  WizardForm.FinishedLabel.AdjustHeight;
+  if CompanionBox = nil then
+  begin
+    ResultLabel := TNewStaticText.Create(WizardForm);
+    ResultLabel.Parent := Page;
+    ResultLabel.AutoSize := False;
+    ResultLabel.WordWrap := True;
+    CompanionBox := TNewCheckBox.Create(WizardForm);
+    CompanionBox.Parent := Page;
+    CompanionBox.Caption := CustomMessage('OpenCompanion');
+    CompanionBox.Checked := True;
+    VjsterBox := TNewCheckBox.Create(WizardForm);
+    VjsterBox.Parent := Page;
+    if EdgeOnly then VjsterBox.Caption := CustomMessage('VjsterTickEdge') else VjsterBox.Caption := CustomMessage('VjsterTick');
+    VjsterBox.Checked := True;
+    VjsterBox.OnClick := @VjsterBoxClick;
+    VjsterNoteLabel := TNewStaticText.Create(WizardForm);
+    VjsterNoteLabel.Parent := Page;
+    VjsterNoteLabel.AutoSize := False;
+    VjsterNoteLabel.WordWrap := True;
+    VjsterBox.Visible := VjsterOffered();
+    Log('VJSTER-STORE: Add VJster to Chrome ' + Copy('shown and ticked', 1, 16 * Ord(VjsterBox.Visible)) +
+      Copy('not shown (an update, or no Chrome or Edge)', 1, 43 * Ord(not VjsterBox.Visible)) + '.');
+  end;
+  Text := FmtMessage(CustomMessage('DoneInstalled'), ['Fadester Companion {#CompanionVersion}']) + ' ' + CustomMessage('DoneNextCo');
+  if TourBoxConsolePresent() then Text := Text + #13#10#13#10 + CustomMessage('DoneTourBox');
+  ResultLabel.Caption := Text;
+  ResultLabel.SetBounds(Left, WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(12), Width, ScaleY(20));
+  ResultLabel.AdjustHeight;
+  { From the bottom up, ScaleY(10) above the footer rule. }
+  Y := Page.Height - ScaleY(10);
+  VjsterNoteLabel.Visible := VjsterBox.Visible;
+  if VjsterBox.Visible then
+  begin
+    if EdgeOnly then VjsterNoteLabel.Caption := FmtMessage(CustomMessage('VjsterTickNoteEdge'), [Finish])
+    else VjsterNoteLabel.Caption := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
+    VjsterNoteLabel.SetBounds(Left + Indent, 0, Width - Indent, ScaleY(20));
+    VjsterNoteLabel.AdjustHeight;
+    VjsterNoteLabel.Top := Y - VjsterNoteLabel.Height;
+    VjsterBox.SetBounds(Left, VjsterNoteLabel.Top - ScaleY(2) - ScaleY(17), Width, ScaleY(17));
+    Y := VjsterBox.Top - ScaleY(8);
+  end;
+  CompanionBox.SetBounds(Left, Y - ScaleY(17), Width, ScaleY(17));
+  { Never over the result: the boxes stay where they are; a very long result (a small screen) is cut, not covered. }
+  if ResultLabel.Top + ResultLabel.Height > CompanionBox.Top - ScaleY(12) then
+    ResultLabel.Height := CompanionBox.Top - ScaleY(12) - ResultLabel.Top;
+  VjsterBoxClick(nil);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  { The Companion first, in the notification area when the store page opens too, so it never covers that page. }
+  if CurPageID = wpFinished then
+  begin
+    FinishCompanion();
+    FinishVjster();
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  { With no Ready page, the folder page is the last one before installing: its button says Install (Inno Setup does
+    not change it by itself). The close prompt (PrepareToInstall) still comes only after Install is clicked. }
+  if (CurPageID = wpSelectDir) or (CurPageID = wpReady) then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonInstall)
+  else if CurPageID = wpFinished then
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonFinish)
+  else
+    WizardForm.NextButton.Caption := SetupMessage(msgButtonNext);
+  { An update: the Ready page is its only page. It says which version it updates; the memo, which only repeated the
+    folder, goes. }
+  if (CurPageID = wpReady) and (PrevVersion <> '') then
+  begin
+    WizardForm.ReadyLabel.Caption := ReadyText();
+    WizardForm.ReadyLabel.AdjustHeight;
+    WizardForm.ReadyMemo.Visible := False;
+  end;
+  if CurPageID = wpInstalling then ShowInstallingLine();
+  if CurPageID = wpFinished then ShowFinishedPage();
+end;
+
+{ The uninstall entry's own command: Windows Installed apps runs it. With /SILENT /FADESTERUI the person sees this
+  setup's own window and closing note instead of Inno Setup's two plain boxes (as Fadester Suite's entry).
+  QuietUninstallString stays as Inno Setup writes it, and Fadester Suite's uninstaller runs the program with its own
+  arguments (it never uses the ones here). Set after every install: Inno Setup rewrites the entry. }
+procedure UninstallOpensWindow();
+var
+  Key, Command: String;
+begin
+  Key := UninstallRoot + '{' + '{#CompanionAppId}' + '}_is1';
+  if RegQueryStringValue(HKLM64, Key, 'UninstallString', Command) and (Pos('/FADESTERUI', Uppercase(Command)) = 0) then
+  begin
+    RegWriteStringValue(HKLM64, Key, 'UninstallString', TrimText(Command) + ' /SILENT /FADESTERUI');
+    Log('The Fadester Companion entry now opens its own window when uninstalled: ' + TrimText(Command) + ' /SILENT /FADESTERUI');
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) or (CurStep = ssDone) then UninstallOpensWindow();
+end;
+
+{ ---------- uninstall ---------- }
+
+{ Nobody is at the screen: /VERYSILENT, /SUPPRESSMSGBOXES, or /SILENT without /FADESTERUI (the quiet uninstall
+  string, Fadester Suite's uninstaller, tools). Installed apps runs the entry's own /SILENT /FADESTERUI: a person. }
+function UninstallUnattended(): Boolean;
+begin
+  Result := SwitchGiven('/VERYSILENT') or SwitchGiven('/SUPPRESSMSGBOXES') or (UninstallSilent() and not SwitchGiven('/FADESTERUI'));
+end;
+
+function UninstallInteractive(): Boolean;
+begin
+  Result := not UninstallUnattended();
+end;
+
+{ The address in a box you can select it from (the browser could not be opened unelevated). }
+procedure ShowAddress(const Url: String);
+var
+  Form: TSetupForm;
+  Words: TNewStaticText;
+  Address: TNewEdit;
+  OkButton: TNewButton;
+  Margin, FormWidth, Needed: Integer;
+begin
+  Margin := ScaleX(12);
+  FormWidth := ScaleX(480);
+  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+    FormWidth := GetSystemMetrics(16) - ScaleX(24);
+  Form := CreateCustomForm(FormWidth, ScaleY(140), True, True);
+  try
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Form.Caption := SetupMessage(msgUninstallAppFullTitle);
+    Words := TNewStaticText.Create(Form);
+    Words.Parent := Form;
+    Words.Left := Margin;
+    Words.Top := ScaleY(12);
+    Words.AutoSize := False;
+    Words.WordWrap := True;
+    Words.Width := Form.ClientWidth - 2 * Margin;
+    Words.Caption := FmtMessage(CustomMessage('VjsterOpenFailed'), ['']);
+    Words.AdjustHeight;
+    Address := TNewEdit.Create(Form);
+    Address.Parent := Form;
+    Address.Left := Margin;
+    Address.Top := Words.Top + Words.Height + ScaleY(8);
+    Address.Width := Form.ClientWidth - 2 * Margin;
+    Address.ReadOnly := True;
+    Address.Text := Url;
+    OkButton := TNewButton.Create(Form);
+    OkButton.Parent := Form;
+    OkButton.Caption := SetupMessage(msgButtonOK);
+    OkButton.ModalResult := mrOk;
+    OkButton.Default := True;
+    OkButton.Cancel := True;
+    OkButton.Width := Form.CalculateButtonWidth([OkButton.Caption]);
+    OkButton.Height := ScaleY(23);
+    Needed := Address.Top + Address.Height + ScaleY(16) + OkButton.Height + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    OkButton.Left := Form.ClientWidth - Margin - OkButton.Width;
+    OkButton.Top := Form.ClientHeight - ScaleY(12) - OkButton.Height;
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    Form.ActiveControl := Address;
+    Address.SelectAll;
+    Form.ShowModal();
+  finally
+    Form.Free;
+  end;
+end;
+
+{ The desktop of account Sid runs with full administrator rights: UAC is off (EnableLUA 0), or Sid is the built-in
+  Administrator (RID 500) without Admin Approval Mode. A missing value is Windows' default. }
+function DesktopRunsElevated(const Sid: String): Boolean;
+var
+  Lua, Filter: Cardinal;
+  Policies: String;
+begin
+  Policies := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System';
+  if not RegQueryDWordValue(HKLM64, Policies, 'EnableLUA', Lua) then Lua := 1;
+  Result := Lua = 0;
+  if not Result and (Copy(Sid, Length(Sid) - 3, 4) = '-500') then
+  begin
+    if not RegQueryDWordValue(HKLM64, Policies, 'FilterAdministratorToken', Filter) then Filter := 0;
+    Result := Filter <> 1;
+  end;
+end;
+
+{ Opens a help page from the uninstaller, which runs as administrator and where ShellExecAsOriginalUser is not
+  supported (as in FadesterSuite.iss): only when the uninstaller runs as the account that owns this desktop and that
+  desktop is not itself elevated, Explorer hands the address to the person's own desktop shell, which starts the
+  browser unelevated. Otherwise no browser is started (it would run as administrator): the address is shown. }
+function OpenUrlUnelevated(const Url: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := False;
+  if not RunsAsDesktopOwner() then
+  begin
+    Log('HELP: the uninstaller does not run as the desktop''s owner (or it cannot be told); the address is shown.');
+    Exit;
+  end;
+  if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then
+  begin
+    Log('HELP: the desktop itself runs elevated (UAC off, or the built-in Administrator); the address is shown.');
+    Exit;
+  end;
+  Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + Url + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
+  if Result then Log('HELP: handed to the desktop''s Explorer: ' + Url)
+  else Log('HELP: Explorer could not be started: ' + SysErrorMessage(Code));
+end;
+
+procedure UninstHelpClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
+var
+  Url: String;
+begin
+  Url := HelpUrl(Link);
+  if not OpenUrlUnelevated(Url) then ShowAddress(Url);
+end;
+
+{ A Help link at the bottom left of an uninstall window, opposite its buttons. }
+function UninstHelpLink(Form: TSetupForm; const Anchor: String): TNewLinkLabel;
+begin
+  Result := TNewLinkLabel.Create(Form);
+  Result.Parent := Form;
+  Result.AutoSize := True;
+  Result.Caption := '<a id="' + Anchor + '">' + CustomMessage('HelpLink') + '</a>';
+  Result.UseVisualStyle := HighContrastActive;
+  Result.OnLinkClick := @UninstHelpClick;
+  Result.Left := ScaleX(12);
+end;
+
+{ What the window offers about the settings (a person at the screen only): the person's own folder, when the
+  uninstaller runs as them; not when the Microsoft Store edition, which uses the same folder, is installed for them
+  (then the window says they stay). }
+procedure LoadSettingsPlan();
+begin
+  USettingsFolder := '';
+  USettingsOffered := False;
+  UStoreUses := False;
+  USettingsSelected := False;
+  if not RunsAsDesktopOwner() then
+  begin
+    Log('UNINSTALL: the uninstaller runs with another account than the desktop''s (or it cannot be told): the settings are not offered.');
+    Exit;
+  end;
+  USettingsFolder := ExpandConstant('{localappdata}\FadesterTourBox');
+  if not DirExists(USettingsFolder) then
+  begin
+    USettingsFolder := '';
+    Exit;
+  end;
+  UStoreUses := StorePackageUnder(HKCU, '');
+  USettingsOffered := not UStoreUses;
+  { Ticked (the owner's decision, as in Fadester Suite Setup); Remove then asks once more before anything is deleted. }
+  USettingsSelected := USettingsOffered;
+  Log('UNINSTALL: settings in ' + USettingsFolder + '; offered ' + Copy('yes', 1, 3 * Ord(USettingsOffered)) + Copy('no (the Store edition uses them)', 1, 33 * Ord(not USettingsOffered)) + '.');
+end;
+
+{ The "Remove Fadester Companion" window: what goes, that a running Companion is closed first, and the settings box
+  with its folder under it (or the sentence that they stay for the Store edition). Help bottom left, Remove / Cancel.
+  As tall as its content. False when the person cancels: nothing is removed then. }
+function ShowUninstallWindow(): Boolean;
+var
+  Form: TSetupForm;
+  Intro, OpenLabel, PathLabel: TNewStaticText;
+  SettingsBox: TNewCheckBox;
+  OkButton, CancelButton: TNewButton;
+  Help: TNewLinkLabel;
+  W, Y, Margin, Needed, FormWidth, ButtonTop: Integer;
+  Remove: String;
+begin
+  Result := True;
+  Margin := ScaleX(12);
+  FormWidth := ScaleX(480);
+  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+    FormWidth := GetSystemMetrics(16) - ScaleX(24);
+  Form := CreateCustomForm(FormWidth, ScaleY(200), True, True);
+  SettingsBox := nil;
+  try
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Form.Caption := SetupMessage(msgUninstallAppFullTitle);
+    Remove := CustomMessage('UninstRemove');
+    Intro := TNewStaticText.Create(Form);
+    Intro.Parent := Form;
+    Intro.Left := Margin;
+    Intro.Top := ScaleY(12);
+    Intro.AutoSize := False;
+    Intro.WordWrap := True;
+    Intro.Width := Form.ClientWidth - 2 * Margin;
+    Intro.Caption := FmtMessage(CustomMessage('CoUninstIntro'), ['{#CompanionVersion}', Remove]);
+    Intro.AdjustHeight;
+    Y := Intro.Top + Intro.Height + ScaleY(10);
+    if UCompanionOpen then
+    begin
+      OpenLabel := TNewStaticText.Create(Form);
+      OpenLabel.Parent := Form;
+      OpenLabel.Left := Margin;
+      OpenLabel.Top := Y;
+      OpenLabel.AutoSize := False;
+      OpenLabel.WordWrap := True;
+      OpenLabel.Width := Form.ClientWidth - 2 * Margin;
+      OpenLabel.Caption := FmtMessage(CustomMessage('CoUninstOpen'), [Remove]);
+      OpenLabel.AdjustHeight;
+      Y := OpenLabel.Top + OpenLabel.Height + ScaleY(10);
+    end;
+    if USettingsOffered then
+    begin
+      SettingsBox := TNewCheckBox.Create(Form);
+      SettingsBox.Parent := Form;
+      SettingsBox.Left := Margin;
+      SettingsBox.Top := Y;
+      SettingsBox.Width := Form.ClientWidth - 2 * Margin;
+      SettingsBox.Height := ScaleY(17);
+      SettingsBox.Caption := CustomMessage('UninstSettings');
+      SettingsBox.Checked := USettingsSelected;
+      { The rest of the sentence, with the folder, wraps under the tick box. }
+      PathLabel := TNewStaticText.Create(Form);
+      PathLabel.Parent := Form;
+      PathLabel.Left := Margin + ScaleX(18);
+      PathLabel.Top := Y + ScaleY(20);
+      PathLabel.AutoSize := False;
+      PathLabel.WordWrap := True;
+      PathLabel.Width := Form.ClientWidth - 2 * Margin - ScaleX(18);
+      PathLabel.Caption := FmtMessage(CustomMessage('UninstSettingsWhere'), [USettingsFolder]);
+      PathLabel.AdjustHeight;
+      Y := PathLabel.Top + PathLabel.Height + ScaleY(8);
+    end
+    else if UStoreUses and (USettingsFolder <> '') then
+    begin
+      PathLabel := TNewStaticText.Create(Form);
+      PathLabel.Parent := Form;
+      PathLabel.Left := Margin;
+      PathLabel.Top := Y;
+      PathLabel.AutoSize := False;
+      PathLabel.WordWrap := True;
+      PathLabel.Width := Form.ClientWidth - 2 * Margin;
+      PathLabel.Caption := FmtMessage(CustomMessage('CoUninstSettingsStore'), [USettingsFolder]);
+      PathLabel.AdjustHeight;
+      Y := PathLabel.Top + PathLabel.Height + ScaleY(8);
+    end;
+    OkButton := TNewButton.Create(Form);
+    OkButton.Parent := Form;
+    OkButton.Caption := Remove;
+    OkButton.ModalResult := mrOk;
+    OkButton.Default := True;
+    CancelButton := TNewButton.Create(Form);
+    CancelButton.Parent := Form;
+    CancelButton.Caption := SetupMessage(msgButtonCancel);
+    CancelButton.ModalResult := mrCancel;
+    CancelButton.Cancel := True;
+    W := Form.CalculateButtonWidth([OkButton.Caption, CancelButton.Caption]);
+    OkButton.Width := W;
+    CancelButton.Width := W;
+    OkButton.Height := ScaleY(23);
+    CancelButton.Height := ScaleY(23);
+    Needed := Y + ScaleY(8) + CancelButton.Height + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    ButtonTop := Form.ClientHeight - ScaleY(12) - CancelButton.Height;
+    CancelButton.Left := Form.ClientWidth - Margin - W;
+    OkButton.Left := CancelButton.Left - ScaleX(6) - W;
+    CancelButton.Top := ButtonTop;
+    OkButton.Top := ButtonTop;
+    Help := UninstHelpLink(Form, 'companion-uninstall');
+    Help.Top := ButtonTop + (CancelButton.Height - Help.Height) div 2;
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    Form.ActiveControl := OkButton;
+    if Form.ShowModal() <> mrOk then
+    begin
+      Result := False;
+      Log('UNINSTALL-CANCELLED: nothing was removed.');
+      Exit;
+    end;
+    if SettingsBox <> nil then USettingsSelected := SettingsBox.Checked;
+    Log('UNINSTALL: chosen: Fadester Companion settings ' + Copy('delete', 1, 6 * Ord(USettingsSelected)) + Copy('keep', 1, 4 * Ord(not USettingsSelected)) + '.');
+  finally
+    Form.Free;
+  end;
+end;
+
+{ The extra approval for deleting Fadester Companion's settings, as in Fadester Suite Setup (D2): the folder in a box
+  you can select from, "They cannot be brought back", Help bottom left, and three buttons, each as wide as its own
+  caption: Delete settings and remove (never the default), Go back (Enter), Cancel (Esc; the title bar's close button
+  also cancels, so it never confirms). }
+function AskSettingsDelete(): Integer;
+var
+  Form: TSetupForm;
+  Words: TNewStaticText;
+  Folder: TNewEdit;
+  DeleteButton, BackButton, CancelButton: TNewButton;
+  Help: TNewLinkLabel;
+  Margin, FormWidth, W1, W2, W3, Needed, ButtonTop, Least: Integer;
+begin
+  Margin := ScaleX(12);
+  FormWidth := ScaleX(480);
+  Form := CreateCustomForm(FormWidth, ScaleY(180), True, True);
+  try
+    Form.Caption := CustomMessage('UninstSettingsAskTitle');
+    DeleteButton := TNewButton.Create(Form);
+    DeleteButton.Parent := Form;
+    DeleteButton.Caption := CustomMessage('UninstSettingsAskDelete');
+    DeleteButton.ModalResult := mrYes;
+    BackButton := TNewButton.Create(Form);
+    BackButton.Parent := Form;
+    BackButton.Caption := CustomMessage('UninstSettingsAskBack');
+    BackButton.ModalResult := mrRetry;
+    BackButton.Default := True;
+    CancelButton := TNewButton.Create(Form);
+    CancelButton.Parent := Form;
+    CancelButton.Caption := SetupMessage(msgButtonCancel);
+    CancelButton.ModalResult := mrCancel;
+    CancelButton.Cancel := True;
+    W1 := Form.CalculateButtonWidth([DeleteButton.Caption]);
+    W2 := Form.CalculateButtonWidth([BackButton.Caption]);
+    W3 := Form.CalculateButtonWidth([CancelButton.Caption]);
+    Help := UninstHelpLink(Form, 'companion-uninstall');
+    { Wide enough for Help and the three buttons, up to the screen's work area. }
+    Least := Margin + Help.Width + ScaleX(24) + W1 + W2 + W3 + 2 * ScaleX(6) + Margin;
+    if Least > FormWidth then FormWidth := Least;
+    if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+      FormWidth := GetSystemMetrics(16) - ScaleX(24);
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Words := TNewStaticText.Create(Form);
+    Words.Parent := Form;
+    Words.Left := Margin;
+    Words.Top := ScaleY(12);
+    Words.AutoSize := False;
+    Words.WordWrap := True;
+    Words.Width := Form.ClientWidth - 2 * Margin;
+    Words.Caption := CustomMessage('UninstSettingsAskText');
+    Words.AdjustHeight;
+    Folder := TNewEdit.Create(Form);
+    Folder.Parent := Form;
+    Folder.Left := Margin;
+    Folder.Top := Words.Top + Words.Height + ScaleY(8);
+    Folder.Width := Form.ClientWidth - 2 * Margin;
+    Folder.ReadOnly := True;
+    Folder.Text := USettingsFolder;
+    DeleteButton.Width := W1;
+    BackButton.Width := W2;
+    CancelButton.Width := W3;
+    DeleteButton.Height := ScaleY(23);
+    BackButton.Height := ScaleY(23);
+    CancelButton.Height := ScaleY(23);
+    Needed := Folder.Top + Folder.Height + ScaleY(16) + ScaleY(23) + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    ButtonTop := Form.ClientHeight - ScaleY(12) - ScaleY(23);
+    CancelButton.Left := Form.ClientWidth - Margin - W3;
+    BackButton.Left := CancelButton.Left - ScaleX(6) - W2;
+    DeleteButton.Left := BackButton.Left - ScaleX(6) - W1;
+    CancelButton.Top := ButtonTop;
+    BackButton.Top := ButtonTop;
+    DeleteButton.Top := ButtonTop;
+    Help.Top := ButtonTop + (ScaleY(23) - Help.Height) div 2;
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    Form.ActiveControl := BackButton;
+    Result := Form.ShowModal();
+  finally
+    Form.Free;
+  end;
+end;
+
+{ The window, then the approval when the settings are to be deleted, in a loop: Go back shows the window again with
+  the choice kept; the approval is given again in each pass. False when the person cancels: nothing is removed. }
+function ShowUninstallChoices(): Boolean;
+var
+  Answer: Integer;
+begin
+  Result := False;
+  while True do
+  begin
+    USettingsConfirmed := False;
+    USettingsAskedFor := '';
+    if not ShowUninstallWindow() then Exit;
+    if not USettingsSelected then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Log('UNINSTALL-SETTINGS-ASK: shown');
+    Answer := AskSettingsDelete();
+    if Answer = mrYes then
+    begin
+      Log('UNINSTALL-SETTINGS-ASK: delete');
+      USettingsConfirmed := True;
+      USettingsAskedFor := USettingsFolder;
+      Result := True;
+      Exit;
+    end
+    else if Answer = mrRetry then
+      Log('UNINSTALL-SETTINGS-ASK: back')
+    else
+    begin
+      Log('UNINSTALL-SETTINGS-ASK: cancel');
+      Log('UNINSTALL-CANCELLED: nothing was removed.');
+      Exit;
+    end;
+  end;
+end;
+
+{ The uninstall closes the app here, before anything is done, silent or not: InitializeUninstall returning False is
+  the documented way to stop it ("Return False to abort Uninstall"), with a non-zero exit code and nothing removed (up
+  to 1.5.2 it was how a running app stopped the uninstall, exit 1, hand test 2026-11-27 finding 15). CI proves the
+  silent case (installer/tests/Test-Suite.ps1, companion-stuck). With a person at the screen, the window comes first
+  (it says that Remove closes a running Companion), so Cancel there changes nothing and Remove needs no second box.
+  Started by hand without /SILENT, Inno Setup's own "Are you sure" follows (as with Fadester Suite). }
+function InitializeUninstall(): Boolean;
+var
+  Closed: Integer;
+begin
+  Result := True;
+  Log('UNINSTALL: interactive ' + Copy('yes', 1, 3 * Ord(UninstallInteractive())) + Copy('no', 1, 2 * Ord(not UninstallInteractive())) +
+    ', command line ' + GetCmdTail);
+  if UninstallInteractive() then
+  begin
+    UCompanionOpen := CompanionProcessesIn(ExpandConstant('{app}'), False) <> 0;
+    LoadSettingsPlan();
+    if not ShowUninstallChoices() then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+  Closed := CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), True);
+  if Closed <> CloseDone then
+  begin
+    Log('CLOSE-COMPANION: uninstall stopped, nothing removed');
+    if UninstallInteractive() and (Closed = CloseRunning) then MsgBox(CustomMessage('CompanionStillRunning'), mbError, MB_OK);
+    if UninstallInteractive() and (Closed = CloseUnchecked) then MsgBox(CustomMessage('CompanionCheckFailed'), mbError, MB_OK);
+    Result := False;
+  end;
+end;
+
 { The app's "Open when I sign in" value, and Windows' own switch for it, for every user whose settings are loaded now
   (the signed-in person, and the administrator when uninstall was elevated with another account). Only a value that
   starts this install's program is removed: a copy unpacked from the ZIP elsewhere keeps its own. A user who is not
@@ -357,28 +1369,144 @@ begin
     end;
 end;
 
-{ The uninstall closes the app here, before anything is done, silent or not: InitializeUninstall returning False is
-  the documented way to stop it ("Return False to abort Uninstall"), with a non-zero exit code and nothing removed (up
-  to 1.5.2 it was how a running app stopped the uninstall, exit 1, hand test 2026-11-27 finding 15). CI proves the
-  silent case (installer/tests/Test-Suite.ps1, companion-stuck). It runs before Inno's own "Are you sure" question, so
-  an interactive run that is then answered No has still closed the app (it says so first, ClosingCompanion); a later
-  step was not used because Inno documents no way for it to stop the uninstall before files go. }
-function InitializeUninstall(): Boolean;
-var
-  Closed: Integer;
+{ Each step named with its place in the run before it runs ("Removing Fadester Companion 1.6.0... (1 of 2)"). }
+procedure UStep(const Text: String);
 begin
-  Result := True;
-  Closed := CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\Fadester Companion.exe'), UninstallSilent);
-  if Closed <> CloseDone then
+  UStepNo := UStepNo + 1;
+  Log('PROGRESS: step ' + IntToStr(UStepNo) + '/' + IntToStr(UStepTotal) + ' ' + Text);
+  if UninstallProgressForm <> nil then
   begin
-    Log('CLOSE-COMPANION: uninstall stopped, nothing removed');
-    if (not UninstallSilent) and (Closed = CloseRunning) then MsgBox(CustomMessage('CompanionStillRunning'), mbError, MB_OK);
-    if (not UninstallSilent) and (Closed = CloseUnchecked) then MsgBox(CustomMessage('CompanionCheckFailed'), mbError, MB_OK);
-    Result := False;
+    UninstallProgressForm.StatusLabel.Caption := Text;
+    UninstallProgressForm.StatusLabel.Refresh;
+  end;
+end;
+
+{ Fadester Companion's settings are deleted only when all of this still holds right before: chosen and approved for
+  this very folder, with a person at the screen; the uninstaller runs as the desktop's owner and no Store edition is
+  installed for them; neither the folder nor Local AppData is a junction or link; no Companion program runs anywhere
+  (or setup cannot tell); the Companion's own program is gone. Why says what failed. }
+function SettingsDeleteAllowed(var Why: String): Boolean;
+var
+  Local: String;
+begin
+  Result := False;
+  Why := '';
+  Local := ExpandConstant('{localappdata}');
+  if not (USettingsSelected and USettingsConfirmed) then Why := 'not chosen and approved'
+  else if UninstallUnattended() then Why := 'a quiet uninstall'
+  else if (USettingsFolder = '') or (CompareText(USettingsFolder, USettingsAskedFor) <> 0) or
+          (CompareText(USettingsFolder, Local + '\FadesterTourBox') <> 0) then Why := 'not the folder that was approved'
+  else if not RunsAsDesktopOwner() then Why := 'the uninstaller does not run as the person at this desktop for sure'
+  else if StorePackageUnder(HKCU, '') then Why := 'the Store edition uses the settings'
+  else if not AttributesSafe(USettingsFolder) or not AttributesSafe(Local) or not AttributesSafe(ExtractFileDir(Local)) then
+    Why := 'a link or an unreadable folder is on the way'
+  else if CompanionProcessesIn('', False) <> 0 then Why := 'a Companion program is running, or setup cannot tell'
+  else if FileExists(ExpandConstant('{app}\Fadester Companion.exe')) then Why := 'Fadester Companion was not removed'
+  else Result := True;
+end;
+
+{ The closing window (a person at the screen): what was done, with Help, in a window of setup's own. }
+procedure ShowUninstallDone(const Text: String);
+var
+  Form: TSetupForm;
+  Words: TNewStaticText;
+  OkButton: TNewButton;
+  Help: TNewLinkLabel;
+  Margin, FormWidth, W, Needed, ButtonTop: Integer;
+begin
+  Margin := ScaleX(12);
+  FormWidth := ScaleX(480);
+  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+    FormWidth := GetSystemMetrics(16) - ScaleX(24);
+  Form := CreateCustomForm(FormWidth, ScaleY(140), True, True);
+  try
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Form.Caption := SetupMessage(msgUninstallAppFullTitle);
+    Words := TNewStaticText.Create(Form);
+    Words.Parent := Form;
+    Words.Left := Margin;
+    Words.Top := ScaleY(12);
+    Words.AutoSize := False;
+    Words.WordWrap := True;
+    Words.Width := Form.ClientWidth - 2 * Margin;
+    Words.Caption := Text;
+    Words.AdjustHeight;
+    OkButton := TNewButton.Create(Form);
+    OkButton.Parent := Form;
+    OkButton.Caption := SetupMessage(msgButtonOK);
+    OkButton.ModalResult := mrOk;
+    OkButton.Default := True;
+    OkButton.Cancel := True;
+    W := Form.CalculateButtonWidth([OkButton.Caption]);
+    OkButton.Width := W;
+    OkButton.Height := ScaleY(23);
+    Help := UninstHelpLink(Form, 'companion-uninstall');
+    Needed := Words.Top + Words.Height + ScaleY(16) + ScaleY(23) + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    ButtonTop := Form.ClientHeight - ScaleY(12) - ScaleY(23);
+    OkButton.Left := Form.ClientWidth - Margin - W;
+    OkButton.Top := ButtonTop;
+    Help.Top := ButtonTop + (ScaleY(23) - Help.Height) div 2;
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    Form.ActiveControl := OkButton;
+    Form.ShowModal();
+  finally
+    Form.Free;
   end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Final: String;
 begin
-  if CurUninstallStep = usPostUninstall then RemoveSignInStart();
+  if CurUninstallStep = usUninstall then
+  begin
+    { Real progress (as Fadester Suite): the Companion, then its settings when chosen and approved. }
+    UStepNo := 0;
+    UStepTotal := 1;
+    if USettingsSelected and USettingsConfirmed then UStepTotal := 2;
+    UStep(FmtMessage(CustomMessage('UninstStepPart'), ['Fadester Companion {#CompanionVersion}', IntToStr(UStepNo + 1), IntToStr(UStepTotal)]));
+  end
+  else if CurUninstallStep = usPostUninstall then
+  begin
+    RemoveSignInStart();
+    if USettingsSelected and USettingsConfirmed then
+    begin
+      UStep(FmtMessage(CustomMessage('UninstStepSettings'), [IntToStr(UStepNo + 1), IntToStr(UStepTotal)]));
+      if not DirExists(USettingsFolder) then
+        Log('UNINSTALL-SETTINGS: already gone')
+      else if not SettingsDeleteAllowed(USettingsKeptWhy) then
+        Log('UNINSTALL-SETTINGS: kept (' + USettingsKeptWhy + ')')
+      else if DelTree(USettingsFolder, True, True, True) then
+      begin
+        USettingsDeleted := True;
+        Log('UNINSTALL-SETTINGS: deleted ' + USettingsFolder);
+      end
+      else
+      begin
+        USettingsKeptWhy := 'could not be deleted';
+        Log('UNINSTALL-SETTINGS: kept (could not be deleted)');
+      end;
+    end
+    else
+      Log('UNINSTALL-SETTINGS: kept (not chosen)');
+    if not UninstallInteractive() then Exit;
+    { The closing window. Started from Installed apps (/SILENT /FADESTERUI) Inno Setup says nothing at the end: this
+      window says it was removed. Started by hand, Inno Setup's own box says that, and this window only says where
+      the settings are. }
+    Final := '';
+    if (USettingsFolder <> '') and DirExists(USettingsFolder) then
+    begin
+      if USettingsSelected and USettingsConfirmed and (USettingsKeptWhy <> '') then
+        Final := FmtMessage(CustomMessage('UninstSettingsKeptWhy'), [USettingsFolder])
+      else
+        Final := FmtMessage(CustomMessage('UninstSettingsKept'), [USettingsFolder]);
+    end;
+    if UninstallSilent() then
+    begin
+      if Final <> '' then Final := #13#10#13#10 + Final;
+      Final := FmtMessage(SetupMessage(msgUninstalledAll), ['Fadester Companion']) + Final;
+    end;
+    if Final <> '' then ShowUninstallDone(Final);
+  end;
 end;

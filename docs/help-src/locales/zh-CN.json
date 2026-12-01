@@ -600,6 +600,14 @@
         "uninstall-settings": {
           "title": "删除 Fadester Companion 的设置",
           "text": "**同时删除 Fadester Companion 的设置** 已勾选。点击 **移除** 后，安装程序会用三个按钮再问一次：**删除设置并移除** 会删除设置并移除勾选的部分，**返回** 会保留你的选择并再次显示列表，**取消** 什么也不移除。删除的设置无法恢复。要保留它们，请在点击 **移除** 之前取消勾选该框。静默卸载绝不会删除它们。"
+        },
+        "companion-setup": {
+          "title": "Fadester Companion 自己的安装程序",
+          "text": "Fadester Companion 也有自己的安装程序 FadesterCompanion-<版本>-Setup.exe，在[下载页面](ext:suiteReleases)上与 Fadester Suite Setup 放在一起。首次安装时，它会显示安装文件夹：点击右下角的 **安装**，或先点击 **浏览** 选择其他文件夹。如果已经安装了 Fadester Companion，它唯一的一页会说明要更新哪个版本；你的设置保持不变。如果 Fadester Companion 已打开，安装程序会先请你关闭它，控制会停止。在那里点击 **取消** 则保持打开，不做任何更改。\n在最后一页，勾选 **打开 Fadester Companion** 时，**完成** 会启动 Fadester Companion。首次安装且找到 Chrome 或 Edge 时，**将 VJster 添加到 Chrome** 也会勾选：**完成** 随后会打开 Chrome 网上应用店中 VJster 的页面（在那里点击 **{{ui:addToChrome}}**），Companion 则在时钟旁边的通知区域启动，以免挡住页面：点击那里的图标即可打开它。\n如果已安装 Microsoft Store 版的 Fadester Companion，安装程序不会再安装第二个副本：两个副本会争用 OBS 连接和 VJster 的端口。如需切换，请先在 Windows 的“已安装的应用”中卸载 Store 版，然后重新运行安装程序。"
+        },
+        "companion-uninstall": {
+          "title": "移除 Fadester Companion",
+          "text": "在 Windows 的“已安装的应用”中卸载 Fadester Companion 会打开 **移除 Fadester Companion** 窗口。点击右下角的 **移除** 继续，或点击 **取消** 保留一切。如果 Fadester Companion 已打开，窗口会说明，**移除** 会先将其关闭。\n**同时删除 Fadester Companion 的设置** 默认勾选。点击 **移除** 后，安装程序会再问一次：**删除设置并移除** 删除设置并移除 Fadester Companion，**返回** 保留你的选择并再次显示窗口，**取消** 不移除任何内容。删除的设置无法恢复。如要保留，请在点击 **移除** 前取消勾选。\n如果还安装了 Microsoft Store 版的 Fadester Companion（它使用相同的设置），或卸载时输入的是其他帐户的密码，就不会显示这个复选框。这时设置会保留，最后一个窗口会说明位置。静默卸载从不删除设置。"
         }
       }
     }

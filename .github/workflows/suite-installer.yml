@@ -139,7 +139,11 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: suite-guard-test-variants
-          path: dist/broken-*/Fadester-Suite-Setup-*.exe
+          # The Companion's own setup beside each variant: build-suite.ps1 passes the BREAK_* switch to it too, so the
+          # companion-store mutation run uses the broken-STORE one.
+          path: |
+            dist/broken-*/Fadester-Suite-Setup-*.exe
+            dist/broken-*/FadesterCompanion-*-Setup.exe
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
@@ -215,6 +219,8 @@ jobs:
           - { test: vjster-clash, guard: VJSTER, expect: 'the log names the standalone VJster plugin' }
           - { test: old-id-plugin, guard: OLDID, expect: 'log says the older plugin is there and no second copy is offered' }
           - { test: store-components, guard: STORE, expect: 'the guard is checked right before the Companion installer' }
+          # The Companion's own setup never installs beside the Store edition either (companion-setup parity).
+          - { test: companion-store, guard: STORE, expect: 'the Companion''s own setup does not install beside the Store edition' }
           - { test: suite-uninstall, guard: OWNER, expect: 'Playlister, there before the suite, is kept' }
           - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
           - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }

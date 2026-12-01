@@ -47,7 +47,7 @@ describe("Fadester Companion: open when I sign in", () => {
 
   it("the installer's uninstall removes the entry, only where it starts this install's program (QA-C03)", () => {
     const iss = read("installer/FadesterCompanion.iss");
-    expect(iss).toContain("if CurUninstallStep = usPostUninstall then RemoveSignInStart();");
+    expect(iss).toMatch(/else if CurUninstallStep = usPostUninstall then\r?\n\s+begin\r?\n\s+RemoveSignInStart\(\);/);
     expect(iss).toContain("Mine := Uppercase(ExpandConstant('{app}\\Fadester Companion.exe'));");
     expect(iss).toContain("(Pos(Mine, Uppercase(Value)) > 0)");
     expect(iss.match(/RegDeleteValue\(HKEY_USERS, [^;]*'Fadester Companion'\);/g)?.length).toBe(2);

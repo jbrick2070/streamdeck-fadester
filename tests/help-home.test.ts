@@ -613,7 +613,8 @@ describe("help everywhere: each surface's page and anchor", () => {
       .map((anchor) => ({ surface: `Suite Setup, finish sentence ${anchor}`, page: "setup", anchor, windowsOnly: true })),
     { surface: "Remove Fadester Suite window", page: "setup", anchor: "uninstall", windowsOnly: true },
     { surface: "Delete-settings approval window", page: "setup", anchor: "uninstall-settings", windowsOnly: true },
-    { surface: "Fadester Companion's own installer", page: "index", anchor: "" },
+    { surface: "Fadester Companion's own installer, every page", page: "setup", anchor: "companion-setup", windowsOnly: true },
+    { surface: "Remove Fadester Companion window, its settings approval and closing window", page: "setup", anchor: "companion-uninstall", windowsOnly: true },
     { surface: "Midi Fadester dock", page: "fadester-desk", anchor: "" },
     { surface: "Midi Fadester settings", page: "midi", anchor: "" },
     ...["fade", "shader", "modulator", "tubester"].map((anchor) => ({ surface: `Midi Fadester filter ${anchor}`, page: "obs-filters", anchor })),
@@ -715,6 +716,23 @@ describe("help everywhere: each surface's page and anchor", () => {
       expect(topics["uninstall-vjster"].text, language).toContain("**{{ui:removeFromChrome}}**");
       expect(word("UninstVjsterStays"), language).toContain((loadLocale(language).ui as Record<string, string>).removeFromChrome!);
       expect(Object.keys(loadLocale(language).ui as object).filter((key) => key.startsWith("chrome")), language).toEqual([]);
+      // Fadester Companion's own setup (companion-setup parity): its two topics name its boxes, its uninstall window's
+      // title and buttons, and the approval's buttons as that setup shows them (its words are the shared ones, and its
+      // window title is in companion-messages.isl).
+      const co = read("installer/FadesterCompanion.iss");
+      const coWord = (key: string): string => (language === "en" ? new RegExp(`^en\\.${key}=(.*)$`, "m").exec(co) : new RegExp(`^${key}=(.*)$`, "m").exec(isl))![1]!.trim();
+      const islCode = ({ "pt-BR": "ptbr", "zh-CN": "zhcn", "zh-TW": "zhtw" } as Record<string, string>)[language] ?? language;
+      const coTitle = new RegExp(`^${islCode}\\.UninstallAppFullTitle=(.*)$`, "m").exec(read("installer/lang/companion-messages.isl"))![1]!.trim();
+      const setupTopic = topics["companion-setup"].text as string, uninstallTopic = topics["companion-uninstall"].text as string;
+      for (const key of ["OpenCompanion", "VjsterTick"]) expect(setupTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);
+      expect(setupTopic, language).toContain("**{{ui:addToChrome}}**");
+      expect(setupTopic, language).toContain("](ext:suiteReleases)");
+      expect(uninstallTopic, language).toContain(`**${coTitle}**`);
+      for (const key of ["UninstSettings", "UninstRemove", "UninstSettingsAskDelete", "UninstSettingsAskBack"]) {
+        expect(uninstallTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);
+      }
+      // The topic is titled as the window is, in every language.
+      expect(topics["companion-uninstall"].title, language).toBe(coTitle);
     }
   });
 

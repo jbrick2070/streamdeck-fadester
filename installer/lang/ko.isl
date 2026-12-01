@@ -130,3 +130,11 @@ DoneNoneInstalled=아무것도 설치되지 않았습니다.
 VjsterShortNote=‘%1’을(를) 클릭하면 Chrome 웹 스토어 페이지가 열립니다.
 VjsterShortNoteEdge=‘%1’을(를) 클릭하면 Edge에서 Chrome 웹 스토어 페이지가 열립니다.
 VjsterShortRestart=지금 스토어 페이지를 열려면 위에서 ‘%1’을(를) 선택하세요.
+; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+CoStatusInstalling=Fadester Companion %1 설치 중...
+CoReadyUpdate=설치 프로그램이 Fadester Companion %1을(를) %2(으)로 업데이트합니다. 설정은 그대로 유지됩니다. 계속하려면 ‘%3’을(를) 클릭하세요.
+CoReadySame=Fadester Companion %1이(가) 이미 설치되어 있습니다. 다시 설치하려면 ‘%2’을(를) 클릭하세요. 설정은 그대로 유지됩니다.
+CoReadyNewer=설치된 Fadester Companion %1은(는) 이 설치 프로그램의 %2보다 최신입니다. 그래도 %2(으)로 바꾸려면 ‘%3’을(를), 지금 것을 유지하려면 ‘%4’을(를) 클릭하세요.
+CoUninstIntro=‘%2’을(를) 클릭하면 Fadester Companion %1이(가) 시작 메뉴의 바로 가기와 함께 이 PC에서 제거됩니다.
+CoUninstOpen=Fadester Companion이 열려 있습니다. ‘%1’을(를) 클릭하면 먼저 닫히고 컨트롤이 중지됩니다.
+CoUninstSettingsStore=Fadester Companion 설정은 %1에 남습니다. Microsoft Store 버전도 이 설정을 사용합니다.

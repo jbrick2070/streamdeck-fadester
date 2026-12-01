@@ -1,6 +1,6 @@
 ﻿; SetupAppTitle: the title of setup's own message boxes, the same words without the version.
 ; Fadester Suite Setup only (included under [Messages] in FadesterSuite.iss; the Fadester Companion installer has its
-; own titles). SetupWindowTitle: the wizard's title, "Fadester Suite Setup <version>" in each language's own words,
+; own, in companion-messages.isl). SetupWindowTitle: the wizard's title, "Fadester Suite Setup <version>" in each language's own words,
 ; instead of Inno Setup's "Setup - %1", which with the AppVerName said Setup twice. UninstallAppTitle (the title of
 ; the uninstaller's message boxes) and UninstallAppFullTitle (its window): the same words as UninstTitle in that
 ; language's .isl ("Remove Fadester Suite"), not Inno Setup's plain "Uninstall". Inno Setup's own Chinese pages

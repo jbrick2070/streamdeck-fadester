@@ -153,7 +153,8 @@
         { "id": "choose" }, { "id": "install" }, { "id": "finish" }, { "id": "finish-removal" }, { "id": "opendeck-upgrade" },
         { "id": "old-vjster-plugin" }, { "id": "old-opendeck-copy" }, { "id": "old-extension" }, { "id": "both-ids" },
         { "id": "old-stream-deck-copy" }, { "id": "put-back" }, { "id": "uninstall" }, { "id": "uninstall-vjster" },
-        { "id": "uninstall-settings" }
+        { "id": "uninstall-settings" },
+        { "id": "companion-setup" }, { "id": "companion-uninstall" }
       ]
     },
     "fadester-desk": {

@@ -458,3 +458,22 @@ describe("Fadester Companion setup: the person signed in when elevated with anot
     expect(suite).toMatch(/#ifdef LEFT_SILENT_TEST\n\s+if GetEnv\('CI'\) <> 'true' then/);
   });
 });
+
+describe("Fadester Companion setup tests: the read-denied Store list never blocks a later test", () => {
+  it("denies reading only, takes that one rule out explicitly, deletes the key, and uses a new name each time", () => {
+    const suite = read("installer/tests/Test-Suite.ps1");
+    const fn = (name: string) => suite.slice(suite.indexOf(`function ${name} {`), suite.indexOf("\n}\n", suite.indexOf(`function ${name} {`)));
+    // a new key name per call, under the test's own root
+    expect(fn("New-DeniedStoreKey")).toContain(`$script:deniedRel = "$deniedRoot\\DeniedPackages-" + [Guid]::NewGuid().ToString('N')`);
+    // only reading is denied (the owner keeps changing permissions and deleting)
+    expect(fn("Get-DenyReadRule")).toContain("RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys");
+    expect(fn("Get-DenyReadRule")).toContain("'Deny'");
+    // the deny comes off by an explicit removal (an unchanged ACL written back is not written at all), then the key goes
+    const remove = fn("Remove-DeniedStoreKey");
+    expect(remove).toContain("$null = $acl.RemoveAccessRule((Get-DenyReadRule))");
+    expect(remove.indexOf("RemoveAccessRule")).toBeLessThan(remove.indexOf("DeleteSubKeyTree($rel, $false)"));
+    expect(suite).not.toContain("deniedBefore");
+    // never the whole test root, which a key left behind would make undeletable
+    expect(suite).not.toContain("DeleteSubKeyTree('Software\\FadesterSuiteTest'");
+  });
+});

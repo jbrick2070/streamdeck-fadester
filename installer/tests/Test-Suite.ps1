@@ -416,34 +416,54 @@ function Test-CompanionStoreEdition {
   }
 }
 
-# A Store package list the runner's own account may not read (read denied to Everyone): the real RegOpenKeyExW
-# access-denied branch, for the test-only builds' /COTESTSTOREKEY. Remove-DeniedStoreKey puts the access back first.
-$deniedRel = 'Software\FadesterSuiteTest\DeniedPackages'
+# A Store package list the runner's own account may not read (reading denied to Everyone): the real RegOpenKeyExW
+# access-denied branch, for the test-only builds' /COTESTSTOREKEY. Only reading is denied (QueryValues,
+# EnumerateSubKeys): the runner's account owns the key, so it can always change its permissions, and
+# Remove-DeniedStoreKey takes that one deny rule out again (an explicit removal: .NET writes back only an ACL it
+# saw changed, so "putting the old ACL back" wrote nothing; CI run of a4b7b6c) and then deletes the key. Each call
+# makes a key with a new name, so a key that somehow stays behind can never block a later test.
 # Through .NET's RegistryKey, not Set-Acl: PowerShell 7's Set-Acl on an HKCU path said the key "does not exist" on the
 # runner (CI run of ae5ca23).
+$deniedRoot = 'Software\FadesterSuiteTest'
+$deniedRel = ''
+function Get-DenyReadRule {
+  $everyone = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
+  $rights = [System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys
+  New-Object System.Security.AccessControl.RegistryAccessRule($everyone, $rights, 'Deny')
+}
 function New-DeniedStoreKey {
-  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($deniedRel, $true)
+  $script:deniedRel = "$deniedRoot\DeniedPackages-" + [Guid]::NewGuid().ToString('N')
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($script:deniedRel, $true)
   try {
-    $script:deniedBefore = $key.GetAccessControl()
     $acl = $key.GetAccessControl()
-    $everyone = New-Object System.Security.Principal.SecurityIdentifier('S-1-1-0')
-    $rights = [System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys
-    $acl.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule($everyone, $rights, 'Deny')))
+    $acl.AddAccessRule((Get-DenyReadRule))
     $key.SetAccessControl($acl)
   } finally { $key.Close() }
-  Check (-not (Test-RegistryReadable $deniedRel)) 'the test''s Store package list cannot be read (read denied to Everyone)'
+  Check (-not (Test-RegistryReadable $script:deniedRel)) 'the test''s Store package list cannot be read (read denied to Everyone)'
 }
 function Test-RegistryReadable([string]$rel) {
   try { $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($rel, $false); if ($k) { $null = $k.GetSubKeyNames(); $k.Close() }; return $true } catch { return $false }
 }
 function Remove-DeniedStoreKey {
+  $rel = $script:deniedRel
+  if (-not $rel) { return }
   try {
-    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($deniedRel, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::ChangePermissions)
-    if ($key) { if ($script:deniedBefore) { $key.SetAccessControl($script:deniedBefore) }; $key.Close() }
-  } catch { Write-Host "  (could not put the test key's access back: $_)" }
-  try { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\FadesterSuiteTest', $false) } catch { Write-Host "  (could not remove the test key: $_)" }
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($rel, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree,
+      [System.Security.AccessControl.RegistryRights]::ChangePermissions -bor [System.Security.AccessControl.RegistryRights]::ReadPermissions)
+    if ($key) {
+      try {
+        $acl = $key.GetAccessControl()
+        $null = $acl.RemoveAccessRule((Get-DenyReadRule))
+        $key.SetAccessControl($acl)
+      } finally { $key.Close() }
+    }
+  } catch { Write-Host "  (could not take the read deny off the test key: $_)" }
+  try { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($rel, $false) } catch { Write-Host "  (could not remove the test key ${rel}: $_)" }
+  $left = $true
+  try { $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($rel, $false); $left = $null -ne $k; if ($k) { $k.Close() } } catch { }
+  if ($left) { Write-Host "  (the test key $rel is still there; the next test uses a new name)" } else { Write-Host "  (removed the test key $rel)" }
+  $script:deniedRel = ''
 }
-
 # A made-up account's settings hive, loaded under HKEY_USERS from an empty hive file: Suite Setup's Store check is
 # then pointed at that person (/LEFTTESTSID) while the runner's own account holds the Store edition (Codex review 4:
 # an elevating administrator's own Store copy never counts). reg.exe only, so no handle keeps the hive from unloading.

@@ -844,8 +844,9 @@ const MUTATIONS: MutationCheck[] = [
     description:
       "Tell no control of a language change (no redraw), and verify language-choice.test.ts fails",
     filePath: resolve(ROOT, "src/i18n/strings.ts"),
-    target: "for (const listener of [...languageListeners]) {",
-    mutated: "for (const listener of [] as Array<(language: string) => void>) {",
+    // setLanguage's own loop (redrawAllControls has the same line first).
+    target: "  if (activeLanguage === previous) return;\n  for (const listener of [...languageListeners]) {",
+    mutated: "  if (activeLanguage === previous) return;\n  for (const listener of [] as Array<(language: string) => void>) {",
     testFile: "tests/language-choice.test.ts"
   },
   {

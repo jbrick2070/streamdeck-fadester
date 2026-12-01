@@ -420,9 +420,30 @@ internal static class TbarSignIn
 internal sealed class RunningTransitions
 {
     readonly Dictionary<string, long> started = [];   // name: the count of its start
-    readonly List<(long Seq, string Name)> history = []; // recent starts, for Forget
+    readonly List<Claim> claims = [];                 // throws waiting for their own start
     long sequence;
     bool seen;
+
+    /** A throw's claim on its own start: made when the throw begins, given the exact count of the first start of its transition
+     *  that OBS reports after that (Seq), then never changed. Forget goes by that exact count only (Codex review r4, r5). */
+    internal sealed class Claim(RunningTransitions watch, string name)
+    {
+        public RunningTransitions Watch { get; } = watch;
+        public string Name { get; } = name;
+        public long? Seq { get; set; }
+    }
+
+    /** A throw on this transition begins now: its own start is the next one of that name OBS reports. */
+    public Claim ClaimNext(string name)
+    {
+        var claim = new Claim(this, name);
+        lock (started)
+        {
+            claims.Add(claim);
+            if (claims.Count > 32) claims.RemoveAt(0); // a throw that never started does not hold a claim for ever
+        }
+        return claim;
+    }
 
     public void OnEvent(string kind, string name)
     {
@@ -433,8 +454,9 @@ internal sealed class RunningTransitions
                 // A new start proves the earlier ones stopped: OBS does not start a transition over one still running.
                 started.Clear();
                 started[name] = ++sequence;
-                history.Add((sequence, name));
-                if (history.Count > 64) history.RemoveAt(0);
+                // The oldest throw waiting on this name gets it, at the moment it arrives.
+                int waiting = claims.FindIndex(c => c.Name == name);
+                if (waiting >= 0) { claims[waiting].Seq = sequence; claims.RemoveAt(waiting); }
                 seen = true;
             }
             else if (kind == "SceneTransitionEnded") { started.Remove(name); seen = true; }
@@ -446,21 +468,17 @@ internal sealed class RunningTransitions
     /** OBS's events have shown a transition since this connection began. */
     public bool SeenSinceConnect { get { lock (started) return seen; } }
 
-    /** How many starts have been seen: a throw records it when it starts (Sweep.StartSeq). */
+    /** How many starts have been seen. */
     public long Sequence { get { lock (started) return sequence; } }
 
-    /** The fader's own throw on this transition has ended: its start, the first of that name after since, is forgotten, and only
-     *  if it is still the one listed; a later start of the same name is another transition's and stays (Codex review r4). */
-    public void Forget(string name, long since)
+    /** The fader's own throw has ended: its own start is forgotten, by its exact count and only while it is the one listed. A
+     *  claim that never got its start forgets nothing (and stops waiting); any other start of that name stays. */
+    public void Forget(Claim claim)
     {
         lock (started)
         {
-            foreach (var (seq, named) in history)
-            {
-                if (seq <= since || named != name) continue;
-                if (started.TryGetValue(name, out long listed) && listed == seq) started.Remove(name);
-                return;
-            }
+            claims.Remove(claim);
+            if (claim.Seq is long own && started.TryGetValue(claim.Name, out long listed) && listed == own) started.Remove(claim.Name);
         }
     }
 }

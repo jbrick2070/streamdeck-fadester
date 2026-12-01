@@ -38,10 +38,9 @@ public sealed class StudioFader
         /** The name of the transition it throws with (the operator's Fade or the one lent): when the throw ends its start is
          *  the fader's own, not another transition's (RunningTransitions.Forget). */
         public string TransitionName { get; init; } = "";
-        /** This connection's RunningTransitions when the throw started, and its start count then: only the first start of
-         *  TransitionName after it is this throw's own; a later start of the same name is another transition (Codex r4). */
-        public RunningTransitions? StartWatch { get; init; }
-        public long StartSeq { get; init; }
+        /** This throw's claim on its own start in this connection's RunningTransitions: the exact start OBS reported for it,
+         *  attributed when that start arrived. Forgetting goes by that exact start only (Codex r4, r5). */
+        public RunningTransitions.Claim? StartClaim { get; init; }
     }
     private Sweep? sweep;
     private bool needsReset, supportedVersion;
@@ -1434,8 +1433,8 @@ public sealed class StudioFader
     /** A throw of the fader's own has ended: its transition's start is not another's (RunningTransitions). */
     private void EndedOwn(Sweep s)
     {
-        // Only on the connection the throw started on, and only its own start (Codex review r4): never a newer one of that name.
-        if (s.TransitionName.Length > 0 && s.StartWatch is { } watch && ReferenceEquals(watch, Transitions)) watch.Forget(s.TransitionName, s.StartSeq);
+        // Only on the connection the throw started on, and only its own exact start (Codex review r4, r5): never another of that name.
+        if (s.StartClaim is { } claim && ReferenceEquals(claim.Watch, Transitions)) claim.Watch.Forget(claim);
     }
 
     internal const string InProgress = "OBS already has a transition in progress. If the T-bar is stuck part-way, press Cancel.";
@@ -1602,7 +1601,7 @@ public sealed class StudioFader
             sweep = new Sweep(scenes, Field(transition, "transitionUuid"))
             {
                 Id = Guid.NewGuid().ToString("D"), TransitionName = Field(transition, "transitionName"),
-                StartWatch = Transitions, StartSeq = Transitions?.Sequence ?? 0
+                StartClaim = Transitions?.ClaimNext(Field(transition, "transitionName"))
             };
             if (owed is { Lent: true, For: null } lentFor) owed = lentFor with { For = sweep };
             held = null; leftToOperator = false;
@@ -2426,7 +2425,7 @@ public sealed class StudioFader
             // only once OBS is idle, so the debt cannot lapse before it could be paid.
             if (await ReadCursorAsync() is not (0 or 1))
                 throw new InvalidOperationException($"The T-bar in OBS is still part-way. Drag it to either end in OBS, then press Cancel to put {original} back.");
-            owed = new(borrowed, original, at = Clock(), lent, resume);
+            owed = new(borrowed, original, at = Clock(), lent, resume) { For = lentFor }; // kept for a retry (Codex review r5)
         }
         // After half a minute a borrowed selection is more likely the operator's own choice than our leftover.
         if (ElapsedMs(at) > OwedForMs) { owed = null; return false; }

@@ -874,10 +874,10 @@ internal static class VendorTbarSelfTests
                 // A lent Fade still owed back (carried from the last connection) with its start listed and no end: OBS takes the
                 // operator's Cut back only with no transition running, so the put-back forgets it.
                 await Said(() => fader.DispatchAsync("fader.cancel"));
-                long before = running.Sequence;
+                var claim = running.ClaimNext("Fondu");
                 running.OnEvent("SceneTransitionStarted", "Fondu"); // the lent throw's own start
                 rig.Obs.Transition = "Fondu";
-                var lentFor = new StudioFader.Sweep(new("a", "b"), "Fondu-id") { TransitionName = "Fondu", StartWatch = running, StartSeq = before };
+                var lentFor = new StudioFader.Sweep(new("a", "b"), "Fondu-id") { TransitionName = "Fondu", StartClaim = claim };
                 fader = new StudioFader(rig.Obs.Call, 0.05, Move, new StudioFader.Memory { Owed = new("Fondu", "Coupe", 0, Lent: true) { For = lentFor } }, true, null)
                 { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
                 Check(running.Names().Contains("Fondu"), "repay: listed before the put-back");
@@ -910,14 +910,45 @@ internal static class VendorTbarSelfTests
             await fader.DispatchAsync("take.cut");
             Check(rig.Obs.Takes == 1, "Codex r4: once it ended, a Cut goes");
         }
+        // Codex r5: forgetting goes by the throw's exact start, attributed when it arrived; however many starts came since (well
+        // past any history), a newer start of the same name is never taken for it, and a claim that never got its start forgets
+        // nothing.
         {
             var running = new RunningTransitions();
-            long since = running.Sequence;
+            var claim = running.ClaimNext("Fondu");
+            running.OnEvent("SceneTransitionStarted", "Fondu");                     // the throw's own start
+            for (int i = 0; i < 200; i++) running.OnEvent("SceneTransitionStarted", "Other " + i);
+            running.OnEvent("SceneTransitionStarted", "Fondu");                     // a newer one, long after
+            running.Forget(claim);
+            Check(running.Names().Contains("Fondu"), "Codex r5: a newer same-named start after a long history stays");
+            var own = running.ClaimNext("Fondu");
             running.OnEvent("SceneTransitionStarted", "Fondu");
-            running.Forget("Fondu", since + 1);
-            Check(running.Names().Contains("Fondu"), "Codex r4: Forget from after a start leaves it");
-            running.Forget("Fondu", since);
-            Check(!running.Names().Contains("Fondu"), "Codex r4: Forget from before its start removes it");
+            running.Forget(own);
+            Check(!running.Names().Contains("Fondu"), "Codex r5: the throw's own exact start is forgotten");
+            var never = running.ClaimNext("Fondu");
+            running.Forget(never);
+            running.OnEvent("SceneTransitionStarted", "Fondu");
+            Check(running.Names().Contains("Fondu") && never.Seq == null, "Codex r5: a claim that never got its start forgets nothing and stops waiting");
+        }
+        // Codex r5: a lent Fade's put-back that OBS refuses keeps the throw on the debt; the retry that succeeds forgets its start.
+        {
+            var rig = new Rig();
+            var running = new RunningTransitions();
+            running.OnEvent("SceneTransitionEnded", "x");
+            var claim = running.ClaimNext("Fondu");
+            running.OnEvent("SceneTransitionStarted", "Fondu");
+            rig.Obs.Transition = "Fondu";
+            bool drop = true; // OBS ignores the selection, as while a transition runs
+            Task<JsonObject> Rpc(string name, JsonObject? data) =>
+                drop && name == "SetCurrentSceneTransition" ? Task.FromResult(new JsonObject()) : rig.Obs.Call(name, data);
+            var lentFor = new StudioFader.Sweep(new("a", "b"), "Fondu-id") { TransitionName = "Fondu", StartClaim = claim };
+            var fader = new StudioFader(Rpc, 0.05, rig.Obs.NativeMove, new StudioFader.Memory { Owed = new("Fondu", "Coupe", 0, Lent: true) { For = lentFor } }, true, null)
+            { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
+            string said = await Said(() => fader.SettleAsync());
+            Check(said.StartsWith("OBS is still on Fondu", StringComparison.Ordinal) && running.Names().Contains("Fondu"), "Codex r5: the refused put-back: still owed, still listed: " + said);
+            drop = false;
+            await fader.SettleAsync();
+            Check(rig.Obs.Transition == "Coupe" && !running.Names().Contains("Fondu"), "Codex r5: the retry puts Cut back and forgets the lent throw's start");
         }
         // Just connected, before OBS has shown any transition: a Program scene with a transition of its own (not the selected one)
         // may still be running it, however long: nothing starts until OBS shows a transition (Codex r2, 5). Its own transition

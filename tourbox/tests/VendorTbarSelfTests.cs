@@ -847,7 +847,15 @@ internal static class VendorTbarSelfTests
             string said = await Said(() => fader.DispatchAsync("take"));
             rig.Now += 600_000L * Stopwatch.Frequency / 1000;
             string later = await Said(() => fader.DispatchAsync("take"));
-            Check(said == StudioFader.InProgress && later == StudioFader.InProgress && rig.Obs.Takes == 0, "just connected, Program has its own transition: nothing starts, however long: " + later);
+            Check(said == StudioFader.ProgramOwnTransition && later == StudioFader.ProgramOwnTransition && rig.Obs.Takes == 0,
+                "just connected, Program has its own transition: nothing starts, however long, with its own line: " + later);
+            string dial = await Said(() => fader.DispatchAsync("fader.forward"));
+            Check(dial == StudioFader.ProgramOwnTransition && rig.Obs.Moves == 0, "and a Dial turn says the same: " + dial);
+            // A real transition in progress (the cursor part-way) still says the Cancel line, not this one.
+            rig.Obs.Cursor = 0.4;
+            string moving = await Said(() => fader.DispatchAsync("take"));
+            Check(moving == StudioFader.InProgress, "a transition in progress keeps the Cancel line: " + moving);
+            rig.Obs.Cursor = 0;
             running.OnEvent("SceneTransitionStarted", "Fondu"); running.OnEvent("SceneTransitionEnded", "Fondu"); // the operator clicked Transition
             rig.Obs.Override = null;
             await fader.DispatchAsync("take");

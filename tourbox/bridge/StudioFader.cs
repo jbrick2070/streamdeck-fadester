@@ -1418,7 +1418,7 @@ public sealed class StudioFader
             string program = (await rpc("GetCurrentProgramScene", null))["sceneUuid"]?.GetValue<string>() ?? "";
             var own = await rpc("GetSceneSceneTransitionOverride", new() { ["sceneUuid"] = program });
             if (own["transitionName"]?.GetValue<string>() is { Length: > 0 } name && name != (selected ??= await ReadTransitionNameAsync()))
-                throw new InvalidOperationException(InProgress);
+                throw new InvalidOperationException(ProgramOwnTransition); // its own line: Cancel does not clear this
         }
     }
 
@@ -1426,6 +1426,9 @@ public sealed class StudioFader
     private void EndedOwn(Sweep s) { if (s.TransitionName.Length > 0) Transitions?.Forget(s.TransitionName); }
 
     internal const string InProgress = "OBS already has a transition in progress. If the T-bar is stuck part-way, press Cancel.";
+    /** Right after connecting, the Program scene's own transition may still be running unseen (RequireIdleAsync): OBS must show a
+     *  transition first. */
+    internal const string ProgramOwnTransition = "OBS's Program scene has its own transition. Click Transition in the middle of OBS's Studio Mode view once, then try again.";
     /** The T-bar refused for the OBS version, on today's path only (design 7). */
     internal const string VersionLine = "The T-bar works with OBS 33, or with Midi Fadester installed. With this OBS, use Preview to Program and Cut.";
 

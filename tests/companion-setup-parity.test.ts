@@ -122,21 +122,47 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
 
   it("present, absent or unknown: a package list that cannot be read is unknown, never absent", () => {
     const state = body("StoreState");
-    expect(state).toMatch(/if RegGetSubkeyNames\(Root, Prefix \+ PackagesKey, Names\) then\n\s+begin\n\s+Result := StoreAbsent;/);
-    expect(state).toContain("else if not RegKeyExists(Root, Prefix + PackagesKey) then\n    Result := StoreAbsent\n  else\n    Result := StoreUnknown;");
-    // the test-only build can make the lookup fail (CI companion-store-unknown); a release build cannot
-    expect(state).toMatch(/#ifdef LEFT_SILENT_TEST\n[^\n]*\n\s+if SwitchGiven\('\/COTESTSTOREUNKNOWN'\) then/);
+    // Codex review 2: opened with RegOpenKeyExW, whose answer says why; only "not found" (2) is absent
+    expect(iss).toContain("external 'RegOpenKeyExW@advapi32.dll stdcall';");
+    expect(state).toContain("Code := RegOpenKeyExW(Root, Path, 0, KeyReadWow64, Handle);");
+    expect(state).toMatch(/if Code = RegNotFound then\n\s+begin\n\s+Result := StoreAbsent;/);
+    expect(state).toMatch(/if Code <> RegOk then\n\s+begin\n[^\n]*\n\s+Result := StoreUnknown;/);
+    expect(state).toMatch(/if RegGetSubkeyNames\(Root, Path, Names\) then\n\s+begin\n\s+Result := StoreAbsent;[\s\S]*else\n\s+begin\n[^\n]*\n\s+Result := StoreUnknown;/);
+    expect(state).not.toContain("RegKeyExists");
+    expect(iss).toMatch(/RegNotFound = 2;/);
+    expect(iss).toMatch(/KeyReadWow64 = \$20119;/);
+    // the test-only build points the lookup at a key CI denies read access to (the real failure branch); no
+    // switch skips the lookup, and a release build has none
+    expect(body("PackagesPath")).toMatch(/#ifdef LEFT_SILENT_TEST\n[\s\S]*CmdValue\('\/COTESTSTOREKEY'\)[\s\S]*#endif/);
+    expect(iss).not.toContain("COTESTSTOREUNKNOWN");
     expect(body("InitializeSetup")).toMatch(/#ifdef LEFT_SILENT_TEST\n\s+if GetEnv\('CI'\) <> 'true' then/);
     expect(iss).not.toContain("StorePackageUnder");
+    const tests = read("installer/tests/Test-Suite.ps1");
+    expect(tests).toContain("$rights = [System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys");
+    expect(tests).toContain("'an unreadable Store list: nothing installed (unknown is not absent)'");
+    expect(tests).toContain("'an unreadable Store list: the settings are kept byte for byte'");
   });
 
   it("decides by the person signed in: HKCU only when setup runs as them, else their own hive; nobody known is unknown", () => {
     const person = body("StoreForPerson");
     expect(person).toContain("if (PersonSid <> '') and (Me <> '') and (CompareText(PersonSid, Me) = 0) then\n  begin\n    Result := StoreState(HKCU, '');");
     expect(person).toContain("else if (PersonSid <> '') and RegKeyExists(HKEY_USERS, PersonSid) then\n  begin\n    Result := StoreState(HKEY_USERS, PersonSid + '\\');");
-    // a silent run (deployment, CI, Suite Setup's own run after its check) falls back to setup's own account, said
-    expect(person).toMatch(/else if WizardSilent\(\) then\n\s+begin\n\s+Result := StoreState\(HKCU, ''\);/);
+    // Codex review 2: no silent fallback; nobody known is unknown, silent or not
+    expect(person).not.toContain("WizardSilent");
     expect(person).toMatch(/else\n\s+begin\n\s+Result := StoreUnknown;/);
+    // explicit, never guessed: Suite Setup says it checked (/FADESTERSUITE), a deployment names the person (/PERSONSID)
+    expect(body("InitializeSetup")).toMatch(/if SwitchGiven\('\/FADESTERSUITE'\) then\n\s+begin\n\s+Store := StoreAbsent;\n\s+Log\('STORE-EDITION: checked by Fadester Suite Setup/);
+    expect(suite).toContain("if P = PCo then Args := Args + ' /FADESTERSUITE';");
+    const find = body("FindPerson");
+    expect(find).toContain("Named := TrimText(CmdValue('/PERSONSID'));");
+    expect(find).toContain("if ((Pos('S-1-5-21-', Named) = 1) or (Pos('S-1-12-1-', Named) = 1)) and RegKeyExists(HKEY_USERS, Named) then");
+    // the session's settings hive only when exactly one carries it
+    expect(body("SignedInSid")).toMatch(/if Matches > 1 then\n\s+begin\n[^\n]*\n\s+Result := '';/);
+    // CI names its own account, as a deployment would, and tests nobody, two candidates and an unloaded SID
+    expect(read("installer/tests/Test-Suite.ps1")).toContain("$personArg = '/PERSONSID=' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value");
+    for (const name of ["Name = 'nobody'; Args = @('/COTESTNOPERSON')", "Name = 'ambiguous'; Args = @('/COTESTAMBIGUOUS')", "Name = 'personsid-unloaded'"]) {
+      expect(read("installer/tests/Test-Suite.ps1"), name).toContain(name);
+    }
     expect(person).toMatch(/#ifdef BREAK_STORE_GUARD\n[^\n]*\n\s+Result := StoreAbsent;\n#endif/);
     expect(body("SignedInSid")).toContain("DesktopOwnerSid(Session)");
     const tests = read("installer/tests/Test-Suite.ps1");
@@ -214,9 +240,11 @@ describe("Fadester Companion setup: uninstall", () => {
     const allowed = body("SettingsDeleteAllowed");
     for (const check of [
       "if not (USettingsSelected and USettingsConfirmed) then",
-      "else if UninstallUnattended() then Why := 'a quiet uninstall'",
+      "Person := not UninstallUnattended();",
+      "else if not Person then Why := 'a quiet uninstall'",
+      "Person2 := RunsAsDesktopOwner();",
+      "else if not Person2 then Why := 'the uninstaller does not run as the person at this desktop for sure'",
       "CompareText(USettingsFolder, USettingsAskedFor) <> 0",
-      "else if not RunsAsDesktopOwner() then",
       "else if StoreState(HKCU, '') <> StoreAbsent then",
       "not AttributesSafe(USettingsFolder) or not AttributesSafe(Local)",
       // up to and including the profile folder, as Suite Setup's PathChainSafe
@@ -291,5 +319,36 @@ describe("Fadester Companion setup: the person signed in when elevated with anot
     const store = body("StoreForPerson");
     expect(store).toContain("Log('STORE-EDITION: looked in the settings of the person signed in, which setup runs as (HKCU): '");
     expect(store).toContain("Log('STORE-EDITION: looked in the signed-in person''s settings (HKEY_USERS\\' + PersonSid + '): '");
+  });
+
+  it("never takes setup's own Local AppData or HKCU for the person's unless setup runs as them (Codex review 2)", () => {
+    const find = body("FindPerson");
+    expect(find).toContain("PersonLocalAppData := '';");
+    expect(find).toContain("PersonIsMe := (PersonSid <> '') and (Me <> '') and (CompareText(PersonSid, Me) = 0);");
+    expect(find).toMatch(/if \(Profile <> ''\) and DirExists\(Profile \+ '\\AppData\\Local'\) then PersonLocalAppData := Profile \+ '\\AppData\\Local'\n\s+else if PersonIsMe then PersonLocalAppData := ExpandConstant\('\{localappdata\}'\);/);
+    const chrome = body("ChromeExePath");
+    expect(chrome).toContain("if not FileExists(Result) and (PersonLocalAppData <> '') then");
+    expect(chrome).toContain("else if PersonIsMe and RegQueryStringValue(HKCU, ChromeAppPath, '', Path)");
+  });
+
+  it("a Companion program whose folder cannot be read counts as unchecked: setup and uninstall stop (Codex review 2)", () => {
+    const procs = body("CompanionProcessesIn");
+    expect(procs).toMatch(/if \(Path = ''\) and \(Dir <> ''\) then\n\s+begin\n[^\n]*\n\s+Result := -1;\n\s+Exit;/);
+    // the callers already stop on -1 before anything changes
+    expect(body("CloseCompanion")).toMatch(/if Found < 0 then\n\s+begin\n[^\n]*\n\s+Result := CloseUnchecked;/);
+    const tests = read("installer/tests/Test-Suite.ps1");
+    expect(tests).toContain("'companion-unreadable-path' = { Test-CompanionUnreadablePath }");
+    expect(tests).toContain("'uninstall: the Fadester Companion entry is still there'");
+  });
+
+  it("every CI-only switch is in the test-only build alone, which runs only on CI", () => {
+    for (const sw of ["/COTESTSTOREKEY", "/COTESTNOPERSON", "/COTESTAMBIGUOUS", "/COTESTNULLPATH", "/COTESTDELETECHECK"]) {
+      const at = [...iss.matchAll(new RegExp(sw.replace("/", "\\/"), "g"))].map((m) => m.index!);
+      expect(at.length, sw).toBeGreaterThan(0);
+      for (const i of at) {
+        const before = iss.slice(0, i);
+        expect(before.lastIndexOf("#ifdef LEFT_SILENT_TEST"), sw).toBeGreaterThan(before.lastIndexOf("#endif"));
+      }
+    }
   });
 });

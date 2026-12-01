@@ -3112,6 +3112,7 @@ end;
 function RunInstaller(P: Integer): String;
 var
   Code: Integer;
+  Args: String;
 begin
   Result := '';
   PartsDone := PartsDone + 1;
@@ -3121,7 +3122,11 @@ begin
     ProgressPage.SetText(FmtMessage(CustomMessage('StatusInstallingPart'), [ProductName(P), ProductVersion(P), IntToStr(PartsDone), IntToStr(PartsTotal)]), '');
   ExtractTemporaryFile(ProductFile(P));
   Log('Running ' + ProductFile(P));
-  if not Exec(ExpandConstant('{tmp}\' + ProductFile(P)), '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  Args := '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-';
+  { The Companion's own setup checks the Store edition too; this setup has just checked it (ChainOne), and says so
+    explicitly, so that setup does not refuse for want of a desktop user it can name (Codex review 2 of its guard). }
+  if P = PCo then Args := Args + ' /FADESTERSUITE';
+  if not Exec(ExpandConstant('{tmp}\' + ProductFile(P)), Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
     Code := -1;
   { 3010 and 1641: done, Windows needs a restart. Setup asks for it at the end (NeedRestart). }
   if (Code = 3010) or (Code = 1641) then

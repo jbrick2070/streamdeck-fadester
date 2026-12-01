@@ -227,7 +227,7 @@ var
   CompanionBox, VjsterBox: TNewCheckBox;
   VjsterNoteLabel, ResultLabel: TNewStaticText;
   { The person signed in (FindPerson), found once. }
-  PersonChecked: Boolean;
+  PersonChecked, PersonIsMe: Boolean;
   PersonSid, PersonLocalAppData: String;
   { Uninstall: what the person chose, and what was done. }
   USettingsFolder, USettingsAskedFor, USettingsKeptWhy: String;
@@ -393,20 +393,43 @@ end;
 function SignedInSid(): String;
 var
   Names: TArrayOfString;
-  I: Integer;
+  I, Matches: Integer;
   Session: DWORD;
 begin
   Result := '';
+#ifdef LEFT_SILENT_TEST
+  { CI only (the test-only build): nobody found, or more than one candidate, so those paths are tested. }
+  if SwitchGiven('/COTESTNOPERSON') then
+  begin
+    Log('TEST: the person signed in is made unknown (/COTESTNOPERSON).');
+    Exit;
+  end;
+  if SwitchGiven('/COTESTAMBIGUOUS') then
+  begin
+    Log('ORIGINAL-USER: more than one account''s settings carry this session (/COTESTAMBIGUOUS); the person signed in cannot be told.');
+    Exit;
+  end;
+#endif
   Session := 0;
   if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
   Result := DesktopOwnerSid(Session);
   if (Result <> '') and RegKeyExists(HKEY_USERS, Result) then Exit;
   Result := '';
   if not RegGetSubkeyNames(HKEY_USERS, '', Names) then Exit;
+  { The settings hive that carries this session, only when exactly one does (Codex review 2: never the first of several). }
+  Matches := 0;
   for I := 0 to GetArrayLength(Names) - 1 do
     if ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) and (Pos('_Classes', Names[I]) = 0) then
-      if (Result = '') and RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then
+      if RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then
+      begin
+        Matches := Matches + 1;
         Result := Names[I];
+      end;
+  if Matches > 1 then
+  begin
+    Log('ORIGINAL-USER: more than one account''s settings carry this session; the person signed in cannot be told.');
+    Result := '';
+  end;
 end;
 
 { This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder and HKCU
@@ -428,42 +451,88 @@ const
   StoreAbsent = 0;
   StorePresent = 1;
   StoreUnknown = -1;
+  { RegOpenKeyExW: the key opened, or it is not there (the only answer that proves absence); KEY_READ in the 64-bit
+    view, as Inno Setup reads it in 64-bit install mode. }
+  RegOk = 0;
+  RegNotFound = 2;
+  KeyReadWow64 = $20119;
+
+function RegOpenKeyExW(Root: Integer; SubKey: String; Options: DWORD; Access: DWORD; var Handle: Integer): Integer;
+  external 'RegOpenKeyExW@advapi32.dll stdcall';
+function RegCloseKey(Handle: Integer): Integer;
+  external 'RegCloseKey@advapi32.dll stdcall';
+
+{ The value of /NAME=value on the command line ('' when it is not there), argument by argument (as FadesterSuite.iss). }
+function CmdValue(const Name: String): String;
+var
+  I: Integer;
+  Arg: String;
+begin
+  Result := '';
+  for I := 1 to ParamCount do
+  begin
+    Arg := ParamStr(I);
+    if CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0 then Result := Copy(Arg, Length(Name) + 2, Length(Arg));
+  end;
+end;
+
+{ Where a user's Store packages are listed, under their settings. }
+function PackagesPath(Root: Integer): String;
+begin
+  Result := PackagesKey;
+#ifdef LEFT_SILENT_TEST
+  { CI only (the test-only build): another HKCU key in its place, one the test denies read access to, so the real
+    "could not be read" branch runs (Codex review 2). }
+  if (Root = HKCU) and (CmdValue('/COTESTSTOREKEY') <> '') then Result := CmdValue('/COTESTSTOREKEY');
+#endif
+end;
 
 { Fadester Companion's Store package under one user's settings (HKCU and '', or HKEY_USERS and '<SID>\'):
-  StorePresent, StoreAbsent only when that is established (the user's package list is not there at all, or it was
-  read and holds none), else StoreUnknown (the list is there but could not be read: Inno Setup's RegGetSubkeyNames
-  returns False then, which is no proof of absence; Codex review 1). }
+  StorePresent; StoreAbsent only when that is established (Windows says the package list is not there, or it was
+  read and holds none); else StoreUnknown. Opened first with RegOpenKeyExW, whose answer says why it failed: only
+  "not found" counts as absent; access denied or any other error is unknown (Inno Setup's RegKeyExists and
+  RegGetSubkeyNames return False for every error alike; Codex reviews 1 and 2). }
 function StoreState(Root: Integer; const Prefix: String): Integer;
 var
   Names: TArrayOfString;
-  I: Integer;
+  I, Code, Handle: Integer;
+  Path: String;
 begin
-#ifdef LEFT_SILENT_TEST
-  { CI only (the test-only build): the lookup made to fail, so the "cannot tell" paths are tested. }
-  if SwitchGiven('/COTESTSTOREUNKNOWN') then
+  Path := Prefix + PackagesPath(Root);
+  Handle := 0;
+  Code := RegOpenKeyExW(Root, Path, 0, KeyReadWow64, Handle);
+  if Code = RegNotFound then
   begin
+    Result := StoreAbsent;
+    Exit;
+  end;
+  if Code <> RegOk then
+  begin
+    Log('STORE-EDITION: the package list could not be opened (' + SysErrorMessage(Code) + '): ' + Path);
     Result := StoreUnknown;
     Exit;
   end;
-#endif
-  if RegGetSubkeyNames(Root, Prefix + PackagesKey, Names) then
+  RegCloseKey(Handle);
+  if RegGetSubkeyNames(Root, Path, Names) then
   begin
     Result := StoreAbsent;
     for I := 0 to GetArrayLength(Names) - 1 do
       if Pos('{#StorePrefix}', Names[I]) = 1 then Result := StorePresent;
   end
-  else if not RegKeyExists(Root, Prefix + PackagesKey) then
-    Result := StoreAbsent
   else
+  begin
+    Log('STORE-EDITION: the package list could not be read: ' + Path);
     Result := StoreUnknown;
+  end;
 end;
 
 { The Microsoft Store edition for the person signed in at this PC, the one who will use the Companion (the Store
   keeps its packages per user). Their own settings decide: HKCU when setup runs as them, their settings hive under
   HKEY_USERS when setup was elevated with another account's password (an administrator's own Store copy never blocks
-  them; Codex review 1). When the person cannot be told: with someone at the screen, StoreUnknown (setup refuses); in
-  a silent run (deployment tools, CI, Fadester Suite Setup, which checked before) setup's own account decides, said in
-  the log. }
+  them). When the person cannot be told, or their settings are not loaded, the answer is StoreUnknown, silent run or
+  not (Codex review 2): setup refuses. A headless deployment names the person with /PERSONSID=<SID> (FindPerson);
+  Fadester Suite Setup, which checked the Store edition itself right before, says so with /FADESTERSUITE
+  (InitializeSetup). }
 procedure FindPerson(); forward;
 
 function StoreForPerson(): Integer;
@@ -481,11 +550,6 @@ begin
   begin
     Result := StoreState(HKEY_USERS, PersonSid + '\');
     Log('STORE-EDITION: looked in the signed-in person''s settings (HKEY_USERS\' + PersonSid + '): ' + IntToStr(Result) + '.');
-  end
-  else if WizardSilent() then
-  begin
-    Result := StoreState(HKCU, '');
-    Log('STORE-EDITION: the person signed in cannot be told (no desktop of theirs); a silent run, so the account setup runs as decides (HKCU): ' + IntToStr(Result) + '.');
   end
   else
   begin
@@ -540,7 +604,15 @@ begin
   end;
 #endif
   PrevVersion := InstalledVersion();
-  Store := StoreForPerson();
+  { Fadester Suite Setup runs this setup only after its own Store check, right before (FadesterSuite.iss, ChainOne),
+    and says so with /FADESTERSUITE: an explicit switch, said in the log, not a guess (Codex review 2). }
+  if SwitchGiven('/FADESTERSUITE') then
+  begin
+    Store := StoreAbsent;
+    Log('STORE-EDITION: checked by Fadester Suite Setup right before it ran this setup (/FADESTERSUITE); not checked again.');
+  end
+  else
+    Store := StoreForPerson();
   if Store <> StoreAbsent then
   begin
     if Store = StorePresent then
@@ -645,6 +717,18 @@ begin
     begin
       Item := Found.ItemIndex(I);
       if VarIsNull(Item.ExecutablePath) then Path := '' else Path := Item.ExecutablePath;
+#ifdef LEFT_SILENT_TEST
+      { CI only (the test-only build): every matching program's folder made unreadable. }
+      if SwitchGiven('/COTESTNULLPATH') then Path := '';
+#endif
+      { A Companion program whose folder Windows does not say may be this install's: never read as "not here"
+        (Codex review 2). The caller stops before changing anything (CloseUnchecked). }
+      if (Path = '') and (Dir <> '') then
+      begin
+        Log('CLOSE-COMPANION: a Companion program is running whose folder cannot be read');
+        Result := -1;
+        Exit;
+      end;
       { Dir = '': every Companion program, wherever it runs from (the settings check before deleting them). }
       if (Dir = '') or ((Path <> '') and (CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0)) then
       begin
@@ -791,20 +875,45 @@ end;
   administrator's, so the person's per-user Chrome is looked for in their own profile and settings hive. }
 procedure FindPerson();
 var
-  Profile: String;
+  Profile, Named, Me: String;
 begin
   if PersonChecked then Exit;
   PersonChecked := True;
-  PersonSid := SignedInSid();
-  PersonLocalAppData := ExpandConstant('{localappdata}');
+  { A headless deployment (no desktop of the person's, or setup started as SYSTEM) names the person explicitly: an
+    account SID whose settings are loaded. Never guessed (Codex review 2). }
+  Named := TrimText(CmdValue('/PERSONSID'));
+  if Named <> '' then
+  begin
+    if ((Pos('S-1-5-21-', Named) = 1) or (Pos('S-1-12-1-', Named) = 1)) and RegKeyExists(HKEY_USERS, Named) then
+    begin
+      PersonSid := Named;
+      Log('ORIGINAL-USER: the person is named on the command line (/PERSONSID=' + Named + ').');
+    end
+    else
+    begin
+      PersonSid := '';
+      Log('ORIGINAL-USER: /PERSONSID=' + Named + ' names no account whose settings are loaded; the person cannot be told.');
+    end;
+  end
+  else
+    PersonSid := SignedInSid();
+  { The person's own Local AppData (their per-user Chrome): from their profile in the system's list, or setup's own
+    when setup is known to run as them. Otherwise none: an elevating administrator's own folder is never taken for
+    the person's (Codex review 2). }
+  PersonLocalAppData := '';
+  Me := ProcessOwnerSid(GetCurrentProcessId());
+  PersonIsMe := (PersonSid <> '') and (Me <> '') and (CompareText(PersonSid, Me) = 0);
   Profile := ProfileFolder(PersonSid);
-  if (Profile <> '') and DirExists(Profile + '\AppData\Local') then PersonLocalAppData := Profile + '\AppData\Local';
-  if CompareText(PersonLocalAppData, ExpandConstant('{localappdata}')) <> 0 then
+  if (Profile <> '') and DirExists(Profile + '\AppData\Local') then PersonLocalAppData := Profile + '\AppData\Local'
+  else if PersonIsMe then PersonLocalAppData := ExpandConstant('{localappdata}');
+  if PersonLocalAppData = '' then
+    Log('ORIGINAL-USER: the person''s own folders are not known; per-user programs (Chrome) are not looked for.')
+  else if CompareText(PersonLocalAppData, ExpandConstant('{localappdata}')) <> 0 then
     Log('ORIGINAL-USER: setup was elevated with another account; Chrome is looked for in ' + PersonLocalAppData + '.');
 end;
 
-{ Chrome's program ('' when there is none): per machine, the signed-in person's own per-user copy, or Windows' App
-  Paths entry (per machine, then the person's own; HKCU only when it is the person's, as in FadesterSuite.iss). }
+{ Chrome's program ('' when there is none): per machine; the signed-in person's own per-user copy and App Paths
+  entry, only when they are known (their profile folder; HKCU only when setup runs as them), as in FadesterSuite.iss. }
 function ChromeExePath(): String;
 var
   Path: String;
@@ -812,7 +921,7 @@ begin
   FindPerson();
   Result := ExpandConstant('{commonpf64}\Google\Chrome\Application\chrome.exe');
   if not FileExists(Result) then Result := ExpandConstant('{commonpf32}\Google\Chrome\Application\chrome.exe');
-  if not FileExists(Result) then Result := PersonLocalAppData + '\Google\Chrome\Application\chrome.exe';
+  if not FileExists(Result) and (PersonLocalAppData <> '') then Result := PersonLocalAppData + '\Google\Chrome\Application\chrome.exe';
   if not FileExists(Result) then
   begin
     Result := '';
@@ -820,8 +929,7 @@ begin
     else if RegQueryStringValue(HKLM32, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
     else if (PersonSid <> '') and RegQueryStringValue(HKEY_USERS, PersonSid + '\' + ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path)
-    else if ((PersonSid = '') or (CompareText(PersonLocalAppData, ExpandConstant('{localappdata}')) = 0)) and
-            RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
+    else if PersonIsMe and RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path);
   end;
 end;
@@ -1452,6 +1560,17 @@ begin
       Exit;
     end;
   end;
+#ifdef LEFT_SILENT_TEST
+  { CI only (the test-only build, companion-settings-store): a quiet uninstall acts as if deleting the settings had
+    been chosen and approved; SettingsDeleteAllowed still checks everything but the person at the screen. }
+  if SwitchGiven('/COTESTDELETECHECK') and not UninstallInteractive() then
+  begin
+    USettingsFolder := ExpandConstant('{localappdata}\FadesterTourBox');
+    USettingsAskedFor := USettingsFolder;
+    USettingsSelected := True;
+    USettingsConfirmed := True;
+  end;
+#endif
 #ifdef BREAK_COMPANION_QUIET_GUARD
   { CI's mutation run (companion-quiet): a quiet uninstall acts as if deleting the settings had been chosen and
     approved, and SettingsDeleteAllowed lets it through. }
@@ -1524,15 +1643,27 @@ end;
 function SettingsDeleteAllowed(var Why: String): Boolean;
 var
   Local: String;
+  Person, Person2: Boolean;
 begin
   Result := False;
   Why := '';
   Local := ExpandConstant('{localappdata}');
+  Person := not UninstallUnattended();
+#ifdef LEFT_SILENT_TEST
+  { CI only (the test-only build, companion-settings-store): a quiet run stands in for the person at the screen, so
+    the checks after it (the Store edition's state above all) are reached on a runner with no desktop. }
+  if SwitchGiven('/COTESTDELETECHECK') then Person := True;
+#endif
+  { The desktop's owner, for sure (the same test-only switch stands in for it on a runner). }
+  Person2 := RunsAsDesktopOwner();
+#ifdef LEFT_SILENT_TEST
+  if SwitchGiven('/COTESTDELETECHECK') then Person2 := True;
+#endif
   if not (USettingsSelected and USettingsConfirmed) then Why := 'not chosen and approved'
-  else if UninstallUnattended() then Why := 'a quiet uninstall'
+  else if not Person then Why := 'a quiet uninstall'
   else if (USettingsFolder = '') or (CompareText(USettingsFolder, USettingsAskedFor) <> 0) or
           (CompareText(USettingsFolder, Local + '\FadesterTourBox') <> 0) then Why := 'not the folder that was approved'
-  else if not RunsAsDesktopOwner() then Why := 'the uninstaller does not run as the person at this desktop for sure'
+  else if not Person2 then Why := 'the uninstaller does not run as the person at this desktop for sure'
   else if StoreState(HKCU, '') <> StoreAbsent then Why := 'the Store edition uses the settings, or setup cannot tell'
   else if not AttributesSafe(USettingsFolder) or not AttributesSafe(Local) or not AttributesSafe(ExtractFileDir(Local)) or
           not AttributesSafe(ExtractFileDir(ExtractFileDir(Local))) then

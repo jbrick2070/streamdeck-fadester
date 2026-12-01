@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "Controla la velocidad y la calidad del vídeo que se reproduce en Chrome desde tu Stream Deck: diales para la velocidad, el ajuste fino y la velocidad FX, teclas para valores fijos, reproducir/pausar y fijar la pestaña. Funciona con la extensión VJster para Chrome; nada sale de este ordenador.",
+  "Description": "Controla la velocidad y la calidad del vídeo en Chrome, o la velocidad de un vídeo de YouTube en una fuente de navegador de OBS, desde tu Stream Deck u OpenDeck: diales para la velocidad, el ajuste fino y la velocidad FX, teclas para valores fijos, reproducir/pausar y fijar la pestaña. Funciona con la extensión VJster para Chrome y la página de OBS de VJster; nada sale de este ordenador.",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Velocidad",
@@ -45,7 +45,6 @@
     "Tooltip": "Reproduce o pausa el vídeo."
   },
   "Localization": {
-    "_comment": "Español: redactado por Claude Opus 5.5 y revisado por Gemini 4 Argon (dos modelos de IA); aún sin revisión de hablantes nativos. Correcciones: ver docs/vjster/INSTALL.md.",
     "statusPortInUse": "PUERTO EN USO",
     "statusExtensionOff": "SIN EXTENSIÓN",
     "statusPageOff": "SIN PÁGINA",

@@ -1,5 +1,3 @@
-*Esta es una traducción de los inicios rápidos en inglés, hecha con un modelo de IA y revisada por un segundo modelo; todavía no la ha revisado ningún hablante nativo.*
-
 # Inicio rápido: Fadester Companion y VJster
 
 [Fadester Companion](#companion) · [Mando de juego](#gamepad) · [VJster](#vjster) · [VJster: instalación](#vjster-install) · [VJster con TourBox](#vjster-tourbox)
@@ -40,11 +38,11 @@ Eso es todo. Las luces de arriba muestran *Mando: conectado* y *Controles: activ
 
 ## VJster
 
-**VJster 1.5.0** controla la velocidad de un vídeo de YouTube desde tu Stream Deck: gira un dial y el vídeo se acelera o se frena mientras se reproduce; una tecla pone 0.5x, 1x o 2x. Funciona en una pestaña de Chrome, en una fuente de navegador de OBS o en ambas; nada sale de este equipo.
+**VJster 1.6.0** controla la velocidad de un vídeo de YouTube desde tu Stream Deck: gira un dial y el vídeo se acelera o se frena mientras se reproduce; una tecla pone 0.5x, 1x o 2x. Funciona en una pestaña de Chrome, en una fuente de navegador de OBS o en ambas; nada sale de este equipo.
 
 <img src="../../vjster/install-steps.svg" alt="VJster en tres pasos: 1, consigue las teclas (Fadester for OBS en Stream Deck, o Fadester Companion); 2, añade la extensión VJster desde Chrome Web Store; 3, reproduce un vídeo de YouTube y gira el dial: la velocidad lo sigue." width="900">
 
-1. **Consigue las teclas.** ¿Tienes **Fadester for OBS 0.9.0 o posterior**? Ya incluye las siete acciones de VJster: sáltate este paso. Si no, haz doble clic en `com.jbrick2070.vjster.streamDeckPlugin` y acepta los perfiles incluidos (**VJster Live +** y **VJster Dual +** para Stream Deck +, **VJster Live** para 15 teclas, **VJster Mini**).
+1. **Consigue las teclas.** Instala **Fadester for OBS** desde la [página de versiones](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); incluye las siete acciones de VJster. ¿Ya tienes 0.9.0 o posterior? Sáltate este paso. El plugin VJster independiente no está en esa página: se compila desde el código fuente ([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Añade la extensión de Chrome.** Añade [VJster desde Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Su página de opciones se abre una vez.
 3. **Pruébalo.** Arrastra **VJster Velocidad** a un dial o **VJster Velocidad fija** a una tecla (en el plugin VJster se llaman **Velocidad** y **Velocidad fija**, o cambia a un perfil de VJster). Reproduce un vídeo de YouTube en Chrome. En pocos segundos la tira VELOCIDAD (o la tecla 1x) muestra que se reproduce. Gira el dial.
 

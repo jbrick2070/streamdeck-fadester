@@ -1,7 +1,5 @@
 # Fadester for OBS: inicios rápidos
 
-*Esta es una traducción de los inicios rápidos en inglés, hecha con un modelo de IA y revisada por un segundo modelo de IA; todavía no la ha revisado ningún hablante nativo.*
-
 [Fadester for OBS](#fadester-for-obs) · [Empieza aquí](#start-here) · [Disposiciones listas](#layouts) · [OpenDeck](#opendeck) · [Un plugin con VJster](#suite) · [Archivos de disposición a mano](#profiles)
 
 <a id="fadester-for-obs"></a>

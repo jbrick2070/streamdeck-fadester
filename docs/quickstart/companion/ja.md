@@ -1,5 +1,3 @@
-*これは英語のクイックスタートの翻訳です。AI モデルで作成し、別のモデルが確認しました。ネイティブスピーカーによる確認はまだです。*
-
 # クイックスタート: Fadester Companion と VJster
 
 [Fadester Companion](#companion) · [ゲームコントローラー](#gamepad) · [VJster](#vjster) · [VJster: インストール](#vjster-install) · [TourBox で VJster](#vjster-tourbox)
@@ -40,11 +38,11 @@ Xbox コントローラー（または XInput 対応のパッド）で OBS を�
 
 ## VJster
 
-**VJster 1.5.0** は、Stream Deck から YouTube 動画の速度を操作します。ダイヤルを回すと再生中の動画が速くも遅くもなり、キーで 0.5x、1x、2x にできます。Chrome のタブ、OBS のブラウザソース、またはその両方で使えます。このコンピューターの外には何も送られません。
+**VJster 1.6.0** は、Stream Deck から YouTube 動画の速度を操作します。ダイヤルを回すと再生中の動画が速くも遅くもなり、キーで 0.5x、1x、2x にできます。Chrome のタブ、OBS のブラウザソース、またはその両方で使えます。このコンピューターの外には何も送られません。
 
 <img src="../../vjster/install-steps.svg" alt="VJster の 3 ステップ: 1、キーを用意する（Stream Deck の Fadester for OBS、または Fadester Companion）。2、Chrome Web Store から VJster 拡張機能を追加する。3、YouTube 動画を再生してダイヤルを回すと、速度が追従する。" width="900">
 
-1. **キーを用意する。** **Fadester for OBS 0.9.0 以降** をお持ちなら、7 つの VJster アクションがすでに入っているので、この手順は不要です。そうでなければ `com.jbrick2070.vjster.streamDeckPlugin` をダブルクリックし、同梱のプロファイル（Stream Deck + 用の **VJster Live +** と **VJster Dual +**、15 キー用の **VJster Live**、**VJster Mini**）のインストールを承認します。
+1. **キーを用意する。** [リリースページ](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)から **Fadester for OBS** をインストールします。7 つの VJster アクションが入っています。0.9.0 以降をお持ちなら、この手順は不要です。単体の VJster プラグインはリリースページにはなく、ソースからビルドします（[For developers](../../vjster/INSTALL.md#for-developers)）。
 2. **Chrome 拡張機能を追加する。** [Chrome Web Store から VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) を追加します。オプションページが一度開きます。
 3. **試す。** **VJster 速度** をダイヤルに、または **VJster 速度プリセット** をキーにドラッグします（VJster プラグインでは **速度** と **速度プリセット**。VJster プロファイルに切り替えても構いません）。Chrome で YouTube 動画を再生します。数秒で 速度 のストリップ（または 1x のキー）に再生中と表示されます。ダイヤルを回します。
 

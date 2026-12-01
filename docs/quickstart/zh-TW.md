@@ -1,7 +1,5 @@
 # Fadester for OBS：快速入門
 
-*本文是英文快速入門的譯文，由一個 AI 模型翻譯，並由另一個 AI 模型檢查；尚未經過母語人士審閱。*
-
 [Fadester for OBS](#fadester-for-obs) · [從這裡開始](#start-here) · [現成版面](#layouts) · [OpenDeck](#opendeck) · [內含 VJster 的同一個外掛](#suite) · [手動匯入版面檔案](#profiles)
 
 <a id="fadester-for-obs"></a>

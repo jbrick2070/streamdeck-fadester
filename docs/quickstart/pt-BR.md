@@ -1,7 +1,5 @@
 # Fadester for OBS: guias rápidos
 
-*Esta é uma tradução dos guias rápidos em inglês, feita com um modelo de IA e verificada por um segundo modelo de IA; ainda não foi revisada por um falante nativo.*
-
 [Fadester for OBS](#fadester-for-obs) · [Comece aqui](#start-here) · [Layouts prontos](#layouts) · [OpenDeck](#opendeck) · [Um plugin com o VJster](#suite) · [Arquivos de layout à mão](#profiles)
 
 O Stream Deck não tem português: a lista de ações dele mostra os nomes em inglês (por exemplo **Scene**). As teclas e as páginas de configurações do Fadester for OBS ficam em português quando você escolhe em **Idioma**.

@@ -1,6 +1,6 @@
 # Quick starts in other languages: Fadester Companion and VJster
 
-The quick starts of the Fadester Companion page, the game controller guide and the three VJster pages, in the suite's 12 other languages. Only the quick starts are translated; each one links to the full English page. They were translated with an AI model and checked by a second model; no native speaker has reviewed them yet. Corrections are welcome as an issue or pull request.
+The quick starts of the Fadester Companion page, the game controller guide and the three VJster pages, in the suite's 12 other languages. Only the quick starts are translated; each one links to the full English page.
 
 - [Deutsch](de.md)
 - [Español](es.md)

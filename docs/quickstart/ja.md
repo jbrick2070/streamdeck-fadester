@@ -1,7 +1,5 @@
 # Fadester for OBS：クイックスタート
 
-*これは英語のクイックスタートの翻訳です。AI モデルで作成し、別の AI モデルで確認しました。ネイティブスピーカーによる確認はまだです。*
-
 [Fadester for OBS](#fadester-for-obs) · [はじめに](#start-here) · [既製のレイアウト](#layouts) · [OpenDeck](#opendeck) · [VJster を含む 1 つのプラグイン](#suite) · [レイアウトファイルを手動で](#profiles)
 
 <a id="fadester-for-obs"></a>

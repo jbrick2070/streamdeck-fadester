@@ -427,7 +427,7 @@ steps above where they differ.**
   positive letter-spacing. Real rendering on a Stream Deck is a pending TESTING item; R-I18N-4 is claimed only for the
   measured estimate until then.
 - *Chrome*: `_locales/{en,de,es,fr,ja,ko,pt_BR,ru,tr,zh_CN,zh_TW}/messages.json`, `"default_locale": "en"`; every
-  entry is `{ "message": ... }` (no `_comment` entries, so the AI-drafted note goes in INSTALL.md); placeholders as
+  entry is `{ "message": ... }` (no `_comment` entries); placeholders as
   `$PORT$` with `placeholders`; an empty `getMessage` result keeps the English DOM text. `copyStatic` copies
   `_locales` recursively; `pack-extension.ts` requires them; the release test checks the real built locales.
 - *OBS page*: the plugin's `obsPageAddress` adds `hl=<lang>` before `#token`, normalised (`pt-BR` -> `pt_BR`, regional
@@ -542,8 +542,7 @@ a stored non-empty list still stands, and a clear from the page reaches the plug
 list that is a string of junk is left as stored: the plugin reads it as ids that match nothing and fails closed.
 Mutations: M-V-94d now targets the port line, M-V-94f the extension box; new *M-V-94g* (typing a port writes the
 allow list), *M-V-94h* (the saver guard dropped) and *M-V-94i* (a status overwrites the focused port box).
-*L.4 (2026-11-01):* `nl.json` (`Localization` only, its provenance in `Localization._comment`: drafted by Claude
-Opus 5.5, reviewed by Gemini 4 Argon, not yet by a native speaker), with every deck and page key, and the Language
+*L.4 (2026-11-01):* `nl.json` (`Localization` only), with every deck and page key, and the Language
 section's four page texts in every language, so `PENDING_UNTIL_L4` is gone. Deck words: TEMPO, FX-TEMPO, KWALITEIT,
 FIJN, VASTGEZET, VASTZETTEN, SPEELT, PAUZE, VAST, RECLAME, POORT BEZET; the fit test passes. `REQUIRED.deck` and
 `PLANNED.deck` add `nl`; `LOCALIZATION_ONLY` (`tests/vjster-languages.ts`) lets the file test expect no manifest

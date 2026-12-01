@@ -1,6 +1,6 @@
 # VJster: install
 
-VJster lets your Stream Deck, TourBox or game controller change the speed and quality of a YouTube video in Chrome. What each control does: [README.md](README.md).
+VJster lets your Stream Deck, OpenDeck, TourBox or game controller change the speed and quality of a YouTube video in Chrome or in an OBS Browser Source. What each control does: [README.md](README.md).
 
 ## Install
 
@@ -42,7 +42,7 @@ Keep the address private (it holds this computer's page key). Stream Deck must b
 
 ## No Fadester for OBS? The separate VJster plugin
 
-For a deck without Fadester for OBS, the release also has `com.jbrick2070.vjster.streamDeckPlugin` (Stream Deck 7.1 or later; Windows 10 or later, macOS 13.5 or later). Double-click it and Stream Deck installs it with seven VJster actions and four profiles: **VJster Live +** and **VJster Dual +** (Stream Deck +), **VJster Live** (15 keys), **VJster Mini** (Mini). A profile may appear only once a deck of its kind is connected. It has no Elgato Marketplace listing.
+For a deck without Fadester for OBS there is the standalone VJster plugin, `com.jbrick2070.vjster` (Stream Deck 7.1 or later; Windows 10 or later, macOS 13.5 or later). It is not attached to the releases: build it with the commands under [For developers](#for-developers), then double-click `com.jbrick2070.vjster.streamDeckPlugin` and Stream Deck installs it with seven VJster actions and four profiles: **VJster Live +** and **VJster Dual +** (Stream Deck +), **VJster Live** (15 keys), **VJster Mini** (Mini). A profile may appear only once a deck of its kind is connected. It has no Elgato Marketplace listing.
 
 With a TourBox and VJster's `/obs` page, Fadester Companion makes the page key itself, on Windows and on the Mac: in the VJster section of its **Setup** tab, choose the **Target** and click **Copy OBS Browser Source URL**, then paste that address into an OBS Browser Source (on Windows, a key made while the controls run works after **Stop** and **Start**). See `tourbox/README.md`.
 
@@ -56,7 +56,7 @@ VJster comes in thirteen languages, the same as the rest of the Fadester suite: 
 | Chrome extension | `vjster-extension/_locales/<lang>/messages.json` |
 | OBS page | `vjster-page/src/page-text.ts` |
 
-The English texts were written with Claude Opus 5.5, an AI model, and every other language was drafted by Claude. A second AI model, Gemini 4 Argon, reviewed the earlier ones; the plugin's Italian, Brazilian Portuguese, Russian and Turkish, the extension's Italian and the OBS page's Italian and Dutch (drafted by Claude Fable 5.2) have had no second review yet. No native speaker has checked any of them. Corrections are welcome as an issue or pull request on `jbrick2070/streamdeck-fadester`: name the file, the text and your wording. Words on keys must stay short (a test checks they fit).
+Wrong translation? Report it on GitHub Issues for `jbrick2070/streamdeck-fadester`: name the file, the text and your wording. Words on keys must stay short (a test checks they fit).
 
 ## Uninstall
 

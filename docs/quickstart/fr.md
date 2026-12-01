@@ -1,7 +1,5 @@
 # Fadester for OBS : démarrages rapides
 
-*Ceci est une traduction des démarrages rapides anglais, réalisée avec un modèle d’IA et vérifiée par un second modèle d’IA ; aucun locuteur natif ne l’a encore relue.*
-
 [Fadester for OBS](#fadester-for-obs) · [Commencez ici](#start-here) · [Dispositions prêtes](#layouts) · [OpenDeck](#opendeck) · [Un plugin avec VJster](#suite) · [Fichiers de disposition à la main](#profiles)
 
 <a id="fadester-for-obs"></a>

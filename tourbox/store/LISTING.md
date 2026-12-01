@@ -6,11 +6,11 @@ Paste each block into the matching field in Partner Center (Submission → Store
 
 Fadester Companion turns the controllers you already own into a hands-on vision mixer for OBS Studio.
 
-Pull the right trigger of an Xbox or other XInput game controller like a real T-bar, and OBS's own T-bar follows. Hold A to push the mix and let go to leave it part-way. D-pad up and down walk your scene list, the left trigger ducks your music while you hold it, and the sticks ride a layer's opacity and blend mode and the speed of the video playing in Chrome through the free VJster extension. Every button can be remapped, with a second layer while LB is held, and Easy mode makes on-air switches need a short hold, so a bumped control does nothing.
+Pull the right trigger of an Xbox or other XInput game controller like a real T-bar, and OBS's own T-bar follows. Hold A to push the mix and let go to leave it part-way. D-pad up and down walk your scene list, the left trigger ducks your music while you hold it, and the sticks ride a layer's opacity and blend mode and the speed of a YouTube video through the free VJster, in Chrome or in an OBS Browser Source. Every button can be remapped, with a second layer while LB is held, and Easy mode makes on-air switches need a short hold, so a bumped control does nothing.
 
 Got a TourBox? The same companion runs it too: the Dial is your T-bar, Scroll puts scenes in Preview and the Knob sets the video speed.
 
-It keeps working while OBS is in front, talks only to OBS and the VJster extension on your own computer, and sends nothing to the internet.
+It keeps working while OBS is in front, talks only to OBS and VJster on your own computer, and sends nothing to the internet.
 
 Needs OBS Studio with its WebSocket server turned on (Tools → WebSocket Server Settings). The T-bar needs OBS Studio 33 in Studio Mode. Free and open source (GPL-2.0-or-later).
 
@@ -36,7 +36,7 @@ Version 1.6.0:
 - The left trigger ducks your music while you hold it
 - Remap every button, with a second layer while LB is held
 - Easy mode: on-air switches need a short hold
-- Video speed for VJster in Chrome from the right stick
+- Video speed for VJster (Chrome or OBS Browser Source) from the right stick
 - Runs a TourBox too: the Dial is your T-bar
 - Works while OBS is in front; nothing leaves your PC
 

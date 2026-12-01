@@ -6,7 +6,7 @@
 
 <img src="install-steps.svg" alt="VJster in three steps: 1, get the keys (Fadester for OBS in Stream Deck, or Fadester Companion); 2, add the VJster extension from the Chrome Web Store; 3, play a YouTube video and turn the dial: the speed follows." width="900">
 
-1. **Get the keys.** Have **Fadester for OBS 0.9.0 or later**? It already has the seven VJster actions: skip this step. Otherwise double-click `com.jbrick2070.vjster.streamDeckPlugin` and say yes to the bundled profiles (**VJster Live +** and **VJster Dual +** for Stream Deck +, **VJster Live** for 15 keys, **VJster Mini**).
+1. **Get the keys.** Install **Fadester for OBS** from the [releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); it has the seven VJster actions. Already have 0.9.0 or later? Skip this step. The standalone VJster plugin is not in the releases: it is built from source ([For developers](INSTALL.md#for-developers)).
 2. **Add the Chrome extension.** Add [VJster from the Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Its options page opens once.
 3. **Try it.** Drag **VJster Speed** onto a dial or **VJster Speed Preset** onto a key (in the VJster plugin: **Speed** and **Speed Preset**, or switch to a VJster profile). Play a YouTube video in Chrome. Within a few seconds the SPEED strip (or the 1x key) shows it playing. Turn the dial.
 

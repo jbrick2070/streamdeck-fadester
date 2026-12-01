@@ -1,5 +1,3 @@
-*Bu, İngilizce hızlı başlangıçların bir yapay zekâ modeliyle yapılmış ve ikinci bir modelce kontrol edilmiş çevirisidir; henüz ana dili Türkçe olan biri tarafından gözden geçirilmedi.*
-
 # Hızlı başlangıç: Fadester Companion ve VJster
 
 [Fadester Companion](#companion) · [Oyun kumandası](#gamepad) · [VJster](#vjster) · [VJster: kurulum](#vjster-install) · [TourBox ile VJster](#vjster-tourbox)
@@ -40,11 +38,11 @@ Hepsi bu kadar. Üstteki ışıklar *Kumanda: bağlı* ve *Kontroller: açık* g
 
 ## VJster
 
-**VJster 1.5.0**, Stream Deck'inizden bir YouTube videosunun hızını yönetir: bir kadranı çevirin, video oynarken hızlanır veya yavaşlar; bir tuş 0.5x, 1x ya da 2x yapar. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
+**VJster 1.6.0**, Stream Deck'inizden bir YouTube videosunun hızını yönetir: bir kadranı çevirin, video oynarken hızlanır veya yavaşlar; bir tuş 0.5x, 1x ya da 2x yapar. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
 
 <img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, tuşları edinin (Stream Deck'te Fadester for OBS ya da Fadester Companion); 2, VJster uzantısını Chrome Web Store'dan ekleyin; 3, bir YouTube videosu oynatın ve kadranı çevirin: hız onu izler." width="900">
 
-1. **Tuşları edinin.** **Fadester for OBS 0.9.0 veya daha yenisi** sizde var mı? Yedi VJster eylemi zaten içinde: bu adımı atlayın. Yoksa `com.jbrick2070.vjster.streamDeckPlugin` dosyasına çift tıklayın ve birlikte gelen profilleri kabul edin (Stream Deck + için **VJster Live +** ve **VJster Dual +**, 15 tuş için **VJster Live**, **VJster Mini**).
+1. **Tuşları edinin.** **Fadester for OBS**'i [sürümler sayfasından](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) kurun; yedi VJster eylemi içindedir. Zaten 0.9.0 veya daha yenisi var mı? Bu adımı atlayın. Ayrı VJster eklentisi sürümler sayfasında yoktur: kaynak koddan derlenir ([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin. Seçenekler sayfası bir kez açılır.
 3. **Deneyin.** **VJster Speed**'i bir kadrana veya **VJster Speed Preset**'i bir tuşa sürükleyin (Stream Deck eylem adlarını İngilizce gösterir; VJster eklentisinde adları **Speed** ve **Speed Preset**'tir, ya da bir VJster profiline geçin). Chrome'da bir YouTube videosu oynatın. Birkaç saniye içinde HIZ şeridi (İngilizcesi SPEED) veya 1x tuşu oynadığını gösterir. Kadranı çevirin.
 

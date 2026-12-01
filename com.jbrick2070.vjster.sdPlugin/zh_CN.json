@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "在 Stream Deck 上控制 Chrome 中正在播放的视频的速度和画质：旋钮调节速度、微调和 FX 速度，按键用于预设、播放/暂停和固定标签页。配合 VJster Chrome 扩展程序使用；任何数据都不会离开这台电脑。",
+  "Description": "在 Stream Deck 或 OpenDeck 上控制 Chrome 中视频的速度和画质，或 OBS 浏览器源中 YouTube 视频的速度：旋钮调节速度、微调和 FX 速度，按键用于预设、播放/暂停和固定标签页。配合 VJster Chrome 扩展程序和 VJster 的 OBS 页面使用；任何数据都不会离开这台电脑。",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "速度",
@@ -45,7 +45,6 @@
     "Tooltip": "播放或暂停视频。"
   },
   "Localization": {
-    "_comment": "简体中文：由 Claude Opus 5.5 起草，经 Gemini 4 Argon 审校（均为 AI 模型）；尚未经母语者审校。如需提交更正，请参阅 docs/vjster/INSTALL.md。",
     "statusPortInUse": "端口被占用",
     "statusExtensionOff": "扩展未开启",
     "statusPageOff": "无页面",

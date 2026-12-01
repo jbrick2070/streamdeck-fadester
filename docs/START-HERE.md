@@ -61,7 +61,7 @@ Do these once; the details are in [OBS-SETUP.md](OBS-SETUP.md). On Stream Deck o
 
 1. **Enable the WebSocket server** in OBS: **Tools > WebSocket Server Settings**, tick **Enable WebSocket server**. Fadester for OBS and Fadester Companion read the saved password themselves.
 2. **Turn on Studio Mode** (the **Studio Mode** button under **Controls**, at the bottom right): **Preview** on the left, **Program** on the right. T-bar and Preview controls need it.
-3. **Select the Fade transition** in OBS's **Scene Transitions** dock; OBS's T-bar mixes smoothly only with Fade.
+3. **Fade transition:** for the Stream Deck or OpenDeck T-bar dial, select **Fade** in OBS's **Scene Transitions** dock. Fadester Companion only needs a Fade in that list.
 4. **Windows:** do not run OBS as administrator, and do not minimise it while driving its own T-bar without Midi Fadester.
 5. **TourBox:** click **Import into TourBox Console** in Fadester Companion, then turn **Auto Switch** off and select **OBS Fadester for TourBox**.
 6. **macOS:** allow the app that drives the T-bar in **System Settings > Privacy & Security > Accessibility** (not yet verified on hardware).

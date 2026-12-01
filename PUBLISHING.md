@@ -2,15 +2,15 @@
 
 Checked against Elgato's official documentation on 28 October 2026. The current work is a development build for operator acceptance, not a Marketplace submission. Changes to the Stream Deck UI are expected after hands-on testing.
 
-## Keep three independently updateable plugins
+## Keep the plugins independently updateable
 
 | Component | Install location/runtime | Role |
 |---|---|---|
-| Midi Fadester | OBS Studio 33 on Windows x64 and macOS 13.0+ | Optional integration that owns slots, MIDI control, filter bindings and the vendor API (0.6.0 release archives are Windows x64; macOS CoreMIDI builds from `main`). |
+| Midi Fadester | OBS Studio 33 on Windows x64 and macOS 13.0+ | Optional integration that owns slots, MIDI control, filter bindings and the vendor API. Since 0.9.0 it also carries Visual Sidechain (audio modulation, shader effects, Tape Deck), which can consume Midi's 18 slots or expose numeric filter settings for Midi to control. |
+| Playlister | OBS Studio | Optional media source that plays a running order of clips; the Playlister keys drive it. |
 | Fadester for OBS | Stream Deck 7.6+ on Windows 10+ and macOS 13.5+ (and OpenDeck) | Provides dial/key controls, a Neo Info Bar display, VJster actions, and configuration. Updates independently of the OBS plugins. |
-| Visual Sidechain | OBS Studio 33 on Windows x64 | Optional audio modulation, shader effects, and Tape Deck; can consume Midi's 18 slots or expose numeric filter settings for Midi to control. |
 
-Use one coordinated setup guide and a tested compatibility matrix. An optional combined OBS installer could later offer Midi and Visual Sidechain as separate choices, but each plugin should keep independent versions, uninstall behavior and downloads. Do not bundle OBS binaries into the Stream Deck plugin. Keep the two OBS components optional for users who need only one. For Stream Deck users, clearly disclose that Midi Fadester is optional for the main OBS controls and required for its two optional actions; Visual Sidechain is optional.
+Use one coordinated setup guide and a compatibility matrix. Fadester Suite Setup offers Midi Fadester (with Visual Sidechain) and Playlister as separate choices, and each plugin keeps its own version, uninstall behavior and downloads. Do not bundle OBS binaries into the Stream Deck plugin. Keep the two OBS plugins optional for users who need only one. For Stream Deck users, clearly disclose that Midi Fadester is optional for the main OBS controls and required for its two optional actions, and that Playlister is needed only for the Playlister keys.
 
 Retain the existing plugin/action UUIDs (`io.github.jbrick2070.fadester-for-obs`, the same for the Marketplace, GitHub, Suite Setup and OpenDeck; up to 0.9.x it was `com.jbrick2070.fadester-for-obs`: see "Elgato Marketplace"). Use a new package version when publishing an update; do not change identities to distribute a revised implementation. Keep development packages off Marketplace until the operator signs off on real hardware behavior.
 
@@ -23,7 +23,7 @@ Retain the existing plugin/action UUIDs (`io.github.jbrick2070.fadester-for-obs`
 - Exercise wrong password, disconnected OBS, reconnect and Midi 0.3 compatibility. Confirm the exact required OBS/Stream Deck versions and Windows support in the listing.
 - Load a controller profile only in a disposable test setup: it replaces all slot assignments. Keep unsupported physical controllers marked Beta.
 
-The browser harness and automated suites help catch regressions but do not replace this device pass. Live OBS automation for this workspace must use the approved Midi `scripts/run-live-selftest.ps1` wrapper; do not run the older separate-root conformance script.
+The browser harness and automated suites help catch regressions but do not replace this device pass. Live OBS runs use this machine's one test OBS: `npm run test:obs-live` and `npm run opendeck:parity` here, and Midi Fadester's own `scripts/run-live-selftest.ps1` in that repository ([docs/SUITE.md](docs/SUITE.md)).
 
 ## Packaging and submission
 
@@ -45,7 +45,7 @@ Support link (owner's hand step with the 1.6.0 version, help everywhere and tidy
 
 ### Release notes for 1.6.0 (Maker Console)
 
-Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English. No second model has read it yet.
+Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.
 
 > Fadester 1.6.0: easier to start, easier to understand.
 >
@@ -70,7 +70,7 @@ A tag `vX.Y.Z` releases Fadester for OBS X.Y.Z; `package.json` and the plugin's 
 | Fadester Companion | `components.companion.version` in `installer/components.json`, and what the tests keep equal to it (`tourbox/macos/panel/Info.plist`; `tests/companion-one-name.test.ts` names the rest) | `tourbox/`, the offline help's source and generator (`docs/help-src/`, `scripts/help/`) and what it reads (`profiles/layouts.json`, `src/types/layouts.ts`, `src/types/layout-guide.generated.ts`, `src/gfx/layout-picture.ts`, `packages/streamdeck-fadester-shared/src/palette.ts`, `tests/helpers/take-verbs.ts`, the plugin's 13 locale files `io.github.jbrick2070.fadester-for-obs.sdPlugin/<language>.json`), `vjster-page/`, `src/vjster/shared/`, and the three files of `vjster-extension/src/` the OBS page is built from (`adapter-core.ts`, `link-client.ts`, `page-state.ts`) |
 | VJster Chrome extension | `version` in `vjster-extension/manifest.json` | `vjster-extension/`, `src/vjster/shared/` |
 
-Release 1.5.0 (20 November 2026, branch `release/1.5`) was the suite-wide step: every product in this repository went to 1.5.0 at once, with Midi Fadester and Playlister, so that one round of hand tests covers them all. The second and third passes before it had changed the Companion and the extension and raised neither, on purpose. After 1.5.0 each product keeps a version of its own again: a release always raises Fadester for OBS (and Suite Setup with it), and the others when the table above says so (the standalone VJster plugin: when `com.jbrick2070.vjster.sdPlugin/` or `src/vjster/` changed). Do the step in this order; each line names every file that holds the number.
+Release 1.5.0 (20 November 2026, branch `release/1.5`) was the suite-wide step: every product in this repository went to 1.5.0 at once, with Midi Fadester and Playlister, so that one round of hand tests covers them all. The second and third passes before it had changed the Companion and the extension and raised neither, on purpose. Release 1.6.0 (CHANGELOG) was a second suite-wide step: every product moved to 1.6.0 together, with Midi Fadester and Playlister. Between such steps each product keeps a version of its own: a release always raises Fadester for OBS (and Suite Setup with it), and the others when the table above says so (the standalone VJster plugin: when `com.jbrick2070.vjster.sdPlugin/` or `src/vjster/` changed). Do the step in this order; each line names every file that holds the number.
 
 1. **Fadester for OBS and Fadester Suite Setup** (the tag's number, `X.Y.Z`):
    - `package.json` (`version`), then `npm install --package-lock-only` so `package-lock.json` follows (two lines change and nothing else);

@@ -1,7 +1,5 @@
 # Fadester for OBS: snelstarts
 
-*Dit is een vertaling van de Engelse snelstarts, gemaakt met een AI-model en gecontroleerd door een tweede AI-model; er heeft nog geen moedertaalspreker naar gekeken.*
-
 [Fadester for OBS](#fadester-for-obs) · [Begin hier](#start-here) · [Kant-en-klare indelingen](#layouts) · [OpenDeck](#opendeck) · [Eén plugin met VJster](#suite) · [Indelingsbestanden met de hand](#profiles)
 
 Stream Deck is er niet in het Nederlands: de actielijst toont de Engelse namen (bijvoorbeeld **Scene**). De toetsen en instellingenpagina's van Fadester for OBS zijn Nederlands zodra je dat kiest onder **Taal**.

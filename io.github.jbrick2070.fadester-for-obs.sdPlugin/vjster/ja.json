@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "Chrome で再生中の動画の速度と画質を Stream Deck から操作します。ダイヤルで速度、微調整、FX 速度を、キーでプリセット、再生/一時停止、タブの固定を操作できます。VJster の Chrome 拡張機能と連携し、データがこのパソコンの外に出ることはありません。",
+  "Description": "Chrome の動画の速度と画質、または OBS ブラウザソースの YouTube 動画の速度を Stream Deck や OpenDeck から操作します。ダイヤルで速度、微調整、FX 速度を、キーでプリセット、再生/一時停止、タブの固定を操作できます。VJster の Chrome 拡張機能と VJster の OBS ページで使え、データがこのパソコンの外に出ることはありません。",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "速度",
@@ -45,7 +45,6 @@
     "Tooltip": "動画を再生または一時停止します。"
   },
   "Localization": {
-    "_comment": "日本語: Claude Opus 5.5 が作成し、Gemini 4 Argon が確認しました (どちらも AI モデル)。ネイティブ話者による確認はまだです。修正の送り方は docs/vjster/INSTALL.md を参照してください。",
     "statusPortInUse": "ポート使用中",
     "statusExtensionOff": "拡張機能オフ",
     "statusPageOff": "ページなし",

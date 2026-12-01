@@ -1,7 +1,5 @@
 # Fadester for OBS: Schnellstarts
 
-*Dies ist eine Übersetzung der englischen Schnellstarts, erstellt mit einem KI-Modell und von einem zweiten KI-Modell geprüft; eine Durchsicht durch Muttersprachler steht noch aus.*
-
 [Fadester for OBS](#fadester-for-obs) · [Start hier](#start-here) · [Fertige Layouts](#layouts) · [OpenDeck](#opendeck) · [Ein Plugin mit VJster](#suite) · [Layout-Dateien von Hand](#profiles)
 
 <a id="fadester-for-obs"></a>

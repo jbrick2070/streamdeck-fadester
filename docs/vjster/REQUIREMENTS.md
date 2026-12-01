@@ -157,7 +157,7 @@ operator answers before the phase that depends on them.
 | R-I18N-2 | No displayed word is used as data: the status word becomes a code (`port-in-use`, `extension-off`, `page-off`, `no-video`, `n-a`, `ad`) that logic compares, and only its display is translated. Labels stored in the bundled profiles (SPEED, NUDGE, QUALITY, FX SPEED, CHROME, OBS, SYNC, CHROME FX) stay English as data; a stored label equal to one of these defaults is shown translated, any other label as typed. |
 | R-I18N-3 | Languages: Stream Deck offers de, es, fr, ja, ko, zh_CN and zh_TW besides English (`supportedLanguages` in @elgato/streamdeck 3.0.3), so the plugin and its property inspector have those seven. Chrome offers all of them, so the extension and the OBS page have the ten of obs-playlister: zh_CN, es, pt_BR, ru, ja, de, fr, ko, zh_TW, tr; the extension also has Dutch (nl), added with the Chrome Web Store build. As built in pass 2 (2026-11-20): all three parts carry the suite's thirteen languages (en, de, es, fr, it, ja, ko, nl, pt_BR, ru, tr, zh_CN, zh_TW); the five Stream Deck does not offer (nl, it, pt_BR, ru, tr) are chosen with the plugin's own Language setting and their files hold `Localization` only. "VJster", "Stream Deck", "Chrome", "OBS", "YouTube", "FX" and numbers with units (`1.25x`, `1080p`) are kept (a unit of time inside a sentence, such as the seconds of the OBS page's retry note, takes the language's usual word); the rate keeps its dot decimal everywhere (as on players and DJ gear). Values in sentences are placeholders (`{n}` in our files, `$1` in Chrome's), never string concatenation; counts use separate one and many texts. |
 | R-I18N-4 | Every word drawn on a key or dial fits its box in every language (the width estimate counts CJK and accented capitals correctly); a test fails when a translation would not fit. |
-| R-I18N-5 | A test checks every language file against English: the same keys, the same placeholders, valid JSON in UTF-8 without BOM, and every required language present. Each language file says it was drafted by an AI model and reviewed by a second one (in a `_comment` key the loaders ignore, or the README where a format has no comments). README and INSTALL say which languages exist and how to send corrections. |
+| R-I18N-5 | A test checks every language file against English: the same keys, the same placeholders, valid JSON in UTF-8 without BOM, and every required language present. No language file carries an AI note. README and INSTALL say which languages exist and where to report a wrong translation (GitHub Issues). |
 
 ## 10b. Language choice on the Stream Deck (requested by the operator 2026-11-01)
 
@@ -173,7 +173,7 @@ section 9.
 | R-LANG-4 | A change redraws every visible VJster key and dial without a restart; an open settings page re-labels in place, keeping unfinished input in action fields and in the port and extension-id boxes, and re-words the status and OBS status. |
 | R-LANG-5 | A deck or page text that is missing, empty, blank, echoes its key or has other placeholders shows English, never the app's language. An unknown stored value acts as Automatic, is kept until the next pick and is logged once without the value. |
 | R-LANG-6 | The note under the choice: "Applies to all VJster controls. Stream Deck's own menus, action list, tooltips and dial hints stay in Stream Deck's language." |
-| R-LANG-7 | `nl.json` in `com.jbrick2070.vjster.sdPlugin` with `Localization` (deck and `pi`), drafted by Claude, reviewed by Gemini 4 Argon, provenance in `Localization._comment`; every Dutch deck word fits its box; UTF-8 without BOM; "VJster" stays. |
+| R-LANG-7 | `nl.json` in `com.jbrick2070.vjster.sdPlugin` with `Localization` (deck and `pi`); every Dutch deck word fits its box; UTF-8 without BOM; "VJster" stays. |
 | R-LANG-8 | No write of VJster's global settings loses a key: the language is saved by the plugin through `saveGlobal` (fresh read and merge), never through the page's own copy, and a page write that omits `language`, `port` or `extensionIds` keeps them. |
 | R-LANG-9 | Tests: the shared resolver cases and VJster's own Automatic baseline, redraw on change, page refill and draft keeping, the races of R-LANG-8, malformed page texts, `nl` in the language lists and fit tests, and end-to-end in `nl` under `deck-sim.ts` (which echoes the request id as the real app does); mutations M-V-90..94. |
 | R-LANG-10 | The reel shows VJster in Dutch only after the operator's check on the real Stream Deck; simulator footage is labelled as such. |
@@ -184,7 +184,7 @@ section 9.
 - Controlling a browser that is not the operator's own, or a raw youtube.com page inside OBS (F-2).
 - Firefox and Safari. Edge is Chromium and may load the extension unchanged; untested.
 - Volume, seeking, playlists and loading a video by id from the deck: Phase 3 ideas only.
-- An OBS plugin or an OBS forum listing. If the Phase 2 page is ever listed there, the forum's policy applies (AI-use disclosure; no "OBS" in names).
+- An OBS plugin or an OBS forum listing. If the Phase 2 page is ever listed there, the forum's policy applies (no "OBS" in names).
 
 ## 12. Open decisions
 

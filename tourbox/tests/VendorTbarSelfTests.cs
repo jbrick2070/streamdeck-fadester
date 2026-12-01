@@ -208,8 +208,12 @@ internal static class VendorTbarSelfTests
             Vendor = new VendorTBar(Mf.Call);
         }
 
+        /** OBS's version asked (K8): Wire holds writes only. */
+        public int VersionAsked;
+
         public async Task<JsonObject> Rpc(string name, JsonObject? data)
         {
+            if (name == "GetVersion") VersionAsked++;
             if (!name.StartsWith("Get", StringComparison.Ordinal)) Wire.Add(name);
             if (oneWayIn && (name == "SetTBarPosition" || (name == "SetStudioModeEnabled" && (bool?)data?["studioModeEnabled"] == false)))
                 lock (Forbidden) Forbidden.Add(name);
@@ -685,7 +689,7 @@ internal static class VendorTbarSelfTests
                 // K8, the second call site (agy r1, 9): the game controller's slide plan.
                 var plan = await fader.SlidePlanAsync();
                 Check((plan != null) == (route == TbarRoute.MidiFadester || (route == TbarRoute.Today && version.StartsWith("33"))), $"K8: the slide plan, {route}, OBS {version}");
-                Check(route == TbarRoute.Today || !rig.Wire.Contains("GetVersion"), $"K8: {route} does not ask the version");
+                Check((rig.VersionAsked > 0) == (route == TbarRoute.Today), $"K8: only today's path asks the version ({route}: {rig.VersionAsked})");
                 string said = await Said(() => fader.DispatchAsync("fader.forward"));
                 bool moved = fader.ThrowOpen;
                 if (route == TbarRoute.MidiFadester) Check(moved && said == "", $"K8: Midi Fadester route, OBS {version}: the T-bar works: {said}");
@@ -729,10 +733,14 @@ internal static class VendorTbarSelfTests
             var duck = new AudioDesk.Duck("Music", -20, -8);
             var kept = TbarSignIn.ForObs(new DeskActions.Memory(owed, duck), now, said.Add)!;
             Check(kept.Fader.Owed == null && kept.Fader.StudioOwedAt == 0 && kept.Fader.Held == null && kept.Fader.Sweep == null && kept.Fader.LeftToOperator &&
-                  kept.Fader.JournalOpen && kept.Duck == duck && said.SequenceEqual(["T-bar: " + StudioFader.LeftPartWay]),
+                  kept.Fader.JournalOpen && kept.Duck == duck && said.SequenceEqual(["T-bar: " + StudioFader.LeftPartWay, "T-bar: " + VendorTBar.CheckObsLine]),
                 $"K22 ({(now.Length == 0 ? "not known" : now)}): owed transitions and Studio Mode dropped, the held throw left to the operator and said once, duck and journal mark kept");
             var noThrow = TbarSignIn.ForObs(new DeskActions.Memory(new StudioFader.Memory { Owed = owed.Owed, StudioOwedAt = 5, Obs = "127.0.0.1:4455/mf:old" }, duck), now, said.Add)!;
-            Check(noThrow.Fader.Owed == null && noThrow.Fader.StudioOwedAt == 0 && !noThrow.Fader.LeftToOperator && said.Count == 1, "K22: without a throw nothing is said");
+            Check(noThrow.Fader.Owed == null && noThrow.Fader.StudioOwedAt == 0 && !noThrow.Fader.LeftToOperator && said.Count == 3 && said[2] == "T-bar: " + VendorTBar.CheckObsLine,
+                "K22: without a throw only the check line is said");
+            said.Clear();
+            TbarSignIn.ForObs(new DeskActions.Memory(new StudioFader.Memory { Obs = "127.0.0.1:4455/mf:old" }, duck), now, said.Add);
+            Check(said.Count == 0, "K22: nothing owed, nothing held: nothing said");
         }
         // Not known on either side: not the same OBS.
         var unknown = TbarSignIn.ForObs(new DeskActions.Memory(new StudioFader.Memory { Owed = owed.Owed }, null), "", _ => { })!;
@@ -759,8 +767,8 @@ internal static class VendorTbarSelfTests
         foreach (var route in new[] { TbarRoute.Today, TbarRoute.Off })
         {
             var rig = new Rig();
-            var running = new RunningTransitions(() => rig.Now * 1000 / Stopwatch.Frequency);
-            rig.Now += 60_000L * Stopwatch.Frequency / 1000; // connected a minute ago
+            var running = new RunningTransitions();
+            running.OnEvent("SceneTransitionStarted", "Fondu"); running.OnEvent("SceneTransitionEnded", "Fondu"); // OBS seen since the connection
             var fader = rig.Fader(route: route, running: running);
             running.OnEvent("SceneTransitionStarted", "Swipe"); // the Preview scene's own transition, run by OBS
             rig.Obs.Cursor = 1; // the selected Fade sits idle
@@ -771,26 +779,27 @@ internal static class VendorTbarSelfTests
                 said = await Said(() => fader.DispatchAsync("fader.forward"));
                 Check(said == StudioFader.InProgress && rig.Obs.Moves == 0, "today's path: no throw while it runs: " + said);
             }
-            // The picture ended, the audio not yet: still running. A minute later with no end: still running (no end by time).
+            // The picture ended, the audio not yet: still running; however long, and whatever the operator's Cancel: still running.
             running.OnEvent("SceneTransitionVideoEnded", "Swipe");
-            rig.Now += 60_000L * Stopwatch.Frequency / 1000;
+            rig.Now += 600_000L * Stopwatch.Frequency / 1000;
+            await Said(() => fader.DispatchAsync("fader.cancel"));
             said = await Said(() => fader.DispatchAsync("take"));
-            Check(said == StudioFader.InProgress, $"{route}: still running until its end (the audio, and never by time): {said}");
+            Check(said == StudioFader.InProgress, $"{route}: still running until its end, never by time or a Cancel (Codex r2, 5): {said}");
             running.OnEvent("SceneTransitionEnded", "Swipe");
             await fader.DispatchAsync("take");
             Check(rig.Obs.Takes == 1, $"{route}: once it ended, Preview to Program works");
-            // A start whose end never came: the operator's Cancel clears it once it is older than StaleMs.
+            // A start whose end never came is ended by the next start (OBS starts none over one still running).
             running.OnEvent("SceneTransitionStarted", "Stinger");
-            rig.Now += (RunningTransitions.StaleMs + 1) * Stopwatch.Frequency / 1000;
-            await Said(() => fader.DispatchAsync("fader.cancel"));
-            Check(!running.Names().Contains("Stinger"), $"{route}: the operator's Cancel clears a start older than {RunningTransitions.StaleMs} ms");
+            running.OnEvent("SceneTransitionStarted", "Fondu");
+            Check(!running.Names().Contains("Stinger"), $"{route}: a later start ends an earlier one");
+            running.OnEvent("SceneTransitionEnded", "Fondu");
         }
         // The selected transition's own run is read by its cursor, and the fader's own lent Fade is forgotten once its throw
         // ends, so a Cut right after a cancelled lent-Fade throw is not held back (Sonnet r1).
         {
             var rig = new Rig();
-            var running = new RunningTransitions(() => rig.Now * 1000 / Stopwatch.Frequency);
-            rig.Now += 60_000L * Stopwatch.Frequency / 1000;
+            var running = new RunningTransitions();
+            running.OnEvent("SceneTransitionEnded", "x");
             rig.Obs.Transition = "Coupe";
             var fader = rig.Fader(route: TbarRoute.Today, running: running);
             await fader.DispatchAsync("fader.forward"); // lends the Fade "Fondu"
@@ -800,23 +809,57 @@ internal static class VendorTbarSelfTests
             await fader.DispatchAsync("take.cut");
             Check(rig.Obs.Takes == 1, "a Cut right after goes");
         }
-        // Just connected: a Program scene with a transition of its own may still be running it; for its duration and the audio
-        // after it, counted from the connection, nothing starts; after that, and without such a scene, at once.
+        // agy r2, 3: the lent Fade is forgotten on the close-out paths too: a lost slider (the recovery), and a remembered throw
+        // closed on the next connection.
+        foreach (string path in new[] { "recovery", "remembered" })
         {
             var rig = new Rig();
-            var running = new RunningTransitions(() => rig.Now * 1000 / Stopwatch.Frequency);
+            var running = new RunningTransitions();
+            running.OnEvent("SceneTransitionEnded", "x");
+            rig.Obs.Transition = "Coupe";
+            bool lose = false;
+            Task Move(double from, double to)
+            {
+                if (lose && StudioFader.ToSliderTick(from) != StudioFader.ToSliderTick(to)) { lose = false; throw new IOException("Lost the OBS slider connection."); }
+                return rig.Obs.NativeMove(from, to);
+            }
+            StudioFader Make(StudioFader.Memory? resume) =>
+                new(rig.Obs.Call, 0.05, Move, resume, true, null) { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
+            var fader = Make(null);
+            for (int i = 0; i < 4; i++) await fader.DispatchAsync("fader.forward");
+            running.OnEvent("SceneTransitionStarted", "Fondu");
+            if (path == "recovery") { lose = true; await Said(() => fader.DispatchAsync("fader.forward")); }
+            else { var next = Make(fader.Leave()); await next.ResumeAsync(); fader = next; }
+            Check(!running.Names().Contains("Fondu") && rig.Obs.Origin == null, $"agy r2, 3 ({path}): the closed throw's own Fade is forgotten");
+            await Said(() => fader.DispatchAsync("fader.cancel"));
+            int takes = rig.Obs.Takes;
+            await fader.DispatchAsync("take.cut");
+            Check(rig.Obs.Takes == takes + 1, $"agy r2, 3 ({path}): a Cut goes after it");
+        }
+        // Just connected, before OBS has shown any transition: a Program scene with a transition of its own (not the selected one)
+        // may still be running it, however long: nothing starts until OBS shows a transition (Codex r2, 5). Its own transition
+        // being the selected one, or none: at once; and a Cut or a lent Fade after the borrow is not held back (agy r2, 2).
+        {
+            var rig = new Rig();
+            var running = new RunningTransitions();
             rig.Obs.Override = "Swipe"; rig.Obs.OverrideDuration = 2000;
             var fader = rig.Fader(route: TbarRoute.Today, running: running);
             string said = await Said(() => fader.DispatchAsync("take"));
-            Check(said == StudioFader.InProgress && rig.Obs.Takes == 0, "just connected, Program has its own transition: nothing starts: " + said);
-            rig.Now += (2000 + StudioFader.ProgramTailMs) * Stopwatch.Frequency / 1000;
+            rig.Now += 600_000L * Stopwatch.Frequency / 1000;
+            string later = await Said(() => fader.DispatchAsync("take"));
+            Check(said == StudioFader.InProgress && later == StudioFader.InProgress && rig.Obs.Takes == 0, "just connected, Program has its own transition: nothing starts, however long: " + later);
+            running.OnEvent("SceneTransitionStarted", "Fondu"); running.OnEvent("SceneTransitionEnded", "Fondu"); // the operator clicked Transition
             rig.Obs.Override = null;
             await fader.DispatchAsync("take");
-            Check(rig.Obs.Takes == 1, "after its duration and the audio: Preview to Program goes");
-            var fresh = new Rig();
-            var watch = new RunningTransitions(() => fresh.Now * 1000 / Stopwatch.Frequency);
-            await fresh.Fader(route: TbarRoute.Today, running: watch).DispatchAsync("take");
-            Check(fresh.Obs.Takes == 1, "just connected, no scene transition of its own: at once");
+            Check(rig.Obs.Takes == 1, "once OBS showed a transition: Preview to Program goes");
+            foreach (var (selected, action) in new[] { ("Fondu", "take.cut"), ("Coupe", "fader.forward") })
+            {
+                var fresh = new Rig();
+                fresh.Obs.Transition = selected; fresh.Obs.Override = selected; fresh.Obs.OverrideScene = fresh.Obs.Program;
+                var f = fresh.Fader(route: TbarRoute.Today, running: new RunningTransitions());
+                string s2 = await Said(() => f.DispatchAsync(action));
+                Check(s2 == "" && (action == "take.cut" ? fresh.Obs.Takes == 1 : f.ThrowOpen), $"agy r2, 2: Program's own transition is the selected {selected}: {action} goes after its borrow: {s2}");
+            }
         }
         // The Midi Fadester route: output 0 runs (a scene's own transition) while obs-websocket's cursor reads idle.
         var mf = new Rig(); await mf.SignInAsync();
@@ -877,7 +920,9 @@ internal static class VendorTbarSelfTests
             await odd.Backend().Read(false);
             Check(odd.Uncertain == false && rig.Mf.Log[at] == "read+fence", $"Codex 3: without {field}: uncertain, the next read fenced");
         }
-        // Codex 4: a refused release whose undoing cannot be saved: latched, and the memory says what the disk says (released).
+        // Codex r2, 4 and agy r2, 1: a refused release never closes to its end. Its undoing not saved: latched, the throw still
+        // open in memory, and the next Cancel cancels. Its note not saved before it went: nothing went, nothing marked. A crash
+        // between the note and the answer (the disk's released entry, no Unanswered): the restart's closer closes it to Program.
         {
             var rig = new Rig(); await rig.SignInAsync();
             bool failUndo = false;
@@ -887,9 +932,38 @@ internal static class VendorTbarSelfTests
             failUndo = true;
             string said = await Said(() => f.DispatchAsync("take"));
             failUndo = false;
-            Check(said == StudioFader.JournalUnwritable && f.HasRememberedSweep && f.Position == 0, "Codex 4: an undoing not saved latches, released in memory as on the disk: " + said);
+            Check(said == StudioFader.JournalUnwritable && f.ThrowOpen && !f.HasRememberedSweep && f.Position == 0.2, "Codex r2, 4: undoing not saved: latched, still open: " + said);
             said = await Said(() => f.DispatchAsync("fader.forward"));
             Check(said.StartsWith("The previous transition changed", StringComparison.Ordinal), "and the latch holds the next move: " + said);
+            await f.DispatchAsync("fader.cancel");
+            Check(rig.Obs.Program == "a" && rig.Obs.Origin == null && rig.Obs.Commits == 0, "Codex r2, 4: the Cancel cancels, never the refused take");
+        }
+        {
+            var rig = new Rig(); await rig.SignInAsync();
+            bool failRelease = false;
+            var f = rig.Fader(journal: (h, d) => { rig.Notes.Add((h, d)); return !(failRelease && d && h is { Released: true }); });
+            for (int i = 0; i < 4; i++) await f.DispatchAsync("fader.forward");
+            failRelease = true;
+            string said = await Said(() => f.DispatchAsync("take"));
+            failRelease = false;
+            Check(said == StudioFader.JournalUnwritable && f.ThrowOpen && f.Position == 0.2 && !rig.Requests.Any(r => r.StartsWith("release")), "agy r2, 1: the release's note not saved: nothing went, nothing marked: " + said);
+            await f.DispatchAsync("fader.cancel");
+            Check(rig.Obs.Program == "a" && rig.Obs.Commits == 0, "agy r2, 1: a later Cancel cancels");
+        }
+        foreach (bool unanswered in new[] { false, true })
+        {
+            var rig = new Rig(); await rig.SignInAsync();
+            var f = rig.Fader();
+            for (int i = 0; i < 4; i++) await f.DispatchAsync("fader.forward");
+            var open = rig.Notes.Last(n => n.Held != null).Held!;
+            // What a crash left: the take's note, sent or not (unanswered: it went and got no answer).
+            var onDisk = new StudioFader.Held(open.Sweep, 1, true, null, open.Position) { Also = [.. open.Spots()], Unanswered = unanswered };
+            var restored = TbarJournal.Parse(TbarJournal.Serialize(onDisk, DateTime.UtcNow, Rig.Identity))!;
+            Check(restored.Held.Unanswered == unanswered, "the journal keeps Unanswered");
+            var next = rig.Fader(StudioFader.Memory.FromJournal(restored.Held, restored.Obs));
+            await next.ResumeAsync();
+            Check(rig.Obs.Origin == null && rig.Obs.Program == (unanswered ? "b" : "a"),
+                $"Codex r2, 4: after a crash, a released entry {(unanswered ? "that went unanswered closes to its end" : "the disk cannot tell from a refused one closes to Program")}");
         }
         // agy 1: a refused read during a mid-throw step (also the gate's refusal) drops the step: the throw stays, no latch.
         foreach (string action in new[] { "fader.forward", "take", "fader.cancel" })
@@ -954,8 +1028,9 @@ internal static class VendorTbarSelfTests
             var mem = new DeskActions.Memory(new StudioFader.Memory { Owed = new("Coupe", "Fondu", 1), StudioOwedAt = 9, Held = held, Obs = "", Endpoint = "127.0.0.1:4455" }, null);
             var said = new List<string>();
             var same = TbarSignIn.ForObs(mem, "", said.Add, "127.0.0.1:4455")!;
-            Check(same.Fader.Owed != null && same.Fader.StudioOwedAt == 9 && same.Fader.Held == null && same.Fader.LeftToOperator && said.Count == 1,
-                "Sonnet 1: identity unknown, same endpoint: the debt stays, the throw goes");
+            Check(same.Fader.Owed == null && same.Fader.StudioOwedAt == 0 && same.Fader.Held == null && same.Fader.LeftToOperator &&
+                  said.SequenceEqual(["T-bar: " + StudioFader.LeftPartWay, "T-bar: " + VendorTBar.CheckObsLine]),
+                "Codex r2, 8 (decided fail closed): identity unknown, same endpoint: the debt goes too, and the operator is asked to check once");
             var other = TbarSignIn.ForObs(mem, "", _ => { }, "127.0.0.1:4456")!;
             Check(other.Fader.Owed == null && other.Fader.StudioOwedAt == 0, "Sonnet 1: another endpoint: all goes");
             var known = TbarSignIn.ForObs(mem with { Fader = new StudioFader.Memory { Owed = new("Coupe", "Fondu", 1), Obs = "127.0.0.1:4455/1@2", Endpoint = "127.0.0.1:4455" } },

@@ -85,6 +85,9 @@ internal sealed class VendorTBar
     /** Said once per connection: which way the T-bar goes (design 7). */
     internal const string ViaMidiFadester = "through Midi Fadester in OBS.";
     internal const string ViaHelper = "through the T-bar helper.";
+    /** Said once when what the last connection owed (a transition to put back, Studio Mode) is dropped for an OBS that may not be
+     *  the same one. */
+    internal const string CheckObsLine = "Check the scene transition and Studio Mode in OBS: Fadester Companion does not put them back on this connection.";
 
     /** requestType, requestData, how long the answer is waited for: Midi Fadester's own reply (the inner responseData). */
     readonly Func<string, JsonObject, int, Task<JsonObject>> call;
@@ -380,21 +383,19 @@ internal static class TbarSignIn
      * known and equal) is kept whole. Otherwise no transition is owed, no Studio Mode, and a throw it held is dropped, left to
      * the operator and said once; the duck and the journal's open mark are kept.
      */
-    /// <param name="endpoint">host:port of this connection. When either identity is not known but the memory is from this
-    /// process's own last connection to the same host and port, the owed transition and Studio Mode debt stay (they only
-    /// ever put back what this Companion changed, within their own 30 s); the throw is dropped all the same.</param>
+    /// <param name="endpoint">host:port of this connection, stamped on the memory.</param>
     internal static DeskActions.Memory? ForObs(DeskActions.Memory? memory, string obs, Action<string> say, string endpoint = "")
     {
         if (memory is null) return null;
         var f = memory.Fader;
         if (f.Obs.Length > 0 && obs.Length > 0 && f.Obs == obs) return memory;
         bool heldThrow = f.Sweep != null || f.Held != null;
-        bool sameEndpoint = (f.Obs.Length == 0 || obs.Length == 0) && endpoint.Length > 0 && f.Endpoint == endpoint;
+        // Fail closed (the coordinator's decision on Codex r2, finding 8): with either identity not known, nothing owed is put back
+        // (it could change a different OBS on the same host and port); the operator is asked to check, once.
+        bool owedDebt = f.Owed != null || f.StudioOwedAt != 0;
         var kept = new StudioFader.Memory
         {
-            Owed = sameEndpoint ? f.Owed : null,
-            StudioOwedAt = sameEndpoint ? f.StudioOwedAt : 0,
-            Endpoint = f.Endpoint,
+            Endpoint = endpoint.Length > 0 ? endpoint : f.Endpoint,
             LeftToOperator = f.LeftToOperator || heldThrow,
             Direction = f.Direction,
             TakeAt = f.TakeAt,
@@ -402,6 +403,7 @@ internal static class TbarSignIn
             Obs = obs
         };
         if (heldThrow) say("T-bar: " + StudioFader.LeftPartWay);
+        if (owedDebt) say("T-bar: " + VendorTBar.CheckObsLine);
         return memory with { Fader = kept };
     }
 }
@@ -410,42 +412,36 @@ internal static class TbarSignIn
  * The transitions OBS says are running (obs-websocket's SceneTransitionStarted until SceneTransitionEnded, after the audio
  * tail), for the routes where the cursor comes from obs-websocket: it is the selected transition's, so while a scene's own
  * transition runs on OBS's output 0 it reads idle. A throw or a take does not start while a transition other than the selected
- * one runs. No end is inferred from time alone (Codex review r1, finding 5): a start stays until its end, the fader's own throw
- * ends it (Forget), or the operator's Cancel clears a start older than StaleMs. One per connection; until it has seen OBS for
- * a while (Fresh), the fader also asks OBS whether Program has a transition of its own (StudioFader.RequireIdleAsync).
+ * one runs. An end is taken only from evidence, never from time (Codex review r1 and r2, finding 5): the transition's own
+ * end; a later start (in Studio Mode OBS starts no transition while another is still running); or the fader's own throw on it
+ * ending (Forget). Until it has seen any start since the connection (SeenSinceConnect), the fader also asks OBS whether Program
+ * has a transition of its own (StudioFader.RequireIdleAsync). One per connection.
  */
-internal sealed class RunningTransitions(Func<long>? clockMs = null)
+internal sealed class RunningTransitions
 {
-    /** A start the operator's Cancel may clear (longer than any transition the Companion sets). */
-    internal const int StaleMs = 30_000;
-    readonly Func<long> now = clockMs ?? (() => Environment.TickCount64);
-    readonly long since = (clockMs ?? (() => Environment.TickCount64))();
-    readonly Dictionary<string, long> started = [];
+    readonly Dictionary<string, bool> started = [];
+    bool seen;
 
     public void OnEvent(string kind, string name)
     {
         lock (started)
         {
-            if (kind == "SceneTransitionStarted") started[name] = now();
-            else if (kind == "SceneTransitionEnded") started.Remove(name);
+            if (kind == "SceneTransitionStarted")
+            {
+                // A new start proves the earlier ones stopped: OBS does not start a transition over one still running.
+                started.Clear();
+                started[name] = true;
+                seen = true;
+            }
+            else if (kind == "SceneTransitionEnded") { started.Remove(name); seen = true; }
         }
     }
 
     public IReadOnlyCollection<string> Names() { lock (started) return [.. started.Keys]; }
 
-    /** How long this connection has watched OBS's transitions (ms). */
-    public long WatchedMs => now() - since;
+    /** OBS's events have shown a transition since this connection began. */
+    public bool SeenSinceConnect { get { lock (started) return seen; } }
 
     /** The fader's own throw on this transition has ended (released, cancelled or closed): its start is not another's. */
     public void Forget(string name) { lock (started) started.Remove(name); }
-
-    /** The operator's Cancel with nothing of the fader's open: starts older than StaleMs whose end never came are cleared. */
-    public void ClearStale()
-    {
-        lock (started)
-        {
-            long at = now();
-            foreach (var old in started.Where(kv => at - kv.Value > StaleMs).Select(kv => kv.Key).ToList()) started.Remove(old);
-        }
-    }
 }

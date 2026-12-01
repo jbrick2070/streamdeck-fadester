@@ -135,6 +135,10 @@ public sealed class StudioFader
          *  that is the close-out cut short before Program was put back, not a rest to cue (agy QA round 14, finding 3;
          *  Sonnet QA rounds 23 and 24). It describes the last close-out started. */
         public CancelOff CancelOff { get; init; }
+        /** On the Midi Fadester route: a release that went out and got no answer (uncertain), saved so after it was sent. A
+         *  released entry without it is a release that was about to go, or was refused and not yet undone on the disk: the
+         *  closer then closes it to Program, never to its end (Codex review r2, finding 4). */
+        public bool Unanswered { get; init; }
     }
 
     /**
@@ -587,7 +591,14 @@ public sealed class StudioFader
             {
                 // The Midi Fadester route (agy review r1, finding 4): kept only when Midi Fadester still holds this throw, by its
                 // name, with the slider where the fader left it. A throw open under another name is the operator's.
-                var read = await vendor.Read(false);
+                TbarAnswer read;
+                try { read = await vendor.Read(false); }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // Not verified: not carried on (agy review r2, note 6b); the T-bar is the operator's.
+                    sweep = null; Position = 0; held = null; leftToOperator = true;
+                    throw;
+                }
                 if (read.Open && sweep.Id.Length > 0 && read.Throw == sweep.Id && read.Tick == ToSliderTick(Position))
                     return "T-bar: still part-way after the reconnect. Turn the Dial to carry on, or press Cancel to go back to Program.";
                 sweep = null; Position = 0; held = null;
@@ -664,6 +675,15 @@ public sealed class StudioFader
      * the sweep is open any more; otherwise the memory and the latch stay as they were.
      */
     private async Task<bool> CloseRememberedCoreAsync(bool halfWay = false)
+    {
+        // Every way a remembered throw is closed ends the fader's own transition: its start is not another's (agy review r2, 3).
+        var closing = held?.Sweep;
+        bool closed = await CloseRememberedInnerAsync(halfWay);
+        if (closed && closing != null) EndedOwn(closing);
+        return closed;
+    }
+
+    private async Task<bool> CloseRememberedInnerAsync(bool halfWay)
     {
         if (!allowAutoCloseout) return false;
         if (sweep != null || held is not { } h) return true;
@@ -850,7 +870,9 @@ public sealed class StudioFader
         var mine = h.Spots().Select(ToSliderTick).ToHashSet();
         if (h.Released) { mine.Add(1); mine.Add(SliderMax); }
         if (h.Sweep.Id.Length == 0 || read.Throw != h.Sweep.Id || !mine.Contains(tick)) throw LeaveToOperator(null);
-        bool take = h.Released ? h.Position >= 0.5 : wantTake ?? tick >= (SliderMax + 1) / 2;
+        // A release that went out unanswered goes to its own end; a released entry the disk cannot tell from a refused one, back
+        // to Program (Codex review r2, finding 4).
+        bool take = h.Released ? h.Unanswered && h.Position >= 0.5 : wantTake ?? tick >= (SliderMax + 1) / 2;
         var before = held;
         var releasing = new Held(h.Sweep, take ? 1 : 0, true, null, tick / (double)SliderMax) { Also = [.. h.Spots()] };
         Note(releasing, durable: true); // a release whose note is not on the disk is not sent (JournalRefusal)
@@ -859,14 +881,22 @@ public sealed class StudioFader
         catch (TbarRefusal no) when (no.NotYours) { throw LeaveToOperator(no); }
         catch (TbarRefusal no)
         {
-            needsReset = true;
-            // Put back on the disk before anything else (Codex r1, finding 4; agy r1, finding 2): a refused release never stays
-            // recorded as released. If that cannot be saved, the memory stays as the disk has it (released), latched.
+            // Put back on the disk before anything else: a refused release never stays recorded as released. If that cannot be
+            // saved, the memory still knows it was refused (a later Cancel closes it to Program), latched; the disk's released
+            // entry without Unanswered is closed to Program too (Codex r2, finding 4; agy r2, finding 1).
+            held = before; needsReset = true;
             Note(before, durable: true);
-            held = before;
             throw new InvalidOperationException(SliderUnreachable, no);
         }
-        catch { needsReset = true; throw; } // uncertain: remembered as released, with its end
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Uncertain: remembered (and saved, best effort) as a release that went out unanswered, with its end.
+            needsReset = true;
+            held = releasing with { Unanswered = true };
+            try { Note(held, durable: true); } catch (JournalRefusal) { }
+            throw;
+        }
+        catch { needsReset = true; throw; }
         held = null; needsReset = false; closerReleased = true;
         EndedOwn(h.Sweep);
         if (take) takeAt = Clock();
@@ -1314,7 +1344,7 @@ public sealed class StudioFader
                     }
                 }
                 // With the latch set, this press only clears it: an unconfirmed write is never replayed for the operator.
-                else if (!needsReset) { Transitions?.ClearStale(); await ReleaseStalledAsync(); }
+                else if (!needsReset) await ReleaseStalledAsync();
                 needsReset = false;
                 // The one rule decides what it keeps (CloseRememberedCoreAsync); the Mac host's Cancel forgets.
                 if (!allowAutoCloseout) held = null;
@@ -1362,7 +1392,9 @@ public sealed class StudioFader
         return new Scenes(Field(list, "currentProgramSceneUuid"), Field(list, "currentPreviewSceneUuid"));
     }
 
-    private async Task RequireIdleAsync()
+    /// <param name="afterBorrow">The check after the fader selected a Cut or lent a Fade itself: the check before it already
+    /// looked at OBS as it was (agy review r2, finding 2).</param>
+    private async Task RequireIdleAsync(bool afterBorrow = false)
     {
         double cursor = await ReadCursorAsync();
         if (cursor is not (0 or 1)) throw new InvalidOperationException(InProgress);
@@ -1377,24 +1409,18 @@ public sealed class StudioFader
             selected = await ReadTransitionNameAsync();
             if (running.Any(name => name != selected)) throw new InvalidOperationException(InProgress);
         }
-        // Just connected, OBS's events cannot yet say whether a transition that started before is still running (Codex review r1,
-        // finding 5). Only a Program scene with a transition of its own can run one the cursor does not show: for its duration
-        // (a fixed one, a Stinger: the longest the Companion sets) and the audio after it, counted from the connection, it is
-        // taken as running.
-        if (watch.WatchedMs < SelectWaitMs + ProgramTailMs)
+        // Until OBS's events have shown a transition since the connection, they cannot say whether one that started before is
+        // still running (Codex review r1 and r2, finding 5). Only a Program scene with a transition of its own can run one the
+        // cursor does not show: then nothing starts until OBS shows a transition (its Transition button, any start and end) or
+        // the scene's own transition is the selected one. Evidence only, never time.
+        if (!afterBorrow && !watch.SeenSinceConnect)
         {
             string program = (await rpc("GetCurrentProgramScene", null))["sceneUuid"]?.GetValue<string>() ?? "";
             var own = await rpc("GetSceneSceneTransitionOverride", new() { ["sceneUuid"] = program });
             if (own["transitionName"]?.GetValue<string>() is { Length: > 0 } name && name != (selected ??= await ReadTransitionNameAsync()))
-            {
-                double ms = Milliseconds(own["transitionDuration"]);
-                if (watch.WatchedMs < (ms > 0 ? ms : SelectWaitMs) + ProgramTailMs) throw new InvalidOperationException(InProgress);
-            }
+                throw new InvalidOperationException(InProgress);
         }
     }
-
-    /** The audio OBS still plays after a transition's picture (measured up to about 1.3 s on 33.0.1). */
-    internal const int ProgramTailMs = 1500;
 
     /** A throw of the fader's own has ended: its transition's start is not another's (RunningTransitions). */
     private void EndedOwn(Sweep s) { if (s.TransitionName.Length > 0) Transitions?.Forget(s.TransitionName); }
@@ -1502,7 +1528,7 @@ public sealed class StudioFader
             confirmed = true;
             // Selecting takes a moment: nothing else may change meanwhile.
             if (await ReadScenesAsync() != scenes) throw new InvalidOperationException("Program or Preview changed before the T-bar moved.");
-            await RequireIdleAsync();
+            await RequireIdleAsync(afterBorrow: true);
             var transition = await rpc("GetCurrentSceneTransition", null);
             if (Field(transition, "transitionName") != fade || Field(transition, "transitionKind") != "fade_transition")
                 throw new InvalidOperationException("The selected OBS transition changed before the T-bar moved.");
@@ -1665,6 +1691,7 @@ public sealed class StudioFader
             try { await CloseByNameAsync(keep, finish); }
             catch (LeftToOperatorException) { throw; }
             catch { needsReset = true; throw; }
+            EndedOwn(broken);
             try { await RepayAsync(); } catch (Exception) { } // closing comes first; any owed transition stays recorded
             throw new InvalidOperationException(finish
                 ? "The OBS T-bar slider was lost mid-throw; finished Preview automatically."
@@ -1709,6 +1736,7 @@ public sealed class StudioFader
             throw;
         }
         if (hand) throw LeaveToOperator(cause);
+        EndedOwn(broken); // closed: its transition's start is the fader's own (agy review r2, finding 3)
         try { await RepayAsync(); }
         catch (Exception) { } // closing the open T-bar comes first; any owed transition remains recorded
         throw new InvalidOperationException(
@@ -1844,7 +1872,7 @@ public sealed class StudioFader
             Position = 1; activePos = 1; fromTick = SliderMax;
         }
         if (!release && toTick == 0) throw new InvalidOperationException("No manual sweep.");
-        bool released = false;
+        bool released = false, releaseNoted = false;
         try
         {
             if (!release)
@@ -1854,6 +1882,7 @@ public sealed class StudioFader
                 return;
             }
             Persist(value, releasing: true, durable: true);
+            releaseNoted = true;
             await vendor!.Release(activeSweep.Id, fromTick, toTick == SliderMax);
             released = true;
             await nativeMove!(0, 0); // the parking check
@@ -1869,14 +1898,20 @@ public sealed class StudioFader
             sweep = null; Position = 0;
             throw;
         }
-        catch (Exception e) when (!released && (e is TbarRefusal || (release && e is JournalRefusal)))
+        catch (JournalRefusal) when (release && !releaseNoted)
+        {
+            // The release's note was not saved: nothing went to OBS or to the disk, the throw is open at Position as before
+            // (agy review r2, finding 1).
+            throw;
+        }
+        catch (Exception e) when (!released && e is TbarRefusal)
         {
             // Dropped: nothing was written, the throw is open at Position as before. A release was noted durably first, so its
-            // undoing is durable too (Codex r1, finding 4; agy r1, finding 2); one that cannot be saved latches the fader, and the
-            // memory says what the disk says (released, with its end).
+            // undoing is durable too. One that cannot be saved latches the fader, the throw still open in memory (a Cancel then
+            // closes it to Program); the disk's released entry without Unanswered is closed to Program too (Codex r2, 4).
             if (!release) { Persist(); throw; }
             try { Persist(durable: true); }
-            catch (JournalRefusal) { held = new(activeSweep, value, true, null, activePos) { Also = SpotsOf(activeSweep) }; Disarm(); throw; }
+            catch (JournalRefusal) { needsReset = true; throw; }
             throw;
         }
         catch (JournalRefusal) when (!release && fromTick == 0)
@@ -1892,7 +1927,13 @@ public sealed class StudioFader
         }
         catch (Exception e)
         {
-            if (release) held = new(activeSweep, value, true, null, activePos) { Also = SpotsOf(activeSweep) };
+            // A release that went out and was not answered: saved so (best effort), with its end (Codex review r2, finding 4).
+            if (release && !released)
+            {
+                held = new(activeSweep, value, true, null, activePos) { Also = SpotsOf(activeSweep), Unanswered = true };
+                try { Note(held, durable: true); } catch (JournalRefusal) { }
+            }
+            else if (release) held = new(activeSweep, value, true, null, activePos) { Also = SpotsOf(activeSweep) };
             else if (fromTick > 0) held = HeldAt(activeSweep, activePos, e is JournalRefusal ? null : value);
             else if (toTick > 0) held = new(activeSweep, value, false, value);
             Disarm();
@@ -2262,7 +2303,7 @@ public sealed class StudioFader
                 }
             }
             if (await ReadScenesAsync() != scenes) throw new InvalidOperationException("Program or Preview changed before the transition.");
-            await RequireIdleAsync();
+            await RequireIdleAsync(afterBorrow: requestedCut);
             if (cut && await ReadTransitionNameAsync() != replacement)
                 throw new InvalidOperationException("The selected OBS transition changed before Cut.");
             // The double-press guard counts from a take that went out. One OBS refused sent nothing, so a retry goes;
@@ -2712,6 +2753,7 @@ internal sealed class TbarJournal
         ["throw"] = h.Sweep.Id.Length > 0 ? h.Sweep.Id : null,
         ["position"] = h.Position,
         ["released"] = h.Released,
+        ["unanswered"] = h.Unanswered ? true : null,
         ["late"] = h.LateTarget,
         // A released throw's earlier position at tick 0 is its rest, never written (the fader's memory may hold 0 there, as
         // before the journal). An unreleased throw's tick 0 is a move to the cancel rail and stays named (agy QA round 8).
@@ -2739,7 +2781,8 @@ internal sealed class TbarJournal
             // The throw's name: absent (an entry from before names) or 1..64 characters; anything else is not this bridge's file.
             string name = "";
             if (o["throw"] != null && (Name(o["throw"]) is not { Length: <= 64 } named || (name = named).Length == 0)) return null;
-            var held = new StudioFader.Held(new(new(program, preview), transition) { Id = name }, position, released, late, earlier) { Also = [.. also.Select(at => at!.Value)] };
+            bool unanswered = o["unanswered"] is JsonValue u && u.TryGetValue<bool>(out bool un) && un;
+            var held = new StudioFader.Held(new(new(program, preview), transition) { Id = name }, position, released, late, earlier) { Also = [.. also.Select(at => at!.Value)], Unanswered = unanswered };
             return new(held, saved.ToUniversalTime(), obsId);
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or FormatException) { return null; }

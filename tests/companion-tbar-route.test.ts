@@ -46,7 +46,8 @@ describe("Companion T-bar route", () => {
     }
     expect(body(fader, "private async Task WritePositionAsync(")).toMatch(/if \(vendor != null\) \{ await WriteVendorAsync\(value, release\); return; \}/);
     // The closer replaces the old decision code on this route (K17).
-    expect(body(fader, "private async Task<bool> CloseRememberedCoreAsync(")).toContain("if (vendor != null) return await CloseByNameAsync(");
+    expect(body(fader, "private async Task<bool> CloseRememberedInnerAsync(")).toContain("if (vendor != null) return await CloseByNameAsync(");
+    expect(body(fader, "private async Task<bool> CloseRememberedCoreAsync(")).toContain("if (closed && closing != null) EndedOwn(closing);");
     expect(body(fader, "private async Task<bool> CloseRestoredAsync(")).toContain("return await CloseByNameAsync(");
     expect(body(fader, "private async Task RecoverLostNativeThrowAsync(")).toContain("await CloseByNameAsync(keep, finish)");
   });

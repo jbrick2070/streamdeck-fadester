@@ -12,8 +12,10 @@ internal sealed class NativeTBar(int port) : IDisposable
 {
     private Process? helper, target;
     private readonly SemaphoreSlim serial = new(1);
-    // Set by Dispose: a request that was waiting (the panel's job) starts nothing afterwards.
-    private volatile bool disposed;
+    // Set by Dispose under `life`: once Dispose has returned, no helper is started and no command is written (the
+    // helper's start and each write happen under the same lock, after a look at this flag; Codex review 2 of PR #92).
+    private bool disposed;
+    private readonly object life = new();
 
     [DllImport("iphlpapi.dll")]
     private static extern uint GetExtendedTcpTable(IntPtr table, ref int size,
@@ -65,6 +67,7 @@ internal sealed class NativeTBar(int port) : IDisposable
 
     private async Task OpenAsync()
     {
+        lock (life) { if (disposed) throw new IOException("Lost the OBS slider connection."); }
         if (helper != null && !helper.HasExited && target is { HasExited: false }) return;
         Close();
         target = Process.GetProcessById(ListenerPid());
@@ -82,10 +85,16 @@ internal sealed class NativeTBar(int port) : IDisposable
         };
         start.ArgumentList.Add(target.Id.ToString(CultureInfo.InvariantCulture));
         await PanelJob.BeforeChildAsync(); // in the panel's job first, so the helper is in it from its start
-        // Closed or disposed while it waited: no helper is started for a connection that is gone (Sonnet review of PR #92).
-        if (disposed || target == null || target.HasExited) throw new IOException("Lost the OBS slider connection.");
-        helper = Process.Start(start) ?? throw new IOException("Could not open the OBS slider helper.");
-        PanelLine.ForwardErrors(helper); // never straight to the panel: through this process's guarded stderr
+        Process started;
+        lock (life)
+        {
+            // Closed or disposed while it waited: no helper is started for a connection that is gone (Sonnet review of PR #92).
+            var obs = target;
+            if (disposed || obs == null || obs.HasExited) throw new IOException("Lost the OBS slider connection.");
+            started = Process.Start(start) ?? throw new IOException("Could not open the OBS slider helper.");
+            helper = started;
+        }
+        PanelLine.ForwardErrors(started); // never straight to the panel: through this process's guarded stderr
     }
 
     private static int Tick(double normalized) => StudioFader.ToSliderTick(normalized);
@@ -110,10 +119,20 @@ internal sealed class NativeTBar(int port) : IDisposable
         try
         {
             await OpenAsync();
-            await helper!.StandardInput.WriteLineAsync(request);
-            await helper.StandardInput.FlushAsync();
-            string? line = await helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(3));
-            if (target!.HasExited || line == null) throw new IOException("Lost the OBS slider connection.");
+            Process running;
+            Process? obs;
+            lock (life)
+            {
+                // The write starts only while not disposed, and completes under the same lock (a short line into the pipe),
+                // so nothing is sent once Dispose has returned.
+                running = helper ?? throw new IOException("Lost the OBS slider connection.");
+                obs = target;
+                if (disposed) throw new IOException("Lost the OBS slider connection.");
+                running.StandardInput.WriteLine(request);
+                running.StandardInput.Flush();
+            }
+            string? line = await running.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(3));
+            if (obs == null || obs.HasExited || line == null) throw new IOException("Lost the OBS slider connection.");
             if (line.StartsWith("ERR ", StringComparison.Ordinal))
             {
                 // The helper says when a write may have landed; any other refusal wrote nothing.
@@ -153,15 +172,22 @@ internal sealed class NativeTBar(int port) : IDisposable
 
     private void Close()
     {
-        if (helper != null)
+        lock (life)
         {
-            try { helper.StandardInput.Close(); if (!helper.HasExited && !helper.WaitForExit(200)) helper.Kill(); }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
-            helper.Dispose(); helper = null;
+            if (helper != null)
+            {
+                try { helper.StandardInput.Close(); if (!helper.HasExited && !helper.WaitForExit(200)) helper.Kill(); }
+                catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                helper.Dispose(); helper = null;
+            }
+            target?.Dispose(); target = null;
         }
-        target?.Dispose(); target = null;
     }
-    public void Dispose() { disposed = true; Close(); serial.Dispose(); }
+    public void Dispose()
+    {
+        lock (life) { disposed = true; Close(); }
+        serial.Dispose();
+    }
 }
 
 /// <summary>

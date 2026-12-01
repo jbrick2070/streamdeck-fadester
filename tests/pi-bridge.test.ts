@@ -84,6 +84,16 @@ describe("Property Inspector bridge", () => {
     });
     expect(state.status.kind).toBe("connected");
     expect(state.status.buildCommit).toBe("abc1234");
+    // connection.local follows isLoopbackObsHost: all of 127.0.0.0/8 is this computer, another address is not
+    const real = h.client.getSettings();
+    const settings = vi.spyOn(h.client, "getSettings");
+    settings.mockReturnValue({ ...real, host: "127.0.0.2" });
+    h.bridge.broadcast();
+    expect(lastState(h).connection.local).toBe(true);
+    settings.mockReturnValue({ ...real, host: "192.168.1.20" });
+    h.bridge.broadcast();
+    expect(lastState(h).connection.local).toBe(false);
+    settings.mockRestore();
     expect(state.profile.slug).toBe("apc40mk2");
     expect(state.profile.tier).toBe("verified");
     expect(state.profile.tierLabel).toBe("Verified on hardware");

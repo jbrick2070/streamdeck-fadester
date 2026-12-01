@@ -74,12 +74,13 @@ internal sealed class BridgeConfig
         TakeBeats = next.TakeBeats; TakeQuantize = next.TakeQuantize; TakeFallbackMs = next.TakeFallbackMs;
     }
 
-    /** This computer: localhost, ::1, or any of 127.0.0.0/8 as four plain dotted parts (as the Stream Deck plugin's
-     *  isLoopbackObsHost). Nothing else, so the bridge never signs in to an OBS on another computer. */
+    /** This computer, exactly as the Stream Deck plugin's isLoopbackObsHost decides: localhost, ::1 or [::1], or any of
+     *  127.0.0.0/8 as four plain dotted parts, ignoring case and surrounding spaces. Nothing else, so the bridge never
+     *  signs in to an OBS on another computer. */
     public static bool IsLoopbackHost(string? host)
     {
-        string h = (host ?? "").ToLowerInvariant();
-        return h is "localhost" or "::1" || System.Text.RegularExpressions.Regex.IsMatch(h,
+        string h = (host ?? "").Trim().ToLowerInvariant();
+        return h is "localhost" or "::1" or "[::1]" || System.Text.RegularExpressions.Regex.IsMatch(h,
             @"^127\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\z");
     }
 
@@ -87,6 +88,8 @@ internal sealed class BridgeConfig
     {
         var config = File.Exists(path) ? JsonSerializer.Deserialize<BridgeConfig>(File.ReadAllText(path), Options)
             ?? throw new InvalidDataException("Empty bridge configuration.") : new();
+        // Kept without surrounding spaces, so the connection uses the same host the check accepted.
+        config.Host = (config.Host ?? "").Trim();
         if (!IsLoopbackHost(config.Host) || config.Port is <= 0 or > 65535)
             throw new InvalidDataException("Choose a loopback OBS host and port 1–65535.");
         if (config.Anchors?.Length != 4 || config.VolumeStepDb is <= 0 or > 12 || config.DuckDb is < -100 or > 0 ||

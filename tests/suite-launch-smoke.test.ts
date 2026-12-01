@@ -72,8 +72,9 @@ describe.skipIf(!built)("the built plugin starts as Stream Deck starts it (G-02)
         received.push(message);
         // The stored settings: an OBS address where nothing answers (never the OBS on this computer: a typed
         // password and a host that is not "this computer" switch every saved-settings read off, and all of
-        // 127.0.0.0/8 is this computer, so a reserved .invalid name that never resolves, RFC 6761), and a link
-        // port of the test's own, so a real VJster on 48150 is left alone.
+        // 127.0.0.0/8 is this computer, so a reserved .invalid name that never resolves, RFC 6761; the closed port
+        // is then never reached, it only fills the field), and a link port of the test's own, so a real VJster on
+        // 48150 is left alone.
         if (message.event === "getGlobalSettings") {
           ws.send(JSON.stringify({
             event: "didReceiveGlobalSettings",

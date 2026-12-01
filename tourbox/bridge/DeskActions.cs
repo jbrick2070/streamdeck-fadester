@@ -381,12 +381,16 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             // A run that has ended is dropped, so the chain never grows past the ones still running.
             armedRun = armedRun.IsCompleted ? run : Task.WhenAll(armedRun, run);
         }
-        go.SetResult();
         if (replaced != null)
         {
             try { replaced.Cts.Cancel(); } catch (ObjectDisposedException) { }
         }
-        return $"{ActionNames.Of("take")} · ARMED";
+        // ARMED goes out on the status line before the run may say anything (Codex review 2 of PR #92): the run is released
+        // only after it, so a take that fires at once is never reported before it was armed.
+        string armed = $"{ActionNames.Of("take")} · ARMED";
+        onStatus?.Invoke(armed);
+        go.SetResult();
+        return armed;
     }
 
     private async Task RunArmedTakeAsync(ArmedTake entry, Task go)

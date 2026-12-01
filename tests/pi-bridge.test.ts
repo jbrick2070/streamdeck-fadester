@@ -78,6 +78,8 @@ describe("Property Inspector bridge", () => {
       host: "127.0.0.1",
       port: h.server["wss"] ? state.connection.port : state.connection.port,
       passwordSet: true,
+      // OBS on this computer, decided by the plugin (isLoopbackObsHost), for the Use OBS's own password row
+      local: true,
       obsSaved: false
     });
     expect(state.status.kind).toBe("connected");

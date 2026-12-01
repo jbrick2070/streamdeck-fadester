@@ -29,12 +29,14 @@
     <Compile Include="../../bridge/Presence.cs" Link="Shared/Presence.cs" />
     <Compile Include="../../bridge/VisualSidechainMonitor.cs" Link="Shared/VisualSidechainMonitor.cs" />
     <Compile Include="../../bridge/StudioFader.cs" Link="Shared/StudioFader.cs" />
+    <Compile Include="../../bridge/VendorTBar.cs" Link="Shared/VendorTBar.cs" />
     <Compile Include="../../bridge/VjsterLink.cs" Link="Shared/VjsterLink.cs" />
     <Compile Include="../../bridge/VjsterDesk.cs" Link="Shared/VjsterDesk.cs" />
     <Compile Include="../../bridge/VjsterSelfTests.cs" Link="Tests/VjsterSelfTests.cs" />
     <Compile Include="../../bridge/BridgeSelfTests.cs" Link="Tests/BridgeSelfTests.cs" />
     <Compile Include="../../bridge/MixSelfTests.cs" Link="Tests/MixSelfTests.cs" />
     <Compile Include="../../tests/StudioFaderSelfTests.cs" Link="Tests/StudioFaderSelfTests.cs" />
+    <Compile Include="../../tests/VendorTbarSelfTests.cs" Link="Tests/VendorTbarSelfTests.cs" />
     <Compile Include="../../tests/portable/ObsTransportChecks.cs" Link="Tests/ObsTransportChecks.cs" />
   </ItemGroup>
 </Project>

@@ -167,12 +167,16 @@ internal static class Program
      */
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
         ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
-        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Func<StudioFader.Held?, bool, CancellationToken, bool>? tbarJournal = null) =>
+        Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Func<StudioFader.Held?, bool, CancellationToken, bool>? tbarJournal = null,
+        TbarBackend? tbar = null, string obsIdentity = "", RunningTransitions? runningTransitions = null) =>
         new(cfg, GatedRpc(rpc, conn.Left.Token, conn.Abandon.Token), nativeMove: GatedMove(move, conn.Left.Token, conn.Abandon.Token), resume: memory,
             vsMonitor: vsMonitor, onStatus: onStatus, onPick: onPick, deferCutReturn: true /* RecheckAfterCut puts the transition back; the loop is free meanwhile */,
             // A connection that was left never writes the T-bar journal again (checked under the journal's lock): the next
             // connection's throw is its own.
-            tbarJournal: ForConnection(tbarJournal, conn.Left.Token));
+            tbarJournal: ForConnection(tbarJournal, conn.Left.Token),
+            // Midi Fadester's read, move and release behind the same gate as the slider moves (the T-bar design v7, section 6).
+            tbar: tbar is null ? null : GatedTbar(tbar, conn.Left.Token, conn.Abandon.Token), obsIdentity: obsIdentity, runningTransitions: runningTransitions,
+            obsEndpoint: $"{cfg.Host}:{cfg.Port}");
 
     /** The T-bar journal as one connection notes it: refused once that connection has been left (TbarJournal.Note). */
     internal static Func<StudioFader.Held?, bool, bool>? ForConnection(Func<StudioFader.Held?, bool, CancellationToken, bool>? note, CancellationToken left) =>
@@ -251,6 +255,60 @@ internal static class Program
     internal static Func<double, double, Task> GatedMove(Func<double, double, Task> inner, CancellationToken connection, CancellationToken abandon = default) =>
         (from, to) => { ThrowIfLeft(connection, abandon); return LeftBehindAtCap(inner(from, to), abandon); };
 
+    /** Midi Fadester's T-bar read, move and release, refused the same way (GatedMove; the T-bar design v7, section 6): refused
+     *  before anything is sent, as a refusal (nothing was written). */
+    internal static TbarBackend GatedTbar(TbarBackend inner, CancellationToken connection, CancellationToken abandon = default) =>
+        inner.Around(
+            read => { RefuseIfLeft(connection, abandon); return LeftBehindAtCap(read(), abandon); },
+            write => { RefuseIfLeft(connection, abandon); return LeftBehindAtCap(write(), abandon); });
+
+    static void RefuseIfLeft(CancellationToken connection, CancellationToken abandon)
+    {
+        try { ThrowIfLeft(connection, abandon); }
+        catch (OperationCanceledException) { throw new TbarRefusal("left", StudioFader.SliderUnreachable); }
+    }
+
+    /** The journal a bridge that ended mid-throw left, read once at the start: taken by the first connection only. */
+    internal sealed class LeftBehind { public TbarJournal.Entry? Entry; }
+
+    /** One connection's T-bar: its route, the OBS its memory belongs to, and the backend on the Midi Fadester route or the
+     *  closed one when the T-bar is off (null on today's path). */
+    internal sealed record TbarSetup(TbarRoute Route, string Identity, TbarBackend? Backend);
+
+    /**
+     * The order on each connection (the T-bar design v7, section 6), before the desk exists: the hello (gone or stopping: it
+     * throws before anything is touched; OBS still loading: asked again, then it throws); the sign-in fence; one backend; the
+     * identity, which the T-bar journal's entries carry; the journal the last bridge left (the first connection only); and the
+     * carried memory's filter. The slider helper's process is looked at on today's path only (processIdentity): on the Midi
+     * Fadester route and with the T-bar off no helper is started at all.
+     */
+    internal static async Task<(TbarSetup Setup, DeskActions.Memory? Memory)> SetUpTbarAsync(BridgeConfig cfg, VendorTBar vendor, Func<bool> gone,
+        CancellationToken stop, Func<string> processIdentity, TbarJournal journal, LeftBehind left, DeskActions.Memory? memory,
+        Func<string, JsonObject?, Task<JsonObject>> rpc, Action<string> say, Func<int, Task>? delay = null, string? routeOverride = null)
+    {
+        var decision = await TbarSignIn.DecideAsync(vendor, gone, stop, delay, routeOverride);
+        say("T-bar: " + TbarSignIn.RouteLine(decision.Route));
+        var backend = decision.Route switch
+        {
+            TbarRoute.MidiFadester => vendor.Backend(),
+            TbarRoute.Off => TbarBackend.Closed,
+            _ => null
+        };
+        string identity = TbarSignIn.Identity(decision.Route, cfg.Host, cfg.Port, decision.Instance,
+            decision.Route == TbarRoute.Today ? processIdentity() : "");
+        journal.Obs = identity;
+        if (left.Entry is { } journaled)
+        {
+            // On the Midi Fadester route "at rest" is output 0's own state (agy review r1, finding 12).
+            Func<Task<bool>>? atRest = backend is { Route: TbarRoute.MidiFadester } mf
+                ? async () => { var r = await mf.Read(false); return !r.Open && r.Tick == 0; } : null;
+            memory = await TakeLeftJournalAsync(journaled, journal, () => LeftJournalAsync(journaled, identity, DateTime.UtcNow, rpc, atRest), say);
+            left.Entry = null; // only once its memory is set: one shot, whatever the decision did
+        }
+        memory = TbarSignIn.ForObs(memory, identity, say, $"{cfg.Host}:{cfg.Port}");
+        return (new(decision.Route, identity, backend), memory);
+    }
+
     /**
      * A T-bar journal the last bridge left (TbarJournal): acted on only for the same OBS and when recent (then the first
      * connection's ResumeAsync decides, StudioFader.CloseRestoredAsync). Another OBS, or long ago: never acted on, nothing
@@ -258,12 +316,12 @@ internal static class Program
      * every case no Cancel of this bridge releases a T-bar that may be the old one's (Sonnet QA round 4).
      */
     internal static async Task<(bool Use, string Say)> LeftJournalAsync(TbarJournal.Entry e, string obs, DateTime nowUtc,
-        Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc)
+        Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc, Func<Task<bool>>? atRest = null)
     {
         if (TbarJournal.Usable(e, obs, nowUtc)) return (true, "");
         try
         {
-            if ((await rpc("GetCurrentSceneTransitionCursor", null))["transitionCursor"]?.GetValue<double>() is 0d or 1d) return (false, "");
+            if (atRest != null ? await atRest() : (await rpc("GetCurrentSceneTransitionCursor", null))["transitionCursor"]?.GetValue<double>() is 0d or 1d) return (false, "");
         }
         catch (Exception x) when (x is not OperationCanceledException) { } // not known: said
         return (false, "T-bar: " + StudioFader.JournalLeftToOperator);
@@ -299,7 +357,8 @@ internal static class Program
     /** The first connection's memory for a journal the last bridge left: its throw to look at, or the T-bar left to the operator. */
     /// <param name="cleared">Not acted on: whether its removal was written through (if not, the first connection tries again).</param>
     internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use, bool cleared = true) =>
-        new(use ? StudioFader.Memory.FromJournal(e.Held) : new StudioFader.Memory { LeftToOperator = true, JournalOpen = !cleared }, null);
+        // Stamped with the entry's OBS (design 6): the carried memory's filter keeps it only for the same OBS run.
+        new(use ? StudioFader.Memory.FromJournal(e.Held, e.Obs) : new StudioFader.Memory { LeftToOperator = true, JournalOpen = !cleared, Obs = e.Obs }, null);
 
     /**
      * The first connection's memory for a journal the last bridge left: the decision (LeftJournalAsync) applied, the journal
@@ -314,6 +373,140 @@ internal static class Program
         bool cleared = use || journal.Note(null, durable: true);
         if (words.Length > 0) say(words);
         return LeftJournalMemory(e, use, cleared);
+    }
+
+    /**
+     * The T-bar's route on each connection as Listen sets it up (SetUpTbarAsync; the T-bar design v7, section 6, checklist K2 to
+     * K6 and K21), against the fake Midi Fadester (VendorTbarSelfTests.FakeMidiFadester): the hello first, and a connection gone
+     * or a stop then touches nothing (the left journal, the memory, the journal file); OBS still loading is asked five more
+     * times; the route table at the connection, with the slider helper looked at on today's path only; the sign-in fence before
+     * the left journal; the gate on the backend; and LeftJournalMemory stamped with the entry's OBS.
+     */
+    private static async Task CheckTbarRoute()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("T-bar route self-test: " + message); }
+        var cfg = new BridgeConfig { Host = "127.0.0.1", Port = 4455 };
+        string dir = Path.Combine(Path.GetTempPath(), "fadester-tbar-route-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string file = TbarJournal.Location(dir, 4455);
+            var held = new StudioFader.Held(new(new("a", "b"), "Fondu-id") { Id = "old-throw" }, 0.4, false, null);
+            new TbarJournal(file) { Obs = "127.0.0.1:4455/mf:previous" }.Note(held, durable: true);
+            string before = File.ReadAllText(file);
+            var memory = new DeskActions.Memory(new StudioFader.Memory { Owed = new("Coupe", "Fondu", 1), Obs = "127.0.0.1:4455/mf:previous" }, null);
+            Task<JsonObject> NoRpc(string name, JsonObject? data) => throw new InvalidOperationException("nothing may be asked of OBS here: " + name);
+
+            // K2: gone during the hello, or the app stopping: it throws before anything is touched; no backend, no helper.
+            foreach (bool stopping in new[] { false, true })
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs) { HelloError = new IOException("OBS disconnected.") };
+                var journal = new TbarJournal(file) { Obs = "unchanged" };
+                var left = new LeftBehind { Entry = journal.Read() };
+                bool helper = false; var said = new List<string>();
+                using var stop = new CancellationTokenSource();
+                if (stopping) stop.Cancel();
+                Exception? thrown = null;
+                try { await SetUpTbarAsync(cfg, new VendorTBar(mf.Call), () => !stopping, stop.Token, () => { helper = true; return "42@7"; }, journal, left, memory, NoRpc, said.Add); }
+                catch (Exception e) { thrown = e; }
+                Check(thrown is IOException or OperationCanceledException && left.Entry != null && journal.Obs == "unchanged" && File.ReadAllText(file) == before &&
+                      !helper && said.Count == 0 && memory.Fader.Owed != null, $"K2 ({(stopping ? "stopping" : "gone")}): nothing touched: {thrown?.GetType().Name}");
+            }
+            // K3: OBS still loading (207): asked again after 200, 400, 800, 1600 and 2000 ms, then the connection fails; an answer
+            // in between decides.
+            foreach (int notReady in new[] { 6, 5 })
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs) { NotReady = notReady };
+                var waits = new List<int>();
+                var left = new LeftBehind();
+                Exception? thrown = null; TbarSetup? setup = null;
+                try { (setup, _) = await SetUpTbarAsync(cfg, new VendorTBar(mf.Call), () => false, CancellationToken.None, () => "42@7", new TbarJournal(file), left, null, NoRpc, _ => { }, ms => { waits.Add(ms); return Task.CompletedTask; }); }
+                catch (Exception e) { thrown = e; }
+                Check(waits.SequenceEqual([200, 400, 800, 1600, 2000]), $"K3: five asks again, 200 to 2000 ms: {string.Join(",", waits)}");
+                if (notReady == 6) Check(thrown is IOException && mf.Log.Count(l => l == "presence") == 6, "K3: still loading after five more: the connection fails");
+                else Check(setup?.Route == TbarRoute.MidiFadester, "K3: an answer on the last ask decides");
+            }
+            // K4: the route at the connection: Midi Fadester (its identity, its backend, no helper), today's path (the helper's OBS
+            // process, no backend), silent three times (T-bar off: the closed backend, no helper, no identity, said once).
+            foreach (var (why, set, route) in new (string, Action<VendorTbarSelfTests.FakeMidiFadester>, TbarRoute)[]
+            {
+                ("Midi Fadester", _ => { }, TbarRoute.MidiFadester),
+                ("no such vendor", m => m.HelloError = new ObsError("CallVendorRequest", 600, "No vendor"), TbarRoute.Today),
+                ("silent", m => m.HellosSilent = 3, TbarRoute.Off)
+            })
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs);
+                set(mf);
+                int helper = 0; var said = new List<string>();
+                var journal = new TbarJournal(file);
+                var (setup, _) = await SetUpTbarAsync(cfg, new VendorTBar(mf.Call), () => false, CancellationToken.None, () => { helper++; return "42@7"; }, journal, new LeftBehind(), null, NoRpc, said.Add);
+                Check(setup.Route == route, why + ": the route");
+                if (route == TbarRoute.MidiFadester)
+                    Check(setup.Identity == "127.0.0.1:4455/mf:" + mf.Instance && setup.Backend?.Route == TbarRoute.MidiFadester && helper == 0 && journal.Obs == setup.Identity &&
+                          said.SequenceEqual(["T-bar: " + VendorTBar.ViaMidiFadester]), "K4: Midi Fadester: its identity and backend, no helper looked at, one line");
+                else if (route == TbarRoute.Today)
+                    Check(setup.Identity == "127.0.0.1:4455/42@7" && setup.Backend == null && helper == 1 && said.SequenceEqual(["T-bar: " + VendorTBar.ViaHelper]), "K4: today's path: the helper's OBS process");
+                else
+                    Check(setup.Identity == "" && setup.Backend?.Route == TbarRoute.Off && helper == 0 && said.SequenceEqual(["T-bar: " + VendorTBar.OffLine]) &&
+                          mf.Log.Count(l => l == "presence") == 3, "K4: silent three times: the T-bar off, the closed backend, no helper started, said once");
+            }
+            // K5: the sign-in fence before the left journal is looked at; a dead bridge's move and release, delivered after the
+            // fence, are refused (their epoch is older).
+            {
+                var obs = new StudioFaderSelfTests.Obs { Cursor = 0.4 };
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs);
+                long dead = mf.Epoch;
+                var order = new List<string>();
+                Task<JsonObject> Rpc(string name, JsonObject? data) { order.Add("journal:" + name); return obs.Call(name, data); }
+                var vendor = new VendorTBar(async (type, data, ms) => { order.Add("mf:" + type + ((bool?)data["fence"] == true ? "+fence" : "")); return await mf.Call(type, data, ms); });
+                var journal = new TbarJournal(file);
+                var left = new LeftBehind { Entry = journal.Read() }; // from another OBS run: not acted on, its cursor looked at
+                var said = new List<string>();
+                var (setup, carried) = await SetUpTbarAsync(cfg, vendor, () => false, CancellationToken.None, () => "42@7", journal, left, null, Rpc, said.Add);
+                // The left journal's look at OBS is Midi Fadester's read on this route (agy review r1, finding 12).
+                Check(order.SequenceEqual(["mf:presence", "mf:tbar_read+fence", "mf:tbar_read"]), "K5: hello, fence, then the left journal: " + string.Join(",", order));
+                Check(left.Entry == null && carried?.Fader.LeftToOperator == true && carried.Fader.Held == null, "K5: another OBS run's journal is not acted on");
+                foreach (var late in new[]
+                {
+                    new JsonObject { ["epoch"] = dead, ["throw"] = "old-throw", ["from"] = 0, ["to"] = 400 },
+                    new JsonObject { ["epoch"] = dead, ["throw"] = "old-throw", ["from"] = 409, ["end"] = "take" }
+                })
+                {
+                    var answer = await mf.Call(late.ContainsKey("to") ? "tbar_move" : "tbar_release", late, 700);
+                    Check((string?)answer["error_code"] == "tbar_stale" && mf.Writes == 0, "K5: a dead bridge's request after the fence is refused");
+                }
+            }
+            // K6: a left connection sends none of the three: refused before anything goes, as a refusal.
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs);
+                var vendor = new VendorTBar(mf.Call);
+                Check(await vendor.FenceAsync(), "fence");
+                int sent = mf.Log.Count;
+                using var conn = new ConnectionStop();
+                var desk = ConnectionDesk(cfg, obs.Call, (_, _) => Task.CompletedTask, conn, tbar: vendor.Backend(), obsIdentity: "127.0.0.1:4455/mf:" + mf.Instance);
+                conn.Left.Cancel();
+                var gated = GatedTbar(vendor.Backend(), conn.Left.Token);
+                foreach (var call in new Func<Task>[] { () => gated.Read(true), () => gated.Move("n", 0, 51), () => gated.Release("n", 51, true) })
+                {
+                    try { await call(); Check(false, "a left connection's T-bar call went"); }
+                    catch (TbarRefusal) { }
+                }
+                foreach (string action in new[] { "fader.forward", "take", "fader.cancel" })
+                    try { await desk.Dispatch(action); } catch (Exception e) when (e is InvalidOperationException or IOException or OperationCanceledException) { }
+                Check(mf.Log.Count == sent, "K6: a left connection sends none of the three: " + string.Join(",", mf.Log.Skip(sent)));
+            }
+            // The one-shot --dispatch refuses Preview to Program and Cut: only the running bridge watches the transitions OBS runs
+            // (Codex review r1, finding 6).
+            Check(NeedsSession("take") && NeedsSession("take.cut") && NeedsSession("fader.forward") && !NeedsSession("preview.next") && !NeedsSession("fader.status"),
+                "--dispatch: Preview to Program and Cut need the running bridge");
+            // K21: LeftJournalMemory stamps the entry's OBS, used or not.
+            var entry = new TbarJournal.Entry(held, DateTime.UtcNow, "127.0.0.1:4455/mf:previous");
+            Check(LeftJournalMemory(entry, true).Fader.Obs == entry.Obs && LeftJournalMemory(entry, false).Fader.Obs == entry.Obs, "K21: LeftJournalMemory stamps the entry's identity");
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
 
     /** The bridge's handling of a journal the last bridge left (LeftJournalAsync, LeftJournalMemory, TakeLeftJournalAsync). */
@@ -564,6 +757,7 @@ internal static class Program
         CheckPanelJob();
         await CheckLeftJournal();
         await CheckJournalFence();
+        await CheckTbarRoute();
         Console.WriteLine(await StudioFaderFuzz.RunAsync());
     }
 
@@ -2573,14 +2767,19 @@ internal static class Program
             else if (command == "--check") Console.WriteLine($"OBS {(await obs.Call("GetVersion"))["obsVersion"]} connected. {Binding.Load(map).Count} global shortcuts validated.");
             else
             {
-                if (args[1].StartsWith("mix.") || args[1].StartsWith("vjster.") || (args[1].StartsWith("fader.") && args[1] != "fader.status") || args[1] is "music.duck" or "music.restore" or "undo" or "bridge.reconnect")
-                    throw new ArgumentException("This action needs the running bridge's session state. Use --listen.");
+                if (NeedsSession(args[1])) throw new ArgumentException("This action needs the running bridge's session state. Use --listen.");
                 Console.WriteLine(await desk.Dispatch(args[1]));
             }
             return 0;
         }
         catch (Exception e) { Console.Error.WriteLine("ERROR: " + e.Message); return 1; }
     }
+
+    /** An action the one-shot --dispatch refuses: it needs the running bridge's session, which also watches the transitions OBS
+     *  runs (RunningTransitions), so Preview to Program and Cut never go while a scene's own transition runs (Codex review r1, 6). */
+    internal static bool NeedsSession(string action) =>
+        action.StartsWith("mix.") || action.StartsWith("vjster.") || (action.StartsWith("fader.") && action != "fader.status") ||
+        action is "music.duck" or "music.restore" or "undo" or "bridge.reconnect" or "take" or "take.cut";
 
     private static async Task Listen(BridgeConfig cfg, List<Binding> bindings, CancellationTokenSource stop, bool traceTransitions = false, string? configPath = null)
     {
@@ -2741,23 +2940,30 @@ internal static class Program
             DeskActions.Memory? memory = null;
             // A part-thrown T-bar outlives this bridge too (a crash, or ended with the panel): the last bridge's journal is
             // read once and looked at on the first connection, for the same OBS only and only when recent (TbarJournal).
-            TbarJournal.Entry? leftBehind = journalOn ? tbarJournal.Read() : null;
+            var leftBehind = new LeftBehind { Entry = journalOn ? tbarJournal.Read() : null };
             // Console.WriteLine is queued for the whole run (ConsoleQueue), so the trace never holds up a request or a reply.
             Action<string>? traceLog = traceTransitions ? Console.WriteLine : null;
             while (!stop.IsCancellationRequested)
             {
                 try
                 {
-                    using var obs = await ObsConnection.Connect(cfg, stop.Token, traceTransitions, vendorEvents: true); lastError = null; retryMs = RetryMs;
-                    using var native = new NativeTBar(cfg.Port);
-                    // The OBS this connection's journal entries are for: this host and port, and the OBS process listening there.
-                    string obsProcess = native.Identity();
-                    tbarJournal.Obs = obsProcess.Length > 0 ? $"{cfg.Host}:{cfg.Port}/{obsProcess}" : "";
-                    if (leftBehind is { } journaled)
+                    // Transition events always: RunningTransitions needs them (and the trace, when it is on).
+                    using var obs = await ObsConnection.Connect(cfg, stop.Token, transitionEvents: true, vendorEvents: true); lastError = null; retryMs = RetryMs;
+                    var running = new RunningTransitions();
+                    obs.TransitionEvent += running.OnEvent;
+                    // The T-bar's route, its identity (the OBS this connection's journal entries and memory are for), the journal
+                    // the last bridge left and the carried memory's filter, in that order (SetUpTbarAsync).
+                    NativeTBar? helper = null;
+                    TbarSetup tbar; DeskActions.Memory? carried;
+                    try
                     {
-                        memory = await TakeLeftJournalAsync(journaled, tbarJournal, () => LeftJournalAsync(journaled, tbarJournal.Obs, DateTime.UtcNow, obs.Call), Console.WriteLine);
-                        leftBehind = null; // only once its memory is set: one shot, whatever the decision did
+                        (tbar, carried) = await SetUpTbarAsync(cfg, VendorTBar.Over(obs), () => obs.Disconnected.IsCompleted, stop.Token,
+                            () => (helper ??= new NativeTBar(cfg.Port)).Identity(), tbarJournal, leftBehind, memory, obs.Call, Console.WriteLine);
                     }
+                    catch { helper?.Dispose(); throw; }
+                    memory = carried;
+                    // The slider helper on today's path only; it starts at the first T-bar move.
+                    using var native = tbar.Route == TbarRoute.Today ? helper ?? new NativeTBar(cfg.Port) : null;
                     // --trace-transitions: the desk's requests pass through the trace, which only reads and prints.
                     TransitionTrace? trace = traceLog != null ? new TransitionTrace(obs.Call, traceLog) : null;
                     Func<string, System.Text.Json.Nodes.JsonObject?, Task<System.Text.Json.Nodes.JsonObject>> rpc = obs.Call;
@@ -2776,8 +2982,12 @@ internal static class Program
                     vsMonitor.Attach(obs);
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
-                    var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
-                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), tbarNote); int mine = ++generation;
+                    Func<double, double, Task> slider = native is null
+                        ? (_, _) => Task.FromException(new NativeRefusal(StudioFader.SliderUnreachable)) // never called on these routes
+                        : traffic.Wrap(native.MoveAsync);
+                    var desk = ConnectionDesk(cfg, rpc, slider, conn, memory, vsMonitor, Console.WriteLine,
+                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), tbarNote,
+                        tbar.Backend is { } backend ? traffic.Wrap(backend) : null, tbar.Identity, running); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     // Presence sends nothing while a manual T-bar throw is open, so it can never end one.

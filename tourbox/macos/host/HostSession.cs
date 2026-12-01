@@ -15,19 +15,44 @@ internal sealed class HostSession
     readonly bool readOnly;
     readonly Func<Task<int>>? nativeRead;
     readonly VjsterDesk? vjster;
+    /** Midi Fadester's T-bar backend (the T-bar design v7, section 6) through this session's own checks, or null. */
+    readonly TbarBackend? tbar;
     static readonly HashSet<string> StatusActions = ["preview.status", "fader.status", "recording.status", "mix.status", "vjster.status", "host.native.status"];
     readonly AsyncLocal<DispatchPermit?> active = new();
     internal DeskActions Desk { get; }
     internal HostSession(BridgeConfig config, CommandIngress ingress, int generation,
         Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> native,
         Func<bool> connected, CancellationToken stop, bool readOnly = false, Func<Task<int>>? nativeRead = null,
-        VjsterDesk? vjster = null, Action<int, string, string>? onPick = null, DeskActions.Memory? resume = null)
+        VjsterDesk? vjster = null, Action<int, string, string>? onPick = null, DeskActions.Memory? resume = null,
+        TbarBackend? tbar = null, string obsIdentity = "", RunningTransitions? runningTransitions = null, string obsEndpoint = "")
     {
         this.ingress = ingress; this.generation = generation; this.rpc = rpc;
         this.native = native ?? throw new ArgumentNullException(nameof(native));
         this.connected = connected; this.stop = stop; this.readOnly = readOnly; this.nativeRead = nativeRead;
         this.vjster = vjster;
-        Desk = new DeskActions(config, Call, nativeMove: Move, resume: resume, allowAutoCloseout: false, onPick: onPick);
+        // The backend's read, move and release go through the same checks as an OBS request and a native move: the session
+        // current, read-only, and the command's permit (design 6). The OBS version is not asked on that route (StudioFader).
+        this.tbar = tbar?.Around(TbarRead, TbarWrite);
+        Desk = new DeskActions(config, Call, nativeMove: Move, resume: resume, allowAutoCloseout: false, onPick: onPick,
+            tbar: this.tbar, obsIdentity: obsIdentity, runningTransitions: runningTransitions, obsEndpoint: obsEndpoint);
+    }
+    async Task<TbarAnswer> TbarRead(Func<Task<TbarAnswer>> read)
+    {
+        Current();
+        active.Value?.Check(write: false);
+        return await read();
+    }
+    /** A move or release refused here wrote nothing: a refusal, so the fader needs no Cancel (as Move's NativeRefusal). */
+    async Task<int> TbarWrite(Func<Task<int>> write)
+    {
+        try { Current(); }
+        catch (Exception e) when (e is IOException or OperationCanceledException) { throw new TbarRefusal("inactive", e.Message); }
+        if (readOnly) throw new TbarRefusal("read_only", "Read-only session refuses native slider moves.");
+        try { active.Value?.Check(write: true); }
+        catch (InvalidOperationException e) { throw new TbarRefusal("expired", e.Message); }
+        int at = await write();
+        Current();
+        return at;
     }
     void Current()
     {
@@ -61,8 +86,13 @@ internal sealed class HostSession
             throw new InvalidOperationException("Read-only session accepts status actions only.");
         if (command.Action == "host.native.status")
         {
-            if (nativeRead is null) throw new InvalidOperationException("Native readback is unavailable.");
-            int value = await nativeRead(); Current();
+            int value;
+            // On the Midi Fadester route the slider's tick comes from its read: the native helper is never started there.
+            if (nativeRead is null && tbar is { Route: TbarRoute.MidiFadester } backend)
+                value = (await backend.Read(false)).Tick;
+            else if (nativeRead is null) throw new InvalidOperationException("Native readback is unavailable.");
+            else value = await nativeRead();
+            Current();
             return "Native slider: " + value + " / 1023";
         }
         if (command.Action == "bridge.reconnect") throw new InvalidOperationException("Reconnect must be handled by the host.");

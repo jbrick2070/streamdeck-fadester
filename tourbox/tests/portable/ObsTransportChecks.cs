@@ -563,5 +563,116 @@ internal static class ObsTransportChecks
             try { await server; }
             catch (Exception) when (deadline.IsCancellationRequested) { }
         }
+        await VendorTbarTransportAsync();
+    }
+
+    /**
+     * Midi Fadester's T-bar requests over the production connection (VendorTBar.Over, ObsConnection.CallKeepingConnection with
+     * no hold; the T-bar design v7, section 6, checklist K1), against a loopback fake that answers CallVendorRequest as Midi
+     * Fadester would: the fence answered; a move never answered is uncertain after its own 700 ms and the connection is kept;
+     * with the send lock held by a stalled write, a move is refused at once (never sent); a move whose own write stalls is
+     * uncertain and the connection is closed after the write's 1000 ms.
+     */
+    public static async Task VendorTbarTransportAsync()
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        var stop = deadline.Token;
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        string password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        string salt = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        string challenge = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+        var gate = new object();
+        var seen = new List<string>();
+        async Task Serve()
+        {
+            using var tcp = await listener.AcceptTcpClientAsync(stop);
+            using var stream = tcp.GetStream();
+            using var socket = await Upgrade(stream, stop);
+            await Send(socket, new() { ["op"] = 0, ["d"] = new JsonObject { ["rpcVersion"] = 1,
+                ["authentication"] = new JsonObject { ["salt"] = salt, ["challenge"] = challenge } } }, stop);
+            var identify = await Receive(socket, stop);
+            Check((string?)identify["d"]?["authentication"] == Hash(Hash(password + salt) + challenge), "vendor fixture: authentication proof differs");
+            await Send(socket, new() { ["op"] = 2, ["d"] = new JsonObject { ["negotiatedRpcVersion"] = 1 } }, stop);
+            try
+            {
+                while (true)
+                {
+                    var request = Request(await Receive(socket, stop));
+                    Check((string?)request["requestType"] == "CallVendorRequest" && (string?)request["requestData"]?["vendorName"] == VendorTBar.VendorName, "vendor fixture: a CallVendorRequest to midi-fadester");
+                    string type = (string)request["requestData"]!["requestType"]!;
+                    lock (gate) seen.Add(type);
+                    if (type == "tbar_read")
+                        await Reply(socket, request, new() { ["vendorName"] = VendorTBar.VendorName, ["requestType"] = type, ["responseData"] = new JsonObject
+                            { ["ok"] = true, ["epoch"] = 3, ["throw"] = "", ["active"] = false, ["cursor"] = 0.0, ["tick"] = 0, ["max"] = 1023 } }, stop);
+                    // A move or a hello: never answered, as a Midi Fadester whose job never ended.
+                }
+            }
+            catch (Exception e) when (e is WebSocketException or IOException or InvalidOperationException or System.Text.Json.JsonException or OperationCanceledException) { }
+        }
+        var server = Task.Run(async () => { for (int c = 0; c < 2; c++) await Serve(); }, stop);
+        string? previous = Environment.GetEnvironmentVariable("FADESTER_OBS_PASSWORD");
+        Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", password);
+        StallingStream? wire = null;
+        try
+        {
+            var cfg = new BridgeConfig { Host = "127.0.0.1", Port = port };
+            using var handler = new SocketsHttpHandler
+            {
+                ConnectCallback = async (context, token) =>
+                {
+                    var tcp = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                    try { await tcp.ConnectAsync(context.DnsEndPoint, token); }
+                    catch { tcp.Dispose(); throw; }
+                    return wire = new StallingStream(new NetworkStream(tcp, ownsSocket: true));
+                }
+            };
+            using var invoker = new HttpMessageInvoker(handler);
+            using (var obs = await ObsConnection.Connect(cfg, stop, invoker: invoker))
+            {
+                var vendor = VendorTBar.Over(obs);
+                Check(await vendor.FenceAsync().WaitAsync(stop) && vendor.Epoch == 3, "K1: the fence is answered and its epoch kept");
+                // No answer: uncertain after the move's own wait, the connection kept.
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                try { await vendor.Backend().Move("throw-1", 0, 51).WaitAsync(stop); Check(false, "an unanswered move succeeded"); }
+                catch (TbarUncertain) { }
+                Check(clock.ElapsedMilliseconds is >= VendorTBar.MoveWaitMs - 50 and < 3000 && vendor.Uncertain && !obs.Disconnected.IsCompleted,
+                    $"K1: no answer: uncertain after {clock.ElapsedMilliseconds} ms, the connection kept");
+                // The send lock held by a stalled write (a hello, as presence sends it): the move is refused, never sent.
+                wire!.Armed = true;
+                var stalled = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.6.0"), VendorTBar.HelloWaitMs, holdOpen: null);
+                await wire.Stalled.Task.WaitAsync(stop);
+                var other = VendorTBar.Over(obs);
+                clock.Restart();
+                try { await other.Backend().Move("throw-2", 0, 51).WaitAsync(stop); Check(false, "a move went past a held send lock"); }
+                catch (TbarRefusal) { }
+                Check(clock.ElapsedMilliseconds < ObsConnection.WriteWaitMs && !other.Uncertain, $"K1: send lock busy: a refusal in {clock.ElapsedMilliseconds} ms, not uncertain");
+                try { await stalled.WaitAsync(stop); } catch (IOException) { }
+                await obs.Disconnected.WaitAsync(TimeSpan.FromSeconds(3), stop);
+            }
+            using (var obs = await ObsConnection.Connect(cfg, stop, invoker: invoker))
+            {
+                var vendor = VendorTBar.Over(obs);
+                Check(await vendor.FenceAsync().WaitAsync(stop), "fence");
+                // The move's own write stalls: the connection is closed after the write's bound, and the move is uncertain.
+                wire!.Armed = true;
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                try { await vendor.Backend().Move("throw-3", 0, 51).WaitAsync(stop); Check(false, "a stalled move succeeded"); }
+                catch (TbarUncertain) { }
+                Check(obs.Disconnected.IsCompleted && vendor.Uncertain && clock.ElapsedMilliseconds < ObsConnection.WriteWaitMs + 2000,
+                    $"K1: a stuck write: the connection closed, the move uncertain ({clock.ElapsedMilliseconds} ms)");
+            }
+            lock (gate) Check(seen.Count(t => t == "tbar_move") >= 1 && !seen.Contains("SetTBarPosition"), "K1: what reached the fixture: " + string.Join(",", seen));
+            listener.Stop();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", previous);
+            deadline.Cancel();
+            listener.Stop();
+            try { await server; }
+            catch (Exception) when (deadline.IsCancellationRequested) { }
+        }
     }
 }

@@ -13,7 +13,7 @@ internal static class StudioFaderSelfTests
         public string Program = "a", Preview = "b", Transition = "Fondu", Version = "33.0.1";
         public int Duration = 300;
         public int? OverrideDuration;
-        public string? Override, Origin;
+        public string? Override, Origin, OverrideScene;
         public bool Studio = true, LoseLeaveReply, RejectTrigger, IgnoreModeWrite;
         public double Cursor, Slider;
         /** Report an unreleased slider at tick 0 or 1023 as a rail, as a real OBS 33 might (not checked). */
@@ -61,7 +61,7 @@ internal static class StudioFaderSelfTests
             }
             return Task.CompletedTask;
         }
-        private void MoveCursor(double target)
+        internal void MoveCursor(double target)
         {
             Origin ??= Program;
             Program = Preview;
@@ -81,8 +81,10 @@ internal static class StudioFaderSelfTests
                 case "GetCurrentSceneTransitionCursor": result["transitionCursor"] = Cursor; break;
                 case "GetVersion": result["obsVersion"] = Version; break;
                 case "GetSceneSceneTransitionOverride":
-                    result["transitionName"] = Override;
-                    result["transitionDuration"] = OverrideDuration is int own ? JsonValue.Create(own) : null; break;
+                    // OverrideScene: only that scene has its own transition (null: every scene has Override).
+                    bool hasOwn = OverrideScene == null || (string?)data?["sceneUuid"] == OverrideScene;
+                    result["transitionName"] = hasOwn ? Override : null;
+                    result["transitionDuration"] = hasOwn && OverrideDuration is int own ? JsonValue.Create(own) : null; break;
                 case "GetCurrentSceneTransition":
                     if (queuedTransitions.Count > 0 && readsRemaining-- == 0)
                     {
@@ -1007,6 +1009,8 @@ internal static class StudioFaderSelfTests
         Check(Words(travel) == Words(TriggerTravelOnMain),
             "the trigger path differs from main: " + FirstDifference(travel, TriggerTravelOnMain) + "\nobserved trace:\n" + travel);
         await FreshStartAsync();
+        // The same fader on the Midi Fadester route (the T-bar design v7), with its own fuzz.
+        await VendorTbarSelfTests.RunAsync();
     }
 
     /**

@@ -4,6 +4,16 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion: the T-bar through Midi Fadester
+
+#### Changed
+- **With Midi Fadester 1.6.0 in OBS, Fadester Companion moves OBS's T-bar through Midi Fadester**, on Windows and on the Mac: also with OBS minimised or run as administrator, with no slider helper started and no Accessibility prompt, and not only with OBS 33. Without Midi Fadester the T-bar works as before, except as said below. If Midi Fadester does not answer when the Companion connects, the T-bar is off until the next connection and Activity says so; Fade and Cut work.
+- **A throw, Preview to Program or Cut waits while OBS says a scene's own transition is running** (also without Midi Fadester), where it used to read the selected transition's idle cursor. The Companion follows OBS's own transition events (a start until its end); right after it connects, while a Program scene with its own transition might still be running it, nothing starts until OBS shows a transition, and Activity says so: when Preview is ready, click **Transition** in OBS once (this sends Preview to Program). With Midi Fadester, the transition actually running is read directly. `--dispatch take` and `take.cut` now need the running controls.
+- **After a reconnect, what the last connection owed is kept only for the same OBS:** a different or restarted OBS, or one the Companion cannot tell, gets no transition or Studio Mode put back (Activity asks you to check them), and a T-bar the last connection left part-way is left to you.
+
+#### Developer notes
+- The T-bar design v7 (sections 4 to 6), checklist 17.3 and 17.4: `tourbox/bridge/VendorTBar.cs` (the three requests through `CallKeepingConnection(holdOpen: null)`, the sign-in, the route table, the identity, the carried memory's filter, `RunningTransitions`); `StudioFader` takes a `TbarBackend` (one way in: `SetTBarPosition` and Studio Mode off refused in its rpc; `WriteVendorAsync`; the closer `CloseByNameAsync`; the throw's name `Sweep.Id`, journaled as `throw`); `Program.SetUpTbarAsync` and the Mac host's `PrepareTbarAsync` set the route up before the desk. Tests: `tourbox/tests/VendorTbarSelfTests.cs` (a fake Midi Fadester, with its own fuzz), `Program.CheckTbarRoute`, `HostSelfTests.CheckTbarRoute`, `ObsTransportChecks.VendorTbarTransportAsync`, `tests/companion-tbar-route.test.ts`. The live checks (17.5) and the owner's hardware steps (17.6) are still to be done.
+
 ### Fadester Companion's own setup: as clear and helpful as Fadester Suite Setup
 
 #### Changed

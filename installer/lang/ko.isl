@@ -109,6 +109,7 @@ FinSdPending=Fadester for OBS를 추가하지 않았습니다. Stream Deck이 �
 FinVjsterSdRunning=Stream Deck의 별도 VJster 플러그인을 바꾸지 못했습니다. Stream Deck이 열려 있었거나 설치 프로그램이 확인하지 못했습니다. Stream Deck을 닫고 설치 프로그램을 다시 실행하세요.
 FinUpgradeOdRunning=OpenDeck의 이전 플러그인을 바꾸지 못했습니다. OpenDeck이 열려 있었습니다. OpenDeck을 닫고 설치 프로그램을 다시 실행하세요.
 FinUpgradeOdFailed=이전 플러그인이 아직 OpenDeck에 있습니다. 설치 프로그램이 바꾸지 못했습니다. 버튼은 전과 같이 작동합니다.
+FinUpgradeOdVjsterObs=별도 VJster 플러그인이 아직 OpenDeck에 있습니다. 이 플러그인의 OBS 연결이 Fadester for OBS의 VJster와 달라서, OBS의 VJster 페이지가 계속 작동하도록 설치 프로그램이 그대로 두었습니다. 버튼은 전과 같이 작동합니다.
 FinUpgradeOdRestoreFailed=설치 프로그램이 OpenDeck의 이전 플러그인 바꾸기를 끝내지 못해 일부 OpenDeck 버튼이 작동하지 않을 수 있습니다. 바꾸기 전의 레이아웃은 %1에 있습니다. OpenDeck을 닫은 상태에서 다시 복사하세요.
 FinOldExt=이전 Suite Setup의 오래된 VJster가 아직 Chrome에 있습니다.
 FinBothIds=Fadester for OBS가 Stream Deck에 두 개 있습니다. 0.10 이전의 오래된 사본과 현재 것입니다.

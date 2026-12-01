@@ -146,7 +146,7 @@ describe("Suite Setup 2: the pages", () => {
     for (const id of ["OLD-VS", "TOURBOX"]) expect(summary).toContain(`SetOutcome('${id}'`);
     for (const id of ["FIN-VJSTER-SD", "FIN-VJSTER-OD", "FIN-OLDID-OD", "FIN-OLD-EXT"]) expect(summary).toContain(`SetFinish('${id}'`);
     expect([...script.matchAll(/SetFinish\('([A-Z-]+)'/g)].map((m) => m[1]).sort()).toEqual(
-      ["FIN-BOTH-IDS", "FIN-OD-UPGRADE-FAILED", "FIN-OD-UPGRADE-OPEN", "FIN-OD-UPGRADE-RESTORE", "FIN-OLD-EXT", "FIN-OLD-ID-SD", "FIN-OLDID-OD", "FIN-SD-PENDING", "FIN-VJSTER-OD", "FIN-VJSTER-SD", "FIN-VJSTER-SD-OPEN"]);
+      ["FIN-BOTH-IDS", "FIN-OD-UPGRADE-FAILED", "FIN-OD-UPGRADE-OPEN", "FIN-OD-UPGRADE-RESTORE", "FIN-OD-VJSTER-OBS", "FIN-OLD-EXT", "FIN-OLD-ID-SD", "FIN-OLDID-OD", "FIN-SD-PENDING", "FIN-VJSTER-OD", "FIN-VJSTER-SD", "FIN-VJSTER-SD-OPEN"]);
     // each sentence's Help is a topic of the help's setup page that exists in all 13 languages
     const topics = [...script.matchAll(/SetFinish\('[A-Z-]+', [^;]*?, '([a-z-]+)'\)/g)].map((m) => m[1]);
     expect(topics).toContain("opendeck-upgrade");

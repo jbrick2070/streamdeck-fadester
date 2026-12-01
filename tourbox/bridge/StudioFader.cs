@@ -2291,6 +2291,26 @@ internal sealed class TbarJournal
     }
 
     /**
+     * Removes an entry an earlier bridge left, for a bridge that runs without a journal (Probe said false; Codex review r1,
+     * finding 1): that bridge never updates the file, so an old entry left there could later match a new throw of this run
+     * and be closed as the old one once the folder can be written again. Tried a few times; true when no entry is left.
+     */
+    internal bool Fence()
+    {
+        lock (disk)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                long mine;
+                lock (gate) mine = ++sequence;
+                if (TryWrite("", durable: true) && !File.Exists(path)) { Record("", mine); return true; }
+                if (attempt >= Tries) return false;
+                Thread.Sleep(RetryMs);
+            }
+        }
+    }
+
+    /**
      * Removes what a bridge ended at the wrong moment may have left beside the journal: its own temporary and probe files
      * only (the journal's exact name, 32 hex digits, .tmp or .probe), in the journal's folder, never anything else (Sonnet
      * QA round 10). Run once at the start, before anything is written; what cannot be removed now is left.

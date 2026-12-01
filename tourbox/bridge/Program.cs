@@ -272,6 +272,28 @@ internal static class Program
     /** Said once when the journal's folder cannot be written (TbarJournal.Probe): the bridge runs as before the journal. */
     internal const string JournalOffLine = "Fadester Companion cannot save its T-bar note in its settings folder, so for this run it cannot close a T-bar left part-way if it is ended during a T-bar move. The T-bar works as before.";
 
+    /**
+     * The T-bar journal for this run's connections (Codex review r1, finding 1). A folder that can be written (Probe): the
+     * journal. One that cannot: this bridge never updates the journal, so an entry an earlier bridge left must go first, or
+     * a later bridge (the folder writable again) could close a new throw of this run as that old one. Removed now
+     * (TbarJournal.Fence): then the T-bar works as before the journal (null). Not removable: every T-bar move is refused
+     * (its first move's note is not saved: StudioFader.JournalUnwritable) until the entry can be removed, tried again at
+     * each move; nothing else changes. The old entry is never acted on by this bridge either way.
+     */
+    internal static Func<StudioFader.Held?, bool, CancellationToken, bool>? TbarJournalFor(TbarJournal journal, bool on, Action<string> say)
+    {
+        if (on) return journal.Note;
+        if (journal.Fence()) { say("T-bar: " + JournalOffLine); return null; }
+        int fenced = 0;
+        return (held, durable, left) =>
+        {
+            if (held == null || Volatile.Read(ref fenced) == 1) return true; // nothing noted: nothing to guard
+            if (!journal.Fence()) return false;
+            if (Interlocked.Exchange(ref fenced, 1) == 0) say("T-bar: " + JournalOffLine);
+            return true;
+        };
+    }
+
     /** The first connection's memory for a journal the last bridge left: its throw to look at, or the T-bar left to the operator. */
     /// <param name="cleared">Not acted on: whether its removal was written through (if not, the first connection tries again).</param>
     internal static DeskActions.Memory LeftJournalMemory(TbarJournal.Entry e, bool use, bool cleared = true) =>
@@ -337,6 +359,53 @@ internal static class Program
             var taken = await TakeLeftJournalAsync(entry, journal, () => Task.FromResult((true, "")), said.Add);
             Check(taken.Fader.Restored && taken.Fader.Held == held && journal.Read() != null && said.Count == 0, "a usable journal: its throw goes on, the journal stays");
             journal.Note(null, durable: true);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    /**
+     * A bridge whose journal folder cannot be written (Probe false) with an entry an earlier bridge left (TbarJournalFor,
+     * Codex review r1, finding 1): the entry is removed before any T-bar move goes without notes, or the moves are refused
+     * until it can be; then, the folder writable again, a restarted bridge finds no old entry to close a new throw as.
+     */
+    private static void CheckJournalFence()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("Journal fence self-test: " + message); }
+        var old = new StudioFader.Held(new(new("a", "b"), "t"), 0.4, false, null);
+        var fresh = new StudioFader.Held(new(new("a", "b"), "t"), 0.4, false, 0.4); // the same scenes, transition and spot
+        const string Obs = "127.0.0.1:4455/42@7";
+        string dir = Path.Combine(Path.GetTempPath(), "fadester-journal-fence-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string file = TbarJournal.Location(dir, 4455);
+            void Leave() { var last = new TbarJournal(file) { Obs = Obs }; Check(last.Note(old, durable: true) && new TbarJournal(file).Read() != null, "the old entry is written"); }
+            // Storage down at the start and through the first move: the probe fails, the old entry cannot be removed, the
+            // move is refused; storage back: the next move removes it first, then goes on without notes (said once).
+            Leave();
+            bool down = true;
+            var journal = new TbarJournal(file) { Obs = Obs, TestSeams = new() { Fail = () => down } };
+            var said = new List<string>();
+            Check(!journal.Probe(), "the probe fails");
+            var note = TbarJournalFor(journal, false, said.Add);
+            Check(note != null && said.Count == 0, "an old entry not removed: T-bar moves are gated, nothing said yet");
+            Check(!note!(fresh, true, default), "a move while the old entry stays is refused");
+            Check(note(null, true, default), "nothing to note is never refused");
+            Check(new TbarJournal(file).Read() != null, "the old entry is still there (no move went)");
+            down = false;
+            Check(note(fresh, true, default) && note(fresh, false, default) && said.Count == 1 && said[0] == "T-bar: " + JournalOffLine, "storage back: the move goes, said once");
+            Check(new TbarJournal(file).Read() == null, "the old entry was removed before the move went");
+            // Restarted with storage back: the journal works and no entry can close this run's throw as the old one.
+            var restarted = new TbarJournal(file) { Obs = Obs };
+            Check(restarted.Probe() && restarted.Read() == null, "a restart finds no old entry");
+            // The probe fails but the removal works: the T-bar works as before the journal (no gate), the entry gone.
+            Leave(); said.Clear();
+            int fails = 3; // the probe's tries
+            var removable = new TbarJournal(file) { Obs = Obs, TestSeams = new() { Fail = () => fails-- > 0 } };
+            Check(!removable.Probe(), "the probe fails (each try)");
+            Check(TbarJournalFor(removable, false, said.Add) == null && said.Count == 1 && new TbarJournal(file).Read() == null, "removed at the start: no gate, said once");
+            // A folder that can be written: the journal itself.
+            var on = new TbarJournal(file) { Obs = Obs };
+            Check(TbarJournalFor(on, true, said.Add) != null && said.Count == 1, "a writable folder: the journal, nothing said");
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
@@ -428,6 +497,7 @@ internal static class Program
         await CheckRound15();
         CheckPanelJob();
         await CheckLeftJournal();
+        CheckJournalFence();
         Console.WriteLine(await StudioFaderFuzz.RunAsync());
     }
 
@@ -2580,10 +2650,11 @@ internal static class Program
         Task vjTask = vjster?.Run(vjInput.Reader, stop.Token) ?? Task.CompletedTask;
         // This port's T-bar journal: one bridge per port (the mutex above), and written out before that mutex goes (finally).
         var tbarJournal = new TbarJournal(TbarJournal.Location(cfg.MixStateDirectory, cfg.Port));
-        // A folder that cannot be written: this bridge runs without a journal, as before it, and says so once.
+        // A folder that cannot be written: this bridge runs without a journal, as before it, and says so once, once an
+        // entry an earlier bridge left is removed (TbarJournalFor: until then T-bar moves are refused).
         tbarJournal.RemoveLeftovers(); // its own .tmp and .probe files a bridge ended at the wrong moment may have left
         bool journalOn = tbarJournal.Probe();
-        if (!journalOn) Console.WriteLine("T-bar: " + JournalOffLine);
+        var tbarNote = TbarJournalFor(tbarJournal, journalOn, Console.WriteLine);
         try
         {
             await keys.Ready;
@@ -2640,7 +2711,7 @@ internal static class Program
                     // Midi Fadester's APC40 transport (Tempo, Nudge, Tap Tempo, Play) drives VJster through this OBS.
                     if (vjRemote is not null) obs.VendorEvent += vjRemote.OnVendorEvent;
                     var desk = ConnectionDesk(cfg, rpc, traffic.Wrap(native.MoveAsync), conn, memory, vsMonitor, Console.WriteLine,
-                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), journalOn ? tbarJournal.Note : null); int mine = ++generation;
+                        (layer, scene, source) => ConsoleQueue.Marker(PanelLine.PickedLayer(layer, scene, source)), tbarNote); int mine = ++generation;
                     obs.InputVolumeChanged += desk.OnVolumeChanged;
                     obs.InputLevelChangedById += desk.OnMixInputLevelChanged;
                     // Presence sends nothing while a manual T-bar throw is open, so it can never end one.

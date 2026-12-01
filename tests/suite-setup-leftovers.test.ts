@@ -243,6 +243,30 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("LoadUninstallPlan")).toMatch(/UOpenDeck := Recorded;\s+UOpenDeckToken := Token;/);
   });
 
+  // Codex review of 1.6.0, r1, 2: the elevated recursive copy writes into the folders already inside the plugin folder.
+  it("checks every folder already inside the OpenDeck plugin folder for links before the copy, fails closed", () => {
+    const write = body("OpenDeckWriteSafe");
+    expect(write).toMatch(/else if not PathChainSafe\(OwnOpenDeckFolder\(\), Profile, True\) then[\s\S]*?else\s+begin[\s\S]*?Entries := 0;\s+if not TreeLinkFree\(OwnOpenDeckFolder\(\), 0, Entries\) then\s+begin\s+OpenDeckSafe := 2;/);
+    // the copy itself is gated by it
+    expect(body("OpenDeckCopyWanted")).toContain("OpenDeckWriteSafe()");
+    expect(script).toContain('Source: "{#Stage}\\sdplugin\\*"; DestDir: "{code:OpenDeckPlugins}"; Check: OpenDeckCopyWanted;');
+    const tree = release.slice(release.indexOf("function TreeLinkFree("), release.indexOf("\nend;\n", release.indexOf("function TreeLinkFree(")));
+    // every entry: a link stops it; every folder is looked into; a folder that cannot be listed, too deep or too many: unknown
+    expect(tree).toMatch(/else if \(Found\.Attributes and ReparsePoint\) <> 0 then\s+begin\s+Log\([^;]*\);\s+Stop := True;/);
+    expect(tree).toContain("if not TreeLinkFree(Subs[I], Depth + 1, Entries) then Exit;");
+    expect(tree).toMatch(/if not FindFirst\(Folder \+ '\\\*', Found\) then\s+begin\s+Log\([^;]*\);\s+Exit;/);
+    expect(tree).toContain("if Depth > 16 then");
+    expect(tree).toContain("if Entries > 20000 then");
+    // only a plugin folder not there yet ("not found", never an access error) passes without a look
+    expect(tree).toMatch(/if \(A = InvalidAttributes\) and \(\(Err = 2\) or \(Err = 3\)\) then\s+begin\s+Result := True;/);
+    // CI's mutation build and the Windows case that must catch it
+    expect(script.match(/#ifdef BREAK_OD_TREE_GUARD/g)).toHaveLength(1);
+    expect(read(".github/workflows/suite-installer.yml")).toContain("{ guard: OD_TREE, defines: 'BREAK_OD_TREE_GUARD', test: opendeck-nested-junction, expect: 'nothing was written through the nested junction' }");
+    const suite = read("installer/tests/Test-Suite.ps1");
+    expect(suite).toContain("'opendeck-nested-junction' = { Test-OpenDeckNestedJunction }");
+    expect(suite).toContain("mklink /J \"$(Join-Path $openDeckCopy 'imgs\\actions')\" \"$target\"");
+  });
+
   it("works out again what Install replaces when a tick changes, with the mouse or the space bar", () => {
     expect(body("BuildChoosePage")).toContain("List.OnClickCheck := @ComponentsListClickCheck;");
     expect(body("ComponentsListClickCheck")).toMatch(/RefreshLeftovers\(\);\s+ShowDetail\(WizardForm\.ComponentsList\.ItemIndex\);/);
@@ -325,7 +349,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
 
   it("has every step, detail and finish sentence in all 13 languages", () => {
     for (const code of ["en", ...codes]) {
-      for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "FinVjsterSdRunning", "LeftDetailVjster", "LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster", "DoneVjsterSdReplaced", "DoneUpgradeOd", "DoneUpgradeOdVjster", "FinUpgradeOdRunning", "FinUpgradeOdFailed", "DoneSdStarter"]) {
+      for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "FinVjsterSdRunning", "LeftDetailVjster", "LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster", "DoneVjsterSdReplaced", "DoneUpgradeOd", "DoneUpgradeOdVjster", "FinUpgradeOdRunning", "FinUpgradeOdFailed", "FinUpgradeOdVjsterObs", "DoneSdStarter"]) {
         expect(message(code, key).trim(), `${code} ${key}`).not.toBe("");
       }
     }
@@ -411,6 +435,10 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(summary).toMatch(/else if OdUpgradeState = 4 then\s+SetFinish\('FIN-OD-UPGRADE-RESTORE', FmtMessage\(CustomMessage\('FinUpgradeOdRestoreFailed'\), \[OdUpgradeBackup\]\), 'put-back'\)/);
     for (const code of ["en", ...codes]) expect(message(code, "FinUpgradeOdRestoreFailed"), code).toContain("%1");
     expect(message("en", "FinUpgradeOdRestoreFailed")).not.toContain("work as before");
+    // Codex review of 1.6.0, r1, 3: VJster kept on purpose (its OBS connection differs), when it is the only one left
+    expect(run).toContain("if LeftOffered[LVjsterOd] and (Pos('CONFLICT com.jbrick2070.vjster obs-connection ', Lines[I]) = 1) then OdVjsterObsDiffers := True;");
+    expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and OdVjsterObsDiffers and LeftStays\(LVjsterOd\) and not LeftStays\(LOldIdOd\) then\s+\{[^}]*\}\s+SetFinish\('FIN-OD-VJSTER-OBS', CustomMessage\('FinUpgradeOdVjsterObs'\), 'opendeck-upgrade'\)\s+else if \(OdUpgradeState = 3\) and \(LeftStays/);
+    expect(message("en", "FinUpgradeOdVjsterObs")).toContain("Your keys work as before.");
   });
 
   it("makes no backup folder and no moved.txt line unless the helper made a backup, and reads its result as UTF-8", () => {

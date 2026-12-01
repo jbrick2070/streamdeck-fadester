@@ -636,6 +636,35 @@ function Test-KeepNewer {
   }
 }
 
+function Test-OpenDeckNestedJunction {
+  # Codex review of 1.6.0, r1, 2: the elevated recursive copy writes into the folders already inside the plugin folder,
+  # so a junction deep inside it (here <plugin>\imgs\actions) must stop the copy, not only one at the folder or above.
+  Write-Host 'opendeck-nested-junction: a junction inside the OpenDeck plugin folder stops the copy; its target is untouched'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  $deckManifest = Join-Path $openDeckCopy 'manifest.json'
+  $root = New-LeftTestRoot 'od-junction'
+  $target = Join-Path $root 'junction-target'
+  try {
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $openDeckCopy 'imgs'), $target
+    Set-Content -LiteralPath $deckManifest -Value '{ "Version": "0.0.1.0" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $target 'keep.txt') -Value 'keep' -Encoding ascii
+    & cmd.exe /c mklink /J "$(Join-Path $openDeckCopy 'imgs\actions')" "$target" | Out-Null
+    Check ((Get-Item -LiteralPath (Join-Path $openDeckCopy 'imgs\actions') -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) 'the test made the nested junction'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'opendeck-nested-junction'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OD-TREE: .*imgs\\actions is a junction or a symbolic link\.' -and $r.Log -cmatch 'OPENDECK: not written: a junction, a link or an unreadable folder is inside') 'the log names the nested junction and the copy is not written'
+    Check (@(Get-ChildItem -LiteralPath $target -Force).Count -eq 1 -and (Get-Content -Raw -LiteralPath (Join-Path $target 'keep.txt')).Trim() -eq 'keep') 'nothing was written through the nested junction'
+    Check ((Get-Content -Raw -LiteralPath $deckManifest) -match '"0\.0\.1\.0"') 'the plugin folder is left as it was'
+    Check ((Count $r.Log 'Summary \[OPENDECK\]: Fadester for OBS was not added to OpenDeck') -eq 1) 'the last page says it was not added, once'
+  } finally {
+    # The junction is removed as a link, never followed into its target (rmdir), then the test's own folders.
+    $link = Join-Path $openDeckCopy 'imgs\actions'
+    if (Test-Path -LiteralPath $link) { & cmd.exe /c rmdir "$link" 2>&1 | Out-Null }
+    if ($hadDeck) { & cmd.exe /c rmdir /s /q "$openDeckCopy" 2>&1 | Out-Null } else { & cmd.exe /c rmdir /s /q "$openDeckRoot" 2>&1 | Out-Null }
+    & cmd.exe /c rmdir /s /q "$root" 2>&1 | Out-Null
+  }
+}
+
 function Test-Uninstall {
   Write-Host 'uninstall: each component removes only itself, and never user settings'
   $keep = @(
@@ -1662,6 +1691,7 @@ $tests = [ordered]@{
   'suite-uninstall-missing-part' = { Test-SuiteUninstallMissingPart }; 'uninstall-obs-running' = { Test-SuiteUninstallObsRunning }
   'uninstall-opendeck-running' = { Test-SuiteUninstallOpenDeckRunning }; 'suite-uninstall-orphan' = { Test-SuiteUninstallOrphan }
   'suite-uninstall-legacy' = { Test-SuiteUninstallLegacy }; 'opendeck-silent-default' = { Test-OpenDeckSilentDefault }
+  'opendeck-nested-junction' = { Test-OpenDeckNestedJunction }
   'suite-uninstall-companion-failure' = { Test-SuiteUninstallCompanionFailure }; 'silent-default-all-parts' = { Test-SilentDefaultAllParts }
   'uninstall-companion-running' = { Test-SuiteUninstallCompanionRunning }; 'cmdline-quoting' = { Test-CmdLineQuoting }
   'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }

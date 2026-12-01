@@ -109,6 +109,7 @@ FinSdPending=Fadester for OBS は追加されませんでした。Stream Deck �
 FinVjsterSdRunning=Stream Deck の個別の VJster プラグインは置き換えられませんでした。Stream Deck が開いていたか、開いているかどうかを確認できませんでした。Stream Deck を閉じて、もう一度セットアップを実行してください。
 FinUpgradeOdRunning=OpenDeck の古いプラグインは置き換えられませんでした。OpenDeck が開いていました。OpenDeck を閉じて、もう一度セットアップを実行してください。
 FinUpgradeOdFailed=古いプラグインがまだ OpenDeck にあります。セットアップは置き換えられませんでした。ボタンはこれまでどおり動きます。
+FinUpgradeOdVjsterObs=個別の VJster プラグインはまだ OpenDeck にあります。その OBS 接続が Fadester for OBS の VJster と異なるため、OBS の VJster ページが動き続けるよう、セットアップはこのプラグインを残しました。ボタンはこれまでどおり動きます。
 FinUpgradeOdRestoreFailed=セットアップは OpenDeck の古いプラグインの置き換えを最後まで終えられず、OpenDeck の一部のボタンが動かない可能性があります。以前のレイアウトは %1 にあります。OpenDeck を閉じた状態でコピーして戻してください。
 FinOldExt=以前の Suite Setup による古い VJster がまだ Chrome にあります。
 FinBothIds=Fadester for OBS が Stream Deck に 2 つあります。0.10 より前の古いコピーと、現在のものです。

@@ -187,7 +187,10 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     // the stand-in is the test-only build's alone (CI suite-settings-store): a release build's is always False
     expect(body("TestStandsInForDesktop")).toMatch(/Result := False;\n#ifdef LEFT_SILENT_TEST\n\s+Result := SwitchGiven\('\/COTESTDELETECHECK'\);\n#endif/);
     // Help in the uninstall windows: an elevated desktop (UAC off, the built-in Administrator) gets the address
-    expect(body("OpenUrlUnelevated").indexOf("if DesktopRunsElevated(Me) then")).toBeLessThan(body("OpenUrlUnelevated").indexOf("Exec(ExpandConstant('{win}\\explorer.exe')"));
+    // (HandToDesktop, shared with the Companion's setup: hand-to-desktop.iss) asks DesktopRunsElevated first
+    const sharedCode = read("installer/hand-to-desktop.iss");
+    const allowedAt = sharedCode.indexOf("function DesktopHandOffAllowed(");
+    expect(sharedCode.indexOf("if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then", allowedAt)).toBeGreaterThan(allowedAt);
     // shared with the Companion's setup (installer/hand-to-desktop.iss)
     const shared = read("installer/hand-to-desktop.iss");
     const elevated = shared.slice(shared.indexOf("function DesktopRunsElevated("), shared.indexOf("\nend;\n", shared.indexOf("function DesktopRunsElevated(")));

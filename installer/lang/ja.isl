@@ -132,7 +132,8 @@ DoneNoneInstalled=何もインストールされませんでした。
 VjsterShortNote=「%1」をクリックすると Chrome ウェブストアのページが開きます。
 VjsterShortNoteEdge=「%1」をクリックすると Edge で Chrome ウェブストアのページが開きます。
 VjsterShortRestart=ストアのページを今すぐ開くには、上の「%1」を選んでください。
-; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+; Fadester Companion setup (FadesterCompanion.iss): its update page, progress line and uninstall window. CoUninstOpen
+; is also Fadester Suite's uninstall list's line when the Companion is open (FadesterSuite.iss).
 CoStatusInstalling=Fadester Companion %1 をインストールしています...
 CoReadyUpdate=セットアップは Fadester Companion %1 を %2 に更新します。設定はそのまま残ります。続けるには「%3」をクリックしてください。
 CoReadySame=Fadester Companion %1 はすでにインストールされています。もう一度インストールするには「%2」をクリックしてください。設定はそのまま残ります。

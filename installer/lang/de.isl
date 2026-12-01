@@ -132,7 +132,8 @@ DoneNoneInstalled=Es wurde nichts installiert.
 VjsterShortNote=Ein Klick auf „%1“ öffnet seine Seite im Chrome Web Store.
 VjsterShortNoteEdge=Ein Klick auf „%1“ öffnet seine Seite im Chrome Web Store in Edge.
 VjsterShortRestart=Um seine Store-Seite jetzt zu öffnen, wählen Sie oben „%1“.
-; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+; Fadester Companion setup (FadesterCompanion.iss): its update page, progress line and uninstall window. CoUninstOpen
+; is also Fadester Suite's uninstall list's line when the Companion is open (FadesterSuite.iss).
 CoStatusInstalling=Fadester Companion %1 wird installiert …
 CoReadyUpdate=Setup aktualisiert Ihr Fadester Companion %1 auf %2. Ihre Einstellungen bleiben, wie sie sind. Klicken Sie auf „%3“, um fortzufahren.
 CoReadySame=Fadester Companion %1 ist bereits installiert. Klicken Sie auf „%2“, um es erneut zu installieren; Ihre Einstellungen bleiben, wie sie sind.

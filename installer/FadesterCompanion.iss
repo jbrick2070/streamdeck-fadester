@@ -537,7 +537,9 @@ end;
 
 { Opening as the person at this desktop: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop, CleanHandOffLinks
   (shared with FadesterSuite.iss). }
-#define HandOffName "Fadester Companion hand-off"
+{ Shortcuts go in the install folder's hand-off folder: Program Files, where only administrators write (none when the folder chosen is
+  elsewhere: then the action is said instead). }
+#define HandOffBase "{app}"
 #define HandOffTitle "Fadester Companion setup"
 #include "hand-to-desktop.iss"
 
@@ -550,7 +552,6 @@ var
   Store: Integer;
 begin
   Result := True;
-  CleanHandOffLinks();
 #ifdef LEFT_SILENT_TEST
   if GetEnv('CI') <> 'true' then
   begin
@@ -945,6 +946,12 @@ var
 begin
   if WizardSilent() then Exit;
   Done := False;
+  { Not the desktop's owner for sure: the address at once, without asking twice. }
+  if not DesktopHandOffAllowed('VJster store page') then
+  begin
+    ShowAddress(VjsterStorePage());
+    Exit;
+  end;
   Browser := ChromeExePath();
   if Browser = '' then Browser := EdgeExePath();
   if Browser <> '' then
@@ -1110,6 +1117,8 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  { The folder is known now: an earlier run's shortcuts in its hand-off folder go before this run makes its own. }
+  if CurStep = ssInstall then CleanHandOffLinks();
   if (CurStep = ssPostInstall) or (CurStep = ssDone) then UninstallOpensWindow();
 end;
 

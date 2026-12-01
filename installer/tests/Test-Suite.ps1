@@ -860,6 +860,39 @@ function Test-CompanionOverRunning {
   }
 }
 
+function Test-CompanionDowngrade {
+  Write-Host 'companion-downgrade: the Companion''s own setup, run silently over a newer installed Companion, changes'
+  Write-Host '  nothing and exits non-zero; /ALLOWDOWNGRADE (the Suite''s switch) replaces it'
+  $companionSetup = Get-ChildItem -LiteralPath (Split-Path -Parent $Setup) -Filter 'FadesterCompanion-*-Setup.exe' | Select-Object -First 1
+  if (-not $companionSetup) { Check $false "the Companion's own setup is next to the suite setup ($(Split-Path -Parent $Setup))"; return }
+  if (-not (Installed $c.companion.appId)) {
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') 'Companion setup'
+    Check ($p.ExitCode -eq 0) "the Companion's own setup installs it (exit $($p.ExitCode))"
+  }
+  $key = Uninstall-Key $c.companion.appId
+  if (-not $key) { Check $false 'Fadester Companion must be installed for this test'; return }
+  try {
+    # A newer Companion, as far as setup can tell: its entry's version.
+    Set-ItemProperty -LiteralPath $key -Name DisplayVersion -Value '99.0.0'
+    $log = Join-Path $work 'companion-downgrade.log'
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion setup over a newer one' $log
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -ne 0) "a silent run over a newer Companion stops (exit $($p.ExitCode))"
+    Check ($text -cmatch 'SKIP-NEWER: Fadester Companion 99\.0\.0 is installed, newer than ') 'the log says why'
+    Check ((Get-ItemProperty -LiteralPath $key).DisplayVersion -eq '99.0.0') 'nothing was changed: the entry still says 99.0.0'
+    $log = Join-Path $work 'companion-downgrade-allowed.log'
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLOWDOWNGRADE', "/LOG=`"$log`"") 'Companion setup with /ALLOWDOWNGRADE' $log
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -eq 0) "with /ALLOWDOWNGRADE it installs (exit $($p.ExitCode))"
+    Check ($text -cmatch 'SKIP-NEWER: Fadester Companion 99\.0\.0 is newer than \S+; replaced, as /ALLOWDOWNGRADE asks') 'the log says the downgrade was allowed'
+    Check ((Get-ItemProperty -LiteralPath $key).DisplayVersion -eq $c.companion.version) "the entry says $($c.companion.version) again"
+  } finally {
+    if ((Test-Path -LiteralPath $key) -and (Get-ItemProperty -LiteralPath $key).DisplayVersion -eq '99.0.0') {
+      Set-ItemProperty -LiteralPath $key -Name DisplayVersion -Value $c.companion.version
+    }
+  }
+}
+
 function Test-CompanionQuietUninstall {
   Write-Host 'companion-quiet: the Companion''s own uninstaller, run quietly (its quiet command, as tools and Suite Setup'
   Write-Host '  run it), shows no window and keeps its settings byte for byte'
@@ -1502,7 +1535,17 @@ function Test-SuiteUninstallCompanionRunning {
   try {
     # The precondition: the app is really running when the suite's uninstaller starts.
     Check (-not $app.HasExited) 'Fadester Companion is running before the uninstall (precondition)'
+    # Setup's shortcut folder in Program Files goes with the Suite; a folder in %TEMP% (older builds) is never touched.
+    $handOff = Join-Path $env:ProgramFiles 'Fadester Suite\hand-off'
+    $null = New-Item -ItemType Directory -Force -Path $handOff
+    Set-Content -LiteralPath (Join-Path $handOff 'earlier.lnk') -Value 'x'
+    $tempHandOff = Join-Path $env:TEMP ('Fadester Suite hand-off ' + [Guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Force -Path $tempHandOff
+    Set-Content -LiteralPath (Join-Path $tempHandOff 'earlier.lnk') -Value 'x'
     $u = Uninstall-Suite 'companion-running'
+    Check (-not (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'Fadester Suite'))) 'the uninstaller removed its shortcut folder in Program Files'
+    Check (Test-Path -LiteralPath (Join-Path $tempHandOff 'earlier.lnk')) 'nothing in %TEMP% was touched'
+    Remove-Item -LiteralPath $tempHandOff -Recurse -Force -ErrorAction SilentlyContinue
     Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds while the Companion runs (exit $($u.Code))"
     Check ($u -and $u.Log -cmatch 'COMPANION-OPEN: Fadester Companion is running from') 'the suite saw the Companion running (the list says Remove closes it first)'
     Check (-not (Installed $c.companion.appId)) 'Fadester Companion''s entry is gone'
@@ -2160,7 +2203,7 @@ $tests = [ordered]@{
   'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }
   full = { Test-FullInstallWithStoreEdition }
   'companion-store' = { Test-CompanionStoreEdition }; 'companion-store-unknown' = { Test-CompanionStoreUnknown }; 'companion-identity' = { Test-CompanionIdentity }; 'companion-unreadable-path' = { Test-CompanionUnreadablePath }
-  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-downgrade' = { Test-CompanionDowngrade }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
   'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
   'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }
   'suite-uninstall-missing-part' = { Test-SuiteUninstallMissingPart }; 'uninstall-obs-running' = { Test-SuiteUninstallObsRunning }
@@ -2175,7 +2218,7 @@ $tests = [ordered]@{
   'left-opendeck' = { Test-LeftOpenDeck }; 'left-sd-pending' = { Test-LeftSdPending }
 }
 # Mutation checks need their prerequisites in place first.
-$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-store' = @(); 'companion-quiet' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }
+$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-store' = @(); 'companion-quiet' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion'); 'companion-downgrade' = @('companion') }
 # The setups decide the Store edition by the owner of this session's desktop (Codex review 4): said once, for reading a
 # failed run.
 $hasDesktop = Runner-HasDesktop

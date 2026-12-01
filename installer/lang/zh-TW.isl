@@ -132,7 +132,8 @@ DoneNoneInstalled=沒有安裝任何內容。
 VjsterShortNote=按一下「%1」會開啟它在 Chrome 線上應用程式商店的頁面。
 VjsterShortNoteEdge=按一下「%1」會在 Edge 中開啟它在 Chrome 線上應用程式商店的頁面。
 VjsterShortRestart=若要現在開啟商店頁面，請在上方選擇「%1」。
-; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+; Fadester Companion setup (FadesterCompanion.iss): its update page, progress line and uninstall window. CoUninstOpen
+; is also Fadester Suite's uninstall list's line when the Companion is open (FadesterSuite.iss).
 CoStatusInstalling=正在安裝 Fadester Companion %1...
 CoReadyUpdate=安裝程式會將你的 Fadester Companion %1 更新到 %2。你的設定保持不變。按一下「%3」繼續。
 CoReadySame=Fadester Companion %1 已安裝。按一下「%2」重新安裝；你的設定保持不變。

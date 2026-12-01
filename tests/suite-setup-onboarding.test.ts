@@ -421,9 +421,15 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     const exe = body("ChromeExePath");
     expect(exe.indexOf("HKEY_USERS, SignedInSid")).toBeLessThan(exe.indexOf("HKCU, ChromeAppPath"));
     // a per-user Chrome only of the desktop's owner found for sure (as the Companion's setup), never a guess
-    expect(exe).toContain("if not FileExists(Result) and SignedInByDesktop then Result := SignedInLocalAppData + '\\Google\\Chrome\\Application\\chrome.exe';");
+    expect(exe).toContain("if not FileExists(Result) and (SignedInOwnerLocalAppData <> '') then Result := SignedInOwnerLocalAppData + '\\Google\\Chrome\\Application\\chrome.exe';");
     expect(exe).toContain("else if SignedInByDesktop and (SignedInSid <> '') and RegQueryStringValue(HKEY_USERS, SignedInSid");
-    expect(exe).toMatch(/else if SignedInByDesktop and \(CompareText\(SignedInLocalAppData, ExpandConstant\('\{localappdata\}'\)\) = 0\) and\s+RegQueryStringValue\(HKCU, ChromeAppPath/);
+    expect(exe).toContain("else if SignedInIsMe and RegQueryStringValue(HKCU, ChromeAppPath");
+    // the owner's own Local AppData, never the administrator's in its place (as FadesterCompanion.iss)
+    const person = body("FindSignedInUser");
+    expect(person).toContain("SignedInIsMe := CompareText(SignedInSid, ProcessOwnerSid(GetCurrentProcessId())) = 0;");
+    expect(person).toContain("else if SignedInIsMe then SignedInOwnerLocalAppData := ExpandConstant('{localappdata}');");
+    expect(body("VjsterInChrome")).toContain("Result := VjsterInChromeAt(SignedInOwnerLocalAppData);");
+    expect(body("VjsterInEdge")).toContain("Result := (SignedInOwnerLocalAppData <> '') and VjsterInUserData(SignedInOwnerLocalAppData");
   });
 
   it("titles setup's own message boxes too", () => {

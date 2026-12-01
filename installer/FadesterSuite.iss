@@ -460,6 +460,10 @@ var
   SignedInSid, SignedInAppData, SignedInLocalAppData: String;
   { The person was found as the owner of this session's desktop (not guessed from the settings hives). }
   SignedInByDesktop: Boolean;
+  { That desktop owner is the account setup runs as (their HKCU is HKCU), and their own Local AppData folder, found for
+    sure ('' when not: never the administrator's Local AppData in its place). As FadesterCompanion.iss decides. }
+  SignedInIsMe: Boolean;
+  SignedInOwnerLocalAppData: String;
   { Decided once per setup run: 0 not yet, 1 copy, 2 keep the newer copy that is installed. For StreamDeckOffer also
     3: Fadester for OBS under its pre-0.10 ID is in Stream Deck and this setup's is not, so no second copy is offered. }
   OpenDeckCopy, StreamDeckOffer: Integer;
@@ -942,6 +946,8 @@ begin
     Result := '';
 end;
 
+function ProcessOwnerSid(Pid: DWORD): String; forward;
+
 procedure FindSignedInUser();
 var
   Names: TArrayOfString;
@@ -990,6 +996,14 @@ begin
     SignedInLocalAppData := Profile + '\AppData\Local';
   if CompareText(SignedInAppData, ExpandConstant('{userappdata}')) <> 0 then
     Log('ORIGINAL-USER: setup was elevated with another account; per-user checks and the OpenDeck copy use ' + SignedInAppData + '.');
+  { The desktop owner's own Local AppData, for the browser checks: their profile's, or setup's own when setup runs as
+    them; never the administrator's in its place when their profile cannot be found. }
+  if SignedInByDesktop then
+  begin
+    SignedInIsMe := CompareText(SignedInSid, ProcessOwnerSid(GetCurrentProcessId())) = 0;
+    if (Profile <> '') and DirExists(Profile + '\AppData\Local') then SignedInOwnerLocalAppData := Profile + '\AppData\Local'
+    else if SignedInIsMe then SignedInOwnerLocalAppData := ExpandConstant('{localappdata}');
+  end;
 end;
 
 { The signed-in person's Roaming AppData folder. }
@@ -1175,8 +1189,6 @@ end;
 { The Store edition's state in one user's settings: present, absent or unknown (store-state.iss, the same file
   FadesterCompanion.iss includes; Codex review 3). }
 #include "store-state.iss"
-
-function ProcessOwnerSid(Pid: DWORD): String; forward;
 
 { The Store edition for the person at this desktop, decided once per run: their own package list (store-state.iss),
   HKCU only when setup runs as them, else their settings hive (an elevating administrator's own Store copy never
@@ -1454,7 +1466,9 @@ end;
 { Opening as the person at this desktop, verified: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop,
   CleanHandOffLinks (shared with FadesterCompanion.iss, so the finish-page actions, Help and the Stream Deck hand-off
   run as the desktop's owner, as the Companion's own setup does). }
-#define HandOffName "Fadester Suite hand-off"
+{ Shortcuts go in Program Files\Fadester Suite\hand-off, where only administrators write; the uninstaller removes it. }
+#define HandOffBase "{commonpf64}\Fadester Suite"
+#define HandOffBaseOwned
 #define HandOffTitle "Fadester Suite Setup"
 #include "hand-to-desktop.iss"
 
@@ -2381,7 +2395,7 @@ begin
   if not FileExists(Result) then Result := ExpandConstant('{commonpf32}\Google\Chrome\Application\chrome.exe');
   { A per-user Chrome only of the person who owns this desktop, found for sure (as the Companion's setup): otherwise
     SignedInLocalAppData and HKCU may be an administrator's, or a guess. }
-  if not FileExists(Result) and SignedInByDesktop then Result := SignedInLocalAppData + '\Google\Chrome\Application\chrome.exe';
+  if not FileExists(Result) and (SignedInOwnerLocalAppData <> '') then Result := SignedInOwnerLocalAppData + '\Google\Chrome\Application\chrome.exe';
   if not FileExists(Result) then
   begin
     Result := '';
@@ -2392,8 +2406,7 @@ begin
     else if RegQueryStringValue(HKLM32, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
     else if SignedInByDesktop and (SignedInSid <> '') and RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path)
-    else if SignedInByDesktop and (CompareText(SignedInLocalAppData, ExpandConstant('{localappdata}')) = 0) and
-            RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
+    else if SignedInIsMe and RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path);
   end;
 end;
@@ -2484,7 +2497,8 @@ end;
 function VjsterInEdge(): Boolean;
 begin
   FindSignedInUser();
-  Result := VjsterInUserData(SignedInLocalAppData + '\Microsoft\Edge\User Data', 'Edge');
+  { Only the desktop owner's own Edge, found for sure (never the administrator's in its place). }
+  Result := (SignedInOwnerLocalAppData <> '') and VjsterInUserData(SignedInOwnerLocalAppData + '\Microsoft\Edge\User Data', 'Edge');
 end;
 
 { VJster already in the signed-in person's Chrome: the last page's "Add VJster to Chrome" is hidden then (there is
@@ -2492,7 +2506,8 @@ end;
 function VjsterInChrome(): Boolean;
 begin
   FindSignedInUser();
-  Result := VjsterInChromeAt(SignedInLocalAppData);
+  { Only the desktop owner's own Chrome, found for sure ('' when not: then nothing is found). }
+  Result := VjsterInChromeAt(SignedInOwnerLocalAppData);
 end;
 
 { VJster in ANY local person's Chrome (at uninstall: what the closing note says about VJster in Chrome; an old entry
@@ -3798,6 +3813,12 @@ begin
   Result := False;
   { Never in a silent run, whoever calls it; never waited on (ewNoWait). }
   if WizardSilent() then Exit;
+  { Not the desktop's owner for sure: the address at once, without asking twice. }
+  if not DesktopHandOffAllowed('VJster store page') then
+  begin
+    ShowAddress(VjsterStorePage());
+    Exit;
+  end;
   Browser := ChromeExePath();
   if Browser = '' then Browser := EdgeExePath();
   if Browser <> '' then
@@ -4558,47 +4579,14 @@ begin
   end;
 end;
 
-{ Opens a web page from the uninstaller, which runs as administrator and where ShellExecAsOriginalUser is not
-  supported (Inno Setup's help). Only when the uninstaller runs as the very account that owns this session's desktop
-  (UAC's usual split token): then Explorer, started with the address, hands it to the person's running desktop shell,
-  which starts the browser unelevated. Run with another account's password (a standard user's PC), or when the
-  desktop's owner cannot be told, no browser is started at all (it would run as that administrator): the address is
-  shown to be opened by hand. }
-function OpenUrlUnelevated(const Url: String): Boolean;
-var
-  Session: DWORD;
-  Owner, Me: String;
-  Code: Integer;
-begin
-  Result := False;
-  Session := 0;
-  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
-  Owner := DesktopOwnerSid(Session);
-  Me := ProcessOwnerSid(GetCurrentProcessId());
-  if (Owner = '') or (Me = '') or (CompareText(Owner, Me) <> 0) then
-  begin
-    Log('HELP: the uninstaller does not run as the desktop''s owner (or it cannot be told); no browser is started, the address is shown.');
-    Exit;
-  end;
-  { With UAC off, or as the built-in Administrator without Admin Approval Mode, the desktop itself runs elevated, so
-    its Explorer would start an elevated browser too: the address is shown instead. }
-  if DesktopRunsElevated(Me) then
-  begin
-    Log('HELP: the desktop itself runs elevated (UAC off, or the built-in Administrator); no browser is started, the address is shown.');
-    Exit;
-  end;
-  Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + Url + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
-  if Result then Log('HELP: handed to the desktop''s Explorer: ' + Url)
-  else Log('HELP: Explorer could not be started: ' + SysErrorMessage(Code));
-end;
-
 { Help in the uninstall windows (the list: setup.html#uninstall; the approval: #uninstall-settings). }
 procedure UninstHelpClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
 var
   Url: String;
 begin
   Url := HelpUrl('setup', Link);
-  if not OpenUrlUnelevated(Url) then ShowAddress(Url);
+  { The desktop user's own shell (HandToDesktop: nothing written for a page); otherwise the address, to open by hand. }
+  if HandToDesktop(Url, '', 'page') then Log('HELP: opened ' + Url) else ShowAddress(Url);
 end;
 
 { A Help link at the bottom left of an uninstall window, opposite its buttons. }
@@ -5136,6 +5124,8 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
+  { Setup's own shortcut folder in Program Files goes with the Suite (earlier runs' shortcuts, then the folder). }
+  CleanHandOffLinks();
   ULeftFolders := '';
   { Proves that /SILENT /FADESTERUI from the entry reached this copy of the uninstaller (the one that does the work). }
   Log('UNINSTALL: interactive ' + YesNo(UninstallInteractive()) + ', fadesterui ' + YesNo(SwitchGiven('/FADESTERUI')) +

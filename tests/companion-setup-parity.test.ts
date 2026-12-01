@@ -99,9 +99,11 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
     expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
     const hand = bodyIn(handOff, "HandToDesktop");
-    expect(hand).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(hand).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(hand).toContain("CreateShellLink(Link, '{#HandOffTitle}', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
+    expect(hand).toContain("if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;");
+    const allowed = bodyIn(handOff, "DesktopHandOffAllowed");
+    expect(allowed).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(allowed).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(hand).toContain("CreateShellLink(Dir + '\\' + Token + '.lnk', '{#HandOffTitle}', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
     expect(iss).toContain('#define HandOffTitle "Fadester Companion setup"');
     expect(hand).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
     // the Companion first, then the store page (as Suite Setup)
@@ -115,33 +117,47 @@ describe("Fadester Companion setup: the pages", () => {
     expect(withLink.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
     expect(new Set(withLink.map((c) => c.action)).size).toBe(withLink.length);
     const hand = bodyIn(handOff, "HandToDesktop");
-    // an unpredictable name in this run's own fresh folder (no predictable name the elevated setup deletes and makes
-    // again in the person's temp folder): nothing is deleted there, and nothing after Explorer is started
+    // a name nobody can guess, only in the protected hand-off folder; a missing one of either starts nothing
     expect(hand).toContain("Dir := HandOffFolder();");
-    expect(hand).toContain("Link := Dir + '\\' + HandOffToken() + '.lnk';");
+    expect(hand).toContain("Token := HandOffToken();");
+    expect(hand).toMatch(/if \(Dir = ''\) or \(Token = ''\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     expect(hand).not.toContain("DeleteFile(");
     expect(hand.indexOf("CreateShellLink(")).toBeLessThan(hand.indexOf("explorer.exe"));
-    expect(hand).not.toContain("{tmp}");
+    // never in the person's %TEMP% (Codex 1 and 2, agy 1 on PR #92): nothing in the shared code makes or deletes there
+    expect(handOff).not.toMatch(/GetTempDir|\{tmp\}|\{localappdata\}|\{userappdata\}/);
     const folder = bodyIn(handOff, "HandOffFolder");
-    expect(folder).toContain("Dir := AddBackslash(GetTempDir()) + '{#HandOffName} ' + HandOffToken();");
-    // a fresh folder (CreateDir fails when the name is taken), and no junction or link
-    expect(folder).toContain("if not CreateDir(Dir) or not AttributesSafe(Dir) then");
-    expect(bodyIn(handOff, "HandOffToken")).toContain("TypeLib := CreateOleObject('Scriptlet.TypeLib');");
-    expect(iss).toContain('#define HandOffName "Fadester Companion hand-off"');
-    // cleaned at the next start of setup or the uninstaller: earlier runs' folders (never through a link), and the
-    // shortcuts earlier builds left right in the temp folder
+    expect(folder).toContain("Dir := Base + '\\hand-off';");
+    expect(folder).toMatch(/if not HandOffInProgramFiles\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    // every folder on the way checked, each time (nothing reused unchecked)
+    expect(folder).toMatch(/if not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n\s+Result := Dir;/);
+    expect(handOff).not.toMatch(/HandOffDir/);
+    const chain = bodyIn(handOff, "HandOffChainSafe");
+    expect(chain).toContain("if (A = InvalidAttributes) or ((A and ReparsePoint) <> 0) or ((A and FILE_ATTRIBUTE_DIRECTORY) = 0) then Exit;");
+    expect(bodyIn(handOff, "HandOffInProgramFiles")).toContain("ExpandConstant('{commonpf64}')");
+    // a GUID from Windows itself, or none (no weaker fallback)
+    const token = bodyIn(handOff, "HandOffToken");
+    expect(token).toContain("if CoCreateGuid(Guid) <> 0 then Exit;");
+    expect(token).toContain("if StringFromGUID2(Guid, Buffer, 40) <> 39 then Exit;");
+    expect(handOff).not.toMatch(/Scriptlet|Random\(|GetDateTimeString/);
+    expect(iss).toContain('#define HandOffBase "{app}"');
+    expect(suite).toContain('#define HandOffBase "{commonpf64}\\Fadester Suite"');
+    // cleaned only in the protected folder, never through a link, plain .lnk files only
     const clean = bodyIn(handOff, "CleanHandOffLinks");
-    expect(clean).toContain("DeleteFile(Dir + 'Fadester Companion setup start.lnk');");
-    expect(clean).toContain("FindFirst(Dir + 'Fadester Companion hand-off *.lnk', Rec)");
-    expect(clean).toContain("FindFirst(Dir + '{#HandOffName} *', Rec)");
-    expect(clean).toContain("if ((Rec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and AttributesSafe(Sub) then");
+    expect(clean).toMatch(/if not HandOffInProgramFiles\(Dir\) or not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(clean).toContain("if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and DeleteFile(Dir + '\\' + Rec.Name) then");
     // one copy, in both setups
     for (const script of [iss, suite]) {
       expect(script).toContain('#include "hand-to-desktop.iss"');
-      expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|CleanHandOffLinks|RunsAsDesktopOwner|DesktopRunsElevated)\b/m);
+      expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|CleanHandOffLinks|RunsAsDesktopOwner|DesktopRunsElevated|OpenUrlUnelevated)\b/m);
     }
-    expect(body("InitializeSetup")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
+    // the Companion's setup cleans once the folder is known (ssInstall; {app} is not known in InitializeSetup), and
+    // both uninstallers clean (the Suite's removes its own folder in Program Files too: HandOffBaseOwned)
+    expect(body("CurStepChanged")).toContain("if CurStep = ssInstall then CleanHandOffLinks();");
+    expect(body("InitializeSetup")).not.toContain("CleanHandOffLinks");
     expect(body("InitializeUninstall")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
+    expect(bodyIn(suite, "InitializeSetup")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
+    expect(bodyIn(suite, "InitializeUninstall")).toMatch(/Result := True;\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
+    expect(suite).toContain("#define HandOffBaseOwned");
   });
 
   it("VJster: the Chrome Web Store page only, as the person; never a registry entry for Chrome, never in a silent run", () => {
@@ -149,6 +165,9 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("VjsterStorePage")).toContain("VjsterStoreUrl + '?hl=' + HelpLangCode()");
     const open = body("OpenVjsterStore");
     expect(open).toContain("if WizardSilent() then Exit;");
+    // the desktop is asked once: refused, the address at once (no second refusal for the default browser)
+    expect(open).toMatch(/if not DesktopHandOffAllowed\('VJster store page'\) then\n\s+begin\n\s+ShowAddress\(VjsterStorePage\(\)\);\n\s+Exit;/);
+    expect(bodyIn(suite, "OpenVjsterStore")).toMatch(/if not DesktopHandOffAllowed\('VJster store page'\) then\n\s+begin\n\s+ShowAddress\(VjsterStorePage\(\)\);\n\s+Exit;/);
     expect(open).toContain("Done := HandToDesktop(Browser, VjsterStorePage(), 'VJster store page');");
     expect(open).toContain("if not Done then OpenAsPerson(VjsterStorePage());");
     expect(iss).not.toMatch(/Google\\Chrome\\Extensions|update_url|HKLM32,\s*'Software\\Google/);

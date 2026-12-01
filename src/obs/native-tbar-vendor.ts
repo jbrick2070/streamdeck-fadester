@@ -164,6 +164,8 @@ export class NativeTbarVendor implements NativeTbar {
   /** After `tbar_stale`: the next write reads first (in a later action; the stale step is never sent again). */
   private needsRead = false;
   private queue: Promise<unknown> = Promise.resolve();
+  /** Whether a move or release was ever sent on this backend's connection. */
+  private wroteAny = false;
 
   public constructor(
     private readonly call: TbarVendorCall,
@@ -188,6 +190,11 @@ export class NativeTbarVendor implements NativeTbar {
 
   public currentEpoch(): number | null {
     return this.epoch;
+  }
+
+  /** True once a move or release has been sent on this connection (it may still be on its way when it closes). */
+  public hasSentWrites(): boolean {
+    return this.wroteAny;
   }
 
   public async read(): Promise<number> {
@@ -295,6 +302,7 @@ export class NativeTbarVendor implements NativeTbar {
     tickIsRight: (tick: number, reply: Record<string, unknown>) => boolean
   ): Promise<number> {
     let reply: Record<string, unknown>;
+    this.wroteAny = true;
     try {
       reply = await this.call(requestType, data, this.moveTimeoutMs);
     } catch (error) {

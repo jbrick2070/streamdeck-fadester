@@ -219,59 +219,56 @@ describe("S2–S7 sign-in and the route table", () => {
     { hello: "silent", route: "off" }
   ];
   for (const row of rows) {
-    it(`S5 ${row.hello}: route ${row.route}; an earlier vendor move held back and delivered later lands on nothing of the app's`, async () => {
-      // An earlier connection on Midi Fadester's route left a move in flight.
+    it(`S5 ${row.hello}: route ${row.route}; an earlier connection's write still on its way is run or given up before this sign-in, never after`, async () => {
+      // An earlier connection on Midi Fadester's route left a move on its way (OBS still carries it after the close).
       const { server, port } = await startServer("tbar");
       const first = await connectTo(server, port);
       await first.client.nudgeTbar(0.2);
-      const at = server.nativeSlider;
       server.holdNextTbar("tbar_move");
       void first.client.nudgeTbar(0.2).catch(() => undefined);
       await vi.waitFor(() => expect(server.heldTbarCount()).toBe(1), { timeout: 2000 });
+      const before = server.tbarLog.length;
       first.client.stop();
+      const closedAt = Date.now();
 
       // The next connection meets this row's hello.
       if (row.hello === "missingVendor") server.missingPlugin = true;
       else if (row.hello === "noRequest") { server.disabledMidiFadesterRequests.add("presence"); server.tbarHello = "absent"; }
       else server.tbarHello = row.hello;
-      const tbarCountBefore = server.tbarLog.length;
+      const presenceBefore = server.vendorCallLog.filter((c) => c.requestType === "presence").length;
       const second = await connectTo(server, port, { waitPreview: false });
       expect(route(second.client)).toBe(row.route);
       expect(second.routes).toEqual([row.route]);
       if (row.hello === "silent") {
         // Asked three times, then the T-bar is off.
-        expect(server.vendorCallLog.filter((c) => c.requestType === "presence").length).toBeGreaterThanOrEqual(3 + 1);
+        expect(server.vendorCallLog.filter((c) => c.requestType === "presence").length - presenceBefore).toBe(3);
       }
-      const sentBySecond = server.tbarLog.slice(tbarCountBefore).map((e) => e.requestType);
-      // Midi Fadester's route and the T-bar off: the sign-in fence, and nothing else; today's path: nothing.
-      if (row.route === "vendor") expect(server.tbarLog[tbarCountBefore].requestData).toEqual({ fence: true }); // first of all
-      if (row.route === "vendor") expect(sentBySecond.every((t) => t === "tbar_read")).toBe(true);
-      if (row.route === "off") {
-        // One sign-in fence (answered from OBS's thread at once; with a silent Midi Fadester one try, unanswered).
-        expect(server.tbarLog.slice(tbarCountBefore).map((e) => e.requestData)).toEqual([{ fence: true }]);
-      }
-      if (row.route === "today") expect(sentBySecond).toEqual([]);
 
-      // The held move arrives now. A Midi Fadester without the requests (or no Midi Fadester) is another OBS run,
-      // where a request sent to the old one can no longer arrive: it is gone with it.
-      if (row.route === "today") server.dropHeldTbar();
-      else server.deliverHeldTbar();
-      const held = server.tbarLog[server.tbarLog.length - 1];
-      // Fenced out by the new connection's sign-in (also with the T-bar off); a silent Midi Fadester runs nothing; a
-      // Midi Fadester without the requests is another OBS run. On every row the late move lands nowhere.
-      if (row.route !== "today" && row.hello !== "silent") expect(held.reply).toMatchObject({ ok: false, error_code: "tbar_stale" });
-      expect(server.nativeSlider).toBe(at);
+      // The old move reached Midi Fadester's door (and was run, or swallowed by a silent one) before this connection
+      // sent anything of the T-bar: the sign-in waited out the admission window after the old socket closed.
+      expect(server.heldTbarCount()).toBe(0);
+      const after = server.tbarLog.slice(before);
+      expect(after[0]).toMatchObject({ requestType: "tbar_move" });
+      const secondsOwn = after.slice(1);
+      if (row.route === "today") expect(secondsOwn).toEqual([]);
+      else {
+        expect(secondsOwn[0].requestData).toEqual({ fence: true }); // the sign-in fence, after the old move
+        expect((secondsOwn[0].at ?? 0) - closedAt).toBeGreaterThanOrEqual(TBAR_ADMISSION_WINDOW_MS);
+      }
+      // After the sign-in nothing from the old connection can act: nothing is left on its way.
+      const slider = server.nativeSlider;
+      server.deliverHeldTbar();
+      await new Promise((r) => setTimeout(r, 100));
+      expect(server.nativeSlider).toBe(slider);
       if (row.route === "off") {
-        // Whatever Midi Fadester does with the late move (with a malformed hello it may land), the T-bar-off
-        // connection never takes it for a throw of its own and never writes after it: no state, no request, through
-        // every T-bar gesture, a background read and OBS's own transition events.
+        // The T-bar-off connection never takes anything for a throw of its own and never writes: no state, no request,
+        // through every T-bar gesture, a background read and OBS's own transition events.
         const atRest = { tbarThrow: null, nativeThrow: null, nativeAt: undefined, nativeName: undefined, nativeReleased: undefined,
           pickedUpNativeSlider: false, throwBackend: "none", tbarPosition: 0 };
         const countAfter = server.tbarLog.length;
         expect(throwState(second.client)).toEqual(atRest);
         server.emitObsEvent("SceneTransitionStarted", { transitionName: "Fade" });
         server.emitObsEvent("SceneTransitionEnded", { transitionName: "Fade" });
-        // OBS still names the old fade's target as both Program and Preview: a turn is refused or does nothing.
         expect(await second.client.nudgeTbar(0.1).catch(() => 0)).toBe(0);
         await second.client.nudgeTbar(-0.1).catch(() => undefined);
         await second.client.setTbarPosition(0).catch(() => undefined);
@@ -496,8 +493,10 @@ describe("S9–S11 the backend's answer table, Uncertain and the fence", () => {
     await vi.waitFor(() => expect(h.client.getCatalog().currentPreviewScene).not.toBe(h.client.getCatalog().currentProgramScene), { timeout: 3000 });
     await h.client.nudgeTbar(0.4);
     expect(h.server.nativeSlider).toBe(nativeTick(0.4));
-    h.server.deliverHeldTbar();
-    expect(h.server.tbarLog[h.server.tbarLog.length - 1].reply).toMatchObject({ error_code: "tbar_stale" });
+    // The old move reached the door before the new sign-in (refused: the closer's fence had already passed it).
+    expect(h.server.heldTbarCount()).toBe(0);
+    const old = h.server.tbarLog.find((e) => e.requestType === "tbar_move" && e.requestData.to === nativeTick(0.3));
+    expect(old?.reply).toMatchObject({ error_code: "tbar_stale" });
     expect(h.server.nativeSlider).toBe(nativeTick(0.4));
   });
 
@@ -1163,16 +1162,9 @@ describe("code review r1 (agy, Codex) on 4a67b0e", () => {
 
 // ---------------------------------------------------------------------------------------------------------------------
 describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
-  it("T-bar off with the sign-in fence unanswered: fenced in the background once Midi Fadester answers, so the old write cannot land", async () => {
+  it("T-bar off with the sign-in fence unanswered: fenced in the background until answered, and nothing older can reach the door after it", async () => {
     const { server, port } = await startServer("tbar");
-    const first = await connectTo(server, port);
-    await first.client.nudgeTbar(0.2);
-    const at = server.nativeSlider;
-    server.holdNextTbar("tbar_move");
-    void first.client.nudgeTbar(0.2).catch(() => undefined);
-    await vi.waitFor(() => expect(server.heldTbarCount()).toBe(1), { timeout: 2000 });
-    first.client.stop();
-    server.tbarHello = "silent"; // the next sign-in: no hello answered, no fence answered
+    server.tbarHello = "silent"; // the sign-in: no hello answered, no fence answered
     const before = server.tbarLog.length;
     const second = await connectTo(server, port, { waitPreview: false });
     expect(route(second.client)).toBe("off");
@@ -1181,11 +1173,8 @@ describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
     await vi.waitFor(() => expect(server.tbarLog.slice(before).some((e) => e.requestData.fence === true && e.reply?.ok === true)).toBe(true),
       { timeout: 4000 });
     const fences = server.tbarLog.length;
-    server.deliverHeldTbar();
-    expect(server.tbarLog.at(-1)?.reply).toMatchObject({ ok: false, error_code: "tbar_stale" });
-    expect(server.nativeSlider).toBe(at);
     await new Promise((r) => setTimeout(r, 1300));
-    expect(server.tbarLog.length).toBe(fences + 1); // answered once: no more fences
+    expect(server.tbarLog.length).toBe(fences); // answered once: no more fences
     expect(route(second.client)).toBe("off");
   });
 
@@ -1304,45 +1293,66 @@ describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
 
 // ---------------------------------------------------------------------------------------------------------------------
 describe("code review r3 (Codex, agy) on bf0eedf", () => {
-  async function heldMoveFromAnEarlierConnection(): Promise<{ server: FakeObsServer; port: number; at: number }> {
+  async function heldMoveFromAnEarlierConnection(): Promise<{ server: FakeObsServer; port: number; before: number; closedAt: number }> {
     const { server, port } = await startServer("tbar");
     const first = await connectTo(server, port);
     await first.client.nudgeTbar(0.2);
-    const at = server.nativeSlider;
     server.holdNextTbar("tbar_move");
     void first.client.nudgeTbar(0.2).catch(() => undefined);
     await vi.waitFor(() => expect(server.heldTbarCount()).toBe(1), { timeout: 2000 });
+    const before = server.tbarLog.length;
     first.client.stop();
-    return { server, port, at };
+    return { server, port, before, closedAt: Date.now() };
   }
 
-  it("a valid hello whose three sign-in fences go unanswered: T-bar off, fenced in the background, the old write refused", async () => {
-    const { server, port, at } = await heldMoveFromAnEarlierConnection();
+  it("a valid hello whose three sign-in fences go unanswered: T-bar off and fenced in the background; the old write came before all of it", async () => {
+    const { server, port, before } = await heldMoveFromAnEarlierConnection();
     server.tbarAnswerQueue.set("tbar_read", ["silent", "silent", "silent"]);
-    const before = server.tbarLog.length;
     const second = await connectTo(server, port, { waitPreview: false });
     expect(second.routes).toEqual(["off"]);
-    await vi.waitFor(() => expect(server.tbarLog.slice(before).some((e) => e.requestData.fence === true && e.reply?.ok === true)).toBe(true),
+    expect(server.tbarLog[before]).toMatchObject({ requestType: "tbar_move" }); // the old write, first
+    await vi.waitFor(() => expect(server.tbarLog.slice(before + 1).some((e) => e.requestData.fence === true && e.reply?.ok === true)).toBe(true),
       { timeout: 4000 });
-    server.deliverHeldTbar();
-    expect(server.tbarLog.at(-1)?.reply).toMatchObject({ ok: false, error_code: "tbar_stale" });
-    expect(server.nativeSlider).toBe(at);
+    expect(server.heldTbarCount()).toBe(0);
   });
 
-  it(`the residual: an old write delivered as soon as Midi Fadester answers again, before any fence is answered, can land within the admission window (${TBAR_ADMISSION_WINDOW_MS} ms); the T-bar-off connection never takes it for its own throw`, async () => {
-    const { server, port, at } = await heldMoveFromAnEarlierConnection();
-    server.tbarHello = "silent";
-    const second = await connectTo(server, port, { waitPreview: false });
-    expect(route(second.client)).toBe("off");
-    server.tbarHello = "badTbar"; // answers again, and the old write arrives first
-    server.deliverHeldTbar();
-    const landed = server.nativeSlider !== at;
-    expect(landed).toBe(true); // nothing on the app's side can stop a write that reaches the door first
-    const sentBefore = server.tbarLog.length;
-    await new Promise((r) => setTimeout(r, TBAR_ADMISSION_WINDOW_MS + 1100)); // the window, then a background fence
-    expect(throwState(second.client)).toMatchObject({ nativeThrow: null, tbarThrow: null, pickedUpNativeSlider: false, throwBackend: "none", tbarPosition: 0 });
-    expect(server.tbarLog.slice(sentBefore).every((e) => e.requestType === "tbar_read" && e.requestData.fence === true)).toBe(true);
-    expect(second.client.getNativeTbarStatus()).toBe("noAnswer");
+  it(`the residual is closed: an earlier connection's write is at Midi Fadester's door before the sign-in (which waits ${TBAR_ADMISSION_WINDOW_MS} ms and more after the old socket closed), so it can never land after the fence`, async () => {
+    for (const hello of ["tbar", "silent"] as const) {
+      const { server, port, before, closedAt } = await heldMoveFromAnEarlierConnection();
+      server.tbarHello = hello;
+      const second = await connectTo(server, port, { waitPreview: false });
+      const log = server.tbarLog.slice(before);
+      expect(log[0]).toMatchObject({ requestType: "tbar_move" });
+      const firstOwn = log[1];
+      expect(firstOwn.requestData).toEqual({ fence: true });
+      expect((firstOwn.at ?? 0) - closedAt).toBeGreaterThanOrEqual(TBAR_ADMISSION_WINDOW_MS);
+      expect((log[0].at ?? 0)).toBeLessThanOrEqual(firstOwn.at ?? 0);
+      // Nothing older is left to arrive: whatever comes later, the slider does not move from it.
+      const slider = server.nativeSlider;
+      if (hello === "silent") server.tbarHello = "badTbar"; // Midi Fadester answers again
+      server.deliverHeldTbar();
+      await new Promise((r) => setTimeout(r, 300));
+      expect(server.heldTbarCount()).toBe(0);
+      expect(server.nativeSlider).toBe(slider);
+      second.client.stop();
+    }
+  });
+
+  it("a reconnect after T-bar writes waits out the admission window; one without any does not", async () => {
+    const h = await vendorHarness();
+    await h.client.nudgeTbar(0.2); // a write on this connection
+    const fencesBefore = h.server.tbarRequests("tbar_read").filter((r) => r.fence === true).length;
+    const start = Date.now();
+    h.client.reconnectNow();
+    await vi.waitFor(() => expect(h.server.tbarRequests("tbar_read").filter((r) => r.fence === true).length).toBeGreaterThan(fencesBefore), { timeout: 3000 });
+    expect(Date.now() - start).toBeGreaterThanOrEqual(TBAR_ADMISSION_WINDOW_MS);
+
+    const quiet = await vendorHarness(); // only reads on this one
+    const quietFences = quiet.server.tbarRequests("tbar_read").filter((r) => r.fence === true).length;
+    const quietStart = Date.now();
+    quiet.client.reconnectNow();
+    await vi.waitFor(() => expect(quiet.server.tbarRequests("tbar_read").filter((r) => r.fence === true).length).toBeGreaterThan(quietFences), { timeout: 3000 });
+    expect(Date.now() - quietStart).toBeLessThan(TBAR_ADMISSION_WINDOW_MS);
   });
 
   it("the closer's fenced read fails while Studio Mode turns off and on: nothing of the old throw is shown or kept", async () => {

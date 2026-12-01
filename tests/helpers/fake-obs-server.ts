@@ -689,7 +689,7 @@ export class FakeObsServer {
   /** Midi Fadester's throw record: the open throw's name (design 3.3); null when none is open. */
   public tbarRecord: { name: string } | null = null;
   /** Every T-bar request that reached Midi Fadester's door, with its answer (null: none was sent). */
-  public tbarLog: Array<{ requestType: string; requestData: Record<string, unknown>; reply: Record<string, unknown> | null }> = [];
+  public tbarLog: Array<{ requestType: string; requestData: Record<string, unknown>; reply: Record<string, unknown> | null; at?: number }> = [];
   /** A timed transition (a Fade key) running on output 0: Midi Fadester's `active`, with the slider left at 0. */
   public timedTransitionActive = false;
   /** A scene's own transition took over the first move: OBS's transition runs while its cursor still reads 0. */
@@ -709,6 +709,8 @@ export class FakeObsServer {
   public readonly tbarAnswerQueue = new Map<string, TbarScriptedAnswer[]>();
   /** T-bar requests held before they reach the door, delivered later with `deliverHeldTbar()`. */
   private readonly tbarHeld: Array<{ type: string; deliver: () => void }> = [];
+  /** A held request whose socket closed reaches the door this long after the close (within the admission window). */
+  public tbarHeldDoorMs = 100;
   private readonly tbarHoldNext = new Set<string>();
 
   /** Holds the next T-bar request of this type before Midi Fadester's door; `deliverHeldTbar()` lets it in. */
@@ -2337,7 +2339,7 @@ export class FakeObsServer {
         const run = (): void => {
           if (this.tbarHello === "silent") {
             // A silent Midi Fadester runs nothing and answers nothing (a held request too).
-            this.tbarLog.push({ requestType: vReqType, requestData: { ...vReqData }, reply: null });
+            this.tbarLog.push({ requestType: vReqType, requestData: { ...vReqData }, reply: null, at: Date.now() });
             return;
           }
           const reply = this.handleTbarRequest(vReqType, vReqData);
@@ -2352,7 +2354,18 @@ export class FakeObsServer {
           }
         };
         if (this.tbarHoldNext.delete(vReqType)) {
-          this.tbarHeld.push({ type: vReqType, deliver: run });
+          const held = { type: vReqType, deliver: run };
+          this.tbarHeld.push(held);
+          // OBS still carries a request whose socket has closed to Midi Fadester's door, which runs it or gives it up
+          // within its admission window: here, `tbarHeldDoorMs` after the close.
+          ws.once("close", () => {
+            setTimeout(() => {
+              const index = this.tbarHeld.indexOf(held);
+              if (index < 0) return;
+              this.tbarHeld.splice(index, 1);
+              held.deliver();
+            }, this.tbarHeldDoorMs);
+          });
           return;
         }
         run();
@@ -2391,8 +2404,8 @@ export class FakeObsServer {
 
   /** Midi Fadester's T-bar requests as design v7 specifies them, on this model of OBS 33's T-bar. Null: no answer. */
   private handleTbarRequest(type: string, data: Record<string, unknown>): Record<string, unknown> | null {
-    const entry: { requestType: string; requestData: Record<string, unknown>; reply: Record<string, unknown> | null } =
-      { requestType: type, requestData: { ...data }, reply: null };
+    const entry: { requestType: string; requestData: Record<string, unknown>; reply: Record<string, unknown> | null; at: number } =
+      { requestType: type, requestData: { ...data }, reply: null, at: Date.now() };
     this.tbarLog.push(entry);
     let scripted = this.tbarAnswerNext.get(type);
     if (scripted !== undefined) this.tbarAnswerNext.delete(type);

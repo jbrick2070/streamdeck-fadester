@@ -123,14 +123,13 @@ How Fadester for OBS (Stream Deck, OpenDeck) uses them:
   design v7, which sends nothing of the T-bar on such a connection: an unfenced connection could not rule out a late
   write.) The same when a valid hello's three sign-in fences go unanswered (the T-bar is off then too). A silent Midi
   Fadester holds up "connected" by about 4 s (three hellos and one fence, 1 s each).
-- **What an unanswered fence leaves open:** a write an earlier connection sent that reaches Midi Fadester's door
-  before any fence of this connection is answered (for example the moment Midi Fadester answers again) carries a
-  valid epoch and can still act: it starts within 150 ms or is given up, and finishes within 300 ms more, so it can land
-  up to about 550 ms (`TBAR_ADMISSION_WINDOW_MS`, with a margin) after it arrives. No later request can stop it. The
-  connection's T-bar is off, so nothing it shows or does takes such a landing for a throw of its own, and nothing is
-  written after it; the background fence fences every write arriving after its answer. This is the remaining limit of
-  the fence guarantee on a connection whose sign-in fence went unanswered. NotReady is asked again on the same connection. `FADESTER_TBAR_ROUTE=accessibility` (hand tests)
-  signs in and fences, then takes today's path.
+- **No earlier write can act after a sign-in:** a write starts within 150 ms of reaching Midi Fadester's door or is
+  given up, and finishes within 300 ms more. Fadester for OBS sends nothing (not even the hello) on a new connection to
+  an OBS until 650 ms (`TBAR_SIGN_IN_QUIET_MS`: that window, 550 ms with a margin, plus 100 ms) after the last socket
+  to it that carried T-bar writes closed, so any write it left on its way has been run or given up before the sign-in
+  fence, which therefore comes after it. Reconnects normally wait longer than that anyway. The close times are kept per
+  process: across a plugin restart the wait is not enforced, and its start-up (a new process, a new sign-in) is
+  relied on to take longer than the window.
 - **On that route the dial sends only these three requests**: never `SetTBarPosition`, never Studio Mode off. Moves
   and releases wait 700 ms for an answer, reads 1000 ms; one call at a time.
 - **A write is confirmed** only by a whole `ok` answer (`tick`, `epoch`, `throw`, `active`, `cursor`, all well formed):

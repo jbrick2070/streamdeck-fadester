@@ -91,6 +91,14 @@ export const TBAR_OFF_FENCE_RETRY_MS = 1000;
  * is off on such a connection, and nothing it shows or does takes that landing for a throw of its own.
  */
 export const TBAR_ADMISSION_WINDOW_MS = 150 + 300 + 100;
+/**
+ * A new connection to an OBS does not say hello or fence until this long after the last socket to it that carried
+ * T-bar writes closed: a write still on its way there has been run or given up by Midi Fadester by then, so the
+ * sign-in fence comes after every write an earlier connection sent. Reconnects normally wait longer anyway.
+ */
+export const TBAR_SIGN_IN_QUIET_MS = TBAR_ADMISSION_WINDOW_MS + 100;
+/** When a socket that carried T-bar writes to an OBS (`host:port`) last closed, on this process's monotonic clock. */
+const tbarWriterClosedAt = new Map<string, number>();
 
 export function sceneTargetIndex(target: string): number | undefined {
   const match = /^__scene_index_(\d+)__$/.exec(target);
@@ -1227,6 +1235,10 @@ export class DirectObsClient extends ObsVendorClient {
 
   /** Ends the mover and any throw it was driving: the next connection finds OBS again. */
   private endNative(): void {
+    // A connection that sent T-bar writes ends: the next sign-in to this OBS waits out the admission window.
+    if (this.tbarRoute?.route === "vendor" && this.tbarRoute.backend?.hasSentWrites()) {
+      tbarWriterClosedAt.set(this.tbarEndpoint(), monotonicNow());
+    }
     this.tbarRoute?.backend?.close();
     this.tbarRoute = null;
     this.nativeThrow = null;
@@ -1523,6 +1535,15 @@ export class DirectObsClient extends ObsVendorClient {
       this.callVendorRaw(TBAR_VENDOR_NAME, requestType, requestData, timeoutMs);
     const lost = (): DirectObsError => new DirectObsError(ownText("errorConnectionReset"), 500);
 
+    // Ordered after every earlier write: nothing is sent until the admission window after the last socket to this
+    // OBS that carried T-bar writes closed has passed (a write from it is run or given up by then).
+    const closedAt = tbarWriterClosedAt.get(this.tbarEndpoint());
+    if (closedAt !== undefined) {
+      const wait = closedAt + TBAR_SIGN_IN_QUIET_MS - monotonicNow();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (gone()) throw lost();
+    }
+
     let outcome: TbarHelloOutcome | null = null;
     for (let attempt = 0; attempt < TBAR_VENDOR_SIGN_IN_TRIES && outcome === null; attempt++) {
       try {
@@ -1616,6 +1637,13 @@ export class DirectObsClient extends ObsVendorClient {
     const before = this.getNativeTbarStatus();
     this.nativeReach = "vendorRefused";
     if (emit && this.getNativeTbarStatus() !== before) this.emitDirectState();
+  }
+
+  /** The OBS a connection's T-bar writes go to: host (loopback names as one) and port. */
+  private tbarEndpoint(): string {
+    const host = this.settings.host.trim().toLowerCase();
+    const same = host === "localhost" || host === "::1" || host === "[::1]" ? "127.0.0.1" : host;
+    return `${same}:${this.getActivePort()}`;
   }
 
   /** The end a close-out the app did not ask for goes to: a sent release's own; a take; else as today, by position. */

@@ -301,7 +301,7 @@ describe("the rest of the shared safety vectors on Midi Fadester's route", () =>
       expect(h3.server.manualTransitionActive).toBe(false);
       expect(h3.server.programSceneName).toBe(finish ? next3 : live3);
     }
-  });
+  }, 30_000); // each reconnect after writes waits out the admission window
 
   it.each(more.reconnect_vectors)("reconnect vector $id", async (vec) => {
     const h = await vendorHarness();

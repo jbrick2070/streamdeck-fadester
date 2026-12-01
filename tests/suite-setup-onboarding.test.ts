@@ -588,7 +588,7 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
   it("checks the log of the quoted /TYPE=full run as it does every silent run", () => {
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("function Run-Setup([string]$exe, [string[]]$extra, [string]$name, [int]$minutes = 0, [string[]]$Leading = @()) {");
-    expect(tests).toContain("$argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', \"/LOG=`\"$log`\"\", $personArg) + $extra");
+    expect(tests).toContain("$argv = @($Leading) + @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', \"/LOG=`\"$log`\"\") + $extra");
     expect(tests).toContain("$r = Run-Setup $Setup @() 'quoted-type-full' -Leading @('\"/TYPE=full\"')");
     // every Suite Setup run goes through Run-Setup; Start-Bounded alone is for uninstallers and the other setups
     expect(tests).not.toMatch(/Start-Bounded \$Setup\b/);

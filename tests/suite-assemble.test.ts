@@ -91,7 +91,9 @@ describe("the assembly", () => {
     expect(assemble(dir).sort()).toEqual(["imgs/actions/vjster-pin/key.svg", "manifest.json", "ui/vjster/vjster.css"]);
     expect(differences(dir)).toEqual([]);
     expect(assemble(dir)).toEqual([]);
-  });
+    // It copies the whole plugin folder and assembles it twice: 0.4 s here, 7.4 s on a busy CI runner (PR #86), over
+    // vitest's 5 s default. A timing limit, not a check: given room.
+  }, 60_000);
 
   it("owns exactly forty-eight files, all inside the suite plugin's folder", () => {
     const files = wanted(ROOT);

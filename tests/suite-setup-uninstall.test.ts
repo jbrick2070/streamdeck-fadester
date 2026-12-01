@@ -178,7 +178,8 @@ describe("Fadester Suite uninstall", () => {
     // while a Store edition uses them
     expect(plan).toContain("USettingsOffered := not UninstallUnattended() and");
     // three states (store-state.iss): offered only when absence is established (Codex review 3)
-    expect(plan).toContain("(StoreState(HKEY_USERS, URecordSid + '\\') = StoreAbsent) and (not UInstalled[PCo] or (UExe[PCo] <> '')) and");
+    expect(plan).toContain("OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and (StoreState(HKEY_USERS, URecordSid + '\\') = StoreAbsent);");
+    expect(plan).toContain("OfferFolder := (USettingsFolder <> '') and DirExists(USettingsFolder) and OfferStore and (not UInstalled[PCo] or (UExe[PCo] <> ''));");
     // ticked while offered (owner decision 3), deleted only after the extra approval
     expect(plan).toContain("USettingsSelected := USettingsOffered and CompanionGoes;");
     // the list's Companion row turns the box on (ticked) and off

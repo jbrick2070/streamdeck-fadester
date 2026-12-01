@@ -227,7 +227,7 @@ var
   CompanionBox, VjsterBox: TNewCheckBox;
   VjsterNoteLabel, ResultLabel: TNewStaticText;
   { The person signed in (FindPerson), found once. }
-  PersonChecked, PersonIsMe, IdentityAmbiguous: Boolean;
+  PersonChecked, PersonIsMe, DesktopAmbiguous: Boolean;
   PersonSid, PersonLocalAppData: String;
   { Uninstall: what the person chose, and what was done. }
   USettingsFolder, USettingsAskedFor, USettingsKeptWhy: String;
@@ -356,10 +356,23 @@ begin
       if Result = '' then Result := Sid
       else if CompareText(Result, Sid) <> 0 then
       begin
+        { Two accounts' Explorers: kept as two candidates, not as "nobody" (Codex review 4). }
+        Log('ORIGINAL-USER: Explorer runs under more than one account in this session; the person signed in cannot be told.');
+        DesktopAmbiguous := True;
         Result := '';
         Exit;
       end;
     end;
+#ifdef LEFT_SILENT_TEST
+    { CI only (the test-only build): a second Explorer of another account in this session, so the conflict is tested
+      through the very comparison above. }
+    if SwitchGiven('/COTESTSECONDEXPLORER') and (Result <> '') and (CompareText(Result, 'S-1-5-21-999-999-999-1') <> 0) then
+    begin
+      Log('ORIGINAL-USER: Explorer runs under more than one account in this session; the person signed in cannot be told.');
+      DesktopAmbiguous := True;
+      Result := '';
+    end;
+#endif
   except
     Log('Could not ask who owns the desktop: ' + GetExceptionMessage);
     Result := '';
@@ -388,52 +401,38 @@ begin
   end;
 end;
 
-{ The person signed in at this PC (whose Store packages count): the desktop's owner, else the user whose settings
-  carry this session (Volatile Environment), else ''. Setup runs as administrator, possibly another account. }
+{ The person signed in at this PC (whose Store packages count): the owner of this session's desktop, and only that.
+  Nobody (no Explorer here: session 0, a service, a deployment tool), a lookup that fails, or two accounts' Explorers
+  give '' and the Store check is unknown, so setup refuses (Codex review 4: no headless exception; deployments without
+  a desktop user can use the Microsoft Store edition). Setup runs as administrator, possibly another account. }
 function SignedInSid(): String;
 var
-  Names: TArrayOfString;
-  I, Matches: Integer;
   Session: DWORD;
 begin
   Result := '';
 #ifdef LEFT_SILENT_TEST
-  IdentityAmbiguous := False;
-  { CI only (the test-only build): nobody found, so that path is tested. }
-  if SwitchGiven('/COTESTNOPERSON') then
+  { CI only (the test-only build): the desktop's owner made unknown, so that path is tested. }
+  if SwitchGiven('/COTESTNODESKTOP') then
   begin
-    Log('TEST: the person signed in is made unknown (/COTESTNOPERSON).');
+    Log('TEST: the desktop''s owner is made unknown (/COTESTNODESKTOP).');
     Exit;
   end;
 #endif
   Session := 0;
-  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
-  Result := DesktopOwnerSid(Session);
-#ifdef LEFT_SILENT_TEST
-  { CI only: a runner may have a desktop of its own; without it the settings hives below decide, for real (two
-    test-made hives that both carry this session make it ambiguous; Codex review 3). }
-  if SwitchGiven('/COTESTNODESKTOP') then Result := '';
-#endif
-  if (Result <> '') and RegKeyExists(HKEY_USERS, Result) then Exit;
-  Result := '';
-  if not RegGetSubkeyNames(HKEY_USERS, '', Names) then Exit;
-  { The settings hive that carries this session, only when exactly one does (Codex review 2: never the first of several). }
-  Matches := 0;
-  for I := 0 to GetArrayLength(Names) - 1 do
-    if ((Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)) and (Pos('_Classes', Names[I]) = 0) then
-      if RegKeyExists(HKEY_USERS, Names[I] + '\Volatile Environment\' + IntToStr(Session)) then
-      begin
-        Matches := Matches + 1;
-        Result := Names[I];
-      end;
-  if Matches > 1 then
+  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then
   begin
-    Log('ORIGINAL-USER: more than one account''s settings carry this session; the person signed in cannot be told.');
-    IdentityAmbiguous := True;
+    Log('ORIGINAL-USER: this session cannot be told; the person signed in cannot be told.');
+    Exit;
+  end;
+  Result := DesktopOwnerSid(Session);
+  if (Result <> '') and not RegKeyExists(HKEY_USERS, Result) then
+  begin
+    Log('ORIGINAL-USER: the desktop''s owner (' + Result + ') has no settings loaded; the person signed in cannot be told.');
     Result := '';
   end;
+  if (Result = '') and not DesktopAmbiguous then
+    Log('ORIGINAL-USER: no Explorer of this session says whose desktop it is; the person signed in cannot be told.');
 end;
-
 { This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder and HKCU
   are the person's own (UAC's usual split token), not another administrator's. }
 function RunsAsDesktopOwner(): Boolean;
@@ -470,7 +469,7 @@ end;
   keeps its packages per user). Their own settings decide: HKCU when setup runs as them, their settings hive under
   HKEY_USERS when setup was elevated with another account's password (an administrator's own Store copy never blocks
   them). When the person cannot be told, or their settings are not loaded, the answer is StoreUnknown, silent run or
-  not (Codex review 2): setup refuses. Who the person is: FindPerson (with the /PERSONSID rules). }
+  not (Codex reviews 2 and 4): setup refuses. Who the person is: FindPerson (the desktop's owner, nobody else). }
 procedure FindPerson(); forward;
 
 function StoreForPerson(): Integer;
@@ -804,8 +803,9 @@ end;
 { The person signed in, found once: their SID and their own Local AppData folder. Setup runs as administrator; when
   that is another account (a standard user typed an administrator's password), Local AppData and HKCU are the
   administrator's, so the person's per-user Chrome is looked for in their own profile and settings hive. }
-{ An account SID as Windows writes it: S-1-5-21- or S-1-12-1- and then digits and dashes only (no backslash, no
-  _Classes, nothing else; Sonnet review 5). }
+#ifdef LEFT_SILENT_TEST
+{ CI only (the test-only build's /COTESTPERSON): an account SID as Windows writes it, S-1-5-21- or S-1-12-1- and then
+  digits and dashes only. }
 function PersonSidShape(const Sid: String): Boolean;
 var
   I, Start: Integer;
@@ -819,43 +819,30 @@ begin
     if not (((Sid[I] >= '0') and (Sid[I] <= '9')) or (Sid[I] = '-')) then Exit;
   Result := True;
 end;
+#endif
 
 procedure FindPerson();
 var
-  Profile, Named, Me, Found: String;
+  Profile, Me: String;
+#ifdef LEFT_SILENT_TEST
+  Named: String;
+#endif
 begin
   if PersonChecked then Exit;
   PersonChecked := True;
-  { The person: the desktop's owner, else the one account whose settings carry this session (SignedInSid). A
-    headless deployment, or Fadester Suite Setup passing on the person it found, may name them with /PERSONSID=<SID>
-    (an account SID, loaded): taken only when nobody can be told here, or when it is the very person found here; a
-    different account, or two candidates here, is unknown (Codex review 3). }
-  Found := SignedInSid();
-  Named := TrimText(CmdValue('/PERSONSID'));
-  if IdentityAmbiguous then
-    PersonSid := ''
-  else if Named = '' then
-    PersonSid := Found
-  else if not PersonSidShape(Named) or not RegKeyExists(HKEY_USERS, Named) then
+  { The person: the owner of this session's desktop (SignedInSid), nobody else; there is no switch for it in a release
+    build (Codex review 4). }
+  PersonSid := SignedInSid();
+#ifdef LEFT_SILENT_TEST
+  { CI only (the test-only build, which runs only on CI): a runner may have no desktop of its own, so the test names
+    the person. A release build ignores the switch (CI companion-identity proves it). }
+  Named := TrimText(CmdValue('/COTESTPERSON'));
+  if Named <> '' then
   begin
-    PersonSid := '';
-    Log('ORIGINAL-USER: /PERSONSID=' + Named + ' names no account whose settings are loaded; the person cannot be told.');
-  end
-  else if Found = '' then
-  begin
-    PersonSid := Named;
-    Log('ORIGINAL-USER: nobody can be told here; the person is named on the command line (/PERSONSID=' + Named + ').');
-  end
-  else if CompareText(Found, Named) = 0 then
-  begin
-    PersonSid := Found;
-    Log('ORIGINAL-USER: /PERSONSID=' + Named + ' is the person found here.');
-  end
-  else
-  begin
-    PersonSid := '';
-    Log('ORIGINAL-USER: /PERSONSID=' + Named + ' is not the person found here (' + Found + '); the person cannot be told.');
+    if PersonSidShape(Named) and RegKeyExists(HKEY_USERS, Named) and not DesktopAmbiguous then PersonSid := Named else PersonSid := '';
+    Log('TEST: the person is named by the test (/COTESTPERSON=' + Named + '): ' + PersonSid);
   end;
+#endif
   { The person's own Local AppData (their per-user Chrome): from their profile in the system's list, or setup's own
     when setup is known to run as them. Otherwise none: an elevating administrator's own folder is never taken for
     the person's (Codex review 2). }

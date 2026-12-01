@@ -148,8 +148,9 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     expect(body("InitializeSetup")).toMatch(/#ifdef LEFT_SILENT_TEST\n\s+if GetEnv\('CI'\) <> 'true' then/);
     // Suite Setup: three states for its install check (unknown: the Companion's own setup decides), its uninstall
     // offer (only absent) and its last check before deleting (anything but absent keeps the settings)
-    expect(suite).toContain("Result := (Mine = StorePresent) or (Person = StorePresent);");
-    expect(suite).toContain("(StoreState(HKEY_USERS, URecordSid + '\\') = StoreAbsent) and (not UInstalled[PCo] or (UExe[PCo] <> '')) and");
+    expect(suite).toContain("Result := StoreEditionState() = StorePresent;");
+    expect(suite).toContain("Result := StoreEditionState() = StoreUnknown;");
+    expect(suite).toContain("OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and (StoreState(HKEY_USERS, URecordSid + '\\') = StoreAbsent);");
     expect(suite).toContain("(StoreState(HKEY_USERS, URecordSid + '\\') <> StoreAbsent) then");
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("$rights = [System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys");
@@ -162,7 +163,7 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     expect(tests).toContain("'unreadable: the settings are kept byte for byte'");
   });
 
-  it("decides by the person signed in: HKCU only when setup runs as them, else their own hive; nobody known is unknown", () => {
+  it("decides by the person at this desktop and nobody else: no switch names them in a release build", () => {
     const person = body("StoreForPerson");
     expect(person).toContain("if (PersonSid <> '') and (Me <> '') and (CompareText(PersonSid, Me) = 0) then\n  begin\n    Result := StoreState(HKCU, '');");
     expect(person).toContain("else if (PersonSid <> '') and RegKeyExists(HKEY_USERS, PersonSid) then\n  begin\n    Result := StoreState(HKEY_USERS, PersonSid + '\\');");
@@ -173,37 +174,50 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     expect(iss).not.toContain("FADESTERSUITE");
     expect(suite).not.toContain("FADESTERSUITE");
     expect(body("InitializeSetup")).toContain("Store := StoreForPerson();");
-    // Suite Setup passes on the person only when it is established: as it was told, or the desktop's owner it found
-    expect(suite).toContain("if SidChars(TrimText(CmdValue('/PERSONSID'))) then Args := Args + ' /PERSONSID=' + TrimText(CmdValue('/PERSONSID'))");
-    expect(suite).toContain("else if SignedInByDesktop and (SignedInSid <> '') then Args := Args + ' /PERSONSID=' + SignedInSid;");
-    // /PERSONSID: an account SID only (prefix, digits, dashes); taken when nobody is found here or it is the person
-    // found here; another account, or two candidates here, is unknown
+    // Codex review 4: no /PERSONSID at all; Suite Setup passes nothing about the person
+    expect(iss).not.toContain("PERSONSID");
+    expect(suite).not.toContain("PERSONSID");
+    // the person is the owner of this session's desktop: no settings-hive guess, and two Explorers stay two
+    const signed = body("SignedInSid");
+    expect(signed).toContain("Result := DesktopOwnerSid(Session);");
+    expect(signed).not.toContain("Volatile Environment");
+    expect(body("DesktopOwnerSid")).toMatch(/else if CompareText\(Result, Sid\) <> 0 then\n\s+begin\n[^\n]*\n[^\n]*\n\s+DesktopAmbiguous := True;\n\s+Result := '';/);
     const find = body("FindPerson");
-    expect(find).toContain("Found := SignedInSid();");
-    expect(find).toContain("Named := TrimText(CmdValue('/PERSONSID'));");
-    expect(find).toMatch(/if IdentityAmbiguous then\n\s+PersonSid := ''/);
-    expect(find).toContain("else if not PersonSidShape(Named) or not RegKeyExists(HKEY_USERS, Named) then");
-    expect(find).toMatch(/else if Found = '' then\n\s+begin\n\s+PersonSid := Named;/);
-    expect(find).toMatch(/else if CompareText\(Found, Named\) = 0 then\n\s+begin\n\s+PersonSid := Found;/);
-    expect(find).toMatch(/is not the person found here[^\n]*\n\s+end;/);
-    const shape = body("PersonSidShape");
-    expect(shape).toContain("if not (((Sid[I] >= '0') and (Sid[I] <= '9')) or (Sid[I] = '-')) then Exit;");
-    // the session's settings hive only when exactly one carries it, and the ambiguity is kept
-    expect(body("SignedInSid")).toMatch(/if Matches > 1 then\n\s+begin\n[^\n]*\n\s+IdentityAmbiguous := True;\n\s+Result := '';/);
-    // the ambiguity test runs that real count: the only test switch there sets aside a runner's own desktop owner
-    expect(iss).not.toContain("COTESTAMBIGUOUS");
-    expect(body("SignedInSid")).toMatch(/#ifdef LEFT_SILENT_TEST\n[\s\S]*if SwitchGiven\('\/COTESTNODESKTOP'\) then Result := '';\n#endif/);
+    expect(find).toContain("PersonSid := SignedInSid();");
+    // the CI-only stand-in for the person, in the test-only build alone, never over two Explorers
+    expect(find).toMatch(/#ifdef LEFT_SILENT_TEST\n[\s\S]*Named := TrimText\(CmdValue\('\/COTESTPERSON'\)\);[\s\S]*and not DesktopAmbiguous then PersonSid := Named[\s\S]*#endif/);
+    expect(person).toMatch(/#ifdef BREAK_STORE_GUARD\n[^\n]*\n\s+Result := StoreAbsent;\n#endif/);
+    // Suite Setup decides by the same person: the desktop's owner found for sure; HKCU only when it runs as them
+    const suiteState = bodyIn(suite.replace(/\r\n/g, "\n"), "StoreEditionState");
+    expect(suiteState).toContain("if not SignedInByDesktop or (SignedInSid = '') then\n  begin\n    Result := StoreUnknown;");
+    expect(suiteState).toContain("else if (Me <> '') and (CompareText(SignedInSid, Me) = 0) then\n  begin\n    Result := StoreState(HKCU, '');");
+    expect(suiteState).toContain("else if RegKeyExists(HKEY_USERS, SignedInSid) then\n  begin\n    Result := StoreState(HKEY_USERS, SignedInSid + '\\');");
+    // unknown: not run, and the last page says why in the Companion setup's own words
+    expect(suite).toContain("SetOutcome('CO', CustomMessage('CoStoreUnknown'));");
+    expect(new RegExp("^en\\.CoStoreUnknown=(.*)$", "m").exec(suite)?.[1]).toBe(new RegExp("^en\\.CoStoreUnknown=(.*)$", "m").exec(iss)?.[1]);
     const tests = read("installer/tests/Test-Suite.ps1");
-    expect(tests).toContain("$personArg = '/PERSONSID=' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value");
-    for (const name of ["Name = 'nobody'", "Name = 'ambiguous'", "Name = 'conflict'", "Name = 'personsid-unloaded'", "Name = 'personsid-classes'",
-      "Name = 'personsid-backslash'", "Name = 'personsid-letters'", "& reg.exe load \"HKU\\$sid\" $file"]) {
+    expect(tests).toContain("$testPerson = '/COTESTPERSON=' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value");
+    for (const name of ["Name = 'nobody'", "Name = 'two-explorers'", "'the release build ignores the test-only /COTESTPERSON'",
+      "'unreadable list: the last page says why in plain words, not \"exit code 1\"'", "'two accounts: the administrator''s own Store copy does not make Suite Setup skip the Companion'",
+      "'child: the Companion''s own setup refuses on its own (exit 1)'", "& reg.exe load \"HKU\\$sid\" $file", "the made-up settings hive $sid is unloaded again"]) {
       expect(tests, name).toContain(name);
     }
-    expect(person).toMatch(/#ifdef BREAK_STORE_GUARD\n[^\n]*\n\s+Result := StoreAbsent;\n#endif/);
+    // the suite tests that install and remove the suite run before 'full', whose parts later tests need
+    expect(tests.indexOf("'suite-settings-store' = { Test-SuiteSettingsStore }")).toBeLessThan(tests.indexOf("full = { Test-FullInstallWithStoreEdition }"));
     expect(body("SignedInSid")).toContain("DesktopOwnerSid(Session)");
     expect(tests).toContain("'companion-store-unknown' = { Test-CompanionStoreUnknown }");
     for (const args of ["@('/SILENT', '/NORESTART')", "@('/VERYSILENT', '/NORESTART')"]) expect(tests, args).toContain(`Name = '${args.includes("/SILENT'") ? "silent" : "verysilent"}'; Args = ${args}`);
     expect(read(".github/workflows/suite-installer.yml")).toContain("dist/test-only/FadesterCompanion-*-Setup.exe");
+  });
+
+  it("Suite Setup: a partial deletion is never \"kept\", and the uninstall offer follows the Store state (mutation-tested)", () => {
+    const s = suite.replace(/\r\n/g, "\n");
+    expect(s).toContain("USettingsPartial := True;");
+    expect(s).toMatch(/if USettingsPartial then\n\s+Final := Final \+ #13#10#13#10 \+ FmtMessage\(CustomMessage\('CoUninstSettingsPartial'\), \[USettingsFolder\]\)/);
+    expect(new RegExp("^en\\.CoUninstSettingsPartial=(.*)$", "m").exec(s)?.[1]).toBe(new RegExp("^en\\.CoUninstSettingsPartial=(.*)$", "m").exec(iss)?.[1]);
+    expect(s).toMatch(/#ifdef BREAK_SETTINGS_OFFER_GUARD\n[^\n]*\n\s+OfferStore := \(URecordSid <> ''\) and RegKeyExists\(HKEY_USERS, URecordSid\);\n#endif/);
+    expect(s).toContain("Log('UNINSTALL-PLAN: the settings box can be offered for ' + USettingsFolder + ': ' + YesNo(OfferFolder)");
+    expect(read(".github/workflows/suite-installer.yml")).toContain("{ guard: SETTINGS_OFFER, defines: 'BREAK_SETTINGS_OFFER_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'unreadable: the uninstall window would not offer the settings' }");
   });
 
   it("keeps building with the package family and the guard switches from build-suite.ps1", () => {
@@ -377,7 +391,7 @@ describe("Fadester Companion setup: the person signed in when elevated with anot
   });
 
   it("every CI-only switch is in the test-only build alone, which runs only on CI", () => {
-    for (const sw of ["/COTESTNOPERSON", "/COTESTNODESKTOP", "/COTESTNULLPATH", "/COTESTDELETECHECK"]) {
+    for (const sw of ["/COTESTPERSON", "/COTESTNODESKTOP", "/COTESTSECONDEXPLORER", "/COTESTNULLPATH", "/COTESTDELETECHECK"]) {
       expect(iss.includes(sw), sw).toBe(true);
     }
     // every /COTEST switch, in the Companion's script, Suite Setup's and the shared Store file, sits inside a

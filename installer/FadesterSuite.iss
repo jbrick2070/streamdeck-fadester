@@ -323,6 +323,8 @@ en.UninstSettingsAskText=Fadester Companion's settings will be deleted from this
 en.UninstSettingsAskDelete=Delete settings and remove
 en.UninstSettingsAskBack=Go back
 en.UninstSettingsKeptWhy=Fadester Companion's settings were kept in %1, because setup could not make sure it was safe to delete them now.
+en.CoStoreUnknown=Setup could not tell whether the Microsoft Store edition of Fadester Companion is installed for the person signed in to Windows, so it installed nothing: two copies would fight over the OBS connection and VJster port 48150. Run setup again while signed in to Windows as yourself.
+en.CoUninstSettingsPartial=Not all of Fadester Companion's settings could be deleted from %1: some may have been removed, the rest are still there.
 
 [Types]
 ; Hidden (the Types box is not shown). "full" stays first, so a silent run without /COMPONENTS installs every part as
@@ -507,7 +509,7 @@ var
   UOpenDeck, UOpenDeckToken, URecordSid, URecordAppData, URecordLocalAppData, USettingsFolder: String;
   UOpenDeckSelected, USettingsOffered, USettingsSelected, UNeedRestart: Boolean;
   { The extra approval for deleting the Companion's settings (D2): given, for this folder, in this pass of the list. }
-  USettingsConfirmed, USettingsDeleted: Boolean;
+  USettingsConfirmed, USettingsDeleted, USettingsPartial: Boolean;
   USettingsAskedFor, USettingsKeptWhy: String;
   { "Also remove VJster from Chrome": ticked only when nothing on this PC can still use VJster (D1), and why not. }
   UChromeSafe, UChromeUserSet: Boolean;
@@ -528,8 +530,9 @@ var
   ULeftFolders, URemoved: String;
   { Parts whose "downgrade allowed" line is in the log already. }
   DowngradeLogged: String;
-  { "Could not tell whether the Store edition is installed" is in the log (once). }
-  StoreUnknownLogged: Boolean;
+  { The Store edition's state for the person at this desktop, decided once per run (StoreEditionState). }
+  StoreStateKnown: Boolean;
+  StoreStateCached: Integer;
 
 function ProcessIdToSessionId(ProcessId: DWORD; var SessionId: DWORD): BOOL;
   external 'ProcessIdToSessionId@kernel32.dll stdcall';
@@ -1124,30 +1127,62 @@ end;
   FadesterCompanion.iss includes; Codex review 3). }
 #include "store-state.iss"
 
-{ The Store edition is installed for the signed-in person (or setup's own account): the line is greyed and the
-  Companion's installer is not run. When setup cannot tell (a package list it cannot open or read), it says so in the
-  log and leaves the decision to the Companion's own setup, which refuses then (it checks with the same rules; the
-  last page says the Companion did not install). }
-function StoreEditionInstalled(): Boolean;
+function ProcessOwnerSid(Pid: DWORD): String; forward;
+
+{ The Store edition for the person at this desktop, decided once per run: their own package list (store-state.iss),
+  HKCU only when setup runs as them, else their settings hive (an elevating administrator's own Store copy never
+  counts; Codex review 4). The person must be the desktop's owner, found for sure (SignedInByDesktop); otherwise, or
+  when the list cannot be read, the answer is unknown: the Companion is not installed and the last page says why
+  (CoStoreUnknown, the Companion's own setup's sentence). }
+function StoreEditionState(): Integer;
 var
-  Mine, Person: Integer;
+  Me: String;
 begin
-  { The Store keeps its packages per user: the signed-in person's, not those of the administrator setup runs as. }
-  FindSignedInUser();
-  Mine := StoreState(HKCU, '');
-  Person := StoreAbsent;
-  if SignedInSid <> '' then Person := StoreState(HKEY_USERS, SignedInSid + '\');
-  Result := (Mine = StorePresent) or (Person = StorePresent);
-  if not Result and ((Mine = StoreUnknown) or (Person = StoreUnknown)) and not StoreUnknownLogged then
+  if StoreStateKnown then
   begin
-    StoreUnknownLogged := True;
-    Log('STORE-EDITION: could not tell whether the Microsoft Store edition is installed; Fadester Companion''s own setup decides (and refuses then).');
+    Result := StoreStateCached;
+    Exit;
+  end;
+  FindSignedInUser();
+  Me := ProcessOwnerSid(GetCurrentProcessId());
+  if not SignedInByDesktop or (SignedInSid = '') then
+  begin
+    Result := StoreUnknown;
+    Log('STORE-EDITION: the person at this desktop cannot be told; whether the Microsoft Store edition is installed is unknown.');
+  end
+  else if (Me <> '') and (CompareText(SignedInSid, Me) = 0) then
+  begin
+    Result := StoreState(HKCU, '');
+    Log('STORE-EDITION: looked in the settings of the person at this desktop, which setup runs as (HKCU): ' + IntToStr(Result) + '.');
+  end
+  else if RegKeyExists(HKEY_USERS, SignedInSid) then
+  begin
+    Result := StoreState(HKEY_USERS, SignedInSid + '\');
+    Log('STORE-EDITION: looked in the settings of the person at this desktop (HKEY_USERS\' + SignedInSid + '): ' + IntToStr(Result) + '.');
+  end
+  else
+  begin
+    Result := StoreUnknown;
+    Log('STORE-EDITION: the settings of the person at this desktop are not loaded; whether the Microsoft Store edition is installed is unknown.');
   end;
 #ifdef BREAK_STORE_GUARD
-  Result := False;
+  Result := StoreAbsent;
 #endif
+  StoreStateCached := Result;
+  StoreStateKnown := True;
 end;
 
+{ Installed for the person at this desktop: the line is greyed and the Companion's installer is not run. }
+function StoreEditionInstalled(): Boolean;
+begin
+  Result := StoreEditionState() = StorePresent;
+end;
+
+{ Setup cannot tell: the Companion's installer is not run either (it would refuse), and the last page says why. }
+function StoreEditionUnknown(): Boolean;
+begin
+  Result := StoreEditionState() = StoreUnknown;
+end;
 function StandaloneVjsterPresent(): Boolean;
 begin
   Result := DirExists(StreamDeckPluginsFolder() + '\com.jbrick2070.vjster.sdPlugin') or
@@ -3114,17 +3149,6 @@ begin
   end;
 end;
 
-{ A SID made only of the characters a SID has (S, digits, dashes), so passing it on can add nothing else to the
-  Companion's command line; that setup checks the rest itself (FadesterCompanion.iss, PersonSidShape). }
-function SidChars(const S: String): Boolean;
-var
-  I: Integer;
-begin
-  Result := S <> '';
-  for I := 1 to Length(S) do
-    if not (((S[I] >= '0') and (S[I] <= '9')) or (S[I] = '-') or (S[I] = 'S')) then Result := False;
-end;
-
 { Runs one part's own installer. '' when it worked, else the message for the Preparing page. }
 function RunInstaller(P: Integer): String;
 var
@@ -3140,19 +3164,17 @@ begin
   ExtractTemporaryFile(ProductFile(P));
   Log('Running ' + ProductFile(P));
   Args := '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-';
-  { The Companion's own setup always checks the Store edition itself, with the same rules (Codex review 3). It is
-    told who the person is only when that is established: the person this setup was told (/PERSONSID), or the
-    desktop's owner it found; it then still checks that this is the person it finds itself. }
+  { The Companion's own setup always checks the Store edition itself, with the same rules and the same person (the
+    desktop's owner); nothing about the person is passed on (Codex reviews 3 and 4). }
   if P = PCo then
   begin
-    if SidChars(TrimText(CmdValue('/PERSONSID'))) then Args := Args + ' /PERSONSID=' + TrimText(CmdValue('/PERSONSID'))
-    else if SignedInByDesktop and (SignedInSid <> '') then Args := Args + ' /PERSONSID=' + SignedInSid;
 #ifdef LEFT_SILENT_TEST
     { CI only (the test-only build): the Companion's test switches passed on, so its checks are tested through
       this setup too. }
     if CmdValue('/COTESTSTOREKEY') <> '' then Args := Args + ' "/COTESTSTOREKEY=' + CmdValue('/COTESTSTOREKEY') + '"';
+    if CmdValue('/COTESTPERSON') <> '' then Args := Args + ' /COTESTPERSON=' + CmdValue('/COTESTPERSON');
     if SwitchGiven('/COTESTNODESKTOP') then Args := Args + ' /COTESTNODESKTOP';
-    if SwitchGiven('/COTESTNOPERSON') then Args := Args + ' /COTESTNOPERSON';
+    if SwitchGiven('/COTESTSECONDEXPLORER') then Args := Args + ' /COTESTSECONDEXPLORER';
 #endif
     Log('COMPANION: its own setup runs with ' + Args);
   end;
@@ -3187,7 +3209,7 @@ end;
 function PartWillRun(P: Integer): Boolean;
 begin
   Result := WizardIsComponentSelected(ProductComponent(P)) and (ChildState[P] = 0);
-  if Result and (P = PCo) and StoreEditionInstalled() then Result := False;
+  if Result and (P = PCo) and (StoreEditionInstalled() or StoreEditionUnknown()) then Result := False;
   if Result and NewerInstalled(ProductName(P), ProductAppId(P), ProductVersion(P)) then Result := False;
 end;
 
@@ -3203,6 +3225,13 @@ begin
     Log('STORE-EDITION: Fadester Companion left alone: the Microsoft Store edition is installed (checked again before its installer).');
     ChildState[P] := 3;
     SetOutcome('CO', CustomMessage('DoneStore'));
+    Exit;
+  end;
+  if (P = PCo) and StoreEditionUnknown() then
+  begin
+    Log('STORE-EDITION: Fadester Companion not installed: setup could not tell whether the Microsoft Store edition is installed for the person at this desktop.');
+    ChildState[P] := 3;
+    SetOutcome('CO', CustomMessage('CoStoreUnknown'));
     Exit;
   end;
   if NewerInstalled(ProductName(P), ProductAppId(P), ProductVersion(P)) then
@@ -4021,7 +4050,7 @@ procedure LoadUninstallPlan();
 var
   P: Integer;
   Version, Exe, AppPath, Owner, Recorded, Folder, Token: String;
-  CompanionGoes: Boolean;
+  CompanionGoes, OfferStore, OfferFolder: Boolean;
 begin
   SetArrayLength(UInstalled, ProductCount);
   SetArrayLength(USelected, ProductCount);
@@ -4119,10 +4148,16 @@ begin
   USettingsFolder := '';
   if URecordLocalAppData <> '' then USettingsFolder := URecordLocalAppData + '\FadesterTourBox';
   CompanionGoes := USelected[PCo] or not UInstalled[PCo];
-  USettingsOffered := not UninstallUnattended() and (USettingsFolder <> '') and DirExists(USettingsFolder) and
-                      (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and
-                      (StoreState(HKEY_USERS, URecordSid + '\') = StoreAbsent) and (not UInstalled[PCo] or (UExe[PCo] <> '')) and
-                      RecordedPersonAtDesktop();
+  { Whether the box can be offered for this folder at all (a person at the screen aside): the recorded person's
+    settings, loaded, no Store edition established absent... (Codex reviews 3 and 5). }
+  OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and (StoreState(HKEY_USERS, URecordSid + '\') = StoreAbsent);
+#ifdef BREAK_SETTINGS_OFFER_GUARD
+  { CI's mutation run (suite-settings-store): the Store edition's state no longer decides the offer. }
+  OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid);
+#endif
+  OfferFolder := (USettingsFolder <> '') and DirExists(USettingsFolder) and OfferStore and (not UInstalled[PCo] or (UExe[PCo] <> ''));
+  USettingsOffered := not UninstallUnattended() and OfferFolder and RecordedPersonAtDesktop();
+  Log('UNINSTALL-PLAN: the settings box can be offered for ' + USettingsFolder + ': ' + YesNo(OfferFolder) + ' (the Store edition established absent: ' + YesNo(OfferStore) + ').');
   { Ticked while offered and the Companion goes (owner decision 3; the list's Companion row turns it on and off);
     Remove then asks once more (ShowUninstallChoices). }
   USettingsSelected := USettingsOffered and CompanionGoes;
@@ -4132,7 +4167,7 @@ begin
   { CI only (the test-only build, suite-settings-store): a quiet uninstall acts as if deleting the recorded person's
     settings had been chosen and approved; SettingsDeleteAllowed still checks everything but the person at the screen
     (the Store edition's state above all). }
-  if SwitchGiven('/COTESTDELETECHECK') and UninstallUnattended() and (USettingsFolder <> '') then
+  if SwitchGiven('/COTESTDELETECHECK') and UninstallUnattended() and OfferFolder then
   begin
     USettingsSelected := True;
     USettingsConfirmed := True;
@@ -5208,9 +5243,9 @@ begin
       end
       else
       begin
-        USettingsKeptWhy := 'could not be deleted';
-        Log('UNINSTALL-SETTINGS: kept (could not be deleted)');
-        Log('UNINSTALL: could not remove ' + USettingsFolder);
+        { DelTree can remove some files before it stops (Codex review 4): never said to be kept then. }
+        USettingsPartial := True;
+        Log('UNINSTALL-SETTINGS: could not all be deleted; some may have been removed (' + USettingsFolder + ')');
       end;
     end
     else
@@ -5264,7 +5299,9 @@ begin
     if ChromeNote <> '' then Final := Final + #13#10#13#10 + ChromeNote;
     Final := Final + Orphans;
     { Said once: why, when deleting was chosen and approved but the check right before it refused. }
-    if (USettingsFolder <> '') and DirExists(USettingsFolder) then
+    if USettingsPartial then
+      Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('CoUninstSettingsPartial'), [USettingsFolder])
+    else if (USettingsFolder <> '') and DirExists(USettingsFolder) then
     begin
       if USettingsSelected and USettingsConfirmed and (USettingsKeptWhy <> '') then
         Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstSettingsKeptWhy'), [USettingsFolder])

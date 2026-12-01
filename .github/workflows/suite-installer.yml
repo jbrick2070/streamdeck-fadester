@@ -278,6 +278,9 @@ jobs:
           - { guard: SETTINGS_SILENT, defines: 'BREAK_SETTINGS_SILENT_GUARD', test: settings-quiet, expect: 'a quiet uninstall does not offer or choose the settings' }
           - { guard: SETTINGS_RECHECK, defines: 'BREAK_SETTINGS_RECHECK_GUARD', test: settings-quiet, expect: 'settings kept in a quiet uninstall' }
           - { guard: CHROME_SILENT, defines: 'BREAK_CHROME_SILENT_GUARD', test: chrome-quiet, expect: 'entry kept with /REMOVEVJSTERCHROME' }
+          # Suite Setup's uninstaller offers to delete the Companion's settings only when the Store edition is established
+          # absent (Codex review 5): a test-only build, since the offer is checked through its CI stand-in.
+          - { guard: SETTINGS_OFFER, defines: 'BREAK_SETTINGS_OFFER_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'unreadable: the uninstall window would not offer the settings' }
           # The Companion's own uninstaller never deletes its settings when run quietly (companion-setup parity).
           - { guard: COMPANION_QUIET, defines: 'BREAK_COMPANION_QUIET_GUARD', test: companion-quiet, expect: 'settings kept in a quiet Companion uninstall' }
     steps:

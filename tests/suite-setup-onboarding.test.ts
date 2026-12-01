@@ -88,7 +88,7 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
   it("does not hand Stream Deck this copy while it is still removing one, and says so with Help, also in a silent run", () => {
     const outcome = body("StreamDeckOutcome");
     const pending = outcome.indexOf("else if SdPendingRemoval() then");
-    const handOff = outcome.indexOf("ShellExecAsOriginalUser('open', Package");
+    const handOff = outcome.indexOf("HandToDesktop(Package, '', 'Stream Deck package')");
     expect(pending).toBeGreaterThan(0);
     expect(pending).toBeLessThan(handOff);
     expect(outcome).toContain("Log('SD-PENDING: not handed off: Stream Deck is still removing an older copy: ' + SdPendingFolder());");
@@ -169,7 +169,8 @@ describe("Suite Setup: VJster in Chrome, the store page only (OD-A, owner decisi
     expect(finish).toMatch(/if VjsterBox\.Checked then\s+begin\s+\{[^}]*\}\s+if WizardForm\.YesRadio\.Visible and WizardForm\.YesRadio\.Checked then\s+Log\('VJSTER-STORE: Windows restarts now, so the store page is not opened; nothing is written for Chrome\.'\)\s+else\s+OpenVjsterStore\(\);/);
     // a browser that could not be started is said (a message box with the address), never a fallback write
     const store = body("OpenVjsterStore");
-    expect(store).toContain("SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStorePage()]), mbError, MB_OK, IDOK);");
+    // no browser started as the person at this desktop: the address, in a box it can be copied from (VjsterOpenFailed)
+    expect(store).toContain("ShowAddress(VjsterStorePage());");
     expect(store).not.toMatch(/RegWrite/);
     // the Companion first (in the notification area when the store page opens too), then VJster (design v2, C2)
     expect(body("NextButtonClick")).toMatch(/if \(CurPageID = wpFinished\) then\s+begin\s+FinishCompanion\(\);\s+FinishVjster\(\);/);
@@ -185,8 +186,10 @@ describe("Suite Setup: VJster in Chrome, the store page only (OD-A, owner decisi
     // the store page as the signed-in person: in Chrome, else Edge, else the default browser
     expect(store).toContain("Browser := ChromeExePath();");
     expect(store).toContain("if Browser = '' then Browser := EdgeExePath();");
-    expect(store).toContain("ShellExecAsOriginalUser('open', Browser, VjsterStorePage(),");
-    expect(store.indexOf("ShellExecAsOriginalUser('open', Browser")).toBeLessThan(store.indexOf("ShellExecAsOriginalUser('open', VjsterStorePage(),"));
+    // as the person at this desktop, verified (HandToDesktop, shared with the Companion's setup); else the address
+    expect(store).toContain("Result := HandToDesktop(Browser, VjsterStorePage(), 'VJster store page');");
+    expect(store.indexOf("HandToDesktop(Browser")).toBeLessThan(store.indexOf("HandToDesktop(VjsterStorePage(), '', 'page')"));
+    expect(store).toContain("ShowAddress(VjsterStorePage());");
     // in setup's language, so the store's words match what the last page quotes (design v2, C3.2)
     expect(body("VjsterStorePage")).toContain("Result := VjsterStoreUrl + '?hl=' + HelpLangCode();");
     // the messages of the entry are gone in all 13 languages
@@ -288,7 +291,8 @@ describe("Suite Setup: the last page is short, nothing important hidden (hand te
     const url = body("HelpUrl");
     expect(url).toContain("Result := HelpSite + HelpLangCode() + '/' + Page + '.html';");
     expect(url).toContain("if Anchor <> '' then Result := Result + '#' + Anchor;");
-    expect(body("OpenHelp")).toContain("ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(body("OpenHelp")).toContain("if HandToDesktop(Url, '', 'page') then Log('HELP: opened ' + Url)");
+    expect(body("OpenHelp")).toContain("else ShowAddress(Url);");
     // one link in the wizard's bottom bar on every page, opposite the buttons, kept clear of Back
     const link = body("BuildHelpLink");
     expect(link).toContain("HelpLink.Parent := WizardForm;");
@@ -416,6 +420,10 @@ describe("Suite Setup: agy round 1 on step 4", () => {
   it("looks at the signed-in person's App Paths before HKCU", () => {
     const exe = body("ChromeExePath");
     expect(exe.indexOf("HKEY_USERS, SignedInSid")).toBeLessThan(exe.indexOf("HKCU, ChromeAppPath"));
+    // a per-user Chrome only of the desktop's owner found for sure (as the Companion's setup), never a guess
+    expect(exe).toContain("if not FileExists(Result) and SignedInByDesktop then Result := SignedInLocalAppData + '\\Google\\Chrome\\Application\\chrome.exe';");
+    expect(exe).toContain("else if SignedInByDesktop and (SignedInSid <> '') and RegQueryStringValue(HKEY_USERS, SignedInSid");
+    expect(exe).toMatch(/else if SignedInByDesktop and \(CompareText\(SignedInLocalAppData, ExpandConstant\('\{localappdata\}'\)\) = 0\) and\s+RegQueryStringValue\(HKCU, ChromeAppPath/);
   });
 
   it("titles setup's own message boxes too", () => {
@@ -508,7 +516,9 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     expect(body("FinishVjster")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then\s+begin\s+Log\('VJSTER-STORE: a silent run opens no browser\.'\);\s+Exit;/);
     expect(body("OpenVjsterStore")).toMatch(/begin\s+Result := False;\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;/);
     expect(body("ShowFinishedPage")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;\s+Page := WizardForm\.FinishedPage;/);
-    for (const call of script.match(/ShellExecAsOriginalUser\([^;]*;/g) ?? []) expect(call).toContain("ewNoWait");
+    // every hand-off goes through HandToDesktop, which never waits on what it starts
+    expect(script).not.toMatch(/\w+AsOriginalUser\(/);
+    expect(read("installer/hand-to-desktop.iss")).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
   });
 
   it("shows no message box a scripted run could wait on", () => {

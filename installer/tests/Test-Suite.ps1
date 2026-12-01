@@ -612,6 +612,7 @@ function Test-SuiteStoreChain {
     # A skip, as for the Store edition itself: exit code 0, and the summary line says it (installer/README.md).
     Check ($r.Code -eq 0) "unreadable list: setup ends as for any part it leaves out, exit 0 (exit $($r.Code))"
     Check ($r.Log -cmatch 'STORE-EDITION: Fadester Companion not installed: setup could not tell') 'unreadable list: a deployer finds the reason in the log'
+    Check ($r.Log -cmatch 'COMPANION-SKIPPED-STORE-UNKNOWN: ') 'unreadable list: the skip has a line of its own to look for'
     Check (-not ($r.Log -cmatch 'FAILED: Fadester Companion')) 'unreadable list: no "did not install (exit code ...)" line'
     Check (-not (Installed $c.companion.appId)) 'unreadable list: no Companion installed through Suite Setup'
     if (Installed $c.playlister.appId) { $null = Uninstall $c.playlister.appId 'suite-store-chain-playlister-cleanup' }
@@ -1503,6 +1504,7 @@ function Test-SuiteUninstallCompanionRunning {
     Check (-not $app.HasExited) 'Fadester Companion is running before the uninstall (precondition)'
     $u = Uninstall-Suite 'companion-running'
     Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds while the Companion runs (exit $($u.Code))"
+    Check ($u -and $u.Log -cmatch 'COMPANION-OPEN: Fadester Companion is running from') 'the suite saw the Companion running (the list says Remove closes it first)'
     Check (-not (Installed $c.companion.appId)) 'Fadester Companion''s entry is gone'
     Check (-not (Test-Path -LiteralPath $exe)) 'Fadester Companion''s files are gone'
     $left = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($companionDir, [StringComparison]::OrdinalIgnoreCase) }

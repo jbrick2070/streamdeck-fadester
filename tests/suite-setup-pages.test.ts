@@ -64,9 +64,10 @@ describe("Suite Setup 2: the pages", () => {
     expect(read("installer/update-pins.mjs")).not.toContain("vjsterExtension");
     expect(script).toContain("VjsterStoreUrl = 'https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb';");
     const click = body("OpenVjsterStore");
-    // as the signed-in person, never elevated; a failure is said, never fatal
-    expect(click).toContain("ShellExecAsOriginalUser('open', VjsterStorePage(), '', '', SW_SHOWNORMAL, ewNoWait, Code)");
-    expect(click).toContain("CustomMessage('VjsterOpenFailed')");
+    // as the person at this desktop, never elevated; a failure shows the address (ShowAddress says VjsterOpenFailed)
+    expect(click).toContain("Result := HandToDesktop(VjsterStorePage(), '', 'page');");
+    expect(click).toContain("ShowAddress(VjsterStorePage());");
+    expect(body("ShowAddress")).toContain("FmtMessage(CustomMessage('VjsterOpenFailed'), [''])");
     expect(click).not.toMatch(/Abort|RaiseException/);
   });
 
@@ -173,7 +174,9 @@ describe("Suite Setup 2: the pages", () => {
     expect(start).toContain("if WizardForm.YesRadio.Visible and WizardForm.YesRadio.Checked then Exit;");
     expect(start).toContain("Args := '--language ' + HelpLangCode();");
     expect(start).toContain("if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';");
-    expect(start).toContain("ExecAsOriginalUser(CompanionExe(''), Args, '', SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(start).toContain("if HandToDesktop(CompanionExe(''), Args, 'open Companion') then");
+    // not started as the person at this desktop for sure: said, with how to start it (as the Companion's own setup)
+    expect(start).toContain("SuppressibleMsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK, IDOK);");
     // never beside the restart question (Inno Setup hid its run list there too)
     expect(body("ShowFinishedPage")).toContain("CompanionBox.Visible := CompanionJustInstalled() and not Restart;");
   });

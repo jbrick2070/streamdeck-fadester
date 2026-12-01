@@ -188,7 +188,9 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("TestStandsInForDesktop")).toMatch(/Result := False;\n#ifdef LEFT_SILENT_TEST\n\s+Result := SwitchGiven\('\/COTESTDELETECHECK'\);\n#endif/);
     // Help in the uninstall windows: an elevated desktop (UAC off, the built-in Administrator) gets the address
     expect(body("OpenUrlUnelevated").indexOf("if DesktopRunsElevated(Me) then")).toBeLessThan(body("OpenUrlUnelevated").indexOf("Exec(ExpandConstant('{win}\\explorer.exe')"));
-    const elevated = body("DesktopRunsElevated");
+    // shared with the Companion's setup (installer/hand-to-desktop.iss)
+    const shared = read("installer/hand-to-desktop.iss");
+    const elevated = shared.slice(shared.indexOf("function DesktopRunsElevated("), shared.indexOf("\nend;\n", shared.indexOf("function DesktopRunsElevated(")));
     expect(elevated).toContain("'EnableLUA'");
     expect(elevated).toContain("'FilterAdministratorToken'");
     expect(elevated).toContain("(Copy(Sid, Length(Sid) - 3, 4) = '-500')");

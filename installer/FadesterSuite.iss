@@ -30,7 +30,9 @@
 ; (the help's setup page, in setup's language), and "Add VJster to Chrome". The wizard's Help link is in the bottom
 ; bar of every page.
 ;
-; Safety rules: never closes OBS, Stream Deck, OpenDeck or Fadester Companion (asks you to), never replaces a newer
+; Safety rules: setup never closes OBS, Stream Deck, OpenDeck or Fadester Companion (asks you to); the uninstaller never
+; closes OBS, Stream Deck or OpenDeck, and a Fadester Companion it removes is closed first by the Companion's own
+; uninstaller (the uninstall list says so when the Companion is open; see "Uninstall" below). Setup never replaces a newer
 ; installed component (unless /ALLOWDOWNGRADE), never installs the standalone Companion beside the Microsoft Store
 ; edition (checked again right before its installer runs, whatever the command line says), never adds Fadester for OBS
 ; to Stream Deck beside its pre-0.10 copy, and never deletes settings, scene collections or profiles.
@@ -104,6 +106,10 @@
 ; while its marker matches and no link is on its way; removes only empty folders the parts leave behind. Fadester
 ; Companion's settings: ticked with a person at the screen, deleted only after one more approval (Delete settings and
 ; remove / Go back / Cancel) and a check right before; never in a quiet uninstall. Each step is named with "k of N".
+; A running Fadester Companion that goes is closed first by its own uninstaller (asked to quit, then ended 5 s later,
+; CloseRunningOrStop in FadesterCompanion.iss): with a person at the screen the list says so under it while the
+; Companion row is ticked (CoUninstOpen, the Companion's own words); a quiet uninstall asks nothing and the same happens
+; when the Companion is recorded as "new" (COMPANION-OPEN in the log). If it cannot be closed, nothing else is removed.
 ;
 ; Languages: the suite's 13. English is in [CustomMessages] below; the others are in installer\lang\<code>.isl, one
 ; file per language for this setup and FadesterCompanion.iss together (tests/companion-installer-languages.test.ts
@@ -114,7 +120,7 @@
 ; VJSTER-EXT-IGNORED, SD-PENDING, CHROME-ENTRY, VJSTER-STORE, HELP, COMPANION, LEFTOVERS, LEFT-SCAN, LEFT-PATH,
 ; LEFT-MOVED, LEFT-MOVE-FAILED, LEFT-SKIPPED, OD-UPGRADE, INSTALLED, FAILED, OWNER, Summary [ID], UNINSTALL-PLAN,
 ; UNINSTALLED, UNINSTALL-FAILED, UNINSTALL-OBS-RUNNING, UNINSTALL-OPENDECK-RUNNING, UNINSTALL-CANCELLED,
-; UNINSTALL-SETTINGS-ASK, UNINSTALL-SETTINGS, UNINSTALL-SUMMARY.
+; UNINSTALL-SETTINGS-ASK, UNINSTALL-SETTINGS, UNINSTALL-SUMMARY, COMPANION-OPEN, COMPANION-SKIPPED-STORE-UNKNOWN.
 
 #ifndef SuiteVersion
   #error Build with installer\build-suite.ps1, which passes the component defines.
@@ -279,6 +285,7 @@ en.UninstRowUnknown=%1 %2 (not known who installed it)
 en.UninstRowOpenDeck=Fadester for OBS in OpenDeck (added by Fadester Suite)
 en.UninstSettings=Also delete Fadester Companion's settings
 en.UninstRemove=Remove
+en.CoUninstOpen=Fadester Companion is open: %1 closes it first, and its controls stop.
 en.UninstObsOpen=OBS Studio is open. Close OBS Studio (File > Exit), then uninstall again. Fadester Suite never closes OBS for you. Nothing was removed.
 en.UninstOpenDeckOpen=OpenDeck is open. Close OpenDeck's window, and if OpenDeck still has an icon beside the clock, right-click it and choose Quit. Then uninstall again. Nothing was removed.
 en.UninstFailed=%1 could not be removed (exit code %2). Fadester Suite stays installed so you can try again; what was already removed stays removed.
@@ -539,6 +546,9 @@ var
   UChromeBox: TNewCheckBox;
   UList: TNewCheckListBox;
   USettingsBox: TNewCheckBox;
+  { Fadester Companion runs from its install folder (known for sure): the list says that Remove closes it first. }
+  UCompanionOpen: Boolean;
+  UCompanionOpenLabel: TNewStaticText;
   URowKind: array of Integer;
   ULeftFolders, URemoved: String;
   { Parts whose "downgrade allowed" line is in the log already. }
@@ -1440,6 +1450,15 @@ begin
   A := GetFileAttributesW(Path);
   Result := (A <> InvalidAttributes) and ((A and ReparsePoint) = 0);
 end;
+
+{ Opening as the person at this desktop, verified: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop,
+  CleanHandOffLinks (shared with FadesterCompanion.iss, so the finish-page actions, Help and the Stream Deck hand-off
+  run as the desktop's owner, as the Companion's own setup does). }
+#define HandOffName "Fadester Suite hand-off"
+#define HandOffTitle "Fadester Suite Setup"
+#include "hand-to-desktop.iss"
+
+procedure ShowAddress(const Url: String); forward;
 
 { Path and every folder above it, up to and including Stop (a profile folder), checked one by one: each is there, can
   be read and is no link. With AllowMissing, parts at the end that are not there yet (a backup folder still to be
@@ -2360,7 +2379,9 @@ begin
   FindSignedInUser();
   Result := ExpandConstant('{commonpf64}\Google\Chrome\Application\chrome.exe');
   if not FileExists(Result) then Result := ExpandConstant('{commonpf32}\Google\Chrome\Application\chrome.exe');
-  if not FileExists(Result) then Result := SignedInLocalAppData + '\Google\Chrome\Application\chrome.exe';
+  { A per-user Chrome only of the person who owns this desktop, found for sure (as the Companion's setup): otherwise
+    SignedInLocalAppData and HKCU may be an administrator's, or a guess. }
+  if not FileExists(Result) and SignedInByDesktop then Result := SignedInLocalAppData + '\Google\Chrome\Application\chrome.exe';
   if not FileExists(Result) then
   begin
     Result := '';
@@ -2369,9 +2390,9 @@ begin
       not the person's). HKCU only when it is the person's (not elevated with another account). }
     if RegQueryStringValue(HKLM64, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
     else if RegQueryStringValue(HKLM32, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then Result := RemoveQuotes(Path)
-    else if (SignedInSid <> '') and RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
+    else if SignedInByDesktop and (SignedInSid <> '') and RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path)
-    else if ((SignedInSid = '') or (CompareText(SignedInLocalAppData, ExpandConstant('{localappdata}')) = 0)) and
+    else if SignedInByDesktop and (CompareText(SignedInLocalAppData, ExpandConstant('{localappdata}')) = 0) and
             RegQueryStringValue(HKCU, ChromeAppPath, '', Path) and FileExists(RemoveQuotes(Path)) then
       Result := RemoveQuotes(Path);
   end;
@@ -3239,6 +3260,7 @@ procedure BuildHelpLink(); forward;
 function InitializeSetup(): Boolean;
 begin
   Result := True;
+  CleanHandOffLinks();
 #ifdef LEFT_SILENT_TEST
   if GetEnv('CI') <> 'true' then
   begin
@@ -3372,6 +3394,8 @@ begin
     if SwitchGiven('/COTESTNODESKTOP') then Args := Args + ' /COTESTNODESKTOP';
     if SwitchGiven('/COTESTSECONDEXPLORER') then Args := Args + ' /COTESTSECONDEXPLORER';
 #endif
+    { A newer Companion is replaced only when /ALLOWDOWNGRADE allowed it here: its own silent setup refuses otherwise. }
+    if SwitchGiven('/ALLOWDOWNGRADE') then Args := Args + ' /ALLOWDOWNGRADE';
     Log('COMPANION: its own setup runs with ' + Args);
   end;
   if not Exec(ExpandConstant('{tmp}\' + ProductFile(P)), Args, '', SW_HIDE, ewWaitUntilTerminated, Code) then
@@ -3426,6 +3450,10 @@ begin
   if (P = PCo) and StoreEditionUnknown() then
   begin
     Log('STORE-EDITION: Fadester Companion not installed: setup could not tell whether the Microsoft Store edition is installed for the person at this desktop.');
+    { One line of its own for deployment tools to look for: a silent run without a desktop user (no Explorer of this
+      session) ends with exit code 0, the Companion left out (installer\README.md, "Never beside the Microsoft Store
+      edition"). }
+    Log('COMPANION-SKIPPED-STORE-UNKNOWN: Fadester Companion was not installed (the Microsoft Store edition could not be checked for the person at this desktop); the other parts went on, and the exit code stays 0.');
     ChildState[P] := 3;
     SetOutcome('CO', CustomMessage('CoSuiteStoreUnknown'));
     Exit;
@@ -3553,7 +3581,6 @@ end;
 { The Stream Deck hand-off and its lines. The old-ID and both-IDs lines are said whether or not the part was ticked. }
 procedure StreamDeckOutcome();
 var
-  Code: Integer;
   Package, Deck: String;
 begin
   StreamDeckOfferWanted();
@@ -3586,14 +3613,16 @@ begin
     { Stream Deck installs the plugin itself, as the signed-in user, so its own files are never written behind its
       back. This is a hand-off: Stream Deck says when it is installed. }
     { "Pick Fadester Starter" only on a first install: someone updating has their own profile (hand test F4). }
-    if ShellExecAsOriginalUser('open', Package, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+    if HandToDesktop(Package, '', 'Stream Deck package') then
     begin
       if SdHadFadester then SetOutcome('SD', CustomMessage('DoneSdImporting'))
       else SetOutcome('SD', CustomMessage('DoneSdImporting') + ' ' + CustomMessage('DoneSdStarter'));
     end
     else
     begin
-      Log('Could not hand Fadester for OBS to Stream Deck: ' + SysErrorMessage(Code));
+      { Not opened as the person at this desktop for sure (or Explorer could not start): the last page says to open
+        the package by hand. }
+      Log('Fadester for OBS was not handed to Stream Deck; the last page says to open the package by hand.');
       SetOutcome('SD', FmtMessage(CustomMessage('DoneSdOpen'), [Package]));
     end;
   end
@@ -3764,7 +3793,6 @@ end;
   never fatal. True when a browser was started. }
 function OpenVjsterStore(): Boolean;
 var
-  Code: Integer;
   Browser: String;
 begin
   Result := False;
@@ -3774,18 +3802,19 @@ begin
   if Browser = '' then Browser := EdgeExePath();
   if Browser <> '' then
   begin
-    Result := ShellExecAsOriginalUser('open', Browser, VjsterStorePage(), '', SW_SHOWNORMAL, ewNoWait, Code);
+    Result := HandToDesktop(Browser, VjsterStorePage(), 'VJster store page');
     if Result then Log('VJSTER-STORE: opened the Chrome Web Store page in ' + Browser + ': ' + VjsterStorePage())
-    else Log('VJSTER-STORE: could not start ' + Browser + ': ' + SysErrorMessage(Code) + '; trying the default browser.');
+    else Log('VJSTER-STORE: ' + Browser + ' was not started as the person at this desktop; trying the default browser.');
   end;
   if Result then Exit;
-  Result := ShellExecAsOriginalUser('open', VjsterStorePage(), '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  Result := HandToDesktop(VjsterStorePage(), '', 'page');
   if Result then
     Log('VJSTER-STORE: opened the Chrome Web Store page in the default browser.')
   else
   begin
-    Log('VJSTER-STORE: could not open the browser: ' + SysErrorMessage(Code));
-    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStorePage()]), mbError, MB_OK, IDOK);
+    { Not as the person at this desktop for sure: the address, to be opened by hand. }
+    Log('VJSTER-STORE: no browser was started; the address is shown.');
+    ShowAddress(VjsterStorePage());
   end;
 end;
 
@@ -3822,18 +3851,11 @@ begin
   if Anchor <> '' then Result := Result + '#' + Anchor;
 end;
 
-{ Opens a help page as the person signed in (setup only: not supported at uninstall time). A failure shows the address. }
+{ Opens a help page as the person at this desktop (HandToDesktop); otherwise the address is shown, to be opened by hand. }
 procedure OpenHelp(const Url: String);
-var
-  Code: Integer;
 begin
-  if ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
-    Log('HELP: opened ' + Url)
-  else
-  begin
-    Log('HELP: could not open the browser: ' + SysErrorMessage(Code));
-    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [Url]), mbError, MB_OK, IDOK);
-  end;
+  if HandToDesktop(Url, '', 'page') then Log('HELP: opened ' + Url)
+  else ShowAddress(Url);
 end;
 
 { The wizard's Help link: the help page for the page on screen. It changes nothing, so it is safe to click while a
@@ -3873,7 +3895,6 @@ end;
   there is nothing to wait for. Nothing in a silent run or with "Yes, restart now". }
 procedure FinishCompanion();
 var
-  Code: Integer;
   Args: String;
 begin
   if WizardSilent() then Exit;
@@ -3881,10 +3902,14 @@ begin
   if WizardForm.YesRadio.Visible and WizardForm.YesRadio.Checked then Exit;
   Args := '--language ' + HelpLangCode();
   if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';
-  if ExecAsOriginalUser(CompanionExe(''), Args, '', SW_SHOWNORMAL, ewNoWait, Code) then
+  if HandToDesktop(CompanionExe(''), Args, 'open Companion') then
     Log('COMPANION: started with ' + Args)
   else
-    Log('COMPANION: could not start Fadester Companion: ' + SysErrorMessage(Code));
+  begin
+    { Not started as the person at this desktop for sure: said, with how to start it (as the Companion's own setup). }
+    Log('COMPANION: not started; the person is told to open it from the Start menu.');
+    SuppressibleMsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK, IDOK);
+  end;
 end;
 
 { A SysLink label's height for its width (it wraps), or a two-line guess when Windows does not say. }
@@ -4260,6 +4285,38 @@ function RecordedPersonAtDesktop(): Boolean; forward;
 
 function TestStandsInForDesktop(): Boolean; forward;
 
+{ Whether a Fadester Companion program (the app, its engine, the T-bar helper, or the names used up to 0.1.3) runs
+  from Dir, compared by its full folder, so a ZIP copy elsewhere or the Store copy never counts. Only a sure yes is
+  True: this only decides what the list says (the Companion's own uninstaller does the closing and its own checks). }
+function CompanionOpenFrom(const Dir: String): Boolean;
+var
+  Locator, Service, Found, Item: Variant;
+  I: Integer;
+  Path: String;
+begin
+  Result := False;
+  if Dir = '' then Exit;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Found := Service.ExecQuery('SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name = ''Fadester Companion.exe'''
+      + ' OR Name = ''FadesterCompanionBridge.exe'' OR Name = ''FadesterNativeSlider.exe'''
+      + ' OR Name = ''Fadester for TourBox.exe'' OR Name = ''FadesterTourBoxBridge.exe''');
+    for I := 0 to Found.Count - 1 do
+    begin
+      Item := Found.ItemIndex(I);
+      if VarIsNull(Item.ExecutablePath) then Path := '' else Path := Item.ExecutablePath;
+      if (Path <> '') and (CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0) then
+      begin
+        Result := True;
+        Exit;
+      end;
+    end;
+  except
+    Log('Could not check whether Fadester Companion is running: ' + GetExceptionMessage);
+  end;
+end;
+
 procedure LoadUninstallPlan();
 var
   P: Integer;
@@ -4299,6 +4356,10 @@ begin
       Log('UNINSTALL-PLAN: ' + ProductName(P) + ' has an entry but its uninstaller is missing; left alone.');
     Log('UNINSTALL-PLAN: ' + ProductName(P) + ' installed ' + YesNo(UInstalled[P]) + ', owner ' + Owner + ', remove ' + YesNo(USelected[P]));
   end;
+  { A running Companion that goes is closed first by its own uninstaller (CloseRunningOrStop); said in the list. }
+  UCompanionOpen := UInstalled[PCo] and (UExe[PCo] <> '') and CompanionOpenFrom(UAppPath[PCo]);
+  if UCompanionOpen then
+    Log('COMPANION-OPEN: Fadester Companion is running from ' + UAppPath[PCo] + '; if it goes, its own uninstaller closes it first.');
   URecordSid := '';
   URecordAppData := '';
   URecordLocalAppData := '';
@@ -4459,7 +4520,7 @@ begin
   Form := CreateCustomForm(FormWidth, ScaleY(140), True, True);
   try
     Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
-    Form.Caption := CustomMessage('UninstTitle');
+    if IsUninstaller() then Form.Caption := CustomMessage('UninstTitle') else Form.Caption := SetupMessage(msgSetupAppTitle);
     Words := TNewStaticText.Create(Form);
     Words.Parent := Form;
     Words.Left := Margin;
@@ -4494,23 +4555,6 @@ begin
     Form.ShowModal();
   finally
     Form.Free;
-  end;
-end;
-
-{ The desktop of account Sid runs with full administrator rights: UAC is off (EnableLUA 0), or Sid is the built-in
-  Administrator (RID 500) without Admin Approval Mode (FilterAdministratorToken not 1). A missing value is Windows' default. }
-function DesktopRunsElevated(const Sid: String): Boolean;
-var
-  Lua, Filter: Cardinal;
-  Policies: String;
-begin
-  Policies := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System';
-  if not RegQueryDWordValue(HKLM64, Policies, 'EnableLUA', Lua) then Lua := 1;
-  Result := Lua = 0;
-  if not Result and (Copy(Sid, Length(Sid) - 3, 4) = '-500') then
-  begin
-    if not RegQueryDWordValue(HKLM64, Policies, 'FilterAdministratorToken', Filter) then Filter := 0;
-    Result := Filter <> 1;
   end;
 end;
 
@@ -4652,6 +4696,7 @@ var
 begin
   if UList = nil then Exit;
   ListChoices(CompanionGoes, OpenDeckGoes);
+  if UCompanionOpenLabel <> nil then UCompanionOpenLabel.Visible := CompanionGoes and UInstalled[PCo];
   if USettingsBox <> nil then
   begin
     { Ticked whenever the Companion goes, unless the person unticked it (kept across Companion-row clicks); never
@@ -4752,6 +4797,22 @@ begin
       URowKind[I] := -1;
     end;
     if Rows = 0 then UList.Visible := False else Y := UList.Top + UList.Height + ScaleY(8);
+    { Fadester Companion is open: the Companion's own words, shown while its row is ticked (UninstallListClick). Its
+      room is kept either way, so a click in the list never moves anything. }
+    UCompanionOpenLabel := nil;
+    if UCompanionOpen then
+    begin
+      UCompanionOpenLabel := TNewStaticText.Create(Form);
+      UCompanionOpenLabel.Parent := Form;
+      UCompanionOpenLabel.Left := Margin;
+      UCompanionOpenLabel.Top := Y;
+      UCompanionOpenLabel.AutoSize := False;
+      UCompanionOpenLabel.WordWrap := True;
+      UCompanionOpenLabel.Width := Form.ClientWidth - 2 * Margin;
+      UCompanionOpenLabel.Caption := FmtMessage(CustomMessage('CoUninstOpen'), [CustomMessage('UninstRemove')]);
+      UCompanionOpenLabel.AdjustHeight;
+      Y := UCompanionOpenLabel.Top + UCompanionOpenLabel.Height + ScaleY(8);
+    end;
     UList.OnClickCheck := @UninstallListClick;
     UList.OnClick := @UninstallListClick;
     { "Also remove VJster from Chrome", only when an older Suite Setup wrote Chrome's entry (also when no VJster was found: it may
@@ -4854,6 +4915,7 @@ begin
       if Shrink > 0 then
       begin
         UList.Height := UList.Height - Shrink;
+        if UCompanionOpenLabel <> nil then UCompanionOpenLabel.Top := UCompanionOpenLabel.Top - Shrink;
         if UChromeBox <> nil then
         begin
           UChromeBox.Top := UChromeBox.Top - Shrink;
@@ -4905,6 +4967,7 @@ begin
     USettingsBox := nil;
     UChromeBox := nil;
     UChromeWhyLabel := nil;
+    UCompanionOpenLabel := nil;
     Form.Free;
   end;
 end;

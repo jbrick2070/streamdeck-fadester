@@ -133,6 +133,24 @@ describe("Fadester Suite uninstall", () => {
     expect(init.indexOf("LoadUninstallPlan();")).toBeLessThan(init.indexOf("UninstallPreflight()"));
   });
 
+  it("says in its list that a running Fadester Companion is closed first, in the Companion's own words", () => {
+    // The Companion's own uninstaller closes it (CloseRunningOrStop); the Suite never ends a process itself.
+    expect(body("CompanionOpenFrom")).not.toMatch(/Terminate|taskkill|Stop-Process/i);
+    expect(body("CompanionOpenFrom")).toContain("CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0");
+    expect(body("LoadUninstallPlan")).toContain("UCompanionOpen := UInstalled[PCo] and (UExe[PCo] <> '') and CompanionOpenFrom(UAppPath[PCo]);");
+    expect(body("LoadUninstallPlan")).toContain("Log('COMPANION-OPEN: ");
+    const choices = body("ShowUninstallList");
+    expect(choices).toContain("UCompanionOpenLabel.Caption := FmtMessage(CustomMessage('CoUninstOpen'), [CustomMessage('UninstRemove')]);");
+    // shown only while the Companion's row is ticked
+    expect(body("UninstallListClick")).toContain("UCompanionOpenLabel.Visible := CompanionGoes and UInstalled[PCo];");
+    // the same English as the Companion's own uninstall window (the twelve translations are shared)
+    const companion = read("installer", "FadesterCompanion.iss");
+    const line = /^en\.CoUninstOpen=.*$/m;
+    expect(script.match(line)?.[0]).toBe(companion.match(line)?.[0]);
+    // the header no longer says the uninstaller never closes the Companion
+    expect(script).toContain("a Fadester Companion it removes is closed first by the Companion's own");
+  });
+
   it("asks once from Installed apps: its own list is the question, its own note the end", () => {
     const opens = body("UninstallOpensChecklist");
     expect(opens).toContain("TrimText(Command) + ' /SILENT /FADESTERUI'");

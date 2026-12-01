@@ -25,13 +25,15 @@
 ;   Edge), ticked: Finish opens VJster's Chrome Web Store page and the Companion starts in the notification area
 ;   (--after-setup), so it does not cover that page. Never a registry entry for Chrome.
 ; - Never beside the Microsoft Store edition (STORE-EDITION): setup stops before any page, with Suite Setup's sentence.
+; - A silent run never puts this version over a newer installed one (SKIP-NEWER): it stops, exit code 1, unless
+;   /ALLOWDOWNGRADE (Fadester Suite Setup's switch, which it passes on when it allows the downgrade).
 ; - Uninstall from Installed apps (/SILENT /FADESTERUI on the entry, as Fadester Suite): one window of setup's own,
 ;   "Remove Fadester Companion" (what goes, that a running Companion is closed first, the settings box), Help bottom
 ;   left, Remove / Cancel; the settings approval (Delete settings and remove / Go back / Cancel); each step named with
 ;   "k of N"; one closing window with Help. A quiet uninstall (Suite Setup's, a tool's) is as before: no window, the
 ;   Companion closed, settings kept.
-; Log markers: STORE-EDITION, CLOSE-COMPANION, COMPANION, VJSTER-STORE, HELP, UNINSTALL, UNINSTALL-SETTINGS-ASK,
-; UNINSTALL-SETTINGS, PROGRESS.
+; Log markers: STORE-EDITION, SKIP-NEWER, CLOSE-COMPANION, COMPANION, VJSTER-STORE, HELP, UNINSTALL,
+; UNINSTALL-SETTINGS-ASK, UNINSTALL-SETTINGS, PROGRESS, DESKTOP.
 
 ; The Windows 11 look (WizardStyle=modern dynamic windows11, as Fadester Suite Setup) needs Inno Setup 6.7.0 or later.
 #if Ver < EncodeVer(6, 7, 0)
@@ -472,21 +474,6 @@ begin
   if (Result = '') and not DesktopAmbiguous then
     Log('ORIGINAL-USER: no Explorer of this session says whose desktop it is; the person signed in cannot be told.');
 end;
-{ This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder and HKCU
-  are the person's own (UAC's usual split token), not another administrator's. }
-function RunsAsDesktopOwner(): Boolean;
-var
-  Session: DWORD;
-  Owner, Me: String;
-begin
-  Result := False;
-  Session := 0;
-  if not ProcessIdToSessionId(GetCurrentProcessId(), Session) then Exit;
-  Owner := DesktopOwnerSid(Session);
-  Me := ProcessOwnerSid(GetCurrentProcessId());
-  Result := (Owner <> '') and (Me <> '') and (CompareText(Owner, Me) = 0);
-end;
-
 
 { The Store edition's state in one user's settings: present, absent or unknown (shared with FadesterSuite.iss). }
 #include "store-state.iss"
@@ -548,25 +535,11 @@ begin
   Result := TrimText(Result);
 end;
 
-{ The shortcuts HandToDesktop leaves in this account's temp folder (one per action, kept so Explorer, which starts on
-  its own time, can still read it: Codex review 6) are deleted at the next start of setup or the uninstaller; the
-  older single name too. }
-procedure CleanHandOffLinks();
-var
-  Rec: TFindRec;
-  Dir: String;
-begin
-  Dir := AddBackslash(GetTempDir());
-  DeleteFile(Dir + 'Fadester Companion setup start.lnk');
-  if FindFirst(Dir + 'Fadester Companion hand-off *.lnk', Rec) then
-  try
-    repeat
-      if DeleteFile(Dir + Rec.Name) then Log('DESKTOP: deleted the earlier shortcut ' + Rec.Name);
-    until not FindNext(Rec);
-  finally
-    FindClose(Rec);
-  end;
-end;
+{ Opening as the person at this desktop: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop, CleanHandOffLinks
+  (shared with FadesterSuite.iss). }
+#define HandOffName "Fadester Companion hand-off"
+#define HandOffTitle "Fadester Companion setup"
+#include "hand-to-desktop.iss"
 
 { Never beside the Microsoft Store edition (as Fadester Suite Setup, which checks it before it runs this setup): two
   copies would fight over the OBS connection and VJster port 48150. Stops before any page, also when setup cannot tell
@@ -605,53 +578,23 @@ begin
     Exit;
   end;
   if PrevVersion <> '' then Log('UPDATE: Fadester Companion ' + PrevVersion + ' is installed; this setup carries {#CompanionVersion}.');
-end;
-
-function DesktopRunsElevated(const Sid: String): Boolean; forward;
-procedure ShowAddress(const Url: String); forward;
-
-{ Opens a page or starts a program in the desktop user's own, unelevated shell, verified (Codex review 5): only when
-  setup (or the uninstaller) runs as the very account that owns this session's desktop and that desktop is not itself
-  elevated. Then Explorer, started with the target, hands it to the running desktop shell, which opens it as that
-  person, unelevated (a program with arguments goes through a shortcut in that person's own temp folder, since
-  Explorer passes no arguments). Run with another account's password, or from an elevated desktop, nothing is started
-  (it would run as an administrator, or as the wrong person): False, and the caller shows the address or says how to
-  start it by hand. ShellExecAsOriginalUser is not used: the account that started setup can itself be an elevated or
-  another administrator's (Inno Setup's own help on runasoriginaluser). Each action names its own shortcut (Action), and
-  it is kept until the next run (CleanHandOffLinks): both finish-page actions ticked start two Explorers at once, and
-  one must never replace the other's shortcut before Explorer has read it (Codex review 6). }
-function HandToDesktop(const Target, Params, Action: String): Boolean;
-var
-  Code: Integer;
-  Link, What: String;
-begin
-  Result := False;
-  if not RunsAsDesktopOwner() then
+  { A silent run never puts an older Companion over a newer one, as Fadester Suite Setup never does: it stops before
+    changing anything, exit code 1, unless /ALLOWDOWNGRADE (the Suite's switch). With a person at the screen the update
+    page says a newer one is installed (CoReadyNewer), and Install then is the person's choice. }
+  if WizardSilent() and (PrevVersion <> '') and (CompareVersions(PrevVersion, '{#CompanionVersion}') > 0) then
   begin
-    Log('DESKTOP: setup does not run as the desktop''s owner (or it cannot be told); nothing started for ' + Target + '.');
-    Exit;
-  end;
-  if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then
-  begin
-    Log('DESKTOP: the desktop itself runs elevated (UAC off, or the built-in Administrator); nothing started for ' + Target + '.');
-    Exit;
-  end;
-  What := Target;
-  if Params <> '' then
-  begin
-    Link := AddBackslash(GetTempDir()) + 'Fadester Companion hand-off ' + Action + '.lnk';
-    DeleteFile(Link);
-    try
-      What := CreateShellLink(Link, 'Fadester Companion setup', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL);
-    except
-      Log('DESKTOP: could not make a shortcut for ' + Target + ': ' + GetExceptionMessage);
+    if SwitchGiven('/ALLOWDOWNGRADE') then
+      Log('SKIP-NEWER: Fadester Companion ' + PrevVersion + ' is newer than {#CompanionVersion}; replaced, as /ALLOWDOWNGRADE asks.')
+    else
+    begin
+      Log('SKIP-NEWER: Fadester Companion ' + PrevVersion + ' is installed, newer than {#CompanionVersion}; nothing was changed. Pass /ALLOWDOWNGRADE to install the older version.');
+      Result := False;
       Exit;
     end;
   end;
-  Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + What + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
-  if Result then Log('DESKTOP: handed to the desktop''s Explorer: ' + Target + ' ' + Params)
-  else Log('DESKTOP: Explorer could not be started: ' + SysErrorMessage(Code));
 end;
+
+procedure ShowAddress(const Url: String); forward;
 
 { Opens a page in the desktop user's own shell (HandToDesktop); otherwise the address is shown, to be opened by hand. }
 procedure OpenAsPerson(const Url: String);
@@ -1235,23 +1178,6 @@ begin
     Form.ShowModal();
   finally
     Form.Free;
-  end;
-end;
-
-{ The desktop of account Sid runs with full administrator rights: UAC is off (EnableLUA 0), or Sid is the built-in
-  Administrator (RID 500) without Admin Approval Mode. A missing value is Windows' default. }
-function DesktopRunsElevated(const Sid: String): Boolean;
-var
-  Lua, Filter: Cardinal;
-  Policies: String;
-begin
-  Policies := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System';
-  if not RegQueryDWordValue(HKLM64, Policies, 'EnableLUA', Lua) then Lua := 1;
-  Result := Lua = 0;
-  if not Result and (Copy(Sid, Length(Sid) - 3, 4) = '-500') then
-  begin
-    if not RegQueryDWordValue(HKLM64, Policies, 'FilterAdministratorToken', Filter) then Filter := 0;
-    Result := Filter <> 1;
   end;
 end;
 

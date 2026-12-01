@@ -13,6 +13,7 @@ const repo = join(__dirname, "..");
 const read = (path: string): string => readFileSync(join(repo, path), "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
 const iss = read("installer/FadesterCompanion.iss");
 const suite = read("installer/FadesterSuite.iss");
+const handOff = read("installer/hand-to-desktop.iss");
 
 /** A [Code] routine's text, from its header to the next routine at the left margin. */
 function bodyIn(source: string, name: string): string {
@@ -57,6 +58,16 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("InitializeSetup")).toContain("PrevVersion := InstalledVersion();");
   });
 
+  it("a silent run never puts an older Companion over a newer one, unless /ALLOWDOWNGRADE (the Suite's switch)", () => {
+    const init = body("InitializeSetup");
+    expect(init).toContain("if WizardSilent() and (PrevVersion <> '') and (CompareVersions(PrevVersion, '{#CompanionVersion}') > 0) then");
+    expect(init).toMatch(/if SwitchGiven\('\/ALLOWDOWNGRADE'\) then\n\s+Log\('SKIP-NEWER: [^\n]*\n\s+else\n\s+begin\n\s+Log\('SKIP-NEWER: [^\n]*\n\s+Result := False;\n\s+Exit;/);
+    // after the Store check, so both stop before anything changes
+    expect(init.indexOf("Store := StoreForPerson();")).toBeLessThan(init.indexOf("if WizardSilent() and (PrevVersion <> '')"));
+    // Suite Setup passes the switch on to it when it allowed the downgrade itself
+    expect(bodyIn(suite, "RunInstaller")).toContain("if SwitchGiven('/ALLOWDOWNGRADE') then Args := Args + ' /ALLOWDOWNGRADE';");
+  });
+
   it("the last page: the result and the next step, Open Fadester Companion, and Add VJster to Chrome on a first install", () => {
     expect(iss).not.toMatch(/^\[Run\]/m);
     const page = body("ShowFinishedPage");
@@ -87,10 +98,11 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("if HandToDesktop(ExpandConstant('{app}\\Fadester Companion.exe'), Args, 'open Companion') then");
     expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
     expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
-    const hand = body("HandToDesktop");
+    const hand = bodyIn(handOff, "HandToDesktop");
     expect(hand).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     expect(hand).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(hand).toContain("CreateShellLink(Link, 'Fadester Companion setup', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
+    expect(hand).toContain("CreateShellLink(Link, '{#HandOffTitle}', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
+    expect(iss).toContain('#define HandOffTitle "Fadester Companion setup"');
     expect(hand).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
     // the Companion first, then the store page (as Suite Setup)
     expect(body("NextButtonClick")).toMatch(/FinishCompanion\(\);\n\s+FinishVjster\(\);/);
@@ -102,17 +114,32 @@ describe("Fadester Companion setup: the pages", () => {
     const withLink = calls.filter((c) => !/^\w+, ''$/.test(c.args));
     expect(withLink.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
     expect(new Set(withLink.map((c) => c.action)).size).toBe(withLink.length);
-    const hand = body("HandToDesktop");
-    expect(hand).toContain("Link := AddBackslash(GetTempDir()) + 'Fadester Companion hand-off ' + Action + '.lnk';");
-    // the only delete is of this action's own earlier shortcut, before it is made: none after Explorer is started
-    expect(hand.match(/DeleteFile\(/g)).toEqual(["DeleteFile("]);
-    expect(hand.indexOf("DeleteFile(Link);")).toBeLessThan(hand.indexOf("CreateShellLink("));
+    const hand = bodyIn(handOff, "HandToDesktop");
+    // an unpredictable name in this run's own fresh folder (no predictable name the elevated setup deletes and makes
+    // again in the person's temp folder): nothing is deleted there, and nothing after Explorer is started
+    expect(hand).toContain("Dir := HandOffFolder();");
+    expect(hand).toContain("Link := Dir + '\\' + HandOffToken() + '.lnk';");
+    expect(hand).not.toContain("DeleteFile(");
     expect(hand.indexOf("CreateShellLink(")).toBeLessThan(hand.indexOf("explorer.exe"));
     expect(hand).not.toContain("{tmp}");
-    // cleaned at the next start of setup or the uninstaller, the older single name too
-    const clean = body("CleanHandOffLinks");
+    const folder = bodyIn(handOff, "HandOffFolder");
+    expect(folder).toContain("Dir := AddBackslash(GetTempDir()) + '{#HandOffName} ' + HandOffToken();");
+    // a fresh folder (CreateDir fails when the name is taken), and no junction or link
+    expect(folder).toContain("if not CreateDir(Dir) or not AttributesSafe(Dir) then");
+    expect(bodyIn(handOff, "HandOffToken")).toContain("TypeLib := CreateOleObject('Scriptlet.TypeLib');");
+    expect(iss).toContain('#define HandOffName "Fadester Companion hand-off"');
+    // cleaned at the next start of setup or the uninstaller: earlier runs' folders (never through a link), and the
+    // shortcuts earlier builds left right in the temp folder
+    const clean = bodyIn(handOff, "CleanHandOffLinks");
     expect(clean).toContain("DeleteFile(Dir + 'Fadester Companion setup start.lnk');");
     expect(clean).toContain("FindFirst(Dir + 'Fadester Companion hand-off *.lnk', Rec)");
+    expect(clean).toContain("FindFirst(Dir + '{#HandOffName} *', Rec)");
+    expect(clean).toContain("if ((Rec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0) and AttributesSafe(Sub) then");
+    // one copy, in both setups
+    for (const script of [iss, suite]) {
+      expect(script).toContain('#include "hand-to-desktop.iss"');
+      expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|CleanHandOffLinks|RunsAsDesktopOwner|DesktopRunsElevated)\b/m);
+    }
     expect(body("InitializeSetup")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
     expect(body("InitializeUninstall")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
   });
@@ -237,6 +264,11 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     // unknown: not run, the line greyed with its reason, and the last page says Fadester Companion (not everything)
     // was not installed (Codex review 5, Sonnet review 7)
     expect(suite).toContain("SetOutcome('CO', CustomMessage('CoSuiteStoreUnknown'));");
+    // a line of its own for deployment tools (a silent run with no Explorer ends this way, exit code 0)
+    const chain = bodyIn(suite, "ChainOne");
+    expect(chain).toContain("Log('COMPANION-SKIPPED-STORE-UNKNOWN: ");
+    expect(chain.indexOf("COMPANION-SKIPPED-STORE-UNKNOWN")).toBeLessThan(chain.indexOf("SetOutcome('CO', CustomMessage('CoSuiteStoreUnknown'));"));
+    expect(read("installer/README.md")).toContain("`COMPANION-SKIPPED-STORE-UNKNOWN:`");
     expect(suite).toContain("RowCaptions[RowCo] := FmtMessage(CustomMessage('RowStoreUnknown'), ['Fadester Companion {#CoVersion}']);");
     expect(new RegExp("^en\\.CoSuiteStoreUnknown=(.*)$", "m").exec(suite)?.[1]).toMatch(/^Fadester Companion was not installed: /);
     expect(new RegExp("^en\\.CoSuiteStoreUnknown=(.*)$", "m").exec(suite)?.[1]).not.toContain("installed nothing");

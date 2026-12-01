@@ -146,16 +146,16 @@ if ($env:FADESTER_SIGN_CMD) {
 }
 
 $c = $m.components
-$companionSetup = "FadesterCompanion-$($c.companion.version)-Setup.exe"
+# A test-only build (LEFT_SILENT_TEST: silent leftover moves and CI's own switches; it refuses to run unless CI=true)
+# is named so it can never pass for a release: the Suite setup and the Companion setup built with it alike.
+$testOnly = @($Define | Where-Object { $_ -match '^LEFT_SILENT_TEST(=|$)' }).Count -gt 0
+$companionSetup = if ($testOnly) { "FadesterCompanion-TEST-ONLY-$($c.companion.version)-Setup.exe" } else { "FadesterCompanion-$($c.companion.version)-Setup.exe" }
 & $Iscc /Q "/O$stage" "/F$([IO.Path]::GetFileNameWithoutExtension($companionSetup))" `
   "/DCompanionVersion=$($c.companion.version)" "/DCompanionAppId=$($c.companion.appId)" "/DCompanionSource=$companion" `
   "/DStorePrefix=$($c.companion.storePackageFamilyPrefix)" `
   @signArgs @(foreach ($d in $Define) { "/D$d" }) (Join-Path $PSScriptRoot 'FadesterCompanion.iss')
 if ($LASTEXITCODE) { throw 'Fadester Companion installer build failed.' }
 
-# A test-only build (LEFT_SILENT_TEST: silent leftover moves and CI's own switches; it refuses to run unless CI=true)
-# is named so it can never pass for a release.
-$testOnly = @($Define | Where-Object { $_ -match '^LEFT_SILENT_TEST(=|$)' }).Count -gt 0
 $name = if ($testOnly) { "Fadester-Suite-Setup-TEST-ONLY-$suiteVersion-Windows-x64" } else { "Fadester-Suite-Setup-$suiteVersion-Windows-x64" }
 $defs = @(
   "/DSuiteVersion=$suiteVersion", "/DSuiteAppId=$($m.suiteAppId)", "/DStage=$stage",

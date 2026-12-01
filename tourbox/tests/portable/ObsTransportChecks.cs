@@ -649,7 +649,12 @@ internal static class ObsTransportChecks
                 catch (TbarRefusal) { }
                 Check(clock.ElapsedMilliseconds < ObsConnection.WriteWaitMs && !other.Uncertain, $"K1: send lock busy: a refusal in {clock.ElapsedMilliseconds} ms, not uncertain");
                 // Closed while a call still waits for the send lock: never sent, and said so (ObsCall.NotSent).
+                // The stalled write still holds the lock (its bound is WriteWaitMs), so this call is still open, not refused at once.
+                Check(!obs.Disconnected.IsCompleted, "the connection is still open before the close (precondition)");
                 var waiting = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.6.0"), VendorTBar.HelloWaitMs, holdOpen: null);
+                // Let it reach the lock and wait there (well inside SendWaitMs).
+                await Task.Delay(50, stop);
+                Check(!waiting.IsCompleted && !obs.Disconnected.IsCompleted, "the call waits for the send lock when the close comes (precondition)");
                 obs.Dispose();
                 try { await waiting.WaitAsync(stop); Check(false, "a call waiting for the send lock went out after a close"); }
                 catch (IOException e) { Check(ObsCall.WasNotSent(e), "closed while waiting for the send lock: not sent (" + e.Message + ")"); }

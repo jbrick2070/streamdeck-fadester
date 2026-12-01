@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { Socket } from "node:net";
 import {
   isLoopbackObsHost,
+  loopbackAsOne,
   readObsWebsocketConfig,
   resolveObsWebsocketConfigPath,
   toObsWebsocketConfigPreview
@@ -115,6 +116,9 @@ describe("P1-5 Guided Setup Pass", () => {
         expect(isLoopbackObsHost(host)).toBe(false);
       }
       expect(isLoopbackObsHost(undefined)).toBe(false);
+      // one name for "the same OBS" (the T-bar admission window, presence): every name of this computer is 127.0.0.1
+      for (const host of ["localhost", "::1", "[::1]", "127.0.0.2", " 127.0.0.1 "]) expect(loopbackAsOne(host)).toBe("127.0.0.1");
+      expect(loopbackAsOne(" OBS-PC ")).toBe("obs-pc");
     });
 
     it("reads fixture files for valid password, missing file, no password, invalid JSON, and refuses non-local hosts without touching disk", () => {

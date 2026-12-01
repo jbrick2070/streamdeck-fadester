@@ -12,6 +12,8 @@ internal sealed class NativeTBar(int port) : IDisposable
 {
     private Process? helper, target;
     private readonly SemaphoreSlim serial = new(1);
+    // Set by Dispose: a request that was waiting (the panel's job) starts nothing afterwards.
+    private volatile bool disposed;
 
     [DllImport("iphlpapi.dll")]
     private static extern uint GetExtendedTcpTable(IntPtr table, ref int size,
@@ -80,6 +82,8 @@ internal sealed class NativeTBar(int port) : IDisposable
         };
         start.ArgumentList.Add(target.Id.ToString(CultureInfo.InvariantCulture));
         await PanelJob.BeforeChildAsync(); // in the panel's job first, so the helper is in it from its start
+        // Closed or disposed while it waited: no helper is started for a connection that is gone (Sonnet review of PR #92).
+        if (disposed || target == null || target.HasExited) throw new IOException("Lost the OBS slider connection.");
         helper = Process.Start(start) ?? throw new IOException("Could not open the OBS slider helper.");
         PanelLine.ForwardErrors(helper); // never straight to the panel: through this process's guarded stderr
     }
@@ -124,7 +128,7 @@ internal sealed class NativeTBar(int port) : IDisposable
             return result;
         }
         catch { Close(); throw; } // A timed-out write may already have arrived. Never replay it.
-        finally { serial.Release(); }
+        finally { try { serial.Release(); } catch (ObjectDisposedException) { } }
     }
 
     public async Task MoveAsync(double from, double to)
@@ -157,13 +161,13 @@ internal sealed class NativeTBar(int port) : IDisposable
         }
         target?.Dispose(); target = null;
     }
-    public void Dispose() { Close(); serial.Dispose(); }
+    public void Dispose() { disposed = true; Close(); serial.Dispose(); }
 }
 
 /// <summary>
 /// The panel puts each bridge it starts in its kill-on-close job (the panel's ChildJob.cs), but only once Process.Start has
 /// returned, with the bridge already running. A child the bridge started before that would not be in the job and could
-/// outlive the panel. So before the bridge starts a child of its own (the OBS slider helper, NativeTBar.Open) it waits
+/// outlive the panel. So before the bridge starts a child of its own (the OBS slider helper, NativeTBar.OpenAsync) it waits
 /// until it is in the job whose name the panel handed it (FADESTER_PANEL_JOB): a child started from then on is in the job
 /// from its first instruction, by Windows' own rule. Normally the bridge is in the job long before its first T-bar move (the
 /// panel adds it right after the start; the helper starts only after the OBS connection is signed in), so this costs

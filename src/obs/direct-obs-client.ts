@@ -11,6 +11,7 @@ import { followNameBinding } from "./name-binding.js";
 import { WholeMixClient } from "./whole-mix.js";
 import { LocalText, ownText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { monotonicNow } from "../../packages/streamdeck-fadester-shared/src/cell-rate-limiter.js";
+import { loopbackAsOne } from "../../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
 import { t } from "../i18n/strings.js";
 import {
   defaultNativeTbar,
@@ -1650,11 +1651,9 @@ export class DirectObsClient extends ObsVendorClient {
     if (emit && this.getNativeTbarStatus() !== before) this.emitDirectState();
   }
 
-  /** The OBS a connection's T-bar writes go to: host (loopback names as one) and port. */
+  /** The OBS a connection's T-bar writes go to: host (every name of this computer as one) and port. */
   private tbarEndpoint(): string {
-    const host = this.settings.host.trim().toLowerCase();
-    const same = host === "localhost" || host === "::1" || host === "[::1]" ? "127.0.0.1" : host;
-    return `${same}:${this.getActivePort()}`;
+    return `${loopbackAsOne(this.settings.host)}:${this.getActivePort()}`;
   }
 
   /** The end a close-out the app did not ask for goes to: a sent release's own; a take; else as today, by position. */

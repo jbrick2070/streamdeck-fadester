@@ -98,6 +98,8 @@ describe("finding OBS on Windows", () => {
     expect(parseRegDefaultValue("    (Default)    REG_SZ    obs-studio\r\n")).toBeNull();
     expect(parseRegDefaultValue("    (Default)    REG_SZ    \\obs-studio\r\n")).toBeNull();
     expect(parseRegDefaultValue("    (Default)    REG_EXPAND_SZ    %Unknown%\\obs-studio\r\n", {})).toBeNull();
+    expect(parseRegDefaultValue("    (Default)    REG_EXPAND_SZ    C:\\%Unknown%\\obs-studio\r\n", {})).toBeNull();
+    expect(parseRegDefaultValue("    (Default)    REG_SZ    C:\\obs%20studio%x\r\n")).toBeNull();
     expect(parseRegDefaultValue("    (Default)    REG_SZ    \\\\server\\share\\obs-studio\r\n")).toBe("\\\\server\\share\\obs-studio");
   });
 
@@ -106,6 +108,13 @@ describe("finding OBS on Windows", () => {
     expect(await windowsInstallCandidates(deps)).toEqual(["D:\\OBS64", "C:\\Program Files\\obs-studio"]);
     expect(deps.runs.map((run) => run.at(-1))).toEqual(["/reg:64", "/reg:32"]);
     expect(deps.runs[0].slice(0, 4)).toEqual(["C:\\Windows\\System32\\reg.exe", "query", "HKLM\\SOFTWARE\\OBS Studio", "/ve"]);
+  });
+
+  it("keeps a drive root's backslash, so OBS installed at D:\\ is looked for at D:\\bin, never the drive-relative D:bin", async () => {
+    const exe = "D:\\bin\\64bit\\obs64.exe";
+    const deps = windowsDeps({ "64": "D:\\" }, [exe]);
+    expect((await windowsInstallCandidates(deps))[0]).toBe("D:\\");
+    expect(await createObsLauncher(deps).locate()).toMatchObject({ kind: "windows", exe });
   });
 
   it("skips a stale registry entry and uses the first folder that has bin\\64bit\\obs64.exe", async () => {

@@ -353,6 +353,10 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     internal string Arm(int? durationMs, int waitMs)
     {
         var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource());
+        // The run waits for this until Arm has left armGate: nothing of it (the wait, the take, onStatus) ever runs
+        // under the lock, and ARMED is said before anything the run says (agy review of PR #92, finding 3).
+        var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ArmedTake? replaced;
         lock (armGate)
         {
             // After a stop nothing arms (agy QA round 3, finding 5): the take that was planning when Quit came does not go out.
@@ -369,19 +373,27 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
                 entry.Cts.Dispose();
                 return $"{ActionNames.Of("take")} ignored: the armed one is still going out";
             }
+            // Two presses planning at once: the later one is armed, and the earlier one is cancelled (below).
+            replaced = armedTake;
             // Armed before its run starts: a wait that is over at once (0 ms) finds itself armed and fires.
             armedTake = entry;
-            var run = RunArmedTakeAsync(entry);
+            var run = RunArmedTakeAsync(entry, go.Task);
             // A run that has ended is dropped, so the chain never grows past the ones still running.
             armedRun = armedRun.IsCompleted ? run : Task.WhenAll(armedRun, run);
+        }
+        go.SetResult();
+        if (replaced != null)
+        {
+            try { replaced.Cts.Cancel(); } catch (ObjectDisposedException) { }
         }
         return $"{ActionNames.Of("take")} · ARMED";
     }
 
-    private async Task RunArmedTakeAsync(ArmedTake entry)
+    private async Task RunArmedTakeAsync(ArmedTake entry, Task go)
     {
         try
         {
+            await go;
             await waitDelay(entry.WaitMs, entry.Cts.Token);
             bool shouldFire = false;
             lock (armGate)

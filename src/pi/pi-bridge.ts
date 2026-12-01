@@ -17,6 +17,7 @@ import { obsCellReason, obsStatusSentence, pressToOpenObs, type PressToOpenPageS
 import { currentLanguage, translate } from "../i18n/strings.js";
 import type { LanguageState } from "../i18n/language-choice.js";
 import { pluginVersion } from "./plugin-version.js";
+import { isLoopbackObsHost } from "../../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
 import {
   DEFAULT_GLOBAL_SETTINGS,
   FadesterGlobalSettings
@@ -37,7 +38,7 @@ export interface PiStatePayload {
     fadesterVersion: string;
     buildCommit: string;
   };
-  connection: { host: string; port: number; passwordSet: boolean; obsSaved: boolean };
+  connection: { host: string; port: number; passwordSet: boolean; local: boolean; obsSaved: boolean };
   /** "Press a key to open OBS when it isn't running": the switch, and whether it can work here. */
   pressToOpen: PressToOpenPageState;
   studioMode: boolean;
@@ -225,6 +226,8 @@ export class PropertyInspectorBridge {
         host: settings.host,
         port: settings.port,
         passwordSet: settings.password.length > 0,
+        // OBS on this computer (isLoopbackObsHost): the page offers the way back to OBS's saved password only then.
+        local: isLoopbackObsHost(settings.host),
         // Signed in with the password OBS saved on this computer (no password typed); the password itself never travels.
         obsSaved: this.client.usesSavedObsPassword?.() ?? false
       },

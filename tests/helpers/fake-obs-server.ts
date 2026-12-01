@@ -2332,8 +2332,10 @@ export class FakeObsServer {
 
       if (vReqType === "tbar_read" || vReqType === "tbar_move" || vReqType === "tbar_release") {
         if (this.tbarHello === "absent") {
-          // A Midi Fadester without the T-bar requests.
-          this.sendResponse(ws, requestId, requestType, false, 600, "No request was found by that name.");
+          // A Midi Fadester without the T-bar requests (600, as obs-websocket answers; missingRequestCode 604 tests
+          // that a client does not take that code for "no such request").
+          this.sendResponse(ws, requestId, requestType, false, this.missingRequestCode,
+            this.missingRequestCode === 600 ? "No request was found by that name." : "InvalidResourceState");
           return;
         }
         const run = (): void => {

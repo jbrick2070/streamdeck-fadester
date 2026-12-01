@@ -84,6 +84,12 @@ export function isLoopbackObsHost(host: string | undefined): boolean {
   );
 }
 
+/** A host as one name for "the same OBS": every name of this computer (isLoopbackObsHost) is 127.0.0.1. */
+export function loopbackAsOne(host: string | undefined): string {
+  const normalized = (host ?? "").trim().toLowerCase();
+  return isLoopbackObsHost(normalized) ? "127.0.0.1" : normalized;
+}
+
 /** Resolves OBS Studio's `plugin_config/obs-websocket/config.json` path on Windows, macOS, and Linux. */
 export function resolveObsWebsocketConfigPath(
   options?: ObsWebsocketConfigPathOptions

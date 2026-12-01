@@ -322,6 +322,8 @@ describe("Help on the Stream Deck settings pages", () => {
     // The same read-only check as the T-bar hello: a fresh OpenDeck with no profiles/ yet still opens the OpenDeck page.
     expect(read("src/plugin.ts").match(/isOpenDeck: \(\) => isRunningInOpenDeck\(pluginDir\)/g)).toHaveLength(2);
     expect(read("src/plugin.ts")).not.toMatch(/isOpenDeck: \(\) => isOpenDeckInstall/);
+    // and the starter's state the page shows (it refuses the Stream Deck layouts in OpenDeck) by the same check
+    expect(read("src/plugin.ts")).toContain("if (!isRunningInOpenDeck(pluginDir)) return undefined;");
   });
 
   it("says Help in the runtime texts the pages load (ui/i18n.js, both VJster copies)", () => {

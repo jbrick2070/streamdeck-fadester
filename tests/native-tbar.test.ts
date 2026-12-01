@@ -51,6 +51,8 @@ describe("where OBS's own slider can be reached", () => {
     expect(nativeTbarBlocker("linux", "127.0.0.1", "33.0.1")).toBe("unsupportedOs");
     expect(nativeTbarBlocker("win32", "192.168.1.20", "33.0.1")).toBe("remote");
     expect(nativeTbarBlocker("darwin", "192.168.1.20", "33.0.1")).toBe("remote");
+    // every name of this computer counts as local (isLoopbackObsHost), all of 127.0.0.0/8 too
+    for (const host of ["127.0.0.2", "LOCALHOST", " ::1 ", "[::1]"]) expect(nativeTbarBlocker("win32", host, "33.0.1")).toBeUndefined();
     expect(nativeTbarBlocker("win32", "localhost", "32.0.4")).toBe("version");
     expect(nativeTbarBlocker("darwin", "localhost", "32.0.4")).toBe("version");
     expect(nativeTbarBlocker("win32", "localhost", "33.0.1")).toBeUndefined();

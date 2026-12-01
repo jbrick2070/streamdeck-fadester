@@ -464,6 +464,22 @@ internal static class VendorTbarSelfTests
             int asked = 0;
             var missing = new VendorTBar((_, _, _) => { asked++; return Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 600, "No request was found by that name.")); });
             Check(!await TbarSignIn.FenceUntilAnsweredAsync(missing, () => false, CancellationToken.None, _ => Task.CompletedTask) && asked == 1, "no such request: stops");
+            // 604 is not "no such request": the fence is asked again until it is answered.
+            int asked604 = 0;
+            var notMissing = new VendorTBar((_, _, _) => ++asked604 < 3
+                ? Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 604, "InvalidResourceState"))
+                : Task.FromResult(new JsonObject { ["ok"] = true, ["epoch"] = 9, ["throw"] = "", ["active"] = false, ["cursor"] = 0.0, ["tick"] = 0 }));
+            Check(await TbarSignIn.FenceUntilAnsweredAsync(notMissing, () => false, CancellationToken.None, _ => Task.CompletedTask) && asked604 == 3,
+                "604 on the background fence: asked again until answered (" + asked604 + ")");
+            // A move refused with 600 wrote nothing (a refusal); with 604 it may have written (uncertain).
+            var move600 = new VendorTBar((_, _, _) => Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 600, "No request was found by that name.")));
+            bool refused600 = false;
+            try { await move600.Backend().Move("throw-600", 0, 51); } catch (TbarRefusal) { refused600 = true; }
+            Check(refused600 && !move600.Uncertain, "600 on a move: nothing written, not uncertain");
+            var move604 = new VendorTBar((_, _, _) => Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 604, "InvalidResourceState")));
+            bool uncertain604 = false;
+            try { await move604.Backend().Move("throw-604", 0, 51); } catch (TbarUncertain) { uncertain604 = true; }
+            Check(uncertain604 && move604.Uncertain, "604 on a move: uncertain");
             int tries = 0;
             var lost = new VendorTBar((_, _, _) => { tries++; return Task.FromException<JsonObject>(new IOException("no answer")); });
             Check(!await TbarSignIn.FenceUntilAnsweredAsync(lost, () => tries >= 4, CancellationToken.None, _ => Task.CompletedTask) && tries == 4, "the connection gone: stops");

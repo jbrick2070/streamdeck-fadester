@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import type { UiaWorkerCallReply, UiaWorkerMessage, UiaWorkerRequest, WorkerRefusalReason } from "./uia/uia-worker.js";
 import { AX_READ_MARGIN_MS, AX_TRAVERSAL_BUDGET_MS } from "./native-tbar-limits.js";
+import { isLoopbackObsHost } from "../../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
 
 /** OBS's slider range: 0 (Program) to 1023 (Preview fully faded in). */
 export const NATIVE_TBAR_MAX = 1023;
@@ -103,7 +104,7 @@ export type NativeTbarBlocker = "unsupportedOs" | "remote" | "version";
 /** What keeps OBS's own slider out of reach, or undefined when the backend can try it. */
 export function nativeTbarBlocker(platform: string, host: string, obsVersion: string): NativeTbarBlocker | undefined {
   if (platform !== "win32" && platform !== "darwin") return "unsupportedOs";
-  if (!["127.0.0.1", "localhost", "::1", "[::1]"].includes(host.trim().toLowerCase())) return "remote";
+  if (!isLoopbackObsHost(host)) return "remote";
   if (!/^33\.\d+\.\d+(\D|$)/.test(obsVersion)) return "version";
   return undefined;
 }

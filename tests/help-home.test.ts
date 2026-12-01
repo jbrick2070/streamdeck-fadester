@@ -726,7 +726,11 @@ describe("help everywhere: each surface's page and anchor", () => {
       const setupTopic = topics["companion-setup"].text as string, uninstallTopic = topics["companion-uninstall"].text as string;
       for (const key of ["OpenCompanion", "VjsterTick"]) expect(setupTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);
       expect(setupTopic, language).toContain("**{{ui:addToChrome}}**");
-      expect(setupTopic, language).toContain("](ext:suiteReleases)");
+      // The Companion's own setup is not attached to the release (suite-installer.yml attaches Suite Setup only): the
+      // topic names the file Suite Setup runs, and never sends you to the download page for it.
+      expect(setupTopic, language).toContain("FadesterCompanion-<");
+      expect(setupTopic, language).not.toContain("ext:suiteReleases");
+      expect(read(".github/workflows/suite-installer.yml")).not.toMatch(/gh release upload[^\n]*FadesterCompanion-/);
       expect(uninstallTopic, language).toContain(`**${coTitle}**`);
       for (const key of ["UninstSettings", "UninstRemove", "UninstSettingsAskDelete", "UninstSettingsAskBack"]) {
         expect(uninstallTopic, `${language} ${key}`).toContain(`**${coWord(key)}**`);

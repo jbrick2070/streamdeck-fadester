@@ -47,6 +47,8 @@ describe("Fadester Companion setup: the pages", () => {
     const page = body("CurPageChanged");
     expect(page).toContain("if (CurPageID = wpReady) and (PrevVersion <> '') then");
     expect(page).toContain("WizardForm.ReadyMemo.Visible := False;");
+    // only the new sentence: Inno Setup's "Setup is now ready to begin installing ..." under the heading goes too
+    expect(page).toContain("WizardForm.PageDescriptionLabel.Caption := '';");
     // read before anything is replaced
     expect(body("InitializeSetup")).toContain("PrevVersion := InstalledVersion();");
   });
@@ -55,14 +57,17 @@ describe("Fadester Companion setup: the pages", () => {
     expect(iss).not.toMatch(/^\[Run\]/m);
     const page = body("ShowFinishedPage");
     expect(page).toContain("SetupMessage(msgFinishedLabelNoIcons)");
-    expect(page).toContain("FmtMessage(CustomMessage('DoneInstalled'), ['Fadester Companion {#CompanionVersion}']) + ' ' + CustomMessage('DoneNextCo')");
+    // Inno Setup's sentence carries the version, and the result says only the next step (no "installed" twice)
+    expect(page).toContain("StringChangeEx(Caption, '[name]', 'Fadester Companion {#CompanionVersion}', True);");
+    expect(page).toContain("Text := CustomMessage('DoneNextCo');");
+    expect(iss).not.toContain("DoneInstalled");
     expect(page).toContain("if TourBoxConsolePresent() then Text := Text + #13#10#13#10 + CustomMessage('DoneTourBox');");
     expect(page).toContain("CompanionBox.Checked := True;");
     expect(page).toContain("VjsterBox.Checked := True;");
     expect(page).toContain("VjsterBox.Visible := VjsterOffered();");
     expect(body("VjsterOffered")).toContain("Result := (PrevVersion = '') and ((ChromeExePath() <> '') or (EdgeExePath() <> ''));");
     // Suite Setup's own words for the same boxes
-    for (const key of ["OpenCompanion", "VjsterTick", "VjsterTickEdge", "VjsterTickNote", "VjsterTickNoteEdge", "DoneInstalled", "DoneNextCo", "DoneTourBox"]) {
+    for (const key of ["OpenCompanion", "VjsterTick", "VjsterTickEdge", "VjsterTickNote", "VjsterTickNoteEdge", "DoneNextCo", "DoneTourBox"]) {
       const mine = new RegExp(`^en\\.${key}=(.*)$`, "m").exec(iss)?.[1];
       expect(mine, key).toBeDefined();
       expect(new RegExp(`^en\\.${key}=(.*)$`, "m").exec(suite)?.[1], key).toBe(mine);
@@ -139,7 +144,7 @@ describe("Fadester Companion setup: uninstall", () => {
 
   it("the window comes first with a person at the screen; then the Companion is closed without a second box", () => {
     const init = body("InitializeUninstall");
-    expect(init).toMatch(/if UninstallInteractive\(\) then\n\s+begin\n\s+UCompanionOpen := [^\n]+\n\s+LoadSettingsPlan\(\);\n\s+if not ShowUninstallChoices\(\) then/);
+    expect(init).toMatch(/if UninstallInteractive\(\) then\n\s+begin\n(\s+\{[^}]*\}\n)?\s+UCompanionOpen := [^\n]+\n\s+LoadSettingsPlan\(\);\n\s+if not ShowUninstallChoices\(\) then/);
     expect(init).toContain("Closed := CloseCompanion(ExpandConstant('{app}'), ExpandConstant('{app}\\Fadester Companion.exe'), True);");
     expect(init.indexOf("ShowUninstallChoices")).toBeLessThan(init.indexOf("CloseCompanion("));
     // a Companion that cannot be closed still stops the uninstall with nothing removed (companion-stuck on CI)
@@ -183,6 +188,8 @@ describe("Fadester Companion setup: uninstall", () => {
       "else if not RunsAsDesktopOwner() then",
       "else if StorePackageUnder(HKCU, '') then",
       "not AttributesSafe(USettingsFolder) or not AttributesSafe(Local)",
+      // up to and including the profile folder, as Suite Setup's PathChainSafe
+      "not AttributesSafe(ExtractFileDir(ExtractFileDir(Local)))",
       "else if CompanionProcessesIn('', False) <> 0 then",
       "else if FileExists(ExpandConstant('{app}\\Fadester Companion.exe')) then",
     ]) expect(allowed, check).toContain(check);
@@ -202,5 +209,42 @@ describe("Fadester Companion setup: uninstall", () => {
     expect(steps).toContain("FmtMessage(SetupMessage(msgUninstalledAll), ['Fadester Companion'])");
     expect(steps).toContain("if Final <> '' then ShowUninstallDone(Final);");
     expect(steps).toContain("FmtMessage(CustomMessage('UninstSettingsKept'), [USettingsFolder])");
+  });
+
+  it("started by hand, hands over to /SILENT /FADESTERUI: one window, no Inno Setup box, nothing closed before Remove", () => {
+    const init = body("InitializeUninstall");
+    expect(init).toContain("if UninstallInteractive() and not UninstallSilent() then");
+    expect(init).toContain("ExpandConstant('{uninstallexe}') + '\" /SILENT /FADESTERUI'");
+    expect(init.indexOf("/SILENT /FADESTERUI")).toBeLessThan(init.indexOf("ShowUninstallChoices"));
+    expect(init.indexOf("/SILENT /FADESTERUI")).toBeLessThan(init.indexOf("CloseCompanion("));
+    // "open" only when known to run; Windows not answering is not shown as open (CloseCompanion still stops then)
+    expect(init).toContain("UCompanionOpen := CompanionProcessesIn(ExpandConstant('{app}'), False) > 0;");
+  });
+
+  it("the quiet-uninstall mutation switch breaks exactly the settings guard, and CI runs it", () => {
+    expect(iss.match(/#ifdef BREAK_COMPANION_QUIET_GUARD/g)?.length).toBe(2);
+    expect(body("SettingsDeleteAllowed")).toMatch(/#ifdef BREAK_COMPANION_QUIET_GUARD\n[^\n]*\n\s+Result := True;\n#endif/);
+    const workflow = read(".github/workflows/suite-installer.yml");
+    expect(workflow).toContain("{ guard: COMPANION_QUIET, defines: 'BREAK_COMPANION_QUIET_GUARD', test: companion-quiet, expect: 'settings kept in a quiet Companion uninstall' }");
+    const tests = read("installer/tests/Test-Suite.ps1");
+    expect(tests).toContain("'companion-quiet' = { Test-CompanionQuietUninstall }");
+    expect(tests).toContain("settings kept in a quiet Companion uninstall");
+    for (const args of ["@('/SILENT', '/NORESTART')", "@('/SILENT', '/SUPPRESSMSGBOXES', '/FADESTERUI', '/NORESTART')", "@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')"]) {
+      expect(tests, args).toContain(`Args = ${args}`);
+    }
+  });
+});
+
+describe("Fadester Companion setup: the person signed in when elevated with another account", () => {
+  it("looks for Chrome in the person's own profile and settings hive, and says which hive has the Store edition", () => {
+    const chrome = body("ChromeExePath");
+    expect(chrome).toContain("FindPerson();");
+    expect(chrome).toContain("PersonLocalAppData + '\\Google\\Chrome\\Application\\chrome.exe'");
+    expect(chrome).toContain("RegQueryStringValue(HKEY_USERS, PersonSid + '\\' + ChromeAppPath");
+    expect(chrome).not.toContain("ExpandConstant('{localappdata}\\Google");
+    expect(body("FindPerson")).toContain("Profile := ProfileFolder(PersonSid);");
+    const store = body("StoreEditionInstalled");
+    expect(store).toContain("Log('STORE-EDITION: found in the settings of the account setup runs as (HKCU).')");
+    expect(store).toContain("Log('STORE-EDITION: found in the signed-in person''s settings (HKEY_USERS\\' + Sid + ').')");
   });
 });

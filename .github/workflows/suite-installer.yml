@@ -219,8 +219,9 @@ jobs:
           - { test: vjster-clash, guard: VJSTER, expect: 'the log names the standalone VJster plugin' }
           - { test: old-id-plugin, guard: OLDID, expect: 'log says the older plugin is there and no second copy is offered' }
           - { test: store-components, guard: STORE, expect: 'the guard is checked right before the Companion installer' }
-          # The Companion's own setup never installs beside the Store edition either (companion-setup parity).
-          - { test: companion-store, guard: STORE, expect: 'the Companion''s own setup does not install beside the Store edition' }
+          # The Companion's own setup never installs beside the Store edition either (companion-setup parity). No
+          # apostrophe in an expect text: it goes into a single-quoted PowerShell string in the step below.
+          - { test: companion-store, guard: STORE, expect: 'setup does not install beside the Store edition' }
           - { test: suite-uninstall, guard: OWNER, expect: 'Playlister, there before the suite, is kept' }
           - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
           - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }
@@ -274,6 +275,8 @@ jobs:
           - { guard: SETTINGS_SILENT, defines: 'BREAK_SETTINGS_SILENT_GUARD', test: settings-quiet, expect: 'a quiet uninstall does not offer or choose the settings' }
           - { guard: SETTINGS_RECHECK, defines: 'BREAK_SETTINGS_RECHECK_GUARD', test: settings-quiet, expect: 'settings kept in a quiet uninstall' }
           - { guard: CHROME_SILENT, defines: 'BREAK_CHROME_SILENT_GUARD', test: chrome-quiet, expect: 'entry kept with /REMOVEVJSTERCHROME' }
+          # The Companion's own uninstaller never deletes its settings when run quietly (companion-setup parity).
+          - { guard: COMPANION_QUIET, defines: 'BREAK_COMPANION_QUIET_GUARD', test: companion-quiet, expect: 'settings kept in a quiet Companion uninstall' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

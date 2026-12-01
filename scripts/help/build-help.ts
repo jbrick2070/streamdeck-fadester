@@ -1320,9 +1320,12 @@ export function koreanParticles(text: string, label: (kind: string, key: string)
     if (particle !== wanted) found.push(`"${words}" takes ${wanted}, not ${particle} (${match[0]})`);
   }
   // The same after words written out in bold (**설치**를: a button an installer names), and never both particles of a
-  // pair after them (**설치**을(를)): the words are known, so the one right particle is written.
-  for (const match of text.matchAll(new RegExp(`\\*\\*([^*{}]+)\\*\\*(?:\\s?\\([^)]*\\))?(${all})(\\((?:${all})\\))?(?![가-힣])`, "g"))) {
+  // pair after them (**설치**을(를)): the words are known, so the one right particle is written. Every bold span is
+  // matched in turn, with or without a particle, so a span's closing ** is never taken as the opener of the next one
+  // (agy review 3: "**A** 그리고 **이 버튼**를" read " 그리고 " as bold words). Spans with a placeholder are the loop above's.
+  for (const match of text.matchAll(new RegExp(`\\*\\*([^*]+)\\*\\*(?:(?:\\s?\\([^)]*\\))?(${all})(\\((?:${all})\\))?(?![가-힣]))?`, "g"))) {
     const words = match[1]!;
+    if (!match[2] || /[{}]/.test(words)) continue;
     if (match[3]) { found.push(`"${words}" takes one particle, not ${match[2]}${match[3]} (${match[0]})`); continue; }
     const last = [...words].reverse().find((char) => /[가-힣A-Za-z0-9]/.test(char));
     if (!last || !/[가-힣]/.test(last)) continue;

@@ -546,6 +546,10 @@ describe("the picture check's own coordinates", () => {
     expect(koreanParticles("**취소**을(를) 클릭하세요", none)).toHaveLength(1);
     // words that do not end in Hangul are left alone
     expect(koreanParticles("**Plugins**를 클릭", none)).toEqual([]);
+    // a bold span with no particle never lends its closing ** to the next span (agy review 3)
+    expect(koreanParticles("**A** 그리고 **이 버튼**를 클릭", none)).toEqual(["\"이 버튼\" takes 을, not 를 (**이 버튼**를)"]);
+    expect(koreanParticles("**A** 그리고 **이 버튼**을 클릭", none)).toEqual([]);
+    expect(koreanParticles("**설정** 다음 **설치**을 클릭", none)).toHaveLength(1);
   });
 
   it("names OBS's on-screen words in English through their placeholders", () => {

@@ -546,6 +546,13 @@ enum Readiness {
             : LightState(usedBefore ? .amber : .grey, L("liVjWait"), button: L("btnShowMe"), action: "vjsterWait")
     }
 
+    /// VJster's Chrome Web Store page (Fadester Suite Setup's VjsterStoreUrl); no ?hl=, the store picks its own language. As on Windows.
+    static let vjsterStoreUrl = "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb"
+    /// Whether the VJster section shows "Don't have VJster yet? Add VJster to Chrome" (owner decision 2026-11-30): while the
+    /// Chrome extension is not connected (Chrome may just be closed, so it never says VJster is missing), hidden once it is.
+    /// Only the Chrome extension ("browser") counts: the OBS video page says nothing about VJster being in Chrome. As on Windows.
+    static func showsVjsterStore(peers: Set<String>) -> Bool { !peers.contains("browser") }
+
     /// The host's own sentence when Preview or the T-bar is used with Studio Mode off (StudioFader.ReadScenesAsync).
     static func saysStudioOff(_ line: String) -> Bool { line.contains("Enable Studio Mode in OBS before using Preview or the T-bar.") }
 
@@ -938,6 +945,10 @@ enum ModelTests {
                   Readiness.vjster(enabled: true, controlsOn: false, connectedPeers: 0, usedBefore: false) == LightState(.grey, "VJster: ready") &&
                   Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 0, portBusy: true, usedBefore: false).lamp == .amber &&
                   Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 1, usedBefore: false).lamp == .green, "VJster light before a video was ever connected")
+        try check(Readiness.showsVjsterStore(peers: []) && !Readiness.showsVjsterStore(peers: ["browser"]) && !Readiness.showsVjsterStore(peers: ["browser", "obs"]) &&
+                  Readiness.showsVjsterStore(peers: ["obs"]) &&
+                  Readiness.vjsterStoreUrl == "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb" &&
+                  L("vjsterStoreLead") == "Don't have VJster yet?" && L("vjsterStoreLink") == "Add VJster to Chrome", "Add VJster to Chrome: shown until VJster is connected, the store page")
         try check(Readiness.controls(running: false, armed: false, obsConnected: false).action == "tryAgain" &&
                   Readiness.controls(running: false, armed: false, axTrusted: false, obsConnected: false).action == "grantAx", "Controls light offers Try again while OBS is not connected")
         try check(Readiness.autoStart(settingsSaved: true, settingsValid: true, remembered: nil, obsConnected: true, controlsOn: false, axReady: true) &&

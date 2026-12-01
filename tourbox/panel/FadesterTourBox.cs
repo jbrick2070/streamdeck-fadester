@@ -286,6 +286,8 @@ namespace Fadester.TourBox {
       internal readonly List<Control> Parts = new List<Control>();
     }
     readonly List<Fold> folds = new List<Fold>(); Fold obsFold, mixFold, vjFold;
+    // "Don't have VJster yet? Add VJster to Chrome" under the VJster section's title: shown while no VJster peer is connected.
+    LinkLabel vjStore;
     readonly Dictionary<string, ComboBox> boxes = new Dictionary<string, ComboBox>();
     readonly Dictionary<string,Image> glyphs=new Dictionary<string,Image>();
     Dictionary<string, object> config = new Dictionary<string, object>(), catalog = new Dictionary<string, object>();
@@ -504,6 +506,26 @@ namespace Fadester.TourBox {
         w.ToggleFold(w.vjFold); w.ToggleFold(w.obsFold); w.ToggleFold(w.obsFold);
         if (w.FoldsToRemember().Length!=1 || w.FoldsToRemember()[0]!="obs") throw new Exception("setup folds: the user's own opening is saved, a closing is not");
       }
+      // Add VJster to Chrome (owner decision 2026-11-30): under the VJster title, outside its fold, its link words the
+      // Suite Setup's tick box in each language; shown while VJster is not connected, hidden while it is.
+      foreach (var locale in PanelText.AllLocales) using (var w = new PanelWindow(new PanelText(locale), true)) {
+        var lt=new PanelText(locale); string words=lt.Get("vjsterStoreLink");
+        if (w.vjStore==null || w.vjFold.Parts.Contains(w.vjStore) || w.body.Controls.IndexOf(w.vjStore)!=w.vjFold.From-1 ||
+            !w.vjStore.Text.StartsWith(lt.Get("vjsterStoreLead"),StringComparison.Ordinal) ||
+            w.vjStore.Text.Substring(w.vjStore.LinkArea.Start,w.vjStore.LinkArea.Length)!=words) throw new Exception("Add VJster to Chrome: the link, "+locale);
+        w.ShowStatus();
+        if (!w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: shown while VJster is not connected, "+locale);
+        w.vjPeers.Add("browser"); w.ShowVjsterStore();
+        if (w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: hidden while the Chrome extension is connected, "+locale);
+        w.vjPeers.Clear(); w.vjPeers.Add("obs"); w.ShowVjsterStore();
+        if (!w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: still shown while only the OBS page is connected, "+locale);
+        w.ShowStatus(); // controls off: no peer is connected any more
+        if (!w.VjsterStoreShown()) throw new Exception("Add VJster to Chrome: shown again once VJster is not connected, "+locale);
+      }
+      var storeWords=new HashSet<string>(PanelText.AllLocales.Select(code=>new PanelText(code).Get("vjsterStoreLink")));
+      var storeLeads=new HashSet<string>(PanelText.AllLocales.Select(code=>new PanelText(code).Get("vjsterStoreLead")));
+      if (storeWords.Count!=13 || storeLeads.Count!=13 || storeWords.Any(x=>!x.Contains("VJster") || !x.Contains("Chrome")) || storeLeads.Any(x=>!x.Contains("VJster")))
+        throw new Exception("Add VJster to Chrome: said in each of the 13 languages");
       using (var w = new PanelWindow(new PanelText("en"), true)) {
         w.ShowSignIn(SignInState.OnByPolicy);
         if (!w.signIn.Checked || w.signIn.Enabled || w.signIn.Text!="Open when I sign in" || w.signInNote.Text!=enText.Get("signInManaged") ||
@@ -986,6 +1008,13 @@ namespace Fadester.TourBox {
       mixDuration=Number(body,text.Get("mixFade"),0m,10000m,600m,100m,0);
       EndFold(body,mixFold);
       vjFold=BeginFold(body,"vjster",text.Get("vjsterTitle"));
+      // Add VJster to Chrome, right under the title and outside the fold, so it shows whether the section is open or closed
+      // (owner decision 2026-11-30). It opens the Chrome Web Store page in the default browser; ShowStatus hides it while VJster is connected.
+      string storeLead=text.Get("vjsterStoreLead"), storeLine=Readiness.VjsterStoreLine(storeLead,text.Get("vjsterStoreLink"));
+      vjStore=new LinkLabel {Text=storeLine,AutoSize=true,UseMnemonic=false,LinkColor=accent,ActiveLinkColor=navy,LinkBehavior=LinkBehavior.HoverUnderline,TabStop=true,Margin=new Padding(3,0,3,6),
+        LinkArea=new LinkArea(storeLine.Length-text.Get("vjsterStoreLink").Length,text.Get("vjsterStoreLink").Length)};
+      vjStore.LinkClicked+=delegate { OpenPath(Readiness.VjsterStoreUrl); };
+      body.Controls.Add(vjStore); vjFold.From=body.Controls.Count;
       enableVjster=Check(body,text.Get("enableVjster")); enableVjster.Checked=true;
       Hint(body,text.Get("vjsterHint"));
       Hint(body,text.Get("vjsterChrome"));
@@ -1142,6 +1171,14 @@ namespace Fadester.TourBox {
     void AfterSetupBalloon() {
       afterSetupBalloons++;
       if(tray!=null && !Visible) tray.ShowBalloonTip(10000,"Fadester Companion",text.Get("afterSetupTray"),ToolTipIcon.Info);
+    }
+    /** Whether Add VJster to Chrome is asked to show (a window that is not on screen reports every child hidden). */
+    bool vjStoreWanted;
+    internal bool VjsterStoreShown() { return vjStoreWanted; }
+    /** Add VJster to Chrome under the VJster title: shown while the Chrome extension is not connected (the OBS page does not count). */
+    void ShowVjsterStore() {
+      if(vjStore==null) return;
+      vjStoreWanted=Readiness.ShowsVjsterStore(vjPeers); vjStore.Visible=vjStoreWanted;
     }
     /** Whether the line that says who decides is asked to show (a window that is not on screen reports every child hidden). */
     bool signInNoteWanted;
@@ -2135,6 +2172,7 @@ namespace Fadester.TourBox {
       tbLight.Display(Readiness.TourBox(tourboxConsole,consoleInstalled,mixOnly.Checked,enableGamepad.Checked,presetState==PresetState.Old,presetState==PresetState.None,TourBoxUsed()),text);
       var vjState=Readiness.Vjster(enableVjster.Checked,mixOnly.Checked,on,vjPeers.Count,vjPortBusy,vjUsed,vjOnDeck);
       vjLight.Display(vjState,text);
+      ShowVjsterStore();
       if(mixFold!=null && vjFold!=null && enableMix!=null && vjsterTarget!=null){
         mixFold.Summary.Text=MixSummary(text,enableMix.Checked,mixOnly.Checked);
         vjFold.Summary.Text=VjsterSummary(text,enableVjster.Checked,Convert.ToString(vjsterTarget.SelectedItem),(int)vjsterPort.Value);

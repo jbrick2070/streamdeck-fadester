@@ -14,8 +14,6 @@
  *   {{pi:key}}         the Stream Deck settings pages (Localization.pi of the plugin's <language>.json)
  *   {{plugin:key}}     the plugin's other texts (Localization of the plugin's <language>.json)
  *   {{action:id}}      an action's name in Stream Deck's list (io.github.jbrick2070.fadester-for-obs.<id>)
- *   {{chrome:key}}     Chrome's or the Chrome Web Store's own words (docs/help-src/chrome-strings.json), only in a language
- *                      whose words are verified: elsewhere a topic uses its textNoChrome, or is left out
  * **bold**, [text](ext:name) for an address in pages.json "external", [text](page:id) for another help page, and
  * [text](page:id#anchor) for a step, topic or note on one (the check holds the anchor to the page).
  * The Stream Deck pages' layout lists come from profiles/layouts.json (src/types/layouts.ts, the generated layout guide).
@@ -96,15 +94,6 @@ const pattern = (source: string): RegExp => {
   if (!compiled) { compiled = new RegExp(source); patternCache.set(source, compiled); }
   return compiled;
 };
-/** Chrome's own words per language; only verified ones are ever quoted (Codex 11, agy 5: no guessed Chrome labels). */
-export interface ChromeWords { inactive: string; enableNow: string; exit: string; verified: boolean; note: string }
-export const CHROME_KEYS = ["inactive", "enableNow", "exit"] as const;
-export const loadChromeStrings = (): Record<string, ChromeWords> =>
-  (JSON.parse(read(join(SOURCE, "chrome-strings.json"))) as { languages: Record<string, ChromeWords> }).languages;
-/** What the owner still has to collect from Chrome and the store (hand step T5), one line per language. */
-export function chromeToSupply(table = loadChromeStrings()): string[] {
-  return Object.entries(table).filter(([, words]) => !words.verified).map(([language]) => `${language}: ${CHROME_KEYS.join(", ")}`);
-}
 export const loadConfig = (): HelpConfig => JSON.parse(read(join(SOURCE, "pages.json"))) as HelpConfig;
 export const loadLocale = (language: string): Json => JSON.parse(read(join(SOURCE, "locales", `${language}.json`))) as Json;
 
@@ -149,13 +138,6 @@ class Words {
     throw new Error(`${this.language}: no text at ${path}`);
   }
 
-  /** Whether every {{chrome:…}} word of a text can be quoted in this language (its Chrome words are verified). */
-  chromeReady(path: string): boolean {
-    const raw = this.raw(path);
-    const texts = typeof raw === "string" ? [raw] : [raw.windows, raw.mac];
-    return !texts.some((text) => /\{\{chrome:/.test(text)) || loadChromeStrings()[this.language]?.verified === true;
-  }
-
   has(path: string): boolean { return deep(this.table, path) !== undefined || deep(this.english, path) !== undefined; }
 
   /** A placeholder's value in this language. */
@@ -163,11 +145,6 @@ class Words {
     const all = labels();
     let value: unknown;
     if (kind === "ui") value = deep(this.table, `ui.${key}`) ?? deep(this.english, `ui.${key}`);
-    else if (kind === "chrome") {
-      const words = loadChromeStrings()[this.language];
-      if (!words?.verified) throw new Error(`${this.language}: Chrome's words (${key}) are not verified; this text must not be built`);
-      value = (words as unknown as Record<string, unknown>)[key];
-    }
     else if (kind === "companion") {
       const row = all.companion.get(key);
       value = row?.[all.companionLocales.indexOf(this.language)];
@@ -185,7 +162,7 @@ class Words {
   /** Placeholders and {params} filled in; still plain text. */
   resolve(text: string, params: Record<string, string | number> = {}): string {
     return text
-      .replace(/\{\{(ui|companion|pi|plugin|action|chrome):([A-Za-z0-9_.-]+)\}\}/g, (_whole, kind: string, key: string) => this.label(kind, key))
+      .replace(/\{\{(ui|companion|pi|plugin|action):([A-Za-z0-9_.-]+)\}\}/g, (_whole, kind: string, key: string) => this.label(kind, key))
       .replace(/\{([a-z]+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
   }
 
@@ -783,7 +760,7 @@ export function picture(words: Words, id: string, calloutText: string, label: st
   svg = svg
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<callout ([^>]*)\/>/g, (_whole, attributes: string) => callout(attributes, calloutText, `${words.language}: picture ${id}`))
-    .replace(/\{\{(ui|companion|pi|plugin|action|chrome):([A-Za-z0-9_.-]+)\}\}/g, (_whole, kind: string, key: string) => esc(words.label(kind, key)));
+    .replace(/\{\{(ui|companion|pi|plugin|action):([A-Za-z0-9_.-]+)\}\}/g, (_whole, kind: string, key: string) => esc(words.label(kind, key)));
   checkHighlights(svg, `${words.language}: picture ${id}`);
   checkCovered(svg, `${words.language}: picture ${id}`);
   checkStacked(svg, `${words.language}: picture ${id}`);
@@ -1025,20 +1002,10 @@ function paragraphs(words: Words, path: string, config: HelpConfig, platform: Pl
   return picked.map(([name, text]) => `<div class="os"><span class="os-name">${esc(name)}</span>${lines(text)}</div>`).join("");
 }
 
-/**
- * The text a topic shows in this language: its text, or, where that quotes Chrome words not verified in this language,
- * its textNoChrome; null when it has none (the topic is then left out, anchor and all).
- */
-function topicText(words: Words, base: string): string | null {
-  if (words.chromeReady(`${base}.text`)) return `${base}.text`;
-  return words.has(`${base}.textNoChrome`) ? `${base}.textNoChrome` : null;
-}
-
-/** One topic: its section has the topic's id, so page.html#<id> opens at it. Empty when it is left out here. */
+/** One topic: its section has the topic's id, so page.html#<id> opens at it. */
 function topicSection(build: Build, words: Words, base: string, topic: TopicDef): string {
   const { config, platform } = build;
-  const textPath = topicText(words, base);
-  if (!textPath) return "";
+  const textPath = `${base}.text`;
   const title = words.plain(`${base}.title`);
   let pic = "";
   if (topic.picture) {
@@ -1051,7 +1018,7 @@ function topicSection(build: Build, words: Words, base: string, topic: TopicDef)
 
 /** A steps page's notes, after the steps (outside the one-step view, so their address scrolls to them). */
 function notesSection(build: Build, words: Words, id: string, def: PageDef): string {
-  const notes = (def.notes ?? []).filter((note) => topicText(words, `pages.${id}.notes.${note.id}`));
+  const notes = def.notes ?? [];
   if (!notes.length) return "";
   return `<section class="notes" aria-labelledby="notes-title"><h2 class="section-title" id="notes-title">${esc(words.plain(`pages.${id}.notesHeading`))}</h2>` +
     notes.map((note) => topicSection(build, words, `pages.${id}.notes.${note.id}`, note)).join("") + "</section>";
@@ -1061,7 +1028,7 @@ function notesSection(build: Build, words: Words, id: string, def: PageDef): str
 function topicsPage(build: Build, words: Words, id: string, def: PageDef): string {
   const { config } = build;
   const topics = def.topics ?? [];
-  const list = topics.filter((topic) => topicText(words, `pages.${id}.topics.${topic.id}`)).map((topic) => `<li><a href="#${topic.id}">${esc(words.plain(`pages.${id}.topics.${topic.id}.title`))}</a></li>`).join("");
+  const list = topics.map((topic) => `<li><a href="#${topic.id}">${esc(words.plain(`pages.${id}.topics.${topic.id}.title`))}</a></li>`).join("");
   const parent = def.parent ?? "index";
   const crumbs = `<p class="crumbs"><a href="index.html">${esc(words.plain("ui.allHelp"))}</a>${parent !== "index" ? ` <span aria-hidden="true">›</span> <a href="${parent}.html">${esc(words.plain(`pages.${parent}.title`))}</a>` : ""}</p>`;
   return crumbs + `<section class="hero"><h1>${esc(words.plain(`pages.${id}.title`))}</h1><p class="lead">${inline(words, words.raw(`pages.${id}.lead`) as string, config)}</p></section>` +
@@ -1376,18 +1343,10 @@ export function checkHelp(version = "0.0.0"): string[] {
   const folder = readdirSync(join(SOURCE, "locales")).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -5)).sort();
   if (JSON.stringify(folder) !== JSON.stringify([...config.languages].sort())) problems.push(`locales/ must hold exactly ${config.languages.join(", ")}; it holds ${folder.join(", ")}`);
   if (config.languages.length !== 13) problems.push("the help must be in the suite's 13 languages");
-  // Chrome's own words: one table, every language, English seen on screen; texts name only its keys, never ui.chrome*.
-  const chrome = loadChromeStrings();
-  if (JSON.stringify(Object.keys(chrome).sort()) !== JSON.stringify([...config.languages].sort())) problems.push(`chrome-strings.json must hold exactly ${config.languages.join(", ")}`);
-  for (const [language, entry] of Object.entries(chrome)) {
-    for (const key of CHROME_KEYS) if (typeof entry[key] !== "string" || !entry[key].trim()) problems.push(`chrome-strings.json: ${language} has no ${key}`);
-    if (typeof entry.verified !== "boolean") problems.push(`chrome-strings.json: ${language} has no verified true or false`);
-  }
-  if (chrome.en?.verified !== true) problems.push("chrome-strings.json: English must be verified (seen in the hand test)");
+  // The Chrome-words table (chrome-strings.json, {{chrome:…}}, textNoChrome) is gone with the external-extension entry
+  // (OD-A, 2026-11-30): Chrome's labels the help names are ui words like the store's Add to Chrome.
   for (const [path, text] of englishStrings) {
-    for (const match of text.matchAll(/\{\{chrome:([A-Za-z]+)\}\}/g)) if (!(CHROME_KEYS as readonly string[]).includes(match[1]!)) problems.push(`en: ${path} names Chrome's ${match[1]}, which chrome-strings.json does not have`);
-    if (/\{\{ui:chrome/.test(text) || path.startsWith("ui.chrome")) problems.push(`en: ${path}: Chrome's words belong in chrome-strings.json ({{chrome:…}}), not ui`);
-    if (path.endsWith(".textNoChrome") && /\{\{chrome:/.test(text)) problems.push(`en: ${path} is the version without Chrome's words, but quotes them`);
+    if (/\{\{chrome:/.test(text) || path.endsWith(".textNoChrome")) problems.push(`en: ${path}: {{chrome:…}} and textNoChrome are gone; name Chrome's labels as ui words`);
   }
   for (const language of config.languages) {
     if (!existsSync(join(SOURCE, "locales", `${language}.json`))) continue;
@@ -1550,9 +1509,6 @@ function main(argv: string[]): void {
     // Said, not hidden: words whose contrast could not be measured (each picture once, in English).
     const untested = [...contrastUntested].filter((line) => line.startsWith("en: "));
     if (untested.length) console.log(`Contrast not tested for ${untested.length} word(s) in English (the same in every language):\n` + untested.map((line) => `  - ${line}`).join("\n"));
-    // Said, not failed: Chrome's words the owner still has to collect (hand step T5); those texts are left out until then.
-    const supply = chromeToSupply();
-    if (supply.length) console.log(`Chrome's own words to supply (hand step T5; texts that quote them are left out meanwhile):\n` + supply.map((line) => `  - ${line}`).join("\n"));
     if (problems.length) {
       console.error(`The help has ${problems.length} problem(s):\n` + problems.map((problem) => `  - ${problem}`).join("\n"));
       process.exit(1);

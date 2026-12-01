@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Fadester Suite Setup, onboarding step 4 (release-drafts/plans/onboarding-design-v2.md, decisions 2, 4, 5, 7, 8 and
-// the owner's decisions after v2): the choose page's plain line and controller-neutral wording; VJster in Chrome both
-// ways (the last page's tick opens the store page, and Chrome's external-extension entry, written only when it is
-// safe and removed only when setup wrote it and the person asks); the last page short, with the tidy-ups behind one
+// the owner's decisions after v2): the choose page's plain line and controller-neutral wording; VJster in Chrome by
+// the store page only (OD-A, 2026-11-30: the last page's tick opens the store page; Chrome's external-extension entry
+// is never written, an old one never deleted at install and removed only when the person asks); the last page short, with the tidy-ups behind one
 // button and Help; Stream Deck still removing an older copy (hand test finding 24); the titles. The wizard cannot run
 // here, so these checks read the scripts; installer/tests/Test-Suite.ps1 runs the setup on CI.
 import { spawnSync } from "node:child_process";
@@ -119,119 +119,84 @@ describe("Suite Setup: Stream Deck still removing an older copy (hand test findi
   });
 });
 
-describe("Suite Setup: VJster in Chrome, both ways", () => {
-  it("writes Chrome's external-extension entry where Chrome's documentation puts it, with the store's update URL", () => {
+describe("Suite Setup: VJster in Chrome, the store page only (OD-A, owner decision 2026-11-30)", () => {
+  it("never writes Chrome's (or Edge's) external-extension entry, in any run", () => {
     expect(script).toContain("VjsterId = 'daohboebokfmamkblejcpbblfnaijgnb';");
     expect(script).toContain("ChromeExtKey = 'Software\\Google\\Chrome\\Extensions\\daohboebokfmamkblejcpbblfnaijgnb';");
-    expect(script).toContain("ChromeUpdateUrl = 'https://clients2.google.com/service/update2/crx';");
-    // the 32-bit view: Software\Wow6432Node\Google\Chrome\Extensions on 64-bit Windows
-    const apply = body("ApplyChromeEntry");
-    expect(apply).toContain("RegWriteStringValue(HKLM32, ChromeExtKey, 'update_url', ChromeUpdateUrl)");
-    expect(apply).toContain("RegWriteStringValue(HKLM64, OwnerKey, 'ChromeEntry', 'yes');");
+    // outside CI's mutation blocks, nothing ever writes under Chrome's Extensions key (wizard, silent, restart, failure)
+    const unbroken = script.replace(/#ifdef BREAK_\w+\n[\s\S]*?#endif\n/g, "");
+    expect(unbroken).not.toMatch(/RegWrite\w*\(\s*HKLM\w*,\s*ChromeExt/);
+    expect(unbroken).not.toMatch(/RegWrite\w*\([^)]*Extensions/);
+    expect(unbroken).not.toMatch(/RegWriteStringValue\(HKLM64, OwnerKey, 'ChromeMadeKeys', Made\)/);
+    // the only writes of the record's Chrome line put back what an older setup wrote, at uninstall
+    const lines = [...unbroken.matchAll(/RegWriteStringValue\(HKLM64, OwnerKey, 'Chrome(Entry|MadeKeys)'/g)];
+    expect(lines).toHaveLength(2);
     // no Edge entry, no policy key: ever
     expect(script).not.toMatch(/Microsoft\\Edge\\Extensions/);
     expect(script).not.toMatch(/RegWrite\w*\([^)]*Polic/);
     expect(script).not.toMatch(/RegDelete\w*\([^)]*Polic/);
-  });
-
-  it("writes it only with Chrome installed, VJster not in Chrome yet, no blocking policy and no entry that is not its own", () => {
-    const plan = body("ChromeEntryPlan");
-    // the entry is machine-wide: VJster in ANY local person's Chrome stops it
-    const order = ["RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs()", "not ChromePresent()", "VjsterInAnyChrome('')", "PolicyMovesChromeData('')", "ChromePolicyBlocks()", "RegKeyExists(HKLM32, ChromeExtKey)", "Result := 0;"];
-    let at = -1;
-    for (const step of order) {
-      const next = plan.indexOf(step);
-      expect(next, step).toBeGreaterThan(at);
-      at = next;
-    }
-    // Chrome's UserDataDir policy keeps its profiles where setup does not look: VJster may be there, so nothing is
-    // written (Codex QA 2026-11-29). Read for the machine, whoever runs setup and the signed-in person; never written.
-    expect(plan).toMatch(/else if PolicyMovesChromeData\(''\) then\s+begin\s+Result := 7;/);
-    const moved = body("PolicyMovesChromeData");
-    expect(moved).toContain("RegQueryStringValue(HKLM64, ChromePolicyKey, 'UserDataDir', Where)");
-    expect(moved).toContain("RegQueryStringValue(HKCU, ChromePolicyKey, 'UserDataDir', Where)");
-    expect(moved).toContain("RegQueryStringValue(HKEY_USERS, SignedInSid + '\\' + ChromePolicyKey, 'UserDataDir', Where)");
-    expect(moved).toMatch(/#ifdef BREAK_USERDATADIR_GUARD\n\s*Result := False;\n#endif/);
-    const inChrome = body("VjsterInChromeAt");
-    expect(inChrome).toContain("VjsterInUserData(LocalAppData + '\\Google\\' + Channels[C] + '\\User Data', 'Chrome')");
-    const userData = body("VjsterInUserData");
-    expect(body("VjsterInChrome")).toContain("Result := VjsterInChromeAt(SignedInLocalAppData);");
-    // a deployment tool running setup as the system account: nobody's Chrome to look in, so nothing is written
-    expect(plan).toMatch(/else if NoPersonToCheck\(\) then\s+begin\s+Result := 6;/);
-    expect(plan.indexOf("NoPersonToCheck()")).toBeLessThan(plan.indexOf("VjsterInAnyChrome('')"));
-    // every person in the system's profile list, not the system's own accounts; an unreadable Chrome folder counts
-    const any = body("VjsterInAnyChrome");
-    expect(any).toContain("RegGetSubkeyNames(HKLM64, 'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList', Names)");
-    expect(any).toContain("(Pos('S-1-5-21-', Names[I]) = 1) or (Pos('S-1-12-1-', Names[I]) = 1)");
-    expect(any).toContain("Result := VjsterInChromeAt(Folder + '\\AppData\\Local')");
-    // VJster's own Extensions folder there but unreadable counts as VJster there
-    expect(userData).toContain("else if DirExists(Ext) and not FolderListable(Ext) then");
-    expect(userData).toMatch(/if FindFirst\(Root \+ '\\\*', Found\) then[\s\S]*?finally\s+FindClose\(Found\);[\s\S]*?else\s+begin\s+Result := True;/);
-    // Chrome's App Paths entry in both machine views and for the person
-    const exe = body("ChromeExePath");
-    for (const root of ["HKLM64, ChromeAppPath", "HKLM32, ChromeAppPath", "HKCU, ChromeAppPath", "HKEY_USERS, SignedInSid + '\\' + ChromeAppPath"]) expect(exe).toContain(root);
-    // ExtensionSettings: VJster blocked, or every extension blocked and VJster not allowed
-    // ExtensionSettings: a real (small) JSON walk, only top-level keys and their own installation_mode
-    const json = body("ExtensionSettingsMode");
-    expect(json).toContain("if Length(Stack) = 1 then");
-    expect(json).toContain("if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then");
-    expect(json).toContain("Stack := Stack + '{';");
-    // fails closed: a string that never ends, an escape that is not JSON's, a brace that closes too early or never
-    expect(json).toContain("if (Stack = '') or ");
-    expect(json).toContain("if Expect <> 7 then Result := 'invalid';");
-    expect(json).toMatch(/if not Closed then\s+begin\s+Result := 'invalid';/);
-    // key names are decoded before they are compared (\uXXXX and the simple escapes); anything else is invalid
-    expect(json).toContain("then Tok := Tok + Chr(Code) else Tok := Tok + '?';");
-    for (const c of ["'b': Tok := Tok + #8;", "'f': Tok := Tok + #12;", "'n': Tok := Tok + #10;", "'r': Tok := Tok + #13;", "'t': Tok := Tok + #9;"]) expect(json).toContain(c);
-    // and an unreadable policy blocks
-    expect(body("PolicyBlocksUnder")).toMatch(/if \(Mine = 'invalid'\) or \(Every = 'invalid'\) then\s+begin[\s\S]*?Result := True;/);
-    // FindFirst once, always closed, and an unlistable Chrome, Google or AppData\Local folder counts as VJster there
-    expect(body("VjsterInUserData").match(/FindFirst\(/g)?.length).toBe(1);
-    expect(body("VjsterInChromeAt")).not.toContain("FindFirst(");
-    expect(body("VjsterInChromeAt")).toContain("not FolderListable(LocalAppData + '\\Google')");
-    expect(body("VjsterInAnyChrome")).toContain("if FolderListable(Folder + '\\AppData\\Local') then");
-    const policy = body("PolicyBlocksUnder");
-    expect(policy).toContain("RegQueryStringValue(Root, Prefix + ChromePolicyKey, 'ExtensionSettings', Settings)");
-    expect(policy).toContain("if not Allowed and ((Every = 'blocked') or (Every = 'removed')) then Result := True;");
-    expect(policy).toContain("if not Allowed and PolicyListNames(Root, Prefix + ChromePolicyKey + '\\ExtensionInstallBlocklist', '*') then Result := True;");
-    expect(userData).toContain("Ext := Root + '\\' + Found.Name + '\\Extensions\\' + VjsterId;");
-    expect(inChrome).toMatch(/#ifdef BREAK_CHROME_GUARD\n\s*Result := False;\n#endif/);
-    expect(body("PolicyBlocksUnder")).toContain("'BlockExternalExtensions'");
-    expect(body("PolicyBlocksUnder")).toContain("'\\ExtensionInstallBlocklist'");
-  });
-
-  it("decides it with the last page's tick in the wizard, and with the vjsterchrome task (on by default) in a silent run", () => {
-    expect(script).toMatch(/^Name: "vjsterchrome"; Description: "\{cm:VjsterTick\}"$/m);
+    // the old switch and the write paths are gone
+    expect(script).not.toMatch(/CHROME_ENTRY_WITH_STORE|ChromeEntryWithStore|ApplyChromeEntry|ChromeEntryPlan|StoreWords|ChromePolicyBlocks|ExtensionSettingsMode|VjsterChromeWillOffer/);
+    // every run notes the entry at ssPostInstall, silent or not: nothing is written
     const step = body("CurStepChanged");
-    expect(step).toMatch(/if WizardSilent\(\) then\s+begin\s+if WizardIsTaskSelected\('vjsterchrome'\) and VjsterHandOffWanted\(\) then ApplyChromeEntry\(\)/);
+    expect(step).toMatch(/if CurStep = ssPostInstall then\s+begin\s+\{[^}]*\}\s+NoteChromeEntry\(\);/);
+    const note = body("NoteChromeEntry");
+    expect(note).toContain("Log('CHROME-ENTRY: nothing written (setup never writes Chrome''s external-extension entry).');");
+    // CI's mutation builds: the old write (BREAK_CHROME_GUARD) and an old entry deleted at install (BREAK_CHROMEDELETE_GUARD)
+    expect(note).toMatch(/#ifdef BREAK_CHROME_GUARD\n[^\n]*\n\s+if ChromePresent\(\) and not RegKeyExists\(HKLM32, ChromeExtKey\) then RegWriteStringValue\(HKLM32, ChromeExtKey, 'update_url', ChromeUpdateUrl\);\n#endif/);
+    expect(note).toMatch(/#ifdef BREAK_CHROMEDELETE_GUARD\n[^\n]*\n\s+RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\);\n#endif/);
+    expect(script.match(/#ifdef BREAK_CHROME_GUARD/g)).toHaveLength(1);
+    expect(script.match(/#ifdef BREAK_CHROMEDELETE_GUARD/g)).toHaveLength(1);
+    expect(script).not.toContain("BREAK_USERDATADIR_GUARD");
+  });
+
+  it("never deletes an entry that is there at install (an older setup's, or another program's); only its own stale record line goes", () => {
+    const unbroken = body("NoteChromeEntry").replace(/#ifdef BREAK_\w+\n[\s\S]*?#endif\n/g, "");
+    expect(unbroken).not.toMatch(/RegDelete\w*\(HKLM32/);
+    expect(unbroken).toMatch(/if RecordSays\('ChromeEntry', 'yes'\) and not ChromeEntryIsOurs\(\) then\s+begin\s+RegDeleteValue\(HKLM64, OwnerKey, 'ChromeEntry'\);\s+RegDeleteValue\(HKLM64, OwnerKey, 'ChromeMadeKeys'\);/);
+    expect(unbroken).toContain("Log('CHROME-ENTRY: the entry an earlier Suite Setup wrote is still there; kept as it is (setup never deletes it).')");
+    expect(unbroken).toContain("Log('CHROME-ENTRY: an entry for VJster is there already and is not this setup''s; left as it is.');");
+    // the only place Chrome's entry is ever removed is the uninstaller, for the old entry, when asked
+    const deletes = [...script.replace(/#ifdef BREAK_\w+\n[\s\S]*?#endif\n/g, "").matchAll(/RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\)/g)];
+    expect(deletes).toHaveLength(1);
+    expect(body("CurUninstallStepChanged")).toMatch(/if UChromeSelected and UChromeOwned then\s+begin\s+UStep\(FmtMessage\(CustomMessage\('UninstStepVjster'\)[^\n]*\n\s+if RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\) then/);
+  });
+
+  it("opens only the store page from the last page's tick, hidden when VJster is already there; nothing for Chrome when Windows restarts or no browser starts", () => {
+    // the task stays for old command lines; in the wizard it decides whether the tick starts ticked
+    expect(script).toMatch(/^Name: "vjsterchrome"; Description: "\{cm:VjsterTick\}"$/m);
     const finish = body("FinishVjster");
-    expect(finish).toMatch(/if VjsterBox\.Checked then\s+begin[\s\S]*?ApplyChromeEntry\(\)[\s\S]*?OpenVjsterStore\(\);/);
+    expect(finish).toMatch(/if VjsterBox\.Checked then\s+begin\s+\{[^}]*\}\s+if WizardForm\.YesRadio\.Visible and WizardForm\.YesRadio\.Checked then\s+Log\('VJSTER-STORE: Windows restarts now, so the store page is not opened; nothing is written for Chrome\.'\)\s+else\s+OpenVjsterStore\(\);/);
+    // a browser that could not be started is said (a message box with the address), never a fallback write
+    const store = body("OpenVjsterStore");
+    expect(store).toContain("SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [VjsterStorePage()]), mbError, MB_OK, IDOK);");
+    expect(store).not.toMatch(/RegWrite/);
     // the Companion first (in the notification area when the store page opens too), then VJster (design v2, C2)
     expect(body("NextButtonClick")).toMatch(/if \(CurPageID = wpFinished\) then\s+begin\s+FinishCompanion\(\);\s+FinishVjster\(\);/);
     const page = body("ShowFinishedPage");
     // ticked when Chrome or Edge is found (Edge installs it from the store page), untick to skip
     expect(page).toContain("VjsterBox.Checked := (ChromePresent() or EdgePresent()) and WizardIsTaskSelected('vjsterchrome');");
-    // the Chrome sentence only when the entry will really be there
-    // never a Chrome promise without Chrome (an entry recorded before Chrome was removed still plans 1)
-    expect(page).toContain("ChromeLine := ChromePresent() and (Plan <= 1);");
-    expect(page).toContain("VjsterChromeWillOffer := ChromeLine;");
-    expect(page.indexOf("VjsterChromeWillOffer := ChromeLine;")).toBeLessThan(page.indexOf("for Pass := 1 to 5 do"));
-    expect(page).toContain("else if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');");
+    // nothing to add when VJster is already in this person's Chrome
+    expect(page).toContain("VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInChrome();");
+    expect(page).not.toMatch(/ChromeLine|EnableLine|VjsterChromeNote|VjsterEnableNote|VjsterRestartChrome/);
     expect(script).not.toMatch(/GetVjster|VjsterButton|VjsterNote=/);
     expect(message("en", "VjsterTick")).toBe("Add VJster to Chrome");
+    expect(message("en", "VjsterTickNote")).toContain("click Add to Chrome there");
     // the store page as the signed-in person: in Chrome, else Edge, else the default browser
-    const store = body("OpenVjsterStore");
     expect(store).toContain("Browser := ChromeExePath();");
     expect(store).toContain("if Browser = '' then Browser := EdgeExePath();");
     expect(store).toContain("ShellExecAsOriginalUser('open', Browser, VjsterStorePage(),");
     expect(store.indexOf("ShellExecAsOriginalUser('open', Browser")).toBeLessThan(store.indexOf("ShellExecAsOriginalUser('open', VjsterStorePage(),"));
     // in setup's language, so the store's words match what the last page quotes (design v2, C3.2)
     expect(body("VjsterStorePage")).toContain("Result := VjsterStoreUrl + '?hl=' + HelpLangCode();");
-    // nothing to add when VJster is already in this person's Chrome
-    expect(page).toContain("VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInChrome();");
+    // the messages of the entry are gone in all 13 languages
+    for (const code of ["en", ...codes]) {
+      const text = code === "en" ? script : read(`installer/lang/${code}.isl`);
+      expect(text, code).not.toMatch(/^(en\.)?(VjsterRestartChrome|VjsterChromeNote|VjsterEnableNote)=/m);
+    }
   });
 
-  it("offers to remove the entry only when this setup wrote it, unticked, and says plainly what removing does", () => {
+  it("offers to remove only an entry an older setup wrote, unticked, and says plainly what removing does", () => {
     const plan = body("LoadUninstallPlan");
     // any local person's Chrome, and the recorded person's; Chrome's UserDataDir policy counts as possibly there
     expect(plan).toContain("UChromeInChrome := VjsterInAnyChrome(URecordLocalAppData) or PolicyMovesChromeData(URecordSid);");
@@ -242,9 +207,10 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     expect(plan).toContain("Log('UNINSTALL-PLAN: /REMOVEVJSTERCHROME ignored: a quiet uninstall never removes browser data');");
     expect(plan).toMatch(/#ifdef BREAK_CHROME_SILENT_GUARD\n[^\n]*\n\s*UChromeSelected := UChromeOwned and UninstallUnattended\(\) and SwitchGiven\('\/REMOVEVJSTERCHROME'\);\n#else\n#ifdef LEFT_SILENT_TEST\n[^\n]*\n\s*if GetEnv\('CI'\) = 'true' then UChromeSelected/);
     const choices = body("ShowUninstallList");
-    // Shown whenever setup wrote the entry: "no VJster found" is no proof (a --user-data-dir profile is unseen; Codex QA
+    // shown only for an old entry: "no VJster found" is no proof (a --user-data-dir profile is unseen; Codex QA
     // 2026-11-29), so the entry is never removed without being asked, in the window or with /REMOVEVJSTERCHROME.
     expect(choices).toMatch(/if UChromeOwned then\s+begin\s+UChromeBox := TNewCheckBox\.Create\(Form\);/);
+    expect(choices.match(/UChromeBox := TNewCheckBox\.Create/g)).toHaveLength(1);
     // outside CI's mutation block (BREAK_CHROMEKEEP_GUARD puts the old silent removal back)
     expect(plan).toMatch(/#ifdef BREAK_CHROMEKEEP_GUARD\n[^\n]*\n\s*if UChromeOwned and not UChromeInChrome then UChromeSelected := True;\n#endif/);
     const unbroken = plan.replace(/#ifdef (BREAK_\w+|LEFT_SILENT_TEST)\n[\s\S]*?#endif\n(#endif\n)?/g, "");
@@ -264,24 +230,43 @@ describe("Suite Setup: VJster in Chrome, both ways", () => {
     // list clicks follow the rule, unless the person ticked or unticked it themselves
     expect(body("UninstallListClick")).toMatch(/if not UChromeUserSet then\s+begin\s+UChromeSetting := True;\s+UChromeBox\.Checked := UChromeSafe;/);
     const steps = body("CurUninstallStepChanged");
-    expect(steps).toMatch(/if UChromeSelected and UChromeOwned then\s+begin\s+UStep\(FmtMessage\(CustomMessage\('UninstStepVjster'\)[^\n]*\n\s+if RegDeleteKeyIncludingSubkeys\(HKLM32, ChromeExtKey\) then/);
-    // the note claims VJster stays (or goes) only when it really is in Chrome
     // removed when asked: said always (VJster can be in a profile setup does not see); kept: said when VJster was found
-    expect(steps).toContain("if UChromeRemoved then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')");
+    expect(steps).toContain("if UChromeRemoved then ChromeNote := CustomMessage('UninstVjsterGone')");
     // "fully closed" (F18): Chrome kept running in the background in the hand test until ⋮ → Exit
     expect(message("en", "UninstVjsterGone")).toBe("Chrome removes VJster from every profile that has it the next time it starts after you close it completely (⋮ at the top right of Chrome).");
-    expect(steps).toContain("else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');");
+    expect(steps).toContain("else if UChromeOwned and not UChromeRemoved and UChromeInChrome then ChromeNote := CustomMessage('UninstVjsterKept')");
     // a kept entry keeps its line in the record, so a reinstall and its uninstaller still know it
     expect(steps).toMatch(/RegDeleteKeyIncludingSubkeys\(HKLM64, OwnerKey\);[\s\S]*?if UChromeOwned and not UChromeRemoved and ChromeEntryIsOurs\(\) then\s+begin\s+RegWriteStringValue\(HKLM64, OwnerKey, 'ChromeEntry', 'yes'\);/);
-    // parents only when setup created them (recorded) and they are empty
-    expect(body("ApplyChromeEntry")).toContain("if not RegKeyExists(HKLM32, ChromeExtTop) then Made := Made + 'google,';");
-    expect(body("ApplyChromeEntry")).toContain("RegWriteStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', Made);");
+    // parents only when the old setup created them (recorded) and they are empty
+    expect(steps).toContain("if Pos('extensions,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtParent);");
     expect(steps).toContain("if Pos('chrome,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtGrandParent);");
     expect(steps).toContain("if Pos('google,', UChromeMade) > 0 then RegDeleteKeyIfEmpty(HKLM32, ChromeExtTop);");
     expect(steps).not.toMatch(/^\s+RegDeleteKeyIfEmpty\(HKLM32, ChromeExt(GrandParent|Top)\);/m);
     expect(message("en", "UninstVjster")).toBe("Also remove VJster from Chrome");
     // what Chromium does: removing the entry removes the extension, also a store copy the entry took over
     expect(message("en", "UninstVjsterWhat")).toContain("even if you added it from the Chrome Web Store");
+  });
+
+  it("without an old entry shows no Chrome box and ends with one plain line on removing VJster in Chrome, with Help", () => {
+    const steps = body("CurUninstallStepChanged");
+    expect(steps).toMatch(/else if not UChromeOwned and \(UChromeInChrome or ChromePresent\(\)\) then\s+begin\s+ChromeNote := CustomMessage\('UninstVjsterStays'\);/);
+    expect(steps).toContain("if ChromeNote <> '' then Final := Final + #13#10#13#10 + ChromeNote;");
+    // the closing note gets Help (setup.html#uninstall-vjster) whenever it says something about Chrome
+    expect(steps).toContain("if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') and UChromeRemoved then ShowUninstallDone(Final, 'uninstall')");
+    expect(steps).toContain("else if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') then ShowUninstallDone(Final, 'uninstall-vjster')");
+    // Enter in the scrolling box presses OK
+    expect(body("ShowUninstallDone")).toContain("Box.WantReturns := False;");
+    const done = body("ShowUninstallDone");
+    expect(done).toContain("Help := UninstHelpLink(Form, Anchor);");
+    expect(done).toContain("OkButton.ModalResult := mrOk;");
+    expect(body("UninstHelpClick")).toContain("Url := HelpUrl('setup', Link);");
+    expect(message("en", "UninstVjsterStays")).toBe("If VJster is in Chrome, it stays there. To remove it, right-click its icon in Chrome and choose Remove from Chrome.");
+    // Chrome's own menu item in each language, as the help names it ({{ui:removeFromChrome}})
+    for (const code of ["en", ...codes]) {
+      const help = JSON.parse(read(`docs/help-src/locales/${code}.json`)) as { ui: Record<string, string>; pages: { setup: { topics: Record<string, { title: string; text: string }> } } };
+      expect(message(code, "UninstVjsterStays"), code).toContain(help.ui.removeFromChrome!);
+      expect(help.pages.setup.topics["uninstall-vjster"]!.text, code).toContain("{{ui:removeFromChrome}}");
+    }
   });
 });
 
@@ -327,15 +312,12 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
     expect(tests).toContain("'chrome-quiet' = { Test-ChromeQuietIgnored }; 'settings-quiet' = { Test-SettingsQuiet }");
     expect(tests).toContain("'left-silent' = { Test-LeftSilentRelease }; 'left-all' = { Test-LeftAll }; 'left-guards' = { Test-LeftGuards }");
     expect(tests).toContain("'left-opendeck' = { Test-LeftOpenDeck }; 'left-sd-pending' = { Test-LeftSdPending }");
-    for (const check of ["a silent run writes Chrome''s entry for VJster by default", "no entry is written without Chrome",
-      "no entry is written when VJster is already in Chrome", "the uninstaller removes the entry setup wrote, when asked",
-      "an entry setup did not write is kept by the uninstaller", "a quiet uninstall does not remove it unless asked",
-      "/MERGETASKS=\"!vjsterchrome\" skips it", "no entry is written when another person on this PC has VJster",
-      "the entry stays when another person on this PC has VJster", "a policy blocking every extension stops the entry",
-      "VJster allowed by the policy is not blocked", "a \"*\" nested in the policy does not count as every extension",
-      "Software\\Google is recorded as created only when it was not there", "the record says setup created the Extensions key",
-      "the Extensions key setup created is removed at uninstall", "the Chrome key goes only when setup created it",
-      "an escaped \"*\" key counts as every extension", "a policy that cannot be read is treated as blocking", "the last page says Fadester for OBS was not added, with Help",
+    for (const check of ["no entry is ever written in a silent run", "an existing entry is not deleted on install",
+      "the old entry stays when the vjsterchrome task is off too", "the uninstaller removes the old entry, when asked",
+      "an entry setup did not write is kept by the uninstaller", "the entry stays at a quiet uninstall even when no VJster was found",
+      "without an old entry the uninstaller offers and removes nothing for Chrome", "without an old entry the closing note says VJster stays in Chrome",
+      "a stale record line is cleared", "an entry that is not setup''s is not deleted on install", "the release writes no entry",
+      "the Extensions key the old setup created goes with it, being empty", "the last page says Fadester for OBS was not added, with Help",
       "Stream Deck''s folder is never deleted", "nothing is said once Stream Deck has removed it", "with both names there, both are reported",
       "entry kept with /REMOVEVJSTERCHROME", "settings kept in a quiet uninstall", "a quiet uninstall does not offer or choose the settings",
       "a silent run moves nothing", "setup that cannot tell whether Stream Deck runs keeps the folder", "the live Fadester for OBS is never moved",
@@ -361,66 +343,31 @@ describe("Suite Setup: the CI runs and the broken-guard runs", () => {
     }
     expect(workflow).toContain("-Define 'LEFT_SILENT_TEST'");
     expect(workflow).toContain("& .\\installer\\tests\\Test-Suite.ps1 -Setup $setup -TestSetup $testSetup");
-    expect(workflow).toContain("{ test: chrome-entry, guard: CHROME, expect: 'no entry is written when VJster is already in Chrome' }");
+    expect(workflow).toContain("{ test: chrome-entry, guard: CHROME, expect: 'no entry is ever written in a silent run' }");
+    expect(workflow).toContain("{ test: chrome-entry, guard: CHROMEDELETE, expect: 'an existing entry is not deleted on install' }");
+    expect(workflow).not.toContain("USERDATADIR");
+    for (const g of ["CHROME", "CHROMEDELETE", "CHROMEOWNER", "CHROMEKEEP"]) expect(script, g).toContain(`#ifdef BREAK_${g}_GUARD`);
     expect(workflow).toContain("{ test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }");
-    // and the README says how a script skips it
-    expect(read("installer/README.md")).toContain('/MERGETASKS="!vjsterchrome"');
+    // and the README gives admins VJster's ID for Chrome policy (a silent run does nothing with Chrome)
+    const readme = read("installer/README.md");
+    expect(readme).toContain("daohboebokfmamkblejcpbblfnaijgnb");
+    expect(readme).toContain("ExtensionInstallForcelist");
   });
 });
 
 describe("Suite Setup: agy round 1 on step 4", () => {
-  it("writes the same ownership record from the wizard's Finish as a silent run", () => {
-    const finish = body("FinishVjster");
-    expect(finish).toContain("if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();");
-    // Windows restarting now: no browser, Chrome's entry still written
-    expect(finish).toMatch(/if WizardForm\.YesRadio\.Visible and WizardForm\.YesRadio\.Checked then\s+begin\s+if ApplyChromeEntry\(\) and not RecordHasParts\(\) then RecordUntouched\(\);\s+Log\('VJSTER-STORE: Windows restarts now/);
-  });
-
-  // OD-A (owner decision pending): both ways stays the default; the alternative is built behind one switch.
-  it("[OD-A] keeps both ways by default and builds the store-page-only way behind CHROME_ENTRY_WITH_STORE", () => {
-    expect(script).toMatch(/#ifndef CHROME_ENTRY_WITH_STORE\n\s+#define CHROME_ENTRY_WITH_STORE 1\n#endif/);
-    expect(script).toContain("#define ChromeEntryWithStore Int(CHROME_ENTRY_WITH_STORE, 1)");
-    const finish = body("FinishVjster");
-    expect(finish).toMatch(/#if ChromeEntryWithStore == 1\n[^\n]*\n\s+if ApplyChromeEntry\(\) and not RecordHasParts\(\) then RecordUntouched\(\);\s+OpenVjsterStore\(\);\n#else\n[^\n]*\n\s+if not OpenVjsterStore\(\) then\s+if ApplyChromeEntry\(\)/);
-    const page = body("ShowFinishedPage");
-    expect(page).toMatch(/#if ChromeEntryWithStore == 0\n\s+if not Restart then ChromeLine := False;\n#endif/);
-    // the Enable-now sentence only when the entry is written while the page opens, and only in the store's own words
-    expect(page).toMatch(/#if ChromeEntryWithStore == 1\n\s+EnableLine := ChromeLine and not Restart and StoreWords\(Inactive, EnableNow\);\n#endif/);
-    expect(page).toContain("if EnableLine then NoteText := NoteText + ' ' + FmtMessage(CustomMessage('VjsterEnableNote'), [Inactive, EnableNow])");
-    expect(message("en", "VjsterEnableNote")).toBe('If the store page then says "%1", click %2 there.');
-  });
-
-  it("quotes the Chrome Web Store's words only where they were read from the live store (docs/help-src/chrome-strings.json)", () => {
-    const table = (JSON.parse(read("docs/help-src/chrome-strings.json")) as { languages: Record<string, { inactive?: string; enableNow?: string; verified?: boolean }> }).languages;
-    const words = body("StoreWords");
-    const quoted = [...words.matchAll(/if ActiveLanguage\(\) = '([a-z]+)' then\s+begin\s+Inactive := '([^']*)';\s+EnableNow := '([^']*)';/g)];
-    const inno: Record<string, string> = { en: "en", de: "de", es: "es", fr: "fr", it: "it", ja: "ja", ko: "ko", nl: "nl", ptbr: "pt-BR", ru: "ru", tr: "tr", zhcn: "zh-CN", zhtw: "zh-TW" };
-    expect(quoted.length).toBeGreaterThan(0);
-    for (const [, code, inactive, enable] of quoted) {
-      const entry = table[inno[code]!];
-      expect(entry?.verified, code).toBe(true);
-      expect([inactive, enable], code).toEqual([entry!.inactive, entry!.enableNow]);
-    }
-    // every verified language is in the installer's table too
-    const verified = Object.entries(table).filter(([, e]) => e && typeof e === "object" && e.verified).map(([lang]) => lang).sort();
-    expect(quoted.map((q) => inno[q[1]!]).sort()).toEqual(verified);
-  });
-
   it("lays the last page out from the bottom up, so the bottom row always fits, and shortens Inno Setup's sentence", () => {
     const page = body("ShowFinishedPage");
     expect(page).toContain("Caption := SetupMessage(msgFinishedLabelNoIcons);");
-    // never overlap: the Chrome line goes, then the note, then the gaps shrink; a box with no room is hidden
-    expect(page).toMatch(/if Pass = 2 then\s+begin\s+ChromeLine := False;\s+EnableLine := False;/);
-    // a one-line short note before none
-    expect(page).toMatch(/if Pass >= 3 then\s+begin\s+if Restart then NoteText := FmtMessage\(CustomMessage\('VjsterShortRestart'\)/);
-    expect(page).toContain("if Pass = 4 then NoteShown := False;");
-    expect(page).toContain("if Pass = 5 then Gap := ScaleY(4) else Gap := ScaleY(8);");
+    // never overlap: a one-line short note, then none, then the gaps shrink; a box with no room is hidden
+    expect(page).toContain("for Pass := 1 to 4 do");
+    expect(page).toMatch(/if Pass >= 2 then\s+begin\s+if Restart then NoteText := FmtMessage\(CustomMessage\('VjsterShortRestart'\)/);
+    expect(page).toContain("if Pass = 3 then NoteShown := False;");
+    expect(page).toContain("if Pass = 4 then Gap := ScaleY(4) else Gap := ScaleY(8);");
     expect(message("en", "VjsterShortNote")).toBe("Clicking %1 opens its Chrome Web Store page.");
     expect(page).toMatch(/if MemoHeight >= ScaleY\(24\) then\s+SummaryMemo\.SetBounds\(Left, Top, Width, MemoHeight\)\s+else\s+begin\s+\{[^}]*\}\s+SummaryMemo\.Visible := False;/);
     // with Windows restarting, the note says what Finish really does
     expect(page).toContain("NoteText := FmtMessage(CustomMessage('VjsterRestartNote'), [ButtonName(SetupMessage(msgNoRadio)), Finish]);");
-    expect(page).toContain("if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterRestartChrome');");
-    expect(message("en", "VjsterRestartChrome")).toBe("Chrome offers VJster the next time it starts after the restart.");
     // bottom up: the VJster box, then the leftover sentences (each wrapped, never dropped), then the Companion box
     expect(page.indexOf("VjsterBox.SetBounds(")).toBeLessThan(page.indexOf("FinLinks[I].SetBounds("));
     expect(page.indexOf("FinLinks[I].SetBounds(")).toBeLessThan(page.indexOf("CompanionBox.SetBounds("));
@@ -471,22 +418,6 @@ describe("Suite Setup: agy round 1 on step 4", () => {
     expect(exe.indexOf("HKEY_USERS, SignedInSid")).toBeLessThan(exe.indexOf("HKCU, ChromeAppPath"));
   });
 
-  it("reads ExtensionSettings strictly: an object only, matched brackets, four hex digits, comma-separated IDs", () => {
-    const json = body("ExtensionSettingsMode");
-    // the top value must be an object (a byte-order mark before it is passed over)
-    expect(json).toContain("if (N >= 1) and (Ord(Json[1]) = $FEFF) then I := 2;");
-    expect(json).toContain("if not ((Expect = 0) or (Expect = 4) or (Expect = 5)) then");
-    // ":" after a key, "," between members, nothing after the object
-    expect(json).toContain("if Expect <> 3 then");
-    expect(json).toContain("if (Expect <> 6) or (Stack = '') then");
-    expect(json).toContain("if Stack = '' then Expect := 7 else Expect := 6;");
-    expect(json).toContain("if not FourHex(Hex) then");
-    expect(json).toContain("if (Code >= 0) and (Code <= 255) then Tok := Tok + Chr(Code) else Tok := Tok + '?';");
-    expect(json).toContain("((Ch = '}') and ((Stack[Length(Stack)] <> '{')");
-    expect(json).toContain("SettingsKeyNames(TopKey, Key)");
-    expect(body("SettingsKeyNames")).toContain("if Result or (Key = '*') then Exit;");
-  });
-
   it("titles setup's own message boxes too", () => {
     const messages = read("installer/lang/suite-messages.isl");
     expect(messages).toContain("en.SetupAppTitle=Fadester Suite Setup\n");
@@ -525,9 +456,8 @@ describe("Suite Setup: Sonnet round 6 on step 4", () => {
 
   it("with only Edge and Windows restarting now, leaves the tick off until the answer is No", () => {
     const answer = body("RestartAnswerClick");
-    // whenever Finish would do nothing while Windows restarts now: only Edge, or Chrome with no entry to offer VJster
-    // (a policy, VJster already there for someone, an entry that is not setup's), or no browser at all
-    expect(answer).toContain("if (VjsterBox = nil) or not VjsterBox.Visible or VjsterChromeWillOffer then Exit;");
+    // Finish opens no browser while Windows restarts now, and nothing is written for Chrome then either (OD-A)
+    expect(answer).toContain("if (VjsterBox = nil) or not VjsterBox.Visible then Exit;");
     expect(script).not.toContain("VjsterEdgeOnly");
     expect(answer).toMatch(/if WizardForm\.YesRadio\.Checked then\s+begin\s+VjsterBox\.Enabled := False;\s+VjsterBox\.Checked := False;/);
     expect(answer).toMatch(/else\s+begin\s+VjsterBox\.Enabled := True;\s+VjsterBox\.Checked := VjsterWanted;/);
@@ -535,21 +465,6 @@ describe("Suite Setup: Sonnet round 6 on step 4", () => {
     expect(page).toContain("WizardForm.YesRadio.OnClick := @RestartAnswerClick;");
     expect(page).toContain("WizardForm.NoRadio.OnClick := @RestartAnswerClick;");
     expect(body("VjsterBoxClick")).toContain("if VjsterBox.Enabled then VjsterWanted := VjsterBox.Checked;");
-  });
-
-  it("accepts only true, false, null and JSON numbers as bare values, and no control characters between tokens", () => {
-    const json = body("ExtensionSettingsMode");
-    expect(json).toContain("if not ((Tok = 'true') or (Tok = 'false') or (Tok = 'null') or JsonNumber(Tok)) then");
-    expect(json).toMatch(/else if Ch < ' ' then\s+begin\s+Result := 'invalid';/);
-    // and none inside a string either
-    expect(json).toMatch(/else if Json\[I\] < ' ' then\s+begin\s+\{[^}]*\}\s+Result := 'invalid';/);
-    // a small mirror of JsonNumber's rules, run on the cases the Pascal function was run on locally
-    const jsonNumber = (s: string) => /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$/.test(s);
-    for (const ok of ["0", "-0.5E+3", "12.5e3", "7"]) expect(jsonNumber(ok), ok).toBe(true);
-    for (const bad of ["01", "1.", "+1", "Infinity", ".5", "1e"]) expect(jsonNumber(bad), bad).toBe(false);
-    const number = body("JsonNumber");
-    expect(number).toContain("if S[I] = '0' then I := I + 1");
-    expect(number).toContain("Result := I > N;");
   });
 
   it("has every Inno Setup message the script uses, and the restart page's, in both Chinese page files", () => {

@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
-import { buildHelp, CHROME_KEYS, chromeToSupply, loadChromeStrings, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
+import { buildHelp, checkBounds, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
 
 // These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
 // over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
@@ -697,23 +697,23 @@ describe("help everywhere: each surface's page and anchor", () => {
       expect(topics.choose.text, language).toContain("](page:setup#put-back)");
       expect(topics.choose.text.split("\n"), language).toHaveLength(3);
       // The uninstall window's Remove, and the approval's Delete settings and remove and Go back.
-      for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome, topics["uninstall-settings"].text]) expect(text, language).toContain(`**${word("UninstRemove")}**`);
+      for (const text of [topics.uninstall.text, topics["uninstall-settings"].text]) expect(text, language).toContain(`**${word("UninstRemove")}**`);
       expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskDelete")}**`);
       expect(topics["uninstall-settings"].text, language).toContain(`**${word("UninstSettingsAskBack")}**`);
-      // The uninstall window's two reasons for leaving "Also remove VJster from Chrome" unticked, in both versions.
-      for (const text of [topics.uninstall.text, topics.uninstall.textNoChrome]) {
-        expect(text, language).toContain(`**${word("UninstVjsterKeepWhy").replace("%1", "Fadester Companion")}**`);
-        expect(text, language).toContain(`**${word("UninstVjsterOthers")}**`);
-      }
+      // The uninstall window's two reasons for leaving "Also remove VJster from Chrome" (an old entry's box) unticked.
+      expect(topics.uninstall.text, language).toContain(`**${word("UninstVjsterKeepWhy").replace("%1", "Fadester Companion")}**`);
+      expect(topics.uninstall.text, language).toContain(`**${word("UninstVjsterOthers")}**`);
       // DoneOpenDeckUnsafe's Help opens setup.html#finish: the topic says what to do (OpenDeck's own Plugins, or run
       // setup again as yourself), with a link to the OpenDeck guide's install step.
       expect(word("DoneOpenDeckUnsafe"), language).toBeTruthy();
       expect(topics.finish.text, language).toContain("](page:opendeck#install)");
       expect(topics.finish.text, language).toContain("**Plugins**");
-      // Chrome's menu Exit and the store's bar come from the ui table (one table for the installer's test too).
-      // Chrome's menu Exit comes from chrome-strings.json; the version without Chrome's words quotes none.
-      expect(topics.uninstall.text, language).toContain("{{chrome:exit}}");
-      expect(topics.uninstall.textNoChrome, language).not.toMatch(/\{\{chrome:/);
+      // OD-A (2026-11-30): no Chrome-words table any more; the uninstall topic links to removing VJster in Chrome, and
+      // that topic names Chrome's own menu item from the ui table, as the uninstaller's closing line does.
+      expect(topics.uninstall.textNoChrome, language).toBeUndefined();
+      expect(topics.uninstall.text, language).toContain("](page:setup#uninstall-vjster)");
+      expect(topics["uninstall-vjster"].text, language).toContain("**{{ui:removeFromChrome}}**");
+      expect(word("UninstVjsterStays"), language).toContain((loadLocale(language).ui as Record<string, string>).removeFromChrome!);
       expect(Object.keys(loadLocale(language).ui as object).filter((key) => key.startsWith("chrome")), language).toEqual([]);
     }
   });
@@ -733,31 +733,37 @@ describe("help everywhere: each surface's page and anchor", () => {
     expect(section(web.get("help/en/setup.html")!, "old-extension")).toContain('href="vjster.html#add"');
   });
 
-  it("quotes Chrome's words only where they are verified, and says which ones the owner must supply", () => {
-    const chrome = loadChromeStrings();
-    expect(Object.keys(chrome).sort()).toEqual([...LANGUAGES].sort());
-    expect(chrome.en).toMatchObject({ inactive: "This item is inactive", enableNow: "Enable now", exit: "Exit", verified: true });
-    const unverified = LANGUAGES.filter((language) => !chrome[language]!.verified);
-    expect(chromeToSupply()).toEqual(unverified.map((language) => `${language}: ${CHROME_KEYS.join(", ")}`));
-    expect(chromeToSupply({ en: chrome.en!, de: { ...chrome.de!, verified: true }, fr: { ...chrome.fr!, verified: false } })).toEqual(["fr: inactive, enableNow, exit"]);
+  it("says setup opens the store page and you click Add to Chrome, with no inactive / Enable now step (OD-A)", () => {
+    expect(existsSync(join(repo, "docs/help-src/chrome-strings.json"))).toBe(false);
     for (const language of LANGUAGES) {
-      const words = chrome[language]!;
+      const raw = read(`docs/help-src/locales/${language}.json`);
+      expect(raw, language).not.toContain("{{chrome:");
+      expect(raw, language).not.toContain("textNoChrome");
+      const locale = loadLocale(language) as any;
+      expect(locale.pages.vjster.notes.enable, language).toBeUndefined();
+      // the add step: Setup's Finish (Windows) and the Companion's link (both), then Add to Chrome on the store page
+      const add = locale.pages.vjster.steps.add.text as { windows: string; mac: string };
+      expect(add.windows, language).toContain("{{companion:vjsterStoreLink}}");
+      expect(add.mac, language).toContain("{{companion:vjsterStoreLink}}");
+      expect(add.windows, language).toContain("Fadester Suite Setup");
+      expect(add.mac, language).not.toContain("Fadester Suite Setup");
+      for (const text of [add.windows, add.mac]) expect(text, language).toContain("{{ui:addToChrome}}");
+      expect(locale.pages.setup.topics.finish.text, language).toContain("{{ui:addToChrome}}");
+      expect(locale.pages.setup.topics.finish.text, language).not.toContain("](page:vjster)");
       for (const [name, files] of [["web", web], ["windows", windows], ["mac", mac]] as const) {
-        const vjster = files.get(`help/${language}/vjster.html`)!;
-        // The enable note quotes the store's bar: built only where those words are verified (nothing links to it elsewhere).
-        expect(vjster.includes('id="enable"'), `${name} ${language}`).toBe(words.verified);
-        if (!words.verified) {
-          for (const [path, html] of files) {
-            if (!path.startsWith(`help/${language}/`)) continue;
-            // No unverified store string anywhere, and no Chrome menu path quoted after the ⋮.
-            for (const key of ["inactive", "enableNow"] as const) expect(html, `${name} ${path} ${key}`).not.toContain(words[key]);
-            expect(html, `${name} ${path} exit`).not.toContain(`→ <b>${words.exit}</b>`);
-          }
-        }
+        expect(files.get(`help/${language}/vjster.html`)!.includes('id="enable"'), `${name} ${language}`).toBe(false);
+        // the Enhanced Safe Browsing shield note stays
+        expect(files.get(`help/${language}/vjster.html`)!.includes('id="safe-browsing"'), `${name} ${language}`).toBe(true);
       }
-      const uninstall = section(windows.get(`help/${language}/setup.html`)!, "uninstall");
-      if (words.verified) expect(uninstall, language).toContain(`→ <b>${words.exit}</b>`);
-      else expect(uninstall, language).toContain("<b>⋮</b>");
+      const removal = section(windows.get(`help/${language}/setup.html`)!, "uninstall-vjster");
+      expect(removal, language).toContain(`<b>${(locale.ui as Record<string, string>).removeFromChrome!.replace(/'/g, "&#39;")}</b>`);
+      expect(section(windows.get(`help/${language}/setup.html`)!, "uninstall"), language).toContain('href="setup.html#uninstall-vjster"');
+    }
+    // the store's inactive bar is quoted nowhere in the built help
+    for (const files of [web, windows, mac]) for (const [path, html] of files) {
+      if (!path.endsWith(".html")) continue;
+      expect(html, path).not.toContain("This item is inactive");
+      expect(html, path).not.toContain("Enable now");
     }
   });
 

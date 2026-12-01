@@ -131,7 +131,7 @@
         { "id": "play", "picture": "vjster-play" },
         { "id": "try", "picture": "vjster-try", "try": true }
       ],
-      "notes": [{ "id": "enable" }, { "id": "not-connected" }, { "id": "opendeck" }, { "id": "safe-browsing" }]
+      "notes": [{ "id": "not-connected" }, { "id": "opendeck" }, { "id": "safe-browsing" }]
     },
     "playlister": {
       "kind": "steps",
@@ -152,7 +152,8 @@
       "topics": [
         { "id": "choose" }, { "id": "install" }, { "id": "finish" }, { "id": "finish-removal" }, { "id": "opendeck-upgrade" },
         { "id": "old-vjster-plugin" }, { "id": "old-opendeck-copy" }, { "id": "old-extension" }, { "id": "both-ids" },
-        { "id": "old-stream-deck-copy" }, { "id": "put-back" }, { "id": "uninstall" }, { "id": "uninstall-settings" }
+        { "id": "old-stream-deck-copy" }, { "id": "put-back" }, { "id": "uninstall" }, { "id": "uninstall-vjster" },
+        { "id": "uninstall-settings" }
       ]
     },
     "fadester-desk": {

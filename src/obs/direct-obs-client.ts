@@ -85,16 +85,18 @@ export type DirectSceneOperation = "preview" | "cut" | "transition";
 /** With the T-bar off and its sign-in fence unanswered, the fence is asked again this often until it is answered. */
 export const TBAR_OFF_FENCE_RETRY_MS = 1000;
 /**
- * How long after it reaches Midi Fadester's door a write can still act: 150 ms to start on OBS's thread (else it is
- * given up, `tbar_timeout`), 300 ms more to finish (else `tbar_unconfirmed`), and a margin. A write from an earlier
- * connection that reaches the door before any fence of this one is answered can land within this window; the T-bar
- * is off on such a connection, and nothing it shows or does takes that landing for a throw of its own.
+ * Midi Fadester's own timing at its door: 150 ms for a write to start on OBS's thread (else it is given up,
+ * `tbar_timeout`), then a 300 ms answer wait (after which it answers `tbar_unconfirmed`; a started job may still be
+ * running), and a margin. It bounds nothing for certain: a write from an earlier connection that reaches the door
+ * before any fence of this one is answered can still land. The T-bar is off on such a connection, and nothing it
+ * shows or does takes that landing for a throw of its own.
  */
 export const TBAR_ADMISSION_WINDOW_MS = 150 + 300 + 100;
 /**
  * A new connection to an OBS does not say hello or fence until this long after the last socket to it that carried
- * T-bar writes closed: a write still on its way there has been run or given up by Midi Fadester by then, so the
- * sign-in fence comes after every write an earlier connection sent. Reconnects normally wait longer anyway.
+ * T-bar writes closed, so a write still on its way there has usually been run or given up by then and the sign-in fence
+ * comes after it. It narrows the window and proves nothing: only an answered fence does (a write reaching the door
+ * after it is refused). Reconnects normally wait longer anyway.
  */
 export const TBAR_SIGN_IN_QUIET_MS = TBAR_ADMISSION_WINDOW_MS + 100;
 /** When a socket that carried T-bar writes to an OBS (`host:port`) last closed, on this process's monotonic clock. */
@@ -1543,8 +1545,8 @@ export class DirectObsClient extends ObsVendorClient {
       this.callVendorRaw(TBAR_VENDOR_NAME, requestType, requestData, timeoutMs);
     const lost = (): DirectObsError => new DirectObsError(ownText("errorConnectionReset"), 500);
 
-    // Ordered after every earlier write: nothing is sent until the admission window after the last socket to this
-    // OBS that carried T-bar writes closed has passed (a write from it is run or given up by then).
+    // Nothing is sent until the admission window after the last socket to this OBS that carried T-bar writes closed
+    // has passed: a write from it has usually been run or given up by then. Only an answered fence settles anything.
     const closedAt = tbarWriterClosedAt.get(endpoint);
     if (closedAt !== undefined) {
       const wait = closedAt + TBAR_SIGN_IN_QUIET_MS - monotonicNow();
@@ -1591,9 +1593,10 @@ export class DirectObsClient extends ObsVendorClient {
         backend = new NativeTbarVendor(call, { epoch, readTimeoutMs: this.tbarVendorTimeoutsMs.read, moveTimeoutMs: this.tbarVendorTimeoutsMs.move });
       }
     } else if (route === "off") {
-      // The T-bar off: nothing of the T-bar is sent on this connection, except this one sign-in fence, so a write an
-      // earlier connection left on its way cannot land once this connection has signed in. Its outcome changes nothing.
-      // (Once when Midi Fadester gave no answer at all; up to 3 times when it answered something unclear.)
+      // The T-bar off: nothing of the T-bar is sent on this connection, except this sign-in fence (once when Midi
+      // Fadester gave no answer at all; up to 3 times when it answered something unclear). Once a fence is answered, a
+      // write an earlier connection left on its way that reaches the door after it is refused; until then nothing is
+      // promised. Its outcome does not change the route.
       const fenced = await fence(outcome!.kind === "reply" ? TBAR_VENDOR_SIGN_IN_TRIES : 1);
       if (gone()) throw lost();
       if (fenced === null) offFenceAgain = true;

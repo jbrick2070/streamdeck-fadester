@@ -118,21 +118,22 @@ How Fadester for OBS (Stream Deck, OpenDeck) uses them:
   or `ok` without a `tbar` field → today's path (OBS's slider through Windows UI Automation / macOS Accessibility, or
   obs-websocket). Anything else → the T-bar is off for that connection (the dial's settings page says Midi Fadester
   did not answer); that connection still sends the sign-in fence once while signing in (up to 3 times when the hello
-  was answered) and, while none is answered from OBS's thread, once a second in the background until one is, so a
-  write an earlier connection left on its way cannot land; nothing else of the T-bar. (A deliberate deviation from
-  design v7, which sends nothing of the T-bar on such a connection: an unfenced connection could not rule out a late
-  write.) The same when a valid hello's three sign-in fences go unanswered (the T-bar is off then too). A silent Midi
+  was answered) and, while none is answered from OBS's thread, once a second in the background until one is; once
+  one is answered, a write an earlier connection sent that reaches Midi Fadester's door after it is refused. Until then
+  nothing is promised about such a write (see the next point); nothing else of the T-bar is sent. (A deliberate
+  deviation from design v7, which sends nothing of the T-bar on such a connection: without a fence nothing could ever
+  rule out a late write.) The same when a valid hello's three sign-in fences go unanswered (the T-bar is off then too). A silent Midi
   Fadester holds up "connected" by about 4 s (three hellos and one fence, 1 s each).
 - **Earlier writes and a new sign-in.** The guarantee: once a connection's sign-in fence is answered from OBS's
   thread, any write an earlier connection sent that reaches Midi Fadester's door after it carries an old epoch and is
   refused (`tbar_stale`). To keep such writes ahead of the fence, Fadester for OBS sends nothing (not even the hello)
-  on a new connection to an OBS until 650 ms (`TBAR_SIGN_IN_QUIET_MS`: Midi Fadester's 150 ms start and 300 ms finish
-  limits, a margin, and 100 ms more) after the last socket that carried T-bar writes to that OBS (`host:port` it
-  signed in to) closed; reconnects normally wait longer anyway. This narrows the window but cannot prove an old write
-  has finished: obs-websocket may still hold one before Midi Fadester's door. The limit: only when the sign-in fence
-  goes unanswered can such a write still land afterwards, and then the connection's T-bar is off: it writes nothing
-  and never takes that movement for a throw of its own, so it fails safe (the slider shows where the earlier gesture
-  put it). The close times are kept per process; across a plugin restart the wait is not enforced.
+  on a new connection to an OBS until 650 ms (`TBAR_SIGN_IN_QUIET_MS`: Midi Fadester's 150 ms start limit, its 300 ms
+  answer wait, a margin, and 100 ms more) after the last socket that carried T-bar writes to that OBS (`host:port` it
+  signed in to) closed; reconnects normally wait longer anyway. This narrows the window and proves nothing: a job
+  that has started may still be running after the 300 ms answer wait, and obs-websocket may still hold a write before
+  Midi Fadester's door. The limit: until a fence of the connection is answered, such a write can still land, and then
+  the connection's T-bar is off: it writes nothing and never takes that movement for a throw of its own, so it fails
+  safe (the slider shows where the earlier gesture put it). The close times are kept per process; across a plugin restart the wait is not enforced.
 - **On that route the dial sends only these three requests**: never `SetTBarPosition`, never Studio Mode off. Moves
   and releases wait 700 ms for an answer, reads 1000 ms; one call at a time.
 - **A write is confirmed** only by a whole `ok` answer (`tick`, `epoch`, `throw`, `active`, `cursor`, all well formed):

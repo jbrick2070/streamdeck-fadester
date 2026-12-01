@@ -11,7 +11,10 @@
 #      an object whose "action" object has a "uuid" or "UUID" of an old plugin. An action name the current plugin does
 #      not have skips that old plugin's upgrade (its keys stay as they are; setup then keeps its folder).
 #   3. Merges the old plugins' plugin-wide settings into the current plugin's settings file (VJster's under "vjster"),
-#      never replacing a value that is there already.
+#      never replacing a value that is there already. VJster's OBS connection (its link port and OBS token) is the
+#      exception (also the VJster inside the older Fadester for OBS): the old plugin's are kept unless the current
+#      plugin's VJster has its own; when both have their own and they differ, nothing of that old plugin changes
+#      (CONFLICT, and it is BLOCKED: setup keeps its folder).
 #   4. Copies the whole profiles folder and the settings files it reads to <Backup> (outside profiles), then writes
 #      only the files that change: UTF-8 without a BOM, in place (the file keeps its owner and permissions).
 #      On a write error, every file written so far is copied back from the backup.
@@ -26,7 +29,8 @@
 #                                             src/suite/actions.ts VJSTER_KINDS; a test holds the two lists together)
 #
 # The result file (UTF-8) has one line per fact: READY <old id> <instances>, BLOCKED <old id> <reason>,
-# CHANGED <file>, SETTINGS <file>, BACKUP <folder>, ERROR <text>, RESTORED <file>.
+# CHANGED <file>, SETTINGS <file>, BACKUP <folder>, ERROR <text>, RESTORED <file>,
+# CONFLICT <old id> obs-connection <port|token|port,token|setting>.
 # Exit code: 0 done (READY lines say which old plugins may go), 2 nothing changed (a link, a file that is not JSON, a
 # missing manifest, a backup that could not be made), 3 a write failed and every file was put back, 4 a write failed
 # and putting back failed too (the backup is in <Backup>).
@@ -328,6 +332,136 @@ foreach ($file in $docs.Keys) {
   }
 }
 
+# 3. The plugin-wide settings: the old plugins' values the current plugin's settings file does not have yet.
+function Merge-Missing($into, $from) {
+  # The objects themselves, never PowerShell's wrappers (the JSON writer cannot write those).
+  $into = $into.PSObject.BaseObject
+  $from = $from.PSObject.BaseObject
+  $added = 0
+  foreach ($key in @($from.Keys)) {
+    if (-not $into.ContainsKey($key)) { $into[$key] = $from[$key]; $added++ }
+    elseif ((IsDict $into[$key]) -and (IsDict $from[$key])) { $added += (Merge-Missing $into[$key] $from[$key]) }
+  }
+  return $added
+}
+# VJster's OBS connection (Codex review of 1.6.0, r1, 3): the OBS pages an old plugin's VJster gave out (the separate
+# VJster, or the one inside the older Fadester for OBS) carry its link port and OBS token, so they stop connecting if
+# the current plugin's VJster listens with others. The old plugin's are kept where the current plugin's VJster has none.
+# Its port is its own once it is not the default or it has a real token (OBS pages it gave out carry both: agy QA of
+# the r1 fixes, finding 3); its token is its own once it is a real one. When both have their own and they differ,
+# nothing of that old plugin changes: it stays, and the result says CONFLICT. The rules are VJster's own
+# (src/vjster/plugin/settings.ts globalSettings; a test holds them together).
+$DefaultVjsterPort = 48150
+function Valid-Port($v) {
+  if (($v -is [int] -or $v -is [long] -or $v -is [decimal] -or $v -is [double]) -and [math]::Floor($v) -eq $v -and $v -ge 1024 -and $v -le 65535) { return [int]$v }
+  return 0
+}
+function Valid-Token($v) {
+  if ($v -is [string] -and $v -cmatch '^[0-9a-f]{32}$') { return $v }
+  return ''
+}
+# Differs: what differs ('' when nothing; then nothing was changed); Changed: how many values were set in $into.
+function Keep-VjsterConnection($into, $from) {
+  $into = $into.PSObject.BaseObject
+  $from = $from.PSObject.BaseObject
+  $oldPort = 0; $newPort = 0; $oldToken = ''; $newToken = ''
+  if ($from.ContainsKey('port')) { $oldPort = Valid-Port $from['port'] }
+  if ($into.ContainsKey('port')) { $newPort = Valid-Port $into['port'] }
+  if ($from.ContainsKey('obsToken')) { $oldToken = Valid-Token $from['obsToken'] }
+  if ($into.ContainsKey('obsToken')) { $newToken = Valid-Token $into['obsToken'] }
+  $oldListens = if ($oldPort) { $oldPort } else { $DefaultVjsterPort }
+  $newListens = if ($newPort) { $newPort } else { $DefaultVjsterPort }
+  $differs = @()
+  # A side's port is its own (OBS pages it gave out use it) when it is not the default or the side has a real token.
+  $newOwn = ($newPort -and $newPort -ne $DefaultVjsterPort) -or $newToken
+  $oldOwn = ($oldPort -and $oldPort -ne $DefaultVjsterPort) -or $oldToken
+  if ($oldListens -ne $newListens -and $newOwn -and $oldOwn) { $differs += 'port' }
+  if ($oldToken -and $newToken -and $oldToken -cne $newToken) { $differs += 'token' }
+  if ($differs.Count -gt 0) { return @{ Differs = ($differs -join ','); Changed = 0 } }
+  $changed = 0
+  if ($oldListens -ne $newListens -and -not $newOwn) { $into['port'] = $oldPort; $changed++ }
+  if ($oldToken -and -not $newToken) { $into['obsToken'] = $oldToken; $changed++ }
+  return @{ Differs = ''; Changed = $changed }
+}
+# An old VJster setting that OBS pages may use: a real token, or a port of its own.
+function Has-Connection($from) {
+  $from = $from.PSObject.BaseObject
+  $port = 0
+  if ($from.ContainsKey('port')) { $port = Valid-Port $from['port'] }
+  return (($from.ContainsKey('obsToken') -and (Valid-Token $from['obsToken'])) -or ($port -and $port -ne $DefaultVjsterPort))
+}
+$settingsDir = Join-Path $OpenDeck 'settings'
+$newSettingsFile = Join-Path $settingsDir ($NewFolder + '.json')
+$settingsSources = New-Object System.Collections.Generic.List[string]
+$newSettings = $null
+$newSettingsExisted = $false
+$settingsAdded = 0
+try {
+  if (Test-Path -LiteralPath $settingsDir) {
+    if (IsLink $settingsDir) { throw "$settingsDir is a link" }
+    foreach ($name in @($NewFolder) + @($olds | ForEach-Object { $_ + '.sdPlugin' })) {
+      foreach ($tail in '.json.bak', '.json.temp') {
+        $companion = Join-Path $settingsDir ($name + $tail)
+        if (Test-Path -LiteralPath $companion) { throw "$companion is OpenDeck's recovery file of an unfinished save: start OpenDeck once and quit it, then run setup again" }
+      }
+    }
+    $newSettingsExisted = Test-Path -LiteralPath $newSettingsFile
+    if ($newSettingsExisted) {
+      if (IsLink $newSettingsFile) { throw "$newSettingsFile is a link" }
+      $newSettings = Read-Json $newSettingsFile
+    } else { $newSettings = [System.Collections.Generic.Dictionary[string, object]]::new() }
+    foreach ($old in $olds) {
+      if ($blocked.ContainsKey($old)) { continue }
+      $oldFile = Join-Path $settingsDir ($old + '.sdPlugin.json')
+      if (-not (Test-Path -LiteralPath $oldFile)) { continue }
+      if (IsLink $oldFile) { throw "$oldFile is a link" }
+      $oldSettings = Read-Json $oldFile
+      if ($old -eq $OldFadester) {
+        # The VJster inside the older Fadester for OBS (up to 0.9) gave out OBS pages too: the same check as below.
+        $differs = ''
+        if ($oldSettings.ContainsKey('vjster') -and (IsDict $oldSettings['vjster']) -and $newSettings.ContainsKey('vjster')) {
+          if (IsDict $newSettings['vjster']) {
+            $keep = Keep-VjsterConnection $newSettings['vjster'] $oldSettings['vjster']
+            $differs = $keep.Differs
+            if (-not $differs) { $settingsAdded += $keep.Changed }
+          } elseif (Has-Connection $oldSettings['vjster']) { $differs = 'setting' }
+        }
+        if ($differs) {
+          $blocked[$OldFadester] = "its VJster's OBS connection ($differs) differs from the current plugin's VJster"
+          Say "CONFLICT $OldFadester obs-connection $differs"
+        } else { $settingsSources.Add($oldFile); $settingsAdded += (Merge-Missing $newSettings $oldSettings) }
+      }
+      elseif ($oldSettings.Count -eq 0) { Say "SETTINGS skipped $OldVjster`: its settings file is empty" }
+      elseif ($newSettings.ContainsKey('vjster') -and -not (IsDict $newSettings['vjster'])) {
+        # A current setting that cannot be read: OBS pages the separate plugin gave out would lose their port or token,
+        # so the separate plugin stays whole when it has either (agy QA of the r1 fixes, note 6).
+        if (Has-Connection $oldSettings) {
+          $blocked[$OldVjster] = "its OBS connection cannot be carried over: the current plugin's vjster setting is not an object"
+          Say "CONFLICT $OldVjster obs-connection setting"
+        } else { Say "SETTINGS skipped $OldVjster`: the current plugin's vjster setting is not an object" }
+      }
+      else {
+        # Assigned in each branch, never as an if expression (that would unroll the dictionary into its entries).
+        if ($newSettings.ContainsKey('vjster')) { $have = $newSettings['vjster'] } else { $have = [System.Collections.Generic.Dictionary[string, object]]::new() }
+        $keep = Keep-VjsterConnection $have $oldSettings
+        if ($keep.Differs) {
+          # Both have their own OBS connection: the separate plugin stays whole, its keys as they are (nothing of it moves).
+          $blocked[$OldVjster] = "its OBS connection ($($keep.Differs)) differs from the current plugin's VJster"
+          Say "CONFLICT $OldVjster obs-connection $($keep.Differs)"
+        } else {
+          if (-not $newSettings.ContainsKey('vjster')) { $newSettings['vjster'] = $have; $settingsAdded++ }
+          $settingsSources.Add($oldFile)
+          $settingsAdded += $keep.Changed
+          $settingsAdded += (Merge-Missing $have $oldSettings)
+        }
+      }
+    }
+  }
+} catch {
+  Say ('ERROR the plugin settings cannot be read: ' + $_.Exception.Message + '; nothing was changed')
+  Finish 2
+}
+
 # The changes, in memory.
 $changed = New-Object System.Collections.Generic.List[string]
 foreach ($file in ($docs.Keys | Sort-Object)) {
@@ -361,62 +495,6 @@ foreach ($file in ($docs.Keys | Sort-Object)) {
     $touched = $true
   }
   if ($touched) { $changed.Add($file) }
-}
-
-# 3. The plugin-wide settings: the old plugins' values the current plugin's settings file does not have yet.
-function Merge-Missing($into, $from) {
-  # The objects themselves, never PowerShell's wrappers (the JSON writer cannot write those).
-  $into = $into.PSObject.BaseObject
-  $from = $from.PSObject.BaseObject
-  $added = 0
-  foreach ($key in @($from.Keys)) {
-    if (-not $into.ContainsKey($key)) { $into[$key] = $from[$key]; $added++ }
-    elseif ((IsDict $into[$key]) -and (IsDict $from[$key])) { $added += (Merge-Missing $into[$key] $from[$key]) }
-  }
-  return $added
-}
-$settingsDir = Join-Path $OpenDeck 'settings'
-$newSettingsFile = Join-Path $settingsDir ($NewFolder + '.json')
-$settingsSources = New-Object System.Collections.Generic.List[string]
-$newSettings = $null
-$newSettingsExisted = $false
-$settingsAdded = 0
-try {
-  if (Test-Path -LiteralPath $settingsDir) {
-    if (IsLink $settingsDir) { throw "$settingsDir is a link" }
-    foreach ($name in @($NewFolder) + @($olds | ForEach-Object { $_ + '.sdPlugin' })) {
-      foreach ($tail in '.json.bak', '.json.temp') {
-        $companion = Join-Path $settingsDir ($name + $tail)
-        if (Test-Path -LiteralPath $companion) { throw "$companion is OpenDeck's recovery file of an unfinished save: start OpenDeck once and quit it, then run setup again" }
-      }
-    }
-    $newSettingsExisted = Test-Path -LiteralPath $newSettingsFile
-    if ($newSettingsExisted) {
-      if (IsLink $newSettingsFile) { throw "$newSettingsFile is a link" }
-      $newSettings = Read-Json $newSettingsFile
-    } else { $newSettings = [System.Collections.Generic.Dictionary[string, object]]::new() }
-    foreach ($old in $olds) {
-      if ($blocked.ContainsKey($old)) { continue }
-      $oldFile = Join-Path $settingsDir ($old + '.sdPlugin.json')
-      if (-not (Test-Path -LiteralPath $oldFile)) { continue }
-      if (IsLink $oldFile) { throw "$oldFile is a link" }
-      $oldSettings = Read-Json $oldFile
-      $settingsSources.Add($oldFile)
-      if ($old -eq $OldFadester) { $settingsAdded += (Merge-Missing $newSettings $oldSettings) }
-      elseif ($oldSettings.Count -eq 0) { Say "SETTINGS skipped $OldVjster`: its settings file is empty" }
-      else {
-        if (-not $newSettings.ContainsKey('vjster')) {
-          $newSettings['vjster'] = [System.Collections.Generic.Dictionary[string, object]]::new()
-          $settingsAdded++
-        }
-        if (IsDict $newSettings['vjster']) { $settingsAdded += (Merge-Missing $newSettings['vjster'] $oldSettings) }
-        else { Say "SETTINGS skipped $OldVjster`: the current plugin's vjster setting is not an object" }
-      }
-    }
-  }
-} catch {
-  Say ('ERROR the plugin settings cannot be read: ' + $_.Exception.Message + '; nothing was changed')
-  Finish 2
 }
 
 foreach ($old in $olds) {

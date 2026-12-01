@@ -275,6 +275,7 @@ jobs:
           - { guard: LEFT_COUNT, defines: 'BREAK_LEFT_COUNT_GUARD,LEFT_SILENT_TEST', test: left-guards, expect: 'a missing profiles folder keeps the folder (unknown)' }
           - { guard: LEFT_SILENT, defines: 'BREAK_LEFT_SILENT_GUARD', test: left-silent, expect: 'a silent run moves nothing' }
           - { guard: OD_SILENT, defines: 'BREAK_OD_SILENT_GUARD', test: left-silent, expect: 'a silent run never rewrites the OpenDeck layouts' }
+          - { guard: OD_TREE, defines: 'BREAK_OD_TREE_GUARD', test: opendeck-nested-junction, expect: 'nothing was written through the nested junction' }
           - { guard: SETTINGS_SILENT, defines: 'BREAK_SETTINGS_SILENT_GUARD', test: settings-quiet, expect: 'a quiet uninstall does not offer or choose the settings' }
           - { guard: SETTINGS_RECHECK, defines: 'BREAK_SETTINGS_RECHECK_GUARD', test: settings-quiet, expect: 'settings kept in a quiet uninstall' }
           - { guard: CHROME_SILENT, defines: 'BREAK_CHROME_SILENT_GUARD', test: chrome-quiet, expect: 'entry kept with /REMOVEVJSTERCHROME' }

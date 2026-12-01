@@ -91,6 +91,7 @@ const ENGLISH_ON_PURPOSE: Record<string, string> = {
   "No manual sweep.": "an internal invariant (an ownership check with no throw open), never reached from a control",
   "Synthetic write failure.": "the self-tests' disk seam",
   "Synthetic removal failure.": "the self-tests' disk seam",
+  "Synthetic look failure.": "the self-tests' disk seam",
   "write unconfirmed": "the slider helper's protocol word the bridge matches (the helper's own sentence, not this literal, is what an operator could see)",
   "prior write unconfirmed": "the slider helper's protocol word the bridge matches (as above)",
   "Native T-bar adapter is disposed.": "a programming error (a call after the adapter was disposed)",

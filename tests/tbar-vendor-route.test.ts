@@ -338,7 +338,8 @@ describe("S2–S7 sign-in and the route table", () => {
 // ---------------------------------------------------------------------------------------------------------------------
 describe("S8 one way in", () => {
   it("keeps SetTBarPosition and Studio Mode off inside the one helper, and refuses them off today's path", async () => {
-    const source = readFileSync(resolve(process.cwd(), "src/obs/direct-obs-client.ts"), "utf8");
+    // Line endings as checked out (CRLF on Windows CI) do not change what is compared.
+    const source = readFileSync(resolve(process.cwd(), "src/obs/direct-obs-client.ts"), "utf8").replace(/\r\n/g, "\n");
     const start = source.indexOf("  private tbarFallback(");
     const end = source.indexOf("\n  }\n", start);
     expect(start).toBeGreaterThan(0);

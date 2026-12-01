@@ -49,8 +49,9 @@ internal sealed class ObsConnection : IDisposable
     public event Action<string, double>? InputVolumeChanged;
     public event Action<Guid, double>? InputLevelChangedById;
     public event Action<JsonObject>? CustomEvent;
-    /// <summary>(event type, transition name) for CurrentSceneTransitionChanged, SceneTransitionStarted and
-    /// SceneTransitionEnded. Raised only on a connection opened with transitionEvents; a diagnostic, not a control.</summary>
+    /// <summary>(event type, transition name) for CurrentSceneTransitionChanged, SceneTransitionStarted, SceneTransitionEnded
+    /// and SceneTransitionVideoEnded. Raised only on a connection opened with transitionEvents: the transition trace, and
+    /// RunningTransitions (a scene's own transition OBS runs, whose cursor obs-websocket does not report).</summary>
     public event Action<string, string>? TransitionEvent;
     /// <summary>(vendorName, eventType, eventData) for obs-websocket VendorEvent when opened with vendorEvents.</summary>
     public event Action<string, string, JsonObject>? VendorEvent;
@@ -134,7 +135,7 @@ internal sealed class ObsConnection : IDisposable
                     continue;
                 }
                 if (packet["op"]?.GetValue<int>() == 5 && packet["d"]?["eventType"] is JsonValue type && type.TryGetValue<string>(out var kind) &&
-                    kind is "CurrentSceneTransitionChanged" or "SceneTransitionStarted" or "SceneTransitionEnded")
+                    kind is "CurrentSceneTransitionChanged" or "SceneTransitionStarted" or "SceneTransitionEnded" or "SceneTransitionVideoEnded")
                 {
                     // A listener that only watches must never cost the connection, so its failure stops here.
                     if (packet["d"]?["eventData"]?["transitionName"] is JsonValue named && named.TryGetValue<string>(out var transition))

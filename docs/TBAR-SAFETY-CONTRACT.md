@@ -169,6 +169,17 @@ Out-of-process UIA and Accessibility helpers must verify all of the following be
 5. **OBS version gate (`DEC-3`):**
    - Both **Stream Deck** and **Fadester Companion** accept any OBS `33.x` (`/^33\.\d+\.\d+(\D|$)/` — e.g. `33.0.0`, `33.0.1`, `33.0.2`, `33.1.0`) while rejecting `< 33` and `>= 34`, keeping runtime slider validation (`AutomationId`, range, expected value, readback) as the real guard.
 
+
+### The Midi Fadester route (Midi Fadester 1.6.0; Fadester Companion)
+
+With Midi Fadester 1.6.0 in OBS (its `presence` reply carries `tbar` and `instance`), Fadester Companion works the T-bar only through Midi Fadester's three requests, `tbar_read`, `tbar_move` and `tbar_release` (API-CONTRACT.md), and starts no helper; the version gate above applies to the helper's path only. Every guarantee above still holds, carried out inside OBS by Midi Fadester:
+
+- **One way in:** on this route, and on a connection whose sign-in Midi Fadester did not answer (the T-bar off), the Companion never sends `SetTBarPosition` or Studio Mode off.
+- **Never replay, fence first:** a move or release that may have landed (no answer, `tbar_unconfirmed`, an odd answer) is uncertain; the next thing sent is a fenced read answered from OBS's thread, which proves nothing older can still act.
+- **The throw's name:** the Companion names each throw; Midi Fadester carries out a move from above 0 or a release only for the throw open under that name, and ends the record when anything else touches the slider. The one routine that closes a remembered throw (the closer) releases only under the name the Companion made, from a tick it put the slider on; anything else is the operator's, with nothing written.
+- **Release at most once, safely:** a release is saved before it is sent; a refused release is undone on the disk; a released entry not marked as sent-and-unanswered is closed back to Program, never to its end.
+- **The same OBS only:** what a connection leaves for the next (a throw, a transition to put back, Studio Mode) is kept only when both connections know the OBS and it is the same run (`host:port/mf:<instance>`, or `host:port/pid@start`).
+
 ---
 
 ## 9. Resolved Owner Decisions Summary

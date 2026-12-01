@@ -68,7 +68,7 @@ const norm = (text: string): string => text.replace(/\\\([^)]*\)/g, "{}").replac
 const sentence = (text: string): boolean => text.length > 12 && text.includes(" ") && /[a-z]{3}/.test(text);
 
 /** Files whose every sentence can reach the operator (exceptions and lines about the T-bar and its slider helper). */
-const WHOLE_FILES = ["tourbox/bridge/StudioFader.cs", "tourbox/bridge/NativeTBar.cs", "tourbox/macos/native/MacNativeTBar.cs", "tourbox/macos/host/HostSession.cs"];
+const WHOLE_FILES = ["tourbox/bridge/StudioFader.cs", "tourbox/bridge/VendorTBar.cs", "tourbox/bridge/NativeTBar.cs", "tourbox/macos/native/MacNativeTBar.cs", "tourbox/macos/host/HostSession.cs"];
 /** Files with many other lines (self-tests, other controls): their sentences that name the T-bar, on a line that says them. */
 const TBAR_FILES = ["tourbox/bridge/Program.cs", "tourbox/bridge/DeskActions.cs", "tourbox/bridge/Gamepad.cs", "tourbox/macos/host/Program.cs"];
 /** The slider helpers (C++ and Swift): their sentences, which start with a capital (agy QA round 12). Their lower-case reasons
@@ -106,7 +106,14 @@ const ENGLISH_ON_PURPOSE: Record<string, string> = {
   "Windows UI Automation 2 unavailable": "the helper's guard detail for a Windows component missing (an OS fault)",
   "OBS window no longer owned": "the helper's guard detail (OBS's window changed owner mid-call)",
   "WebSocket port does not belong uniquely to the requested OBS PID": "the Mac helper's guard detail (the host says tbListenerMatch's sentence for it)",
-  "AXValue not settable": "the Mac helper's guard detail (an Accessibility attribute)"
+  "AXValue not settable": "the Mac helper's guard detail (an Accessibility attribute)",
+  "{} was not sent: the T-bar goes only through Midi Fadester's requests on this connection.":
+    "the one way in's guard on the Midi Fadester route and with the T-bar off (T-bar design v7, 4.2): no path there sends either request, so an operator never sees it; tests/companion-tbar-route.test.ts and the self-tests hold it",
+  "Not a T-bar move.": "a programming error (a move outside Midi Fadester's ranges, which the fader never builds)",
+  "Not a T-bar release.": "a programming error (a release outside Midi Fadester's ranges, which the fader never builds)",
+  "OBS is still loading; the T-bar route is asked again on the next connection.":
+    "an Offline: reason while OBS is still loading (obs-websocket's 207); the bridge connects again at once, as for its other Offline: reasons, which stay English",
+  "OBS disconnected.": "the connection's own words for a dropped OBS (ObsConnection says the same), not a T-bar line"
 };
 
 const panel = read("tourbox/panel/PanelText.cs");

@@ -406,6 +406,8 @@ private final class PillActionButton: NSControl {
     /// The folded parts of the Setup page, and which of them the user left open (a preference of this window, not a setting of the controls).
     private var folds: [SetupFold] = []
     private var obsFold: SetupFold?, mixFold: SetupFold?, vjFold: SetupFold?
+    /// "Don't have VJster yet? Add VJster to Chrome" under the VJster section's title: shown while no VJster peer is connected.
+    private var vjsterStoreRow: NSStackView?
     private var openFolds: [String] { UserDefaults.standard.stringArray(forKey: "fadester.openFolds") ?? [] }
     private var showMeWindow: ObsShowMeWindow?
     private var window: NSWindow!
@@ -1021,6 +1023,15 @@ private final class PillActionButton: NSControl {
 
         let vjPart = fold("vjster", title: L("vjsterTitle"), in: stack)
         vjFold = vjPart
+        // Add VJster to Chrome, right under the title and outside the fold, so it shows whether the section is open or closed
+        // (owner decision 2026-11-30, as on Windows). It opens the Chrome Web Store page; refreshIndicators hides it while VJster is connected.
+        let storeLink = NSButton(title: "", target: self, action: #selector(openVjsterStore))
+        storeLink.isBordered = false
+        storeLink.attributedTitle = NSAttributedString(string: L("vjsterStoreLink"), attributes: [.foregroundColor: accentTextColor, .font: NSFont.systemFont(ofSize: 13), .underlineStyle: NSUnderlineStyle.single.rawValue])
+        storeLink.toolTip = Readiness.vjsterStoreUrl
+        let storeRow = horizontal([label(L("vjsterStoreLead")), storeLink]); storeRow.spacing = 6
+        if let at = stack.arrangedSubviews.firstIndex(of: vjPart.content) { stack.insertArrangedSubview(storeRow, at: at) } else { stack.addArrangedSubview(storeRow) }
+        vjsterStoreRow = storeRow
         let vjStack = vjPart.content
         vjsterPort.widthAnchor.constraint(equalToConstant: 86).isActive = true
         vjsterTarget.widthAnchor.constraint(greaterThanOrEqualToConstant: 205).isActive = true
@@ -1318,6 +1329,7 @@ private final class PillActionButton: NSControl {
         obsLight.display(obsState, enabled: !scanning)
         tourboxLight.display(tbState, enabled: true)
         vjsterLight.display(vjState, enabled: true)
+        vjsterStoreRow?.isHidden = !Readiness.showsVjsterStore(connectedPeers: vjsterPeers.count)
         // Its Stop is unavailable while a stop or Quit waits (agy QA round 4, finding 5).
         let stopping = controlsOn && (terminating || host.isStopping)
         controlsLight.display(ctlState, enabled: !stopping && (controlsOn || !axReady || canAct))
@@ -1885,6 +1897,13 @@ private final class PillActionButton: NSControl {
         NSWorkspace.shared.open(url)
         setStatus(L("consoleDownloadOpened"))
         note(L("consoleDownloadOpened") + " https://www.tourboxtech.com/en/downloads/")
+    }
+
+    /// Add VJster to Chrome: VJster's Chrome Web Store page in the default browser (the Suite Setup's tick box opens the same page).
+    @objc private func openVjsterStore() {
+        guard !previewMode, let url = URL(string: Readiness.vjsterStoreUrl) else { return }
+        NSWorkspace.shared.open(url)
+        note(L("vjsterStoreLink") + " " + Readiness.vjsterStoreUrl)
     }
 
     @objc private func openPresetSquare() {

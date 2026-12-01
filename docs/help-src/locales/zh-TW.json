@@ -30,6 +30,7 @@
     "obsProgram": "展示",
     "obsAudioMixer": "音效混音器",
     "addToChrome": "加到 Chrome",
+    "removeFromChrome": "從 Chrome 中移除",
     "mfChangeController": "變更控制器",
     "mfStrips": "控制條",
     "mfAdvanced": "進階",
@@ -390,7 +391,10 @@
       "steps": {
         "add": {
           "title": "將 VJster 加到 Chrome",
-          "text": "開啟 [Chrome 線上應用程式商店中的 VJster](ext:vjsterStore)，按一下 **{{ui:addToChrome}}**。在 Microsoft Edge 中也能使用。",
+          "text": {
+            "windows": "開啟 [Chrome 線上應用程式商店中的 VJster](ext:vjsterStore)，按一下 **{{ui:addToChrome}}**。勾選 **將 VJster 加到 Chrome** 後按一下 **完成**，Fadester Suite Setup 就會開啟此頁面。VJster 未連線時，Fadester Companion 會顯示 **{{companion:vjsterStoreLink}}**，按它也能開啟此頁面。在 Microsoft Edge 中也能使用。",
+            "mac": "開啟 [Chrome 線上應用程式商店中的 VJster](ext:vjsterStore)，按一下 **{{ui:addToChrome}}**。VJster 未連線時，Fadester Companion 會顯示 **{{companion:vjsterStoreLink}}**，按它也能開啟此頁面。在 Microsoft Edge 中也能使用。"
+          },
           "callout": "{{ui:addToChrome}}"
         },
         "controls": {
@@ -418,10 +422,6 @@
       },
       "notesHeading": "遇到問題時",
       "notes": {
-        "enable": {
-          "title": "商店頁面說該項目未啟用",
-          "text": "在 VJster 的商店頁面上，如果有一列顯示「{{chrome:inactive}}」，請按一下該列中的 **{{chrome:enableNow}}**。"
-        },
         "not-connected": {
           "title": "VJster 顯示未連線",
           "text": "按一下 Chrome 工具列中的 VJster 圖示（如果不在那裡，就在拼圖圖示裡），再按一下底部的 **選項**。最上面一行會顯示 VJster 是否已連線。\n**未連線。** 表示這台電腦上沒有任何含 VJster 的程式在回應。請啟動 Fadester Companion 並確認它的控制已開啟，或開啟裝有 Fadester for OBS 的 Stream Deck 或 OpenDeck，並顯示一個有 VJster 按鍵或旋鈕的頁面。\n選項頁面上的 **連接埠** 必須與那個程式的 VJster 設定相同：如果沒有改過，就是 48150。"
@@ -555,7 +555,7 @@
         },
         "finish": {
           "title": "最後一頁",
-          "text": "每個部分有一行說明發生了什麼。\n勾選 **開啟 Fadester Companion** 時，**完成** 會啟動 Fadester Companion。如果商店頁面也同時開啟，Companion 會在時鐘旁的通知區域啟動，以免擋住頁面：按一下那裡的圖示即可開啟它。\n勾選 **將 VJster 加到 Chrome** 時，**完成** 會開啟 Chrome 線上應用程式商店中的 VJster 頁面：在那裡按一下 **{{ui:addToChrome}}**。如果頁面說該項目未啟用，請參閱 [VJster](page:vjster)。\n如果 Windows 需要重新啟動，安裝程式會詢問是否現在重新啟動。如果現在重新啟動，就不會再開啟其他內容。\n如果有一行說 Fadester for OBS 未加入 OpenDeck，表示它在 OpenDeck 中的資料夾是一個連結，或者安裝程式無法確定這個 OpenDeck 屬於你（例如安裝時輸入了另一個帳戶的密碼）。OpenDeck 中沒有做任何變更。請在 OpenDeck 中自行加入：按一下 **Plugins**，從清單中安裝 **Fadester for OBS**，請參閱 [OpenDeck 指南](page:opendeck#install)。或者用你自己的帳戶登入 Windows 後再執行一次 Fadester Suite Setup。\n仍然遺留的內容（例如舊外掛程式）各有一句說明，以 **說明** 結尾：按一下即可查看步驟。"
+          "text": "每個部分有一行說明發生了什麼。\n勾選 **開啟 Fadester Companion** 時，**完成** 會啟動 Fadester Companion。如果商店頁面也同時開啟，Companion 會在時鐘旁的通知區域啟動，以免擋住頁面：按一下那裡的圖示即可開啟它。\n勾選 **將 VJster 加到 Chrome** 時，**完成** 會開啟 Chrome 線上應用程式商店中的 VJster 頁面：在那裡按一下 **{{ui:addToChrome}}**。\n如果 Windows 需要重新啟動，安裝程式會詢問是否現在重新啟動。如果現在重新啟動，就不會再開啟其他內容。\n如果有一行說 Fadester for OBS 未加入 OpenDeck，表示它在 OpenDeck 中的資料夾是一個連結，或者安裝程式無法確定這個 OpenDeck 屬於你（例如安裝時輸入了另一個帳戶的密碼）。OpenDeck 中沒有做任何變更。請在 OpenDeck 中自行加入：按一下 **Plugins**，從清單中安裝 **Fadester for OBS**，請參閱 [OpenDeck 指南](page:opendeck#install)。或者用你自己的帳戶登入 Windows 後再執行一次 Fadester Suite Setup。\n仍然遺留的內容（例如舊外掛程式）各有一句說明，以 **說明** 結尾：按一下即可查看步驟。"
         },
         "finish-removal": {
           "title": "Fadester for OBS 沒有加入",
@@ -591,8 +591,11 @@
         },
         "uninstall": {
           "title": "移除 Fadester Suite",
-          "text": "在 Windows 的已安裝應用程式中解除安裝 Fadester Suite 時，會開啟 **移除 Fadester Suite** 視窗。勾選的是本安裝程式安裝的部分。未勾選的部分仍保持安裝，每個都在 Windows 的已安裝應用程式中有自己的項目。按一下右下角的 **移除** 繼續。\n當安裝程式曾請 Chrome 提供 VJster 時，會顯示 **同時從 Chrome 移除 VJster**。這個請求對整台電腦有效：每個 Windows 帳戶和每個 Chrome 設定檔。因此，只有在安裝程式確定已沒有任何內容在使用 VJster 時才會勾選：Fadester Companion 會被移除（或未安裝），Stream Deck 和 OpenDeck 中不再留有任何 Fadester for OBS 和舊的 VJster 外掛程式，而且這是電腦上唯一的 Windows 帳戶。否則一開始不勾選，下面寫著原因：**Fadester Companion 仍在使用 VJster，因此這一項一開始不勾選。** 或 **安裝程式無法檢查這台電腦上的每個 Windows 帳戶和 Chrome 設定檔，因此這一項一開始不勾選。** 你仍然可以勾選它。\n勾選後，在你完全關閉 Chrome（右上角的 **⋮** → **{{chrome:exit}}**）後下一次啟動時，Chrome 會從每個裝有 VJster 的設定檔中移除它。不顯示此視窗的無訊息解除安裝絕不會移除它。\nFadester for OBS 會留在擁有它的 Stream Deck 中：在 Stream Deck 中按一下齒輪圖示（視窗右上角）開啟 **偏好設定**，選擇 **外掛程式** 索引標籤，選取 Fadester for OBS，然後按一下清單左下角的減號按鈕（**−**）。",
-          "textNoChrome": "在 Windows 的已安裝應用程式中解除安裝 Fadester Suite 時，會開啟 **移除 Fadester Suite** 視窗。勾選的是本安裝程式安裝的部分。未勾選的部分仍保持安裝，每個都在 Windows 的已安裝應用程式中有自己的項目。按一下右下角的 **移除** 繼續。\n當安裝程式曾請 Chrome 提供 VJster 時，會顯示 **同時從 Chrome 移除 VJster**。這個請求對整台電腦有效：每個 Windows 帳戶和每個 Chrome 設定檔。因此，只有在安裝程式確定已沒有任何內容在使用 VJster 時才會勾選：Fadester Companion 會被移除（或未安裝），Stream Deck 和 OpenDeck 中不再留有任何 Fadester for OBS 和舊的 VJster 外掛程式，而且這是電腦上唯一的 Windows 帳戶。否則一開始不勾選，下面寫著原因：**Fadester Companion 仍在使用 VJster，因此這一項一開始不勾選。** 或 **安裝程式無法檢查這台電腦上的每個 Windows 帳戶和 Chrome 設定檔，因此這一項一開始不勾選。** 你仍然可以勾選它。\n勾選後，在你從右上角的 **⋮** 選單完全關閉 Chrome 後下一次啟動時，Chrome 會從每個裝有 VJster 的設定檔中移除它。不顯示此視窗的無訊息解除安裝絕不會移除它。\nFadester for OBS 會留在擁有它的 Stream Deck 中：在 Stream Deck 中按一下齒輪圖示（視窗右上角）開啟 **偏好設定**，選擇 **外掛程式** 索引標籤，選取 Fadester for OBS，然後按一下清單左下角的減號按鈕（**−**）。"
+          "text": "在 Windows 的已安裝應用程式中解除安裝 Fadester Suite 時，會開啟 **移除 Fadester Suite** 視窗。勾選的是本安裝程式安裝的部分。未勾選的部分仍保持安裝，每個都在 Windows 的已安裝應用程式中有自己的項目。按一下右下角的 **移除** 繼續。\nVJster 仍保留在 Chrome 中，擴充功能由 Chrome 自己管理：請參閱 [從 Chrome 中移除 VJster](page:setup#uninstall-vjster)。\n只有在先前的 Fadester Suite Setup 曾請 Chrome 提供 VJster 的電腦上，才會顯示 **同時從 Chrome 移除 VJster**。這個請求對整台電腦有效：每個 Windows 帳戶和每個 Chrome 設定檔。因此，只有在安裝程式確定已沒有任何內容在使用 VJster 時才會勾選：Fadester Companion 會被移除（或未安裝），Stream Deck 和 OpenDeck 中不再留有任何 Fadester for OBS 和舊的 VJster 外掛程式，而且這是電腦上唯一的 Windows 帳戶。否則一開始不勾選，下面寫著原因：**Fadester Companion 仍在使用 VJster，因此這一項一開始不勾選。** 或 **安裝程式無法檢查這台電腦上的每個 Windows 帳戶和 Chrome 設定檔，因此這一項一開始不勾選。** 你仍然可以勾選它。\n勾選後，在你從右上角的 **⋮** 選單完全關閉 Chrome 後下一次啟動時，Chrome 會從每個裝有 VJster 的設定檔中移除它。不顯示此視窗的無訊息解除安裝絕不會移除它。\nFadester for OBS 會留在擁有它的 Stream Deck 中：在 Stream Deck 中按一下齒輪圖示（視窗右上角）開啟 **偏好設定**，選擇 **外掛程式** 索引標籤，選取 Fadester for OBS，然後按一下清單左下角的減號按鈕（**−**）。"
+        },
+        "uninstall-vjster": {
+          "title": "從 Chrome 中移除 VJster",
+          "text": "移除 Fadester Suite 後，VJster 仍保留在 Chrome 中：擴充功能由 Chrome 自己管理。若要移除 VJster，請在 Chrome 工具列中以滑鼠右鍵按一下它的圖示，然後選擇 **{{ui:removeFromChrome}}**。如果工具列中沒有該圖示，請按一下拼圖圖示，再按一下 VJster 旁邊的 **⋮**。Chrome 會在移除前再確認一次。\n在 Microsoft Edge 中，請開啟 edge://extensions，在那裡移除 VJster。"
         },
         "uninstall-settings": {
           "title": "刪除 Fadester Companion 的設定",

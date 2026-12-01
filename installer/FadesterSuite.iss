@@ -42,23 +42,26 @@
 ; of them is in that same dated folder. A silent run never moves or writes anything of the apps'.
 ; Visual Sidechain is part of Midi Fadester since 0.9.0: there is no separate component; Midi Fadester's own installer
 ; removes the old standalone plugin, and setup says so when Midi Fadester is not run (unticked or already newer).
-; VJster in Chrome, both ways (owner decision 2026-11-28): (a) the last page's "Add VJster to Chrome", ticked when
-; Chrome or Edge is found, opens VJster's Chrome Web Store page as the signed-in person when Finish is clicked (Edge
-; installs it from that page too); (b) with Chrome installed, setup also writes Chrome's external-extension entry
-; (HKLM, 32-bit view: Wow6432Node on 64-bit Windows; REG_SZ update_url), so Chrome offers VJster the next time it
-; starts if the store page was skipped. Not written when VJster is already in one of the signed-in person's Chrome
-; profiles (Chrome would make that copy depend on the entry: an entry outranks a store install, and removing an entry
-; uninstalls what it installed or took over, Chromium's ExternalProviderManager::CheckExternalUninstall), when a
-; Chrome policy blocks external extensions (setup never writes policy keys), when Chrome's UserDataDir policy moves its
-; profiles where setup does not look, or when an entry is there already (not this setup's). The ownership record says
-; whether setup wrote it; the uninstaller then always offers "Also remove VJster from Chrome", ticked only when setup
-; is sure nothing on this PC can still use VJster (this is the only account; the Companion goes; no Fadester for OBS
-; or older VJster plugin stays in Stream Deck or OpenDeck), and says plainly what it does; it never removes the entry
-; because no VJster was found (a --user-data-dir profile is unseen). A quiet uninstall never removes it:
-; /REMOVEVJSTERCHROME is ignored (said in the log). No Edge entry. The same tick decides both in the wizard;
-; a silent run has the "vjsterchrome" task, on by default (/MERGETASKS="!vjsterchrome" skips it; /TASKS= replaces
-; the list, so name it there to keep it). The old unpacked extension is not installed any more: "vjsterext" (or
-; "vjster") on a command line is ignored with a log line.
+; VJster in Chrome, the store page only (owner decision 2026-11-30, OD-A, after Codex, agy and Fable agreed): the last
+; page's "Add VJster to Chrome", ticked when Chrome or Edge is found and hidden when VJster is already in the signed-in
+; person's Chrome (or Edge, when Edge is the only one), opens VJster's Chrome Web Store page as the signed-in person
+; when Finish is clicked (Edge installs it from that page too); the person clicks Add to Chrome there. Setup NEVER
+; writes Chrome's (or Edge's) external-extension entry, in any run: not with the wizard, not silent, not before a
+; restart, not when the browser could not be started (Chrome installs such an entry disabled, behind "Another program
+; on your computer added an extension", and the store page then says "inactive / Enable now"). A silent run does
+; nothing with Chrome; admins who deploy VJster by Chrome policy use its ID, daohboebokfmamkblejcpbblfnaijgnb
+; (installer\README.md). The "vjsterchrome" task stays only so that scripts naming it keep working: in the wizard it
+; decides whether the last page's tick starts ticked; a silent run ignores it.
+; An entry an older Suite Setup wrote (HKLM, 32-bit view: Wow6432Node on 64-bit Windows; the ownership record says
+; ChromeEntry=yes) is never deleted by setup: removing an entry makes Chrome remove VJster, even a copy added from the
+; store (an entry outranks a store install, Chromium's ExternalProviderManager::CheckExternalUninstall). The
+; uninstaller still offers "Also remove VJster from Chrome" for that old entry only, ticked only when setup is sure
+; nothing on this PC can still use VJster (this is the only account; the Companion goes; no Fadester for OBS or older
+; VJster plugin stays in Stream Deck or OpenDeck), and says plainly what it does; it never removes the entry because no
+; VJster was found (a --user-data-dir profile is unseen), and a quiet uninstall never removes it: /REMOVEVJSTERCHROME
+; is ignored (said in the log). Without such an entry there is no Chrome box: the closing note says in one line that
+; VJster stays in Chrome and how to remove it there, with Help. The old unpacked extension is not installed any more:
+; "vjsterext" (or "vjster") on a command line is ignored with a log line.
 ; Setup runs as administrator. On a PC where the signed-in person is a standard user, that is another account: the
 ; per-user checks (the Store edition, the standalone VJster plugin, OpenDeck, Stream Deck's plugins) and the OpenDeck
 ; copy use the signed-in person's own settings and folders, not the administrator's (FindSignedInUser).
@@ -116,15 +119,6 @@
 #ifndef SuiteVersion
   #error Build with installer\build-suite.ps1, which passes the component defines.
 #endif
-; VJster in Chrome when Finish opens its store page (owner decision pending, OD-A in the design): 1 writes Chrome's
-; external-extension entry as well (today's "both ways", the owner's standing decision); 0 writes it only when no store
-; page opens (a silent run, "Yes, restart now", or a browser that could not be started). Flipping it is this one line
-; plus the tests marked OD-A.
-#ifndef CHROME_ENTRY_WITH_STORE
-  #define CHROME_ENTRY_WITH_STORE 1
-#endif
-; /DCHROME_ENTRY_WITH_STORE=0 on the command line arrives as text: one number for the #if lines below.
-#define ChromeEntryWithStore Int(CHROME_ENTRY_WITH_STORE, 1)
 ; The wizard pictures are PNG files at the sizes Inno Setup 6.6 and later names, and the custom forms use its
 ; CreateCustomForm. build-suite.ps1 checks and logs the compiler's version before it compiles.
 #if Ver < EncodeVer(6, 7, 0)
@@ -268,12 +262,10 @@ en.VjsterTickNoteEdge=VJster sets YouTube's speed and quality from your controls
 en.DoneNothing=Everything was already up to date.
 en.VjsterRestartNote=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page now, choose "%1" above and click "%2".
 en.VjsterRestartEdge=VJster sets YouTube's speed and quality from your controls. To open its Chrome Web Store page in Edge now, choose "%1" above and click "%2".
-en.VjsterRestartChrome=Chrome offers VJster the next time it starts after the restart.
 en.DoneNoneInstalled=Nothing was installed.
 en.VjsterShortNote=Clicking %1 opens its Chrome Web Store page.
 en.VjsterShortNoteEdge=Clicking %1 opens its Chrome Web Store page in Edge.
 en.VjsterShortRestart=To open its store page now, choose "%1" above.
-en.VjsterChromeNote=If you skip that page, Chrome offers VJster the next time it starts.
 en.HelpLink=Help
 en.VjsterOpenFailed=The browser could not be opened. Open this page yourself: %1
 en.UninstTitle=Remove Fadester Suite
@@ -299,6 +291,7 @@ en.UninstRestartNote=Restart Windows to finish removing what was removed.
 en.UninstVjster=Also remove VJster from Chrome
 en.UninstVjsterWhat=Fadester Suite asked Chrome to offer VJster, for every Windows account and Chrome profile on this PC. Ticked, that request goes, and Chrome removes VJster the next time it starts after you close it completely (⋮ at the top right of Chrome), even if you added it from the Chrome Web Store. Unticked, VJster stays in Chrome.
 en.UninstVjsterKept=VJster stays in Chrome. To remove it later, open chrome://extensions in Chrome and click Remove under VJster.
+en.UninstVjsterStays=VJster stays in Chrome. To remove it, right-click its icon in Chrome and choose Remove from Chrome.
 en.UninstVjsterGone=Chrome removes VJster from every profile that has it the next time it starts after you close it completely (⋮ at the top right of Chrome).
 en.ChooseLabel=Setup ticked what this PC needs. No controller is required — tick anything else you want, then click %1.
 en.LeftDetailVjster=Fadester for OBS already includes VJster's keys and dials. Only one VJster link works at a time, so the older plugin is not needed. During Install, setup moves it to %1 with %2 closed, so it can be put back; Help on the last page says how.
@@ -319,7 +312,6 @@ en.FinUpgradeOdRestoreFailed=Setup could not finish replacing your older plugins
 en.FinOldExt=An older VJster from an earlier Suite Setup is still in Chrome.
 en.FinBothIds=Fadester for OBS is in Stream Deck twice: an older copy from before 0.10 and the current one.
 en.FinOldIdSd=An older Fadester for OBS from before 0.10 is in Stream Deck, so setup did not add this one.
-en.VjsterEnableNote=If the store page then says "%1", click %2 there.
 en.UninstStepPart=Removing %1... (%2 of %3)
 en.UninstStepOpenDeck=Removing Fadester for OBS from OpenDeck... (%1 of %2)
 en.UninstStepVjster=Removing VJster from Chrome... (%1 of %2)
@@ -354,8 +346,9 @@ Name: "opendeck"; Description: "{cm:TaskOpenDeck}"; Check: OpenDeckLineShown
 [Tasks]
 ; No page of its own: the "opendeck" line in the components list sets it. Kept so /TASKS="opendeck" works.
 Name: "opendeck"; Description: "{cm:TaskOpenDeck}"; Flags: unchecked
-; VJster in Chrome (the store page and Chrome's external-extension entry). On by default; the last page's "Add VJster
-; to Chrome" stands in for it in the wizard. A silent run skips it with /MERGETASKS="!vjsterchrome".
+; VJster in Chrome: kept so that command lines naming it still work. With the wizard on screen it decides whether the
+; last page's "Add VJster to Chrome" (the store page only) starts ticked (/MERGETASKS="!vjsterchrome" starts it
+; unticked). A silent run ignores it: it never opens a browser and never writes anything for Chrome.
 Name: "vjsterchrome"; Description: "{cm:VjsterTick}"
 
 [Files]
@@ -473,9 +466,9 @@ var
   { The last page's fixed area under the list. }
   VjsterBox: TNewCheckBox;
   VjsterNoteLabel: TNewStaticText;
-  { Chrome will offer VJster after a restart (Chrome installed and its entry written or there); when not, the tick
-    follows the restart answer. What the person had chosen before. }
-  VjsterChromeWillOffer, VjsterWanted: Boolean;
+  { What the person had chosen before the restart answer greyed the tick (with Windows restarting now, Finish opens
+    no browser, so the tick follows the restart answer). }
+  VjsterWanted: Boolean;
   { The last page: "Open Fadester Companion" (in place of Inno Setup's run list), and one sentence with its own Help
     link per leftover that stays (B6). }
   CompanionBox: TNewCheckBox;
@@ -523,7 +516,7 @@ var
   UChromeSetting, USettingsUserOff: Boolean;
   { The uninstall's steps ("Removing ... (k of N)"). }
   UStepTotal, UStepNo: Integer;
-  { Chrome's entry for VJster: this setup wrote it (the record says so and it is still the one it wrote), and whether
+  { Chrome's entry for VJster: an older Suite Setup wrote it (the record says so and it is still the one it wrote), and whether
     it goes (the unticked "Also remove VJster from Chrome", or /REMOVEVJSTERCHROME in a quiet uninstall). }
   UChromeOwned, UChromeSelected, UChromeRemoved, UChromeInChrome: Boolean;
   { The parent keys of Chrome's entry that setup created ("extensions,chrome,google," or part of it). }
@@ -2289,36 +2282,33 @@ begin
     Result := True;
     Log('CHROME-ENTRY: could not read ' + LocalAppData + '\Google; counted as VJster being in Chrome there.');
   end;
-#ifdef BREAK_CHROME_GUARD
-  Result := False;
-#endif
 end;
 
-{ VJster already in the signed-in person's Edge (for the last page's tick only: Chrome's entry is not Edge's). }
+{ VJster already in the signed-in person's Edge (the last page's tick is hidden then, when Edge is the only browser). }
 function VjsterInEdge(): Boolean;
 begin
   FindSignedInUser();
   Result := VjsterInUserData(SignedInLocalAppData + '\Microsoft\Edge\User Data', 'Edge');
 end;
 
-{ VJster already in the signed-in person's Chrome. Then no entry is written: Chrome would tie that copy to the entry
-  (an external entry outranks a store install), and removing the entry later would remove VJster from Chrome. }
+{ VJster already in the signed-in person's Chrome: the last page's "Add VJster to Chrome" is hidden then (there is
+  nothing to add). }
 function VjsterInChrome(): Boolean;
 begin
   FindSignedInUser();
   Result := VjsterInChromeAt(SignedInLocalAppData);
 end;
 
-{ VJster in ANY local person's Chrome. Chrome's entry is machine-wide (HKLM): every person's Chrome reads it, so it is
-  written only when nobody has VJster yet (the uninstaller never removes it without being asked). The
-  people are the ones in the system's own profile list (HKLM ProfileList, only an administrator can change it): local
+{ VJster in ANY local person's Chrome (at uninstall: what the closing note says about VJster in Chrome; an old entry
+  from an earlier Suite Setup is machine-wide, HKLM, so every person's Chrome reads it). The people are the ones in
+  the system's own profile list (HKLM ProfileList, only an administrator can change it): local
   and Microsoft accounts (S-1-5-21-..., S-1-12-1-...), not the system's own accounts; a profile folder that is gone is
   passed over. A profile's AppData\Local, its Google folder or a Chrome User Data folder that is there but cannot be
   listed counts as VJster being there. The signed-in person and the person the record names are looked at too.
   Limits: Chrome is looked for where it keeps its data by default (<profile>\AppData\Local\Google\Chrome*\User Data);
   a User Data folder moved elsewhere (--user-data-dir, the UserDataDir policy) is not looked at, and neither are
-  Chrome's Preferences files. So the UserDataDir policy stops the entry being written (PolicyMovesChromeData), and the
-  uninstaller never takes "not found here" as "nobody has it". }
+  Chrome's Preferences files. So the UserDataDir policy counts as VJster possibly being there (PolicyMovesChromeData),
+  and the uninstaller never takes "not found here" as "nobody has it". }
 function VjsterInAnyChrome(const AlsoLocalAppData: String): Boolean;
 var
   Names: TArrayOfString;
@@ -2355,335 +2345,17 @@ begin
       end;
 end;
 
-{ No signed-in person could be found and setup runs as the system account (a deployment tool): then whose Chrome
-  profiles to look in is not known, so the entry is not written (the safe side). }
+{ No signed-in person could be found and setup runs as the system account (a deployment tool). }
 function NoPersonToCheck(): Boolean;
 begin
   FindSignedInUser();
   Result := (SignedInSid = '') and ((Pos('\systemprofile', Lowercase(SignedInLocalAppData)) > 0) or (CompareText(GetUserNameString(), 'SYSTEM') = 0));
 end;
 
-{ True when TopKey names Key: "*" only as itself; an extension ID also as one of the comma-separated IDs that
-  Chrome's ExtensionSettings allows in one key ("id1,id2" with its object). }
-function SettingsKeyNames(const TopKey, Key: String): Boolean;
-var
-  List, Part: String;
-  P: Integer;
-begin
-  Result := CompareText(TrimText(TopKey), Key) = 0;
-  if Result or (Key = '*') then Exit;
-  List := TopKey + ',';
-  while (List <> '') and not Result do
-  begin
-    P := Pos(',', List);
-    Part := TrimText(Copy(List, 1, P - 1));
-    Delete(List, 1, P);
-    if CompareText(Part, Key) = 0 then Result := True;
-  end;
-end;
-
-{ True when S is a JSON number: -?(0|[1-9][0-9]*)(.[0-9]+)?([eE][+-]?[0-9]+)? }
-function JsonNumber(const S: String): Boolean;
-var
-  I, N, Start: Integer;
-begin
-  Result := False;
-  N := Length(S);
-  I := 1;
-  if (I <= N) and (S[I] = '-') then I := I + 1;
-  if I > N then Exit;
-  if S[I] = '0' then I := I + 1
-  else if (S[I] >= '1') and (S[I] <= '9') then
-    while (I <= N) and (S[I] >= '0') and (S[I] <= '9') do I := I + 1
-  else Exit;
-  if (I <= N) and (S[I] = '.') then
-  begin
-    I := I + 1;
-    Start := I;
-    while (I <= N) and (S[I] >= '0') and (S[I] <= '9') do I := I + 1;
-    if I = Start then Exit;
-  end;
-  if (I <= N) and ((S[I] = 'e') or (S[I] = 'E')) then
-  begin
-    I := I + 1;
-    if (I <= N) and ((S[I] = '+') or (S[I] = '-')) then I := I + 1;
-    Start := I;
-    while (I <= N) and (S[I] >= '0') and (S[I] <= '9') do I := I + 1;
-    if I = Start then Exit;
-  end;
-  Result := I > N;
-end;
-
-{ True when S is exactly four hexadecimal digits. }
-function FourHex(const S: String): Boolean;
-var
-  I: Integer;
-begin
-  Result := Length(S) = 4;
-  for I := 1 to Length(S) do
-    if not (((S[I] >= '0') and (S[I] <= '9')) or ((S[I] >= 'a') and (S[I] <= 'f')) or ((S[I] >= 'A') and (S[I] <= 'F'))) then
-      Result := False;
-end;
-
-{ The installation_mode Chrome's ExtensionSettings policy (a JSON text) gives Key ("*" or an extension ID) at its top
-  level; '' when it names none; 'invalid' when the text is not JSON this reader can follow. A small JSON reader with
-  the grammar's own order: an object (a byte-order mark before it is passed over), keys followed by ":", members and
-  array items separated by ",", brackets closed by their own kind, nothing after the object; strings decoded (\" \\
-  \/ \b \f \n \r \t and \uXXXX with exactly four hex digits; a character above 255 becomes "?", which no ID, "*" or
-  mode contains) before they are compared; other values (numbers, true, false, null) passed over. Only a top-level
-  key (depth 1), also one of several comma-separated IDs in it, and the "installation_mode" string directly inside
-  its object (depth 2) count; a "*" deeper down (runtime_allowed_hosts: ["*"], or an object inside another) never
-  does. The caller treats 'invalid' as blocked: it fails closed. }
-function ExtensionSettingsMode(const Json, Key: String): String;
-var
-  I, J, N, Code, Expect: Integer;
-  Ch: Char;
-  Tok, TopKey, InnerKey, Hex, Stack: String;
-  Closed: Boolean;
-begin
-  Result := '';
-  { What may come next: 0 a value (only the top object at the start), 1 a key or a closing brace, 2 a key, 3 a colon,
-    4 a value, 5 a value or a closing bracket, 6 a comma or the end of the object or array, 7 nothing more. }
-  Expect := 0;
-  Stack := '';
-  TopKey := '';
-  InnerKey := '';
-  N := Length(Json);
-  I := 1;
-  if (N >= 1) and (Ord(Json[1]) = $FEFF) then I := 2;
-  while I <= N do
-  begin
-    Ch := Json[I];
-    if (Ch = ' ') or (Ch = #9) or (Ch = #10) or (Ch = #13) then
-      { space between tokens }
-    else if Ch < ' ' then
-    begin
-      Result := 'invalid';
-      Exit;
-    end
-    else if Ch = '{' then
-    begin
-      if not ((Expect = 0) or (Expect = 4) or (Expect = 5)) then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      Stack := Stack + '{';
-      Expect := 1;
-    end
-    else if Ch = '[' then
-    begin
-      if not ((Expect = 4) or (Expect = 5)) then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      Stack := Stack + '[';
-      Expect := 5;
-    end
-    else if (Ch = '}') or (Ch = ']') then
-    begin
-      if (Stack = '') or ((Ch = '}') and ((Stack[Length(Stack)] <> '{') or not ((Expect = 1) or (Expect = 6)))) or
-         ((Ch = ']') and ((Stack[Length(Stack)] <> '[') or not ((Expect = 5) or (Expect = 6)))) then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      Delete(Stack, Length(Stack), 1);
-      if Length(Stack) <= 1 then InnerKey := '';
-      if Stack = '' then Expect := 7 else Expect := 6;
-    end
-    else if Ch = ',' then
-    begin
-      if (Expect <> 6) or (Stack = '') then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      if Stack[Length(Stack)] = '{' then Expect := 2 else Expect := 4;
-    end
-    else if Ch = ':' then
-    begin
-      if Expect <> 3 then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      Expect := 4;
-    end
-    else if Ch = '"' then
-    begin
-      if not ((Expect = 1) or (Expect = 2) or (Expect = 4) or (Expect = 5)) then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      { A string, decoded, up to its closing quote. }
-      Tok := '';
-      Closed := False;
-      I := I + 1;
-      while (I <= N) and not Closed do
-      begin
-        if Json[I] = '"' then
-          Closed := True
-        else if Json[I] = '\' then
-        begin
-          if I = N then
-          begin
-            Result := 'invalid';
-            Exit;
-          end;
-          I := I + 1;
-          case Json[I] of
-            '"', '\', '/': Tok := Tok + Json[I];
-            'b': Tok := Tok + #8;
-            'f': Tok := Tok + #12;
-            'n': Tok := Tok + #10;
-            'r': Tok := Tok + #13;
-            't': Tok := Tok + #9;
-            'u':
-              begin
-                Hex := Copy(Json, I + 1, 4);
-                if not FourHex(Hex) then
-                begin
-                  Result := 'invalid';
-                  Exit;
-                end;
-                Code := StrToIntDef('$' + Hex, -1);
-                if (Code >= 0) and (Code <= 255) then Tok := Tok + Chr(Code) else Tok := Tok + '?';
-                I := I + 4;
-              end;
-          else
-            begin
-              Result := 'invalid';
-              Exit;
-            end;
-          end;
-        end
-        else if Json[I] < ' ' then
-        begin
-          { A raw control character inside a string is not JSON. }
-          Result := 'invalid';
-          Exit;
-        end
-        else
-          Tok := Tok + Json[I];
-        if not Closed then I := I + 1;
-      end;
-      if not Closed then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      if (Expect = 1) or (Expect = 2) then
-      begin
-        { A key. }
-        if Length(Stack) = 1 then
-        begin
-          TopKey := Tok;
-          InnerKey := '';
-        end
-        else if Length(Stack) = 2 then InnerKey := Tok;
-        Expect := 3;
-      end
-      else
-      begin
-        { A string value. }
-        if (Length(Stack) = 2) and (CompareText(InnerKey, 'installation_mode') = 0) and SettingsKeyNames(TopKey, Key) then
-          Result := Lowercase(TrimText(Tok));
-        Expect := 6;
-      end;
-    end
-    else if ((Ch >= '0') and (Ch <= '9')) or (Ch = '-') or ((Ch >= 'a') and (Ch <= 'z')) then
-    begin
-      { A number or true, false, null: passed over. }
-      if not ((Expect = 4) or (Expect = 5)) then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      J := I;
-      while (J < N) and (((Json[J + 1] >= '0') and (Json[J + 1] <= '9')) or ((Json[J + 1] >= 'a') and (Json[J + 1] <= 'z')) or
-            ((Json[J + 1] >= 'A') and (Json[J + 1] <= 'Z')) or (Json[J + 1] = '.') or (Json[J + 1] = '+') or (Json[J + 1] = '-')) do
-        J := J + 1;
-      Tok := Copy(Json, I, J - I + 1);
-      if not ((Tok = 'true') or (Tok = 'false') or (Tok = 'null') or JsonNumber(Tok)) then
-      begin
-        Result := 'invalid';
-        Exit;
-      end;
-      I := J;
-      Expect := 6;
-    end
-    else
-    begin
-      Result := 'invalid';
-      Exit;
-    end;
-    I := I + 1;
-  end;
-  if Expect <> 7 then Result := 'invalid';
-end;
-
-{ True when a list policy (a key whose values are extension IDs) names Id. }
-function PolicyListNames(Root: Integer; const Key, Id: String): Boolean;
-var
-  Names: TArrayOfString;
-  I: Integer;
-  Value: String;
-begin
-  Result := False;
-  if RegGetValueNames(Root, Key, Names) then
-    for I := 0 to GetArrayLength(Names) - 1 do
-      if RegQueryStringValue(Root, Key, Names[I], Value) and (CompareText(TrimText(Value), Id) = 0) then Result := True;
-end;
-
-{ A Chrome policy that turns external extensions off, or blocks VJster: BlockExternalExtensions; ExtensionSettings
-  with VJster "blocked" or "removed", or every extension blocked and VJster not allowed there; ExtensionInstallBlocklist
-  naming VJster, or "*" without VJster in ExtensionInstallAllowlist. Setup only reads policy, for the machine and for
-  the signed-in person; it never writes a policy key. }
-function PolicyBlocksUnder(Root: Integer; const Prefix: String): Boolean;
-var
-  Flag: Cardinal;
-  Settings, Mine, Every: String;
-  Allowed: Boolean;
-begin
-  Result := False;
-  if RegQueryDWordValue(Root, Prefix + ChromePolicyKey, 'BlockExternalExtensions', Flag) and (Flag <> 0) then Result := True;
-  Mine := '';
-  Every := '';
-  if RegQueryStringValue(Root, Prefix + ChromePolicyKey, 'ExtensionSettings', Settings) then
-  begin
-    Mine := ExtensionSettingsMode(Settings, VjsterId);
-    Every := ExtensionSettingsMode(Settings, '*');
-  end;
-  { A policy text that cannot be read: treated as blocking (fails closed). }
-  if (Mine = 'invalid') or (Every = 'invalid') then
-  begin
-    Log('CHROME-ENTRY: Chrome''s ExtensionSettings policy could not be read; treated as blocking VJster.');
-    Result := True;
-    Mine := '';
-  end;
-  if (Mine = 'blocked') or (Mine = 'removed') then Result := True;
-  Allowed := (Mine = 'allowed') or (Mine = 'normal_installed') or (Mine = 'force_installed') or
-             PolicyListNames(Root, Prefix + ChromePolicyKey + '\ExtensionInstallAllowlist', VjsterId);
-  if not Allowed and ((Every = 'blocked') or (Every = 'removed')) then Result := True;
-  if PolicyListNames(Root, Prefix + ChromePolicyKey + '\ExtensionInstallBlocklist', VjsterId) then Result := True;
-  if not Allowed and PolicyListNames(Root, Prefix + ChromePolicyKey + '\ExtensionInstallBlocklist', '*') then Result := True;
-end;
-
-function ChromePolicyBlocks(): Boolean;
-begin
-  FindSignedInUser();
-  Result := PolicyBlocksUnder(HKLM64, '') or PolicyBlocksUnder(HKCU, '');
-  if not Result and (SignedInSid <> '') then Result := PolicyBlocksUnder(HKEY_USERS, SignedInSid + '\');
-end;
-
 { Chrome's UserDataDir policy, for the machine, for whoever runs setup, for the signed-in person, for AlsoSid (the
   person the ownership record names, at uninstall), or for anyone else whose registry is loaded now: Chrome then keeps its profiles in a folder setup does not look in,
-  so VJster may be there unseen. Then the entry is not written (it could tie that copy to it), and at uninstall VJster
-  counts as possibly in Chrome. Setup only reads policy. A folder moved with Chrome's --user-data-dir switch leaves no
-  trace setup can read; that is why the uninstaller never removes the entry without being asked. }
+  so VJster may be there unseen: at uninstall VJster counts as possibly in Chrome. Setup only reads policy. A folder moved with Chrome's --user-data-dir switch leaves no
+  trace setup can read; that is why the uninstaller never removes an old entry without being asked. }
 function PolicyMovesChromeData(const AlsoSid: String): Boolean;
 var
   Where: String;
@@ -2703,13 +2375,10 @@ begin
     for I := 0 to GetArrayLength(Hives) - 1 do
       if not Result and ((Pos('S-1-5-21-', Hives[I]) = 1) or (Pos('S-1-12-1-', Hives[I]) = 1)) and (Pos('_Classes', Hives[I]) = 0) then
         Result := RegQueryStringValue(HKEY_USERS, Hives[I] + '\' + ChromePolicyKey, 'UserDataDir', Where);
-#ifdef BREAK_USERDATADIR_GUARD
-  Result := False;
-#endif
   if Result then Log('CHROME-ENTRY: Chrome''s UserDataDir policy moves its profiles to ' + Where + '; VJster may be there, so it counts as possibly in Chrome.');
 end;
 
-{ The entry is there and says what this setup writes. }
+{ The entry is there and says what Suite Setup up to 1.6.0 wrote (an older setup's entry). }
 function ChromeEntryIsOurs(): Boolean;
 var
   Value: String;
@@ -3227,89 +2896,31 @@ begin
   RegWriteStringValue(HKLM64, OwnerKey, 'InstallerLocalAppData', SignedInLocalAppData);
 end;
 
-{ What happens to Chrome's entry for VJster in this run: 0 write it, 1 keep the one an earlier run of this setup wrote,
-  2 Chrome is not installed, 3 VJster is already in Chrome, 4 a Chrome policy blocks it, 5 an entry that is not this
-  setup's is there (left as it is), 6 no signed-in person to check (the system account), 7 Chrome's UserDataDir policy
-  moves its profiles where setup does not look. Why says it for the log. Writes nothing. }
-function ChromeEntryPlan(var Why: String): Integer;
+{ Chrome's external-extension entry for VJster: setup never writes it, in any run (OD-A, owner decision 2026-11-30),
+  and never deletes one that is there: removing it would make Chrome remove VJster, even a copy added from the store.
+  Only this setup's own ownership record is tidied: a ChromeEntry line whose entry is gone or was changed since is
+  dropped (the uninstaller then offers nothing for it). Said in the log either way. }
+procedure NoteChromeEntry();
 begin
-  if RecordSays('ChromeEntry', 'yes') and ChromeEntryIsOurs() then
+#ifdef BREAK_CHROME_GUARD
+  { CI's mutation run: the old write, back. }
+  if ChromePresent() and not RegKeyExists(HKLM32, ChromeExtKey) then RegWriteStringValue(HKLM32, ChromeExtKey, 'update_url', ChromeUpdateUrl);
+#endif
+#ifdef BREAK_CHROMEDELETE_GUARD
+  { CI's mutation run: an old entry deleted at install. }
+  RegDeleteKeyIncludingSubkeys(HKLM32, ChromeExtKey);
+#endif
+  if RecordSays('ChromeEntry', 'yes') and not ChromeEntryIsOurs() then
   begin
-    Result := 1;
-    Why := 'the entry an earlier run of this setup wrote is still there; kept.';
-  end
-  else if not ChromePresent() then
-  begin
-    Result := 2;
-    Why := 'Google Chrome is not installed; nothing written (Edge gets the store page only).';
-  end
-  else if NoPersonToCheck() then
-  begin
-    Result := 6;
-    Why := 'no signed-in person found (setup runs as the system account), so whose Chrome to check is not known; nothing written.';
-  end
-  else if VjsterInAnyChrome('') then
-  begin
-    Result := 3;
-    Why := 'VJster is already in Chrome for someone on this PC (the entry is for every person''s Chrome); nothing written, so that copy never depends on this setup.';
-  end
-  else if PolicyMovesChromeData('') then
-  begin
-    Result := 7;
-    Why := 'Chrome''s UserDataDir policy keeps its profiles where setup does not look, so VJster may be there already; nothing written, so that copy never depends on this setup.';
-  end
-  else if ChromePolicyBlocks() then
-  begin
-    Result := 4;
-    Why := 'a Chrome policy blocks external extensions or VJster; nothing written (setup never changes policy).';
-  end
-  else if RegKeyExists(HKLM32, ChromeExtKey) then
-  begin
-    Result := 5;
-    Why := 'an entry for VJster is there already and is not this setup''s; left as it is.';
-  end
-  else
-  begin
-    Result := 0;
-    Why := 'written.';
-  end;
-end;
-
-{ Writes Chrome's external-extension entry for VJster when the plan says so, and records that this setup wrote it
-  (only then does the uninstaller offer to remove it). True when this setup's entry is there afterwards. }
-function ApplyChromeEntry(): Boolean;
-var
-  Why, Made: String;
-  Plan: Integer;
-begin
-  Plan := ChromeEntryPlan(Why);
-  Result := Plan = 1;
-  if (Plan <> 1) and RecordSays('ChromeEntry', 'yes') then
-  begin
-    { Recorded, but gone or changed since: no longer this setup's. }
     RegDeleteValue(HKLM64, OwnerKey, 'ChromeEntry');
     RegDeleteValue(HKLM64, OwnerKey, 'ChromeMadeKeys');
-    Log('CHROME-ENTRY: the recorded entry is gone or was changed; record cleared.');
+    Log('CHROME-ENTRY: the entry an earlier Suite Setup recorded is gone or was changed; record line cleared.');
   end;
-  if Plan = 0 then
-  begin
-    { Which of the parent keys this setup creates now: only those may go again with the entry, and only when empty. }
-    Made := '';
-    if not RegKeyExists(HKLM32, ChromeExtParent) then Made := Made + 'extensions,';
-    if not RegKeyExists(HKLM32, ChromeExtGrandParent) then Made := Made + 'chrome,';
-    if not RegKeyExists(HKLM32, ChromeExtTop) then Made := Made + 'google,';
-    if RegWriteStringValue(HKLM32, ChromeExtKey, 'update_url', ChromeUpdateUrl) then
-    begin
-      RecordPerson();
-      RegWriteStringValue(HKLM64, OwnerKey, 'ChromeEntry', 'yes');
-      RegWriteStringValue(HKLM64, OwnerKey, 'ChromeMadeKeys', Made);
-      Log('OWNER: Chrome entry new');
-      Result := True;
-    end
-    else
-      Why := 'could not be written (the registry refused); nothing recorded.';
-  end;
-  Log('CHROME-ENTRY: ' + Why);
+  if RecordSays('ChromeEntry', 'yes') then
+    Log('CHROME-ENTRY: the entry an earlier Suite Setup wrote is still there; kept as it is (setup never deletes it).')
+  else if RegKeyExists(HKLM32, ChromeExtKey) then
+    Log('CHROME-ENTRY: an entry for VJster is there already and is not this setup''s; left as it is.');
+  Log('CHROME-ENTRY: nothing written (setup never writes Chrome''s external-extension entry).');
 end;
 
 { Right after a part's own installer succeeded. A part that was not there before is "new"; one that was keeps what
@@ -3844,13 +3455,8 @@ begin
     checked again at the very end; it is changed only once. }
   if CurStep = ssPostInstall then
   begin
-    { A silent run has no last page: the vjsterchrome task (on by default) decides Chrome's entry here. In the wizard
-      the last page's "Add VJster to Chrome" decides it when Finish is clicked (FinishVjster). }
-    if WizardSilent() then
-    begin
-      if WizardIsTaskSelected('vjsterchrome') and VjsterHandOffWanted() then ApplyChromeEntry()
-      else Log('CHROME-ENTRY: not asked for in this run (the vjsterchrome task is off, or nothing of the suite uses VJster); nothing written.');
-    end;
+    { Every run, silent or not: nothing is written for Chrome, and an entry an older setup wrote stays. }
+    NoteChromeEntry();
     RecordUntouched();
     { The leftover moves: after the parts' checks and installers and the OpenDeck copy, before Stream Deck is handed
       this setup's plugin (BuildSummary), so the hand-off still runs in this same run. }
@@ -3907,16 +3513,13 @@ begin
   end;
 end;
 
-{ Finish was clicked: "Add VJster to Chrome" ticked writes Chrome's entry (when the plan says so) and opens the store
-  page; unticked does neither. Both ways at once is the owner's decision; it means a copy added from that store page
-  is tied to the entry by Chrome from its next start (the entry outranks a store install), so the uninstaller's
-  "Also remove VJster from Chrome" also removes that copy, and says so. To be checked in a real Chrome in the owner's
-  hand test (installer\README.md, "Not verified yet"). }
+{ Finish was clicked: "Add VJster to Chrome" ticked opens VJster's store page (the person clicks Add to Chrome there);
+  unticked, nothing. Nothing is ever written for Chrome: not here, not when Windows restarts now, not when no browser
+  could be started (OD-A, owner decision 2026-11-30). }
 procedure FinishVjster();
 begin
   { Only a person's Finish: a silent run never opens a browser (Inno Setup steps through the pages in a silent run
-    too, and a browser started by setup became a child that kept scripted runs waiting: CI, 2026-11-29). A silent
-    run's Chrome entry is written at ssPostInstall by the vjsterchrome task. }
+    too, and a browser started by setup became a child that kept scripted runs waiting: CI, 2026-11-29). }
   if WizardSilent() then
   begin
     Log('VJSTER-STORE: a silent run opens no browser.');
@@ -3925,31 +3528,15 @@ begin
   if (VjsterBox = nil) or not VjsterBox.Visible then Exit;
   if VjsterBox.Checked then
   begin
-    { The same ownership record as a silent run: if this run installed nothing else, RecordUntouched wrote no part
-      values; with Chrome's entry written it now does (else the next run would take the suite for one that kept no
-      record, and the uninstaller would not know who installed what). }
-    { Windows restarts right after Finish: no browser now (it would be cut off); Chrome's entry, when written, still
-      offers VJster when Chrome next starts. }
+    { Windows restarts right after Finish: no browser now (it would be cut off). The tick is greyed and off then
+      (RestartAnswerClick), so this is only a safety net. }
     if WizardForm.YesRadio.Visible and WizardForm.YesRadio.Checked then
-    begin
-      if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
-      Log('VJSTER-STORE: Windows restarts now, so the store page is not opened.');
-    end
+      Log('VJSTER-STORE: Windows restarts now, so the store page is not opened; nothing is written for Chrome.')
     else
-    begin
-#if ChromeEntryWithStore == 1
-      { Both ways (the owner's standing decision): the entry and the store page. }
-      if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
       OpenVjsterStore();
-#else
-      { OD-A "A": the store page only; the entry only when no browser could be started. }
-      if not OpenVjsterStore() then
-        if ApplyChromeEntry() and not RecordHasParts() then RecordUntouched();
-#endif
-    end;
   end
   else
-    Log('VJSTER-STORE: Add VJster to Chrome was not ticked: no store page, and nothing written for Chrome.');
+    Log('VJSTER-STORE: Add VJster to Chrome was not ticked: no store page.');
 end;
 
 { A help page in setup's language: Page.html, and #Anchor when given. }
@@ -4024,20 +3611,6 @@ begin
     Log('COMPANION: could not start Fadester Companion: ' + SysErrorMessage(Code));
 end;
 
-{ The Chrome Web Store's own words for its inactive bar, in setup's language, only where they were read from the live
-  store page (docs/help-src/chrome-strings.json, "verified": true; a test holds this table to that file). Elsewhere
-  nothing is quoted. }
-function StoreWords(var Inactive, EnableNow: String): Boolean;
-begin
-  Result := False;
-  if ActiveLanguage() = 'en' then
-  begin
-    Inactive := 'This item is inactive';
-    EnableNow := 'Enable now';
-    Result := True;
-  end;
-end;
-
 { A SysLink label's height for its width (it wraps), or a two-line guess when Windows does not say. }
 function LinkHeight(Link: TNewLinkLabel): Integer;
 begin
@@ -4051,13 +3624,12 @@ begin
   if VjsterBox.Enabled then VjsterWanted := VjsterBox.Checked;
 end;
 
-{ The restart question's answer, when Finish would add nothing while Windows restarts now (no Chrome entry to offer
-  VJster after the restart: only Edge, no browser, a policy, VJster already there for someone, an entry that is not
-  setup's): "Yes, restart now" leaves the VJster tick off and greyed; "No, I will restart later" gives it back as it
-  was (then Finish opens the store page). }
+{ The restart question's answer: with Windows restarting now, Finish opens no browser, so "Yes, restart now" leaves
+  the VJster tick off and greyed; "No, I will restart later" gives it back as it was (then Finish opens the store
+  page). }
 procedure RestartAnswerClick(Sender: TObject);
 begin
-  if (VjsterBox = nil) or not VjsterBox.Visible or VjsterChromeWillOffer then Exit;
+  if (VjsterBox = nil) or not VjsterBox.Visible then Exit;
   if Sender = nil then VjsterWanted := VjsterBox.Checked;
   if WizardForm.YesRadio.Checked then
   begin
@@ -4078,16 +3650,14 @@ end;
   that stays, each with its own Help link (B6), and "Add VJster to Chrome" (or "to Edge" when Edge is the only one)
   with what it does. The wizard's Help link is in the bottom bar. Laid out from the bottom up (ScaleY(10) above the
   footer rule) whatever the language and display scaling; the box gets what is left. When that is too little, step by
-  step: the line about Chrome's offer goes, then a short note, then the whole VJster note (the tick box stays), then
-  the gaps get smaller; the leftover sentences and their Help links always stay (they wrap). A box that still cannot
+  step: a short note, then the whole VJster note goes (the tick box stays), then the gaps get smaller; the leftover sentences and their Help links always stay (they wrap). A box that still cannot
   have ScaleY(24) is hidden rather than drawn over anything. }
 procedure ShowFinishedPage();
 var
   Page: TNewNotebookPage;
   Gap, Top, Left, Width, MemoHeight, Y, Shift, Indent, Pass, I, H: Integer;
-  Finish, NoteText, Why, Caption, Inactive, EnableNow: String;
-  Plan: Integer;
-  EdgeOnly, ChromeLine, NoteShown, Restart, EnableLine: Boolean;
+  Finish, NoteText, Caption: String;
+  EdgeOnly, NoteShown, Restart: Boolean;
 begin
   { Only with a person at the screen: a silent run shows no last page. }
   if WizardSilent() then Exit;
@@ -4150,51 +3720,28 @@ begin
   if EdgeOnly then VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInEdge()
   else VjsterBox.Visible := VjsterHandOffWanted() and not VjsterInChrome();
   Finish := ButtonName(SetupMessage(msgButtonFinish));
-  { Said only when Chrome's entry will really be written (or is there from an earlier run). }
-  Plan := ChromeEntryPlan(Why);
-  { Never promise Chrome when Chrome is not installed (an entry recorded before Chrome was removed still plans 1). With
-    CHROME_ENTRY_WITH_STORE 0 the entry is written only when no store page opens: after a restart. }
-  ChromeLine := ChromePresent() and (Plan <= 1);
-#if ChromeEntryWithStore == 0
-  if not Restart then ChromeLine := False;
-#endif
-  VjsterChromeWillOffer := ChromeLine;
-  { The store's inactive bar is seen only when the entry is written while the page opens: then, and only where the
-    store's own words for setup's language are known (StoreWords), the note says which button to click there. }
-  EnableLine := False;
-#if ChromeEntryWithStore == 1
-  EnableLine := ChromeLine and not Restart and StoreWords(Inactive, EnableNow);
-#endif
   NoteShown := VjsterBox.Visible;
   VjsterNoteLabel.Enabled := VjsterBox.Checked;
   Top := WizardForm.FinishedLabel.Top + WizardForm.FinishedLabel.Height + ScaleY(8);
 
-  for Pass := 1 to 5 do
+  for Pass := 1 to 4 do
   begin
-    { Pass 1 all of it, 2 without the Chrome lines, 3 a one-line short note, 4 without the note, 5 with smaller gaps. }
-    if Pass = 2 then
-    begin
-      ChromeLine := False;
-      EnableLine := False;
-    end;
-    if Pass = 4 then NoteShown := False;
-    if Pass = 5 then Gap := ScaleY(4) else Gap := ScaleY(8);
+    { Pass 1 all of it, 2 a one-line short note, 3 without the note, 4 with smaller gaps. }
+    if Pass = 3 then NoteShown := False;
+    if Pass = 4 then Gap := ScaleY(4) else Gap := ScaleY(8);
     { What Finish does: with Windows restarting now, it opens no browser (FinishVjster); the note says how to get the
-      page now (choose "No, I will restart later") and that Chrome offers VJster after the restart. }
+      page now (choose "No, I will restart later"). }
     if Restart then
     begin
       if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterRestartEdge'), [ButtonName(SetupMessage(msgNoRadio)), Finish])
       else NoteText := FmtMessage(CustomMessage('VjsterRestartNote'), [ButtonName(SetupMessage(msgNoRadio)), Finish]);
-      if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterRestartChrome');
     end
     else
     begin
       if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterTickNoteEdge'), [Finish])
       else NoteText := FmtMessage(CustomMessage('VjsterTickNote'), [Finish]);
-      if EnableLine then NoteText := NoteText + ' ' + FmtMessage(CustomMessage('VjsterEnableNote'), [Inactive, EnableNow])
-      else if ChromeLine then NoteText := NoteText + ' ' + CustomMessage('VjsterChromeNote');
     end;
-    if Pass >= 3 then
+    if Pass >= 2 then
     begin
       if Restart then NoteText := FmtMessage(CustomMessage('VjsterShortRestart'), [ButtonName(SetupMessage(msgNoRadio))])
       else if EdgeOnly then NoteText := FmtMessage(CustomMessage('VjsterShortNoteEdge'), [Finish])
@@ -4235,19 +3782,19 @@ begin
     if Restart then
     begin
       { The two answers right under each other in the last pass. }
-      if Pass = 5 then WizardForm.NoRadio.Top := WizardForm.YesRadio.Top + WizardForm.YesRadio.Height + ScaleY(2);
+      if Pass = 4 then WizardForm.NoRadio.Top := WizardForm.YesRadio.Top + WizardForm.YesRadio.Height + ScaleY(2);
       Shift := Y - (WizardForm.NoRadio.Top + WizardForm.NoRadio.Height);
       WizardForm.YesRadio.Top := WizardForm.YesRadio.Top + Shift;
       WizardForm.NoRadio.Top := WizardForm.NoRadio.Top + Shift;
       Y := WizardForm.YesRadio.Top - Gap;
     end;
     { At least ScaleY(18) between the box and the first line under it (ScaleY(8) in the last pass). }
-    if Pass = 5 then MemoHeight := Y - ScaleY(8) - Top else MemoHeight := Y - ScaleY(18) - Top;
+    if Pass = 4 then MemoHeight := Y - ScaleY(8) - Top else MemoHeight := Y - ScaleY(18) - Top;
     if MemoHeight >= ScaleY(40) then Break;
     Log('FINISHED-PAGE: little room (pass ' + IntToStr(Pass) + ').');
   end;
-  { Windows restarting now and no Chrome entry to offer VJster afterwards: Finish would add nothing, so the tick
-    follows the answer: off with "Yes, restart now", back as it was with "No, I will restart later". }
+  { Windows restarting now: Finish opens no browser then, so the tick follows the answer: off with "Yes, restart now",
+    back as it was with "No, I will restart later". }
   if Restart then
   begin
     WizardForm.YesRadio.OnClick := @RestartAnswerClick;
@@ -4493,9 +4040,12 @@ begin
   end;
   UOpenDeckSelected := UOpenDeck <> '';
   Log('UNINSTALL-PLAN: OpenDeck copy ' + YesNo(UOpenDeckSelected) + ' ' + UOpenDeck);
-  { Chrome's entry for VJster: only the one this setup wrote (the record says so, and it still says what setup wrote).
-    Removing it makes Chrome remove VJster at its next start, also a copy added from the store after the entry was
-    written (Chrome ties that copy to the entry), in every account and Chrome profile on this PC. Only the window's
+  { Chrome's entry for VJster: setup does not write one any more (OD-A, owner decision 2026-11-30), so this is only an
+    entry an earlier Suite Setup wrote (the record says so, and it still says what that setup wrote). Without one,
+    there is no Chrome box and nothing is removed: the closing note says VJster stays in Chrome and how to remove it
+    there (with Help). Removing an old entry makes Chrome remove VJster at its next start, also a copy added from the
+    store after the entry was written (Chrome ties that copy to the entry), in every account and Chrome profile on
+    this PC. Only the window's
     "Also remove VJster from Chrome" removes it (D1): a quiet uninstall never removes browser data, and
     /REMOVEVJSTERCHROME is ignored (owner rule; Codex review C8). Never removed because no VJster was found: Chrome's
     profiles can be elsewhere (--user-data-dir, the UserDataDir policy), where setup does not look. }
@@ -4895,7 +4445,7 @@ begin
     if Rows = 0 then UList.Visible := False else Y := UList.Top + UList.Height + ScaleY(8);
     UList.OnClickCheck := @UninstallListClick;
     UList.OnClick := @UninstallListClick;
-    { "Also remove VJster from Chrome", whenever this setup wrote Chrome's entry (also when no VJster was found: it may
+    { "Also remove VJster from Chrome", only when an older Suite Setup wrote Chrome's entry (also when no VJster was found: it may
       be in a Chrome profile setup does not look in). What it does wraps under it, then why it starts unticked, in a
       line whose room is kept for the longest reason, so a click in the list never moves anything. }
     UChromeBox := nil;
@@ -5442,10 +4992,78 @@ begin
             (UOpenDeckToken <> '') and (OpenDeckMarkerToken(UOpenDeck) = UOpenDeckToken);
 end;
 
+{ The closing note with a Help link (the note says what happens to VJster in Chrome): the text, Help at the bottom
+  left (setup.html#<Anchor> in setup's language), and OK at the right, as in the other uninstall windows. A text too
+  tall for the screen goes in a box that scrolls. Without a Help link, Windows' own message box shows the note. }
+procedure ShowUninstallDone(const Text, Anchor: String);
+var
+  Form: TSetupForm;
+  Words: TNewStaticText;
+  Box: TNewMemo;
+  OkButton: TNewButton;
+  Help: TNewLinkLabel;
+  Margin, FormWidth, W, Needed, ButtonTop, TextBottom, Most: Integer;
+begin
+  Margin := ScaleX(12);
+  FormWidth := ScaleX(480);
+  if (GetSystemMetrics(16) > ScaleX(300)) and (FormWidth > GetSystemMetrics(16) - ScaleX(24)) then
+    FormWidth := GetSystemMetrics(16) - ScaleX(24);
+  Form := CreateCustomForm(FormWidth, ScaleY(180), True, True);
+  try
+    Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
+    Form.Caption := CustomMessage('UninstTitle');
+    Words := TNewStaticText.Create(Form);
+    Words.Parent := Form;
+    Words.Left := Margin;
+    Words.Top := ScaleY(12);
+    Words.AutoSize := False;
+    Words.WordWrap := True;
+    Words.Width := Form.ClientWidth - 2 * Margin;
+    Words.Caption := Text;
+    Words.AdjustHeight;
+    TextBottom := Words.Top + Words.Height;
+    { Never taller than the screen's work area (SM_CYFULLSCREEN): then the text scrolls in a box. }
+    Most := GetSystemMetrics(17) - ScaleY(120);
+    if (Most > ScaleY(120)) and (TextBottom + ScaleY(51) > Most) then
+    begin
+      Words.Visible := False;
+      Box := TNewMemo.Create(Form);
+      Box.Parent := Form;
+      Box.ReadOnly := True;
+      Box.WordWrap := True;
+      Box.ScrollBars := ssVertical;
+      Box.SetBounds(Margin, ScaleY(12), Form.ClientWidth - 2 * Margin, Most - ScaleY(12) - ScaleY(51));
+      Box.Text := Text;
+      TextBottom := Box.Top + Box.Height;
+    end;
+    OkButton := TNewButton.Create(Form);
+    OkButton.Parent := Form;
+    OkButton.Caption := SetupMessage(msgButtonOK);
+    OkButton.ModalResult := mrOk;
+    OkButton.Default := True;
+    OkButton.Cancel := True;
+    W := Form.CalculateButtonWidth([OkButton.Caption]);
+    OkButton.Width := W;
+    OkButton.Height := ScaleY(23);
+    Help := UninstHelpLink(Form, Anchor);
+    Needed := TextBottom + ScaleY(16) + ScaleY(23) + ScaleY(12);
+    Form.Height := Form.Height - (Form.ClientHeight - Needed);
+    ButtonTop := Form.ClientHeight - ScaleY(12) - ScaleY(23);
+    OkButton.Left := Form.ClientWidth - Margin - W;
+    OkButton.Top := ButtonTop;
+    Help.Top := ButtonTop + (ScaleY(23) - Help.Height) div 2;
+    Form.FlipAndCenterIfNeeded(False, nil, False);
+    Form.ActiveControl := OkButton;
+    Form.ShowModal();
+  finally
+    Form.Free;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   P: Integer;
-  Kept, Orphans, Final: String;
+  Kept, Orphans, Final, ChromeNote: String;
 begin
   if CurUninstallStep = usUninstall then
   begin
@@ -5565,11 +5183,20 @@ begin
     Final := '';
     if StreamDeckHoldsPlugin() then Final := CustomMessage('UninstDoneNote');
     if Kept <> '' then Final := Final + #13#10#13#10 + FmtMessage(CustomMessage('UninstKept'), [Kept]);
-    { Said plainly either way: what happens to VJster in Chrome. Removed when asked: said always, since VJster can be
-      in a Chrome profile setup does not look in (--user-data-dir). Kept: said only when VJster was found (or may be,
-      the UserDataDir policy). }
-    if UChromeRemoved then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterGone')
-    else if UChromeOwned and not UChromeRemoved and UChromeInChrome then Final := Final + #13#10#13#10 + CustomMessage('UninstVjsterKept');
+    { Said plainly: what happens to VJster in Chrome, with Help (setup.html#uninstall-vjster). An old entry removed when
+      asked: said always, since VJster can be in a Chrome profile setup does not look in (--user-data-dir). An old
+      entry kept: said only when VJster was found (or may be, the UserDataDir policy). No old entry (OD-A: setup never
+      wrote one): nothing of Chrome's was touched, and one plain line says VJster stays in Chrome and how to remove it
+      there, when Chrome is installed or VJster was found. }
+    ChromeNote := '';
+    if UChromeRemoved then ChromeNote := CustomMessage('UninstVjsterGone')
+    else if UChromeOwned and not UChromeRemoved and UChromeInChrome then ChromeNote := CustomMessage('UninstVjsterKept')
+    else if not UChromeOwned and (UChromeInChrome or ChromePresent()) then
+    begin
+      ChromeNote := CustomMessage('UninstVjsterStays');
+      Log('UNINSTALL: no Chrome entry from an earlier Suite Setup; nothing of Chrome''s is touched, and the closing note says VJster stays in Chrome and how to remove it there, with Help.');
+    end;
+    if ChromeNote <> '' then Final := Final + #13#10#13#10 + ChromeNote;
     Final := Final + Orphans;
     { Said once: why, when deleting was chosen and approved but the check right before it refused. }
     if (USettingsFolder <> '') and DirExists(USettingsFolder) then
@@ -5586,7 +5213,9 @@ begin
     if UninstallSilent() then Final := FmtMessage(SetupMessage(msgUninstalledAll), ['Fadester Suite']) + #13#10#13#10 + Final;
     Final := TrimText(Final);
     Log('UNINSTALL-SUMMARY: removed ' + TrimText(URemoved) + '; kept ' + Kept + '.');
-    if UninstallInteractive() and (Final <> '') then MsgBox(Final, mbInformation, MB_OK);
+    { With a line about Chrome, the note comes with Help (setup.html#uninstall-vjster); else Windows' own box. }
+    if UninstallInteractive() and (Final <> '') and (ChromeNote <> '') then ShowUninstallDone(Final, 'uninstall-vjster')
+    else if UninstallInteractive() and (Final <> '') then MsgBox(Final, mbInformation, MB_OK);
   end;
 end;
 

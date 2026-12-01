@@ -116,11 +116,11 @@ jobs:
         run: |
           $candidate = 'release\candidates\windows-macos'
           & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir dist\suite -Iscc $env:INNO_ISCC
-          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEOWNER', 'USERDATADIR', 'CHROMEKEEP') {
-            # The Chrome entry test removes the entry with /REMOVEVJSTERCHROME, which only the test-only build honours
+          foreach ($g in 'OBS', 'STORE', 'DOWNGRADE', 'VJSTER', 'OLDID', 'CLOSE', 'OWNER', 'OPENDECK', 'SETUPTYPE', 'PENDING', 'CHROME', 'CHROMEDELETE', 'CHROMEOWNER', 'CHROMEKEEP') {
+            # The Chrome entry test removes an old entry with /REMOVEVJSTERCHROME, which only the test-only build honours
             # (a release's quiet uninstall never removes browser data): those variants are test-only builds too.
             $defines = @("BREAK_$($g)_GUARD")
-            if ($g -in 'CHROME', 'CHROMEOWNER', 'USERDATADIR', 'CHROMEKEEP') { $defines += 'LEFT_SILENT_TEST' }
+            if ($g -in 'CHROME', 'CHROMEDELETE', 'CHROMEOWNER', 'CHROMEKEEP') { $defines += 'LEFT_SILENT_TEST' }
             & .\installer\build-suite.ps1 -CompanionBuild $env:COMPANION_BUILD -Candidate $candidate -OutDir "dist\broken-$g" -Define $defines -Iscc $env:INNO_ISCC
           }
           # The test-only build (help everywhere and tidy, design v2, B7): silent leftover moves into the tests' own
@@ -219,12 +219,12 @@ jobs:
           - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
           - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }
           - { test: silent-default-all-parts, guard: SETUPTYPE, expect: 'it installs Midi Fadester although the first run left it out' }
-          # Stream Deck still removing an older copy (hand test finding 24), and Chrome's entry for VJster: never written
-          # when VJster is already in Chrome, never removed when setup did not write it.
+          # Stream Deck still removing an older copy (hand test finding 24), and Chrome's entry for VJster (OD-A): never
+          # written, an old one never deleted on install, never removed when setup did not write it, kept quietly.
           - { test: sd-pending, guard: PENDING, expect: 'the last page says Fadester for OBS was not added, with Help' }
-          - { test: chrome-entry, guard: CHROME, expect: 'no entry is written when VJster is already in Chrome' }
+          - { test: chrome-entry, guard: CHROME, expect: 'no entry is ever written in a silent run' }
+          - { test: chrome-entry, guard: CHROMEDELETE, expect: 'an existing entry is not deleted on install' }
           - { test: chrome-entry, guard: CHROMEOWNER, expect: 'an entry setup did not write is kept by the uninstaller' }
-          - { test: chrome-entry, guard: USERDATADIR, expect: 'UserDataDir policy moves its profiles' }
           - { test: chrome-entry, guard: CHROMEKEEP, expect: 'the entry stays at a quiet uninstall even when no VJster was found' }
           # The Companion's own uninstaller closes the running Companion (BREAK_CLOSE_GUARD in FadesterCompanion.iss).
           # expect: the check that must be among the failures (Test-Suite.ps1 -ExpectFailing), so the run proves that
@@ -359,7 +359,7 @@ jobs:
             echo "| A TourBox | \`${win}\` | \`${arm}\` (Apple silicon) or \`${intel}\` (Intel) |"
             echo "| An Xbox or other game controller | \`${win}\` | Not on the Mac yet |"
             echo '| A MIDI controller (any) | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases) | Midi Fadester, from that same page |'
-            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page opens its store page when you click Finish, ticked by default, and if you skip that page Chrome offers VJster the next time it starts), or \`${extension}\` for all sites (Load unpacked) | The same |"
+            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page opens its store page when you click Finish, ticked by default, and Fadester Companion links to it while VJster is not connected), or \`${extension}\` for all sites (Load unpacked) | The same |"
             echo
             echo 'The suite setup installs each part with its own installer, so each keeps its own entry in Windows **Installed apps**. It is not code-signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**). The `.msix` is the Microsoft Store package and is not needed for a download from this page.'
             echo '<!-- /which-file -->'

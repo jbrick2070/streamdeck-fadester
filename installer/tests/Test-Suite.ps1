@@ -19,7 +19,7 @@ param(
   # its own guard broke, not that something else did.
   [string]$ExpectFailing,
   # The test-only build (Fadester-Suite-Setup-TEST-ONLY-*.exe, -Define LEFT_SILENT_TEST): the leftover moves, which run
-  # only with a person at the screen in a release, and the Chrome entry tests that need /REMOVEVJSTERCHROME. A setup
+  # only with a person at the screen in a release, and the old-Chrome-entry tests that need /REMOVEVJSTERCHROME. A setup
   # named TEST-ONLY passed as -Setup is used for them too (the mutation runs).
   [string]$TestSetup
 )
@@ -225,10 +225,11 @@ function Uninstall([string]$appId, [string]$name = $appId, [string[]]$extra = @(
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   return [pscustomobject]@{ Code = $p.ExitCode; Log = $text }
 }
-# A quiet uninstall never removes Chrome's entry for VJster (owner rule; /REMOVEVJSTERCHROME is ignored, design v2 D1).
-# So that no entry or ownership line is left for the next test, the helper removes them itself afterwards, on this
-# disposable runner (-KeepChromeEntry leaves them, for the checks of what a plain quiet uninstall does). Only the
-# test-only build, on CI, still honours /REMOVEVJSTERCHROME (the Chrome entry tests); then nothing is cleaned here.
+# Setup never writes Chrome's entry for VJster (OD-A); the tests put in the entry an older Suite Setup wrote, and a quiet
+# uninstall never removes it (owner rule; /REMOVEVJSTERCHROME is ignored, design v2 D1). So that no entry or ownership
+# line is left for the next test, the helper removes them itself afterwards, on this disposable runner
+# (-KeepChromeEntry leaves them, for the checks of what a plain quiet uninstall does). Only the test-only build, on CI,
+# still honours /REMOVEVJSTERCHROME (the Chrome entry tests); then nothing is cleaned here.
 function Remove-ChromeEntryLeft {
   Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
   if (Test-Path -LiteralPath $ownerKey) {
@@ -268,7 +269,7 @@ function Remove-Everything([string]$name) {
   try { Remove-Item -LiteralPath $ownerKey -Recurse -Force -ErrorAction Stop }
   catch [System.Management.Automation.ItemNotFoundException] { }
   catch { Write-Host "  cleanup: could not remove the ownership record: $($_.Exception.Message)" }
-  # A silent run writes Chrome's entry for VJster by default (the runner has Chrome) and a quiet uninstall keeps it.
+  # An old Chrome entry a test put in (setup never writes one) is kept by a quiet uninstall.
   Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
 }
 # The pinned Midi Fadester and Playlister installers, downloaded and checked once, for the tests that install a part
@@ -290,7 +291,8 @@ $openDeckRoot = Join-Path $env:APPDATA 'opendeck'
 $openDeckCopy = Join-Path $openDeckRoot 'plugins\io.github.jbrick2070.fadester-for-obs.sdPlugin'
 # A pretend OpenDeck program: an uninstall entry named OpenDeck, the way a per-user OpenDeck install registers itself.
 $openDeckKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenDeck-suitetest'
-# Chrome's external-extension entry for VJster, where Chrome's documentation puts it on 64-bit Windows.
+# Chrome's external-extension entry for VJster, where Chrome's documentation puts it on 64-bit Windows (written by Suite
+# Setup up to 1.6.0's OD-A change; setup now never writes it, and never deletes one that is there).
 $vjsterId = 'daohboebokfmamkblejcpbblfnaijgnb'
 $chromeExtKey = "HKLM:\SOFTWARE\WOW6432Node\Google\Chrome\Extensions\$vjsterId"
 $chromeUpdateUrl = 'https://clients2.google.com/service/update2/crx'
@@ -686,7 +688,7 @@ function Test-StoreGuardOnCommandLine {
 
 function Test-ExtensionIgnored {
   Write-Host 'vjsterext-ignored: an old command line naming the extension still works and says it is ignored'
-  # Chrome's entry for VJster would be something installed (and recorded): skipped here, the way a script skips it.
+  # The vjsterchrome task named off, the way older scripts name it: it still works (setup writes nothing for Chrome).
   $r = Run-Setup $Setup @('/COMPONENTS="vjsterext,streamdeck"', '/MERGETASKS="!vjsterchrome"') 'vjsterext-ignored'
   Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
   Check ($r.Log -cmatch 'VJSTER-EXT-IGNORED:') 'the log says the extension is ignored'
@@ -1078,216 +1080,112 @@ function Test-CmdLineQuoting {
   }
 }
 
+# An entry an older Suite Setup wrote, as it wrote it: Chrome's entry under Wow6432Node with the store's update_url, and
+# the ownership record's ChromeEntry line (with the parent keys it created). Setup itself never writes one any more.
+function New-OldChromeEntry([string]$made = '') {
+  $null = New-Item -Path $chromeExtKey -Force
+  Set-ItemProperty -LiteralPath $chromeExtKey -Name update_url -Value $chromeUpdateUrl
+  # Never New-Item -Force on the record: that would empty a record setup wrote.
+  if (-not (Test-Path -LiteralPath $ownerKey)) { $null = New-Item -Path $ownerKey -Force }
+  Set-ItemProperty -LiteralPath $ownerKey -Name ChromeEntry -Value 'yes'
+  Set-ItemProperty -LiteralPath $ownerKey -Name ChromeMadeKeys -Value $made
+}
+
 function Test-ChromeEntry {
-  Write-Host 'chrome-entry: a silent run writes Chrome''s entry for VJster by default, only with Chrome there, never when VJster is'
-  Write-Host '  already in Chrome, never over an entry that is not setup''s; the uninstaller removes only its own, and only when asked'
+  Write-Host 'chrome-entry: setup never writes Chrome''s entry for VJster (OD-A), whatever the switches, and never deletes one an'
+  Write-Host '  older setup wrote; the uninstaller removes only that old entry, only when asked, and keeps every other one'
   $chrome = Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'
   $chrome86 = Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'
   $fakeChrome = $false
-  $profileExt = Join-Path $env:LOCALAPPDATA "Google\Chrome\User Data\Default\Extensions\$vjsterId"
-  $hadProfileExt = Test-Path -LiteralPath $profileExt
-  $hidden = @()
   # /REMOVEVJSTERCHROME is honoured only by the test-only build on CI (a release ignores it: Test-ChromeQuietIgnored).
   $Setup = if (Left-TestSetup) { Left-TestSetup } else { $Setup }
   try {
-    # Chrome is on the runner image; if it is not, a stand-in program where Chrome installs itself.
+    # Chrome is on the runner image; if it is not, a stand-in program where Chrome installs itself, so that "Chrome is
+    # not installed" is never why nothing was written.
     if (-not (Test-Path -LiteralPath $chrome) -and -not (Test-Path -LiteralPath $chrome86)) {
       $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $chrome)
       Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\ping.exe') -Destination $chrome
       $fakeChrome = $true
     }
     Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
-    if ($hadProfileExt) { Check $false "VJster must not be in this runner's Chrome profile before the test ($profileExt)"; return }
 
-    # 1. Chrome there, VJster not: written by default, recorded. A quiet uninstall keeps it even while VJster is in no
-    #    Chrome profile setup can see: VJster can be in a profile moved with --user-data-dir (Codex QA 2026-11-29).
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry'
-    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'a silent run writes Chrome''s entry for VJster by default'
-    Check ((Test-Path -LiteralPath $chromeExtKey) -and ((Get-ItemProperty -LiteralPath $chromeExtKey).update_url -eq $chromeUpdateUrl)) 'the entry is under Wow6432Node with the store''s update_url'
-    Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -eq 'yes') 'the ownership record says setup wrote it'
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-again'
-    Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier run of this setup wrote is still there; kept\.') 'a second run keeps its own entry'
-    $u = Uninstall-Suite 'chrome-entry-unused' -KeepChromeEntry
+    # 1. No entry before: a silent run writes none, with the default tasks, with the vjsterchrome task named, or without it.
+    foreach ($case in @(
+        @{ Name = 'default'; Args = @('/COMPONENTS="streamdeck"') },
+        @{ Name = 'task-named'; Args = @('/COMPONENTS="streamdeck"', '/MERGETASKS="vjsterchrome"') },
+        @{ Name = 'task-off'; Args = @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') })) {
+      $r = Run-Setup $Setup $case.Args "chrome-entry-$($case.Name)"
+      Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
+      Check ($r.Log -cmatch 'CHROME-ENTRY: nothing written \(setup never writes Chrome''s external-extension entry\)\.') "$($case.Name): the log says nothing is written for Chrome"
+      Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is ever written in a silent run'
+      Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -ne 'yes') "$($case.Name): the ownership record has no Chrome line"
+    }
+    # The quiet uninstall without an old entry: nothing of Chrome's is touched, and the closing note's line is chosen.
+    $u = Uninstall-Suite 'chrome-entry-none-uninstall' -KeepChromeEntry
+    Check ($u -and $u.Code -eq 0) "the uninstall without an old entry succeeds (exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Chrome entry for VJster this setup''s no, remove no') 'without an old entry the uninstaller offers and removes nothing for Chrome'
+    Check ($u.Log -cmatch 'UNINSTALL: no Chrome entry from an earlier Suite Setup; nothing of Chrome''s is touched') 'without an old entry the closing note says VJster stays in Chrome'
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the uninstaller writes no entry either'
+
+    # 2. An entry an older Suite Setup wrote (the owner's PC): install keeps it and its record line, whatever runs.
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-old-base'
+    Check ($r.Code -eq 0) "setup succeeds before the old entry is put in (exit $($r.Code))"
+    New-OldChromeEntry
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-old-kept'
+    Check ($r.Code -eq 0) "setup succeeds over an old entry (exit $($r.Code))"
+    Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier Suite Setup wrote is still there; kept as it is') 'the log says the old entry is kept'
+    Check ((Test-Path -LiteralPath $chromeExtKey) -and ((Get-ItemProperty -LiteralPath $chromeExtKey).update_url -eq $chromeUpdateUrl)) 'an existing entry is not deleted on install'
+    Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -eq 'yes') 'the record keeps its line for the old entry'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'chrome-entry-old-task-off'
+    Check (Test-Path -LiteralPath $chromeExtKey) 'the old entry stays when the vjsterchrome task is off too'
+    # A quiet uninstall keeps it, even with no VJster found in Chrome (a --user-data-dir profile is unseen).
+    $u = Uninstall-Suite 'chrome-entry-old-quiet' -KeepChromeEntry
     Check ($u -and $u.Code -eq 0) "a quiet uninstall succeeds (exit $($u.Code))"
     Check ($u.Log -cmatch 'UNINSTALL-PLAN: a quiet uninstall keeps Chrome''s entry for VJster \(it never removes browser data') 'the log says a quiet uninstall keeps the entry'
     Check ($u.Log -cmatch 'UNINSTALL-PLAN: Chrome entry for VJster this setup''s yes, remove no, VJster in Chrome no') 'not removed although no VJster was found'
     Check (Test-Path -LiteralPath $chromeExtKey) 'the entry stays at a quiet uninstall even when no VJster was found'
     Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -eq 'yes') 'the record keeps its line for the kept entry'
-
-    # 1b. The person accepted VJster (it is in their Chrome profile): a quiet uninstall keeps the entry and its line in
-    #     the record; a later setup still knows it; /REMOVEVJSTERCHROME removes it.
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-accepted'
-    Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier run of this setup wrote is still there; kept\.') 'a later setup still knows the entry a quiet uninstall kept'
-    $null = New-Item -ItemType Directory -Force -Path (Join-Path $profileExt '1.0.0_0')
-    Set-Content -LiteralPath (Join-Path $profileExt '1.0.0_0\manifest.json') -Value '{ "name": "VJster" }' -Encoding ascii
-    $u = Uninstall-Suite 'chrome-entry-keep' -KeepChromeEntry
-    Check ($u -and $u.Code -eq 0) "a quiet uninstall succeeds (exit $($u.Code))"
-    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Chrome entry for VJster this setup''s yes, remove no, VJster in Chrome yes') 'a quiet uninstall does not remove it unless asked'
-    Check (Test-Path -LiteralPath $chromeExtKey) 'the entry stays, so VJster stays in Chrome'
-    Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -eq 'yes') 'the record keeps its line for the kept entry'
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-reinstall'
-    Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier run of this setup wrote is still there; kept\.') 'a later setup still knows the kept entry is its own'
-    $u = Uninstall-Suite 'chrome-entry-removed' @('/REMOVEVJSTERCHROME')
+    # A later setup still knows it; the uninstaller removes it when asked (the window's tick; on CI /REMOVEVJSTERCHROME,
+    # which only the test-only build honours), with the parent key the old setup created when it is empty.
+    $extParent = Split-Path -Parent $chromeExtKey
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-old-again'
+    Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier Suite Setup wrote is still there; kept as it is') 'a later setup still knows the old entry a quiet uninstall kept'
+    $parentItem = Get-Item -LiteralPath $extParent
+    $parentWasEmpty = ($parentItem.SubKeyCount -eq 1) -and ($parentItem.ValueCount -eq 0)
+    if ($parentWasEmpty) { Set-ItemProperty -LiteralPath $ownerKey -Name ChromeMadeKeys -Value 'extensions,' }
+    $u = Uninstall-Suite 'chrome-entry-old-removed' @('/REMOVEVJSTERCHROME')
     Check ($u -and $u.Code -eq 0) "the uninstall with /REMOVEVJSTERCHROME succeeds (exit $($u.Code))"
-    Check ($u.Log -cmatch 'UNINSTALLED: Chrome''s entry for VJster') 'its log says the entry was removed'
-    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the uninstaller removes the entry setup wrote, when asked'
+    Check ($u.Log -cmatch 'UNINSTALLED: Chrome''s entry for VJster') 'its log says the old entry was removed'
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the uninstaller removes the old entry, when asked'
+    if ($parentWasEmpty) { Check (-not (Test-Path -LiteralPath $extParent)) 'the Extensions key the old setup created goes with it, being empty' }
     Check (-not (Test-Path -LiteralPath $ownerKey)) 'the record is gone with it'
-    Remove-Item -LiteralPath $profileExt -Recurse -Force -ErrorAction SilentlyContinue
 
-    # 2. An entry that is not setup's (another program wrote it): setup leaves it, and the uninstaller never removes it.
+    # 3. The record says yes, but the entry is gone: setup drops the stale line and writes nothing.
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-stale-base'
+    Set-ItemProperty -LiteralPath $ownerKey -Name ChromeEntry -Value 'yes'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-stale'
+    Check ($r.Log -cmatch 'CHROME-ENTRY: the entry an earlier Suite Setup recorded is gone or was changed; record line cleared\.') 'a stale record line is cleared'
+    Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -ne 'yes') 'the stale line is gone from the record'
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written for a stale record line'
+    Uninstall-Suite 'chrome-entry-stale-cleanup' | Out-Null
+
+    # 4. An entry that is not setup's (another program wrote it): setup leaves it, and the uninstaller never removes it.
     $null = New-Item -Path $chromeExtKey -Force
     Set-ItemProperty -LiteralPath $chromeExtKey -Name update_url -Value $chromeUpdateUrl
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-not-ours'
     Check ($r.Log -cmatch 'CHROME-ENTRY: an entry for VJster is there already and is not this setup''s; left as it is\.') 'an entry that is there already is not taken over'
     Check ((Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeEntry -ne 'yes') 'it is not recorded as setup''s'
+    Check (Test-Path -LiteralPath $chromeExtKey) 'an entry that is not setup''s is not deleted on install'
     $u = Uninstall-Suite 'chrome-entry-not-ours-uninstall' @('/REMOVEVJSTERCHROME')
     Check ($u -and $u.Code -eq 0) "the uninstall succeeds (exit $($u.Code))"
     Check (Test-Path -LiteralPath $chromeExtKey) 'an entry setup did not write is kept by the uninstaller'
+  } finally {
+    if ($fakeChrome) { Remove-Item -LiteralPath $chrome -Force -ErrorAction SilentlyContinue }
     Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
-    # The test made the Extensions key above it too (New-Item -Force): it goes again when it is empty, so the parent-key
-    # check below starts as on a PC where setup creates it.
     $extParent = Split-Path -Parent $chromeExtKey
     if ((Test-Path -LiteralPath $extParent) -and ((Get-Item -LiteralPath $extParent).SubKeyCount -eq 0) -and ((Get-Item -LiteralPath $extParent).ValueCount -eq 0)) {
-      Remove-Item -LiteralPath $extParent -Force
+      Remove-Item -LiteralPath $extParent -Force -ErrorAction SilentlyContinue
     }
-
-    # 3. VJster already in the signed-in person's Chrome profile: no entry (Chrome would tie that copy to it).
-    $null = New-Item -ItemType Directory -Force -Path (Join-Path $profileExt '1.0.0_0')
-    Set-Content -LiteralPath (Join-Path $profileExt '1.0.0_0\manifest.json') -Value '{ "name": "VJster" }' -Encoding ascii
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-vjster-there'
-    Check ($r.Code -eq 0) "setup succeeds with VJster in Chrome (exit $($r.Code))"
-    Check ($r.Log -cmatch 'CHROME-ENTRY: VJster is already in Chrome') 'the log says VJster is already in Chrome'
-    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written when VJster is already in Chrome'
-    Uninstall-Suite 'chrome-entry-vjster-there-cleanup' | Out-Null
-    Remove-Item -LiteralPath $profileExt -Recurse -Force -ErrorAction SilentlyContinue
-
-    # 4. Skipped on the command line: nothing written.
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/MERGETASKS="!vjsterchrome"') 'chrome-entry-skipped'
-    Check ($r.Log -cmatch 'CHROME-ENTRY: not asked for in this run') '/MERGETASKS="!vjsterchrome" skips it'
-    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'nothing is written when it is skipped'
-    Uninstall-Suite 'chrome-entry-skipped-cleanup' | Out-Null
-
-    # 6. Another person on this PC has VJster in their Chrome (the entry is for every person's Chrome): not written;
-    #    and an entry setup wrote stays at a quiet uninstall while anyone has VJster. A pretend second profile in the
-    #    system's profile list, pointing at a folder of the test's own.
-    $otherSid = 'S-1-5-21-1111111111-2222222222-3333333333-1999'
-    $otherKey = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$otherSid"
-    $otherHome = Join-Path $work 'other-person'
-    $otherExt = Join-Path $otherHome "AppData\Local\Google\Chrome\User Data\Profile 1\Extensions\$vjsterId\1.0.0_0"
-    try {
-      $null = New-Item -ItemType Directory -Force -Path $otherExt
-      Set-Content -LiteralPath (Join-Path $otherExt 'manifest.json') -Value '{ "name": "VJster" }' -Encoding ascii
-      $null = New-Item -Path $otherKey -Force
-      Set-ItemProperty -LiteralPath $otherKey -Name ProfileImagePath -Value $otherHome
-      $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-other-person'
-      Check ($r.Log -cmatch 'CHROME-ENTRY: VJster is already in Chrome: .*other-person') 'the log names the other person''s Chrome'
-      Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written when another person on this PC has VJster'
-      Uninstall-Suite 'chrome-entry-other-person-cleanup' | Out-Null
-      # Written while nobody has it; then the other person adds VJster: a quiet uninstall keeps the entry.
-      Remove-Item -LiteralPath (Join-Path $otherHome 'AppData\Local\Google') -Recurse -Force
-      $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-other-later'
-      Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'written while nobody has VJster (precondition)'
-      $null = New-Item -ItemType Directory -Force -Path $otherExt
-      Set-Content -LiteralPath (Join-Path $otherExt 'manifest.json') -Value '{ "name": "VJster" }' -Encoding ascii
-      $u = Uninstall-Suite 'chrome-entry-other-keep' -KeepChromeEntry
-      Check ($u.Log -cmatch 'UNINSTALL-PLAN: Chrome entry for VJster this setup''s yes, remove no, VJster in Chrome yes') 'the entry stays when another person on this PC has VJster'
-      Check (Test-Path -LiteralPath $chromeExtKey) 'the other person''s VJster keeps its entry'
-    } finally {
-      Remove-Item -LiteralPath $otherKey -Recurse -Force -ErrorAction SilentlyContinue
-      Remove-Item -LiteralPath $otherHome -Recurse -Force -ErrorAction SilentlyContinue
-      Remove-Everything 'chrome-entry-other-cleanup'
-    }
-
-    # 7. Chrome's ExtensionSettings policy: every extension blocked stops it; VJster allowed there does not; a "*" deeper
-    #    in the JSON (runtime_allowed_hosts, a nested object) is not "every extension".
-    $policyKey = 'HKLM:\SOFTWARE\Policies\Google\Chrome'
-    $hadPolicyKey = Test-Path -LiteralPath $policyKey
-    $hadSettings = $hadPolicyKey -and ($null -ne (Get-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -ErrorAction SilentlyContinue))
-    if ($hadSettings) { Check $false 'this runner must have no ExtensionSettings policy of its own'; return }
-    try {
-      $null = New-Item -Path $policyKey -Force
-      foreach ($case in @(
-          @{ Name = 'every-blocked'; Json = '{"*":{"installation_mode":"blocked"}}'; Written = $false; What = 'a policy blocking every extension stops the entry' },
-          @{ Name = 'vjster-allowed'; Json = "{""*"":{""installation_mode"":""blocked""},""$vjsterId"":{""installation_mode"":""allowed"",""runtime_allowed_hosts"":[""*""]}}"; Written = $true; What = 'VJster allowed by the policy is not blocked' },
-          @{ Name = 'nested-star'; Json = '{"other":{"runtime_blocked_hosts":["*"],"nested":{"*":{"installation_mode":"blocked"}}}}'; Written = $true; What = 'a "*" nested in the policy does not count as every extension' },
-          @{ Name = 'escaped-star'; Json = '{"\u002a":{"installation_mode":"blocked"}}'; Written = $false; What = 'an escaped "*" key counts as every extension' },
-          @{ Name = 'unreadable'; Json = '{"*":{"installation_mode":"allowed"}'; Written = $false; What = 'a policy that cannot be read is treated as blocking' })) {
-        Set-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -Value $case.Json
-        $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') "chrome-entry-policy-$($case.Name)"
-        Check ($r.Code -eq 0) "$($case.Name): setup succeeds (exit $($r.Code))"
-        if ($case.Written) { Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') "$($case.Name): the log says it was written" }
-        else { Check ($r.Log -cmatch 'CHROME-ENTRY: a Chrome policy blocks') "$($case.Name): the log says a Chrome policy blocks it" }
-        Check ((Test-Path -LiteralPath $chromeExtKey) -eq $case.Written) $case.What
-        Uninstall-Suite "chrome-entry-policy-$($case.Name)-cleanup" | Out-Null
-        Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
-      }
-    } finally {
-      if ($hadPolicyKey) { Remove-ItemProperty -LiteralPath $policyKey -Name ExtensionSettings -ErrorAction SilentlyContinue }
-      else { Remove-Item -LiteralPath $policyKey -Recurse -Force -ErrorAction SilentlyContinue }
-      Remove-Everything 'chrome-entry-policy-cleanup'
-    }
-
-    # 8. The parent keys: setup records which it created, and the uninstaller removes only those, only when empty. So
-    #    that setup really creates them, leftover EMPTY Extensions and Chrome keys (32-bit view) are removed first, on
-    #    this disposable runner only; Google is removed only when it is empty too, else it stays as a parent that was
-    #    there before (and must stay after the uninstall).
-    $view = 'HKLM:\SOFTWARE\WOW6432Node\Google'
-    function Test-EmptyKey([string]$key) {
-      if (-not (Test-Path -LiteralPath $key)) { return $false }
-      $item = Get-Item -LiteralPath $key
-      return ($item.SubKeyCount -eq 0) -and ($item.ValueCount -eq 0)
-    }
-    foreach ($key in "$view\Chrome\Extensions", "$view\Chrome", $view) { if (Test-EmptyKey $key) { Remove-Item -LiteralPath $key -Force } }
-    $hadChromeKey = Test-Path -LiteralPath "$view\Chrome"
-    $hadGoogle = Test-Path -LiteralPath $view
-    Check (-not (Test-Path -LiteralPath "$view\Chrome\Extensions")) 'no Extensions key before the run (precondition)'
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-parents'
-    Check ($r.Code -eq 0) "setup succeeds for the parent-key check (exit $($r.Code))"
-    Check ($r.Log -cmatch 'CHROME-ENTRY: written\.') 'written for the parent-key check (precondition)'
-    $made = [string](Get-ItemProperty -LiteralPath $ownerKey -ErrorAction SilentlyContinue).ChromeMadeKeys
-    Check ($made -match 'extensions,') 'the record says setup created the Extensions key'
-    Check (($made -match 'chrome,') -eq (-not $hadChromeKey)) 'the record says setup created the Chrome key exactly when it was not there'
-    Check (($made -match 'google,') -eq (-not $hadGoogle)) 'Software\Google is recorded as created only when it was not there'
-    $u = Uninstall-Suite 'chrome-entry-parents-uninstall' @('/REMOVEVJSTERCHROME')
-    Check ($u -and $u.Code -eq 0) "the uninstall succeeds (exit $($u.Code))"
-    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the entry is removed at uninstall (asked with /REMOVEVJSTERCHROME)'
-    Check (-not (Test-Path -LiteralPath "$view\Chrome\Extensions")) 'the Extensions key setup created is removed at uninstall'
-    Check ((Test-Path -LiteralPath "$view\Chrome") -eq $hadChromeKey) 'the Chrome key goes only when setup created it'
-    Check ((Test-Path -LiteralPath $view) -eq $hadGoogle) 'a parent key that was there before stays, one setup created and left empty goes'
-
-    # 9. Chrome's UserDataDir policy keeps its profiles where setup does not look: VJster may be there, so nothing is
-    #    written (Codex QA 2026-11-29).
-    $policyKey = 'HKLM:\SOFTWARE\Policies\Google\Chrome'
-    $hadPolicyKey = Test-Path -LiteralPath $policyKey
-    $hadDataDir = $hadPolicyKey -and ($null -ne (Get-ItemProperty -LiteralPath $policyKey -Name UserDataDir -ErrorAction SilentlyContinue))
-    if ($hadDataDir) { Check $false 'this runner must have no UserDataDir policy of its own'; return }
-    try {
-      $null = New-Item -Path $policyKey -Force
-      Set-ItemProperty -LiteralPath $policyKey -Name UserDataDir -Value (Join-Path $work 'moved-chrome-data')
-      $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-userdatadir'
-      Check ($r.Code -eq 0) "setup succeeds with the UserDataDir policy (exit $($r.Code))"
-      Check ($r.Log -cmatch 'CHROME-ENTRY: Chrome''s UserDataDir policy keeps its profiles where setup does not look') 'the log says the UserDataDir policy moves Chrome''s profiles'
-      Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written while Chrome''s UserDataDir policy moves its profiles'
-      Uninstall-Suite 'chrome-entry-userdatadir-cleanup' | Out-Null
-    } finally {
-      if ($hadPolicyKey) { Remove-ItemProperty -LiteralPath $policyKey -Name UserDataDir -ErrorAction SilentlyContinue }
-      else { Remove-Item -LiteralPath $policyKey -Recurse -Force -ErrorAction SilentlyContinue }
-      Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
-    }
-
-    # 5. No Chrome: nothing written. Chrome's program is moved aside for the run and put back.
-    foreach ($exe in $chrome, $chrome86) {
-      if (Test-Path -LiteralPath $exe) { Move-Item -LiteralPath $exe -Destination "$exe.suitetest" -Force; $hidden += $exe }
-    }
-    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-entry-no-chrome'
-    Check ($r.Code -eq 0) "setup succeeds without Chrome (exit $($r.Code))"
-    Check ($r.Log -cmatch 'CHROME-ENTRY: Google Chrome is not installed') 'the log says Chrome is not installed'
-    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'no entry is written without Chrome'
-  } finally {
-    foreach ($exe in $hidden) { if (Test-Path -LiteralPath "$exe.suitetest") { Move-Item -LiteralPath "$exe.suitetest" -Destination $exe -Force } }
-    if ($fakeChrome) { Remove-Item -LiteralPath $chrome -Force -ErrorAction SilentlyContinue }
-    if (-not $hadProfileExt) { Remove-Item -LiteralPath $profileExt -Recurse -Force -ErrorAction SilentlyContinue }
     Remove-Everything 'chrome-entry-cleanup'
   }
 }
@@ -1693,7 +1591,7 @@ function Test-LeftSilentRelease {
 }
 
 function Test-SettingsQuiet {
-  Write-Host 'settings-quiet: a quiet uninstall keeps Fadester Companion''s settings and Chrome''s entry, byte for byte, whatever'
+  Write-Host 'settings-quiet: a quiet uninstall keeps Fadester Companion''s settings, byte for byte, whatever'
   Write-Host '  the switches; /REMOVEVJSTERCHROME is ignored and said; Installed apps'' /SILENT /FADESTERUI counts as a person'
   $settings = Join-Path $env:LOCALAPPDATA 'FadesterTourBox\config.json'
   try {
@@ -1738,12 +1636,15 @@ function Test-SettingsQuiet {
 }
 
 function Test-ChromeQuietIgnored {
-  Write-Host 'chrome-quiet: the release uninstaller ignores /REMOVEVJSTERCHROME in a quiet uninstall, and says so'
+  Write-Host 'chrome-quiet: the release uninstaller ignores /REMOVEVJSTERCHROME in a quiet uninstall, and says so, also for an'
+  Write-Host '  entry an older Suite Setup wrote'
   try {
     Remove-Item -LiteralPath $chromeExtKey -Recurse -Force -ErrorAction SilentlyContinue
     $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"') 'chrome-quiet-install'
     Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    if (-not (Test-Path -LiteralPath $chromeExtKey)) { Check $false 'the silent run wrote Chrome''s entry (precondition: Chrome on the runner)'; return }
+    Check (-not (Test-Path -LiteralPath $chromeExtKey)) 'the release writes no entry'
+    # The entry an older Suite Setup wrote, with its record line (setup itself never writes one any more).
+    New-OldChromeEntry
     $u = Uninstall $m.suiteAppId 'chrome-quiet' @('/REMOVEVJSTERCHROME')
     Check ($u -and $u.Code -eq 0) "the quiet uninstall succeeds (exit $($u.Code))"
     Check ($u.Log -cmatch 'UNINSTALL-PLAN: /REMOVEVJSTERCHROME ignored: a quiet uninstall never removes browser data') 'the log says the switch is ignored'

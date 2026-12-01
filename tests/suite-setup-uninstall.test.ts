@@ -289,7 +289,7 @@ describe("Fadester Suite uninstall", () => {
     const step = body("CurUninstallStepChanged");
     expect(step).toContain("if StreamDeckHoldsPlugin() then Final := CustomMessage('UninstDoneNote');");
     expect(step).toContain("if UninstallSilent() then Final := FmtMessage(SetupMessage(msgUninstalledAll), ['Fadester Suite'])");
-    expect(step).toContain("if UninstallInteractive() and (Final <> '') then MsgBox(Final, mbInformation, MB_OK);");
+    expect(step).toContain("else if UninstallInteractive() and (Final <> '') then MsgBox(Final, mbInformation, MB_OK);");
   });
 
   it("is tested on CI with its parts still installed, and against each broken uninstall guard for the right reason", () => {

@@ -30,6 +30,7 @@
     "obsProgram": "Program",
     "obsAudioMixer": "Audio Mixer",
     "addToChrome": "Add to Chrome",
+    "removeFromChrome": "Remove from Chrome",
     "mfChangeController": "Change controller",
     "mfStrips": "Strips",
     "mfAdvanced": "Advanced",
@@ -390,7 +391,10 @@
       "steps": {
         "add": {
           "title": "Add VJster to Chrome",
-          "text": "Open [VJster in the Chrome Web Store](ext:vjsterStore) and click **{{ui:addToChrome}}**. It works in Microsoft Edge too.",
+          "text": {
+            "windows": "Open [VJster in the Chrome Web Store](ext:vjsterStore) and click **{{ui:addToChrome}}**. Fadester Suite Setup opens this page when you click **Finish** with **Add VJster to Chrome** ticked. While VJster is not connected, Fadester Companion shows **{{companion:vjsterStoreLink}}**, which opens it as well. It works in Microsoft Edge too.",
+            "mac": "Open [VJster in the Chrome Web Store](ext:vjsterStore) and click **{{ui:addToChrome}}**. While VJster is not connected, Fadester Companion shows **{{companion:vjsterStoreLink}}**, which opens it as well. It works in Microsoft Edge too."
+          },
           "callout": "{{ui:addToChrome}}"
         },
         "controls": {
@@ -418,10 +422,6 @@
       },
       "notesHeading": "If something is off",
       "notes": {
-        "enable": {
-          "title": "The store page says the item is inactive",
-          "text": "On VJster's store page, if a bar says \"{{chrome:inactive}}\", click **{{chrome:enableNow}}** in that bar."
-        },
         "not-connected": {
           "title": "VJster says it is not connected",
           "text": "Click VJster's icon in Chrome's toolbar (if it isn't there, under the puzzle-piece icon), then **Options** at the bottom. The line at the top says whether VJster is connected.\n**Not connected.** means that no program with VJster answers on this computer. Start Fadester Companion and check that its controls are on, or open Stream Deck or OpenDeck with Fadester for OBS and show a page with a VJster key or dial.\n**Link port** on the options page must be the same as in that program's VJster settings: 48150, unless you changed it."
@@ -555,7 +555,7 @@
         },
         "finish": {
           "title": "The last page",
-          "text": "One line for each part says what happened.\nWith **Open Fadester Companion** ticked, **Finish** starts Fadester Companion. When the store page opens as well, the Companion starts beside the clock, in the notification area, so that it does not cover the page: click its icon there to open it.\nWith **Add VJster to Chrome** ticked, **Finish** opens VJster's page in the Chrome Web Store: click **{{ui:addToChrome}}** there. If the page says the item is inactive, see [VJster](page:vjster).\nIf Windows has to restart, setup asks whether to restart now. If you restart now, nothing else is opened.\nIf a line says that Fadester for OBS was not added to OpenDeck, its OpenDeck folder is a link, or setup could not tell for sure that this OpenDeck is yours (for example when another account's password was typed to install). Nothing was changed in OpenDeck. Add it in OpenDeck itself: click **Plugins** and install **Fadester for OBS** from the list, as [the OpenDeck guide](page:opendeck#install) shows. Or run Fadester Suite Setup again while signed in to Windows as yourself.\nWhat is still left over, such as an old plugin, gets a sentence of its own that ends in **Help**: click it for the steps."
+          "text": "One line for each part says what happened.\nWith **Open Fadester Companion** ticked, **Finish** starts Fadester Companion. When the store page opens as well, the Companion starts beside the clock, in the notification area, so that it does not cover the page: click its icon there to open it.\nWith **Add VJster to Chrome** ticked, **Finish** opens VJster's page in the Chrome Web Store: click **{{ui:addToChrome}}** there.\nIf Windows has to restart, setup asks whether to restart now. If you restart now, nothing else is opened.\nIf a line says that Fadester for OBS was not added to OpenDeck, its OpenDeck folder is a link, or setup could not tell for sure that this OpenDeck is yours (for example when another account's password was typed to install). Nothing was changed in OpenDeck. Add it in OpenDeck itself: click **Plugins** and install **Fadester for OBS** from the list, as [the OpenDeck guide](page:opendeck#install) shows. Or run Fadester Suite Setup again while signed in to Windows as yourself.\nWhat is still left over, such as an old plugin, gets a sentence of its own that ends in **Help**: click it for the steps."
         },
         "finish-removal": {
           "title": "Fadester for OBS wasn't added",
@@ -591,8 +591,11 @@
         },
         "uninstall": {
           "title": "Remove Fadester Suite",
-          "text": "Uninstalling Fadester Suite in Windows Installed apps opens the **Remove Fadester Suite** window. Ticked: the parts this setup installed. Unticked parts stay installed, each with its own entry in Windows Installed apps. Click **Remove** at the bottom right to go on.\n**Also remove VJster from Chrome** shows when setup asked Chrome to offer VJster. That request covers the whole PC: every Windows account and every Chrome profile. So the box is ticked only when setup is sure that nothing still uses VJster: Fadester Companion goes (or isn't installed), no Fadester for OBS and no older VJster plugin stays in Stream Deck or OpenDeck, and this is the only Windows account on the PC. Otherwise it starts unticked, with the reason under it: **Fadester Companion still uses VJster, so this starts unticked.** or **Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.** You can still tick it.\nTicked, Chrome removes VJster from every profile that has it the next time Chrome starts after you close it completely (**⋮** at the top right → **{{chrome:exit}}**). A quiet uninstall, without this window, never removes it.\nFadester for OBS stays in Stream Deck, which owns it: in Stream Deck, click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select Fadester for OBS and click the minus button (**−**) at the bottom left of the list.",
-          "textNoChrome": "Uninstalling Fadester Suite in Windows Installed apps opens the **Remove Fadester Suite** window. Ticked: the parts this setup installed. Unticked parts stay installed, each with its own entry in Windows Installed apps. Click **Remove** at the bottom right to go on.\n**Also remove VJster from Chrome** shows when setup asked Chrome to offer VJster. That request covers the whole PC: every Windows account and every Chrome profile. So the box is ticked only when setup is sure that nothing still uses VJster: Fadester Companion goes (or isn't installed), no Fadester for OBS and no older VJster plugin stays in Stream Deck or OpenDeck, and this is the only Windows account on the PC. Otherwise it starts unticked, with the reason under it: **Fadester Companion still uses VJster, so this starts unticked.** or **Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.** You can still tick it.\nTicked, Chrome removes VJster from every profile that has it the next time Chrome starts after you close it completely from the **⋮** menu at the top right. A quiet uninstall, without this window, never removes it.\nFadester for OBS stays in Stream Deck, which owns it: in Stream Deck, click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select Fadester for OBS and click the minus button (**−**) at the bottom left of the list."
+          "text": "Uninstalling Fadester Suite in Windows Installed apps opens the **Remove Fadester Suite** window. Ticked: the parts this setup installed. Unticked parts stay installed, each with its own entry in Windows Installed apps. Click **Remove** at the bottom right to go on.\nVJster stays in Chrome, which owns its extensions: see [Remove VJster from Chrome](page:setup#uninstall-vjster).\n**Also remove VJster from Chrome** shows only on a PC where an earlier Fadester Suite Setup asked Chrome to offer VJster. That request covers the whole PC: every Windows account and every Chrome profile. So the box is ticked only when setup is sure that nothing still uses VJster: Fadester Companion goes (or isn't installed), no Fadester for OBS and no older VJster plugin stays in Stream Deck or OpenDeck, and this is the only Windows account on the PC. Otherwise it starts unticked, with the reason under it: **Fadester Companion still uses VJster, so this starts unticked.** or **Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.** You can still tick it.\nTicked, Chrome removes VJster from every profile that has it the next time Chrome starts after you close it completely from the **⋮** menu at the top right. A quiet uninstall, without this window, never removes it.\nFadester for OBS stays in Stream Deck, which owns it: in Stream Deck, click the gear icon (top right of the window) to open **Preferences**, choose the **Plugins** tab, select Fadester for OBS and click the minus button (**−**) at the bottom left of the list."
+        },
+        "uninstall-vjster": {
+          "title": "Remove VJster from Chrome",
+          "text": "Removing Fadester Suite leaves VJster in Chrome: Chrome owns its extensions. To remove VJster, right-click its icon in Chrome's toolbar and choose **{{ui:removeFromChrome}}**. If the icon isn't in the toolbar, click the puzzle-piece icon, then **⋮** beside VJster. Chrome asks once more before it removes it.\nIn Microsoft Edge, open edge://extensions and remove VJster there."
         },
         "uninstall-settings": {
           "title": "Deleting Fadester Companion's settings",

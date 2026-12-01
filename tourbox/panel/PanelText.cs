@@ -378,6 +378,8 @@ namespace Fadester.TourBox {
       { "trayQuit", new[] { "Quit Fadester Companion", "Salir de Fadester Companion", "Quitter Fadester Companion", "退出 Fadester Companion" } },
       { "trayStillOn", new[] { "Fadester Companion is still running and the controls stay on. Click this icon to open the window; right-click it and choose Quit Fadester Companion to stop.", "Fadester Companion sigue abierto y los controles siguen activos. Haz clic en este icono para abrir la ventana; haz clic derecho en él y elige Salir de Fadester Companion para detenerlos.", "Fadester Companion tourne toujours et les commandes restent actives. Cliquez sur cette icône pour ouvrir la fenêtre ; faites un clic droit dessus et choisissez Quitter Fadester Companion pour arrêter.", "Fadester Companion 仍在运行，控制保持开启。点击此图标可打开窗口；要停止，请右键点击它并选择「退出 Fadester Companion」。" } },
       { "afterSetupTray", new[] { "Fadester Companion is running. Click its icon beside the clock to open it.", "Fadester Companion se está ejecutando. Haz clic en su icono junto al reloj para abrirlo.", "Fadester Companion est en cours d’exécution. Cliquez sur son icône à côté de l’horloge pour l’ouvrir.", "Fadester Companion 正在运行。点击时钟旁边的图标即可打开它。" } },
+      { "vjsterStoreLead", new[] { "Don't have VJster yet?", "¿Aún no tienes VJster?", "Vous n’avez pas encore VJster ?", "还没有 VJster？" } },
+      { "vjsterStoreLink", new[] { "Add VJster to Chrome", "Añadir VJster a Chrome", "Ajouter VJster à Chrome", "将 VJster 添加到 Chrome" } },
       { "foldDetails", new[] { "Details", "Detalles", "Détails", "详情" } },
       { "foldShow", new[] { "Show", "Mostrar", "Afficher", "显示" } },
       { "foldHide", new[] { "Hide", "Ocultar", "Masquer", "隐藏" } },

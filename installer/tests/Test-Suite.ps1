@@ -1290,6 +1290,26 @@ function Test-ObsUnknown {
   } finally { Remove-Everything 'obs-unknown' }
 }
 
+# The same without a second Suite Setup run: the record still says 'new', and the uninstaller sees by the stamp that the
+# part is not the installation it recorded, so it keeps it.
+function Test-SuiteUninstallReinstalledDirect {
+  Write-Host 'suite-uninstall-reinstalled-direct: with no second suite run, the stamp shows the part is not the recorded one'
+  try {
+    $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'reinstalled-direct-install'
+    Check ($r.Code -eq 0 -and $r.Log -cmatch 'OWNER: Midi Fadester new') 'Midi Fadester is recorded as the suite''s (precondition, direct)'
+    $u = Uninstall $c.midiFadester.appId 'reinstalled-direct-mf-own'
+    Check ($u -and $u.Code -eq 0 -and -not (Installed $c.midiFadester.appId)) 'Midi Fadester removed on its own (direct)'
+    Start-Sleep -Seconds 2 # a later stamp, whatever the file system's time resolution
+    $mf = Pinned-Installer 'midiFadester'
+    $p = Start-Bounded $mf @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-') 'Midi Fadester on its own again (direct)'
+    Check ($p.ExitCode -eq 0 -and (Installed $c.midiFadester.appId)) 'Midi Fadester installed again on its own (direct)'
+    $u = Uninstall-Suite 'reinstalled-direct-uninstall'
+    Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds (direct, exit $($u.Code))"
+    Check ($u.Log -cmatch 'UNINSTALL-PLAN: Midi Fadester is recorded as this setup''s, but it is not the installation setup recorded') 'its log says the record does not name this installation'
+    Check (Installed $c.midiFadester.appId) 'Midi Fadester installed again on its own is kept with no second suite run'
+  } finally { Remove-Everything 'reinstalled-direct' }
+}
+
 # Codex final review, finding 4: a part Suite Setup installed, removed on its own and later installed again on its own is
 # not the installation the record names, so a quiet uninstall of the suite leaves it (and the window shows it unticked).
 function Test-SuiteUninstallReinstalled {
@@ -2132,6 +2152,7 @@ function Test-ChromeQuietIgnored {
 $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; 'obs-unknown' = { Test-ObsUnknown }
   'suite-uninstall-reinstalled' = { Test-SuiteUninstallReinstalled }
+  'suite-uninstall-reinstalled-direct' = { Test-SuiteUninstallReinstalledDirect }
   # These two install and remove Fadester Suite themselves: before 'full', whose parts (Midi Fadester for the downgrade
   # test) the later tests need, so they never take those away (Codex review 4).
   'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }

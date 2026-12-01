@@ -232,6 +232,7 @@ jobs:
           # own is not the suite's any more (finding 4).
           - { test: obs-unknown, guard: OBSUNKNOWN, expect: 'setup that cannot tell whether OBS runs installs nothing' }
           - { test: suite-uninstall-reinstalled, guard: OWNERSTAMP, expect: 'Midi Fadester installed again on its own is kept by a quiet suite uninstall' }
+          - { test: suite-uninstall-reinstalled-direct, guard: OWNERSTAMP, expect: 'Midi Fadester installed again on its own is kept with no second suite run' }
           - { test: uninstall-opendeck-running, guard: OPENDECK, expect: 'the OpenDeck copy is still there while OpenDeck runs' }
           - { test: silent-default-all-parts, guard: SETUPTYPE, expect: 'it installs Midi Fadester although the first run left it out' }
           # Stream Deck still removing an older copy (hand test finding 24), and Chrome's entry for VJster (OD-A): never

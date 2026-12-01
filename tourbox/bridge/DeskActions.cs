@@ -385,12 +385,19 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         {
             try { replaced.Cts.Cancel(); } catch (ObjectDisposedException) { }
         }
-        // ARMED goes out on the status line before the run may say anything (Codex review 2 of PR #92): the run is released
-        // only after it, so a take that fires at once is never reported before it was armed.
+        // ARMED is said once, before the run may say anything (Codex reviews 2 and 3 of PR #92). With a status line
+        // (onStatus: the Windows bridge's output) it goes there and the run is released only after it; the caller gets ""
+        // and prints nothing, so it never comes twice or after the take's own line. Without one (the Mac host) it is the
+        // answer, as before. The run is released whatever onStatus does.
         string armed = $"{ActionNames.Of("take")} · ARMED";
-        onStatus?.Invoke(armed);
-        go.SetResult();
-        return armed;
+        if (onStatus is null)
+        {
+            go.SetResult();
+            return armed;
+        }
+        try { onStatus(armed); }
+        finally { go.SetResult(); }
+        return "";
     }
 
     private async Task RunArmedTakeAsync(ArmedTake entry, Task go)

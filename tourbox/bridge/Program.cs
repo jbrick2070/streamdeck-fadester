@@ -165,6 +165,12 @@ internal static class Program
      * QA round 6), and CheckStopKeepsCleanup fails if it does. Only an action still running InFlightMs after the stop is
      * given up (conn.Abandon): its waits end and the fader's lock is free for the stop's own steps.
      */
+    /** A desk's answer on the output, unless it is "" (an armed take, which said ARMED on the status line itself). */
+    internal static void Say(string line)
+    {
+        if (line.Length > 0) Console.WriteLine(line);
+    }
+
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
         ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
         Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Func<StudioFader.Held?, bool, CancellationToken, bool>? tbarJournal = null,
@@ -704,6 +710,24 @@ internal static class Program
      * process outside the named job is waited for until it is put in it, or until the wait runs out; a job that is gone, or
      * no job named, is not waited for. Run against a child process and a job of the test's own (no limits set).
      */
+    /**
+     * The T-bar helper after Dispose (agy review 3 of PR #92): a move or read that comes after it starts no helper and
+     * writes nothing; it says the connection was lost. Needs no OBS: nothing is looked up once disposed.
+     */
+    private static async Task CheckNativeTBarDisposed()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("T-bar dispose self-test: " + message); }
+        var tbar = new NativeTBar(1);
+        tbar.Dispose();
+        tbar.Dispose(); // twice is fine
+        foreach (var attempt in new Func<Task>[] { () => tbar.ReadAsync(), () => tbar.MoveAsync(0, 0.5) })
+        {
+            string said = "";
+            try { await attempt(); } catch (IOException e) { said = e.Message; }
+            Check(said == "Lost the OBS slider connection.", "after Dispose: a lost connection, nothing started (" + said + ")");
+        }
+    }
+
     private static void CheckPanelJob()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Panel job self-test: " + message); }
@@ -779,6 +803,7 @@ internal static class Program
         await CheckRound14();
         await CheckRound15();
         CheckPanelJob();
+        await CheckNativeTBarDisposed();
         await CheckLeftJournal();
         await CheckJournalFence();
         await CheckTbarRoute();
@@ -2792,7 +2817,9 @@ internal static class Program
             else
             {
                 if (NeedsSession(args[1])) throw new ArgumentException("This action needs the running bridge's session state. Use --listen.");
-                Console.WriteLine(await desk.Dispatch(args[1]));
+                string said = await desk.Dispatch(args[1]);
+                // An armed take says ARMED on the status line itself and answers "" (DeskActions.Arm).
+                if (said.Length > 0) Console.WriteLine(said);
             }
             return 0;
         }
@@ -2900,7 +2927,7 @@ internal static class Program
         async Task RunReleaseAsync(DeskActions desk, ObsConnection obs)
         {
             if (releases.Take(padReader?.LeftTriggerHeld == true) is not { } action) return;
-            try { Console.WriteLine(await desk.Dispatch(action)); }
+            try { Say(await desk.Dispatch(action)); }
             catch (Exception e)
             {
                 Console.WriteLine(ActionNames.Of(action) + ": " + e.Message);
@@ -3095,7 +3122,7 @@ internal static class Program
                                         Console.WriteLine($"Controller: pushing the T-bar while the button is held ({slide.Ms} ms end to end){(slide.NoTempo ? " · NO TEMPO" : "")}");
                                     }
                                     else if (cfg.GamepadEasy && desk.TbarPosition == 0 && !desk.IsTakeArmed) { tbarMail.Ordinary(); slid = true; ordinaryPressedAt = ev.Timestamp; }
-                                    else Console.WriteLine(await desk.Dispatch("take", ev.Timestamp));
+                                    else Say(await desk.Dispatch("take", ev.Timestamp));
                                 }
                                 catch (Exception e)
                                 {
@@ -3109,12 +3136,12 @@ internal static class Program
                             if (ev.Action == PadControls.TakeNow)
                             {
                                 // Measured from the take's first moment, so a double press stays a double press.
-                                try { Console.WriteLine(await desk.Dispatch("take", ordinaryPressedAt != 0 ? ordinaryPressedAt : ev.Timestamp)); }
+                                try { Say(await desk.Dispatch("take", ordinaryPressedAt != 0 ? ordinaryPressedAt : ev.Timestamp)); }
                                 catch (Exception e) { Console.WriteLine(ActionNames.Of("take") + ": " + e.Message); }
                                 tbarMail.Fail();
                                 continue;
                             }
-                            try { Console.WriteLine(await desk.Dispatch(ev.Action, ev.Timestamp)); }
+                            try { Say(await desk.Dispatch(ev.Action, ev.Timestamp)); }
                             catch (Exception e) { Console.WriteLine(ActionNames.Of(ev.Action) + ": " + e.Message); }
                             // A take, cancel or dial move from any surface owns the T-bar now: a trigger held meanwhile
                             // must return to rest before it throws, or it would throw back towards the scene just taken.

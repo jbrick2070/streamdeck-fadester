@@ -521,8 +521,9 @@ internal static class BridgeSelfTests
         string armedLine = await armedDesk.Dispatch("take");
         // The run starts only once Arm has left its lock, so its wait begins a moment after ARMED.
         for (int i = 0; i < 200 && Volatile.Read(ref recordedDelayMs) == 0; i++) await Task.Delay(5);
-        Check(armedLine.EndsWith(" · ARMED", StringComparison.Ordinal) && armedDesk.IsTakeArmed && recordedDelayMs == 1500 && takesTriggered == 6,
-            "next_bar at 120 BPM bar_phase=0.25 arms for 1500 ms");
+        // With a status line, ARMED is said there (once) and the answer is "" (the bridge prints nothing for it).
+        Check(armedLine == "" && statusLines.Count == 1 && statusLines[0].EndsWith(" · ARMED", StringComparison.Ordinal) && armedDesk.IsTakeArmed &&
+            Volatile.Read(ref recordedDelayMs) == 1500 && takesTriggered == 6, "next_bar at 120 BPM bar_phase=0.25 arms for 1500 ms, said once");
         Volatile.Read(ref pendingDelay)!.SetResult(true);
         await armedDesk.ArmedTakeRun;
         Check(takesTriggered == 7 && durationsUsedOnTake[^1] == 2000 && !armedDesk.IsTakeArmed && statusLines.Count == 2 &&
@@ -536,6 +537,7 @@ internal static class BridgeSelfTests
         string firedNow = await secondPressDesk.Dispatch("take");
         Check(!secondPressDesk.IsTakeArmed && takesTriggered == 8 && durationsUsedOnTake[^1] == 2000 && !firedNow.Contains("ARMED"),
             "second press while ARMED fires immediately");
+        await secondPressDesk.ArmedTakeRun; // its cancelled run is over before the next test
 
         // 6. fader.cancel while ARMED cancels visibly without firing.
         var cancelDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, clockMs: () => nowMs, delayAsync: FakeDelay);
@@ -543,6 +545,7 @@ internal static class BridgeSelfTests
         string cancelled = await cancelDesk.Dispatch("fader.cancel");
         Check(!cancelDesk.IsTakeArmed && takesTriggered == 8 && cancelled.EndsWith(" · CANCELLED", StringComparison.Ordinal),
             "fader.cancel while ARMED cancels visibly without firing");
+        await cancelDesk.ArmedTakeRun;
 
         // 7. 4 s cap: at 60 BPM (1 bar = 4000 ms, bar_phase = 0.0), wait is capped at <= 4000 ms.
         vs.OnVendorEvent(VisualSidechainMonitor.VendorName, "signals_changed", new JsonObject
@@ -550,26 +553,45 @@ internal static class BridgeSelfTests
             ["audio_present"] = true, ["bpm"] = 60.0, ["bpm_locked"] = true,
             ["beat_phase"] = 0.0, ["beat_index"] = 0, ["bar_phase"] = 0.0, ["bar_index"] = 7, ["beat_confidence"] = 0.95
         });
-        var capDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, clockMs: () => nowMs, delayAsync: FakeDelay);
-        Volatile.Write(ref recordedDelayMs, 0);
+        // Its own delay and its own record of it: nothing an earlier test's run does can touch them.
+        int capMs = 0;
+        Task CapDelay(int ms, CancellationToken ct)
+        {
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            ct.Register(() => tcs.TrySetCanceled(ct));
+            Volatile.Write(ref capMs, ms);
+            return tcs.Task;
+        }
+        var capDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, clockMs: () => nowMs, delayAsync: CapDelay);
         await capDesk.Dispatch("take");
-        for (int i = 0; i < 200 && Volatile.Read(ref recordedDelayMs) == 0; i++) await Task.Delay(5);
-        Check(capDesk.IsTakeArmed && recordedDelayMs == 4000, "next_bar wait at 60 BPM is capped at 4000 ms");
+        for (int i = 0; i < 200 && Volatile.Read(ref capMs) == 0; i++) await Task.Delay(5);
+        Check(capDesk.IsTakeArmed && Volatile.Read(ref capMs) == 4000, "next_bar wait at 60 BPM is capped at 4000 ms");
         await capDesk.Dispatch("fader.cancel");
+        await capDesk.ArmedTakeRun;
 
         // 8. A wait that is over at once still fires: the take is armed before its run starts (as 1.5.2 did).
-        //    Its status comes after ARMED on the status line, however soon the run goes (the run is released after ARMED).
-        var instantLines = new List<string>();
-        var instantDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, onStatus: line => { lock (instantLines) instantLines.Add(line); },
-            clockMs: () => nowMs, delayAsync: (_, _) => Task.CompletedTask);
+        //    The output, as the Windows bridge makes it: the status line (onStatus) and each answer of Dispatch printed when
+        //    not "" (Program.Say), in one list. ARMED comes once, before the take's own line, however soon the run goes.
+        var output = new List<string>();
+        void Print(string line) { lock (output) output.Add(line); }
+        var instantDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, onStatus: Print, clockMs: () => nowMs, delayAsync: (_, _) => Task.CompletedTask);
         int beforeInstant = takesTriggered;
         string instantLine = instantDesk.Arm(2000, 0);
+        if (instantLine.Length > 0) Print(instantLine);
         await instantDesk.ArmedTakeRun;
-        Check(instantLine.EndsWith(" · ARMED", StringComparison.Ordinal) && !instantDesk.IsTakeArmed && takesTriggered == beforeInstant + 1,
+        Check(instantLine == "" && !instantDesk.IsTakeArmed && takesTriggered == beforeInstant + 1,
             "an armed take whose wait is over at once fires and is not left armed");
-        lock (instantLines)
-            Check(instantLines.Count == 2 && instantLines[0] == instantLine && !instantLines[1].Contains("ARMED"),
-                "ARMED is said before the take's own line: " + string.Join(" | ", instantLines));
+        lock (output)
+            Check(output.Count == 2 && output[0].EndsWith(" · ARMED", StringComparison.Ordinal) && !output[1].Contains("ARMED"),
+                "ARMED is said once, before the take's own line: " + string.Join(" | ", output));
+        // A status line that throws still lets the armed take go (the run is released whatever it does).
+        var throwingDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, onStatus: _ => throw new InvalidOperationException("output gone"),
+            clockMs: () => nowMs, delayAsync: (_, _) => Task.CompletedTask);
+        bool threw = false;
+        try { throwingDesk.Arm(2000, 0); } catch (InvalidOperationException) { threw = true; }
+        var throwingRun = throwingDesk.ArmedTakeRun;
+        Check(threw && await Task.WhenAny(throwingRun, Task.Delay(3000)) == throwingRun && takesTriggered == beforeInstant + 2,
+            "a throwing status line does not leave the armed take waiting for ever");
 
         // 9. A cancelled take that is still unwinding is not "still going out": the next arm is taken. Its wait ends only
         //    when the test lets it (barrier), so the cancelled run is certainly still running at the second Arm.
@@ -590,7 +612,7 @@ internal static class BridgeSelfTests
         await rearmDesk.Dispatch("fader.cancel");
         unwind.SetResult();
         await rearmDesk.ArmedTakeRun;
-        Check(takesTriggered == beforeInstant + 1, "neither cancelled take went out");
+        Check(takesTriggered == beforeInstant + 2, "neither cancelled take went out");
 
         // 10. A take that is really going out refuses a second Arm as a double press.
         var firingDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, clockMs: () => nowMs, delayAsync: (_, _) => Task.CompletedTask);

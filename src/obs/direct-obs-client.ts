@@ -534,6 +534,8 @@ export class DirectObsClient extends ObsVendorClient {
     route: TbarRoute;
     instance: string;
     backend: NativeTbarVendor | null;
+    /** The OBS (`host:port`) this connection signed in to, as it was then: its writes went there. */
+    endpoint: string;
   } | null = null;
   private readonly tbarHelloApp: () => PresenceApp;
   private readonly tbarHelloVersion: () => string;
@@ -1236,8 +1238,9 @@ export class DirectObsClient extends ObsVendorClient {
   /** Ends the mover and any throw it was driving: the next connection finds OBS again. */
   private endNative(): void {
     // A connection that sent T-bar writes ends: the next sign-in to this OBS waits out the admission window.
+    // Against the OBS this socket signed in to, not the settings now (they may have changed while it was open).
     if (this.tbarRoute?.route === "vendor" && this.tbarRoute.backend?.hasSentWrites()) {
-      tbarWriterClosedAt.set(this.tbarEndpoint(), monotonicNow());
+      tbarWriterClosedAt.set(this.tbarRoute.endpoint, monotonicNow());
     }
     this.tbarRoute?.backend?.close();
     this.tbarRoute = null;
@@ -1519,8 +1522,9 @@ export class DirectObsClient extends ObsVendorClient {
   private async decideTbarRoute(connection: number, socket: object | null): Promise<void> {
     this.tbarRoute?.backend?.close();
     this.tbarRoute = null;
+    const endpoint = this.tbarEndpoint(); // the OBS this socket signed in to
     const record = (route: TbarRoute, instance = "", backend: NativeTbarVendor | null = null): void => {
-      this.tbarRoute = { connection, socket, route, instance, backend };
+      this.tbarRoute = { connection, socket, route, instance, backend, endpoint };
       this.emit("tbarRoute", route);
     };
     if (this.nativeOption === false || !TBAR_VENDOR_ROUTE_ENABLED) {
@@ -1537,7 +1541,7 @@ export class DirectObsClient extends ObsVendorClient {
 
     // Ordered after every earlier write: nothing is sent until the admission window after the last socket to this
     // OBS that carried T-bar writes closed has passed (a write from it is run or given up by then).
-    const closedAt = tbarWriterClosedAt.get(this.tbarEndpoint());
+    const closedAt = tbarWriterClosedAt.get(endpoint);
     if (closedAt !== undefined) {
       const wait = closedAt + TBAR_SIGN_IN_QUIET_MS - monotonicNow();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));

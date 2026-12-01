@@ -1377,3 +1377,26 @@ describe("code review r3 (Codex, agy) on bf0eedf", () => {
     expect(calls.mock.calls.length).toBe(1); // asked once more, answered 600: not asked again
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+describe("code review r4 (Codex) on a2430a1", () => {
+  it("the close of a socket that carried T-bar writes counts for the OBS it signed in to, not the settings changed meanwhile", async () => {
+    const one = await startServer("tbar");
+    const two = await startServer("tbar");
+    const h = await connectTo(one.server, one.port);
+    await h.client.nudgeTbar(0.2); // writes on the socket to OBS one
+    internals(h.client).settings.port = two.port; // the settings now name OBS two; the open socket is still OBS one's
+    h.client.stop();
+    const closedAt = Date.now();
+
+    const toTwo = await connectTo(two.server, two.port, { waitPreview: false });
+    const twoFence = two.server.tbarLog.find((e) => e.requestData.fence === true);
+    expect((twoFence?.at ?? 0) - closedAt).toBeLessThan(TBAR_ADMISSION_WINDOW_MS); // another OBS: no wait
+    toTwo.client.stop();
+
+    const before = one.server.tbarLog.length;
+    await connectTo(one.server, one.port, { waitPreview: false });
+    const oneFence = one.server.tbarLog.slice(before).find((e) => e.requestData.fence === true);
+    expect((oneFence?.at ?? 0) - closedAt).toBeGreaterThanOrEqual(TBAR_ADMISSION_WINDOW_MS); // the OBS it wrote to: waits
+  });
+});

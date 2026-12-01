@@ -395,7 +395,9 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             go.SetResult();
             return armed;
         }
+        // A status line that fails (the output gone) does not stop the take, and is not reported as the take's failure.
         try { onStatus(armed); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { }
         finally { go.SetResult(); }
         return "";
     }

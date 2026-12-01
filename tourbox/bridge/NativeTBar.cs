@@ -67,6 +67,17 @@ internal sealed class NativeTBar(int port) : IDisposable
 
     private static IOException Lost() => new("Lost the OBS slider connection.");
 
+    private bool IsDisposed()
+    {
+        lock (life) return disposed;
+    }
+
+    // Self-tests only (Program.CheckNativeTBarDisposed): stand-ins for OBS's process and the helper, and a wait in place of
+    // the panel's job, so a Dispose can be placed exactly while a request waits or runs. Null in the app.
+    internal Func<Process>? ObsForTests;
+    internal Func<int, ProcessStartInfo>? HelperForTests;
+    internal Func<Task>? BeforeChildForTests;
+
     /// <summary>
     /// The helper for this connection, started when none runs. Every field it shares with Dispose is read or set under
     /// `life`: OBS's process is looked at in a local of its own and published with the helper, in one step, only while
@@ -80,23 +91,29 @@ internal sealed class NativeTBar(int port) : IDisposable
             if (helper is { HasExited: false } && target is { HasExited: false }) return;
         }
         Close();
-        Process? obs = Process.GetProcessById(ListenerPid());
+        Process? obs = ObsForTests?.Invoke() ?? Process.GetProcessById(ListenerPid());
         try
         {
-            if (!obs.ProcessName.Equals("obs64", StringComparison.OrdinalIgnoreCase))
+            if (ObsForTests == null && !obs.ProcessName.Equals("obs64", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("The local WebSocket listener isn't OBS Studio.");
             // Hold the OS handle for this connection; a recycled PID is not the same process.
             try { _ = obs.Handle; }
             catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == AccessDenied) { throw new NativeRefusal(ElevatedObs); }
-            string exe = Path.Combine(AppContext.BaseDirectory, "FadesterNativeSlider.exe");
-            if (!File.Exists(exe)) throw new FileNotFoundException("A file of the app is missing: FadesterNativeSlider.exe. Install Fadester Companion again, or extract the whole ZIP again, to use the T-bar.", exe);
-            var start = new ProcessStartInfo(exe)
+            ProcessStartInfo start;
+            if (HelperForTests != null) start = HelperForTests(obs.Id);
+            else
             {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
-                RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = AppContext.BaseDirectory
-            };
-            start.ArgumentList.Add(obs.Id.ToString(CultureInfo.InvariantCulture));
-            await PanelJob.BeforeChildAsync(); // in the panel's job first, so the helper is in it from its start
+                string exe = Path.Combine(AppContext.BaseDirectory, "FadesterNativeSlider.exe");
+                if (!File.Exists(exe)) throw new FileNotFoundException("A file of the app is missing: FadesterNativeSlider.exe. Install Fadester Companion again, or extract the whole ZIP again, to use the T-bar.", exe);
+                start = new ProcessStartInfo(exe)
+                {
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+                    RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = AppContext.BaseDirectory
+                };
+                start.ArgumentList.Add(obs.Id.ToString(CultureInfo.InvariantCulture));
+            }
+            // in the panel's job first, so the helper is in it from its start
+            await (BeforeChildForTests?.Invoke() ?? PanelJob.BeforeChildAsync());
             lock (life)
             {
                 // Closed or disposed while it waited: no helper is started for a connection that is gone.
@@ -153,8 +170,9 @@ internal sealed class NativeTBar(int port) : IDisposable
                 lock (life) gone = disposed || obs == null || obs.HasExited;
                 if (gone || line == null) throw Lost();
             }
-            // Disposed meanwhile: its pipe and process handles are gone. Said as a lost connection, not a crash.
-            catch (ObjectDisposedException) { throw Lost(); }
+            // Disposed meanwhile: its pipe and process handles are gone, and the read ends however the pipe says so. Said as a
+            // lost connection, not a crash.
+            catch (Exception e) when (e is ObjectDisposedException || IsDisposed()) { throw Lost(); }
             if (line.StartsWith("ERR ", StringComparison.Ordinal))
             {
                 // The helper says when a write may have landed; any other refusal wrote nothing.

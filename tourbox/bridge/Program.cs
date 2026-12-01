@@ -159,18 +159,18 @@ internal static class Program
             try { desk.DropArmedTake(); } catch (Exception) { }
         });
 
-    /**
-     * One connection's desk, its OBS calls and slider moves behind the connection's gate (conn.Left) and its abandon
-     * token. The stop itself never refuses a call: a stop never cuts an action short, so its cleanup always runs (Sonnet
-     * QA round 6), and CheckStopKeepsCleanup fails if it does. Only an action still running InFlightMs after the stop is
-     * given up (conn.Abandon): its waits end and the fader's lock is free for the stop's own steps.
-     */
     /** A desk's answer on the output, unless it is "" (an armed take, which said ARMED on the status line itself). */
     internal static void Say(string line)
     {
         if (line.Length > 0) Console.WriteLine(line);
     }
 
+    /**
+     * One connection's desk, its OBS calls and slider moves behind the connection's gate (conn.Left) and its abandon
+     * token. The stop itself never refuses a call: a stop never cuts an action short, so its cleanup always runs (Sonnet
+     * QA round 6), and CheckStopKeepsCleanup fails if it does. Only an action still running InFlightMs after the stop is
+     * given up (conn.Abandon): its waits end and the fader's lock is free for the stop's own steps.
+     */
     internal static DeskActions ConnectionDesk(BridgeConfig cfg, Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> move,
         ConnectionStop conn, DeskActions.Memory? memory = null, VisualSidechainMonitor? vsMonitor = null,
         Action<string>? onStatus = null, Action<int, string, string>? onPick = null, Func<StudioFader.Held?, bool, CancellationToken, bool>? tbarJournal = null,
@@ -706,28 +706,74 @@ internal static class Program
     private static extern bool CloseHandle(IntPtr handle);
 
     /**
-     * The bridge waits to be in the panel's job before it starts the OBS slider helper (PanelJob, the review of 1.6.0): a
-     * process outside the named job is waited for until it is put in it, or until the wait runs out; a job that is gone, or
-     * no job named, is not waited for. Run against a child process and a job of the test's own (no limits set).
-     */
-    /**
-     * The T-bar helper after Dispose (agy review 3 of PR #92): a move or read that comes after it starts no helper and
-     * writes nothing; it says the connection was lost. Needs no OBS: nothing is looked up once disposed.
+     * The T-bar helper and Dispose (agy reviews 3 and 4, Codex review 4 of PR #92), with stand-ins for OBS's process (this
+     * one) and the helper (cmd.exe), so no OBS is needed: a request after Dispose starts nothing; a Dispose while a
+     * request waits for the panel's job leaves no helper started; a Dispose while the helper has the request ends it at
+     * once as a lost connection, with the helper gone.
      */
     private static async Task CheckNativeTBarDisposed()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("T-bar dispose self-test: " + message); }
+        static async Task<string> Said(Func<Task> attempt)
+        {
+            try { await attempt(); return ""; } catch (IOException e) { return e.Message; }
+        }
+        const string lost = "Lost the OBS slider connection.";
         var tbar = new NativeTBar(1);
         tbar.Dispose();
         tbar.Dispose(); // twice is fine
         foreach (var attempt in new Func<Task>[] { () => tbar.ReadAsync(), () => tbar.MoveAsync(0, 0.5) })
+            Check(await Said(attempt) == lost, "after Dispose: a lost connection, nothing started");
+
+        // A stand-in helper (cmd.exe's own commands, no child process): reads the request, marks that it has it, then
+        // waits for more input and never answers; it ends when its input is closed (Close).
+        string mark = Path.Combine(Path.GetTempPath(), "fadester-tbar-" + Guid.NewGuid().ToString("N"));
+        ProcessStartInfo Helper(int _)
         {
-            string said = "";
-            try { await attempt(); } catch (IOException e) { said = e.Message; }
-            Check(said == "Lost the OBS slider connection.", "after Dispose: a lost connection, nothing started (" + said + ")");
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d /q /c set /p line= & echo got>\"%FADESTER_MARK%\" & set /p wait=")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            start.Environment["FADESTER_MARK"] = mark;
+            return start;
         }
+        try
+        {
+            // Dispose while the request waits for the panel's job: no helper is ever started.
+            var job = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            int helpers = 0;
+            var first = new NativeTBar(1)
+            {
+                ObsForTests = Process.GetCurrentProcess,
+                HelperForTests = pid => { Interlocked.Increment(ref helpers); return Helper(pid); },
+                BeforeChildForTests = () => { waiting.TrySetResult(); return job.Task; }
+            };
+            var read = Said(() => first.ReadAsync());
+            await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            first.Dispose();
+            job.SetResult();
+            Check(await read.WaitAsync(TimeSpan.FromSeconds(10)) == lost, "Dispose during the panel's job: a lost connection");
+            await Task.Delay(300);
+            Check(!File.Exists(mark), "Dispose during the panel's job: no helper was started");
+
+            // Dispose while the helper has the request: the request ends at once as a lost connection.
+            var second = new NativeTBar(1) { ObsForTests = Process.GetCurrentProcess, HelperForTests = Helper, BeforeChildForTests = () => Task.CompletedTask };
+            var clock = Stopwatch.StartNew();
+            var reading = Said(() => second.ReadAsync());
+            for (int i = 0; i < 200 && !File.Exists(mark); i++) await Task.Delay(25);
+            Check(File.Exists(mark), "the stand-in helper has the request (precondition)");
+            second.Dispose();
+            Check(await reading.WaitAsync(TimeSpan.FromSeconds(10)) == lost && clock.ElapsedMilliseconds < 10000,
+                "Dispose during a request: a lost connection, at once (" + clock.ElapsedMilliseconds + " ms)");
+        }
+        finally { try { File.Delete(mark); } catch (Exception) { } }
     }
 
+    /**
+     * The bridge waits to be in the panel's job before it starts the OBS slider helper (PanelJob, the review of 1.6.0): a
+     * process outside the named job is waited for until it is put in it, or until the wait runs out; a job that is gone, or
+     * no job named, is not waited for. Run against a child process and a job of the test's own (no limits set).
+     */
     private static void CheckPanelJob()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Panel job self-test: " + message); }

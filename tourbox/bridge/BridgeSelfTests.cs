@@ -587,11 +587,10 @@ internal static class BridgeSelfTests
         // A status line that throws still lets the armed take go (the run is released whatever it does).
         var throwingDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, onStatus: _ => throw new InvalidOperationException("output gone"),
             clockMs: () => nowMs, delayAsync: (_, _) => Task.CompletedTask);
-        bool threw = false;
-        try { throwingDesk.Arm(2000, 0); } catch (InvalidOperationException) { threw = true; }
+        string throwingLine = throwingDesk.Arm(2000, 0); // the status line's failure is not the caller's
         var throwingRun = throwingDesk.ArmedTakeRun;
-        Check(threw && await Task.WhenAny(throwingRun, Task.Delay(3000)) == throwingRun && takesTriggered == beforeInstant + 2,
-            "a throwing status line does not leave the armed take waiting for ever");
+        Check(throwingLine == "" && await Task.WhenAny(throwingRun, Task.Delay(3000)) == throwingRun && takesTriggered == beforeInstant + 2,
+            "a throwing status line does not leave the armed take waiting for ever, nor fail the press");
 
         // 9. A cancelled take that is still unwinding is not "still going out": the next arm is taken. Its wait ends only
         //    when the test lets it (barrier), so the cancelled run is certainly still running at the second Arm.

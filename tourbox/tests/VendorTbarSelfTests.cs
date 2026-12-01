@@ -696,6 +696,8 @@ internal static class VendorTbarSelfTests
                 else if (route == TbarRoute.Off) Check(!moved && said == VendorTBar.OffLine && rig.Mf.Sent == 0 && !rig.Wire.Any(), $"K8: T-bar off: {said}");
                 else if (version.StartsWith("33")) Check(moved, "K8: today's path, OBS 33: the T-bar works");
                 else Check(!moved && said == StudioFader.VersionLine, $"K8: today's path, OBS 34: {said}");
+                // Re-checked after the Dial turn too, MoveAsync's call site (agy r3 note).
+                Check((rig.VersionAsked > 0) == (route == TbarRoute.Today), $"K8: after the Dial turn, only today's path asked the version ({route})");
                 if (moved) await fader.DispatchAsync("fader.cancel");
                 // The T-bar off: Preview to Program still goes (OBS's own), and Cut.
                 if (route == TbarRoute.Off)
@@ -758,9 +760,9 @@ internal static class VendorTbarSelfTests
      * The transition actually in use (the pre-existing bug the designer found): obs-websocket's cursor is the selected
      * transition's, so while OBS runs a scene's own transition on output 0 it reads idle. Where the cursor comes from
      * obs-websocket (today's path, the T-bar off) OBS's own events say what runs (RunningTransitions), until its end after the
-     * audio, never by time alone; just after connecting, a Program scene with a transition of its own counts as running for that
-     * transition's duration; the fader's own throw is not "another" once it ends; the operator's Cancel clears a start whose end
-     * never came. The Midi Fadester route reads output 0 itself.
+     * audio, a later start, or the fader's own throw ending, never by time or a Cancel; just after connecting, a Program scene
+     * with a transition of its own holds every start until OBS shows a transition (with its own line). The Midi Fadester route
+     * reads output 0 itself.
      */
     static async Task TransitionInUse()
     {
@@ -835,6 +837,56 @@ internal static class VendorTbarSelfTests
             int takes = rig.Obs.Takes;
             await fader.DispatchAsync("take.cut");
             Check(rig.Obs.Takes == takes + 1, $"agy r2, 3 ({path}): a Cut goes after it");
+        }
+        // agy r3: the lent Fade is forgotten on the remaining end paths: the Mac host's Cancel of a remembered throw that is over,
+        // a hand that took the throw to an end (the ownership check), and the put-back of the operator's transition.
+        foreach (string path in new[] { "mac-cancel", "hand", "repay" })
+        {
+            var rig = new Rig();
+            var running = new RunningTransitions();
+            running.OnEvent("SceneTransitionEnded", "x");
+            rig.Obs.Transition = "Coupe";
+            bool lose = false;
+            Task Move(double from, double to)
+            {
+                if (lose && StudioFader.ToSliderTick(from) != StudioFader.ToSliderTick(to)) { lose = false; throw new IOException("Lost the OBS slider connection."); }
+                return rig.Obs.NativeMove(from, to);
+            }
+            var fader = new StudioFader(rig.Obs.Call, 0.05, Move, null, path != "mac-cancel", null)
+            { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
+            for (int i = 0; i < 4; i++) await fader.DispatchAsync("fader.forward");
+            running.OnEvent("SceneTransitionStarted", "Fondu");
+            if (path == "mac-cancel")
+            {
+                lose = true; await Said(() => fader.DispatchAsync("fader.forward")); // remembered (no automatic close-out on the Mac)
+                rig.Obs.Slider = 0; rig.Obs.Program = rig.Obs.Origin!; rig.Obs.Origin = null; rig.Obs.Cursor = 0; // the operator dragged it back
+                rig.Obs.Transition = "Coupe"; // the operator chose Cut again in OBS: no put-back on this Cancel
+                Check(running.Names().Contains("Fondu"), "mac-cancel: still listed before the Cancel");
+                await fader.DispatchAsync("fader.cancel");
+            }
+            else if (path == "hand")
+            {
+                rig.Obs.Slider = 0; rig.Obs.Program = rig.Obs.Origin!; rig.Obs.Origin = null; rig.Obs.Cursor = 0; // a hand cancelled it
+                await Said(() => fader.DispatchAsync("fader.forward"));
+            }
+            else
+            {
+                // A lent Fade still owed back (carried from the last connection) with its start listed and no end: OBS takes the
+                // operator's Cut back only with no transition running, so the put-back forgets it.
+                await Said(() => fader.DispatchAsync("fader.cancel"));
+                running.OnEvent("SceneTransitionStarted", "Fondu");
+                rig.Obs.Transition = "Fondu";
+                fader = new StudioFader(rig.Obs.Call, 0.05, Move, new StudioFader.Memory { Owed = new("Fondu", "Coupe", 0, Lent: true) }, true, null)
+                { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
+                Check(running.Names().Contains("Fondu"), "repay: listed before the put-back");
+                await fader.SettleAsync();
+                Check(rig.Obs.Transition == "Coupe", "repay: Cut put back");
+            }
+            Check(!running.Names().Contains("Fondu"), $"agy r3 ({path}): the lent Fade is forgotten");
+            await Said(() => fader.DispatchAsync("fader.cancel"));
+            int takes = rig.Obs.Takes;
+            await fader.DispatchAsync("take.cut");
+            Check(rig.Obs.Takes == takes + 1, $"agy r3 ({path}): a Cut goes after it");
         }
         // Just connected, before OBS has shown any transition: a Program scene with a transition of its own (not the selected one)
         // may still be running it, however long: nothing starts until OBS shows a transition (Codex r2, 5). Its own transition
@@ -1029,8 +1081,8 @@ internal static class VendorTbarSelfTests
             string said = await rig.Fader(memory).ResumeAsync();
             Check(said == "", "agy 10: an ended carried throw is forgotten without a line: " + said);
         }
-        // Sonnet 1: identity not known on either side, the same host and port: the owed transition and Studio Mode stay, the
-        // throw goes; another host or port: all goes.
+        // Sonnet 1 and Codex r2, 8 (decided fail closed): identity not known on either side, whatever the host and port: the
+        // owed transition, Studio Mode and the throw all go, and the operator is asked to check.
         {
             var held = new StudioFader.Held(new(new("a", "b"), "Fondu-id") { Id = "n" }, 0.4, false, null);
             var mem = new DeskActions.Memory(new StudioFader.Memory { Owed = new("Coupe", "Fondu", 1), StudioOwedAt = 9, Held = held, Obs = "", Endpoint = "127.0.0.1:4455" }, null);

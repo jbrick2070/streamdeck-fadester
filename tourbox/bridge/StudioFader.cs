@@ -1341,6 +1341,7 @@ public sealed class StudioFader
                             open = onDestination && (at == 0 || parked != true);
                         }
                         if (open) { needsReset = false; held = null; throw new InvalidOperationException(LeftPartWay); }
+                        EndedOwn(h.Sweep); // over in OBS: its transition's start is the fader's own (agy review r3)
                     }
                 }
                 // With the latch set, this press only clears it: an unconfirmed write is never replayed for the operator.
@@ -1428,7 +1429,7 @@ public sealed class StudioFader
     internal const string InProgress = "OBS already has a transition in progress. If the T-bar is stuck part-way, press Cancel.";
     /** Right after connecting, the Program scene's own transition may still be running unseen (RequireIdleAsync): OBS must show a
      *  transition first. */
-    internal const string ProgramOwnTransition = "OBS's Program scene has its own transition. Click Transition in the middle of OBS's Studio Mode view once, then try again.";
+    internal const string ProgramOwnTransition = "OBS's Program scene has its own transition. When Preview is ready, click Transition in the middle of OBS's Studio Mode view once (this sends Preview to Program), then try again.";
     /** The T-bar refused for the OBS version, on today's path only (design 7). */
     internal const string VersionLine = "The T-bar works with OBS 33, or with Midi Fadester installed. With this OBS, use Preview to Program and Cut.";
 
@@ -1642,6 +1643,8 @@ public sealed class StudioFader
             rpcCompleted = true;
             // OBS 33 announces the destination as Program as soon as its manual transition starts.
             bool programMatches = current.Program == own.Scenes.Program || (active && current.Program == own.Scenes.Preview);
+            // The throw's transition came to rest (a hand took it to an end): it is over in OBS (agy review r3).
+            if (active && cursor is 0 or 1) EndedOwn(own);
             if (!programMatches || current.Preview != own.Scenes.Preview ||
                 currentTransition != own.Transition ||
                 (active && cursor is not (> 0 and < 1)))
@@ -2424,6 +2427,8 @@ public sealed class StudioFader
             }
         }
         // A put-back that waited for the cut to end is watched like one made inside the cut: OBS can still go back to Cut.
+        // OBS took the operator's transition back, which it does only with no transition running: the lent one is over (agy r3).
+        if (lent && putBack) Transitions?.Forget(borrowed);
         owed = lent ? resume : deferred && putBack ? new(borrowed, original, Clock()) : null;
         return putBack;
     }

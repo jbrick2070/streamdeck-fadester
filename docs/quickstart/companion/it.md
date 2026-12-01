@@ -40,11 +40,11 @@ Tutto qui. Le spie in alto mostrano *Controller: connesso* e *Controlli: attivi*
 
 ## VJster
 
-**VJster 1.5.0** regola la velocità di un video di YouTube dal tuo Stream Deck: gira una manopola e il video accelera o rallenta mentre è in riproduzione; un tasto imposta 0.5x, 1x o 2x. Funziona in una scheda di Chrome, in una sorgente browser di OBS o in entrambe; nulla esce da questo computer.
+**VJster 1.6.0** regola la velocità di un video di YouTube dal tuo Stream Deck: gira una manopola e il video accelera o rallenta mentre è in riproduzione; un tasto imposta 0.5x, 1x o 2x. Funziona in una scheda di Chrome, in una sorgente browser di OBS o in entrambe; nulla esce da questo computer.
 
 <img src="../../vjster/install-steps.svg" alt="VJster in tre passi: 1, procurati i tasti (Fadester for OBS in Stream Deck, o Fadester Companion); 2, aggiungi l’estensione VJster dal Chrome Web Store; 3, riproduci un video di YouTube e gira la manopola: la velocità segue." width="900">
 
-1. **Procurati i tasti.** Hai **Fadester for OBS 0.9.0 o successivo**? Contiene già le sette azioni di VJster: salta questo passo. Altrimenti fai doppio clic su `com.jbrick2070.vjster.streamDeckPlugin` e accetta i profili inclusi (**VJster Live +** e **VJster Dual +** per Stream Deck +, **VJster Live** per 15 tasti, **VJster Mini**).
+1. **Procurati i tasti.** Installa **Fadester for OBS** dalla [pagina delle versioni](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); contiene le sette azioni di VJster. Hai già 0.9.0 o successivo? Salta questo passo. Il plugin VJster separato non è in quella pagina: si compila dal codice sorgente ([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Aggiungi l’estensione di Chrome.** Aggiungi [VJster dal Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). La sua pagina delle opzioni si apre una volta.
 3. **Provalo.** Trascina **VJster Speed** su una manopola o **VJster Speed Preset** su un tasto (Stream Deck mostra i nomi delle azioni in inglese; nel plugin VJster sono **Speed** e **Speed Preset**, oppure passa a un profilo VJster). Riproduci un video di YouTube in Chrome. In pochi secondi la striscia VELOCITÀ (SPEED in inglese) o il tasto 1x mostra che è in riproduzione. Gira la manopola.
 

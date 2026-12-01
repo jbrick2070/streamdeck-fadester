@@ -16,9 +16,11 @@ Open OBS Studio 33.x, click **Tools > WebSocket Server Settings**, tick **Enable
 
 In OBS click **Studio Mode** under **Controls**, at the bottom right of the main window, so **Preview** sits on the left and **Program** on the right. T-bar and Preview controls need it.
 
-## 3. Select the Fade transition
+## 3. Fade transition
 
-In OBS's **Scene Transitions** dock, set the active transition to **Fade**. OBS's manual T-bar mixes scenes smoothly only with **Fade**.
+Stream Deck or OpenDeck T-bar dial: in OBS's **Scene Transitions** dock, select **Fade**. OBS's manual T-bar mixes smoothly only with Fade.
+
+Fadester Companion (TourBox, game controller): a **Fade** only has to be in that list. Companion mixes with it and puts your transition back.
 
 ## 4. Keep OBS un-elevated and visible (Windows native T-bar)
 

@@ -10,7 +10,7 @@ Drive OBS from an Xbox controller (or any XInput-compatible pad): the right trig
 
 1. **Plug in and turn on OBS's link.** Plug in the controller (USB or Xbox Wireless; Windows needs no extra driver). In OBS, open **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**, keep **Enable Authentication** ticked and click **OK**.
 2. **Open Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), then the Start menu; [setup guide](../../tourbox/README.md)). The **OBS** light at the top turns green (amber: click **Show me** beside it). If the **Controller** light says your controller is plugged in but not in use, click **Use it**. Otherwise, on the **Setup** tab under **2 Choose your controller**, tick **Use an Xbox or XInput game controller**, keep **Easy mode** ticked, and click **Start** if the **Controls** light is not green.
-3. **Throw.** In OBS 33 turn on **Studio Mode**, select the **Fade** transition, and press D-pad down to put the next scene in Preview. Pull the right trigger halfway: OBS's T-bar follows. Let go: it goes back. Pull it all the way: Preview goes to Program.
+3. **Throw.** In OBS 33 turn on **Studio Mode**, keep a **Fade** among the scene transitions, and press D-pad down to put the next scene in Preview. Pull the right trigger halfway: OBS's T-bar follows. Let go: it goes back. Pull it all the way: Preview goes to Program.
 
 That's it. The lights at the top read *Controller: connected* and *Controls: on*.
 
@@ -45,7 +45,7 @@ Quick start in other languages: [Deutsch](../quickstart/companion/de.md#gamepad)
 - **· hold** marks a control that Easy mode guards (below).
 - A stick locks to the axis you push it along first (up/down or left/right) until it is back in the centre, so a diagonal thumb does not do two things.
 - **Assignments tab:** pick **Music / bed**, **Media / Playlister**, and the **Layer 1** and **Layer 2** scene and source, then start the controls again. (**Preview anchor 1** to **4** there are the TourBox D-pad's scenes; the controller uses them only if you give a control **Preview anchor 1** to **4**.)
-- **VJster's controls** need **Enable VJster** ticked on **Setup** and the VJster Chrome extension with a YouTube video open in Chrome itself (capture the Chrome window in OBS; VJster cannot control an OBS Browser Source).
+- **VJster's controls** need **Enable VJster** ticked on **Setup**, then a YouTube video in Chrome with the VJster extension, in the OBS Browser Source from **Copy OBS Browser Source URL**, or both (pick under **Target**). A plain YouTube link in a browser source cannot be controlled.
 
 ## Easy mode
 

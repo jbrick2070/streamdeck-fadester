@@ -125,6 +125,6 @@ npm run pack
 
 ## Credits and licence
 
-Fadester for OBS is written with AI coding tools under human direction, review and verification on real hardware. It is free software under the [GNU General Public License v2.0](LICENSE).
+Fadester for OBS is free software under the [GNU General Public License v2.0](LICENSE).
 
 > **Disclaimer:** Fadester for OBS is an independent third-party plugin and is not made, endorsed, or supported by the OBS Project or Elgato.

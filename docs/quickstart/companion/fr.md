@@ -40,11 +40,11 @@ C’est tout. Les voyants en haut affichent *Manette : connectée* et *Commandes
 
 ## VJster
 
-**VJster 1.5.0** règle la vitesse d’une vidéo YouTube depuis votre Stream Deck : tournez une molette et la vidéo accélère ou ralentit pendant la lecture ; une touche met 0.5x, 1x ou 2x. Cela fonctionne dans un onglet Chrome, dans une source Navigateur web d’OBS, ou les deux ; rien ne quitte cet ordinateur.
+**VJster 1.6.0** règle la vitesse d’une vidéo YouTube depuis votre Stream Deck : tournez une molette et la vidéo accélère ou ralentit pendant la lecture ; une touche met 0.5x, 1x ou 2x. Cela fonctionne dans un onglet Chrome, dans une source Navigateur web d’OBS, ou les deux ; rien ne quitte cet ordinateur.
 
 <img src="../../vjster/install-steps.svg" alt="VJster en trois étapes : 1, obtenir les touches (Fadester for OBS dans Stream Deck, ou Fadester Companion) ; 2, ajouter l’extension VJster depuis le Chrome Web Store ; 3, lire une vidéo YouTube et tourner la molette : la vitesse suit." width="900">
 
-1. **Obtenez les touches.** Vous avez **Fadester for OBS 0.9.0 ou plus récent** ? Il contient déjà les sept actions VJster : passez cette étape. Sinon, double-cliquez sur `com.jbrick2070.vjster.streamDeckPlugin` et acceptez les profils fournis (**VJster Live +** et **VJster Dual +** pour Stream Deck +, **VJster Live** pour 15 touches, **VJster Mini**).
+1. **Obtenez les touches.** Installez **Fadester for OBS** depuis la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) ; il contient les sept actions VJster. Vous avez déjà 0.9.0 ou plus récent ? Passez cette étape. Le plugin VJster séparé n’est pas sur cette page : il se compile depuis le code source ([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Ajoutez l’extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Sa page d’options s’ouvre une fois.
 3. **Essayez.** Glissez **VJster Vitesse** sur une molette ou **VJster Vitesse fixe** sur une touche (dans le plugin VJster : **Vitesse** et **Vitesse fixe**, ou passez à un profil VJster). Lisez une vidéo YouTube dans Chrome. En quelques secondes, la bande VITESSE (ou la touche 1x) montre la lecture. Tournez la molette.
 

@@ -29,7 +29,7 @@ Quick start in other languages: [Deutsch](https://github.com/jbrick2070/streamde
 
 ## Connect a TourBox
 
-With a full-size TourBox, Scroll puts the next scene in Preview, the flat Dial drives the T-bar, and the raised Knob rides the speed of the YouTube video in Chrome.
+With a full-size TourBox, Scroll puts the next scene in Preview, the flat Dial drives the T-bar, and the raised Knob rides the speed of the YouTube video in Chrome or in VJster's OBS Browser Source.
 
 1. **Import the preset.** In Fadester Companion click **Import into TourBox Console**: it copies the preset’s path (in your language) and opens TourBox Console. In Console click **Import** beside **Preset List** and paste the path. Import one language only. Do not double-click the `.tb` file: Windows has no app for it.
 2. **Select it.** In Console turn **Auto Switch** off and select **OBS Fadester for TourBox**, so it works whichever application is in front. (Or keep Auto Switch on and link the preset to OBS.)
@@ -63,7 +63,7 @@ From rest, **Tall** sends Preview to Program with the selected transition and **
 | D-pad | Put assigned scenes in Preview (anchors 1–4). |
 | C1 / C2 | Duck music / restore it. |
 | Tall / Short | Preview to Program / read recording status. |
-| Top | Cut Preview live. |
+| Top | Cut Preview to Program. |
 | Side | Video speed back to 1x. |
 | Tour | The menu of readouts, transitions, media, overlay and capture tools. |
 

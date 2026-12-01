@@ -40,11 +40,11 @@ Das war's. Die Lampen oben zeigen *Controller: verbunden* und *Steuerung: ein*.
 
 ## VJster
 
-**VJster 1.5.0** regelt das Tempo eines YouTube-Videos von Ihrem Stream Deck aus: Drehen Sie einen Drehregler, und das Video wird schneller oder langsamer, während es läuft; eine Taste setzt 0.5x, 1x oder 2x. Es funktioniert in einem Chrome-Tab, in einer OBS-Browserquelle oder in beiden; nichts verlässt diesen Computer.
+**VJster 1.6.0** regelt das Tempo eines YouTube-Videos von Ihrem Stream Deck aus: Drehen Sie einen Drehregler, und das Video wird schneller oder langsamer, während es läuft; eine Taste setzt 0.5x, 1x oder 2x. Es funktioniert in einem Chrome-Tab, in einer OBS-Browserquelle oder in beiden; nichts verlässt diesen Computer.
 
 <img src="../../vjster/install-steps.svg" alt="VJster in drei Schritten: 1, die Tasten holen (Fadester for OBS in Stream Deck oder Fadester Companion); 2, die VJster-Erweiterung aus dem Chrome Web Store hinzufügen; 3, ein YouTube-Video abspielen und den Drehregler drehen: das Tempo folgt." width="900">
 
-1. **Die Tasten holen.** Sie haben **Fadester for OBS 0.9.0 oder neuer**? Dann sind die sieben VJster-Aktionen schon da: Überspringen Sie diesen Schritt. Sonst doppelklicken Sie auf `com.jbrick2070.vjster.streamDeckPlugin` und bestätigen die mitgelieferten Profile (**VJster Live +** und **VJster Dual +** für Stream Deck +, **VJster Live** für 15 Tasten, **VJster Mini**).
+1. **Die Tasten holen.** Installieren Sie **Fadester for OBS** von der [Releases-Seite](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); es enthält die sieben VJster-Aktionen. Schon 0.9.0 oder neuer? Überspringen Sie diesen Schritt. Das separate VJster-Plugin ist nicht auf der Releases-Seite: Es wird aus dem Quellcode gebaut ([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Die Chrome-Erweiterung hinzufügen.** Fügen Sie [VJster aus dem Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) hinzu. Ihre Optionsseite öffnet sich einmal.
 3. **Ausprobieren.** Ziehen Sie **VJster Tempo** auf einen Drehregler oder **VJster Tempo-Vorgabe** auf eine Taste (im VJster-Plugin heißen sie **Tempo** und **Tempo-Vorgabe**, oder wechseln Sie zu einem VJster-Profil). Spielen Sie ein YouTube-Video in Chrome ab. Nach wenigen Sekunden zeigt der Streifen TEMPO (oder die Taste 1x), dass es läuft. Drehen Sie den Drehregler.
 

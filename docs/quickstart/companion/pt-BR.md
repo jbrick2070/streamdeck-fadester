@@ -40,11 +40,11 @@ Pronto. As luzes no alto mostram *Controle: conectado* e *Controles: ligados*.
 
 ## VJster
 
-O **VJster 1.5.0** controla a velocidade de um vídeo do YouTube pelo seu Stream Deck: gire um dial e o vídeo acelera ou desacelera enquanto toca; uma tecla põe 0.5x, 1x ou 2x. Funciona numa aba do Chrome, numa fonte de navegador do OBS ou nas duas; nada sai deste computador.
+O **VJster 1.6.0** controla a velocidade de um vídeo do YouTube pelo seu Stream Deck: gire um dial e o vídeo acelera ou desacelera enquanto toca; uma tecla põe 0.5x, 1x ou 2x. Funciona numa aba do Chrome, numa fonte de navegador do OBS ou nas duas; nada sai deste computador.
 
 <img src="../../vjster/install-steps.svg" alt="VJster em três passos: 1, pegue as teclas (Fadester for OBS no Stream Deck, ou Fadester Companion); 2, adicione a extensão VJster pela Chrome Web Store; 3, reproduza um vídeo do YouTube e gire o dial: a velocidade acompanha." width="900">
 
-1. **Pegue as teclas.** Tem o **Fadester for OBS 0.9.0 ou mais recente**? Ele já tem as sete ações do VJster: pule este passo. Senão, clique duas vezes em `com.jbrick2070.vjster.streamDeckPlugin` e aceite os perfis incluídos (**VJster Live +** e **VJster Dual +** para o Stream Deck +, **VJster Live** para 15 teclas, **VJster Mini**).
+1. **Pegue as teclas.** Instale o **Fadester for OBS** pela [página de versões](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); ele tem as sete ações do VJster. Já tem 0.9.0 ou mais recente? Pule este passo. O plugin VJster separado não está nessa página: ele é compilado a partir do código-fonte ([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Adicione a extensão do Chrome.** Adicione o [VJster pela Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). A página de opções dele abre uma vez.
 3. **Experimente.** Arraste **VJster Speed** para um dial ou **VJster Speed Preset** para uma tecla (o Stream Deck mostra os nomes das ações em inglês; no plugin VJster eles se chamam **Speed** e **Speed Preset**, ou mude para um perfil do VJster). Reproduza um vídeo do YouTube no Chrome. Em poucos segundos a faixa VELOCIDADE (SPEED em inglês) ou a tecla 1x mostra que ele está tocando. Gire o dial.
 

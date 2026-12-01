@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "Ride the speed and quality of the video playing in Chrome from your Stream Deck: dials for speed, fine nudge and FX speed, keys for presets, play/pause and tab pinning. Works with the VJster Chrome extension; nothing leaves this computer.",
+  "Description": "Ride the speed and quality of the video in Chrome, or the speed of a YouTube video in an OBS Browser Source, from your Stream Deck or OpenDeck: dials for speed, fine nudge and FX speed, keys for presets, play/pause and tab pinning. Works with the VJster Chrome extension and VJster's OBS page; nothing leaves this computer.",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Speed",

@@ -40,11 +40,11 @@ Fadester Companion 让你在 Windows 上用 Xbox 或其他 XInput 游戏手柄�
 
 ## VJster
 
-**VJster 1.5.0** 让你用 Stream Deck 控制 YouTube 视频的速度：转动旋钮，视频在播放中加快或放慢；按一个键即可设为 0.5x、1x 或 2x。它可用于 Chrome 标签页、OBS 浏览器源或两者；任何数据都不会离开这台电脑。
+**VJster 1.6.0** 让你用 Stream Deck 控制 YouTube 视频的速度：转动旋钮，视频在播放中加快或放慢；按一个键即可设为 0.5x、1x 或 2x。它可用于 Chrome 标签页、OBS 浏览器源或两者；任何数据都不会离开这台电脑。
 
 <img src="../../vjster/install-steps.svg" alt="VJster 三步上手：1，获取按键（Stream Deck 中的 Fadester for OBS，或 Fadester Companion）；2，从 Chrome Web Store 添加 VJster 扩展；3，播放 YouTube 视频并转动旋钮：速度随之变化。" width="900">
 
-1. **获取按键。** 已有 **Fadester for OBS 0.9.0 或更高版本**？其中已经包含七个 VJster 操作，可以跳过这一步。否则双击 `com.jbrick2070.vjster.streamDeckPlugin`，并同意安装附带的配置文件（适用于 Stream Deck + 的 **VJster Live +** 和 **VJster Dual +**，适用于 15 键的 **VJster Live**，以及 **VJster Mini**）。
+1. **获取按键。** 从[发布页面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)安装 **Fadester for OBS**，其中包含七个 VJster 操作。已有 0.9.0 或更高版本？跳过这一步。独立的 VJster 插件不在发布页面上，需要从源代码构建（[For developers](../../vjster/INSTALL.md#for-developers)）。
 2. **添加 Chrome 扩展。** 添加 [Chrome Web Store 中的 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)。它的选项页面会打开一次。
 3. **试一试。** 把 **VJster 速度** 拖到旋钮上，或把 **VJster 速度预设** 拖到按键上（在 VJster 插件中名为 **速度** 和 **速度预设**，也可以切换到某个 VJster 配置文件）。在 Chrome 中播放一个 YouTube 视频。几秒内，速度 触控条（或 1x 键）会显示正在播放。转动旋钮。
 

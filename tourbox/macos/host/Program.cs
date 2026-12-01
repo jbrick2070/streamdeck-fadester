@@ -188,8 +188,8 @@ internal static class MacDevelopmentHost
         Password arguments are unsupported. No configuration is created or rewritten.
         --input-app with --map explicitly enables the separate exclusive shortcut
         helper after OBS/native validation. Without both, only stdin input is used.
-        --read-only permits preview.status, fader.status, recording.status and
-        host.native.status (the actual native slider readback).
+        --read-only permits preview.status, fader.status, recording.status, mix.status
+        and host.native.status (the actual native slider readback).
         It disables the mix server/monitor and rejects OBS writes, native moves,
         --enable-mix and --input-app. Native startup inspection is still read-only.
         --no-mix-provider disables grouped mixing and its event server for a

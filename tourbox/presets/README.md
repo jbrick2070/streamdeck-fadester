@@ -1,6 +1,6 @@
 # OBS Fadester for TourBox preset for Windows
 
-The TourBox preset for Fadester Companion: the flat Dial drives OBS's Studio Mode fader, Scroll picks the Preview scene, and the raised Knob rides the speed of the YouTube video in Chrome through VJster.
+The TourBox preset for Fadester Companion: the flat Dial drives OBS's Studio Mode fader, Scroll picks the Preview scene, and the raised Knob rides the speed of the YouTube video through VJster (in Chrome or an OBS Browser Source).
 
 ## Quick start
 
@@ -35,7 +35,7 @@ The menu, in display order:
 1. Read Preview & Program
 2. Read fade position
 3. Check audio inputs
-4. Sync preview to live scene
+4. Sync preview to Program
 5. Duck music
 6. Restore music level
 7. Undo last audio change

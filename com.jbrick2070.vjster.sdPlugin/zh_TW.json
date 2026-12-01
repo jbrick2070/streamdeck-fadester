@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "在 Stream Deck 上控制 Chrome 中正在播放的影片速度與畫質：旋鈕調整速度、微調和 FX 速度，按鍵用於預設、播放/暫停和固定分頁。搭配 VJster Chrome 擴充功能使用；任何資料都不會離開這台電腦。",
+  "Description": "在 Stream Deck 或 OpenDeck 上控制 Chrome 中影片的速度與畫質，或 OBS 瀏覽器來源中 YouTube 影片的速度：旋鈕調整速度、微調和 FX 速度，按鍵用於預設、播放/暫停和固定分頁。搭配 VJster Chrome 擴充功能和 VJster 的 OBS 頁面使用；任何資料都不會離開這台電腦。",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "速度",

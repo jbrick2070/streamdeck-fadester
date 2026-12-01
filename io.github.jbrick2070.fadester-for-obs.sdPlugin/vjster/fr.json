@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "Pilotez la vitesse et la qualité de la vidéo lue dans Chrome depuis votre Stream Deck : molettes pour la vitesse, le réglage fin et la vitesse FX, touches pour les valeurs fixes, lecture/pause et l'épinglage de l'onglet. Fonctionne avec l'extension VJster pour Chrome ; rien ne quitte cet ordinateur.",
+  "Description": "Pilotez la vitesse et la qualité de la vidéo dans Chrome, ou la vitesse d'une vidéo YouTube dans une source Navigateur web d'OBS, depuis votre Stream Deck ou OpenDeck : molettes pour la vitesse, le réglage fin et la vitesse FX, touches pour les valeurs fixes, lecture/pause et l'épinglage de l'onglet. Fonctionne avec l'extension VJster pour Chrome et la page OBS de VJster ; rien ne quitte cet ordinateur.",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Vitesse",

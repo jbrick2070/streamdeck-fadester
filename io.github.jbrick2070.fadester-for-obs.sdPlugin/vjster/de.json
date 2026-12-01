@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "Steuern Sie Tempo und Qualität des Videos, das in Chrome läuft, vom Stream Deck aus: Drehregler für Tempo, Feinschritte und FX-Tempo, Tasten für feste Vorgaben, Wiedergabe/Pause und Tab-Anheften. Arbeitet mit der VJster-Erweiterung für Chrome; nichts verlässt diesen Computer.",
+  "Description": "Steuern Sie Tempo und Qualität des Videos in Chrome oder das Tempo eines YouTube-Videos in einer OBS-Browserquelle vom Stream Deck oder von OpenDeck aus: Drehregler für Tempo, Feinschritte und FX-Tempo, Tasten für feste Vorgaben, Wiedergabe/Pause und Tab-Anheften. Arbeitet mit der VJster-Erweiterung für Chrome und der OBS-Seite von VJster; nichts verlässt diesen Computer.",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Tempo",

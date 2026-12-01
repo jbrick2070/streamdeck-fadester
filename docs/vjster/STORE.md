@@ -57,9 +57,9 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 | Host `ws://127.0.0.1/*` | The connection to the VJster companion on this computer. |
 | Remote code | None. All code is in the package. |
 
-**Data use form:** it collects no user data for transmission anywhere. Tick none of the collected data types; certify that data is not sold, not used for unrelated purposes and not used for creditworthiness. The keyboard hotkeys (version 1.5.1) are off until the user turns them on, look at a key only to act on `[`, `]` or `\`, and keep and send no key; `PRIVACY.md` says so, and the policy URL below must show that text before the version is submitted (merge it first).
+**Data use form:** it collects no user data for transmission anywhere. Tick none of the collected data types; certify that data is not sold, not used for unrelated purposes and not used for creditworthiness. The keyboard hotkeys (version 1.5.1) are off until the user turns them on, look at a key only to act on `[`, `]` or `\`, and keep and send no key; `PRIVACY.md` says so.
 
-**Screenshots** (1280x800): the options page; a YouTube tab with the deck simulator beside it. To be added before submission.
+**Screenshots** (1280x800): the options page; a YouTube tab with the deck simulator beside it.
 
 **What changed in 1.6.0** (written on 29 November 2026; the dashboard has no release-notes field, so this is for the description or the reviewer if wanted; English only, as the listing is):
 
@@ -67,6 +67,6 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 
 ## 4. After it is listed
 
-1. The dashboard shows the extension's **id**. Give it to the install steps in [INSTALL.md](INSTALL.md): paste it into the VJster settings on the deck so only this extension can connect (R-LNK-2).
-2. Replace "loaded unpacked for now" in INSTALL.md with the store link, and keep the unpacked zip as the way to get the "every site" option.
-3. Each new version: first check the store's live version (the dashboard's item page, or the public store page's **Version** line), and any version still waiting for review there. The store refuses an upload whose version is not higher than the published one, so if `version` in `vjster-extension/manifest.json` is not higher than both, raise it (for 1.6.0: 1.5.2 was live on 29 November 2026; if the store already shows 1.6.0 or later, go to 1.6.1). Then build, pack with `--store`, then in the dashboard open the item, choose **Package**, **Upload new package**, check that the description and the privacy answers above still hold, and submit for review. A version that adds a feature the listing does not mention needs its description updated too (1.5.1: the keyboard hotkeys paragraph in section 3).
+The extension's id (`daohboebokfmamkblejcpbblfnaijgnb`) and the store link are in [INSTALL.md](INSTALL.md).
+
+1. Each new version: first check the store's live version (the dashboard's item page, or the public store page's **Version** line), and any version still waiting for review there. The store refuses an upload whose version is not higher than the published one, so if `version` in `vjster-extension/manifest.json` is not higher than both, raise it (for 1.6.0: 1.5.2 was live on 29 November 2026; if the store already shows 1.6.0 or later, go to 1.6.1). Then build, pack with `--store`, then in the dashboard open the item, choose **Package**, **Upload new package**, check that the description and the privacy answers above still hold, and submit for review. A version that adds a feature the listing does not mention needs its description updated too (1.5.1: the keyboard hotkeys paragraph in section 3).

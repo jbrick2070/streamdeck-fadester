@@ -16,11 +16,12 @@ npx rollup -c vjster-extension/rollup.config.mjs
 1.1 **Load unpacked (D-3 a).** In Chrome open `chrome://extensions`, turn on
 Developer mode, choose "Load unpacked" and pick `vjster-extension/bin`.
 Expected: VJster appears with its icon and no error; the details page lists
-the YouTube host permission. Note whether Chrome warns about
+the YouTube and all-sites host permissions. Note whether Chrome warns about
 `ws://127.0.0.1/*` (V-12).
 
 1.2 **Options page.** Open VJster's options. Expected: port 48150, the
-extension's 32-letter id, the all-sites box unticked. Save 48151, reopen:
+extension's 32-letter id, the all-sites box ticked (a `--store` build hides
+it). Save 48151, reopen:
 48151 is kept; set it back to 48150.
 
 1.3 **Link to a stub server (no Stream Deck needed).** In a terminal at the
@@ -56,14 +57,13 @@ Short, then back to a normal video, then to music.youtube.com. Expected: each
 watch page reports its video; a Short or the home page reports `rate: null`
 or a video, never stale data from the previous page.
 
-1.8 **All sites (D-4).** Tick "Control videos on every site", accept Chrome's
-prompt, reload a page with a plain HTML video (for example a news site).
-Expected: its video reports `capabilities: ["speed", "transport"]`. Untick: at
-once, without a reload, the worker ignores its reports and the `state` events
-leave it. Reopen the options page: the box is unticked, also when the status said
-Chrome kept the permission. Tick it again, reload the extension on
-`chrome://extensions`, then reload the news page: it reports again without
-touching the box.
+1.8 **All sites (D-4).** "Control videos on every site" starts ticked, with no
+Chrome prompt. Reload a page with a plain HTML video (for example a news site).
+Expected: its video reports `capabilities: ["speed", "transport"]`. Untick the
+box: at once, without a reload, the worker ignores its reports and the `state`
+events leave it. Reopen the options page: the box is unticked. Tick it again,
+reload the extension on `chrome://extensions`, then reload the news page: it
+reports again without touching the box.
 
 1.9 **Two tabs (R-TGT-1).** With 1.3 running, play a video in one tab, then
 another in a second tab. Expected: the `state` events follow the second; pause

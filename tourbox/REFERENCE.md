@@ -12,7 +12,7 @@ The details behind [README.md](README.md): every TourBox combination, the Tour m
 | D-pad | Put assigned scenes in Preview. Up, Right, Down and Left correspond to anchors 1–4; an anchor nobody chose uses the scene at that place in OBS's scene list (anchor 1 = the first scene). |
 | C1 / C2 | Duck music / restore the saved bed level. |
 | Tall / Short | Preview to Program / read recording status (read-only). |
-| Top | Cut Preview live. |
+| Top | Cut Preview to Program. |
 | Side | Video speed back to 1x. |
 | Tour / Side + Tour | Open the same menu of readouts, transitions, media, overlay and capture tools. |
 
@@ -78,10 +78,10 @@ Add the free **VJster** extension to Chrome from the [Chrome Web Store](https://
 | Do | With |
 | --- | --- |
 | Speed | Turn the **raised Knob**; press and turn for 0.05 steps |
-| Read the video | Tap the Knob |
+| Play / pause | Tap the Knob |
 | Back to 1x | Tap **Side** (or hold Side and press the Knob) |
 | Quality | Press and turn **Scroll**; **Tour** has quality back to Auto |
-| Play / pause | **Side + D-pad Up** |
+| Read the video | **Side + D-pad Up** |
 
 - With several videos playing, the extension picks the active tab of the focused Chrome window, else the one that started last, so pause the others; the TourBox has no pin.
 - In a YouTube playlist the speed carries to the next video, quality returns to Auto, and there is no next or previous.

@@ -40,11 +40,11 @@ Xbox 컨트롤러(또는 XInput 호환 패드)로 OBS를 조작하세요. 오른
 
 ## VJster
 
-**VJster 1.5.0**은 Stream Deck으로 YouTube 동영상의 속도를 조절합니다. 다이얼을 돌리면 재생 중인 동영상이 빨라지거나 느려지고, 키로 0.5x, 1x, 2x를 고를 수 있습니다. Chrome 탭, OBS 브라우저 소스, 또는 둘 다에서 동작하며, 이 컴퓨터 밖으로는 아무것도 나가지 않습니다.
+**VJster 1.6.0**은 Stream Deck으로 YouTube 동영상의 속도를 조절합니다. 다이얼을 돌리면 재생 중인 동영상이 빨라지거나 느려지고, 키로 0.5x, 1x, 2x를 고를 수 있습니다. Chrome 탭, OBS 브라우저 소스, 또는 둘 다에서 동작하며, 이 컴퓨터 밖으로는 아무것도 나가지 않습니다.
 
 <img src="../../vjster/install-steps.svg" alt="VJster 3단계: 1, 키 준비(Stream Deck의 Fadester for OBS 또는 Fadester Companion). 2, Chrome Web Store에서 VJster 확장 프로그램 추가. 3, YouTube 동영상을 재생하고 다이얼을 돌리면 속도가 따라옵니다." width="900">
 
-1. **키를 준비합니다.** **Fadester for OBS 0.9.0 이상**이 있나요? 그렇다면 VJster 동작 일곱 개가 이미 들어 있으니 이 단계는 건너뛰세요. 없다면 `com.jbrick2070.vjster.streamDeckPlugin`을 더블클릭하고 함께 들어 있는 프로필(Stream Deck +용 **VJster Live +**와 **VJster Dual +**, 15키용 **VJster Live**, **VJster Mini**) 설치를 수락하세요.
+1. **키를 준비합니다.** [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)에서 **Fadester for OBS**를 설치하세요. VJster 동작 일곱 개가 들어 있습니다. 이미 0.9.0 이상이 있으면 이 단계는 건너뛰세요. 별도의 VJster 플러그인은 릴리스 페이지에 없으며 소스에서 빌드합니다([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Chrome 확장 프로그램을 추가합니다.** [Chrome Web Store에서 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)를 추가하세요. 옵션 페이지가 한 번 열립니다.
 3. **사용해 봅니다.** **VJster 속도**를 다이얼에, 또는 **VJster 속도 프리셋**을 키에 끌어 놓으세요(VJster 플러그인에서는 **속도**와 **속도 프리셋**이며, VJster 프로필로 바꿔도 됩니다). Chrome에서 YouTube 동영상을 재생하세요. 몇 초 안에 속도 스트립(또는 1x 키)에 재생 중으로 표시됩니다. 다이얼을 돌리세요.
 

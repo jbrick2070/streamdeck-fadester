@@ -1,6 +1,6 @@
 {
   "Name": "VJster",
-  "Description": "Chrome에서 재생 중인 동영상의 속도와 화질을 Stream Deck에서 조절합니다. 다이얼로 속도, 미세 조정, FX 속도를, 키로 프리셋, 재생/일시중지, 탭 고정을 다룹니다. VJster Chrome 확장 프로그램과 함께 작동하며, 어떤 데이터도 이 컴퓨터 밖으로 나가지 않습니다.",
+  "Description": "Chrome 동영상의 속도와 화질, 또는 OBS 브라우저 소스에 있는 YouTube 동영상의 속도를 Stream Deck이나 OpenDeck에서 조절합니다. 다이얼로 속도, 미세 조정, FX 속도를, 키로 프리셋, 재생/일시중지, 탭 고정을 다룹니다. VJster Chrome 확장 프로그램 및 VJster의 OBS 페이지와 함께 작동하며, 어떤 데이터도 이 컴퓨터 밖으로 나가지 않습니다.",
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "속도",

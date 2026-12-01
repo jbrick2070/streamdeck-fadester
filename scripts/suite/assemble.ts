@@ -58,6 +58,24 @@ export function suitePageStrings(source: string, fadesterDir: string): string {
   return source.slice(0, start) + JSON.stringify(tables, null, 2) + source.slice(close);
 }
 
+/**
+ * The settings page's English text before its script fills it in: the suite's badge and note (from the English table
+ * suitePageStrings made), so the page never says "all VJster controls", not even before it is translated.
+ */
+export function suitePageFallback(page: string, strings: string): string {
+  const open = strings.indexOf("window.VJSTER_PI_STRINGS = ") + "window.VJSTER_PI_STRINGS = ".length;
+  const pi = record(record(record(JSON.parse(strings.slice(open, strings.lastIndexOf(";")))).en).pi);
+  const escape = (value: string): string => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  let result = page;
+  for (const key of ["languageBadge", "languageNote"]) {
+    const value = pi[key];
+    const pattern = new RegExp(`(data-i18n="${key}">)[^<]*(<)`);
+    if (typeof value !== "string" || !pattern.test(result)) throw new Error(`the VJster settings page's ${key} text is no longer where the suite expects it`);
+    result = result.replace(pattern, (_match, before: string, after: string) => before + escape(value) + after);
+  }
+  return result;
+}
+
 /** Every file the assembly owns, by path inside the Fadester plugin folder, as the bytes it must have. */
 export function wanted(root: string): Map<string, Buffer | string> {
   const fadester = join(root, FADESTER);
@@ -112,8 +130,9 @@ export function wanted(root: string): Map<string, Buffer | string> {
   }
   out.set("layouts/vjster-strip.json", readFileSync(join(vjster, "layouts", "vjster-strip.json")));
   for (const file of ["vjster.js", "vjster.css"]) out.set(`ui/vjster/${file}`, readFileSync(join(vjster, "ui", file)));
-  out.set("ui/vjster/i18n.js", suitePageStrings(readFileSync(join(vjster, "ui", "i18n.js"), "utf8"), fadester));
-  const page = readFileSync(join(vjster, "ui", "vjster.html"), "utf8");
+  const strings = suitePageStrings(readFileSync(join(vjster, "ui", "i18n.js"), "utf8"), fadester);
+  out.set("ui/vjster/i18n.js", strings);
+  const page = suitePageFallback(readFileSync(join(vjster, "ui", "vjster.html"), "utf8"), strings);
   if (!page.includes('<script src="vjster.js"></script>')) throw new Error("the VJster settings page no longer loads vjster.js the way the suite expects");
   out.set("ui/vjster/vjster.html", page.replace('<script src="vjster.js"></script>', '<script src="suite.js"></script>\n    <script src="vjster.js"></script>'));
   out.set(

@@ -40,11 +40,11 @@ Dat is alles. De lampjes bovenaan tonen *Controller: verbonden* en *Bediening: a
 
 ## VJster
 
-**VJster 1.5.0** regelt het tempo van een YouTube-video vanaf je Stream Deck: draai aan een draaiknop en de video gaat sneller of langzamer terwijl hij speelt; een toets zet 0.5x, 1x of 2x. Het werkt in een Chrome-tabblad, in een OBS-browserbron of in allebei; er gaat niets van deze computer af.
+**VJster 1.6.0** regelt het tempo van een YouTube-video vanaf je Stream Deck: draai aan een draaiknop en de video gaat sneller of langzamer terwijl hij speelt; een toets zet 0.5x, 1x of 2x. Het werkt in een Chrome-tabblad, in een OBS-browserbron of in allebei; er gaat niets van deze computer af.
 
 <img src="../../vjster/install-steps.svg" alt="VJster in drie stappen: 1, zorg voor de toetsen (Fadester for OBS in Stream Deck, of Fadester Companion); 2, voeg de VJster-extensie toe uit de Chrome Web Store; 3, speel een YouTube-video af en draai aan de draaiknop: het tempo volgt." width="900">
 
-1. **Zorg voor de toetsen.** Heb je **Fadester for OBS 0.9.0 of nieuwer**? Dan heb je de zeven VJster-acties al: sla deze stap over. Dubbelklik anders op `com.jbrick2070.vjster.streamDeckPlugin` en accepteer de meegeleverde profielen (**VJster Live +** en **VJster Dual +** voor Stream Deck +, **VJster Live** voor 15 toetsen, **VJster Mini**).
+1. **Zorg voor de toetsen.** Installeer **Fadester for OBS** van de [releasepagina](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); daarin zitten de zeven VJster-acties. Heb je al 0.9.0 of nieuwer? Sla deze stap over. De losse VJster-plugin staat niet op de releasepagina: die bouw je uit de broncode ([For developers](../../vjster/INSTALL.md#for-developers)).
 2. **Voeg de Chrome-extensie toe.** Voeg [VJster uit de Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) toe. De optiepagina gaat één keer open.
 3. **Probeer het.** Sleep **VJster Speed** op een draaiknop of **VJster Speed Preset** op een toets (Stream Deck toont de actienamen in het Engels; in de VJster-plugin heten ze **Speed** en **Speed Preset**, of schakel over naar een VJster-profiel). Speel een YouTube-video af in Chrome. Binnen een paar seconden laat de strook TEMPO (SPEED in het Engels) of de toets 1x zien dat hij speelt. Draai aan de draaiknop.
 

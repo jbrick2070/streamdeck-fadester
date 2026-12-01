@@ -110,6 +110,7 @@ FinVjsterSdRunning=Stream Deck'teki ayrı VJster eklentisi değiştirilmedi: Str
 FinUpgradeOdRunning=OpenDeck'teki eski eklentiler değiştirilmedi: OpenDeck açıktı. OpenDeck'i kapatın ve kurulumu yeniden çalıştırın.
 FinUpgradeOdFailed=Eski bir eklenti hâlâ OpenDeck'te: kurulum onu değiştiremedi. Tuşlarınız eskisi gibi çalışır.
 FinUpgradeOdVjsterObs=Ayrı VJster eklentisi hâlâ OpenDeck'te: OBS bağlantısı Fadester for OBS'teki VJster'inkinden farklı olduğu için kurulum, OBS'teki VJster sayfalarınız çalışmaya devam etsin diye onu korudu. Tuşlarınız eskisi gibi çalışır.
+FinUpgradeOdOldIdObs=Eski Fadester for OBS hâlâ OpenDeck'te: VJster'inin OBS bağlantısı güncel Fadester for OBS'teki VJster'inkinden farklı olduğu için kurulum, OBS'teki VJster sayfalarınız çalışmaya devam etsin diye onu korudu. Tuşlarınız eskisi gibi çalışır.
 FinUpgradeOdRestoreFailed=Kurulum OpenDeck'teki eski eklentilerinizi değiştirmeyi bitiremedi ve bazı OpenDeck tuşları çalışmayabilir. Düzenlerinizin önceki hali %1 içinde: OpenDeck kapalıyken onları geri kopyalayın.
 FinOldExt=Önceki bir Suite Setup'tan kalan eski bir VJster hâlâ Chrome'da.
 FinBothIds=Fadester for OBS, Stream Deck'te iki kez var: 0.10 öncesinden eski bir kopya ve güncel olan.

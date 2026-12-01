@@ -110,6 +110,7 @@ FinVjsterSdRunning=Il plugin VJster separato in Stream Deck non è stato sostitu
 FinUpgradeOdRunning=I plugin precedenti in OpenDeck non sono stati sostituiti: OpenDeck era aperto. Chiudi OpenDeck ed esegui di nuovo il programma di installazione.
 FinUpgradeOdFailed=Un plugin precedente è ancora in OpenDeck: il programma di installazione non è riuscito a sostituirlo. I tuoi tasti funzionano come prima.
 FinUpgradeOdVjsterObs=Il plugin VJster separato è ancora in OpenDeck: la sua connessione a OBS è diversa da quella del VJster di Fadester for OBS, quindi il programma di installazione lo ha mantenuto perché le tue pagine VJster in OBS continuino a funzionare. I tuoi tasti funzionano come prima.
+FinUpgradeOdOldIdObs=Il Fadester for OBS precedente è ancora in OpenDeck: la connessione a OBS del suo VJster è diversa da quella del VJster del Fadester for OBS attuale, quindi il programma di installazione lo ha mantenuto perché le tue pagine VJster in OBS continuino a funzionare. I tuoi tasti funzionano come prima.
 FinUpgradeOdRestoreFailed=Il programma di installazione non è riuscito a finire di sostituire i plugin precedenti in OpenDeck e alcuni tasti di OpenDeck potrebbero non funzionare. I tuoi layout com'erano sono in %1: ricopiali con OpenDeck chiuso.
 FinOldExt=Un VJster precedente, da un Suite Setup di prima, è ancora in Chrome.
 FinBothIds=Fadester for OBS è due volte in Stream Deck: una copia precedente alla 0.10 e quella attuale.

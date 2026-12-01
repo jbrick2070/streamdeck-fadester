@@ -2119,11 +2119,13 @@ internal sealed class TbarJournal
     /** The self-tests only: a disk operation that fails (true: fail this one), and a pause before a background write. */
     internal sealed class Seams
     {
-        public Func<bool>? Fail;
-        public Action? BeforeBackgroundWrite;
-        public Action<int>? BeforeRead; // with the attempt's number
-        public Func<bool>? FailDelete;  // the probe's removal
-        public Func<bool>? FailLook;    // the look that confirms the journal is gone: an access or storage error
+        // Properties, not fields: a build that compiles no self-test assigning one (the Mac host) has no unassigned-field
+        // warning, which is an error there (CS0649).
+        public Func<bool>? Fail { get; set; }
+        public Action? BeforeBackgroundWrite { get; set; }
+        public Action<int>? BeforeRead { get; set; } // with the attempt's number
+        public Func<bool>? FailDelete { get; set; }  // the probe's removal
+        public Func<bool>? FailLook { get; set; }    // the look that confirms the journal is gone: an access or storage error
     }
     internal Seams? TestSeams { get; init; }
 

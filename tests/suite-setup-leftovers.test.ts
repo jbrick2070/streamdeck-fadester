@@ -351,7 +351,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
 
   it("has every step, detail and finish sentence in all 13 languages", () => {
     for (const code of ["en", ...codes]) {
-      for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "FinVjsterSdRunning", "LeftDetailVjster", "LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster", "DoneVjsterSdReplaced", "DoneUpgradeOd", "DoneUpgradeOdVjster", "FinUpgradeOdRunning", "FinUpgradeOdFailed", "FinUpgradeOdVjsterObs", "DoneSdStarter"]) {
+      for (const key of ["LeftStepVjsterSd", "LeftStepUpgradeOd", "FinVjsterLeft", "FinOldIdOdLeft", "FinSdPending", "FinOldExt", "FinBothIds", "FinOldIdSd", "FinVjsterSdRunning", "LeftDetailVjster", "LeftDetailUpgradeOd", "LeftDetailUpgradeOdVjster", "DoneVjsterSdReplaced", "DoneUpgradeOd", "DoneUpgradeOdVjster", "FinUpgradeOdRunning", "FinUpgradeOdFailed", "FinUpgradeOdVjsterObs", "FinUpgradeOdOldIdObs", "DoneSdStarter"]) {
         expect(message(code, key).trim(), `${code} ${key}`).not.toBe("");
       }
     }
@@ -427,7 +427,7 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(run).toContain("Log('OD-UPGRADE: the backup of OpenDeck''s layouts and settings is in ' + Backup + '.');");
     const summary = body("BuildSummary");
     expect(summary).toMatch(/if OdUpgradeState = 2 then\s+SetFinish\('FIN-OD-UPGRADE-OPEN', CustomMessage\('FinUpgradeOdRunning'\), 'opendeck-upgrade'\)/);
-    expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and \(LeftStays\(LVjsterOd\) or LeftStays\(LOldIdOd\)\) then\s+begin[\s\S]*?if LeftStays\(LOldIdOd\) or not \(OdVjsterObsDiffers and LeftStays\(LVjsterOd\)\) then\s+SetFinish\('FIN-OD-UPGRADE-FAILED', CustomMessage\('FinUpgradeOdFailed'\), 'opendeck-upgrade'\);/);
+    expect(summary).toMatch(/else if \(OdUpgradeState = 3\) and \(LeftStays\(LVjsterOd\) or LeftStays\(LOldIdOd\)\) then\s+begin[\s\S]*?if \(LeftStays\(LOldIdOd\) and not OdOldIdObsDiffers\) or \(LeftStays\(LVjsterOd\) and not OdVjsterObsDiffers\) then\s+SetFinish\('FIN-OD-UPGRADE-FAILED', CustomMessage\('FinUpgradeOdFailed'\), 'opendeck-upgrade'\);/);
     expect(body("RunLeftoverMoves")).toContain("SetOutcome('MOVED-' + LeftMarker(Id), CustomMessage('DoneVjsterSdReplaced'));");
     // no outcome names a folder (F3): the moved-aside path is in the log and moved.txt
     expect(script).not.toMatch(/SetOutcome\([^;]*LeftMovedTo/);
@@ -442,6 +442,12 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(run).toContain("if LeftOffered[LVjsterOd] and (Pos('CONFLICT com.jbrick2070.vjster obs-connection ', Lines[I]) = 1) then OdVjsterObsDiffers := True;");
     expect(summary).toMatch(/\}\s+if OdVjsterObsDiffers and LeftStays\(LVjsterOd\) then\s+SetFinish\('FIN-OD-VJSTER-OBS', CustomMessage\('FinUpgradeOdVjsterObs'\), 'opendeck-upgrade'\);/);
     expect(message("en", "FinUpgradeOdVjsterObs")).toContain("Your keys work as before.");
+    // the older Fadester for OBS kept for the same reason: its own plain line, with the same Help
+    expect(run).toContain("if LeftOffered[LOldIdOd] and (Pos('CONFLICT com.jbrick2070.fadester-for-obs obs-connection ', Lines[I]) = 1) then OdOldIdObsDiffers := True;");
+    expect(summary).toMatch(/if OdOldIdObsDiffers and LeftStays\(LOldIdOd\) then\s+SetFinish\('FIN-OD-OLDID-OBS', CustomMessage\('FinUpgradeOdOldIdObs'\), 'opendeck-upgrade'\);/);
+    expect(message("en", "FinUpgradeOdOldIdObs")).toContain("Your keys work as before.");
+    // the help topic names both plugins, in every language
+    expect(read("docs/help-src/locales/en.json")).toContain("of the separate VJster plugin, or of the VJster in the older Fadester for OBS, differs");
   });
 
   it("makes no backup folder and no moved.txt line unless the helper made a backup, and reads its result as UTF-8", () => {

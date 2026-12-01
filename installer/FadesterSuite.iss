@@ -309,6 +309,7 @@ en.FinVjsterSdRunning=The separate VJster plugin in Stream Deck wasn't replaced:
 en.FinUpgradeOdRunning=Your older plugins in OpenDeck weren't replaced: OpenDeck was open. Close OpenDeck and run setup again.
 en.FinUpgradeOdFailed=An older plugin is still in OpenDeck: setup could not replace it. Your keys work as before.
 en.FinUpgradeOdVjsterObs=The separate VJster plugin is still in OpenDeck: its OBS connection differs from the VJster in Fadester for OBS, so setup kept it to keep your VJster pages in OBS working. Your keys work as before.
+en.FinUpgradeOdOldIdObs=The older Fadester for OBS is still in OpenDeck: the OBS connection of its VJster differs from the VJster in the current Fadester for OBS, so setup kept it to keep your VJster pages in OBS working. Your keys work as before.
 en.FinUpgradeOdRestoreFailed=Setup could not finish replacing your older plugins in OpenDeck, and some OpenDeck keys may not work. Your layouts as they were are in %1: copy them back with OpenDeck closed.
 en.FinOldExt=An older VJster from an earlier Suite Setup is still in Chrome.
 en.FinBothIds=Fadester for OBS is in Stream Deck twice: an older copy from before 0.10 and the current one.
@@ -494,6 +495,8 @@ var
   { The OpenDeck upgrade left the separate VJster plugin whole because its OBS connection (port or token) differs from
     the current plugin's VJster (the helper's CONFLICT line; Codex review of 1.6.0, r1, 3). }
   OdVjsterObsDiffers: Boolean;
+  { The same for the older Fadester for OBS: its VJster's OBS connection differs (CONFLICT com.jbrick2070.fadester-for-obs). }
+  OdOldIdObsDiffers: Boolean;
   SdHadFadester: Boolean;
   { Parts whose installer runs in this run, and how many ran so far ("Installing ... (k of N)"). }
   PartsTotal, PartsDone: Integer;
@@ -2218,6 +2221,7 @@ begin
     Log('OD-UPGRADE: ' + Lines[I]);
     if Pos('BACKUP ', Lines[I]) = 1 then BackedUp := True;
     if LeftOffered[LVjsterOd] and (Pos('CONFLICT com.jbrick2070.vjster obs-connection ', Lines[I]) = 1) then OdVjsterObsDiffers := True;
+    if LeftOffered[LOldIdOd] and (Pos('CONFLICT com.jbrick2070.fadester-for-obs obs-connection ', Lines[I]) = 1) then OdOldIdObsDiffers := True;
   end;
   Log('OD-UPGRADE: the helper ended with exit code ' + IntToStr(Code) + '.');
   { moved.txt names the backup only when there is one (nothing to change: no backup, no line). }
@@ -3523,7 +3527,9 @@ begin
       Fadester for OBS stays too (Sonnet QA of the r1 fixes, S3). The general line for anything else that stays. }
     if OdVjsterObsDiffers and LeftStays(LVjsterOd) then
       SetFinish('FIN-OD-VJSTER-OBS', CustomMessage('FinUpgradeOdVjsterObs'), 'opendeck-upgrade');
-    if LeftStays(LOldIdOd) or not (OdVjsterObsDiffers and LeftStays(LVjsterOd)) then
+    if OdOldIdObsDiffers and LeftStays(LOldIdOd) then
+      SetFinish('FIN-OD-OLDID-OBS', CustomMessage('FinUpgradeOdOldIdObs'), 'opendeck-upgrade');
+    if (LeftStays(LOldIdOd) and not OdOldIdObsDiffers) or (LeftStays(LVjsterOd) and not OdVjsterObsDiffers) then
       SetFinish('FIN-OD-UPGRADE-FAILED', CustomMessage('FinUpgradeOdFailed'), 'opendeck-upgrade');
   end
   else

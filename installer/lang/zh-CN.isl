@@ -110,6 +110,7 @@ FinVjsterSdRunning=Stream Deck 中单独的 VJster 插件未被替换：Stream D
 FinUpgradeOdRunning=OpenDeck 中的旧插件未被替换：OpenDeck 当时是打开的。请关闭 OpenDeck，然后重新运行安装程序。
 FinUpgradeOdFailed=OpenDeck 中仍有一个旧插件：安装程序无法替换它。你的按钮照常工作。
 FinUpgradeOdVjsterObs=OpenDeck 中仍有单独的 VJster 插件：它的 OBS 连接与 Fadester for OBS 中的 VJster 不同，因此安装程序保留了它，让你在 OBS 中的 VJster 页面继续正常工作。你的按钮照常工作。
+FinUpgradeOdOldIdObs=OpenDeck 中仍有旧版 Fadester for OBS：它的 VJster 的 OBS 连接与当前 Fadester for OBS 中的 VJster 不同，因此安装程序保留了它，让你在 OBS 中的 VJster 页面继续正常工作。你的按钮照常工作。
 FinUpgradeOdRestoreFailed=安装程序未能完成替换 OpenDeck 中的旧插件，部分 OpenDeck 按键可能无法使用。替换前的布局在 %1：请在关闭 OpenDeck 后把它们复制回去。
 FinOldExt=之前的 Suite Setup 留下的旧版 VJster 仍在 Chrome 中。
 FinBothIds=Stream Deck 中有两份 Fadester for OBS：0.10 之前的旧版和当前版本。

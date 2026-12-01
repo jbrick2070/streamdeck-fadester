@@ -1570,6 +1570,14 @@ function Test-LeftOpenDeck {
     Check ($r.Log -cmatch 'OD-UPGRADE: CONFLICT com\.jbrick2070\.vjster obs-connection port,token') 'a VJster OBS connection of each: the helper says CONFLICT'
     Check ((Test-Path -LiteralPath (Join-Path $od "$vj\plugin.js")) -and (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $env:APPDATA 'opendeck\profiles\sd-FIXTURE\Default.json')) -match 'com\.jbrick2070\.vjster\.pin') 'a VJster OBS connection of each: the separate VJster stays with its keys'
     Check ($r.Log -cmatch 'Summary \[FIN-OD-VJSTER-OBS\] \(with Help: setup\.html#opendeck-upgrade\): The separate VJster plugin is still in OpenDeck' -and $r.Log -cnotmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]') 'a VJster OBS connection of each: the last page says why, with Help (one sentence)'
+    # the same for the older Fadester for OBS, whose VJster had an OBS token of its own
+    Remove-LeftFixtures
+    $od = New-OpenDeckUpgradeFixture @($old) @('com.jbrick2070.fadester-for-obs.fader')
+    Set-Content -LiteralPath (Join-Path $settings 'com.jbrick2070.fadester-for-obs.sdPlugin.json') -Value '{ "host": "10.0.0.5", "vjster": { "obsToken": "0123456789abcdef0123456789abcdef" } }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $settings 'io.github.jbrick2070.fadester-for-obs.sdPlugin.json') -Value '{ "vjster": { "obsToken": "fedcba9876543210fedcba9876543210" } }' -Encoding ascii
+    $r = Run-Left 'left-od-oldid-obs' -root $root
+    Check ($r.Log -cmatch 'OD-UPGRADE: CONFLICT com\.jbrick2070\.fadester-for-obs obs-connection token' -and (Test-Path -LiteralPath (Join-Path $od "$old\plugin.js"))) 'the older Fadester for OBS with a VJster OBS token of its own: it stays'
+    Check ($r.Log -cmatch 'Summary \[FIN-OD-OLDID-OBS\] \(with Help: setup\.html#opendeck-upgrade\): The older Fadester for OBS is still in OpenDeck' -and $r.Log -cnotmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]') 'the older Fadester for OBS kept for its OBS connection: the last page says why, with Help (one sentence)'
   } finally {
     Remove-LeftFixtures
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

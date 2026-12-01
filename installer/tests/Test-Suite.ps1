@@ -636,6 +636,37 @@ function Test-KeepNewer {
   }
 }
 
+function Test-OpenDeckNestedJunction {
+  # Codex review of 1.6.0, r1, 2: the elevated recursive copy writes into the folders already inside the plugin folder,
+  # so a junction deep inside it (here <plugin>\imgs\actions) must stop the copy, not only one at the folder or above.
+  Write-Host 'opendeck-nested-junction: a junction inside the OpenDeck plugin folder stops the copy; its target is untouched'
+  $hadDeck = Test-Path -LiteralPath $openDeckRoot
+  $deckManifest = Join-Path $openDeckCopy 'manifest.json'
+  $root = New-LeftTestRoot 'od-junction'
+  $target = Join-Path $root 'junction-target'
+  try {
+    $null = New-Item -ItemType Directory -Force -Path (Join-Path $openDeckCopy 'imgs'), $target
+    Set-Content -LiteralPath $deckManifest -Value '{ "Version": "0.0.1.0" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $target 'keep.txt') -Value 'keep' -Encoding ascii
+    & cmd.exe /c mklink /J "$(Join-Path $openDeckCopy 'imgs\actions')" "$target" | Out-Null
+    Check ((Get-Item -LiteralPath (Join-Path $openDeckCopy 'imgs\actions') -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) 'the test made the nested junction'
+    $r = Run-Setup $Setup @('/COMPONENTS="streamdeck"', '/TASKS="opendeck"') 'opendeck-nested-junction'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'OD-TREE: .*imgs\\actions is a junction or a symbolic link\.' -and $r.Log -cmatch 'OPENDECK: not written: a junction, a link or an unreadable folder is inside') 'the log names the nested junction and the copy is not written'
+    Check (@(Get-ChildItem -LiteralPath $target -Force).Count -eq 1 -and (Get-Content -Raw -LiteralPath (Join-Path $target 'keep.txt')).Trim() -eq 'keep') 'nothing was written through the nested junction'
+    Check ((Get-Content -Raw -LiteralPath $deckManifest) -match '"0\.0\.1\.0"') 'the plugin folder is left as it was'
+    Check ((Count $r.Log 'Summary \[OPENDECK\]: Fadester for OBS was not added to OpenDeck') -eq 1) 'the last page says it was not added, once'
+  } finally {
+    # The junction is removed as a link, never followed into its target (rmdir), then the test's own folders.
+    $link = Join-Path $openDeckCopy 'imgs\actions'
+    if (Test-Path -LiteralPath $link) { & cmd.exe /c rmdir "$link" 2>&1 | Out-Null }
+    if ($hadDeck) { & cmd.exe /c rmdir /s /q "$openDeckCopy" 2>&1 | Out-Null } else { & cmd.exe /c rmdir /s /q "$openDeckRoot" 2>&1 | Out-Null }
+    & cmd.exe /c rmdir /s /q "$root" 2>&1 | Out-Null
+    # The suite this case installed goes too, so the next case starts from a clean PC (agy QA of the r1 fixes, note 7).
+    Uninstall-Suite 'opendeck-nested-junction-cleanup' | Out-Null
+  }
+}
+
 function Test-Uninstall {
   Write-Host 'uninstall: each component removes only itself, and never user settings'
   $keep = @(
@@ -1528,6 +1559,25 @@ function Test-LeftOpenDeck {
     $profile = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $env:APPDATA 'opendeck\profiles\sd-FIXTURE\Default.json')
     Check ($profile -match 'com\.jbrick2070\.fadester-for-obs\.no-such-action' -and $profile -match 'io\.github\.jbrick2070\.fadester-for-obs\.vjster-pin') 'an unknown action: its key is untouched, the VJster key moved over'
     Check ($r.Log -cmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]' -and $r.Log -cmatch 'Summary \[UPGRADED-VJSTER-OD\]') 'an unknown action: the last page says what was replaced and what stays'
+    # Codex review of 1.6.0, r1, 3: the separate VJster's OBS token differs from the current plugin's VJster: it stays
+    # with its keys, and the last page says why, with Help
+    Remove-LeftFixtures
+    $od = New-OpenDeckUpgradeFixture @($vj) @('com.jbrick2070.vjster.pin')
+    $settings = Join-Path $env:APPDATA 'opendeck\settings'
+    Set-Content -LiteralPath (Join-Path $settings 'com.jbrick2070.vjster.sdPlugin.json') -Value '{ "port": 48151, "obsToken": "0123456789abcdef0123456789abcdef" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $settings 'io.github.jbrick2070.fadester-for-obs.sdPlugin.json') -Value '{ "vjster": { "obsToken": "fedcba9876543210fedcba9876543210" } }' -Encoding ascii
+    $r = Run-Left 'left-od-vjster-obs' -root $root
+    Check ($r.Log -cmatch 'OD-UPGRADE: CONFLICT com\.jbrick2070\.vjster obs-connection port,token') 'a VJster OBS connection of each: the helper says CONFLICT'
+    Check ((Test-Path -LiteralPath (Join-Path $od "$vj\plugin.js")) -and (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $env:APPDATA 'opendeck\profiles\sd-FIXTURE\Default.json')) -match 'com\.jbrick2070\.vjster\.pin') 'a VJster OBS connection of each: the separate VJster stays with its keys'
+    Check ($r.Log -cmatch 'Summary \[FIN-OD-VJSTER-OBS\] \(with Help: setup\.html#opendeck-upgrade\): The separate VJster plugin is still in OpenDeck' -and $r.Log -cnotmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]') 'a VJster OBS connection of each: the last page says why, with Help (one sentence)'
+    # the same for the older Fadester for OBS, whose VJster had an OBS token of its own
+    Remove-LeftFixtures
+    $od = New-OpenDeckUpgradeFixture @($old) @('com.jbrick2070.fadester-for-obs.fader')
+    Set-Content -LiteralPath (Join-Path $settings 'com.jbrick2070.fadester-for-obs.sdPlugin.json') -Value '{ "host": "10.0.0.5", "vjster": { "obsToken": "0123456789abcdef0123456789abcdef" } }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $settings 'io.github.jbrick2070.fadester-for-obs.sdPlugin.json') -Value '{ "vjster": { "obsToken": "fedcba9876543210fedcba9876543210" } }' -Encoding ascii
+    $r = Run-Left 'left-od-oldid-obs' -root $root
+    Check ($r.Log -cmatch 'OD-UPGRADE: CONFLICT com\.jbrick2070\.fadester-for-obs obs-connection token' -and (Test-Path -LiteralPath (Join-Path $od "$old\plugin.js"))) 'the older Fadester for OBS with a VJster OBS token of its own: it stays'
+    Check ($r.Log -cmatch 'Summary \[FIN-OD-OLDID-OBS\] \(with Help: setup\.html#opendeck-upgrade\): The older Fadester for OBS is still in OpenDeck' -and $r.Log -cnotmatch 'Summary \[FIN-OD-UPGRADE-FAILED\]') 'the older Fadester for OBS kept for its OBS connection: the last page says why, with Help (one sentence)'
   } finally {
     Remove-LeftFixtures
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
@@ -1662,6 +1712,7 @@ $tests = [ordered]@{
   'suite-uninstall-missing-part' = { Test-SuiteUninstallMissingPart }; 'uninstall-obs-running' = { Test-SuiteUninstallObsRunning }
   'uninstall-opendeck-running' = { Test-SuiteUninstallOpenDeckRunning }; 'suite-uninstall-orphan' = { Test-SuiteUninstallOrphan }
   'suite-uninstall-legacy' = { Test-SuiteUninstallLegacy }; 'opendeck-silent-default' = { Test-OpenDeckSilentDefault }
+  'opendeck-nested-junction' = { Test-OpenDeckNestedJunction }
   'suite-uninstall-companion-failure' = { Test-SuiteUninstallCompanionFailure }; 'silent-default-all-parts' = { Test-SilentDefaultAllParts }
   'uninstall-companion-running' = { Test-SuiteUninstallCompanionRunning }; 'cmdline-quoting' = { Test-CmdLineQuoting }
   'chrome-entry' = { Test-ChromeEntry }; 'sd-pending' = { Test-SdPending }

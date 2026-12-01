@@ -308,6 +308,8 @@ en.FinSdPending=Fadester for OBS wasn't added: Stream Deck hasn't finished remov
 en.FinVjsterSdRunning=The separate VJster plugin in Stream Deck wasn't replaced: Stream Deck was open, or setup could not tell. Close Stream Deck and run setup again.
 en.FinUpgradeOdRunning=Your older plugins in OpenDeck weren't replaced: OpenDeck was open. Close OpenDeck and run setup again.
 en.FinUpgradeOdFailed=An older plugin is still in OpenDeck: setup could not replace it. Your keys work as before.
+en.FinUpgradeOdVjsterObs=The separate VJster plugin is still in OpenDeck: its OBS connection differs from the VJster in Fadester for OBS, so setup kept it to keep your VJster pages in OBS working. Your keys work as before.
+en.FinUpgradeOdOldIdObs=The older Fadester for OBS is still in OpenDeck: the OBS connection of its VJster differs from the VJster in the current Fadester for OBS, so setup kept it to keep your VJster pages in OBS working. Your keys work as before.
 en.FinUpgradeOdRestoreFailed=Setup could not finish replacing your older plugins in OpenDeck, and some OpenDeck keys may not work. Your layouts as they were are in %1: copy them back with OpenDeck closed.
 en.FinOldExt=An older VJster from an earlier Suite Setup is still in Chrome.
 en.FinBothIds=Fadester for OBS is in Stream Deck twice: an older copy from before 0.10 and the current one.
@@ -490,6 +492,11 @@ var
     or its unfinished removal): then the last page does not say to pick Fadester Starter. }
   OdUpgradeState: Integer;
   OdUpgradeBackup: String;
+  { The OpenDeck upgrade left the separate VJster plugin whole because its OBS connection (port or token) differs from
+    the current plugin's VJster (the helper's CONFLICT line; Codex review of 1.6.0, r1, 3). }
+  OdVjsterObsDiffers: Boolean;
+  { The same for the older Fadester for OBS: its VJster's OBS connection differs (CONFLICT com.jbrick2070.fadester-for-obs). }
+  OdOldIdObsDiffers: Boolean;
   SdHadFadester: Boolean;
   { Parts whose installer runs in this run, and how many ran so far ("Installing ... (k of N)"). }
   PartsTotal, PartsDone: Integer;
@@ -1416,6 +1423,86 @@ begin
   end;
 end;
 
+{ Everything already inside Folder, at any depth, checked before the elevated recursive copy writes into it (Codex
+  review of 1.6.0, r1, 2): no junction or symbolic link anywhere (a link at <plugin>\bin would send the copy's writes
+  into another folder), every folder listed. A Folder not there yet passes (nothing to follow). Fails closed past 16
+  levels or 20000 entries. Reads only. }
+function TreeLinkFree(const Folder: String; Depth: Integer; var Entries: Integer): Boolean;
+var
+  Found: TFindRec;
+  Name: String;
+  Subs: TArrayOfString;
+  I, Err: Integer;
+  A: DWORD;
+  Stop: Boolean;
+begin
+  Result := False;
+#ifdef BREAK_OD_TREE_GUARD
+  { CI's mutation run: what is inside the folder is not looked at. }
+  Result := True;
+  Exit;
+#endif
+  if Depth = 0 then
+  begin
+    { Not there yet ("not found" only, never an access error): nothing inside to follow. }
+    A := GetFileAttributesW(Folder);
+    Err := DLLGetLastError();
+    if (A = InvalidAttributes) and ((Err = 2) or (Err = 3)) then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+  if Depth > 16 then
+  begin
+    Log('OD-TREE: too deep at ' + Folder + '.');
+    Exit;
+  end;
+  if not AttributesSafe(Folder) then
+  begin
+    Log('OD-TREE: ' + Folder + ' is a junction or a symbolic link, or cannot be read.');
+    Exit;
+  end;
+  if not FindFirst(Folder + '\*', Found) then
+  begin
+    Log('OD-TREE: ' + Folder + ' cannot be listed.');
+    Exit;
+  end;
+  SetArrayLength(Subs, 0);
+  Stop := False;
+  try
+    repeat
+      Name := Found.Name;
+      if (Name <> '.') and (Name <> '..') then
+      begin
+        Entries := Entries + 1;
+        if Entries > 20000 then
+        begin
+          Log('OD-TREE: more than 20000 entries in ' + Folder + '.');
+          Stop := True;
+        end
+        else if (Found.Attributes and ReparsePoint) <> 0 then
+        begin
+          Log('OD-TREE: ' + Folder + '\' + Name + ' is a junction or a symbolic link.');
+          Stop := True;
+        end
+        else if (Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+        begin
+          I := GetArrayLength(Subs);
+          SetArrayLength(Subs, I + 1);
+          Subs[I] := Folder + '\' + Name;
+        end;
+      end;
+    until Stop or not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+  if Stop then Exit;
+  for I := 0 to GetArrayLength(Subs) - 1 do
+    if not TreeLinkFree(Subs[I], Depth + 1, Entries) then Exit;
+  Result := True;
+end;
+
 { Counts Needle in the .json files under Folder (and its folders, at most Depth 8 deep and 5000 files in all). False
   (unknown) when anything could not be looked at: a link, a folder that cannot be listed, a file that cannot be read,
   or a limit reached. Reads only. }
@@ -1966,11 +2053,12 @@ end;
 
 { The OpenDeck copy is written only where it is safe (Codex review of design v2, 5): when setup runs as another
   account, only for a person known for sure (the desktop's owner); and the folder and every folder above it, up to the
-  person's profile folder, is no junction or symbolic link. Decided once; said in the log and on the last page. }
+  person's profile folder, is no junction or symbolic link, nor is anything already inside it (TreeLinkFree). Decided
+  once; said in the log and on the last page. }
 function OpenDeckWriteSafe(): Boolean;
 var
   Profile: String;
-  Accounts: Integer;
+  Accounts, Entries: Integer;
 begin
   if OpenDeckSafe = 0 then
   begin
@@ -1991,6 +2079,16 @@ begin
     begin
       OpenDeckSafe := 2;
       Log('OPENDECK: not written: a junction, a link or an unreadable folder is on the way to ' + OwnOpenDeckFolder());
+    end
+    else
+    begin
+      { The copy recurses into the folders already there: none of them, at any depth, may be a link either. }
+      Entries := 0;
+      if not TreeLinkFree(OwnOpenDeckFolder(), 0, Entries) then
+      begin
+        OpenDeckSafe := 2;
+        Log('OPENDECK: not written: a junction, a link or an unreadable folder is inside ' + OwnOpenDeckFolder());
+      end;
     end;
   end;
   Result := OpenDeckSafe = 1;
@@ -2142,6 +2240,10 @@ begin
       if MoveAsideOwnPlugin(LOldIdOd) then SetOutcome('UPGRADED-OPENDECK', FmtMessage(CustomMessage('DoneUpgradeOd'), [Version]));
     if LeftOffered[LVjsterOd] and (Pos('READY com.jbrick2070.vjster ', Lines[I]) = 1) then
       if MoveAsideOwnPlugin(LVjsterOd) then SetOutcome('UPGRADED-VJSTER-OD', CustomMessage('DoneUpgradeOdVjster'));
+    { An old copy kept on purpose for its VJster's OBS connection: only from a run that finished (exit 0), so a run that
+      was put back never shows that line (agy QA round 2 of the r1 fixes). }
+    if LeftOffered[LVjsterOd] and (Pos('CONFLICT com.jbrick2070.vjster obs-connection ', Lines[I]) = 1) then OdVjsterObsDiffers := True;
+    if LeftOffered[LOldIdOd] and (Pos('CONFLICT com.jbrick2070.fadester-for-obs obs-connection ', Lines[I]) = 1) then OdOldIdObsDiffers := True;
   end;
   if not LeftDetectedNow(LOldIdOd) and not LeftDetectedNow(LVjsterOd) then OdUpgradeState := 1;
 end;
@@ -3422,7 +3524,16 @@ begin
   else if OdUpgradeState = 4 then
     SetFinish('FIN-OD-UPGRADE-RESTORE', FmtMessage(CustomMessage('FinUpgradeOdRestoreFailed'), [OdUpgradeBackup]), 'put-back')
   else if (OdUpgradeState = 3) and (LeftStays(LVjsterOd) or LeftStays(LOldIdOd)) then
-    SetFinish('FIN-OD-UPGRADE-FAILED', CustomMessage('FinUpgradeOdFailed'), 'opendeck-upgrade')
+  begin
+    { VJster kept on purpose, its OBS pages would stop connecting: said plainly, with Help, also when the older
+      Fadester for OBS stays too (Sonnet QA of the r1 fixes, S3). The general line for anything else that stays. }
+    if OdVjsterObsDiffers and LeftStays(LVjsterOd) then
+      SetFinish('FIN-OD-VJSTER-OBS', CustomMessage('FinUpgradeOdVjsterObs'), 'opendeck-upgrade');
+    if OdOldIdObsDiffers and LeftStays(LOldIdOd) then
+      SetFinish('FIN-OD-OLDID-OBS', CustomMessage('FinUpgradeOdOldIdObs'), 'opendeck-upgrade');
+    if (LeftStays(LOldIdOd) and not OdOldIdObsDiffers) or (LeftStays(LVjsterOd) and not OdVjsterObsDiffers) then
+      SetFinish('FIN-OD-UPGRADE-FAILED', CustomMessage('FinUpgradeOdFailed'), 'opendeck-upgrade');
+  end
   else
   begin
     if LeftStays(LVjsterOd) then SetFinish('FIN-VJSTER-OD', FmtMessage(CustomMessage('FinVjsterLeft'), ['OpenDeck']), 'old-vjster-plugin');
@@ -3453,7 +3564,14 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   { The entry's own command is set as soon as the entry is there (ssPostInstall: before the last page shows), and
     checked again at the very end; it is changed only once. }
-  if CurStep = ssPostInstall then
+  if CurStep = ssInstall then
+  begin
+    { The OpenDeck copy's guard is decided again right before [Files] copies (agy QA of the Codex r1 fixes, finding 5):
+      the choose page may have asked minutes earlier, before the parts' installers ran. Once for the whole copy, then
+      kept for the last page. }
+    OpenDeckSafe := 0;
+  end
+  else if CurStep = ssPostInstall then
   begin
     { Every run, silent or not: nothing is written for Chrome, and an entry an older setup wrote stays. }
     NoteChromeEntry();

@@ -506,7 +506,9 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(message("en", "DoneSdStarter")).toContain("Fadester Starter");
     for (const code of codes) expect(message(code, "DoneSdImporting"), code).not.toContain("Fadester Starter");
     const outcome = body("StreamDeckOutcome");
-    expect(outcome).toMatch(/if SdHadFadester then SetOutcome\('SD', CustomMessage\('DoneSdImporting'\)\)\s+else SetOutcome\('SD', CustomMessage\('DoneSdImporting'\) \+ ' ' \+ CustomMessage\('DoneSdStarter'\)\);/);
+    expect(outcome).toMatch(/if SdHadFadester then SetOutcome\('SD', CustomMessage\('DoneSdImporting'\) \+ ' ' \+ FmtMessage\(CustomMessage\('DoneSdIfNothing'\), \[Package\]\)\)\s+else SetOutcome\('SD', CustomMessage\('DoneSdImporting'\) \+ ' ' \+ CustomMessage\('DoneSdStarter'\) \+ ' ' \+ FmtMessage\(CustomMessage\('DoneSdIfNothing'\), \[Package\]\)\);/);
+    // Windows was asked to open it; if nothing opens (a broken file association), the line says to open the file
+    expect(message("en", "DoneSdIfNothing")).toBe("If no Stream Deck window opens, open %1.");
     const wizard = body("InitializeWizard");
     expect(wizard).toContain("SdHadFadester := FileExists(OwnStreamDeckManifest()) or OldIdPluginPresent() or SdPendingRemoval();");
     expect(wizard.indexOf("SdHadFadester :=")).toBeLessThan(wizard.indexOf("DecideRows();"));

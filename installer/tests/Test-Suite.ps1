@@ -1526,41 +1526,46 @@ function Test-SilentDefaultAllParts {
 # Needs the Companion's own uninstaller to close a running app by itself.
 function Test-SuiteUninstallCompanionRunning {
   Write-Host 'uninstall-companion-running: the suite removes Fadester Companion while its app and engine run'
-  Write-Host '  (and setup''s shortcut folder, Program Files\Fadester Hand-off: never written or emptied through a junction)'
-  # A junction planted where setup keeps its shortcuts, to a folder of the test's own: setup must neither delete nor make
-  # anything through it, and says so in its log.
-  $handOff = Join-Path $env:ProgramFiles 'Fadester Hand-off'
+  Write-Host '  (and setup''s shortcut folder, Program Files\Fadester Hand-off: never written or emptied through a junction,'
+  Write-Host '  only shortcuts at least 10 minutes old deleted)'
+  # The 64-bit Program Files folder, as setup's {commonpf64}, whatever this PowerShell's own bitness.
+  $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+  $handOff = Join-Path $programFiles 'Fadester Hand-off'
   $victim = Join-Path $work ('hand-off-victim-' + [Guid]::NewGuid().ToString('N'))
-  $null = New-Item -ItemType Directory -Force -Path $victim
-  Set-Content -LiteralPath (Join-Path $victim 'victim.lnk') -Value 'x'
-  if (Test-Path -LiteralPath $handOff) { cmd /c rmdir /s /q "$handOff" | Out-Null }
-  $null = New-Item -ItemType Junction -Path $handOff -Target $victim
+  $tempHandOff = Join-Path $env:TEMP ('Fadester Suite hand-off ' + [Guid]::NewGuid().ToString('N'))
   try {
-    $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'companion-running-install'
-  } finally { cmd /c rmdir "$handOff" | Out-Null }
-  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-  Check ($r.Log -cmatch 'DESKTOP: earlier shortcuts left in [^\r\n]*Fadester Hand-off: it is not a plain folder directly in Program Files') 'a junction at the shortcut folder: setup leaves it and says so'
-  Check ((Test-Path -LiteralPath (Join-Path $victim 'victim.lnk')) -and @(Get-ChildItem -LiteralPath $victim).Count -eq 1) 'nothing was deleted or made through the junction'
-  Remove-Item -LiteralPath $victim -Recurse -Force -ErrorAction SilentlyContinue
-  $exe = Join-Path $companionDir 'Fadester Companion.exe'
-  if (-not (Test-Path -LiteralPath $exe)) { Check $false 'Fadester Companion must be installed for this test'; return }
-  $app = Start-Process -FilePath $exe -PassThru
-  Start-Sleep -Seconds 8
-  try {
+    # A junction planted where setup keeps its shortcuts, to a folder of the test's own: setup must neither delete nor
+    # make anything through it, and says so in its log.
+    $null = New-Item -ItemType Directory -Force -Path $victim
+    Set-Content -LiteralPath (Join-Path $victim 'victim.lnk') -Value 'x'
+    (Get-Item -LiteralPath (Join-Path $victim 'victim.lnk')).LastWriteTime = (Get-Date).AddHours(-1)
+    if (Test-Path -LiteralPath $handOff) { cmd /c rmdir /s /q "$handOff" | Out-Null }
+    $null = New-Item -ItemType Junction -Path $handOff -Target $victim
+    try {
+      $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'companion-running-install'
+    } finally { cmd /c rmdir "$handOff" | Out-Null }
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'DESKTOP: earlier shortcuts left in [^\r\n]*Fadester Hand-off: it is not a plain folder directly in Program Files') 'a junction at the shortcut folder: setup leaves it and says so'
+    Check ((Test-Path -LiteralPath (Join-Path $victim 'victim.lnk')) -and @(Get-ChildItem -LiteralPath $victim).Count -eq 1) 'nothing was deleted or made through the junction'
+    $exe = Join-Path $companionDir 'Fadester Companion.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { Check $false 'Fadester Companion must be installed for this test'; return }
+    $app = Start-Process -FilePath $exe -PassThru
+    Start-Sleep -Seconds 8
     # The precondition: the app is really running when the suite's uninstaller starts.
     Check (-not $app.HasExited) 'Fadester Companion is running before the uninstall (precondition)'
-    # Setup's shortcut folder: its earlier shortcuts go with the uninstall, then the empty folder; anything else in it
-    # stays. A folder in %TEMP% (older builds) is never touched.
+    # Setup's shortcut folder: an hour-old shortcut goes with the uninstall; one made a moment ago (another setup's,
+    # Explorer may not have read it yet) stays, and so does the folder then. %TEMP% (older builds) is never touched.
     $null = New-Item -ItemType Directory -Force -Path $handOff
     Set-Content -LiteralPath (Join-Path $handOff 'earlier.lnk') -Value 'x'
-    $tempHandOff = Join-Path $env:TEMP ('Fadester Suite hand-off ' + [Guid]::NewGuid().ToString('N'))
+    (Get-Item -LiteralPath (Join-Path $handOff 'earlier.lnk')).LastWriteTime = (Get-Date).AddHours(-1)
+    Set-Content -LiteralPath (Join-Path $handOff 'fresh.lnk') -Value 'x'
     $null = New-Item -ItemType Directory -Force -Path $tempHandOff
     Set-Content -LiteralPath (Join-Path $tempHandOff 'earlier.lnk') -Value 'x'
     $u = Uninstall-Suite 'companion-running'
-    # The Companion's own uninstaller (run first) or the suite's own deletes it: either way it is gone, and so is the folder.
-    Check (-not (Test-Path -LiteralPath $handOff)) 'the uninstallers deleted the earlier shortcut and removed the empty shortcut folder'
+    # The Companion's own uninstaller (run first) or the suite's own cleans: either way, the same result.
+    Check (-not (Test-Path -LiteralPath (Join-Path $handOff 'earlier.lnk'))) 'the uninstallers deleted the hour-old shortcut'
+    Check (Test-Path -LiteralPath (Join-Path $handOff 'fresh.lnk')) 'a shortcut made in the last 10 minutes stays (Explorer may not have read it yet)'
     Check (Test-Path -LiteralPath (Join-Path $tempHandOff 'earlier.lnk')) 'nothing in %TEMP% was touched'
-    Remove-Item -LiteralPath $tempHandOff -Recurse -Force -ErrorAction SilentlyContinue
     Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds while the Companion runs (exit $($u.Code))"
     Check ($u -and $u.Log -cmatch 'COMPANION-OPEN: Fadester Companion is running from') 'the suite saw the Companion running (the list says Remove closes it first)'
     Check (-not (Installed $c.companion.appId)) 'Fadester Companion''s entry is gone'
@@ -1571,6 +1576,12 @@ function Test-SuiteUninstallCompanionRunning {
     Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($companionDir, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
     if (Installed $c.companion.appId) { Uninstall $c.companion.appId 'co-cleanup' | Out-Null }
     Uninstall-Suite 'companion-running-cleanup' | Out-Null
+    # The test's own files, whatever happened: never through a junction (rmdir of a junction removes only the link).
+    if (Test-Path -LiteralPath $handOff) {
+      if ((Get-Item -LiteralPath $handOff -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { cmd /c rmdir "$handOff" | Out-Null }
+      else { Remove-Item -LiteralPath $handOff -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    Remove-Item -LiteralPath $victim, $tempHandOff -Recurse -Force -ErrorAction SilentlyContinue
   }
 }
 

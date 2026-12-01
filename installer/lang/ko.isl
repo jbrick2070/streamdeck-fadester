@@ -31,6 +31,7 @@ DoneOldVs=예전의 별도 Visual Sidechain 플러그인이 아직 설치되어 
 DoneSdImporting=Stream Deck에 Fadester for OBS 가져오기를 요청했습니다. Stream Deck 창에서 확인하세요. Stream Deck이 완료를 알리면 설치된 것입니다.
 DoneSdStarter=그런 다음 Stream Deck 앱 위쪽의 프로필 목록에서 Fadester Starter를 고르세요. Stream Deck은 저절로 바꾸지 않습니다.
 DoneSdOpen=%1 파일을 열면 Fadester for OBS가 Stream Deck에 추가됩니다.
+DoneSdIfNothing=Stream Deck 창이 열리지 않으면 %1 파일을 여세요.
 DoneSdReady=Fadester for OBS가 다음 위치에 준비되어 있습니다: %1. Stream Deck을 설치한 뒤 여세요.
 DoneOpenDeckKept=OpenDeck에 이미 더 새로운 Fadester for OBS가 있어 그대로 두었습니다.
 DoneOpenDeckAdded=Fadester for OBS를 OpenDeck에 추가했습니다. OpenDeck을 시작하면 사용할 수 있습니다.

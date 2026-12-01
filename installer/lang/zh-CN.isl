@@ -31,6 +31,7 @@ DoneOldVs=旧的独立 Visual Sidechain 插件仍然存在。Visual Sidechain �
 DoneSdImporting=已请 Stream Deck 导入 Fadester for OBS：请在 Stream Deck 自己的窗口中确认。Stream Deck 提示完成后即已安装。
 DoneSdStarter=然后在 Stream Deck 应用顶部的配置文件列表中选择 Fadester Starter：Stream Deck 不会自动切换到它。
 DoneSdOpen=打开 %1，即可将 Fadester for OBS 添加到 Stream Deck。
+DoneSdIfNothing=如果没有打开 Stream Deck 窗口，请打开 %1。
 DoneSdReady=Fadester for OBS 已放在 %1。安装 Stream Deck 后打开它即可。
 DoneOpenDeckKept=OpenDeck 中已有更新的 Fadester for OBS，已予保留。
 DoneOpenDeckAdded=Fadester for OBS 已添加到 OpenDeck。启动 OpenDeck 即可使用。

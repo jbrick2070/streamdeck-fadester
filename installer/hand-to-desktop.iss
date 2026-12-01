@@ -20,10 +20,32 @@ type
     D4, D5: LongWord;
   end;
 
+  { A FILETIME: 100-nanosecond steps since 1601, in two halves. }
+  THandOffTime = record
+    Lo32, Hi32: DWORD;
+  end;
+
+procedure GetSystemTimeAsFileTime(var Time: THandOffTime);
+  external 'GetSystemTimeAsFileTime@kernel32.dll stdcall';
 function CoCreateGuid(var Guid: THandOffGuid): Integer;
   external 'CoCreateGuid@ole32.dll stdcall';
 function StringFromGUID2(var Guid: THandOffGuid; Buffer: String; Size: Integer): Integer;
   external 'StringFromGUID2@ole32.dll stdcall';
+
+const
+  { A shortcut is kept this long after it was made, so Explorer (which starts on its own time) has read it even when
+    another setup cleans meanwhile (Codex review 3 of PR #92). 10 minutes, in 100-nanosecond steps. }
+  HandOffKeepSteps = 6000000000.0;
+
+var
+  { The shortcuts this run made (their names, each between bars): never deleted by this run's own cleanup. }
+  HandOffMade: String;
+
+{ A FILETIME's two halves as one number of 100-nanosecond steps. }
+function HandOffSteps(Lo32, Hi32: DWORD): Extended;
+begin
+  Result := Hi32 * 4294967296.0 + Lo32;
+end;
 
 { This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder
   and HKCU are the person's own (UAC's usual split token), not another administrator's. }
@@ -160,12 +182,13 @@ end;
 
 { Earlier runs' shortcuts (kept so Explorer, which starts on its own time, can still read them: Codex review 6) are
   deleted once a run really goes ahead (setup at the install step, the uninstaller while it removes): only plain .lnk
-  files in Program Files\Fadester Hand-off, and only while no folder on the way is a junction or link; then the folder,
-  when empty. Older builds' shortcuts in %TEMP% are left where they are (setup never deletes anything there). }
+  files in Program Files\Fadester Hand-off at least 10 minutes old and not made by this run, and only while no folder on
+  the way is a junction or link; then the folder, when empty. Older builds' shortcuts in %TEMP% are left where they are (setup never deletes anything there). }
 procedure CleanHandOffLinks();
 var
   Rec: TFindRec;
   Dir: String;
+  Clock: THandOffTime;
 begin
   Dir := HandOffPath();
   if not DirExists(Dir) then Exit;
@@ -174,11 +197,19 @@ begin
     Log('DESKTOP: earlier shortcuts left in ' + Dir + ': it is not a plain folder directly in Program Files.');
     Exit;
   end;
+  GetSystemTimeAsFileTime(Clock);
   if FindFirst(Dir + '\*.lnk', Rec) then
   try
     repeat
-      if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and DeleteFile(Dir + '\' + Rec.Name) then
-        Log('DESKTOP: deleted the earlier shortcut ' + Rec.Name);
+      { Plain .lnk files only (the pattern also matches short 8.3 names), at least 10 minutes old (one another setup has
+        just handed to Explorer stays), and none this run made. }
+      if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and SameText(ExtractFileExt(Rec.Name), '.lnk') and
+         (Pos('|' + Lowercase(Rec.Name) + '|', HandOffMade) = 0) and
+         (HandOffSteps(Clock.Lo32, Clock.Hi32) - HandOffSteps(Rec.LastWriteTime.dwLowDateTime, Rec.LastWriteTime.dwHighDateTime) >= HandOffKeepSteps) then
+      begin
+        if DeleteFile(Dir + '\' + Rec.Name) then Log('DESKTOP: deleted the earlier shortcut ' + Rec.Name);
+      end
+      else Log('DESKTOP: kept the shortcut ' + Rec.Name + ' (made in the last 10 minutes, or by this run).');
     until not FindNext(Rec);
   finally
     FindClose(Rec);
@@ -215,6 +246,7 @@ begin
     end;
     try
       What := CreateShellLink(Dir + '\' + Token + '.lnk', '{#HandOffTitle}', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL);
+      HandOffMade := HandOffMade + '|' + Lowercase(Token + '.lnk') + '|';
     except
       Log('DESKTOP: could not make a shortcut for ' + Target + ': ' + GetExceptionMessage);
       Exit;

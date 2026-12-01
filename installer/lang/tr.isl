@@ -31,6 +31,7 @@ DoneOldVs=Eski, ayrı Visual Sidechain eklentisi hâlâ yüklü. Visual Sidechai
 DoneSdImporting=Stream Deck'ten Fadester for OBS'yi içe aktarması istendi: Stream Deck'in kendi penceresinde onaylayın. Stream Deck bunu bildirdiğinde yüklenmiş olur.
 DoneSdStarter=Ardından Stream Deck uygulamasının üstündeki profil listesinden Fadester Starter'ı seçin: Stream Deck ona kendiliğinden geçmez.
 DoneSdOpen=Fadester for OBS'yi Stream Deck'e eklemek için şunu açın: %1
+DoneSdIfNothing=Stream Deck penceresi açılmazsa şunu açın: %1
 DoneSdReady=Fadester for OBS şurada hazır: %1. Stream Deck yüklendikten sonra açın.
 DoneOpenDeckKept=OpenDeck'te zaten daha yeni bir Fadester for OBS var; o korundu.
 DoneOpenDeckAdded=Fadester for OBS, OpenDeck'e eklendi. Kullanmak için OpenDeck'i başlatın.

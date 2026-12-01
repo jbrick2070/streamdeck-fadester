@@ -31,6 +31,7 @@ DoneOldVs=以前の単体版 Visual Sidechain プラグインがまだインス�
 DoneSdImporting=Stream Deck に Fadester for OBS の読み込みを依頼しました。Stream Deck のウィンドウで確認してください。Stream Deck が完了を表示した時点でインストール済みです。
 DoneSdStarter=その後、Stream Deck アプリ上部のプロファイル一覧から Fadester Starter を選んでください。Stream Deck は自動では切り替えません。
 DoneSdOpen=%1 を開くと、Fadester for OBS が Stream Deck に追加されます。
+DoneSdIfNothing=Stream Deck のウィンドウが開かない場合は、%1 を開いてください。
 DoneSdReady=Fadester for OBS は %1 に用意してあります。Stream Deck をインストールしたら開いてください。
 DoneOpenDeckKept=OpenDeck にはすでに新しい Fadester for OBS があるため、そのまま残しました。
 DoneOpenDeckAdded=Fadester for OBS を OpenDeck に追加しました。OpenDeck を起動すると使えます。

@@ -31,6 +31,7 @@ DoneOldVs=Das alte, separate Plugin Visual Sidechain ist noch installiert. Visua
 DoneSdImporting=Stream Deck wurde gebeten, Fadester for OBS zu importieren: Bestätigen Sie dies im eigenen Fenster von Stream Deck. Installiert ist es, sobald Stream Deck das meldet.
 DoneSdStarter=Wählen Sie dann oben in der Stream Deck-App in der Profilliste Fadester Starter: Stream Deck wechselt nicht von selbst dorthin.
 DoneSdOpen=Öffnen Sie %1, um Fadester for OBS zu Stream Deck hinzuzufügen.
+DoneSdIfNothing=Wenn sich kein Fenster von Stream Deck öffnet, öffnen Sie %1.
 DoneSdReady=Fadester for OBS liegt unter %1 bereit. Öffnen Sie die Datei, sobald Stream Deck installiert ist.
 DoneOpenDeckKept=OpenDeck hat bereits ein neueres Fadester for OBS; es wurde beibehalten.
 DoneOpenDeckAdded=Fadester for OBS wurde zu OpenDeck hinzugefügt. Starten Sie OpenDeck, um es zu verwenden.

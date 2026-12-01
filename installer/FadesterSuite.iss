@@ -259,6 +259,7 @@ en.DoneOldVs=The old separate Visual Sidechain plugin is still installed. Visual
 en.DoneSdImporting=Stream Deck was asked to import Fadester for OBS: confirm in Stream Deck's own window. It is installed once Stream Deck says so.
 en.DoneSdStarter=Then pick Fadester Starter in the profile list at the top of the Stream Deck app: Stream Deck does not switch to it by itself.
 en.DoneSdOpen=Open %1 to add Fadester for OBS to Stream Deck.
+en.DoneSdIfNothing=If no Stream Deck window opens, open %1.
 en.DoneSdReady=Fadester for OBS is ready at %1. Open it once Stream Deck is installed.
 en.DoneOpenDeckKept=OpenDeck already has a newer Fadester for OBS; it was kept.
 en.DoneOpenDeckAdded=Fadester for OBS was added to OpenDeck. Start OpenDeck to use it.
@@ -3627,8 +3628,10 @@ begin
     { "Pick Fadester Starter" only on a first install: someone updating has their own profile (hand test F4). }
     if HandToDesktop(Package, '', 'Stream Deck package') then
     begin
-      if SdHadFadester then SetOutcome('SD', CustomMessage('DoneSdImporting'))
-      else SetOutcome('SD', CustomMessage('DoneSdImporting') + ' ' + CustomMessage('DoneSdStarter'));
+      { Windows was asked to open the package; whether Stream Deck took it, setup cannot see (a broken file association
+        opens nothing): the line says what to do then (Codex review 3 of PR #92). }
+      if SdHadFadester then SetOutcome('SD', CustomMessage('DoneSdImporting') + ' ' + FmtMessage(CustomMessage('DoneSdIfNothing'), [Package]))
+      else SetOutcome('SD', CustomMessage('DoneSdImporting') + ' ' + CustomMessage('DoneSdStarter') + ' ' + FmtMessage(CustomMessage('DoneSdIfNothing'), [Package]));
     end
     else
     begin

@@ -24,6 +24,9 @@ function bodyIn(source: string, name: string): string {
   const next = rest.search(/\n(procedure|function|const|var) /);
   return source.slice(start, next < 0 ? undefined : start + 1 + next);
 }
+function ciTestsText(): string {
+  return read("installer/tests/Test-Suite.ps1");
+}
 function body(name: string): string {
   return bodyIn(iss, name);
 }
@@ -149,7 +152,13 @@ describe("Fadester Companion setup: the pages", () => {
     // cleaned only there, never through a link, plain .lnk files only; then the folder when empty
     const clean = bodyIn(handOff, "CleanHandOffLinks");
     expect(clean).toMatch(/if not HandOffUnderProgramFiles\(Dir\) or not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(clean).toContain("if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and DeleteFile(Dir + '\\' + Rec.Name) then");
+    expect(clean).toContain("if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and SameText(ExtractFileExt(Rec.Name), '.lnk') and");
+    // only shortcuts at least 10 minutes old (another setup's may not be read by Explorer yet), never this run's own
+    expect(clean).toContain("(Pos('|' + Lowercase(Rec.Name) + '|', HandOffMade) = 0) and");
+    expect(clean).toContain(">= HandOffKeepSteps) then");
+    expect(handOff).toContain("HandOffKeepSteps = 6000000000.0;");
+    expect(bodyIn(handOff, "HandToDesktop")).toContain("HandOffMade := HandOffMade + '|' + Lowercase(Token + '.lnk') + '|';");
+    expect(ciTestsText()).toContain("'a shortcut made in the last 10 minutes stays (Explorer may not have read it yet)'");
     expect(clean).toContain("if RemoveDir(Dir) then");
     // one copy, in both setups
     for (const script of [iss, suite]) {

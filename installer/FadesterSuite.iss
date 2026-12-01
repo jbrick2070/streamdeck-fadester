@@ -3280,6 +3280,14 @@ begin
     Log('LEFT-TEST: this test-only build runs only on CI (CI=true); stopped.');
     SuppressibleMsgBox('This Fadester Suite Setup is a test-only build for CI. Use the release setup.', mbCriticalError, MB_OK, IDOK);
     Result := False;
+    Exit;
+  end;
+  { CI only: the desktop hand-off's own checks, run once on the runner's desktop and said in the log, then setup stops
+    before changing anything (Test-Suite.ps1 hand-off-check). }
+  if SwitchGiven('/LEFTTESTHANDOFF') then
+  begin
+    Log('DESKTOP-CHECK: hand-off allowed ' + YesNo(DesktopHandOffAllowed('CI check')));
+    Result := False;
   end;
 #endif
 end;

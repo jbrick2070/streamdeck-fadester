@@ -189,7 +189,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     // Help in the uninstall windows: an elevated desktop (UAC off, the built-in Administrator) gets the address
     // (HandToDesktop, shared with the Companion's setup: hand-to-desktop.iss) asks DesktopRunsElevated first
     const sharedCode = read("installer/hand-to-desktop.iss");
-    const allowedAt = sharedCode.indexOf("function DesktopHandOffAllowed(");
+    const allowedAt = sharedCode.indexOf("function DesktopHandOffCheck(");
     expect(sharedCode.indexOf("if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then", allowedAt)).toBeGreaterThan(allowedAt);
     // shared with the Companion's setup (installer/hand-to-desktop.iss)
     const shared = read("installer/hand-to-desktop.iss");

@@ -102,10 +102,30 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
     expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
     const hand = bodyIn(handOff, "HandToDesktop");
-    expect(hand).toContain("if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;");
-    const allowed = bodyIn(handOff, "DesktopHandOffAllowed");
+    expect(hand).toContain("if not DesktopHandOffCheck(Action + ': ' + Target, ShellPid) then Exit;");
+    const allowed = bodyIn(handOff, "DesktopHandOffCheck");
     expect(allowed).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     expect(allowed).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(allowed).toMatch(/if not DesktopShellVerified\(Pid, Why\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    // the running shell itself (Codex review 4 of PR #92): the process owning the shell window, its own token not
+    // elevated, its account this one; anything that cannot be told refuses
+    const shell = bodyIn(handOff, "DesktopShellVerified");
+    expect(shell).toContain("GetWindowThreadProcessId(GetShellWindow(), Pid)");
+    expect(shell).toContain("if (Owner = '') or (CompareText(Owner, ProcessOwnerSid(GetCurrentProcessId())) <> 0) then");
+    expect(shell).toContain("Process := OpenProcess($1000, False, Pid);");
+    expect(shell).toContain("if not OpenProcessToken(Process, $0008, Token) then Exit;");
+    expect(shell).toContain("if not GetTokenInformation(Token, 20, Elevated, 4, Returned) then Exit;");
+    expect(shell).toMatch(/if Elevated <> 0 then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    // checked again right before the launch: a shell that changed starts nothing
+    expect(hand).toMatch(/if not DesktopShellVerified\(Again, Why\) or \(Again <> ShellPid\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n\s+Result := Exec\(/);
+    // an existing folder whose rights let others write is never used or emptied
+    const acl = bodyIn(handOff, "HandOffAclSafe");
+    expect(acl).toContain("GetNamedSecurityInfoW(Folder, 1, 1 or 4, Owner, Group, Dacl, Sacl, Descriptor)");
+    expect(acl).toContain("(Who <> 'BA') and (Who <> 'SY')");
+    expect(acl).toContain("(Trustee = 'BU') or (Trustee = 'WD') or (Trustee = 'AU')");
+    expect(bodyIn(handOff, "HandOffFolder")).toContain("if not HandOffAclSafe(Dir) then Exit;");
+    expect(bodyIn(handOff, "CleanHandOffLinks")).toMatch(/if not HandOffAclSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(read("installer/tests/Test-Suite.ps1")).toContain("icacls \"$handOff\" /grant '*S-1-5-32-545:(OI)(CI)M'");
     expect(hand).toContain("CreateShellLink(Dir + '\\' + Token + '.lnk', '{#HandOffTitle}', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
     expect(iss).toContain('#define HandOffTitle "Fadester Companion setup"');
     expect(hand).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
@@ -139,7 +159,7 @@ describe("Fadester Companion setup: the pages", () => {
     expect(folder).toContain("Dir := HandOffPath();");
     expect(folder).toMatch(/if not HandOffUnderProgramFiles\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     // every folder on the way checked, each time (nothing reused unchecked)
-    expect(folder).toMatch(/if not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n\s+Result := Dir;/);
+    expect(folder).toMatch(/if not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n(\s+\{[^}]*\}\n)?\s+if not HandOffAclSafe\(Dir\) then Exit;\n\s+Result := Dir;/);
     expect(handOff).not.toMatch(/HandOffDir/);
     const chain = bodyIn(handOff, "HandOffChainSafe");
     expect(chain).toContain("Path := RemoveBackslashUnlessRoot(ExpandFileName(Path));");

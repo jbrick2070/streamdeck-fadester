@@ -893,6 +893,42 @@ function Test-CompanionDowngrade {
   }
 }
 
+function Test-HandOffCheck {
+  Write-Host 'hand-off-check: the desktop hand-off checks the running shell''s own token (never an elevated shell), and an'
+  Write-Host '  existing shortcut folder whose rights let users write is never used or emptied'
+  $exe = Left-TestSetup
+  if (-not $exe) { Check $false 'the test-only build is needed for this test'; return }
+  $log = Join-Path $work 'hand-off-check.log'
+  $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTHANDOFF', "/LOG=`"$log`"") 'hand-off check' $log
+  $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+  Check ($p.ExitCode -ne 0) "the check stops setup before anything changes (exit $($p.ExitCode))"
+  Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed (yes|no)') 'the check gives a verdict'
+  # With UAC off the desktop's shell runs elevated: the hand-off must refuse, whatever else holds.
+  $lua = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -ErrorAction SilentlyContinue).EnableLUA
+  if ($lua -eq 0) { Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'UAC off: no hand-off to an elevated shell' }
+  if ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') {
+    Check ($text -cmatch 'DESKTOP: [^\r\n]*nothing started for CI check') 'a refusal says why in the log'
+  }
+
+  # An existing shortcut folder that lets Users write: setup neither uses it nor deletes anything in it.
+  $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+  $handOff = Join-Path $programFiles 'Fadester Hand-off'
+  try {
+    if (Test-Path -LiteralPath $handOff) { cmd /c rmdir /s /q "$handOff" | Out-Null }
+    $null = New-Item -ItemType Directory -Force -Path $handOff
+    Set-Content -LiteralPath (Join-Path $handOff 'earlier.lnk') -Value 'x'
+    (Get-Item -LiteralPath (Join-Path $handOff 'earlier.lnk')).LastWriteTime = (Get-Date).AddHours(-1)
+    icacls "$handOff" /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+    $r = Run-Setup $Setup @('/COMPONENTS="obs\pl"') 'hand-off-writable'
+    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+    Check ($r.Log -cmatch 'DESKTOP: [^\r\n]*Fadester Hand-off (lets [^\r\n]* write or change it|belongs to )') 'the folder''s rights are refused, and said'
+    Check (Test-Path -LiteralPath (Join-Path $handOff 'earlier.lnk')) 'nothing was deleted in a folder users can write'
+  } finally {
+    if (Test-Path -LiteralPath $handOff) { cmd /c rmdir /s /q "$handOff" | Out-Null }
+    Remove-Everything 'hand-off-writable-cleanup'
+  }
+}
+
 function Test-CompanionQuietUninstall {
   Write-Host 'companion-quiet: the Companion''s own uninstaller, run quietly (its quiet command, as tools and Suite Setup'
   Write-Host '  run it), shows no window and keeps its settings byte for byte'
@@ -2229,7 +2265,7 @@ $tests = [ordered]@{
   'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }
   full = { Test-FullInstallWithStoreEdition }
   'companion-store' = { Test-CompanionStoreEdition }; 'companion-store-unknown' = { Test-CompanionStoreUnknown }; 'companion-identity' = { Test-CompanionIdentity }; 'companion-unreadable-path' = { Test-CompanionUnreadablePath }
-  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-downgrade' = { Test-CompanionDowngrade }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-downgrade' = { Test-CompanionDowngrade }; 'hand-off-check' = { Test-HandOffCheck }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
   'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
   'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }
   'suite-uninstall-missing-part' = { Test-SuiteUninstallMissingPart }; 'uninstall-obs-running' = { Test-SuiteUninstallObsRunning }

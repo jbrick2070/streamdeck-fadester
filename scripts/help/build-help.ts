@@ -1513,10 +1513,11 @@ export function writeHelp(out: string, platform: Platform, version: string): num
   return files.size;
 }
 
-/** A flag's value, or undefined when the flag is absent; a flag with no value (or another flag after it) is an error. */
+/** A flag's value, or undefined when the flag is absent; a flag with no value (or another flag after it), or given twice, is an error. */
 export function flagValue(argv: readonly string[], flag: string): string | undefined {
   const at = argv.indexOf(flag);
   if (at < 0) return undefined;
+  if (argv.lastIndexOf(flag) !== at) throw new Error(`${flag} is given more than once`);
   const next = argv[at + 1];
   if (next === undefined || next === "" || next.startsWith("--")) throw new Error(`${flag} needs a value`);
   return next;

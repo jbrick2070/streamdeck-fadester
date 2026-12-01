@@ -862,5 +862,8 @@ describe("build-help's command line", () => {
     expect(() => flagValue(["--site"], "--site")).toThrow("--site needs a value");
     expect(() => flagValue(["--site", ""], "--site")).toThrow("--site needs a value");
     expect(() => flagValue(["--offline", "--platform", "mac"], "--offline")).toThrow("--offline needs a value");
+    // a value flag given twice is refused (which one counts would be a guess)
+    expect(() => flagValue(["--site", "a", "--site", "b"], "--site")).toThrow("--site is given more than once");
+    expect(() => flagValue(["--site", "a", "--site"], "--site")).toThrow("--site is given more than once");
   });
 });

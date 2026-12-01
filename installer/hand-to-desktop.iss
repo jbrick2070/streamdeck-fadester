@@ -25,6 +25,26 @@ type
     Lo32, Hi32: DWORD;
   end;
 
+function GetShellWindow(): HWND;
+  external 'GetShellWindow@user32.dll stdcall';
+function GetWindowThreadProcessId(Wnd: HWND; var ProcessId: DWORD): DWORD;
+  external 'GetWindowThreadProcessId@user32.dll stdcall';
+function OpenProcess(Access: DWORD; Inherit: BOOL; ProcessId: DWORD): Longint;
+  external 'OpenProcess@kernel32.dll stdcall';
+function OpenProcessToken(Process: Longint; Access: DWORD; var Token: Longint): BOOL;
+  external 'OpenProcessToken@advapi32.dll stdcall';
+function GetTokenInformation(Token: Longint; InfoClass: Integer; var Info: DWORD; Size: DWORD; var Returned: DWORD): BOOL;
+  external 'GetTokenInformation@advapi32.dll stdcall';
+function HandOffCloseHandle(Handle: Longint): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+function GetNamedSecurityInfoW(Name: String; ObjectType: Integer; Info: DWORD; var Owner, Group, Dacl, Sacl, Descriptor: Longint): DWORD;
+  external 'GetNamedSecurityInfoW@advapi32.dll stdcall';
+function ConvertSecurityDescriptorToStringSecurityDescriptorW(Descriptor: Longint; Revision: DWORD; Info: DWORD; var Text: Longint; var Size: DWORD): BOOL;
+  external 'ConvertSecurityDescriptorToStringSecurityDescriptorW@advapi32.dll stdcall';
+function HandOffCopyText(Dest: String; Source: Longint; Size: Integer): Longint;
+  external 'lstrcpynW@kernel32.dll stdcall';
+function HandOffLocalFree(Mem: Longint): Longint;
+  external 'LocalFree@kernel32.dll stdcall';
 procedure GetSystemTimeAsFileTime(var Time: THandOffTime);
   external 'GetSystemTimeAsFileTime@kernel32.dll stdcall';
 function CoCreateGuid(var Guid: THandOffGuid): Integer;
@@ -80,9 +100,56 @@ begin
   end;
 end;
 
-{ Anything may be handed to the desktop's own shell now: this runs as the desktop's owner, and that desktop is not
-  itself elevated. Logged with What when not. }
-function DesktopHandOffAllowed(const What: String): Boolean;
+{ The running desktop shell (the process that owns the shell's desktop window: Explorer), checked by its own token
+  (Codex review 4 of PR #92): it is the account setup runs as, and its token is not elevated. Pid is that process.
+  False, with Why, when any of it cannot be told: fail closed. }
+function DesktopShellVerified(var Pid: DWORD; var Why: String): Boolean;
+var
+  Process, Token: Longint;
+  Elevated, Returned: DWORD;
+  Owner: String;
+begin
+  Result := False;
+  Pid := 0;
+  Why := 'the desktop''s shell cannot be found';
+  if (GetShellWindow() = 0) or (GetWindowThreadProcessId(GetShellWindow(), Pid) = 0) or (Pid = 0) then Exit;
+  Owner := ProcessOwnerSid(Pid);
+  if (Owner = '') or (CompareText(Owner, ProcessOwnerSid(GetCurrentProcessId())) <> 0) then
+  begin
+    Why := 'the desktop''s shell is not this account''s, or its account cannot be told';
+    Exit;
+  end;
+  Why := 'the desktop shell''s rights cannot be checked';
+  Process := OpenProcess($1000, False, Pid); { PROCESS_QUERY_LIMITED_INFORMATION }
+  if Process = 0 then Exit;
+  try
+    Token := 0;
+    if not OpenProcessToken(Process, $0008, Token) then Exit; { TOKEN_QUERY }
+    try
+      Elevated := 1;
+      Returned := 0;
+      if not GetTokenInformation(Token, 20, Elevated, 4, Returned) then Exit; { TokenElevation }
+      if Elevated <> 0 then
+      begin
+        Why := 'the desktop''s shell itself runs elevated';
+        Exit;
+      end;
+    finally
+      HandOffCloseHandle(Token);
+    end;
+  finally
+    HandOffCloseHandle(Process);
+  end;
+  Why := '';
+  Result := True;
+end;
+
+{ Anything may be handed to the desktop's own shell now: this runs as the desktop's owner, that desktop is not elevated
+  by policy, and the running shell itself, checked by its token, is this account's and not elevated. Logged with What
+  when not; Pid is the verified shell. }
+function DesktopHandOffCheck(const What: String; var Pid: DWORD): Boolean;
+var
+  Why: String;
 begin
   Result := False;
   if not RunsAsDesktopOwner() then
@@ -95,7 +162,19 @@ begin
     Log('DESKTOP: the desktop itself runs elevated (UAC off, or the built-in Administrator); nothing started for ' + What + '.');
     Exit;
   end;
+  if not DesktopShellVerified(Pid, Why) then
+  begin
+    Log('DESKTOP: ' + Why + '; nothing started for ' + What + '.');
+    Exit;
+  end;
   Result := True;
+end;
+
+function DesktopHandOffAllowed(const What: String): Boolean;
+var
+  Pid: DWORD;
+begin
+  Result := DesktopHandOffCheck(What, Pid);
 end;
 
 { A shortcut name nobody can guess beforehand: a GUID from Windows (CoCreateGuid), or '' when Windows gives none (then
@@ -149,6 +228,117 @@ begin
   Result := CompareText(ExtractFileDir(Folder), RemoveBackslashUnlessRoot(ExpandFileName(ExpandConstant('{commonpf64}')))) = 0;
 end;
 
+{ The rights on Folder let only administrators, SYSTEM and TrustedInstaller change it (Codex review 4 of PR #92): its
+  owner is one of them, and no allow entry gives Users, Everyone, Authenticated Users, Interactive, app packages or the
+  desktop's own account any right to write, delete or change rights (on the folder or what it holds). Read from the
+  folder's own security descriptor (SDDL, accounts as SIDs, whatever the Windows language); False, logged, when it
+  cannot be read. Program Files' inherited rights pass (users may read and run only). }
+function HandOffAclSafe(const Folder: String): Boolean;
+var
+  Owner, Group, Dacl, Sacl, Descriptor, TextPtr: Longint;
+  Size: DWORD;
+  Sddl, Ace, Rights, Trustee, Who, Code: String;
+  P, I, Field: Integer;
+  Mask: Cardinal;
+begin
+  Result := False;
+  Descriptor := 0;
+  if GetNamedSecurityInfoW(Folder, 1, 1 or 4, Owner, Group, Dacl, Sacl, Descriptor) <> 0 then
+  begin
+    Log('DESKTOP: the rights on ' + Folder + ' cannot be read.');
+    Exit;
+  end;
+  try
+    TextPtr := 0;
+    Size := 0;
+    if not ConvertSecurityDescriptorToStringSecurityDescriptorW(Descriptor, 1, 1 or 4, TextPtr, Size) then
+    begin
+      Log('DESKTOP: the rights on ' + Folder + ' cannot be read.');
+      Exit;
+    end;
+    try
+      Sddl := StringOfChar(' ', Size + 1);
+      HandOffCopyText(Sddl, TextPtr, Size + 1);
+      P := Pos(#0, Sddl);
+      if P > 0 then Sddl := Copy(Sddl, 1, P - 1);
+      Sddl := Trim(Sddl);
+    finally
+      HandOffLocalFree(TextPtr);
+    end;
+  finally
+    HandOffLocalFree(Descriptor);
+  end;
+  { The owner may change the rights at will: only administrators, SYSTEM or TrustedInstaller. }
+  if Copy(Sddl, 1, 2) <> 'O:' then
+  begin
+    Log('DESKTOP: the rights on ' + Folder + ' cannot be read (' + Sddl + ').');
+    Exit;
+  end;
+  P := Pos('D:', Sddl);
+  if P = 0 then P := Length(Sddl) + 1;
+  Who := Uppercase(Copy(Sddl, 3, P - 3));
+  if (Who <> 'BA') and (Who <> 'SY') and (Who <> 'S-1-5-32-544') and (Who <> 'S-1-5-18') and
+     (Who <> 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464') then
+  begin
+    Log('DESKTOP: ' + Folder + ' belongs to ' + Who + ', not to administrators; nothing is made or deleted in it.');
+    Exit;
+  end;
+  { Each allow entry "(A;flags;rights;;;trustee)": no write, delete or change-rights right for those who must not. }
+  Sddl := Copy(Sddl, P, Length(Sddl));
+  while Pos('(', Sddl) > 0 do
+  begin
+    Delete(Sddl, 1, Pos('(', Sddl));
+    P := Pos(')', Sddl);
+    if P = 0 then Break;
+    Ace := Copy(Sddl, 1, P - 1);
+    Delete(Sddl, 1, P);
+    if (Copy(Ace, 1, 2) <> 'A;') and (Copy(Ace, 1, 3) <> 'OA;') then Continue;
+    { Fields: type;flags;rights;object;inherited object;trustee }
+    Rights := '';
+    Trustee := '';
+    Field := 0;
+    Code := '';
+    for I := 1 to Length(Ace) + 1 do
+      if (I > Length(Ace)) or (Ace[I] = ';') then
+      begin
+        if Field = 2 then Rights := Code;
+        if Field = 5 then Trustee := Uppercase(Code);
+        Field := Field + 1;
+        Code := '';
+      end
+      else Code := Code + Ace[I];
+    if not ((Trustee = 'BU') or (Trustee = 'WD') or (Trustee = 'AU') or (Trustee = 'IU') or (Trustee = 'AC') or
+            (Trustee = 'S-1-5-32-545') or (Trustee = 'S-1-1-0') or (Trustee = 'S-1-5-11') or (Trustee = 'S-1-5-4') or
+            (Trustee = 'S-1-15-2-1') or (Trustee = 'S-1-15-2-2') or
+            ((ProcessOwnerSid(GetCurrentProcessId()) <> '') and (Trustee = Uppercase(ProcessOwnerSid(GetCurrentProcessId()))))) then Continue;
+    Mask := 0;
+    if Copy(Rights, 1, 2) = '0x' then Mask := StrToIntDef('$' + Copy(Rights, 3, 8), -1)
+    else
+      for I := 0 to Length(Rights) div 2 - 1 do
+      begin
+        Code := Uppercase(Copy(Rights, I * 2 + 1, 2));
+        if (Code = 'GA') or (Code = 'FA') then Mask := Mask or $10000000
+        else if (Code = 'GW') or (Code = 'FW') then Mask := Mask or $40000000
+        else if Code = 'WD' then Mask := Mask or $40000
+        else if Code = 'WO' then Mask := Mask or $80000
+        else if Code = 'SD' then Mask := Mask or $10000
+        else if Code = 'DC' then Mask := Mask or $2
+        else if Code = 'LC' then Mask := Mask or $4
+        else if Code = 'RP' then Mask := Mask or $10
+        else if Code = 'DT' then Mask := Mask or $40
+        else if Code = 'CR' then Mask := Mask or $100;
+      end;
+    { FILE_WRITE_DATA/ADD_FILE, APPEND/ADD_SUBDIRECTORY, WRITE_EA, DELETE_CHILD, WRITE_ATTRIBUTES, DELETE, WRITE_DAC,
+      WRITE_OWNER, GENERIC_ALL, GENERIC_WRITE (an unreadable mask counts as all of them). }
+    if (Mask and ($2 or $4 or $10 or $40 or $100 or $10000 or $40000 or $80000 or $10000000 or $40000000)) <> 0 then
+    begin
+      Log('DESKTOP: ' + Folder + ' lets ' + Trustee + ' write or change it (' + Ace + '); nothing is made or deleted in it.');
+      Exit;
+    end;
+  end;
+  Result := True;
+end;
+
 { The folder the shortcuts go in, made by this (elevated) setup when it is not there, every folder on the way checked
   each time (nothing reused unchecked). '' when there is no such place. }
 function HandOffFolder(): String;
@@ -177,6 +367,8 @@ begin
     Log('DESKTOP: no shortcut: ' + Dir + ' is a junction or link, or cannot be read; nothing is made in it.');
     Exit;
   end;
+  { Made here it inherits Program Files' rights; one that was there must have rights as safe (HandOffAclSafe logs). }
+  if not HandOffAclSafe(Dir) then Exit;
   Result := Dir;
 end;
 
@@ -197,6 +389,11 @@ begin
     Log('DESKTOP: earlier shortcuts left in ' + Dir + ': it is not a plain folder directly in Program Files.');
     Exit;
   end;
+  if not HandOffAclSafe(Dir) then
+  begin
+    Log('DESKTOP: earlier shortcuts left in ' + Dir + ': its rights let others change it.');
+    Exit;
+  end;
   GetSystemTimeAsFileTime(Clock);
   if FindFirst(Dir + '\*.lnk', Rec) then
   try
@@ -209,7 +406,8 @@ begin
       begin
         if DeleteFile(Dir + '\' + Rec.Name) then Log('DESKTOP: deleted the earlier shortcut ' + Rec.Name);
       end
-      else Log('DESKTOP: kept the shortcut ' + Rec.Name + ' (made in the last 10 minutes, or by this run).');
+      else if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and SameText(ExtractFileExt(Rec.Name), '.lnk') then
+        Log('DESKTOP: kept the shortcut ' + Rec.Name + ' (made in the last 10 minutes, or by this run).');
     until not FindNext(Rec);
   finally
     FindClose(Rec);
@@ -230,10 +428,11 @@ end;
 function HandToDesktop(const Target, Params, Action: String): Boolean;
 var
   Code: Integer;
-  Dir, Token, What: String;
+  Dir, Token, What, Why: String;
+  ShellPid, Again: DWORD;
 begin
   Result := False;
-  if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;
+  if not DesktopHandOffCheck(Action + ': ' + Target, ShellPid) then Exit;
   What := Target;
   if Params <> '' then
   begin
@@ -252,7 +451,16 @@ begin
       Exit;
     end;
   end;
+  { The same verified shell, checked again right before: Explorer, started with the target, hands it to the running
+    shell, which opens it unelevated. A shell that changed or cannot be checked now: nothing is started. }
+  if not DesktopShellVerified(Again, Why) or (Again <> ShellPid) then
+  begin
+    Log('DESKTOP: the desktop''s shell changed or cannot be checked now; nothing started for ' + Action + ': ' + Target + '.');
+    Exit;
+  end;
   Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + What + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
   if Result then Log('DESKTOP: handed to the desktop''s Explorer (' + Action + '): ' + Target + ' ' + Params)
   else Log('DESKTOP: Explorer could not be started: ' + SysErrorMessage(Code));
+  if Result and (not DesktopShellVerified(Again, Why) or (Again <> ShellPid)) then
+    Log('DESKTOP: warning: the desktop''s shell changed while ' + Action + ' was handed over.');
 end;

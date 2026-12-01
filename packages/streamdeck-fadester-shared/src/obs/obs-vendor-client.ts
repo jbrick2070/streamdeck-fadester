@@ -876,6 +876,36 @@ export class ObsVendorClient<
     requestType: string,
     requestData?: Record<string, unknown>
   ): Promise<Record<string, unknown>> {
+    return this.sendRequestWithin(requestType, requestData, this.requestTimeoutMs, true);
+  }
+
+  /**
+   * A vendor request with its own time limit whose reply is handed back whole (`responseData` as the vendor wrote it,
+   * an `error` / `error_code` in it included). A request with no answer in time is rejected (code 504) and nothing
+   * else happens: the connection is neither probed nor closed. obs-websocket's own failures (no such vendor or request,
+   * NotReady, not connected) are rejected with their code, as `sendObsRequest` does.
+   */
+  public async callVendorRaw(
+    vendorName: string,
+    requestType: string,
+    requestData: Record<string, unknown> | undefined,
+    timeoutMs: number
+  ): Promise<Record<string, unknown>> {
+    const outer = await this.sendRequestWithin("CallVendorRequest", {
+      vendorName,
+      requestType,
+      ...(requestData !== undefined ? { requestData } : {})
+    }, timeoutMs, false);
+    const inner = outer.responseData;
+    return inner !== null && typeof inner === "object" && !Array.isArray(inner) ? inner as Record<string, unknown> : {};
+  }
+
+  private sendRequestWithin(
+    requestType: string,
+    requestData: Record<string, unknown> | undefined,
+    timeoutMs: number,
+    probeOnTimeout: boolean
+  ): Promise<Record<string, unknown>> {
     return new Promise<Record<string, unknown>>((resolve, reject) => {
       if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.identified) {
         reject(this.createVendorError(statusSentenceText(this.status), 500));
@@ -888,14 +918,14 @@ export class ObsVendorClient<
       const timer = setTimeout(() => {
         this.pending.delete(requestId);
         // Not one word from OBS since the request left: the link itself may be dead.
-        if (this.heard === heardWhenSent) this.probeLink(socket);
+        if (probeOnTimeout && this.heard === heardWhenSent) this.probeLink(socket);
         reject(
           this.createVendorError(
-            ownText("errorRequestTimeout", { request: requestType, ms: this.requestTimeoutMs }),
+            ownText("errorRequestTimeout", { request: requestType, ms: timeoutMs }),
             504
           )
         );
-      }, this.requestTimeoutMs);
+      }, timeoutMs);
 
       this.pending.set(requestId, { resolve, reject, timer });
       this.sendRaw({

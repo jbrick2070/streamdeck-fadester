@@ -155,7 +155,8 @@
       const sliderStatus = document.getElementById("obs-fader-slider-status");
       const sliderKeys = {
         following: "sliderFollowing", unsupportedOs: "sliderUnsupportedOs", remote: "sliderRemote", version: "sliderVersion",
-        transition: "sliderTransition", permission: "sliderPermission", unreachable: "sliderUnreachable", unavailable: "sliderUnavailable"
+        transition: "sliderTransition", permission: "sliderPermission", unreachable: "sliderUnreachable", unavailable: "sliderUnavailable",
+        noAnswer: "sliderNoAnswer"
       };
       const sliderKey = selectedTarget === "tbar" && state ? sliderKeys[state.nativeTbar] : undefined;
       if (sliderStatus) {

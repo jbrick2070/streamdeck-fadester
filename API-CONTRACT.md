@@ -20,7 +20,10 @@ Values are floats 0.0 to 1.0. Slot ids are stable strings, never display names:
 | `load_profile` | `{ name }` | `{ loaded, profile_tier }` | `name`: `apc40mk2` (`verified`), `apcminimk2`, `midimix`, `nanokontrol2`, `launchcontrolxl` (`beta`), or `generic` (`custom`). Profiles for desks without a physical crossfader or master turn those fader slots off (`enabled: false`, `available: false`, `reason: "Not used. Click to set up."`), while `fx_1 .. fx_8` stay `enabled: true` across all 6 profiles so Stream Deck + and WebSocket surfaces always have 8 dedicated FX slots. |
 | `get_catalog` | `{ source? }` | Overview (no `source`): `{ scenes: [{ name, layers: [{ name, has_audio, has_internal_opacity, opacity_slot }] }], audio_sources: [{ name, db }], filter_hosts: [{ source, is_scene, filter_count }] }`<br>Source detail (`source` set): `{ source, is_scene, filters: [{ name, type_id, enabled, properties: [{ name, label, type: "float" \| "int", min, max, step, suffix, current }] }] }` | Added in `0.4.0`. Discovers scenes, audio sources, filter-capable sources/scenes, and numeric (`OBS_PROPERTY_FLOAT` / `OBS_PROPERTY_INT`, recursing nested `OBS_PROPERTY_GROUP`s) filter settings without polling or calling `obs_source_properties()` on the video tick. Internal `__midi_fadester_opacity__` filters are excluded from `filters` and `filter_count`, while additive `has_internal_opacity` (`bool`) and `opacity_slot` (`string`, enabled `layer_opacity` slot id or `""`) report internal opacity ownership on each layer entry (`api_version` stays `1`). |
 | `reset_fx` | `{ ms? }` | `{ eligible_count, reset_count, queued_unavailable_count, ms }` | Added in `0.4.0` (`Clean / All FX Off`). Resets every enabled `filter_param` slot, in either bank, to `0.0` (`from_val`), instantly (`ms` omitted or `0`) or over a timed ramp (`ms` in `50..20000`). It applies aggregated `bypass_at_zero` ownership. Nonfilter audio, opacity, A/B crossfade and T-bar assignments are untouched, including those in `fx_1..fx_8`. Unavailable eligible slots queue a clean for when availability returns. |
-| `presence` | `{ app, version?, ttlMs? }` | `{ ok: true, app, ttlMs }` | Added in Midi Fadester `1.6.0`. A controller app says it is connected to OBS, so the Fadester Desk dock can name it. `app` is exactly `"streamdeck"` (Fadester for OBS in the Stream Deck app), `"opendeck"` (the same plugin in OpenDeck) or `"companion"` (Fadester Companion); `version` is the sender's version (checked, not stored); `ttlMs` is how long the hello counts, clamped to `3000..30000`, `10000` when left out. Fadester for OBS and Fadester Companion send `ttlMs: 20000` every 5 s while connected (nothing on disconnect), ignore the reply, and pause for a minute after obs-websocket answers `600`/`604` (Midi Fadester 1.5.1 or older, or none). A bad request answers `{ ok: false, error, comment, error_code }` with `error_code` `invalid_app`, `invalid_version` or `invalid_parameter`. About the app, not hardware: no device plugged in still says hello. |
+| `presence` | `{ app, version?, ttlMs? }` | `{ ok: true, app, ttlMs, version?, tbar?, instance? }` | Added in Midi Fadester `1.6.0`. A controller app says it is connected to OBS, so the Fadester Desk dock can name it. `app` is exactly `"streamdeck"` (Fadester for OBS in the Stream Deck app), `"opendeck"` (the same plugin in OpenDeck) or `"companion"` (Fadester Companion); `version` is the sender's version (checked, not stored); `ttlMs` is how long the hello counts, clamped to `3000..30000`, `10000` when left out. Fadester for OBS and Fadester Companion send `ttlMs: 20000` every 5 s while connected (nothing on disconnect), ignore the reply, and pause for a minute after obs-websocket answers `600`/`604` (Midi Fadester 1.5.1 or older, or none). A bad request answers `{ ok: false, error, comment, error_code }` with `error_code` `invalid_app`, `invalid_version` or `invalid_parameter`. About the app, not hardware: no device plugged in still says hello. From Midi Fadester `1.6.0` the reply also carries `version`, `tbar: 1` (only when the T-bar requests below are registered) and `instance` (a UUID, one per OBS run); Fadester for OBS reads them once at sign-in (see "T-bar requests"). |
+| `tbar_read` | `{ fence? }` | `{ ok: true, tick, max: 1023, epoch, throw, active, cursor }` | Added in Midi Fadester `1.6.0` (with `tbar` in `presence`). OBS's own T-bar slider (`tick` 0..1023), the transition on OBS's output 0 (`active`, `cursor` 0..1) and the throw Midi Fadester has open (`throw`, or `""`). `fence: true` raises the fence counter `epoch` first. See "T-bar requests". |
+| `tbar_move` | `{ epoch, throw, from, to }` | `{ ok: true, tick, epoch, throw, active, cursor }` | Added in Midi Fadester `1.6.0`. Moves the slider from `from` (0..1023) to `to` (1..1023, not `from`), only with the current `epoch`. From 0 it opens the throw named `throw` (1..64 characters; the app makes it, a UUID); from above 0 it must name the open throw, or take over one a hand opened when none is open. |
+| `tbar_release` | `{ epoch, throw, from, end }` | `{ ok: true, tick, epoch, throw, active, cursor }` | Added in Midi Fadester `1.6.0`. `from` 1..1023, `end` `"take"` or `"cancel"`: puts the slider in that end's zone (1023 or 1) and lets go, in one step on OBS's thread, for the named open throw only. |
 
 `set_slot.enabled` must be a boolean. An explicit value overrides automatic enablement from a
 `target_mode` edit; if absent, target edits enable the slot and other edits preserve its enabled state.
@@ -87,6 +90,45 @@ same parked-rail value is a no-op. `reset_fx` applies only to enabled filter bin
 
 `available: false` with a `reason` sentence ("Studio Mode is off", "Filter 'Blur' was removed from 'Cam 1'")
 is how a surface learns why a dial does nothing. Surfaces show the reason as text; they never guess.
+
+### T-bar requests (Midi Fadester `1.6.0`)
+
+Positions are whole slider ticks; numbers must be whole. Every T-bar answer, refusals included, carries `epoch`,
+`throw`, `active` and `cursor`. A refusal is `{ ok: false, error, comment, error_code }`:
+
+| `error_code` | Meaning | Written? |
+|---|---|---|
+| `tbar_moved` (+ `actual`) | The slider is not at `from` | no |
+| `tbar_no_throw` | No throw of that name is open | no |
+| `tbar_no_studio_mode` | Studio Mode is off | no |
+| `tbar_no_slider` | Studio Mode is on, the slider was not recognised | no |
+| `tbar_busy` | Another transition or a MIDI throw is under way, or OBS is changing collection | no |
+| `tbar_no_start` | A first move: Preview and Program are the same, or OBS did not start (undone) | no |
+| `tbar_stale` | `epoch` is not the current one | no |
+| `tbar_timeout` | OBS's thread did not start the job in 150 ms | no |
+| `shutting_down` | OBS is closing | no |
+| `missing_parameter`, `invalid_parameter` | Bad parameters | no |
+| `tbar_unconfirmed` | The write was started and did not end cleanly | maybe |
+
+How Fadester for OBS (Stream Deck, OpenDeck) uses them:
+
+- **Route, once per connection, before it says "connected":** the `presence` hello (1 s, asked up to 3 times when
+  unanswered). `ok` with `tbar` a whole number >= 1 and `instance` 1..64 characters → Midi Fadester's route, after
+  a sign-in fence (`tbar_read { fence: true }` answered from OBS's thread, up to 3 tries). "No such vendor / request",
+  or `ok` without a `tbar` field → today's path (OBS's slider through Windows UI Automation / macOS Accessibility, or
+  obs-websocket). Anything else → the T-bar is off for that connection (the dial's settings page says Midi Fadester
+  did not answer). NotReady is asked again on the same connection. `FADESTER_TBAR_ROUTE=accessibility` (hand tests)
+  signs in and fences, then takes today's path.
+- **On that route the dial sends only these three requests**: never `SetTBarPosition`, never Studio Mode off. Moves
+  and releases wait 700 ms for an answer, reads 1000 ms; one call at a time.
+- **Answers:** the ten "no" rows wrote nothing; `tbar_moved` / `tbar_no_throw` mean the T-bar is no longer the dial's
+  (it lets go); any other refusal drops the step and nothing is sent again by itself (after `tbar_stale` the next
+  action reads first). Anything else on a move or release (`tbar_unconfirmed`, an odd reply, no reply, a lost link) is
+  unclear: the next thing sent is a fenced read, and the throw is closed only by the closer below.
+- **The closer:** a fenced read; tick 0 → nothing to write; otherwise only when `throw` is the name the dial itself
+  gave the throw and the tick is one it put the slider on, one `tbar_release` to the end wanted (Cancel → cancel; a
+  take → take; a release already sent → its own end; a step the dial did not ask to end → take from 0.5 up, cancel
+  below). Anything else is left to the operator.
 
 ## Events (Midi Fadester emits, surfaces subscribe)
 

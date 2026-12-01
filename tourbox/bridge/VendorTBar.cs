@@ -419,7 +419,9 @@ internal static class TbarSignIn
  */
 internal sealed class RunningTransitions
 {
-    readonly Dictionary<string, bool> started = [];
+    readonly Dictionary<string, long> started = [];   // name: the count of its start
+    readonly List<(long Seq, string Name)> history = []; // recent starts, for Forget
+    long sequence;
     bool seen;
 
     public void OnEvent(string kind, string name)
@@ -430,7 +432,9 @@ internal sealed class RunningTransitions
             {
                 // A new start proves the earlier ones stopped: OBS does not start a transition over one still running.
                 started.Clear();
-                started[name] = true;
+                started[name] = ++sequence;
+                history.Add((sequence, name));
+                if (history.Count > 64) history.RemoveAt(0);
                 seen = true;
             }
             else if (kind == "SceneTransitionEnded") { started.Remove(name); seen = true; }
@@ -442,6 +446,21 @@ internal sealed class RunningTransitions
     /** OBS's events have shown a transition since this connection began. */
     public bool SeenSinceConnect { get { lock (started) return seen; } }
 
-    /** The fader's own throw on this transition has ended (released, cancelled or closed): its start is not another's. */
-    public void Forget(string name) { lock (started) started.Remove(name); }
+    /** How many starts have been seen: a throw records it when it starts (Sweep.StartSeq). */
+    public long Sequence { get { lock (started) return sequence; } }
+
+    /** The fader's own throw on this transition has ended: its start, the first of that name after since, is forgotten, and only
+     *  if it is still the one listed; a later start of the same name is another transition's and stays (Codex review r4). */
+    public void Forget(string name, long since)
+    {
+        lock (started)
+        {
+            foreach (var (seq, named) in history)
+            {
+                if (seq <= since || named != name) continue;
+                if (started.TryGetValue(name, out long listed) && listed == seq) started.Remove(name);
+                return;
+            }
+        }
+    }
 }

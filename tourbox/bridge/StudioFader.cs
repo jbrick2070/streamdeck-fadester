@@ -38,6 +38,10 @@ public sealed class StudioFader
         /** The name of the transition it throws with (the operator's Fade or the one lent): when the throw ends its start is
          *  the fader's own, not another transition's (RunningTransitions.Forget). */
         public string TransitionName { get; init; } = "";
+        /** This connection's RunningTransitions when the throw started, and its start count then: only the first start of
+         *  TransitionName after it is this throw's own; a later start of the same name is another transition (Codex r4). */
+        public RunningTransitions? StartWatch { get; init; }
+        public long StartSeq { get; init; }
     }
     private Sweep? sweep;
     private bool needsReset, supportedVersion;
@@ -46,7 +50,11 @@ public sealed class StudioFader
     // A sweep that had to select a Fade (Lent) owes the operator's transition the same way, but its watch starts only
     // when the sweep ends (At is 0 until then) and stops once the transition is back: a Fade picked later is theirs.
     // A cut's watch that the lend replaced (Resume) carries on after it.
-    internal sealed record Owed(string Borrowed, string Original, long At, bool Lent = false, Owed? Resume = null);
+    internal sealed record Owed(string Borrowed, string Original, long At, bool Lent = false, Owed? Resume = null)
+    {
+        /** A lent Fade: the throw it was lent for (its start in RunningTransitions is that throw's own). */
+        public Sweep? For { get; init; }
+    }
     private Owed? owed;
     private const double OwedForMs = 30_000;
     /// <summary>
@@ -1424,7 +1432,11 @@ public sealed class StudioFader
     }
 
     /** A throw of the fader's own has ended: its transition's start is not another's (RunningTransitions). */
-    private void EndedOwn(Sweep s) { if (s.TransitionName.Length > 0) Transitions?.Forget(s.TransitionName); }
+    private void EndedOwn(Sweep s)
+    {
+        // Only on the connection the throw started on, and only its own start (Codex review r4): never a newer one of that name.
+        if (s.TransitionName.Length > 0 && s.StartWatch is { } watch && ReferenceEquals(watch, Transitions)) watch.Forget(s.TransitionName, s.StartSeq);
+    }
 
     internal const string InProgress = "OBS already has a transition in progress. If the T-bar is stuck part-way, press Cancel.";
     /** Right after connecting, the Program scene's own transition may still be running unseen (RequireIdleAsync): OBS must show a
@@ -1587,7 +1599,12 @@ public sealed class StudioFader
             // again (OBS rebuilds it when Studio Mode is turned off and on).
             if (nativeMove != null) await nativeMove(0, 0);
             if (!fade) transition = await LendFadeAsync(scenes, Field(transition, "transitionName"), sceneOverride);
-            sweep = new Sweep(scenes, Field(transition, "transitionUuid")) { Id = Guid.NewGuid().ToString("D"), TransitionName = Field(transition, "transitionName") };
+            sweep = new Sweep(scenes, Field(transition, "transitionUuid"))
+            {
+                Id = Guid.NewGuid().ToString("D"), TransitionName = Field(transition, "transitionName"),
+                StartWatch = Transitions, StartSeq = Transitions?.Sequence ?? 0
+            };
+            if (owed is { Lent: true, For: null } lentFor) owed = lentFor with { For = sweep };
             held = null; leftToOperator = false;
         }
         bool firstMove = ToSliderTick(Position) == 0; // from rest by tick (agy QA round 11)
@@ -1643,8 +1660,9 @@ public sealed class StudioFader
             rpcCompleted = true;
             // OBS 33 announces the destination as Program as soon as its manual transition starts.
             bool programMatches = current.Program == own.Scenes.Program || (active && current.Program == own.Scenes.Preview);
-            // The throw's transition came to rest (a hand took it to an end): it is over in OBS (agy review r3).
-            if (active && cursor is 0 or 1) EndedOwn(own);
+            // The throw's own transition came to rest (a hand took it to an end): it is over in OBS (agy review r3). Only while that
+            // transition is still the selected one: another selected transition's idle cursor proves nothing (Codex review r4).
+            if (active && cursor is 0 or 1 && currentTransition == own.Transition) EndedOwn(own);
             if (!programMatches || current.Preview != own.Scenes.Preview ||
                 currentTransition != own.Transition ||
                 (active && cursor is not (> 0 and < 1)))
@@ -2400,6 +2418,7 @@ public sealed class StudioFader
     {
         // A running sweep still uses what it borrowed: never swap the transition under a mix.
         if (sweep != null || owed is not var (borrowed, original, at, lent, resume)) return false;
+        var lentFor = owed.For;
         bool deferred = returnDeferred; returnDeferred = false;
         if (at == 0)
         {
@@ -2427,8 +2446,9 @@ public sealed class StudioFader
             }
         }
         // A put-back that waited for the cut to end is watched like one made inside the cut: OBS can still go back to Cut.
-        // OBS took the operator's transition back, which it does only with no transition running: the lent one is over (agy r3).
-        if (lent && putBack) Transitions?.Forget(borrowed);
+        // OBS took the operator's transition back, which it does only with no transition running: the lent throw is over (agy r3);
+        // its own start only (Codex review r4).
+        if (lent && putBack && lentFor != null) EndedOwn(lentFor);
         owed = lent ? resume : deferred && putBack ? new(borrowed, original, Clock()) : null;
         return putBack;
     }

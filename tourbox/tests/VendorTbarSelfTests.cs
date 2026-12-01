@@ -874,9 +874,11 @@ internal static class VendorTbarSelfTests
                 // A lent Fade still owed back (carried from the last connection) with its start listed and no end: OBS takes the
                 // operator's Cut back only with no transition running, so the put-back forgets it.
                 await Said(() => fader.DispatchAsync("fader.cancel"));
-                running.OnEvent("SceneTransitionStarted", "Fondu");
+                long before = running.Sequence;
+                running.OnEvent("SceneTransitionStarted", "Fondu"); // the lent throw's own start
                 rig.Obs.Transition = "Fondu";
-                fader = new StudioFader(rig.Obs.Call, 0.05, Move, new StudioFader.Memory { Owed = new("Fondu", "Coupe", 0, Lent: true) }, true, null)
+                var lentFor = new StudioFader.Sweep(new("a", "b"), "Fondu-id") { TransitionName = "Fondu", StartWatch = running, StartSeq = before };
+                fader = new StudioFader(rig.Obs.Call, 0.05, Move, new StudioFader.Memory { Owed = new("Fondu", "Coupe", 0, Lent: true) { For = lentFor } }, true, null)
                 { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
                 Check(running.Names().Contains("Fondu"), "repay: listed before the put-back");
                 await fader.SettleAsync();
@@ -887,6 +889,35 @@ internal static class VendorTbarSelfTests
             int takes = rig.Obs.Takes;
             await fader.DispatchAsync("take.cut");
             Check(rig.Obs.Takes == takes + 1, $"agy r3 ({path}): a Cut goes after it");
+        }
+        // Codex r4: the fader forgets only its own throw's start, never a newer start of the same name: the lent Fade's throw ends
+        // while a newer start of "Fondu" (a scene's own transition) is listed: that one still blocks.
+        {
+            var rig = new Rig();
+            var running = new RunningTransitions();
+            running.OnEvent("SceneTransitionEnded", "x");
+            rig.Obs.Transition = "Coupe";
+            var fader = new StudioFader(rig.Obs.Call, 0.05, rig.Obs.NativeMove, null, true, null)
+            { Clock = () => rig.Now, DelayAsync = ms => { rig.Now += ms * Stopwatch.Frequency / 1000; return Task.CompletedTask; }, Transitions = running, SelectPolls = 4 };
+            for (int i = 0; i < 4; i++) await fader.DispatchAsync("fader.forward"); // lends "Fondu"
+            running.OnEvent("SceneTransitionStarted", "Fondu"); // the throw's own start
+            running.OnEvent("SceneTransitionStarted", "Fondu"); // a newer start of the same name
+            await Said(() => fader.DispatchAsync("fader.cancel")); // ends the throw and puts Cut back: two forget paths
+            Check(running.Names().Contains("Fondu"), "Codex r4: the newer same-named start is still listed");
+            string said = await Said(() => fader.DispatchAsync("take.cut"));
+            Check(said == StudioFader.InProgress && rig.Obs.Takes == 0, "Codex r4: and still blocks: " + said);
+            running.OnEvent("SceneTransitionEnded", "Fondu");
+            await fader.DispatchAsync("take.cut");
+            Check(rig.Obs.Takes == 1, "Codex r4: once it ended, a Cut goes");
+        }
+        {
+            var running = new RunningTransitions();
+            long since = running.Sequence;
+            running.OnEvent("SceneTransitionStarted", "Fondu");
+            running.Forget("Fondu", since + 1);
+            Check(running.Names().Contains("Fondu"), "Codex r4: Forget from after a start leaves it");
+            running.Forget("Fondu", since);
+            Check(!running.Names().Contains("Fondu"), "Codex r4: Forget from before its start removes it");
         }
         // Just connected, before OBS has shown any transition: a Program scene with a transition of its own (not the selected one)
         // may still be running it, however long: nothing starts until OBS shows a transition (Codex r2, 5). Its own transition

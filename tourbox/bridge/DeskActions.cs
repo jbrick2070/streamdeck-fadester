@@ -9,7 +9,8 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     DeskActions.Memory? resume = null, bool allowAutoCloseout = true,
     VisualSidechainMonitor? vsMonitor = null, Action<string>? onStatus = null, Func<long>? clockMs = null,
     Func<int, CancellationToken, Task>? delayAsync = null, Action<int, string, string>? onPick = null, bool deferCutReturn = false,
-    Func<StudioFader.Held?, bool, bool>? tbarJournal = null)
+    Func<StudioFader.Held?, bool, bool>? tbarJournal = null, TbarBackend? tbar = null, string obsIdentity = "",
+    Func<IReadOnlyCollection<string>>? runningTransitions = null)
 {
     public const double MinQuantizeConfidence = 0.35;
     public const int MaxQuantizeWaitMs = 4000;
@@ -54,7 +55,12 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     /** OBS scene-item blend modes in the order the Layer rotaries cycle them (obs-websocket SetSceneItemBlendMode). */
     public static readonly string[] BlendModes = ["OBS_BLEND_NORMAL", "OBS_BLEND_ADDITIVE", "OBS_BLEND_SUBTRACT", "OBS_BLEND_SCREEN", "OBS_BLEND_MULTIPLY", "OBS_BLEND_LIGHTEN", "OBS_BLEND_DARKEN"];
     public const string OpacityFilterName = "Fadester opacity";
-    private readonly StudioFader fader = new(rpc, cfg.FaderStep, nativeMove, resume?.Fader, allowAutoCloseout) { DeferCutReturn = deferCutReturn, Journal = tbarJournal };
+    // The T-bar route (the T-bar design v7, section 6): Midi Fadester's backend or the closed one, else today's path; the OBS
+    // this connection is to, stamped on what Leave hands on; and OBS's running transitions for today's idle check.
+    private readonly StudioFader fader = new(rpc, cfg.FaderStep, nativeMove, resume?.Fader, allowAutoCloseout, tbar)
+    {
+        DeferCutReturn = deferCutReturn, Journal = tbarJournal, ObsIdentity = obsIdentity, RunningTransitions = runningTransitions
+    };
     private readonly AudioDesk audio = new(rpc, rampSteps, resume?.Duck);
     private readonly MixDesk mix = new(cfg, rpc);
     public bool MixEnabled => cfg.MixEnabled;

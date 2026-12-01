@@ -32,7 +32,7 @@ internal static class MacDevelopmentHost
     /// OBS's T-bar still sits there (StudioFader.ResumeWithoutWritingAsync), and the operator's next Dial turn, Fade,
     /// Cut or Cancel acts on it.
     /// </summary>
-    static DeskActions.Memory? carried;
+    internal static DeskActions.Memory? carried;
     internal static DeskActions.Memory Carry(DeskActions.Memory left) => left;
     /// <summary>
     /// OBS's T-bar could not be read, or is not where a session may take it over: every other control works, and only
@@ -382,13 +382,14 @@ internal static class MacDevelopmentHost
     {
         string? supplied = Environment.GetEnvironmentVariable("FADESTER_OBS_PASSWORD");
         // Vendor events carry Visual Sidechain's meter (as the Windows bridge's --listen).
-        if (!string.IsNullOrEmpty(supplied)) { secret = supplied; return await ObsConnection.Connect(config, stop, vendorEvents: true); }
+        // Transition events too: RunningTransitions (a scene's own transition OBS runs, whose cursor obs-websocket does not report).
+        if (!string.IsNullOrEmpty(supplied)) { secret = supplied; return await ObsConnection.Connect(config, stop, transitionEvents: true, vendorEvents: true); }
         if (!File.Exists(ObsConfig)) throw new InvalidOperationException("No local OBS authentication config found; set FADESTER_OBS_PASSWORD for this process.");
         string password = BridgeConfig.SavedPassword(await File.ReadAllTextAsync(ObsConfig, stop), config.Port, requireEnabledAndAuth: true);
         secret = password;
         // No child process is launched during this temporary process-local credential scope.
         Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", password);
-        try { return await ObsConnection.Connect(config, stop, vendorEvents: true); }
+        try { return await ObsConnection.Connect(config, stop, transitionEvents: true, vendorEvents: true); }
         finally { Environment.SetEnvironmentVariable("FADESTER_OBS_PASSWORD", supplied); }
     }
     /** The Visual Sidechain meter lines (VS-METER: ...) the panel shows in Setup and in its feedback window, as on Windows. Never in read-only. */
@@ -562,16 +563,46 @@ internal static class MacDevelopmentHost
         try { await client.ConnectAsync(System.Net.IPAddress.Loopback, port, timeout.Token); return true; }
         catch (Exception error) when (error is System.Net.Sockets.SocketException or OperationCanceledException && !stop.IsCancellationRequested) { return false; }
     }
+    /** One session's T-bar route (the T-bar design v7, section 6): the route, the OBS its memory belongs to, the backend. */
+    internal sealed record HostTbar(TbarRoute Route, string Identity, TbarBackend? Backend);
+
+    /**
+     * Before TbarGate and its look (design 6, Mac host): the hello, the sign-in fence, one backend, the identity and the carried
+     * memory's filter, in that order; then the look (look), on today's path only: the bundled helper app is still required
+     * and checked at the start (Main), but on the Midi Fadester route and with the T-bar off it is never started. --read-only
+     * sends no hello and keeps the helper's read-only look.
+     */
+    internal static async Task<(HostTbar Tbar, string? Blocked)> PrepareTbarAsync(bool readOnly, VendorTBar? vendor, Func<bool> gone, CancellationToken stop,
+        string host, int port, Func<Task<string>> processIdentity, Func<Task<string?>> look, Action<string> log, Func<int, Task>? delay = null, string? routeOverride = null)
+    {
+        var decision = readOnly || vendor is null ? new TbarSignIn.Decision(TbarRoute.Today, "") : await TbarSignIn.DecideAsync(vendor, gone, stop, delay, routeOverride);
+        if (!readOnly) log("T-BAR: " + TbarSignIn.RouteLine(decision.Route));
+        var backend = decision.Route switch
+        {
+            TbarRoute.MidiFadester => vendor!.Backend(),
+            TbarRoute.Off => TbarBackend.Closed,
+            _ => null
+        };
+        string identity = TbarSignIn.Identity(decision.Route, host, port, decision.Instance, decision.Route == TbarRoute.Today ? await processIdentity() : "");
+        if (!readOnly) carried = TbarSignIn.ForObs(carried, identity, log);
+        string? blocked = decision.Route == TbarRoute.Today ? await look() : null;
+        return (new(decision.Route, identity, backend), blocked);
+    }
+
     static async Task<bool> RunSession(BridgeConfig config, ObsConnection connection, string nativeApp, string? inputApp, string? mapPath, CommandIngress ingress, CancellationToken stop, bool readOnly, bool noMixProvider, VjsterDesk? vjster = null)
     {
         ingress.Disarm();
         using var obs = connection;
         using var native = new MacNativeTBar(config.Port, nativeApp);
+        var running = new RunningTransitions();
+        obs.TransitionEvent += running.OnEvent;
         // This is a read-only warmup. Never force an operator-owned handle to zero. A T-bar that cannot be read or is
-        // not parked no longer refuses the session: only the T-bar waits (TbarGate).
+        // not parked no longer refuses the session: only the T-bar waits (TbarGate). Its look runs on today's path only,
+        // after the route, the identity and the carried memory's filter (PrepareTbarAsync).
         var tbar = new TbarGate(native.ReadAsync, native.MoveAsync,
             () => !readOnly && carried is { Fader: { Sweep: not null, Position: > 0 } left } ? MacNativeTBar.Tick(left.Position) : 0, Log);
-        string? tbarBlocked = await tbar.LookAsync();
+        var (route, tbarBlocked) = await PrepareTbarAsync(readOnly, readOnly ? null : VendorTBar.Over(obs), () => obs.Disconnected.IsCompleted, stop,
+            config.Host, config.Port, native.IdentityAsync, tbar.LookAsync, Log);
         stop.ThrowIfCancellationRequested();
         await obs.Call("GetVersion"); // The same authenticated socket must survive native PID binding.
         stop.ThrowIfCancellationRequested();
@@ -591,9 +622,13 @@ internal static class MacDevelopmentHost
         if (shortcuts is not null) _ = shortcuts.Done.ContinueWith(_ => ingress.Disarm(generation), TaskScheduler.Default);
         // The desk's requests and slider moves are counted (nothing else changes), so presence waits for quiet.
         var traffic = new ObsTraffic();
-        var session = new HostSession(config, ingress, generation, traffic.Wrap(obs.Call), traffic.Wrap(tbar.MoveAsync),
-            () => !obs.Disconnected.IsCompleted && (shortcuts is null || !shortcuts.Done.IsCompleted), stop, readOnly, native.ReadAsync, vjster,
-            onPick: WritePick, resume: readOnly ? null : carried);
+        Func<double, double, Task> slider = route.Route == TbarRoute.Today ? traffic.Wrap(tbar.MoveAsync)
+            : (_, _) => Task.FromException(new NativeRefusal(StudioFader.SliderUnreachable)); // never called on these routes
+        var session = new HostSession(config, ingress, generation, traffic.Wrap(obs.Call), slider,
+            () => !obs.Disconnected.IsCompleted && (shortcuts is null || !shortcuts.Done.IsCompleted), stop, readOnly,
+            route.Route == TbarRoute.Today ? native.ReadAsync : null, vjster,
+            onPick: WritePick, resume: readOnly ? null : carried,
+            tbar: route.Backend is { } backend ? traffic.Wrap(backend) : null, obsIdentity: route.Identity, runningTransitions: running.Names);
         var desk = session.Desk;
         // Presence sends nothing during a manual T-bar throw, so a stalled hello can never disarm this host mid-throw
         // (allowAutoCloseout false: a dropped connection leaves the throw to the operator).

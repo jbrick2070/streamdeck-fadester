@@ -67,6 +67,23 @@ internal sealed class MacNativeTBar(int port, string applicationPath) : IDisposa
         }
         finally { if (!process.HasExited) process.Kill(); }
     }
+    /// <summary>
+    /// The OBS process listening on this port, as "pid@start" (its start time in UTC ticks), as the Windows bridge's
+    /// NativeTBar.Identity: what one session leaves for the next is kept only for the same OBS run (the T-bar design v7,
+    /// section 6). Empty when it cannot be told. It looks at the listener only and starts no helper.
+    /// </summary>
+    public async Task<string> IdentityAsync()
+    {
+        try
+        {
+            int pid = await ListenerPid(port);
+            using var obs = Process.GetProcessById(pid);
+            return FormatIdentity(pid, obs.StartTime.ToUniversalTime());
+        }
+        catch (Exception e) when (e is not OperationCanceledException) { return ""; }
+    }
+    internal static string FormatIdentity(int pid, DateTime startUtc) =>
+        string.Create(CultureInfo.InvariantCulture, $"{pid}@{startUtc.ToUniversalTime().Ticks}");
     static void RemoveCredentials(ProcessStartInfo start)
     {
         start.Environment.Remove("FADESTER_OBS_PASSWORD");

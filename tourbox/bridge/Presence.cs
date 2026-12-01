@@ -46,6 +46,9 @@ internal sealed class ObsTraffic(Func<long>? clock = null)
     public Func<double, double, Task> Wrap(Func<double, double, Task> move) =>
         (from, to) => Track(async () => { await move(from, to); return 0; });
 
+    /** Midi Fadester's T-bar requests (VendorTBar), counted as the desk's own traffic. */
+    public TbarBackend Wrap(TbarBackend tbar) => tbar.Around(read => Track(read), write => Track(write));
+
     async Task<T> Track<T>(Func<Task<T>> work)
     {
         Interlocked.Increment(ref inFlight);

@@ -8,7 +8,7 @@ namespace Fadester.TourBox;
 /// The native slider helper answered that it wrote nothing: the T-bar was hidden, had been moved, or could not be read.
 /// OBS is as it was, so a fader that gets this needs no Cancel before it is used again.
 /// </summary>
-internal sealed class NativeRefusal(string message) : InvalidOperationException(message);
+internal class NativeRefusal(string message) : InvalidOperationException(message);
 /** A move or release not sent because its T-bar note could not be saved (StudioFader.Journal said false): nothing went to OBS. */
 internal sealed class JournalRefusal(string message) : IOException(message);
 
@@ -24,10 +24,18 @@ public sealed class StudioFader
 {
     private readonly Func<string, JsonObject?, Task<JsonObject>> rpc;
     private readonly Func<double, double, Task>? nativeMove;
+    /** Midi Fadester's T-bar requests on this connection (the T-bar design v7, sections 4 to 6), or null for today's path. */
+    private readonly TbarBackend? vendor;
+    private readonly TbarRoute route;
     private readonly SemaphoreSlim serial = new(1);
     private readonly double step;
     internal sealed record Scenes(string Program, string Preview);
-    internal sealed record Sweep(Scenes Scenes, string Transition);
+    internal sealed record Sweep(Scenes Scenes, string Transition)
+    {
+        /** The throw's name, made when it starts from rest and journaled with it (design 4.4): on the Midi Fadester route a
+         *  move from above 0 and every release name it. An old journal entry has none: its throw is left to the operator. */
+        public string Id { get; init; } = "";
+    }
     private Sweep? sweep;
     private bool needsReset, supportedVersion;
     // After every Cut the original selection stays owed for a while: OBS may ignore the restore, or apply it and then
@@ -285,8 +293,12 @@ public sealed class StudioFader
          *  first action clears it through (agy QA round 7). */
         internal bool JournalOpen;
 
+        /** The OBS this memory is from (TbarSignIn.Identity; "" not known): the next connection keeps what OBS may still hold
+         *  only for the same OBS (TbarSignIn.ForObs; design 6). */
+        internal string Obs = "";
+
         /** What a bridge that ended mid-throw left in its T-bar journal, for the next bridge's first connection. */
-        internal static Memory FromJournal(Held held) => new() { Held = held, Restored = true };
+        internal static Memory FromJournal(Held held, string obs = "") => new() { Held = held, Restored = true, Obs = obs };
     }
 
     public Memory Leave() => new()
@@ -300,15 +312,38 @@ public sealed class StudioFader
         Direction = direction,
         TakeAt = takeAt,
         Restored = restored && sweep == null && held != null,
-        JournalOpen = journalOpen
+        JournalOpen = journalOpen,
+        Obs = ObsIdentity
     };
+
+    /** The OBS this connection is to (TbarSignIn.Identity), stamped on what Leave hands on (design 6). */
+    internal string ObsIdentity { get; init; } = "";
+    /** Today's path: the transitions OBS says are running (RunningTransitions), so a throw or a take does not start while a
+     *  scene's own transition runs on OBS's output 0, whose cursor obs-websocket does not report. */
+    internal Func<IReadOnlyCollection<string>>? RunningTransitions { get; init; }
 
     public StudioFader(Func<string, JsonObject?, Task<JsonObject>> rpc, double step = 0.05,
         Func<double, double, Task>? nativeMove = null, Memory? resume = null, bool allowAutoCloseout = true)
+        : this(rpc, step, nativeMove, resume, allowAutoCloseout, null) { }
+
+    /// <param name="tbar">Midi Fadester's T-bar backend (TbarRoute.MidiFadester) or the closed one (TbarRoute.Off); null for
+    /// today's path. On either route the T-bar goes only through it: nativeMove is not used, and SetTBarPosition and Studio
+    /// Mode off are refused in one place, this fader's own rpc (design 4.2).</param>
+    internal StudioFader(Func<string, JsonObject?, Task<JsonObject>> rpc, double step,
+        Func<double, double, Task>? nativeMove, Memory? resume, bool allowAutoCloseout, TbarBackend? tbar)
     {
         if (!double.IsFinite(step) || step <= 0 || step > 1) throw new ArgumentOutOfRangeException(nameof(step));
-        this.rpc = rpc;
-        this.nativeMove = nativeMove;
+        route = tbar?.Route ?? TbarRoute.Today;
+        this.rpc = route == TbarRoute.Today ? rpc : OneWayIn(rpc);
+        vendor = route == TbarRoute.MidiFadester ? tbar : null;
+        // On the Midi Fadester route an equal-value call stays a read and compare (VendorAtAsync); a T-bar that is off refuses
+        // every one, so a take falls back to OBS's own and a Dial turn says why (VendorTBar.OffLine).
+        this.nativeMove = route switch
+        {
+            TbarRoute.MidiFadester => (from, to) => VendorAtAsync(to),
+            TbarRoute.Off => (_, _) => Task.FromException(new TbarRefusal("closed", VendorTBar.OffLine)),
+            _ => nativeMove
+        };
         this.step = step;
         this.allowAutoCloseout = allowAutoCloseout;
         if (resume == null) return;
@@ -356,7 +391,8 @@ public sealed class StudioFader
                     if (await CloseRememberedCoreAsync(halfWay: true))
                     {
                         needsReset = false;
-                        if (fromJournal) said = "T-bar: closed the T-bar the last run left part-way in OBS.";
+                        // On the Midi Fadester route only when the closer released it (a throw found ended is just forgotten).
+                        if (fromJournal && (vendor == null || closerReleased)) said = "T-bar: closed the T-bar the last run left part-way in OBS.";
                     }
                 }
                 // An OBS that does not answer is said too, and the reconnect goes on to put a transition back (agy QA
@@ -367,9 +403,10 @@ public sealed class StudioFader
             {
                 var carried = sweep;
                 double carriedPos = Position;
-                double cursor = await ReadCursorAsync();
+                // The Midi Fadester route: the closer decides by the throw's name (design 4.5); no reading of OBS's cursor here.
+                double cursor = vendor != null ? 0.5 : await ReadCursorAsync();
                 bool partWay = cursor is not (0 or 1), moving = false;
-                if (partWay)
+                if (partWay && vendor == null)
                 {
                     // A cursor that moves is a transition OBS runs itself (someone clicked Transition meanwhile): not ours.
                     await DelayAsync(150);
@@ -443,6 +480,19 @@ public sealed class StudioFader
      */
     private async Task<bool> CloseRestoredAsync(Held h, bool halfWay)
     {
+        // The Midi Fadester route (design 6): the closer and nothing else, after the sign-in fence, with the name the journal
+        // holds and only on a tick the journal holds (CloseByNameAsync). An entry without a name, or a throw Midi Fadester does
+        // not hold under that name, is left to the operator with nothing written.
+        if (vendor != null)
+        {
+            try
+            {
+                if (h.Sweep.Id.Length == 0) throw LeaveRestored(null);
+                return await CloseByNameAsync(h, halfWay ? null : false);
+            }
+            catch (LeftToOperatorException e) { throw LeaveRestored(e); }
+            finally { restored = false; }
+        }
         // Every way out is decided by this: before the helper confirms the close's first move, left to the operator; after
         // it, the fader's own throw, a cancellation included (agy QA round 6: a cancel after the release went out must keep
         // the released throw and its journal entry, or a later bridge could release it a second time).
@@ -597,6 +647,8 @@ public sealed class StudioFader
         if (!allowAutoCloseout) return false;
         if (sweep != null || held is not { } h) return true;
         if (restored) return await CloseRestoredAsync(h, halfWay);
+        // The Midi Fadester route (design 6): the closer, and none of the decision code below, which is today's path's.
+        if (vendor != null) return await CloseByNameAsync(h, halfWay ? null : false);
         bool wasLatched = needsReset;
         var look = await LookAsync(h.Spots());
         if (look.Hand) throw LeaveToOperator(null);
@@ -747,6 +799,56 @@ public sealed class StudioFader
         if (failure is NativeRefusal operators && IsOperatorMovedSlider(operators)) throw LeaveToOperator(operators);
         throw failure;
     }
+
+    /**
+     * The closer (the T-bar design v7, section 4.5), the one routine that closes a throw this fader remembers on the Midi Fadester
+     * route: after an uncertain write, after a reconnect or restart, and for Cancel. It uses only the name this fader made for
+     * the throw (h.Sweep.Id), never one it has just read.
+     * 1. A fenced read. Not answered: stop, nothing written, the throw stays remembered (SliderUnreachable).
+     * 2. Slider at tick 0: nothing to write. No throw open: it has ended and is forgotten. One open: not ours, the operator's.
+     * 3. Midi Fadester's open throw must carry the remembered name, and the slider sit on a tick this fader put it on (the
+     *    throw's spots and, once a release was sent, tick 1 or 1023). Not both: the operator's; forgotten, nothing written.
+     * 4. One release from that tick to the wanted end: a release already sent, its own end; else wantTake (null: half-way, by
+     *    the tick). Saved as released (durably) before it is sent, put back if it is plainly refused. "Not yours": the
+     *    operator's. Any other refusal: stop as in 1. Uncertain: the throw stays remembered as released.
+     * Returns true when nothing of the throw is open any more; throws otherwise (LeftToOperatorException for the operator's).
+     */
+    private async Task<bool> CloseByNameAsync(Held h, bool? wantTake)
+    {
+        var v = vendor!;
+        closerReleased = false;
+        TbarAnswer read;
+        try { read = await v.Read(true); }
+        catch (Exception e) when (e is not OperationCanceledException) { needsReset = true; throw new InvalidOperationException(SliderUnreachable, e); }
+        if (read.Tick is not int tick) { needsReset = true; throw new InvalidOperationException(SliderUnreachable); }
+        if (tick == 0)
+        {
+            if (!read.Open) { held = null; needsReset = false; return true; }
+            throw LeaveToOperator(null);
+        }
+        var mine = h.Spots().Select(ToSliderTick).ToHashSet();
+        if (h.Released) { mine.Add(1); mine.Add(SliderMax); }
+        if (h.Sweep.Id.Length == 0 || read.Throw != h.Sweep.Id || !mine.Contains(tick)) throw LeaveToOperator(null);
+        bool take = h.Released ? h.Position >= 0.5 : wantTake ?? tick >= (SliderMax + 1) / 2;
+        var before = held;
+        var releasing = new Held(h.Sweep, take ? 1 : 0, true, null, tick / (double)SliderMax) { Also = [.. h.Spots()] };
+        Note(releasing, durable: true); // a release whose note is not on the disk is not sent (JournalRefusal)
+        held = releasing;
+        try { await v.Release(h.Sweep.Id, tick, take); }
+        catch (TbarRefusal no) when (no.NotYours) { throw LeaveToOperator(no); }
+        catch (TbarRefusal no)
+        {
+            held = before; needsReset = true;
+            try { Note(before, durable: false); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            throw new InvalidOperationException(SliderUnreachable, no);
+        }
+        catch { needsReset = true; throw; } // uncertain: remembered as released, with its end
+        held = null; needsReset = false; closerReleased = true;
+        if (take) takeAt = Clock();
+        return true;
+    }
+    /** The closer's last run sent its release and Midi Fadester carried it out (not only found the throw ended). */
+    private bool closerReleased;
 
     /**
      * A released sweep is at rest: Program is where its release goes, the slider is not away from 0, and Preview is another
@@ -964,6 +1066,9 @@ public sealed class StudioFader
     /** Whether OBS's Qt slider sits at zero (a read; no helper: assumed). A helper that cannot see it: not known to be. */
     private async Task<bool> SliderParkedAsync() => await SliderAtAsync(0) == true;
 
+    /** The self-tests' look at SliderAtAsync (the T-bar design v7, K10: true, false, or null for "cannot say"). */
+    internal Task<bool?> SliderAtForTestAsync(double at) => SliderAtAsync(at);
+
     /** Whether OBS's Qt slider sits at this position's tick (equal ticks are only a read); null when the helper cannot say. */
     private async Task<bool?> SliderAtAsync(double at)
     {
@@ -1139,6 +1244,8 @@ public sealed class StudioFader
 
     private async Task<bool> VersionSupportedAsync()
     {
+        // Only today's path is tied to OBS 33 (design 1): Midi Fadester answers for its own OBS, and an off T-bar says so.
+        if (route != TbarRoute.Today) return true;
         if (!supportedVersion) supportedVersion = IsSupportedObsVersion(Field(await rpc("GetVersion", null), "obsVersion"));
         return supportedVersion;
     }
@@ -1233,9 +1340,20 @@ public sealed class StudioFader
     private async Task RequireIdleAsync()
     {
         double cursor = await ReadCursorAsync();
-        if (cursor is not (0 or 1))
-            throw new InvalidOperationException("OBS already has a transition in progress. If the T-bar is stuck part-way, press Cancel.");
+        if (cursor is not (0 or 1)) throw new InvalidOperationException(InProgress);
+        // Today's path: obs-websocket's cursor is the selected transition's. A scene's own transition OBS runs on output 0 meanwhile
+        // (it swaps one in for a scene with its own transition) leaves that cursor idle, so OBS's own word that another transition
+        // runs is asked too. The Midi Fadester route reads output 0 itself (ReadCursorAsync).
+        if (vendor == null && route == TbarRoute.Today && RunningTransitions?.Invoke() is { Count: > 0 } running)
+        {
+            string selected = await ReadTransitionNameAsync();
+            if (running.Any(name => name != selected)) throw new InvalidOperationException(InProgress);
+        }
     }
+
+    internal const string InProgress = "OBS already has a transition in progress. If the T-bar is stuck part-way, press Cancel.";
+    /** The T-bar refused for the OBS version, on today's path only (design 7). */
+    internal const string VersionLine = "The T-bar works with OBS 33, or with Midi Fadester installed. With this OBS, use Preview to Program and Cut.";
 
     /// <summary>
     /// Cancel with no sweep of our own: a T-bar that sits part-way and does not move was left by an earlier run or a
@@ -1246,6 +1364,9 @@ public sealed class StudioFader
     {
         double cursor = await ReadCursorAsync();
         if (cursor is 0 or 1) { leftToOperator = false; return; }
+        // On the Midi Fadester route and with the T-bar off nothing is released that the fader does not remember: a throw it lost
+        // track of is the closer's (CloseByNameAsync) or the operator's (design 6: the existing "left part-way" line).
+        if (route != TbarRoute.Today) throw new InvalidOperationException(LeftPartWay);
         // A T-bar the fader may have left part-way after a write it could not confirm is the operator's to move: no
         // release is written against it (contract section 3.3; Sonnet QA round 13, finding 3).
         if (leftToOperator) throw new InvalidOperationException(LeftPartWay);
@@ -1267,9 +1388,40 @@ public sealed class StudioFader
         throw new InvalidOperationException("The T-bar in OBS is part-way and did not release. Drag it to either end in OBS.");
     }
 
-    private async Task<double> ReadCursorAsync() =>
-        (await rpc("GetCurrentSceneTransitionCursor", null))["transitionCursor"]?.GetValue<double>()
-        ?? throw new InvalidOperationException("OBS did not report its transition cursor.");
+    private async Task<double> ReadCursorAsync()
+    {
+        // The Midi Fadester route: output 0's own transition, the one actually in use (design 5). Open (running, not at its end)
+        // reads part-way, also a throw that started and still reads 0; anything else is at rest, 0 or 1.
+        if (vendor != null)
+        {
+            var at = await vendor.Read(false);
+            return at.Open ? Math.Clamp(at.Cursor, 1e-6, 1 - 1e-6) : at.Cursor >= 0.5 ? 1 : 0;
+        }
+        return (await rpc("GetCurrentSceneTransitionCursor", null))["transitionCursor"]?.GetValue<double>()
+            ?? throw new InvalidOperationException("OBS did not report its transition cursor.");
+    }
+
+    /**
+     * The one way in on the Midi Fadester route and with the T-bar off (design 4.2): this fader's own rpc never sends
+     * SetTBarPosition or Studio Mode off, whatever asks; each is refused before it is written, as a request never sent.
+     */
+    internal static Func<string, JsonObject?, Task<JsonObject>> OneWayIn(Func<string, JsonObject?, Task<JsonObject>> inner) =>
+        (name, data) => name == "SetTBarPosition" || (name == "SetStudioModeEnabled" && data?["studioModeEnabled"] is JsonValue on && on.TryGetValue(out bool enabled) && !enabled)
+            ? Task.FromException<JsonObject>(ObsCall.NotSent(new IOException($"{name} was not sent: the T-bar goes only through Midi Fadester's requests on this connection.")))
+            : inner(name, data);
+
+    /** On the Midi Fadester route, an equal-value call: read and compare, with today's loop (design 4.3; NativeTBar.MoveAsync).
+     *  A slider elsewhere did not park; a read refused is a refusal (SliderAtAsync: "cannot say"). */
+    private async Task VendorAtAsync(double at)
+    {
+        int want = ToSliderTick(at);
+        for (int attempt = 0; attempt < 24; attempt++)
+        {
+            if ((await vendor!.Read(false)).Tick == want) return;
+            await DelayAsync(25);
+        }
+        throw new InvalidOperationException("OBS did not park the native slider at the expected position.");
+    }
 
     private async Task<string?> SceneOverrideAsync(string scene) =>
         (await rpc("GetSceneSceneTransitionOverride", new() { ["sceneUuid"] = scene }))["transitionName"]?.GetValue<string>();
@@ -1340,7 +1492,7 @@ public sealed class StudioFader
         if (sweep == null)
         {
             if (!await VersionSupportedAsync())
-                throw new InvalidOperationException("The T-bar works only with OBS 33. With this OBS version, use Preview to Program and Cut.");
+                throw new InvalidOperationException(VersionLine);
             var scenes = await ReadScenesAsync();
             if (scenes.Program == scenes.Preview) throw new InvalidOperationException("Choose a different Preview scene first.");
             await RequireIdleAsync();
@@ -1354,7 +1506,7 @@ public sealed class StudioFader
             // again (OBS rebuilds it when Studio Mode is turned off and on).
             if (nativeMove != null) await nativeMove(0, 0);
             if (!fade) transition = await LendFadeAsync(scenes, Field(transition, "transitionName"), sceneOverride);
-            sweep = new Sweep(scenes, Field(transition, "transitionUuid"));
+            sweep = new Sweep(scenes, Field(transition, "transitionUuid")) { Id = Guid.NewGuid().ToString("D") };
             held = null; leftToOperator = false;
         }
         bool firstMove = ToSliderTick(Position) == 0; // from rest by tick (agy QA round 11)
@@ -1435,7 +1587,8 @@ public sealed class StudioFader
      *  or the Mac's (Protocol.swift, "guard: external movement: actual N, expected M"), both in ticks (agy QA round 7,
      *  finding 4). */
     private static bool IsOperatorMovedSlider(Exception e) =>
-        e is NativeRefusal && (e.Message.StartsWith("T-bar moved", StringComparison.Ordinal) ||
+        e is TbarRefusal { NotYours: true } ||
+        e is NativeRefusal and not TbarRefusal && (e.Message.StartsWith("T-bar moved", StringComparison.Ordinal) ||
                                e.Message.StartsWith("guard: external movement", StringComparison.Ordinal));
 
     /// <param name="released">OBS accepted the release at <paramref name="atPosition"/> (a rail) and only the check that
@@ -1451,6 +1604,18 @@ public sealed class StudioFader
         var keep = released ? new Held(broken, atPosition, true, null, releasedFrom) { Also = SpotsOf(broken) } : HeldAt(broken, atPosition, null);
         held = keep;
         bool finish = atPosition >= 0.5, hand = false;
+        if (vendor != null)
+        {
+            // The Midi Fadester route (design 6): the closer, with the end the lost write was going for (a release's own end;
+            // otherwise as today, by where the throw was). It keeps the memory when it cannot close.
+            try { await CloseByNameAsync(keep, finish); }
+            catch (LeftToOperatorException) { throw; }
+            catch { needsReset = true; throw; }
+            try { await RepayAsync(); } catch (Exception) { } // closing comes first; any owed transition stays recorded
+            throw new InvalidOperationException(finish
+                ? "The OBS T-bar slider was lost mid-throw; finished Preview automatically."
+                : "The OBS T-bar slider was lost mid-throw; returned to Program automatically.", cause);
+        }
         try
         {
             // A released sweep: the one rule's released branch, which waits for OBS, checks rest by the scenes and the
@@ -1600,8 +1765,85 @@ public sealed class StudioFader
     /** A move to a rail: to tick 0 or 1023, whatever the value that rounds there (agy QA round 9). */
     private static bool IsRail(double value) => ToSliderTick(value) is 0 or SliderMax;
 
+    /**
+     * A move or a release on the Midi Fadester route (design 6, "Writing"), with the throw's name:
+     * - a move as today, through the backend, noted first (durably from rest and to a rail);
+     * - a release with the throw above tick 0: one release from Position to its end (value 1: take), no move to the rail
+     *   first; the parking check after it stays;
+     * - a take from rest: the opening move 0 to 1023 first (noted as a first move; Position becomes 1), then the release;
+     * - a cancel from rest: nothing is sent.
+     * A refusal wrote nothing: from rest the sweep ends (as today's refusal); mid-throw the step is dropped, the sweep and
+     * Position stay, and the note goes back to open at Position; "not yours any more" lets the throw go as today's refusal
+     * does (the operator's only when no held throw is being closed). An uncertain move mid-throw goes to the closer
+     * (RecoverLostNativeThrowAsync); an uncertain release is remembered as released, with its end and where it was released
+     * from, never written again blindly.
+     */
+    private async Task WriteVendorAsync(double value, bool release)
+    {
+        var activeSweep = sweep ?? throw new InvalidOperationException("No manual sweep.");
+        double activePos = Position;
+        int fromTick = ToSliderTick(activePos), toTick = ToSliderTick(value);
+        if (release && fromTick == 0)
+        {
+            if (toTick == 0) return;
+            await WriteVendorAsync(1, release: false);
+            Position = 1; activePos = 1; fromTick = SliderMax;
+        }
+        if (!release && toTick == 0) throw new InvalidOperationException("No manual sweep.");
+        bool released = false;
+        try
+        {
+            if (!release)
+            {
+                Persist(value, durable: fromTick == 0 || IsRail(value));
+                await vendor!.Move(activeSweep.Id, fromTick, toTick);
+                return;
+            }
+            Persist(value, releasing: true, durable: true);
+            await vendor!.Release(activeSweep.Id, fromTick, toTick == SliderMax);
+            released = true;
+            await nativeMove!(0, 0); // the parking check
+        }
+        catch (TbarRefusal no) when (!released && no.NotYours)
+        {
+            if (fromTick > 0 && held == null) leftToOperator = true;
+            sweep = null; Position = 0;
+            throw;
+        }
+        catch (TbarRefusal) when (!released && !release && fromTick == 0)
+        {
+            sweep = null; Position = 0;
+            throw;
+        }
+        catch (Exception e) when (!released && (e is TbarRefusal || (release && e is JournalRefusal)))
+        {
+            Persist(); // dropped: nothing was written, the throw is open at Position as before
+            throw;
+        }
+        catch (JournalRefusal) when (!release && fromTick == 0)
+        {
+            sweep = null; Position = 0;
+            throw;
+        }
+        catch (Exception e) when (!release && fromTick > 0 && allowAutoCloseout && e is not JournalRefusal and not OperationCanceledException)
+        {
+            held = HeldAt(activeSweep, activePos, value);
+            await RecoverLostNativeThrowAsync(activeSweep, activePos, e);
+            throw; // never reached: the recovery always throws
+        }
+        catch (Exception e)
+        {
+            if (release) held = new(activeSweep, value, true, null, activePos) { Also = SpotsOf(activeSweep) };
+            else if (fromTick > 0) held = HeldAt(activeSweep, activePos, e is JournalRefusal ? null : value);
+            else if (toTick > 0) held = new(activeSweep, value, false, value);
+            Disarm();
+            throw;
+        }
+    }
+
     private async Task WritePositionAsync(double value, bool release)
     {
+        if (vendor != null) { await WriteVendorAsync(value, release); return; }
         var activeSweep = sweep;
         double activePos = Position;
         bool sent = false, dispatched = false; // dispatched: a move went to the helper or OBS (only then a late target)
@@ -2403,6 +2645,8 @@ internal sealed class TbarJournal
         ["program"] = h.Sweep.Scenes.Program,
         ["preview"] = h.Sweep.Scenes.Preview,
         ["transition"] = h.Sweep.Transition,
+        // The throw's name (design 4.4): an entry without one can only be left to the operator on the Midi Fadester route.
+        ["throw"] = h.Sweep.Id.Length > 0 ? h.Sweep.Id : null,
         ["position"] = h.Position,
         ["released"] = h.Released,
         ["late"] = h.LateTarget,
@@ -2429,7 +2673,10 @@ internal sealed class TbarJournal
             if ((o["late"] != null && late == null) || (o["earlier"] != null && earlier == null) || o["also"] is not JsonArray list) return null;
             var also = list.Select(Spot).ToList();
             if (also.Any(at => at == null)) return null;
-            var held = new StudioFader.Held(new(new(program, preview), transition), position, released, late, earlier) { Also = [.. also.Select(at => at!.Value)] };
+            // The throw's name: absent (an entry from before names) or 1..64 characters; anything else is not this bridge's file.
+            string name = "";
+            if (o["throw"] != null && (Name(o["throw"]) is not { Length: <= 64 } named || (name = named).Length == 0)) return null;
+            var held = new StudioFader.Held(new(new(program, preview), transition) { Id = name }, position, released, late, earlier) { Also = [.. also.Select(at => at!.Value)] };
             return new(held, saved.ToUniversalTime(), obsId);
         }
         catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException or FormatException) { return null; }

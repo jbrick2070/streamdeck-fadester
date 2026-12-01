@@ -61,7 +61,7 @@ internal static class StudioFaderSelfTests
             }
             return Task.CompletedTask;
         }
-        private void MoveCursor(double target)
+        internal void MoveCursor(double target)
         {
             Origin ??= Program;
             Program = Preview;
@@ -1007,6 +1007,8 @@ internal static class StudioFaderSelfTests
         Check(Words(travel) == Words(TriggerTravelOnMain),
             "the trigger path differs from main: " + FirstDifference(travel, TriggerTravelOnMain) + "\nobserved trace:\n" + travel);
         await FreshStartAsync();
+        // The same fader on the Midi Fadester route (the T-bar design v7), with its own fuzz.
+        await VendorTbarSelfTests.RunAsync();
     }
 
     /**

@@ -158,6 +158,7 @@ internal static class HostSelfTests
         Check(calls.Count == callsBefore && nativeCalls == nativeBefore, "carrying memory into a session sends nothing to OBS or the native T-bar");
 
         await CheckTbarGate();
+        await CheckTbarRoute();
 
         var noVjster = new HostSession(config, ingress, generation, Rpc, Native, () => true, CancellationToken.None);
         Check(ingress.SubmitLine("action vjster.speed.up", out _), "disabled vjster action admitted");
@@ -240,6 +241,120 @@ internal static class HostSelfTests
         Check(fader.Position == 0 && !obsCalls.Any(call => call.StartsWith("Set", StringComparison.Ordinal) || call.StartsWith("Trigger", StringComparison.Ordinal)),
             "a blocked T-bar starts no throw and writes nothing to OBS");
         await fader.DispatchAsync("fader.cancel"); // no latch was set: Cancel has nothing to clear and does not throw
+    }
+    /// <summary>
+    /// The T-bar's route on the Mac host (the T-bar design v7, section 6; checklist X2 to X7), against the fake Midi Fadester:
+    /// the hello, the fence, the backend, the identity and the carried memory's filter before TbarGate's look, which runs on
+    /// today's path only (the bundled helper app is never started on the other routes); --read-only sends no hello; the
+    /// session's own checks on the backend's three calls and the version flag; MacNativeTBar's identity; no automatic close-out.
+    /// </summary>
+    static async Task CheckTbarRoute()
+    {
+        var held = new StudioFader.Held(new(new("a", "b"), "Fondu-id") { Id = "old" }, 0.4, false, null);
+        var duck = new AudioDesk.Duck("Music", -20, -8);
+        var previous = MacDevelopmentHost.carried;
+        try
+        {
+            // X2, X3: in that order, and the look only on today's path.
+            foreach (var (why, set, route) in new (string, Action<VendorTbarSelfTests.FakeMidiFadester>, TbarRoute)[]
+            {
+                ("Midi Fadester", _ => { }, TbarRoute.MidiFadester),
+                ("no such vendor", m => m.HelloError = new ObsError("CallVendorRequest", 600, "No vendor"), TbarRoute.Today),
+                ("silent", m => m.HellosSilent = 3, TbarRoute.Off)
+            })
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs);
+                set(mf);
+                var order = new List<string>();
+                var vendor = new VendorTBar(async (type, data, ms) => { order.Add(type + ((bool?)data["fence"] == true ? "+fence" : "")); return await mf.Call(type, data, ms); });
+                MacDevelopmentHost.carried = new DeskActions.Memory(new StudioFader.Memory { Held = held, Obs = "127.0.0.1:4455/mf:previous" }, duck);
+                var (tbar, blocked) = await MacDevelopmentHost.PrepareTbarAsync(false, vendor, () => false, CancellationToken.None, "127.0.0.1", 4455,
+                    () => { order.Add("identity"); return Task.FromResult("42@7"); }, () => { order.Add("look"); return Task.FromResult<string?>("not parked"); },
+                    line => order.Add("log:" + line), _ => Task.CompletedTask);
+                string filtered = "log:T-bar: " + StudioFader.LeftPartWay;
+                string[] want = route switch
+                {
+                    TbarRoute.MidiFadester => ["presence", "tbar_read+fence", "log:T-BAR: " + VendorTBar.ViaMidiFadester, filtered],
+                    TbarRoute.Today => ["presence", "log:T-BAR: " + VendorTBar.ViaHelper, "identity", filtered, "look"],
+                    _ => ["presence", "presence", "presence", "log:T-BAR: " + VendorTBar.OffLine, filtered]
+                };
+                Check(tbar.Route == route && order.SequenceEqual(want), $"X2 ({why}): hello, fence, backend, identity, filter, then the look: {string.Join(" | ", order)}");
+                Check((route == TbarRoute.Today) == (blocked != null) && (route == TbarRoute.Today ? tbar.Backend == null : tbar.Backend?.Route == route), $"X3 ({why}): the helper's look only on today's path");
+                Check(tbar.Identity == route switch { TbarRoute.MidiFadester => "127.0.0.1:4455/mf:" + mf.Instance, TbarRoute.Today => "127.0.0.1:4455/42@7", _ => "" }, $"X2 ({why}): the identity");
+                Check(MacDevelopmentHost.carried is { Fader: { Held: null, LeftToOperator: true } } kept && kept.Duck == duck, $"X2 ({why}): the memory filter ran (another OBS run)");
+            }
+            // X4: --read-only sends no hello and keeps MacNativeTBar's read-only look.
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs);
+                bool looked = false;
+                MacDevelopmentHost.carried = null;
+                var (tbar, _) = await MacDevelopmentHost.PrepareTbarAsync(true, new VendorTBar(mf.Call), () => false, CancellationToken.None, "127.0.0.1", 4455,
+                    () => Task.FromResult("42@7"), () => { looked = true; return Task.FromResult<string?>(null); }, _ => { });
+                Check(mf.Log.Count == 0 && tbar.Route == TbarRoute.Today && tbar.Backend == null && looked, "X4: read-only: no hello, the native helper's read-only look");
+            }
+            // X5: the version flag and the backend's three calls through the session's own checks.
+            {
+                var rig = new VendorTbarSelfTests.Rig();
+                await rig.SignInAsync();
+                rig.Obs.Version = "34.0.0";
+                long time = 1000, unix = 100000;
+                var ingress = new CommandIngress(() => time, () => unix);
+                int generation = ingress.Activate();
+                bool connected = true;
+                var asked = new List<string>();
+                Task<JsonObject> Rpc(string name, JsonObject? data) { asked.Add(name); return rig.Obs.Call(name, data); }
+                var session = new HostSession(new BridgeConfig(), ingress, generation, Rpc, (_, _) => Task.FromException(new NativeRefusal("unused")), () => connected,
+                    CancellationToken.None, tbar: rig.Vendor.Backend(), obsIdentity: VendorTbarSelfTests.Rig.Identity);
+                Check(ingress.SubmitLine("action fader.forward", out _), "fader admitted");
+                await session.Dispatch(Pop(ingress));
+                Check(rig.Requests.SequenceEqual(["move 0->51"]) && !asked.Contains("GetVersion") && session.Desk.TbarPosition == 0.05,
+                    "X5: on the Midi Fadester route OBS 34 moves the T-bar and the version is not asked: " + string.Join(",", rig.Requests));
+                Check(ingress.SubmitLine("action host.native.status", out _), "readback admitted");
+                Check(await session.Dispatch(Pop(ingress)) == "Native slider: 51 / 1023", "X5: the readback through Midi Fadester's read");
+                // An expired command: its move is refused before anything is sent, as a refusal (no latch).
+                Check(ingress.SubmitLine("action fader.forward", out _), "fader admitted");
+                var late = Pop(ingress);
+                int sent = rig.Mf.Sent;
+                time += 181;
+                await Refused(() => session.Dispatch(late));
+                Check(rig.Mf.Sent == sent, "X5: an expired command sends nothing to Midi Fadester");
+                time += 10;
+                // A session no longer current: none of the three goes, a read included.
+                connected = false;
+                int log = rig.Mf.Log.Count;
+                await Refused(() => session.Desk.Dispatch("fader.forward"));
+                await Refused(() => session.Desk.Dispatch("fader.cancel"));
+                Check(rig.Mf.Log.Count == log, "X5: an inactive session sends none of the three: " + string.Join(",", rig.Mf.Log.Skip(log)));
+                connected = true;
+                // Read-only: even a call past Dispatch's whitelist cannot move or release.
+                var readOnly = new HostSession(new BridgeConfig(), ingress, generation, Rpc, (_, _) => Task.CompletedTask, () => true, CancellationToken.None, readOnly: true,
+                    tbar: rig.Vendor.Backend());
+                sent = rig.Mf.Sent;
+                await Refused(() => readOnly.Desk.Dispatch("fader.forward"));
+                Check(rig.Mf.Sent == sent, "X5: read-only sends no move or release");
+                // X7: allowAutoCloseout stays false: a remembered throw is the operator's Cancel, never a release by the host.
+                var lost = new VendorTbarSelfTests.Rig();
+                await lost.SignInAsync();
+                var mac = new HostSession(new BridgeConfig(), ingress, generation, lost.Rpc, (_, _) => Task.CompletedTask, () => true, CancellationToken.None,
+                    tbar: lost.Vendor.Backend(), obsIdentity: VendorTbarSelfTests.Rig.Identity);
+                for (int i = 0; i < 4; i++) await mac.Desk.Dispatch("fader.forward");
+                lost.Mf.Next("tbar_move", "lost");
+                await Refused(() => mac.Desk.Dispatch("fader.forward"));
+                sent = lost.Mf.Sent;
+                try { await mac.Desk.Dispatch("fader.cancel"); } catch (InvalidOperationException) { }
+                Check(lost.Mf.Sent == sent && !lost.Mf.Log.Skip(lost.Mf.Log.Count - 2).Any(l => l.StartsWith("release")), "X7: no automatic close-out on the Mac: the Cancel releases nothing");
+            }
+            // X6: MacNativeTBar's identity, pid@start from the listener's owner; never equal to a Midi Fadester identity.
+            int pid = MacNativeTBar.ParseOwner("p4242\nf31\nn127.0.0.1:4455\n", 4455);
+            var started = new DateTime(2026, 12, 1, 9, 30, 0, DateTimeKind.Utc);
+            string identity = MacNativeTBar.FormatIdentity(pid, started);
+            Check(pid == 4242 && identity == "4242@" + started.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture), "X6: identity as pid@start: " + identity);
+            Check(TbarSignIn.Identity(TbarRoute.Today, "127.0.0.1", 4455, "", identity) != TbarSignIn.Identity(TbarRoute.MidiFadester, "127.0.0.1", 4455, identity, identity),
+                "X6: a pid identity never equals a Midi Fadester one");
+        }
+        finally { MacDevelopmentHost.carried = previous; }
     }
     static void LogPass() => Console.WriteLine("PASS: host bounded ingress, source timestamps, rotary/button expiry, generation invalidation, deliberate ramp lifetime, real DeskActions pre-write expiry, no native fallback and read-only action/backend guards.");
 }

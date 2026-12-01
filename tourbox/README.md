@@ -35,7 +35,7 @@ With a full-size TourBox, Scroll puts the next scene in Preview, the flat Dial d
 2. **Select it.** In Console turn **Auto Switch** off and select **OBS Fadester for TourBox**, so it works whichever application is in front. (Or keep Auto Switch on and link the preset to OBS.)
 3. **Check the lights.** The controls start by themselves; if the **Controls** light says *off*, click **Start** beside it. The **TourBox** light is green once Console holds the preset; amber *preset not imported* has an **Import** button. (With Auto Switch on, bring OBS to the front.)
 
-OBS needs the same as for the controller: the WebSocket server with authentication, **Studio Mode**, a **Fade** among the scene transitions (it need not be the selected one) and the main window with its white T-bar visible; the manual fader targets OBS Studio **33.x**. To change languages, select the existing preset and use its own menu’s **Import**.
+OBS needs the same as for the controller: the WebSocket server with authentication, **Studio Mode**, a **Fade** among the scene transitions (it need not be the selected one) and, without Midi Fadester 1.6.0 in OBS, the main window with its white T-bar visible; the manual fader targets OBS Studio **33.x**, or any OBS with Midi Fadester 1.6.0. To change languages, select the existing preset and use its own menu’s **Import**.
 
 ### Chrome videos without OBS
 

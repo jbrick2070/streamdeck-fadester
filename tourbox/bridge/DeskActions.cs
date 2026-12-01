@@ -10,7 +10,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     VisualSidechainMonitor? vsMonitor = null, Action<string>? onStatus = null, Func<long>? clockMs = null,
     Func<int, CancellationToken, Task>? delayAsync = null, Action<int, string, string>? onPick = null, bool deferCutReturn = false,
     Func<StudioFader.Held?, bool, bool>? tbarJournal = null, TbarBackend? tbar = null, string obsIdentity = "",
-    Func<IReadOnlyCollection<string>>? runningTransitions = null)
+    RunningTransitions? runningTransitions = null, string obsEndpoint = "")
 {
     public const double MinQuantizeConfidence = 0.35;
     public const int MaxQuantizeWaitMs = 4000;
@@ -59,7 +59,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     // this connection is to, stamped on what Leave hands on; and OBS's running transitions for today's idle check.
     private readonly StudioFader fader = new(rpc, cfg.FaderStep, nativeMove, resume?.Fader, allowAutoCloseout, tbar)
     {
-        DeferCutReturn = deferCutReturn, Journal = tbarJournal, ObsIdentity = obsIdentity, RunningTransitions = runningTransitions
+        DeferCutReturn = deferCutReturn, Journal = tbarJournal, ObsIdentity = obsIdentity, ObsEndpoint = obsEndpoint, Transitions = runningTransitions
     };
     private readonly AudioDesk audio = new(rpc, rampSteps, resume?.Duck);
     private readonly MixDesk mix = new(cfg, rpc);

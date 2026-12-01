@@ -3,7 +3,7 @@
 // the source checks that go with the bridge's and the Mac host's self-tests (tourbox/tests/VendorTbarSelfTests.cs,
 // Program.CheckTbarRoute, HostSelfTests.CheckTbarRoute). One way in: on the Midi Fadester route and with the T-bar off,
 // SetTBarPosition and Studio Mode off are refused in one place, StudioFader's own rpc, wrapped in its constructor.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -31,7 +31,8 @@ describe("Companion T-bar route", () => {
     const guard = fader.slice(fader.indexOf("static Func<string, JsonObject?, Task<JsonObject>> OneWayIn("));
     const guardBody = guard.slice(0, guard.indexOf(";\n") + 1);
     expect(guardBody).toContain('name == "SetTBarPosition"');
-    expect(guardBody).toMatch(/name == "SetStudioModeEnabled" && .*!enabled/);
+    // Studio Mode passes only when explicitly turned on (Sonnet review r1).
+    expect(guardBody).toMatch(/name == "SetStudioModeEnabled" && !\(data\?\["studioModeEnabled"\] is JsonValue on && on\.TryGetValue\(out bool enabled\) && enabled\)/);
     expect(guardBody).toContain("ObsCall.NotSent(");
     // Wrapped in the constructor whenever the route is not today's path, and the field is all the fader sends through.
     expect(fader).toContain("this.rpc = route == TbarRoute.Today ? rpc : OneWayIn(rpc);");
@@ -78,6 +79,53 @@ describe("Companion T-bar route", () => {
     expect(session).not.toContain("await tbar.LookAsync()");
     expect(session.indexOf("new HostSession(")).toBeGreaterThan(session.indexOf("await PrepareTbarAsync("));
     expect(body(mac, "internal static async Task<(HostTbar Tbar, string? Blocked)> PrepareTbarAsync(")).toContain("decision.Route == TbarRoute.Today ? await look() : null");
+  });
+
+  it("sends SetTBarPosition and Studio Mode off nowhere else in the Companion (K7, agy review r1, 13)", () => {
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+        const rel = dir + "/" + entry.name;
+        if (entry.isDirectory()) { if (!["bin", "obj", "tests"].includes(entry.name)) walk(rel); }
+        else if (entry.name.endsWith(".cs") && !entry.name.endsWith("SelfTests.cs")) files.push(rel);
+      }
+    };
+    walk("tourbox/bridge"); walk("tourbox/macos");
+    expect(files.length).toBeGreaterThan(10);
+    for (const file of files) {
+      if (file.endsWith("/StudioFader.cs")) continue;
+      const lines = read(file).split("\n");
+      let method = "", type = "";
+      lines.forEach((line, i) => {
+        const declared = /^(?:(?:internal|public|static|sealed)\s+)*class (\w+)/.exec(line);
+        if (declared) type = declared[1]!;
+        // A self-test class in a production file (PresenceSelfTests in Presence.cs) drives today's path on purpose.
+        if (type.endsWith("SelfTests")) return;
+        const signature = /^ {4}(?:(?:private|internal|public|static|async)\s+)+[\w<>?,\s()[\]]+?\b(\w+)\(/.exec(line);
+        if (signature) method = signature[1]!;
+        // Program.cs holds the bridge's self-tests (its Check... methods): they drive today's path on purpose.
+        if (method.startsWith("Check")) return;
+        // Sent: the literal as a request's name (a call's first argument); TransitionTrace only lists it, to read OBS's events.
+        expect(line, `${file}:${i + 1}`).not.toMatch(/\(\s*"SetTBarPosition"/);
+        if (/SetStudioModeEnabled/.test(line)) expect(line, `${file}:${i + 1}`).not.toMatch(/false|!enabled/);
+      });
+    }
+  });
+
+  it("wires the route, the identity, the endpoint and OBS's running transitions into each connection's desk (Sonnet review r1)", () => {
+    const program = read("tourbox/bridge/Program.cs");
+    expect(program).toContain("obs.TransitionEvent += running.OnEvent;");
+    expect(program).toMatch(/tbar\.Backend is \{ \} backend \? traffic\.Wrap\(backend\) : null, tbar\.Identity, running\);/);
+    expect(program).toContain('obsEndpoint: $"{cfg.Host}:{cfg.Port}"');
+    expect(program).toContain('memory = TbarSignIn.ForObs(memory, identity, say, $"{cfg.Host}:{cfg.Port}");');
+    expect(program).toContain("ObsConnection.Connect(cfg, stop.Token, transitionEvents: true, vendorEvents: true)");
+    const mac = read("tourbox/macos/host/Program.cs");
+    expect(mac).toContain("obs.TransitionEvent += running.OnEvent;");
+    expect(mac).toMatch(/obsIdentity: route\.Identity, runningTransitions: running,/);
+    expect(mac).toContain('carried = TbarSignIn.ForObs(carried, identity, log, $"{host}:{port}");');
+    expect(mac.match(/ObsConnection\.Connect\(config, stop, transitionEvents: true, vendorEvents: true\)/g)?.length).toBe(2);
+    const desk = read("tourbox/bridge/DeskActions.cs");
+    expect(desk).toContain("ObsIdentity = obsIdentity, ObsEndpoint = obsEndpoint, Transitions = runningTransitions");
   });
 
   it("keeps the Mac host's automatic close-out off (X7)", () => {

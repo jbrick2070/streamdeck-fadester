@@ -16,7 +16,7 @@ That's it. Turn **Scroll** one step: Preview changes and Program stays. Turn the
 - **macOS 14 and older:** instead of **Open Anyway** you can Control-click the app, choose **Open**, then **Open** again.
 - **The preset file** is `OBS Fadester for TourBox.tb` in Downloads. If a different file of that name is already there, it is left alone and the new one is `OBS Fadester for TourBox 2.tb`: import the file the window names. If you refuse access to Downloads, a save window asks where to put it.
 - **The file window** does not accept ⌘⇧G? Pick the file in Downloads by hand. **Show me where to click** plays these clicks.
-- **The T-bar** needs the Accessibility permission, and OBS's main window open with its T-bar visible.
+- **The T-bar** needs the Accessibility permission, and OBS's main window open with its T-bar visible. With Midi Fadester 1.6.0 in OBS it needs neither.
 - **Closing the window does not stop the controls.** Fadester Companion stays in the menu bar, at the top right of the screen. Click that icon to open the window, to **Stop** or **Start** the controls, or to **Quit Fadester Companion**.
 
 ## More help

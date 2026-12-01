@@ -584,7 +584,7 @@ internal static class MacDevelopmentHost
             _ => null
         };
         string identity = TbarSignIn.Identity(decision.Route, host, port, decision.Instance, decision.Route == TbarRoute.Today ? await processIdentity() : "");
-        if (!readOnly) carried = TbarSignIn.ForObs(carried, identity, log);
+        if (!readOnly) carried = TbarSignIn.ForObs(carried, identity, log, $"{host}:{port}");
         string? blocked = decision.Route == TbarRoute.Today ? await look() : null;
         return (new(decision.Route, identity, backend), blocked);
     }
@@ -628,7 +628,8 @@ internal static class MacDevelopmentHost
             () => !obs.Disconnected.IsCompleted && (shortcuts is null || !shortcuts.Done.IsCompleted), stop, readOnly,
             route.Route == TbarRoute.Today ? native.ReadAsync : null, vjster,
             onPick: WritePick, resume: readOnly ? null : carried,
-            tbar: route.Backend is { } backend ? traffic.Wrap(backend) : null, obsIdentity: route.Identity, runningTransitions: running.Names);
+            tbar: route.Backend is { } backend ? traffic.Wrap(backend) : null, obsIdentity: route.Identity, runningTransitions: running,
+            obsEndpoint: $"{config.Host}:{config.Port}");
         var desk = session.Desk;
         // Presence sends nothing during a manual T-bar throw, so a stalled hello can never disarm this host mid-throw
         // (allowAutoCloseout false: a dropped connection leaves the throw to the operator).
@@ -661,7 +662,8 @@ internal static class MacDevelopmentHost
             WriteControl(Control.Ready, generation);
             if (!readOnly) presence.Start(); // the first hello now, then every 5 s
             Log(readOnly ? "Read-only host ready; no OBS writes, native moves, mix provider or shortcut registration."
-                : "Host armed; native T-bar " + (tbarBlocked is null ? "available" : "waiting") + ", grouped mix " + (config.MixEnabled ? "enabled." : "disabled.") +
+                // With the T-bar off it is not "available" (agy review r1, finding 11): it waits for the next connection.
+                : "Host armed; native T-bar " + (tbarBlocked is null && route.Route != TbarRoute.Off ? "available" : "waiting") + ", grouped mix " + (config.MixEnabled ? "enabled." : "disabled.") +
                   (shortcuts is null ? " Stdin input only." : " Exclusive Mac shortcuts enabled."));
             // After READY, so the panel's status line ends on the reason and what still works.
             if (tbarBlocked is not null && !readOnly) Log("T-BAR: " + tbarBlocked + " The other controls work; the T-bar is looked at again when the Dial is turned.");

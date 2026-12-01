@@ -16,7 +16,7 @@ internal enum TbarRoute
 
 /** One answer from Midi Fadester's T-bar requests (design section 2): the fence counter, the name of the throw it has
  *  open ("" for none), whether the transition on OBS's output 0 runs and how far, and for a read the slider's tick. */
-internal sealed record TbarAnswer(long Epoch, string Throw, bool Active, double Cursor, int? Tick)
+internal sealed record TbarAnswer(long Epoch, string Throw, bool Active, double Cursor, int Tick)
 {
     /** A throw is open: output 0's transition runs and has not reached its end (also one that started and reads 0). */
     public bool Open => Active && Cursor < 1;
@@ -150,14 +150,14 @@ internal sealed class VendorTBar
     static bool? Flag(JsonNode? node) => node is JsonValue v && v.TryGetValue<bool>(out bool b) ? b : null;
     static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
-    /** An ok answer read whole, or null when a field is missing or odd. */
+    /** An ok answer read whole (design 2: epoch, throw, active, cursor 0..1 and the slider's tick 0..1023), or null when a
+     *  field is missing or odd: never proof of anything (Codex review r1, findings 2 and 3; agy r1, finding 5). */
     static TbarAnswer? Answer(JsonObject r)
     {
-        if (WholeLong(r["epoch"]) is not long e || Text(r["throw"]) is not { } name || Flag(r["active"]) is not bool active ||
-            Number(r["cursor"]) is not double cursor || !double.IsFinite(cursor)) return null;
-        int? tick = r["tick"] is null ? null : Whole(r["tick"]) is int t && t is >= 0 and <= StudioFader.SliderMax ? t : -1;
-        if (tick == -1) return null;
-        return new(e, name, active, Math.Clamp(cursor, 0, 1), tick);
+        if (WholeLong(r["epoch"]) is not long e || Text(r["throw"]) is not { Length: <= 64 } name || Flag(r["active"]) is not bool active ||
+            Number(r["cursor"]) is not double cursor || !double.IsFinite(cursor) || cursor is < 0 or > 1 ||
+            Whole(r["tick"]) is not int tick || tick is < 0 or > StudioFader.SliderMax) return null;
+        return new(e, name, active, cursor, tick);
     }
 
     // ---- The hello (design 4.1) -----------------------------------------------------------------------------------------
@@ -180,7 +180,8 @@ internal sealed class VendorTBar
         }
         stop.ThrowIfCancellationRequested();
         if (Flag(reply["ok"]) != true) return (Hello.Off, "");
-        if (reply["tbar"] is null) return (Hello.Today, "");
+        // No tbar field at all (1.5.2): today's path. A field present but not valid, null included: the T-bar off.
+        if (!reply.ContainsKey("tbar")) return (Hello.Today, "");
         if (Whole(reply["tbar"]) is not int tbar || tbar < 1) return (Hello.Off, "");
         if (Text(reply["instance"]) is not { Length: > 0 and <= 64 } instance) return (Hello.Off, "");
         return (Hello.MidiFadester, instance);
@@ -215,31 +216,34 @@ internal sealed class VendorTBar
     async Task<TbarAnswer> ReadAsync(bool fence)
     {
         await one.WaitAsync();
-        try
-        {
-            // While Uncertain every read is a fenced one: nothing else goes until one is answered from OBS's thread.
-            bool fenced = fence || uncertain;
-            JsonObject r;
-            try { r = await call("tbar_read", fenced ? new JsonObject { ["fence"] = true } : new JsonObject(), ReadWaitMs); }
-            catch (Exception e) when (e is not OperationCanceledException) { throw new TbarRefusal("read", StudioFader.SliderUnreachable); }
-            if (Flag(r["ok"]) == true && Answer(r) is { } a)
-            {
-                Interlocked.Exchange(ref epoch, a.Epoch);
-                stale = false;
-                if (fenced) uncertain = false;
-                return a;
-            }
-            string code = Text(r["error_code"]) ?? "odd";
-            bool there = FromObsThread.Contains(code);
-            if (there && WholeLong(r["epoch"]) is long e2)
-            {
-                Interlocked.Exchange(ref epoch, e2);
-                stale = false;
-                if (fenced) uncertain = false;
-            }
-            throw new TbarRefusal(code, Words(code, Whole(r["actual"])), Whole(r["actual"]), there);
-        }
+        try { return await ReadCoreAsync(fence); }
         finally { one.Release(); }
+    }
+
+    /** One read, under the call lock: a refusal (with its own words) when it fails or is odd; never sets Uncertain. */
+    async Task<TbarAnswer> ReadCoreAsync(bool fence)
+    {
+        // While Uncertain every read is a fenced one: nothing else goes until one is answered from OBS's thread.
+        bool fenced = fence || uncertain;
+        JsonObject r;
+        try { r = await call("tbar_read", fenced ? new JsonObject { ["fence"] = true } : new JsonObject(), ReadWaitMs); }
+        catch (Exception e) when (e is not OperationCanceledException) { throw new TbarRefusal("read", StudioFader.SliderUnreachable); }
+        if (Flag(r["ok"]) == true && Answer(r) is { } a)
+        {
+            Interlocked.Exchange(ref epoch, a.Epoch);
+            stale = false;
+            if (fenced) uncertain = false;
+            return a;
+        }
+        string code = Text(r["error_code"]) ?? "odd";
+        bool there = FromObsThread.Contains(code);
+        if (there && WholeLong(r["epoch"]) is long e2)
+        {
+            Interlocked.Exchange(ref epoch, e2);
+            stale = false;
+            if (fenced) uncertain = false;
+        }
+        throw new TbarRefusal(code, Words(code, Whole(r["actual"])), Whole(r["actual"]), there);
     }
 
     /** Before a move or a release: a fenced read while Uncertain, a plain one after tbar_stale (design 4.2, 4.3). */
@@ -250,13 +254,7 @@ internal sealed class VendorTBar
             if (!await FenceCoreAsync()) throw new TbarRefusal("unproven", StudioFader.SliderUnreachable);
             return;
         }
-        if (!stale) return;
-        JsonObject r;
-        try { r = await call("tbar_read", new JsonObject(), ReadWaitMs); }
-        catch (Exception e) when (e is not OperationCanceledException) { throw new TbarRefusal("read", StudioFader.SliderUnreachable); }
-        if (Flag(r["ok"]) != true || Answer(r) is not { } a) throw new TbarRefusal("read", StudioFader.SliderUnreachable);
-        Interlocked.Exchange(ref epoch, a.Epoch);
-        stale = false;
+        if (stale) await ReadCoreAsync(fence: false);
     }
 
     async Task<int> MoveAsync(string name, int from, int to)
@@ -290,8 +288,9 @@ internal sealed class VendorTBar
             catch (OperationCanceledException) { uncertain = true; throw; }
             if (Flag(r["ok"]) == true)
             {
-                // Every answer carries the epoch, the throw and output 0's state; the tick is what the job left the slider on.
-                if (Whole(r["tick"]) == expected) return expected;
+                // Every answer carries the epoch, the throw and output 0's state; the tick is what the job left the slider on. An
+                // answer missing any of them is no confirmation: uncertain, and the next thing sent is a fenced read.
+                if (Answer(r) is { } a && a.Tick == expected) return expected;
                 uncertain = true;
                 throw new TbarUncertain(NotConfirmed);
             }
@@ -341,7 +340,7 @@ internal static class TbarSignIn
             }
             if (outcome == VendorTBar.Hello.Silent && ++silent < SilentTries) continue;
             if (outcome == VendorTBar.Hello.Today) return new(TbarRoute.Today, "");
-            if (outcome != VendorTBar.Hello.MidiFadester) return Decided(TbarRoute.Off, "", routeOverride);
+            if (outcome != VendorTBar.Hello.MidiFadester) return new(TbarRoute.Off, "");
             instance = named;
             break;
         }
@@ -351,11 +350,13 @@ internal static class TbarSignIn
             if (await vendor.FenceAsync()) return Decided(TbarRoute.MidiFadester, instance, routeOverride);
             if (gone()) throw new IOException("OBS disconnected.");
         }
-        return Decided(TbarRoute.Off, "", routeOverride);
+        return new(TbarRoute.Off, "");
     }
 
+    /** The hand-test override takes today's path only after a proven sign-in fence; a hello or fence that failed keeps the
+     *  T-bar off, so no late request of Midi Fadester's can meet the helper's writes (Codex review r1, finding 1). */
     static Decision Decided(TbarRoute route, string instance, string? routeOverride) =>
-        string.Equals(routeOverride, "accessibility", StringComparison.OrdinalIgnoreCase) ? new(TbarRoute.Today, "") : new(route, instance);
+        route == TbarRoute.MidiFadester && string.Equals(routeOverride, "accessibility", StringComparison.OrdinalIgnoreCase) ? new(TbarRoute.Today, "") : new(route, instance);
 
     /** The OBS a connection's T-bar memory belongs to (design 6): host:port/mf:instance on the Midi Fadester route,
      *  host:port/pid@start on today's path (empty when the process cannot be told), empty when the T-bar is off. */
@@ -379,14 +380,21 @@ internal static class TbarSignIn
      * known and equal) is kept whole. Otherwise no transition is owed, no Studio Mode, and a throw it held is dropped, left to
      * the operator and said once; the duck and the journal's open mark are kept.
      */
-    internal static DeskActions.Memory? ForObs(DeskActions.Memory? memory, string obs, Action<string> say)
+    /// <param name="endpoint">host:port of this connection. When either identity is not known but the memory is from this
+    /// process's own last connection to the same host and port, the owed transition and Studio Mode debt stay (they only
+    /// ever put back what this Companion changed, within their own 30 s); the throw is dropped all the same.</param>
+    internal static DeskActions.Memory? ForObs(DeskActions.Memory? memory, string obs, Action<string> say, string endpoint = "")
     {
         if (memory is null) return null;
         var f = memory.Fader;
         if (f.Obs.Length > 0 && obs.Length > 0 && f.Obs == obs) return memory;
         bool heldThrow = f.Sweep != null || f.Held != null;
+        bool sameEndpoint = (f.Obs.Length == 0 || obs.Length == 0) && endpoint.Length > 0 && f.Endpoint == endpoint;
         var kept = new StudioFader.Memory
         {
+            Owed = sameEndpoint ? f.Owed : null,
+            StudioOwedAt = sameEndpoint ? f.StudioOwedAt : 0,
+            Endpoint = f.Endpoint,
             LeftToOperator = f.LeftToOperator || heldThrow,
             Direction = f.Direction,
             TakeAt = f.TakeAt,
@@ -399,15 +407,19 @@ internal static class TbarSignIn
 }
 
 /**
- * The transitions OBS says are running (obs-websocket's SceneTransitionStarted, and VideoEnded or Ended), for today's path:
- * obs-websocket's cursor is the selected transition's, so while a scene's own transition runs on OBS's output 0 the cursor
- * reads idle. A throw or a take does not start while a transition other than the selected one runs. One per connection.
+ * The transitions OBS says are running (obs-websocket's SceneTransitionStarted until SceneTransitionEnded, after the audio
+ * tail), for the routes where the cursor comes from obs-websocket: it is the selected transition's, so while a scene's own
+ * transition runs on OBS's output 0 it reads idle. A throw or a take does not start while a transition other than the selected
+ * one runs. No end is inferred from time alone (Codex review r1, finding 5): a start stays until its end, the fader's own throw
+ * ends it (Forget), or the operator's Cancel clears a start older than StaleMs. One per connection; until it has seen OBS for
+ * a while (Fresh), the fader also asks OBS whether Program has a transition of its own (StudioFader.RequireIdleAsync).
  */
 internal sealed class RunningTransitions(Func<long>? clockMs = null)
 {
-    /** A start whose end never came is forgotten after this (longer than any transition the Companion sets). */
-    internal const int ForgetMs = 30_000;
+    /** A start the operator's Cancel may clear (longer than any transition the Companion sets). */
+    internal const int StaleMs = 30_000;
     readonly Func<long> now = clockMs ?? (() => Environment.TickCount64);
+    readonly long since = (clockMs ?? (() => Environment.TickCount64))();
     readonly Dictionary<string, long> started = [];
 
     public void OnEvent(string kind, string name)
@@ -415,17 +427,25 @@ internal sealed class RunningTransitions(Func<long>? clockMs = null)
         lock (started)
         {
             if (kind == "SceneTransitionStarted") started[name] = now();
-            else if (kind is "SceneTransitionVideoEnded" or "SceneTransitionEnded") started.Remove(name);
+            else if (kind == "SceneTransitionEnded") started.Remove(name);
         }
     }
 
-    public IReadOnlyCollection<string> Names()
+    public IReadOnlyCollection<string> Names() { lock (started) return [.. started.Keys]; }
+
+    /** How long this connection has watched OBS's transitions (ms). */
+    public long WatchedMs => now() - since;
+
+    /** The fader's own throw on this transition has ended (released, cancelled or closed): its start is not another's. */
+    public void Forget(string name) { lock (started) started.Remove(name); }
+
+    /** The operator's Cancel with nothing of the fader's open: starts older than StaleMs whose end never came are cleared. */
+    public void ClearStale()
     {
         lock (started)
         {
             long at = now();
-            foreach (var old in started.Where(kv => at - kv.Value > ForgetMs).Select(kv => kv.Key).ToList()) started.Remove(old);
-            return [.. started.Keys];
+            foreach (var old in started.Where(kv => at - kv.Value > StaleMs).Select(kv => kv.Key).ToList()) started.Remove(old);
         }
     }
 }

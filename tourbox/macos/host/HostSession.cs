@@ -24,7 +24,7 @@ internal sealed class HostSession
         Func<string, JsonObject?, Task<JsonObject>> rpc, Func<double, double, Task> native,
         Func<bool> connected, CancellationToken stop, bool readOnly = false, Func<Task<int>>? nativeRead = null,
         VjsterDesk? vjster = null, Action<int, string, string>? onPick = null, DeskActions.Memory? resume = null,
-        TbarBackend? tbar = null, string obsIdentity = "", Func<IReadOnlyCollection<string>>? runningTransitions = null)
+        TbarBackend? tbar = null, string obsIdentity = "", RunningTransitions? runningTransitions = null, string obsEndpoint = "")
     {
         this.ingress = ingress; this.generation = generation; this.rpc = rpc;
         this.native = native ?? throw new ArgumentNullException(nameof(native));
@@ -34,7 +34,7 @@ internal sealed class HostSession
         // current, read-only, and the command's permit (design 6). The OBS version is not asked on that route (StudioFader).
         this.tbar = tbar?.Around(TbarRead, TbarWrite);
         Desk = new DeskActions(config, Call, nativeMove: Move, resume: resume, allowAutoCloseout: false, onPick: onPick,
-            tbar: this.tbar, obsIdentity: obsIdentity, runningTransitions: runningTransitions);
+            tbar: this.tbar, obsIdentity: obsIdentity, runningTransitions: runningTransitions, obsEndpoint: obsEndpoint);
     }
     async Task<TbarAnswer> TbarRead(Func<Task<TbarAnswer>> read)
     {
@@ -89,7 +89,7 @@ internal sealed class HostSession
             int value;
             // On the Midi Fadester route the slider's tick comes from its read: the native helper is never started there.
             if (nativeRead is null && tbar is { Route: TbarRoute.MidiFadester } backend)
-                value = (await backend.Read(false)).Tick ?? throw new InvalidOperationException("Native readback is unavailable.");
+                value = (await backend.Read(false)).Tick;
             else if (nativeRead is null) throw new InvalidOperationException("Native readback is unavailable.");
             else value = await nativeRead();
             Current();

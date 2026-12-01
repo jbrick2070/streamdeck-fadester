@@ -635,7 +635,16 @@ internal static class VjsterSelfTests
         // Stream Deck starts: the Companion lets go at its next look.
         lock (gate) apps.Add(new DeckWatch.App(4242, DateTime.UtcNow, DeckWatch.Deck.StreamDeck));
         Check(await Until(() => !host.Link.Running, 3000), "a deck app that starts makes the Companion let go of the port");
-        Check(Said($"VJster port {port} is left to Stream Deck or OpenDeck"), "Activity says the port is left to the deck");
+        // The link reads as stopped as soon as StopAsync begins; the line is said once StopAsync has finished (after "VJster
+        // link stopped"), so wait for it rather than reading Activity the moment Running turns false (CI run 46542336322).
+        Check(await Until(() => Said($"VJster port {port} is left to Stream Deck or OpenDeck"), 3000), "Activity says the port is left to the deck");
+        // ShowMe.cs and Model.swift clear the deck's light on "VJster link stopped", so the line must come after it.
+        lock (said)
+        {
+            int stopped = said.FindIndex(l => l.StartsWith("VJster link stopped", StringComparison.Ordinal));
+            int left = said.FindIndex(l => l.StartsWith($"VJster port {port} is left to Stream Deck or OpenDeck", StringComparison.Ordinal));
+            Check(stopped >= 0 && stopped < left, "the left-to-deck line comes after \"VJster link stopped\", so the panels keep the deck's light");
+        }
         // The deck's host opens the port, as Fadester for OBS does at its VJster actions' first appearance.
         var deckHost = new TcpListener(System.Net.IPAddress.Loopback, port) { ExclusiveAddressUse = true };
         try

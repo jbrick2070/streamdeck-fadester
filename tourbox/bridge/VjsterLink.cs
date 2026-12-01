@@ -256,9 +256,18 @@ internal sealed class VjsterLink : IAsyncDisposable
     static string PeerLabel(string target) => target == "obs" ? "the OBS video page" : "the Chrome extension";
 
     public int Port => port;
-    public bool Running => listener != null;
-    /** The port actually bound (differs from the option only when it was 0, in tests). */
-    public int BoundPort => listener == null ? port : ((IPEndPoint)listener.LocalEndpoint).Port;
+    /** Read under gate, which StartAsync and StopAsync hold while they set the listener. */
+    public bool Running { get { lock (gate) return listener != null; } }
+    /** The port actually bound (differs from the option only when it was 0, in tests). The listener is read once. */
+    public int BoundPort
+    {
+        get
+        {
+            TcpListener? l;
+            lock (gate) l = listener;
+            return l == null ? port : ((IPEndPoint)l.LocalEndpoint).Port;
+        }
+    }
     public bool Connected => IsConnected("browser") || IsConnected("obs");
 
     public bool IsConnected(string target)

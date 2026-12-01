@@ -4,6 +4,14 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Companion: the VJster port is always said to be left to the deck
+
+#### Fixed
+- **When the Companion lets go of the VJster port for a Stream Deck or OpenDeck that has just started, Activity now always says so**, and the panels show the deck's grey light. Before, the Companion asked a second time after letting go; if that took long enough for the grace to end or the deck app to quit, the port was let go with no line saying why.
+
+#### Developer notes
+- `VjsterHost.Bind` carries the let-go decision (`letGo`) into the next turn of its loop instead of calling `DeckWatch.LeaveToDeck()` again, and still says the line after "VJster link stopped". The `DeckRestart` self-test waits for that line (bounded, 3 s) instead of reading Activity the moment `Link.Running` turns false, which raced `StopAsync` on slow CI runners (CI run 46542336322), and checks that the line comes after "VJster link stopped". `VjsterLink.Running` and `BoundPort` read the listener under the link's lock, once.
+
 ### Fadester Suite Setup: simpler still, no tick box for the upgrade (hand test 2026-11-30, F5-F7)
 
 #### Changed

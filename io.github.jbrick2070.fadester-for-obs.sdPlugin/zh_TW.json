@@ -621,6 +621,7 @@
       "sliderUnreachable": "若要看到 OBS 視窗中的 T-bar 移動，請保持 OBS 主視窗開啟且不要最小化（在 Windows 上請以一般方式而非系統管理員身分執行 OBS）。旋鈕混合仍可使用。",
       "sliderUnavailable": "Fadester for OBS 的 T-bar 助手無法啟動，因此 OBS 視窗中的 T-bar 不會移動。重新安裝 Fadester for OBS 可能會有幫助。旋鈕混合仍可使用。",
       "sliderNoAnswer": "OBS 中的 Midi Fadester 沒有回應，因此 T-bar 暫時關閉。其他按鍵仍可使用。",
+      "sliderVendorRefused": "Midi Fadester 無法移動 T-bar。",
       "faderBannerChoose": "請選擇此旋鈕要控制的內容。",
       "layerHeading": "來源與圖層",
       "layerIntro": "瀏覽場景中既有的來源。整個 Stream Deck 上每個場景共用一個選取的來源。瀏覽不會改變圖層順序。",

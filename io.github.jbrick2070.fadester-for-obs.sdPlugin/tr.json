@@ -490,6 +490,7 @@
       "sliderUnreachable": "OBS'in ekrandaki T-bar'ının hareket ettiğini görmek için OBS ana penceresini açık tutun ve simge durumuna küçültmeyin (Windows'ta OBS'i yönetici olarak değil, normal başlatın). Geçiş yine de çalışır.",
       "sliderUnavailable": "Fadester for OBS'in T-bar yardımcısı başlatılamadı, bu yüzden OBS'in ekrandaki T-bar'ı yerinde kalıyor. Fadester for OBS'i yeniden kurmak yardımcı olabilir. Geçiş yine de çalışır.",
       "sliderNoAnswer": "OBS'teki Midi Fadester yanıt vermedi, bu yüzden T-bar şimdilik kapalı. Diğer tuşlar çalışmaya devam eder.",
+      "sliderVendorRefused": "Midi Fadester T-bar'ı hareket ettiremedi.",
       "faderBannerChoose": "Bu kadranın neyi denetleyeceğini seçin.",
       "layerHeading": "Kaynak ve katman",
       "layerIntro": "Sahnenizde zaten bulunan kaynaklarda gezinin. Tüm deck, sahne başına tek bir seçili kaynağı paylaşır. Gezinmek katman sıranızı değiştirmez.",

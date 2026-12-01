@@ -621,6 +621,7 @@
       "sliderUnreachable": "OBS 画面の T バーを動かすには、OBS のメインウィンドウを最小化せずに開いたままにしてください（Windows では管理者としてではなく通常どおり起動してください）。ダイヤルでのブレンドはそのまま使えます。",
       "sliderUnavailable": "Fadester for OBS の T バー用ヘルパーを起動できなかったため、OBS 画面の T バーは動きません。Fadester for OBS を再インストールすると直る場合があります。ダイヤルでのブレンドはそのまま使えます。",
       "sliderNoAnswer": "OBS の Midi Fadester が応答しなかったため、T バーは一時的にオフです。ほかのキーはそのまま使えます。",
+      "sliderVendorRefused": "Midi Fadester は T バーを動かせませんでした。",
       "faderBannerChoose": "このダイヤルで操作する対象を選んでください。",
       "layerHeading": "ソースとレイヤー",
       "layerIntro": "シーンにすでにあるソースを順に選びます。デッキ全体で、シーンごとに 1 つの選択ソースを共有します。ソースを選んでもレイヤー順は変わりません。",

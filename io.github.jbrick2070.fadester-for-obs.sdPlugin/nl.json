@@ -490,6 +490,7 @@
       "sliderUnreachable": "Om de T-bar van OBS te zien bewegen: houd het hoofdvenster van OBS open en niet geminimaliseerd (start OBS op Windows normaal, niet als administrator). Overvloeien werkt nog steeds.",
       "sliderUnavailable": "De T-bar-hulp van Fadester for OBS kon niet starten, dus de T-bar van OBS blijft stilstaan. Fadester for OBS opnieuw installeren kan helpen. Overvloeien werkt nog steeds.",
       "sliderNoAnswer": "Midi Fadester in OBS gaf geen antwoord, dus de T-bar staat voorlopig uit. De andere toetsen werken nog steeds.",
+      "sliderVendorRefused": "Midi Fadester kon de T-bar niet bewegen.",
       "faderBannerChoose": "Kies wat deze draaiknop moet bedienen.",
       "layerHeading": "Bron & laag",
       "layerIntro": "Doorloop de bronnen die al in je scène staan. Het hele deck deelt per scène één gekozen bron. Doorlopen laat de volgorde van de lagen ongewijzigd.",

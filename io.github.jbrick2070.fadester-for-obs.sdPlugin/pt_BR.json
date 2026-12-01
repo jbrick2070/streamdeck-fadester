@@ -490,6 +490,7 @@
       "sliderUnreachable": "Para ver o T-bar do OBS se mover, mantenha a janela principal do OBS aberta e não minimizada (no Windows, abra o OBS normalmente, não como administrador). O fade funciona mesmo assim.",
       "sliderUnavailable": "O auxiliar de T-bar do Fadester for OBS não iniciou, então o T-bar na tela do OBS fica parado. Reinstalar o Fadester for OBS pode ajudar. O fade funciona mesmo assim.",
       "sliderNoAnswer": "O Midi Fadester no OBS não respondeu, então o T-bar está desligado por enquanto. As outras teclas continuam funcionando.",
+      "sliderVendorRefused": "O Midi Fadester não conseguiu mover o T-bar.",
       "faderBannerChoose": "Escolha o que este dial deve controlar.",
       "layerHeading": "Fonte e camada",
       "layerIntro": "Percorra as fontes que já estão na sua cena. Todo o deck compartilha uma fonte selecionada por cena. Percorrer não altera a ordem das camadas.",

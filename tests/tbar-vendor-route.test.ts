@@ -252,13 +252,30 @@ describe("S2–S7 sign-in and the route table", () => {
         expect(server.nativeSlider).toBe(at);
       }
       if (row.route === "today") expect(server.nativeSlider).toBe(at);
-      // Whatever Midi Fadester does with it, the second connection writes nothing over it and refuses the dial on
-      // the T-bar-off rows.
-      const countAfter = server.tbarLog.length;
+      // A silent Midi Fadester runs nothing, so the late move cannot land either.
+      if (row.hello === "silent") expect(server.nativeSlider).toBe(at);
       if (row.route === "off") {
-        await second.client.nudgeTbar(0.1).catch(() => undefined);
+        // Whatever Midi Fadester does with the late move (with a malformed hello it may land), the T-bar-off
+        // connection never takes it for a throw of its own and never writes after it: no state, no request, through
+        // every T-bar gesture, a background read and OBS's own transition events.
+        const atRest = { tbarThrow: null, nativeThrow: null, nativeAt: undefined, nativeName: undefined, nativeReleased: undefined,
+          pickedUpNativeSlider: false, throwBackend: "none", tbarPosition: 0 };
+        const countAfter = server.tbarLog.length;
+        expect(throwState(second.client)).toEqual(atRest);
+        server.emitObsEvent("SceneTransitionStarted", { transitionName: "Fade" });
+        server.emitObsEvent("SceneTransitionEnded", { transitionName: "Fade" });
+        // OBS still names the old fade's target as both Program and Preview: a turn is refused or does nothing.
+        expect(await second.client.nudgeTbar(0.1).catch(() => 0)).toBe(0);
+        await second.client.nudgeTbar(-0.1).catch(() => undefined);
+        await second.client.setTbarPosition(0).catch(() => undefined);
+        await second.client.takeTbar().catch(() => undefined);
+        await second.client.refreshNativeTbar();
+        await new Promise((r) => setTimeout(r, 50));
+        expect(throwState(second.client)).toEqual(atRest);
+        expect(internals(second.client).disconnectedThrow).toBeNull();
         expect(server.tbarLog.length).toBe(countAfter);
         expect(second.client.getNativeTbarStatus()).toBe("noAnswer");
+        expect(second.factory).not.toHaveBeenCalled();
       }
       expect(forbiddenWrites(server)).toEqual([]);
     });
@@ -538,16 +555,25 @@ describe("S13–S18 the outcomes of a step", () => {
   });
 
   it("S13 a refusal on a picked-up slider's first read is dropped", async () => {
-    const h = await vendorHarness();
-    h.server.handMovesSlider(300);
-    await h.client.nudgeTbar(0.1); // picks it up and moves it
-    h.client.stop();
-    const again = await connectTo(h.server, internals(h.client).getActivePort(), { waitPreview: false });
-    await vi.waitFor(() => expect(internals(again.client).pickedUpNativeSlider).toBe(true), { timeout: 3000 });
-    const before = throwState(again.client);
-    h.server.tbarAnswerNext.set("tbar_read", { code: "tbar_no_slider" });
-    await expect(again.client.nudgeTbar(0.1)).resolves.toBeCloseTo(before.tbarPosition as number, 9);
-    expect(throwState(again.client)).toEqual(before);
+    // A fade a hand left open before the dial connected: picked up on connecting (no throw of the dial's yet).
+    const { server, port } = await startServer("tbar");
+    server.handMovesSlider(300);
+    const h = await connectTo(server, port, { waitPreview: false });
+    await vi.waitFor(() => expect(internals(h.client).pickedUpNativeSlider).toBe(true), { timeout: 3000 });
+    expect(internals(h.client).nativeThrow).toBeNull();
+    const before = throwState(h.client);
+    const begin = vi.spyOn(internals(h.client), "beginNativeThrowVendor");
+    const count = server.tbarLog.length;
+    server.tbarAnswerNext.set("tbar_read", { code: "tbar_no_slider" });
+    await expect(h.client.nudgeTbar(0.1)).resolves.toBeCloseTo(300 / 1023, 9);
+    // The path taken: the picked-up throw's first read, refused, and nothing after it.
+    expect(begin).toHaveBeenCalledTimes(1);
+    await expect(begin.mock.results[0].value).resolves.toBe("dropped");
+    expect(server.tbarLog.slice(count).map((e) => [e.requestType, e.reply?.error_code])).toEqual([["tbar_read", "tbar_no_slider"]]);
+    expect(throwState(h.client)).toEqual(before);
+    // The next turn reads again and goes on, taking the throw over.
+    await h.client.nudgeTbar(0.1);
+    expect(server.nativeSlider).toBe(nativeTick(300 / 1023 + 0.1));
   });
 
   it("S13 a closer that stops (no proven read) drops the step and leaves the throw remembered", async () => {
@@ -781,9 +807,37 @@ describe("S20–S22 picking up, the background read and a throw carried across a
     h.server.tbarAnswerNext.set("tbar_read", { code: "tbar_no_slider" });
     await h.client.refreshNativeTbar();
     expect(throwState(h.client)).toEqual(before);
-    expect(h.client.getNativeTbarStatus()).toBe("off");
+    expect(h.client.getNativeTbarStatus()).toBe("vendorRefused"); // "Midi Fadester could not move the T-bar."
     await h.client.nudgeTbar(0.1);
     expect(h.server.nativeSlider).toBe(nativeTick(0.4));
+    expect(h.client.getNativeTbarStatus()).toBe("following");
+  });
+
+  it("says Midi Fadester could not move the T-bar after its own refusal, and nothing of it for the answers that are not about the T-bar", async () => {
+    const h = await vendorHarness();
+    await h.client.refreshNativeTbar();
+    const states: string[] = [];
+    h.client.on("directStateChanged", () => states.push(h.client.getNativeTbarStatus()));
+    await h.client.nudgeTbar(0.3);
+    h.server.tbarAnswerNext.set("tbar_move", { code: "tbar_no_slider" });
+    await h.client.nudgeTbar(0.1);
+    expect(h.client.getNativeTbarStatus()).toBe("vendorRefused");
+    expect(states).toContain("vendorRefused"); // the settings page is told at once
+    await h.client.nudgeTbar(0.1);
+    expect(h.client.getNativeTbarStatus()).toBe("following");
+    for (const code of ["tbar_stale", "tbar_moved"]) {
+      const fresh = await vendorHarness();
+      await fresh.client.refreshNativeTbar();
+      await fresh.client.nudgeTbar(0.3);
+      fresh.server.tbarAnswerNext.set("tbar_move", { code });
+      await fresh.client.nudgeTbar(0.1).catch(() => undefined);
+      expect(fresh.client.getNativeTbarStatus()).toBe("following");
+    }
+    const noStart = await vendorHarness();
+    await noStart.client.refreshNativeTbar();
+    noStart.server.tbarNoStart = true;
+    await noStart.client.nudgeTbar(0.2).catch(() => undefined);
+    expect(noStart.client.getNativeTbarStatus()).toBe("following");
   });
 
   it("S22 a throw carried across a reconnect keeps its OBS run and name, and counts only on the same run", async () => {
@@ -848,126 +902,16 @@ describe("S20–S22 picking up, the background read and a throw carried across a
   });
 });
 
-// ---------------------------------------------------------------------------------------------------------------------
-describe("S23 the shared safety vectors on Midi Fadester's route", () => {
-  interface Vectors {
-    step_vectors: Array<{ id: string; start_position: number; delta: number;
-      contract_expected: { endpoint: string; landing_position?: number; final_scene?: string; transition_left_open: boolean } }>;
-    release_once_vectors: Array<{ id: string; steps: Array<{ position: number }>;
-      contract_expected: { releases: number; post_release_writes: number; final_scene: string; transition_left_open: boolean } }>;
-    failure_vectors: Array<{ id: string; kind: string; throw_position: number; attempt_position: number;
-      contract_expected: { transition_left_open: boolean; final_scene?: string; companion_final_scene?: string } }>;
-  }
-  const vectors = JSON.parse(readFileSync(resolve(process.cwd(), "tests/vectors/tbar-safety.json"), "utf8")) as Vectors;
-
-  it.each(vectors.step_vectors)("step vector $id", async (vec) => {
-    const h = await vendorHarness();
-    const initialPreview = h.client.getCatalog().currentPreviewScene;
-    const writes = (): number => h.server.tbarRequests("tbar_move").length + h.server.tbarRequests("tbar_release").length;
-    if (vec.start_position > 0) await h.client.nudgeTbar(vec.start_position);
-    const before = writes();
-    await h.client.nudgeTbar(vec.delta);
-    const open = h.server.manualTransitionActive;
-    const finalScene = h.server.programSceneName === initialPreview ? "preview" : "program";
-    const endpoint = open ? "open" : finalScene === "preview" ? "finish" : writes() === before ? "ignored" : "cancel";
-    expect(endpoint).toBe(vec.contract_expected.endpoint);
-    expect(open).toBe(vec.contract_expected.transition_left_open);
-    if (vec.contract_expected.final_scene !== undefined) expect(finalScene).toBe(vec.contract_expected.final_scene);
-    if (vec.contract_expected.landing_position !== undefined) {
-      expect(h.client.getCatalog().tbarPosition).toBeCloseTo(vec.contract_expected.landing_position, 9);
-    }
-  });
-
-  it.each(vectors.release_once_vectors)("release-once vector $id", async (vec) => {
-    const h = await vendorHarness();
-    const initialProgram = h.client.getCatalog().currentProgramScene;
-    const initialPreview = h.client.getCatalog().currentPreviewScene;
-    let current = 0;
-    let releasedAt = -1;
-    for (let i = 1; i < vec.steps.length; i++) {
-      const target = vec.steps[i].position;
-      const delta = target >= 1 ? 1 : target <= 0 ? -(current > 0 ? current + 0.1 : 0.1) : Number((target - current).toFixed(6));
-      await h.client.nudgeTbar(delta);
-      current = h.client.getCatalog().tbarPosition;
-      if (releasedAt < 0 && h.server.tbarRequests("tbar_release").length > 0) releasedAt = h.server.tbarLog.length;
-    }
-    const releases = h.server.tbarRequests("tbar_release");
-    const after = releasedAt >= 0 ? h.server.tbarLog.slice(releasedAt).filter((e) => e.requestType !== "tbar_read").length : 0;
-    expect(releases).toHaveLength(vec.contract_expected.releases);
-    expect(after).toBe(vec.contract_expected.post_release_writes);
-    expect(h.server.manualTransitionActive).toBe(vec.contract_expected.transition_left_open);
-    expect(h.server.programSceneName).toBe(vec.contract_expected.final_scene === "preview" ? initialPreview : initialProgram);
-  });
-
-  it.each(vectors.failure_vectors)("failure vector $id ($kind)", async (vec) => {
-    const h = await vendorHarness();
-    const initialProgram = h.client.getCatalog().currentProgramScene;
-    const initialPreview = h.client.getCatalog().currentPreviewScene;
-    if (vec.kind === "pre_write_refusal") {
-      h.server.tbarAnswerNext.set("tbar_move", { code: "tbar_no_slider" });
-      await h.client.nudgeTbar(vec.attempt_position);
-      await h.client.setTbarPosition(0);
-      expect(h.server.manualTransitionActive).toBe(vec.contract_expected.transition_left_open);
-      await expect(h.client.takeTbar()).resolves.toBe(0);
-      return;
-    }
-    await h.client.nudgeTbar(vec.throw_position);
-    expect(h.server.manualTransitionActive).toBe(true);
-    // Midi Fadester's answer to the next step is unclear: the closer settles the throw by where it was.
-    h.server.tbarAnswerNext.set(vec.attempt_position >= 1 ? "tbar_release" : "tbar_move", "unconfirmed");
-    const delta = vec.attempt_position >= 1 ? 1 : Number((vec.attempt_position - vec.throw_position).toFixed(6));
-    await h.client.nudgeTbar(delta);
-    expect(h.server.manualTransitionActive).toBe(vec.contract_expected.transition_left_open);
-    expect(h.client.getCatalog().tbarPosition).toBe(0);
-    const expected = vec.contract_expected.final_scene ?? vec.contract_expected.companion_final_scene;
-    if (vec.attempt_position >= 1) {
-      // The take was sent and may have landed: its own end.
-      expect(h.server.programSceneName).toBe(initialPreview);
-    } else {
-      expect(h.server.programSceneName).toBe(expected === "preview" ? initialPreview : initialProgram);
-    }
-  });
-
-  it("recovery: Preview changed mid-fade, the take finishes the fade on screen and keeps the new pick", async () => {
-    const h = await vendorHarness();
-    await h.client.nudgeTbar(0.2);
-    h.server.previewSceneName = "Scene 3";
-    h.server.emitObsEvent("CurrentPreviewSceneChanged", { sceneName: "Scene 3" });
-    await vi.waitFor(() => expect(h.client.getCatalog().currentPreviewScene).toBe("Scene 3"), { timeout: 3000 });
-    await h.client.nudgeTbar(0.3);
-    await h.client.nudgeTbar(0.5);
-    expect(h.server.programSceneName).toBe("Scene Preview");
-    expect(h.server.previewSceneName).toBe("Scene 3");
-    expect(h.server.manualTransitionActive).toBe(false);
-  });
-
-  it("recovery: a fade a hand left part-way is closed by the dial, also when turned back to cancel", async () => {
-    const h = await vendorHarness();
-    h.server.handMovesSlider(400);
-    await h.client.nudgeTbar(-0.5);
-    expect(h.server.manualTransitionActive).toBe(false);
-    expect(h.server.programSceneName).toBe("Scene Live");
-  });
-
-  it("recovery: a timed transition is waited out, not taken over", async () => {
-    const h = await vendorHarness();
-    h.server.timedTransitionActive = true;
-    await expect(h.client.nudgeTbar(0.2)).resolves.toBe(0);
-    expect(h.server.tbarRequests("tbar_move")).toEqual([]);
-    h.server.timedTransitionActive = false;
-    await h.client.nudgeTbar(0.2);
-    expect(h.server.nativeSlider).toBe(nativeTick(0.2));
-  });
-});
+// S23: tests/tbar-safety-vectors-vendor.test.ts (the shared safety vectors) and tests/tbar-recovery.test.ts (both routes).
 
 // ---------------------------------------------------------------------------------------------------------------------
-describe("S24 the three lines in 13 languages", () => {
+describe("S24 the T-bar lines in 13 languages", () => {
   const plugin = resolve(process.cwd(), "io.github.jbrick2070.fadester-for-obs.sdPlugin");
   const languages = ["en", "de", "es", "fr", "it", "ja", "ko", "nl", "pt_BR", "ru", "tr", "zh_CN", "zh_TW"];
   it("has sliderNoAnswer, and sliderVersion / sliderRemote name Midi Fadester, in every Localization.pi", () => {
     for (const lang of languages) {
       const pi = (JSON.parse(readFileSync(resolve(plugin, `${lang}.json`), "utf8")) as { Localization: { pi: Record<string, string> } }).Localization.pi;
-      for (const key of ["sliderNoAnswer", "sliderVersion", "sliderRemote"]) {
+      for (const key of ["sliderNoAnswer", "sliderVersion", "sliderRemote", "sliderVendorRefused"]) {
         expect(pi[key], `${lang} ${key}`).toContain("Midi Fadester");
         expect(pi[key], `${lang} ${key}`).not.toMatch(/\bTake\b|\bAI\b/);
       }
@@ -975,10 +919,12 @@ describe("S24 the three lines in 13 languages", () => {
     expect((JSON.parse(readFileSync(resolve(plugin, "en.json"), "utf8")) as { Localization: { pi: Record<string, string> } }).Localization.pi).toMatchObject({
       sliderVersion: "OBS's on-screen T-bar moves with this dial in OBS 33, or with Midi Fadester installed. Fading still works.",
       sliderRemote: "OBS's on-screen T-bar moves with this dial when OBS is on this computer, or has Midi Fadester installed. Fading still works.",
-      sliderNoAnswer: "Midi Fadester in OBS did not answer, so the T-bar is off for now. The other keys still work."
+      sliderNoAnswer: "Midi Fadester in OBS did not answer, so the T-bar is off for now. The other keys still work.",
+      sliderVendorRefused: "Midi Fadester could not move the T-bar."
     });
     const generated = readFileSync(resolve(plugin, "ui/i18n.js"), "utf8");
     expect(generated.match(/"sliderNoAnswer"/g)).toHaveLength(languages.length);
-    expect(readFileSync(resolve(plugin, "ui/obs-fader-dial.html"), "utf8")).toContain('noAnswer: "sliderNoAnswer"');
+    expect(generated.match(/"sliderVendorRefused"/g)).toHaveLength(languages.length);
+    expect(readFileSync(resolve(plugin, "ui/obs-fader-dial.html"), "utf8")).toContain('noAnswer: "sliderNoAnswer", vendorRefused: "sliderVendorRefused"');
   });
 });

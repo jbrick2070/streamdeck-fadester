@@ -621,6 +621,7 @@
       "sliderUnreachable": "Para ver moverse el T-bar de OBS, mantén abierta la ventana principal de OBS y sin minimizar (en Windows, abre OBS de forma normal, no como administrador). El fundido sigue funcionando.",
       "sliderUnavailable": "El asistente de T-bar de Fadester for OBS no pudo iniciarse, así que el T-bar de OBS no se mueve. Reinstalar Fadester for OBS puede ayudar. El fundido sigue funcionando.",
       "sliderNoAnswer": "Midi Fadester en OBS no respondió, así que el T-bar está desactivado por ahora. Las demás teclas siguen funcionando.",
+      "sliderVendorRefused": "Midi Fadester no pudo mover el T-bar.",
       "faderBannerChoose": "Elige qué debe controlar este dial.",
       "layerHeading": "Fuente y capa",
       "layerIntro": "Recorre las fuentes que ya están en tu escena. Todo el deck comparte una fuente elegida por escena. Recorrerlas no cambia el orden de las capas.",

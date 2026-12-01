@@ -48,7 +48,9 @@ export class NativeTbarRefusal extends Error {
     message: string,
     public readonly reason: NativeTbarRefusalReason = "refused",
     /** Where Midi Fadester found the slider, on a "moved" refusal, when it said so with a whole tick 0..1023. */
-    public readonly actual?: number
+    public readonly actual?: number,
+    /** Midi Fadester's `error_code`, when Midi Fadester itself refused. */
+    public readonly code?: string
   ) {
     super(message);
   }

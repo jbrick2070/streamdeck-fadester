@@ -490,6 +490,7 @@
       "sliderUnreachable": "Per vedere muoversi il T-bar di OBS, tieni la finestra principale di OBS aperta e non ridotta a icona (su Windows avvia OBS normalmente, non come amministratore). La dissolvenza funziona comunque.",
       "sliderUnavailable": "L'aiutante del T-bar di Fadester for OBS non si è avviato, quindi il T-bar sullo schermo di OBS resta fermo. Reinstallare Fadester for OBS può aiutare. La dissolvenza funziona comunque.",
       "sliderNoAnswer": "Midi Fadester in OBS non ha risposto, quindi per ora il T-bar è disattivato. Gli altri tasti funzionano ancora.",
+      "sliderVendorRefused": "Midi Fadester non è riuscito a muovere il T-bar.",
       "faderBannerChoose": "Scegli che cosa deve controllare questa manopola.",
       "layerHeading": "Fonte e livello",
       "layerIntro": "Sfoglia le fonti già presenti nella tua scena. Tutto il deck condivide una fonte selezionata per scena. Sfogliare non cambia l'ordine dei livelli.",

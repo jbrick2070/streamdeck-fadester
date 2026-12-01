@@ -621,6 +621,7 @@
       "sliderUnreachable": "Damit sich der T-Bar im OBS-Fenster mitbewegt, lassen Sie das OBS-Hauptfenster geöffnet und nicht minimiert (unter Windows OBS normal starten, nicht als Administrator). Der Drehregler blendet trotzdem über.",
       "sliderUnavailable": "Der T-Bar-Helfer von Fadester for OBS konnte nicht starten, daher bleibt der T-Bar im OBS-Fenster stehen. Eine Neuinstallation von Fadester for OBS kann helfen. Der Drehregler blendet trotzdem über.",
       "sliderNoAnswer": "Midi Fadester in OBS hat nicht geantwortet, daher ist der T-Bar vorerst aus. Die anderen Tasten funktionieren weiter.",
+      "sliderVendorRefused": "Midi Fadester konnte den T-Bar nicht bewegen.",
       "faderBannerChoose": "Wählen Sie, was dieser Drehregler steuern soll.",
       "layerHeading": "Quelle & Ebene",
       "layerIntro": "Gehen Sie die Quellen durch, die schon in Ihrer Szene sind. Das ganze Deck teilt sich pro Szene eine gewählte Quelle. Das Durchgehen lässt die Ebenenreihenfolge unverändert.",

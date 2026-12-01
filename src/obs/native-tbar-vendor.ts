@@ -132,11 +132,11 @@ export function newThrowName(): string {
 function refusalFor(code: string, reply: Record<string, unknown>): NativeTbarRefusal {
   if (code === "tbar_moved") {
     const actual = isTick(reply.actual) ? reply.actual : undefined;
-    return new NativeTbarRefusal(`T-bar moved${actual !== undefined ? `; actual ${actual}` : ""}`, "moved", actual);
+    return new NativeTbarRefusal(`T-bar moved${actual !== undefined ? `; actual ${actual}` : ""}`, "moved", actual, code);
   }
-  if (code === "tbar_no_throw") return new NativeTbarRefusal("The throw is no longer open in OBS.", "moved");
-  if (code === "tbar_no_start") return new NativeTbarRefusal("OBS did not start the transition.", "noStart");
-  return new NativeTbarRefusal(`Midi Fadester refused the T-bar step (${code}).`, "step");
+  if (code === "tbar_no_throw") return new NativeTbarRefusal("The throw is no longer open in OBS.", "moved", undefined, code);
+  if (code === "tbar_no_start") return new NativeTbarRefusal("OBS did not start the transition.", "noStart", undefined, code);
+  return new NativeTbarRefusal(`Midi Fadester refused the T-bar step (${code}).`, "step", undefined, code);
 }
 
 /**
@@ -257,7 +257,7 @@ export class NativeTbarVendor implements NativeTbar {
     }
     if (!read) {
       const code = tbarErrorCode(reply);
-      throw new NativeTbarRefusal(`Midi Fadester could not read OBS's T-bar${code ? ` (${code})` : ""}.`, "step");
+      throw new NativeTbarRefusal(`Midi Fadester could not read OBS's T-bar${code ? ` (${code})` : ""}.`, "step", undefined, code || undefined);
     }
     return read;
   }

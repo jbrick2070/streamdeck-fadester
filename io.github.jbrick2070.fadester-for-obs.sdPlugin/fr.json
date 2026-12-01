@@ -621,6 +621,7 @@
       "sliderUnreachable": "Pour voir bouger le T-bar d’OBS, gardez la fenêtre principale d’OBS ouverte et pas réduite (sous Windows, lancez OBS normalement, pas en tant qu’administrateur). Le fondu fonctionne quand même.",
       "sliderUnavailable": "L’assistant T-bar de Fadester for OBS n’a pas pu démarrer : le T-bar d’OBS reste immobile. Réinstaller Fadester for OBS peut aider. Le fondu fonctionne quand même.",
       "sliderNoAnswer": "Midi Fadester dans OBS n’a pas répondu : le T-bar est désactivé pour l’instant. Les autres touches fonctionnent toujours.",
+      "sliderVendorRefused": "Midi Fadester n’a pas pu déplacer le T-bar.",
       "faderBannerChoose": "Choisissez ce que cette molette doit contrôler.",
       "layerHeading": "Source et calque",
       "layerIntro": "Parcourez les sources déjà présentes dans votre scène. Tout le deck partage une source choisie par scène. Parcourir ne modifie pas l’ordre des calques.",

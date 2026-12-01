@@ -2310,6 +2310,11 @@ export class FakeObsServer {
           return;
         }
         const run = (): void => {
+          if (this.tbarHello === "silent") {
+            // A silent Midi Fadester runs nothing and answers nothing (a held request too).
+            this.tbarLog.push({ requestType: vReqType, requestData: { ...vReqData }, reply: null });
+            return;
+          }
           const reply = this.handleTbarRequest(vReqType, vReqData);
           if (reply) this.sendResponse(ws, requestId, requestType, true, 100, "", { vendorName, requestType: vReqType, responseData: reply });
         };

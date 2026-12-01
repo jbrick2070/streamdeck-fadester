@@ -337,6 +337,7 @@ export type NativeTbarStatus =
   | "unreachable"
   | "unavailable"
   | "noAnswer"
+  | "vendorRefused"
   | "off";
 
 /** A throw that moves OBS's real slider: the scenes it started between and where the slider was last put. */
@@ -529,7 +530,7 @@ export class DirectObsClient extends ObsVendorClient {
   private inFlightTerminal = false;
   private pendingNudge: PendingTbarNudge | null = null;
   /** What the helper last found: OBS's slider read, Accessibility denied, refused (window closed/minimised, admin), or no helper. */
-  private nativeReach: "unknown" | "following" | "permission" | "unreachable" | "unavailable" = "unknown";
+  private nativeReach: "unknown" | "following" | "permission" | "unreachable" | "unavailable" | "vendorRefused" = "unknown";
   /** The selected transition's kind, as last read: OBS's slider mixes only with a Fade. */
   private transitionKind = "";
   /** Why the last catalog read got no scene list, or null. */
@@ -1132,7 +1133,9 @@ export class DirectObsClient extends ObsVendorClient {
     const route = this.currentTbarRoute();
     if (route === "off") return "noAnswer";
     // On Midi Fadester's route the slider follows with any transition, on any computer, in any OBS it runs in.
-    if (route === "vendor") return this.nativeReach === "following" ? "following" : "off";
+    if (route === "vendor") {
+      return this.nativeReach === "following" || this.nativeReach === "vendorRefused" ? this.nativeReach : "off";
+    }
     const blocker = nativeTbarBlocker(this.nativePlatform, this.settings.host, this.obsVersion);
     if (blocker) return blocker;
     if (this.nativeReach === "unavailable") return "unavailable";
@@ -1157,8 +1160,11 @@ export class DirectObsClient extends ObsVendorClient {
         try {
           await native.readState();
           if (connection === this.connectionGeneration) this.nativeReach = "following";
-        } catch {
-          if (connection === this.connectionGeneration) this.nativeReach = "unknown";
+        } catch (error) {
+          if (connection === this.connectionGeneration) {
+            this.nativeReach = "unknown";
+            this.noteVendorRefusal(error);
+          }
         }
       }
       if (connection === this.connectionGeneration && this.getNativeTbarStatus() !== before) this.emitDirectState();
@@ -1542,6 +1548,19 @@ export class DirectObsClient extends ObsVendorClient {
     record(route, instance, backend);
   }
 
+  /**
+   * The settings page's line on Midi Fadester's route: "could not move the T-bar" after Midi Fadester itself refused
+   * (anything but "not yours any more", a first move OBS did not start, or a stale fence, which say nothing about the
+   * T-bar); "follows" again after the next step or read it carries out.
+   */
+  private noteVendorRefusal(error: unknown): void {
+    if (!(error instanceof NativeTbarRefusal) || !error.code) return;
+    if (error.reason === "moved" || error.reason === "noStart" || error.code === "tbar_stale") return;
+    const before = this.getNativeTbarStatus();
+    this.nativeReach = "vendorRefused";
+    if (this.getNativeTbarStatus() !== before) this.emitDirectState();
+  }
+
   /** The end a close-out the app did not ask for goes to: a sent release's own; a take; else as today, by position. */
   private automaticEnd(own: NativeThrow, wantTake: boolean): TbarEnd {
     if (own.released && own.releasedEnd) return own.releasedEnd;
@@ -1633,6 +1652,7 @@ export class DirectObsClient extends ObsVendorClient {
       }
       if (error instanceof NativeTbarRefusal) {
         own.lastSent = lastSent; // nothing was written
+        this.noteVendorRefusal(error);
         if (fromRest) {
           this.nativeThrow = null;
           if (error.reason === "noStart") {
@@ -1745,6 +1765,7 @@ export class DirectObsClient extends ObsVendorClient {
       if (error instanceof NativeTbarRefusal) {
         own.released = wasReleased;
         own.releasedEnd = wasEnd;
+        this.noteVendorRefusal(error);
         if (error.reason === "moved") {
           this.abandonNativeThrow();
           this.emitDirectState();
@@ -1756,6 +1777,7 @@ export class DirectObsClient extends ObsVendorClient {
       throw error;
     }
     this.requireControlGeneration(generation);
+    this.nativeReach = "following";
     await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
     return "closed";
   }

@@ -621,6 +621,7 @@
       "sliderUnreachable": "To see OBS's on-screen T-bar move, keep the main OBS window open and not minimised (on Windows, run OBS normally, not as administrator). Fading still works.",
       "sliderUnavailable": "Fadester for OBS's T-bar helper could not start, so OBS's on-screen T-bar stays still. Reinstalling Fadester for OBS may help. Fading still works.",
       "sliderNoAnswer": "Midi Fadester in OBS did not answer, so the T-bar is off for now. The other keys still work.",
+      "sliderVendorRefused": "Midi Fadester could not move the T-bar.",
       "faderBannerChoose": "Choose what this dial should control.",
       "layerHeading": "Source & layer",
       "layerIntro": "Browse the sources already in your scene. The whole deck shares one selected source per scene. Browsing keeps your layer order unchanged.",

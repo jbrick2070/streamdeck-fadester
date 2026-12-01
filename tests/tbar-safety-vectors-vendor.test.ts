@@ -201,9 +201,8 @@ describe("the rest of the shared safety vectors on Midi Fadester's route", () =>
   });
 
   it("never commits a Program change while Midi Fadester is silent; once it answers, the dial closes the throw", async () => {
-    // `aim`: the step that went unanswered. A take's release was sent, so once Midi Fadester answers again the closer
-    // goes to that release's own end (design 4.5), whatever the next gesture is; after an unanswered move a Cancel
-    // cancels below 0.5 and the next turn finishes from 0.5 (today's split).
+    // `aim`: the step that went unanswered. Once Midi Fadester answers again a Cancel cancels (a take's release that
+    // never ran is not finished for it), and from 0.5 the next turn finishes (today's split).
     for (const [throwPos, below, aim] of [[0.1, true, "take"], [0.49, true, "take"], [0.1, true, "move"], [0.49, true, "move"],
       [0.5, false, "move"], [0.9, false, "move"]] as const) {
       const h = await vendorHarness();
@@ -223,7 +222,8 @@ describe("the rest of the shared safety vectors on Midi Fadester's route", () =>
       if (below) await h.client.setTbarPosition(0);
       else await h.client.nudgeTbar(0.01);
       expect(h.server.manualTransitionActive).toBe(false);
-      expect(h.server.programSceneName).toBe(below && aim === "move" ? live : next);
+      // The take's release never ran (Midi Fadester was silent): the Cancel is honoured, never turned into a take.
+      expect(h.server.programSceneName).toBe(below ? live : next);
       expect(h.client.getCatalog().tbarPosition).toBe(0);
     }
   });

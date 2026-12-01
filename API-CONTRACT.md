@@ -131,8 +131,12 @@ How Fadester for OBS (Stream Deck, OpenDeck) uses them:
 - **The settings page** says "Midi Fadester could not move the T-bar." after Midi Fadester itself refuses a step or a
   read (not for a stale fence, "not yours any more", a first move OBS did not start, or another transition running).
   A deliberate addition to design v7's lines.
-- **Cancel after a take whose release went unanswered:** the closer finishes the take (design 4.5: a sent release
-  keeps its end) and logs "a take already sent was finished; Cancel came too late".
+- **Cancel after a take whose release went unanswered** (and the same for a take after an unanswered cancel): the
+  closer's fenced read decides. The throw gone (the release landed): nothing more is sent, what OBS did stands, and the
+  log says "a take already sent was finished; Cancel came too late" (or "a cancel already sent was finished; the take
+  came too late"). Still open under the dial's name (the release never landed): the new gesture is honoured. A Cancel
+  is never answered with a take release, nor a take with a cancel. (Design 4.5 would keep the sent release's end; this
+  follows the owner's decision to fail safe.)
 - **A throw a hand opened** (no name in `tbar_read`) gets its record only from a move, so before its release the dial
   sends one `tbar_move` toward the release's end (to 1, or to 1023), which takes it over; then the one release.
 - **After a reconnect** a remembered throw is taken on only on the same `instance`, with a fenced read that names it
@@ -144,8 +148,8 @@ How Fadester for OBS (Stream Deck, OpenDeck) uses them:
   unclear: the next thing sent is a fenced read, and the throw is closed only by the closer below.
 - **The closer:** a fenced read; tick 0 → nothing to write; otherwise only when `throw` is the name the dial itself
   gave the throw and the tick is one it put the slider on, one `tbar_release` to the end wanted (Cancel → cancel; a
-  take → take; a release already sent → its own end; a step the dial did not ask to end → take from 0.5 up, cancel
-  below). Anything else is left to the operator.
+  take → take; an automatic close-out of a throw whose release was sent → that release's end; a step the dial did not
+  ask to end → take from 0.5 up, cancel below). Anything else is left to the operator.
 
 ## Events (Midi Fadester emits, surfaces subscribe)
 

@@ -1224,19 +1224,62 @@ describe("code review r2 (Codex, Sonnet) on 5f4d335", () => {
     expect(h.server.directCallLog.filter((c) => c.requestType === "SetCurrentPreviewScene")).toEqual([]);
   });
 
-  it("Cancel after a take whose release went unanswered: the closer finishes the take and says Cancel came too late", async () => {
+  for (const landed of [false, true]) {
+    it(`Cancel after a take whose release went unanswered (${landed ? "it landed" : "it never ran"}): ${landed ? "nothing more is sent, Program stays changed, Cancel came too late" : "the Cancel is honoured"}`, async () => {
+      const h = await vendorHarness();
+      const live = h.client.getCatalog().currentProgramScene;
+      const next = h.client.getCatalog().currentPreviewScene;
+      const notes: string[] = [];
+      h.client.on("tbarTurnIgnored", (reason: string) => notes.push(reason));
+      await h.client.nudgeTbar(0.3);
+      h.server.tbarAnswerNext.set("tbar_release", landed ? "drop" : "silent");
+      h.server.tbarAnswerNext.set("tbar_read", "silent");
+      await h.client.takeTbar().catch(() => undefined); // the take's release goes out; no answer; the closer cannot read
+      expect(internals(h.client).nativeThrow?.releasedEnd).toBe("take");
+      await h.client.setTbarPosition(0); // the operator turns back
+      // Never a take in answer to a Cancel.
+      expect(h.server.tbarRequests("tbar_release").map((r) => r.end)).toEqual(landed ? ["take"] : ["take", "cancel"]);
+      expect(h.server.programSceneName).toBe(landed ? next : live);
+      expect(h.server.manualTransitionActive).toBe(false);
+      expect(notes.includes("a take already sent was finished; Cancel came too late")).toBe(landed);
+      expect(h.client.getCatalog().tbarPosition).toBe(0);
+    });
+
+    it(`a take after a cancel whose release went unanswered (${landed ? "it landed" : "it never ran"}): ${landed ? "nothing more is sent, the take came too late" : "the take is honoured"}`, async () => {
+      const h = await vendorHarness();
+      const live = h.client.getCatalog().currentProgramScene;
+      const next = h.client.getCatalog().currentPreviewScene;
+      const notes: string[] = [];
+      h.client.on("tbarTurnIgnored", (reason: string) => notes.push(reason));
+      await h.client.nudgeTbar(0.3);
+      h.server.tbarAnswerNext.set("tbar_release", landed ? "drop" : "silent");
+      h.server.tbarAnswerNext.set("tbar_read", "silent");
+      await h.client.setTbarPosition(0); // the cancel's release goes out; no answer; the closer cannot read
+      expect(internals(h.client).nativeThrow?.releasedEnd).toBe("cancel");
+      await h.client.takeTbar().catch(() => undefined);
+      expect(h.server.tbarRequests("tbar_release").map((r) => r.end)).toEqual(landed ? ["cancel"] : ["cancel", "take"]);
+      expect(h.server.programSceneName).toBe(landed ? live : next);
+      expect(h.server.manualTransitionActive).toBe(false);
+      expect(notes.includes("a cancel already sent was finished; the take came too late")).toBe(landed);
+    });
+  }
+
+  it("a take from rest whose opening move is unclear and whose closer release is refused: shown open, not 0, and the next take finishes", async () => {
     const h = await vendorHarness();
     const next = h.client.getCatalog().currentPreviewScene;
-    const notes: string[] = [];
-    h.client.on("tbarTurnIgnored", (reason: string) => notes.push(reason));
-    await h.client.nudgeTbar(0.3);
-    h.server.tbarAnswerNext.set("tbar_release", "silent");
-    h.server.tbarAnswerNext.set("tbar_read", "silent");
-    await h.client.takeTbar(); // the take's release goes out; no answer, and the closer cannot read
-    expect(internals(h.client).nativeThrow?.releasedEnd).toBe("take");
-    await h.client.setTbarPosition(0); // the operator turns back
-    expect(h.server.tbarRequests("tbar_release").map((r) => r.end)).toEqual(["take", "take"]);
+    h.server.tbarAnswerNext.set("tbar_move", "unconfirmed");
+    h.server.tbarAnswerNext.set("tbar_release", { code: "tbar_busy" });
+    await expect(h.client.takeTbar()).resolves.toBeCloseTo(NATIVE_NEAR_END, 2);
+    expect(h.client.getCatalog().tbarPosition).toBeGreaterThan(0);
+    await h.client.takeTbar();
     expect(h.server.programSceneName).toBe(next);
-    expect(notes).toContain("a take already sent was finished; Cancel came too late");
+    expect(h.server.manualTransitionActive).toBe(false);
+  });
+
+  it("a Scene loop step does not outlive a refused first move", async () => {
+    const h = await vendorHarness();
+    h.server.tbarAnswerNext.set("tbar_move", { code: "tbar_busy" });
+    await expect(h.client.nudgeTbar(0.2, true)).resolves.toBe(0);
+    expect(internals(h.client).sceneCycle).toBeNull();
   });
 });

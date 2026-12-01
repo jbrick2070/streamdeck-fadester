@@ -1271,6 +1271,8 @@ export class DirectObsClient extends ObsVendorClient {
         Boolean(this.catalog.currentProgramScene) &&
         this.catalog.currentProgramScene === this.catalog.currentPreviewScene;
       if (this.catalog.tbarPosition === 0 && !this.nativeThrow && !sameProgramAndPreview) return 0;
+      // A throw the closer could not settle stays for the next gesture, which proves it with a fenced read first.
+      if (this.nativeThrow?.unsettled) return this.catalog.tbarPosition;
       const cursor = await this.readTransitionCursor(generation);
       if (!(cursor > 0 && cursor < 1)) {
         this.catalog.tbarPosition = 0;
@@ -1634,6 +1636,8 @@ export class DirectObsClient extends ObsVendorClient {
       this.disconnectedThrow = null;
       this.throwBackend = "none";
       this.catalog.tbarPosition = 0;
+      // Nothing is open (a refused first move, or a throw closed): a Scene loop step started for it is dropped.
+      this.cancelSceneCycle();
       this.emitDirectState();
       return 0;
     }
@@ -1886,12 +1890,21 @@ export class DirectObsClient extends ObsVendorClient {
       };
       if (read.tick === 0) {
         if (tbarReadOpen(read)) lettingGo();
+        // The throw has ended. When a release was sent and its answer lost, it landed: what OBS did stands, and a
+        // later gesture asking for the other end came too late. Nothing more is sent.
+        if (own.released && own.releasedEnd && own.releasedEnd !== end) {
+          this.noteTbarIgnored(own.releasedEnd === "take"
+            ? "a take already sent was finished; Cancel came too late"
+            : "a cancel already sent was finished; the take came too late");
+        }
         await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
         return "closed";
       }
       if (!own.name || read.throwName !== own.name || !this.ownTicks(own).has(read.tick)) lettingGo();
       own.at = read.position; // proven the dial's: where it is now, also if the release's answer is lost
-      const wanted = own.released && own.releasedEnd ? own.releasedEnd : end;
+      // Still open under the dial's name: a release sent before did not land. The end is the caller's (an automatic
+      // close-out passes the sent release's own); a Cancel is never answered with a take, nor a take with a cancel.
+      const wanted = end;
       const wasReleased = own.released;
       const wasEnd = own.releasedEnd;
       own.released = true;
@@ -1900,6 +1913,8 @@ export class DirectObsClient extends ObsVendorClient {
         await native.release(read.position, wanted, own.name);
       } catch (error) {
         this.requireControlGeneration(generation);
+        // Studio Mode changed (or the throw was ended) while the release was on its way: nothing is brought back.
+        if (this.nativeThrow !== own || !this.catalog.studioMode) throw new DirectObsError(ownText("errorControlChanged"), 409);
         if (error instanceof NativeTbarRefusal) {
           if (error.reason === "moved") lettingGo();
           own.released = wasReleased;
@@ -1918,7 +1933,6 @@ export class DirectObsClient extends ObsVendorClient {
       }
       this.requireControlGeneration(generation);
       this.lastCloserEnd = wanted;
-      if (wanted === "take" && end === "cancel") this.noteTbarIgnored("a take already sent was finished; Cancel came too late");
       // Studio Mode changed while the release's answer was on its way: OBS's state is not the throw's any more.
       if (this.nativeThrow !== own || !this.catalog.studioMode) return "closed";
       await this.settleAfterClosedThrow(own, cue, queueNextScene, generation);
@@ -2112,9 +2126,14 @@ export class DirectObsClient extends ObsVendorClient {
       this.throwBackend = "native";
       if (own.released && own.releasedEnd) {
         // Its release was sent before the connection dropped: closed by the closer, to that release's end.
-        this.catalog.tbarPosition = clampUnit(read.position);
+        own.at = read.position;
+        this.catalog.tbarPosition = Math.min(read.position, NATIVE_NEAR_END);
+        this.emitDirectState();
         const outcome = await this.closeThrowVendor(native, own, own.releasedEnd, this.catalog.currentPreviewScene, false, generation);
-        if (outcome === "dropped") this.disconnectedThrow = remembered;
+        if (outcome === "dropped") {
+          this.disconnectedThrow = remembered;
+          this.emitDirectState();
+        }
         return true;
       }
       own.at = read.position;

@@ -23,6 +23,12 @@ function RegOpenKeyExW(Root: Integer; SubKey: String; Options: DWORD; Access: DW
 function RegCloseKey(Handle: Integer): Integer;
   external 'RegCloseKey@advapi32.dll stdcall';
 
+#ifdef LEFT_SILENT_TEST
+var
+  { CI only: set while a script looks a second time, right before deleting settings (/COTESTSTOREKEYLATE). }
+  StoreLateLook: Boolean;
+#endif
+
 { Where a user's Store packages are listed, under their settings. }
 function PackagesPath(): String;
 begin
@@ -31,6 +37,8 @@ begin
   { CI only (the test-only builds, which refuse to run elsewhere): another key in its place, one the test denies read
     access to, so the real "could not be read" branch runs (Codex reviews 2 and 3). }
   if CmdValue('/COTESTSTOREKEY') <> '' then Result := CmdValue('/COTESTSTOREKEY');
+  { The second look only, right before deleting settings: the list changes after the approval (Codex review 6). }
+  if StoreLateLook and (CmdValue('/COTESTSTOREKEYLATE') <> '') then Result := CmdValue('/COTESTSTOREKEYLATE');
 #endif
 end;
 

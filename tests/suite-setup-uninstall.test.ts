@@ -176,10 +176,10 @@ describe("Fadester Suite uninstall", () => {
     expect(plan).toContain("FileExists(Recorded + '\\manifest.json')");
     // settings: offered only with a person at the screen, for the recorded person, when the Companion goes, and not
     // while a Store edition uses them
-    expect(plan).toContain("USettingsOffered := not UninstallUnattended() and");
+    expect(plan).toContain("USettingsOffered := (not UninstallUnattended() or TestStandsInForDesktop()) and OfferFolder and OfferStore and");
     // three states (store-state.iss): offered only when absence is established (Codex review 3)
     expect(plan).toContain("OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and (StoreState(HKEY_USERS, URecordSid + '\\') = StoreAbsent);");
-    expect(plan).toContain("OfferFolder := (USettingsFolder <> '') and DirExists(USettingsFolder) and OfferStore and (not UInstalled[PCo] or (UExe[PCo] <> ''));");
+    expect(plan).toContain("OfferFolder := (USettingsFolder <> '') and DirExists(USettingsFolder) and (not UInstalled[PCo] or (UExe[PCo] <> ''));");
     // ticked while offered (owner decision 3), deleted only after the extra approval
     expect(plan).toContain("USettingsSelected := USettingsOffered and CompanionGoes;");
     // the list's Companion row turns the box on (ticked) and off
@@ -227,7 +227,7 @@ describe("Fadester Suite uninstall", () => {
     const allowed = body("SettingsDeleteAllowed");
     for (const part of ["if not (USettingsSelected and USettingsConfirmed) then", "Person := not UninstallUnattended();", "else if not Person then Why := 'a quiet uninstall'",
       "(CompareText(USettingsFolder, USettingsAskedFor) <> 0)", "(CompareText(USettingsFolder, URecordLocalAppData + '\\FadesterTourBox') <> 0)",
-      "(URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or (StoreState(HKEY_USERS, URecordSid + '\\') <> StoreAbsent)",
+      "(URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or StoreNotAbsentNow()",
       "not PathChainSafe(USettingsFolder, Profile, False)", "ProcessState('Fadester Companion.exe') <> 0", "ProcessState('FadesterCompanionBridge.exe') <> 0",
       "ProcessState('FadesterNativeSlider.exe') <> 0", "UInstalled[PCo] and (Pos('Fadester Companion ', URemoved) = 0)"]) expect(allowed, part).toContain(part);
     // and the two program names the app had up to 0.1.3 (spelled out only in the installers: companion-one-name.test.ts)

@@ -140,3 +140,5 @@ CoUninstOpen=Fadester Companion is geopend: ‘%1’ sluit het eerst, en de bedi
 CoUninstSettingsStore=De instellingen van Fadester Companion blijven in %1: de Microsoft Store-editie gebruikt ze ook.
 CoStoreUnknown=Setup kon niet nagaan of de Microsoft Store-editie van Fadester Companion is geïnstalleerd voor wie bij Windows is aangemeld, en heeft daarom niets geïnstalleerd: twee kopieën zouden vechten om de OBS-verbinding en VJster-poort 48150. Start setup opnieuw terwijl je zelf bij Windows bent aangemeld.
 CoUninstSettingsPartial=Niet alle instellingen van Fadester Companion konden uit %1 worden gewist: sommige zijn misschien verwijderd, de rest staat er nog.
+CoSuiteStoreUnknown=Fadester Companion is niet geïnstalleerd: setup kon niet nagaan of de Microsoft Store-editie ervan is geïnstalleerd voor wie bij Windows is aangemeld, en twee kopieën zouden vechten om de OBS-verbinding en VJster-poort 48150. De andere onderdelen zijn er niet door geraakt. Start setup opnieuw terwijl je zelf bij Windows bent aangemeld.
+RowStoreUnknown=%1 (setup kan de Microsoft Store-editie niet controleren)

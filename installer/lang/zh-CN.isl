@@ -140,3 +140,5 @@ CoUninstOpen=Fadester Companion 已打开：“%1”会先将其关闭，控制�
 CoUninstSettingsStore=Fadester Companion 的设置保留在 %1：Microsoft Store 版也在使用这些设置。
 CoStoreUnknown=安装程序无法确定登录 Windows 的用户是否安装了 Microsoft Store 版的 Fadester Companion，因此没有安装任何内容：两个副本会争用 OBS 连接和 VJster 端口 48150。请用你自己的帐户登录 Windows 后重新运行安装程序。
 CoUninstSettingsPartial=未能从 %1 删除 Fadester Companion 的全部设置：部分设置可能已被删除，其余仍保留在那里。
+CoSuiteStoreUnknown=未安装 Fadester Companion：安装程序无法确定登录 Windows 的用户是否安装了它的 Microsoft Store 版，而两个副本会争用 OBS 连接和 VJster 端口 48150。其他部分不受影响。请用你自己的帐户登录 Windows 后重新运行安装程序。
+RowStoreUnknown=%1（无法检查 Microsoft Store 版）

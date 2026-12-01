@@ -284,6 +284,20 @@ begin
   end;
 end;
 
+{ The value of /NAME=value on the command line ('' when it is not there), argument by argument (as FadesterSuite.iss). }
+function CmdValue(const Name: String): String;
+var
+  I: Integer;
+  Arg: String;
+begin
+  Result := '';
+  for I := 1 to ParamCount do
+  begin
+    Arg := ParamStr(I);
+    if CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0 then Result := Copy(Arg, Length(Name) + 2, Length(Arg));
+  end;
+end;
+
 function NextNumber(var S: String): Integer;
 var
   P: Integer;
@@ -330,15 +344,21 @@ end;
 
 { ---------- the signed-in person ---------- }
 
-{ The account that owns Explorer (the desktop) in this Windows session, as a SID; '' when it cannot be told (as in
-  FadesterSuite.iss: every Explorer of the session must be the same account's). }
+{ The account that owns Explorer (the desktop) in this Windows session, as a SID; '' when it cannot be told. Every
+  Explorer of the session is asked, and their owners go through one comparison: two accounts are two candidates
+  (DesktopAmbiguous), never "nobody" and never the first one found (Codex reviews 4 and 5). }
 function DesktopOwnerSid(Session: DWORD): String;
 var
   Locator, Service, Found, Shell, Answer: Variant;
   I: Integer;
-  Sid: String;
+  Owners: TArrayOfString;
+#ifdef LEFT_SILENT_TEST
+  Extra: String;
+  P: Integer;
+#endif
 begin
   Result := '';
+  SetArrayLength(Owners, 0);
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
@@ -349,33 +369,49 @@ begin
       Answer := Shell.ExecMethod_('GetOwnerSid');
       if VarIsNull(Answer.Sid) then
       begin
-        Result := '';
+        Log('ORIGINAL-USER: an Explorer of this session does not say whose it is; the person signed in cannot be told.');
         Exit;
       end;
-      Sid := Answer.Sid;
-      if Result = '' then Result := Sid
-      else if CompareText(Result, Sid) <> 0 then
-      begin
-        { Two accounts' Explorers: kept as two candidates, not as "nobody" (Codex review 4). }
-        Log('ORIGINAL-USER: Explorer runs under more than one account in this session; the person signed in cannot be told.');
-        DesktopAmbiguous := True;
-        Result := '';
-        Exit;
-      end;
+      SetArrayLength(Owners, GetArrayLength(Owners) + 1);
+      Owners[GetArrayLength(Owners) - 1] := Answer.Sid;
     end;
+  except
+    Log('Could not ask who owns the desktop: ' + GetExceptionMessage);
+    Exit;
+  end;
 #ifdef LEFT_SILENT_TEST
-    { CI only (the test-only build): a second Explorer of another account in this session, so the conflict is tested
-      through the very comparison above. }
-    if SwitchGiven('/COTESTSECONDEXPLORER') and (Result <> '') and (CompareText(Result, 'S-1-5-21-999-999-999-1') <> 0) then
+  { CI only (the test-only build): Explorer owners added to the ones Windows gave, before the one comparison below,
+    so two accounts' Explorers are tested through it (/COTESTEXPLORERS=<SID>[,<SID>]). }
+  Extra := CmdValue('/COTESTEXPLORERS');
+  while Extra <> '' do
+  begin
+    P := Pos(',', Extra);
+    SetArrayLength(Owners, GetArrayLength(Owners) + 1);
+    if P = 0 then
+    begin
+      Owners[GetArrayLength(Owners) - 1] := Extra;
+      Extra := '';
+    end
+    else
+    begin
+      Owners[GetArrayLength(Owners) - 1] := Copy(Extra, 1, P - 1);
+      Delete(Extra, 1, P);
+    end;
+  end;
+#endif
+  for I := 0 to GetArrayLength(Owners) - 1 do
+  begin
+    if Result = '' then Result := Owners[I]
+#ifndef BREAK_DESKTOP_CONFLICT_GUARD
+    else if CompareText(Result, Owners[I]) <> 0 then
     begin
       Log('ORIGINAL-USER: Explorer runs under more than one account in this session; the person signed in cannot be told.');
       DesktopAmbiguous := True;
       Result := '';
-    end;
+      Exit;
+    end
 #endif
-  except
-    Log('Could not ask who owns the desktop: ' + GetExceptionMessage);
-    Result := '';
+    ;
   end;
 end;
 
@@ -448,19 +484,6 @@ begin
   Result := (Owner <> '') and (Me <> '') and (CompareText(Owner, Me) = 0);
 end;
 
-{ The value of /NAME=value on the command line ('' when it is not there), argument by argument (as FadesterSuite.iss). }
-function CmdValue(const Name: String): String;
-var
-  I: Integer;
-  Arg: String;
-begin
-  Result := '';
-  for I := 1 to ParamCount do
-  begin
-    Arg := ParamStr(I);
-    if CompareText(Copy(Arg, 1, Length(Name) + 1), Name + '=') = 0 then Result := Copy(Arg, Length(Name) + 2, Length(Arg));
-  end;
-end;
 
 { The Store edition's state in one user's settings: present, absent or unknown (shared with FadesterSuite.iss). }
 #include "store-state.iss"
@@ -560,18 +583,55 @@ begin
   if PrevVersion <> '' then Log('UPDATE: Fadester Companion ' + PrevVersion + ' is installed; this setup carries {#CompanionVersion}.');
 end;
 
-{ Opens a page as the person signed in (setup only: not supported at uninstall time). A failure shows the address. }
-procedure OpenAsPerson(const Url: String);
+function DesktopRunsElevated(const Sid: String): Boolean; forward;
+procedure ShowAddress(const Url: String); forward;
+
+{ Opens a page or starts a program in the desktop user's own, unelevated shell, verified (Codex review 5): only when
+  setup (or the uninstaller) runs as the very account that owns this session's desktop and that desktop is not itself
+  elevated. Then Explorer, started with the target, hands it to the running desktop shell, which opens it as that
+  person, unelevated (a program with arguments goes through a shortcut in that person's own temp folder, since
+  Explorer passes no arguments). Run with another account's password, or from an elevated desktop, nothing is started
+  (it would run as an administrator, or as the wrong person): False, and the caller shows the address or says how to
+  start it by hand. ShellExecAsOriginalUser is not used: the account that started setup can itself be an elevated or
+  another administrator's (Inno Setup's own help on runasoriginaluser). }
+function HandToDesktop(const Target, Params: String): Boolean;
 var
   Code: Integer;
+  Link, What: String;
 begin
-  if ShellExecAsOriginalUser('open', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
-    Log('HELP: opened ' + Url)
-  else
+  Result := False;
+  if not RunsAsDesktopOwner() then
   begin
-    Log('HELP: could not open the browser: ' + SysErrorMessage(Code));
-    SuppressibleMsgBox(FmtMessage(CustomMessage('VjsterOpenFailed'), [Url]), mbError, MB_OK, IDOK);
+    Log('DESKTOP: setup does not run as the desktop''s owner (or it cannot be told); nothing started for ' + Target + '.');
+    Exit;
   end;
+  if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then
+  begin
+    Log('DESKTOP: the desktop itself runs elevated (UAC off, or the built-in Administrator); nothing started for ' + Target + '.');
+    Exit;
+  end;
+  What := Target;
+  if Params <> '' then
+  begin
+    Link := AddBackslash(GetTempDir()) + 'Fadester Companion setup start.lnk';
+    DeleteFile(Link);
+    try
+      What := CreateShellLink(Link, 'Fadester Companion setup', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL);
+    except
+      Log('DESKTOP: could not make a shortcut for ' + Target + ': ' + GetExceptionMessage);
+      Exit;
+    end;
+  end;
+  Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + What + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
+  if Result then Log('DESKTOP: handed to the desktop''s Explorer: ' + Target + ' ' + Params)
+  else Log('DESKTOP: Explorer could not be started: ' + SysErrorMessage(Code));
+end;
+
+{ Opens a page in the desktop user's own shell (HandToDesktop); otherwise the address is shown, to be opened by hand. }
+procedure OpenAsPerson(const Url: String);
+begin
+  if HandToDesktop(Url, '') then Log('HELP: opened ' + Url)
+  else ShowAddress(Url);
 end;
 
 { One Help link in the wizard's bottom bar, on every page, left-aligned opposite the buttons (help everywhere, design
@@ -911,7 +971,6 @@ end;
   default browser. Never in a silent run; never a registry entry for Chrome. }
 procedure OpenVjsterStore();
 var
-  Code: Integer;
   Browser: String;
   Done: Boolean;
 begin
@@ -921,10 +980,10 @@ begin
   if Browser = '' then Browser := EdgeExePath();
   if Browser <> '' then
   begin
-    Done := ShellExecAsOriginalUser('open', Browser, VjsterStorePage(), '', SW_SHOWNORMAL, ewNoWait, Code);
-    if Done then Log('VJSTER-STORE: opened the Chrome Web Store page in ' + Browser + ': ' + VjsterStorePage())
-    else Log('VJSTER-STORE: could not start ' + Browser + ': ' + SysErrorMessage(Code) + '; trying the default browser.');
+    Done := HandToDesktop(Browser, VjsterStorePage());
+    if Done then Log('VJSTER-STORE: opened the Chrome Web Store page in ' + Browser + ': ' + VjsterStorePage());
   end;
+  { Else the default browser in the same shell, or, failing that, the address to open by hand. }
   if not Done then OpenAsPerson(VjsterStorePage());
 end;
 
@@ -932,17 +991,20 @@ end;
   notification area (--after-setup, one balloon) when the store page opens too, so it never covers that page. }
 procedure FinishCompanion();
 var
-  Code: Integer;
   Args: String;
 begin
   if WizardSilent() then Exit;
   if (CompanionBox = nil) or not CompanionBox.Checked then Exit;
   Args := '--language ' + HelpLangCode();
   if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';
-  if ExecAsOriginalUser(ExpandConstant('{app}\Fadester Companion.exe'), Args, '', SW_SHOWNORMAL, ewNoWait, Code) then
+  if HandToDesktop(ExpandConstant('{app}\Fadester Companion.exe'), Args) then
     Log('COMPANION: started with ' + Args)
   else
-    Log('COMPANION: could not start Fadester Companion: ' + SysErrorMessage(Code));
+  begin
+    { Not started as the person at this desktop for sure: said, with how to start it (Codex review 5). }
+    Log('COMPANION: not started; the person is told to open it from the Start menu.');
+    MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);
+  end;
 end;
 
 procedure FinishVjster();
@@ -1112,7 +1174,7 @@ begin
   Form := CreateCustomForm(FormWidth, ScaleY(140), True, True);
   try
     Form.Width := Form.Width - (Form.ClientWidth - FormWidth);
-    Form.Caption := SetupMessage(msgUninstallAppFullTitle);
+    if IsUninstaller() then Form.Caption := SetupMessage(msgUninstallAppFullTitle) else Form.Caption := SetupMessage(msgSetupAppTitle);
     Words := TNewStaticText.Create(Form);
     Words.Parent := Form;
     Words.Left := Margin;
@@ -1167,36 +1229,13 @@ begin
   end;
 end;
 
-{ Opens a help page from the uninstaller, which runs as administrator and where ShellExecAsOriginalUser is not
-  supported (as in FadesterSuite.iss): only when the uninstaller runs as the account that owns this desktop and that
-  desktop is not itself elevated, Explorer hands the address to the person's own desktop shell, which starts the
-  browser unelevated. Otherwise no browser is started (it would run as administrator): the address is shown. }
-function OpenUrlUnelevated(const Url: String): Boolean;
-var
-  Code: Integer;
-begin
-  Result := False;
-  if not RunsAsDesktopOwner() then
-  begin
-    Log('HELP: the uninstaller does not run as the desktop''s owner (or it cannot be told); the address is shown.');
-    Exit;
-  end;
-  if DesktopRunsElevated(ProcessOwnerSid(GetCurrentProcessId())) then
-  begin
-    Log('HELP: the desktop itself runs elevated (UAC off, or the built-in Administrator); the address is shown.');
-    Exit;
-  end;
-  Result := Exec(ExpandConstant('{win}\explorer.exe'), '"' + Url + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
-  if Result then Log('HELP: handed to the desktop''s Explorer: ' + Url)
-  else Log('HELP: Explorer could not be started: ' + SysErrorMessage(Code));
-end;
-
 procedure UninstHelpClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
 var
   Url: String;
 begin
   Url := HelpUrl(Link);
-  if not OpenUrlUnelevated(Url) then ShowAddress(Url);
+  { The same verified hand-off to the desktop user's own shell as setup (HandToDesktop); else the address. }
+  OpenAsPerson(Url);
 end;
 
 { A Help link at the bottom left of an uninstall window, opposite its buttons. }

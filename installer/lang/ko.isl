@@ -140,3 +140,5 @@ CoUninstOpen=Fadester Companion이 열려 있습니다. ‘%1’을(를) 클릭�
 CoUninstSettingsStore=Fadester Companion 설정은 %1에 남습니다. Microsoft Store 버전도 이 설정을 사용합니다.
 CoStoreUnknown=Windows에 로그인한 사용자에게 Microsoft Store 버전의 Fadester Companion이 설치되어 있는지 확인할 수 없어서 설치 프로그램은 아무것도 설치하지 않았습니다. 두 개가 있으면 OBS 연결과 VJster 포트 48150을 두고 서로 충돌합니다. 본인 계정으로 Windows에 로그인한 상태에서 설치 프로그램을 다시 실행하세요.
 CoUninstSettingsPartial=Fadester Companion 설정을 %1에서 모두 삭제하지는 못했습니다. 일부는 삭제되었을 수 있고, 나머지는 그대로 남아 있습니다.
+CoSuiteStoreUnknown=Fadester Companion은 설치되지 않았습니다. Windows에 로그인한 사용자에게 Microsoft Store 버전이 설치되어 있는지 확인할 수 없었고, 두 개가 있으면 OBS 연결과 VJster 포트 48150을 두고 서로 충돌합니다. 다른 부분에는 영향이 없습니다. 본인 계정으로 Windows에 로그인한 상태에서 설치 프로그램을 다시 실행하세요.
+RowStoreUnknown=%1 (Microsoft Store 버전을 확인할 수 없음)

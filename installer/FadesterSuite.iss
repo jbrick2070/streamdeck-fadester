@@ -323,7 +323,8 @@ en.UninstSettingsAskText=Fadester Companion's settings will be deleted from this
 en.UninstSettingsAskDelete=Delete settings and remove
 en.UninstSettingsAskBack=Go back
 en.UninstSettingsKeptWhy=Fadester Companion's settings were kept in %1, because setup could not make sure it was safe to delete them now.
-en.CoStoreUnknown=Setup could not tell whether the Microsoft Store edition of Fadester Companion is installed for the person signed in to Windows, so it installed nothing: two copies would fight over the OBS connection and VJster port 48150. Run setup again while signed in to Windows as yourself.
+en.CoSuiteStoreUnknown=Fadester Companion was not installed: setup could not tell whether its Microsoft Store edition is installed for the person signed in to Windows, and two copies would fight over the OBS connection and VJster port 48150. The other parts are not affected. Run setup again while signed in to Windows as yourself.
+en.RowStoreUnknown=%1 (setup cannot check for the Microsoft Store edition)
 en.CoUninstSettingsPartial=Not all of Fadester Companion's settings could be deleted from %1: some may have been removed, the rest are still there.
 
 [Types]
@@ -2621,6 +2622,15 @@ begin
     RowTicks[RowCo] := False;
     RowEnabled[RowCo] := False;
   end
+  else if StoreEditionUnknown() then
+  begin
+    { Setup cannot tell whether the Store edition is installed for the person at this desktop: greyed like the
+      present case, with the reason (Sonnet review 7); Install leaves the Companion out and the last page says why. }
+    RowCaptions[RowCo] := FmtMessage(CustomMessage('RowStoreUnknown'), ['Fadester Companion {#CoVersion}']);
+    RowDetails[RowCo] := FmtMessage(CustomMessage('CompCo'), ['{#CoVersion}']) + #13#10#13#10 + CustomMessage('CoSuiteStoreUnknown');
+    RowTicks[RowCo] := False;
+    RowEnabled[RowCo] := False;
+  end
   else
     DecideInstalledRow(RowCo, 'Fadester Companion {#CoVersion}', InstalledVersion('{#CoAppId}'), '{#CoVersion}',
       FmtMessage(CustomMessage('CompCo'), ['{#CoVersion}']), HasController, CustomMessage('RowNoController'), CustomMessage('NoteNoController'));
@@ -3231,7 +3241,7 @@ begin
   begin
     Log('STORE-EDITION: Fadester Companion not installed: setup could not tell whether the Microsoft Store edition is installed for the person at this desktop.');
     ChildState[P] := 3;
-    SetOutcome('CO', CustomMessage('CoStoreUnknown'));
+    SetOutcome('CO', CustomMessage('CoSuiteStoreUnknown'));
     Exit;
   end;
   if NewerInstalled(ProductName(P), ProductAppId(P), ProductVersion(P)) then
@@ -4046,6 +4056,8 @@ end;
 
 function RecordedPersonAtDesktop(): Boolean; forward;
 
+function TestStandsInForDesktop(): Boolean; forward;
+
 procedure LoadUninstallPlan();
 var
   P: Integer;
@@ -4151,13 +4163,18 @@ begin
   { Whether the box can be offered for this folder at all (a person at the screen aside): the recorded person's
     settings, loaded, no Store edition established absent... (Codex reviews 3 and 5). }
   OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and (StoreState(HKEY_USERS, URecordSid + '\') = StoreAbsent);
+  OfferFolder := (USettingsFolder <> '') and DirExists(USettingsFolder) and (not UInstalled[PCo] or (UExe[PCo] <> ''));
+  { The very decision the window uses: a person at the screen, the folder, the Store edition established absent, the
+    recorded person at this desktop. CI's test-only build stands in for the person and the desktop
+    (TestStandsInForDesktop), so this same line is what it checks (Codex review 5). }
+  USettingsOffered := (not UninstallUnattended() or TestStandsInForDesktop()) and OfferFolder and OfferStore and
+                      (RecordedPersonAtDesktop() or TestStandsInForDesktop());
 #ifdef BREAK_SETTINGS_OFFER_GUARD
-  { CI's mutation run (suite-settings-store): the Store edition's state no longer decides the offer. }
-  OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid);
+  { CI's mutation run (suite-settings-store): the offer no longer follows the Store guard. }
+  USettingsOffered := (not UninstallUnattended() or TestStandsInForDesktop()) and OfferFolder and
+                      (RecordedPersonAtDesktop() or TestStandsInForDesktop());
 #endif
-  OfferFolder := (USettingsFolder <> '') and DirExists(USettingsFolder) and OfferStore and (not UInstalled[PCo] or (UExe[PCo] <> ''));
-  USettingsOffered := not UninstallUnattended() and OfferFolder and RecordedPersonAtDesktop();
-  Log('UNINSTALL-PLAN: the settings box can be offered for ' + USettingsFolder + ': ' + YesNo(OfferFolder) + ' (the Store edition established absent: ' + YesNo(OfferStore) + ').');
+  Log('UNINSTALL-PLAN: settings box offered ' + YesNo(USettingsOffered) + ' for ' + USettingsFolder + ' (the Store edition established absent: ' + YesNo(OfferStore) + ').');
   { Ticked while offered and the Companion goes (owner decision 3; the list's Companion row turns it on and off);
     Remove then asks once more (ShowUninstallChoices). }
   USettingsSelected := USettingsOffered and CompanionGoes;
@@ -4167,7 +4184,7 @@ begin
   { CI only (the test-only build, suite-settings-store): a quiet uninstall acts as if deleting the recorded person's
     settings had been chosen and approved; SettingsDeleteAllowed still checks everything but the person at the screen
     (the Store edition's state above all). }
-  if SwitchGiven('/COTESTDELETECHECK') and UninstallUnattended() and OfferFolder then
+  if SwitchGiven('/COTESTDELETECHECK') and UninstallUnattended() and USettingsOffered then
   begin
     USettingsSelected := True;
     USettingsConfirmed := True;
@@ -5036,6 +5053,24 @@ end;
   for this very folder, with a person at the screen; the folder is the recorded person's, their settings loaded and no
   Store edition of the Companion there; no link on the way from their profile folder; no Companion program running;
   the Companion removed in this run or not installed. Why says what failed. }
+{ The Store edition is not established absent for the recorded person right now, at the deletion: looked up again,
+  never taken from the offer (it can have changed since the approval; Codex review 6). The test-only build can point
+  this one look at another package list (store-state.iss, StoreLateLook). }
+function StoreNotAbsentNow(): Boolean;
+begin
+#ifdef LEFT_SILENT_TEST
+  StoreLateLook := True;
+#endif
+  Result := StoreState(HKEY_USERS, URecordSid + '\') <> StoreAbsent;
+#ifdef LEFT_SILENT_TEST
+  StoreLateLook := False;
+#endif
+#ifdef BREAK_SETTINGS_STORE_RECHECK_GUARD
+  { CI's mutation run (suite-settings-store): the last look at the Store edition left out. }
+  Result := False;
+#endif
+end;
+
 { CI only (the test-only build, suite-settings-store): the quiet run stands in for the recorded person at the desktop.
   Always False in a release build. }
 function TestStandsInForDesktop(): Boolean;
@@ -5063,7 +5098,7 @@ begin
   else if not Person then Why := 'a quiet uninstall'
   else if (USettingsFolder = '') or (CompareText(USettingsFolder, USettingsAskedFor) <> 0) or
           (CompareText(USettingsFolder, URecordLocalAppData + '\FadesterTourBox') <> 0) then Why := 'not the folder that was approved'
-  else if (URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or (StoreState(HKEY_USERS, URecordSid + '\') <> StoreAbsent) then
+  else if (URecordSid = '') or not RegKeyExists(HKEY_USERS, URecordSid) or StoreNotAbsentNow() then
     Why := 'the person''s settings are not loaded, or a Store edition uses the settings, or setup cannot tell'
   else if not (RecordedPersonAtDesktop() or TestStandsInForDesktop()) then Why := 'the recorded person is not the one at this desktop for sure'
   else if (URecordLocalAppData = '') or not PathChainSafe(USettingsFolder, Profile, False) then Why := 'a link or an unreadable folder is on the way'

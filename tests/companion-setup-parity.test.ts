@@ -83,7 +83,15 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("if WizardSilent() then Exit;");
     expect(start).toContain("Args := '--language ' + HelpLangCode();");
     expect(start).toContain("if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';");
-    expect(start).toContain("ExecAsOriginalUser(ExpandConstant('{app}\\Fadester Companion.exe'), Args, '', SW_SHOWNORMAL, ewNoWait, Code)");
+    // the desktop user's own unelevated shell, verified; else said, with how to start it (Codex review 5)
+    expect(start).toContain("if HandToDesktop(ExpandConstant('{app}\\Fadester Companion.exe'), Args) then");
+    expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
+    expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
+    const hand = body("HandToDesktop");
+    expect(hand).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(hand).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(hand).toContain("CreateShellLink(Link, 'Fadester Companion setup', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
+    expect(hand).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
     // the Companion first, then the store page (as Suite Setup)
     expect(body("NextButtonClick")).toMatch(/FinishCompanion\(\);\n\s+FinishVjster\(\);/);
   });
@@ -93,7 +101,8 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("VjsterStorePage")).toContain("VjsterStoreUrl + '?hl=' + HelpLangCode()");
     const open = body("OpenVjsterStore");
     expect(open).toContain("if WizardSilent() then Exit;");
-    expect(open).toContain("ShellExecAsOriginalUser('open', Browser, VjsterStorePage()");
+    expect(open).toContain("Done := HandToDesktop(Browser, VjsterStorePage());");
+    expect(open).toContain("if not Done then OpenAsPerson(VjsterStorePage());");
     expect(iss).not.toMatch(/Google\\Chrome\\Extensions|update_url|HKLM32,\s*'Software\\Google/);
     // the only registry value it writes is its own uninstall entry's command
     expect(iss.match(/RegWrite\w+\(/g)).toEqual(["RegWriteStringValue("]);
@@ -102,12 +111,14 @@ describe("Fadester Companion setup: the pages", () => {
   it("Help on every page opens this setup's own topic as the person; the uninstall windows open theirs", () => {
     expect(body("HelpLinkClick")).toContain("OpenAsPerson(HelpUrl('companion-setup'));");
     expect(body("HelpUrl")).toContain("HelpSite + HelpLangCode() + '/setup.html#' + Anchor");
-    expect(body("OpenAsPerson")).toContain("ShellExecAsOriginalUser('open', Url");
+    expect(body("OpenAsPerson")).toContain("if HandToDesktop(Url, '') then");
+    expect(body("OpenAsPerson")).toContain("else ShowAddress(Url);");
+    // the uninstaller's Help goes the same way (Codex review 5)
+    expect(body("UninstHelpClick")).toContain("OpenAsPerson(Url);");
     expect(iss.match(/UninstHelpLink\(Form, 'companion-uninstall'\)/g)?.length).toBe(3);
     const topics = (JSON.parse(read("docs/help-src/pages.json")) as { pages: { setup: { topics: Array<{ id: string }> } } }).pages.setup.topics.map((t) => t.id);
     expect(topics).toEqual(expect.arrayContaining(["companion-setup", "companion-uninstall"]));
     // the uninstaller opens a browser only unelevated, else shows the address (as Suite Setup)
-    expect(body("UninstHelpClick")).toContain("if not OpenUrlUnelevated(Url) then ShowAddress(Url);");
   });
 });
 
@@ -151,7 +162,8 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     expect(suite).toContain("Result := StoreEditionState() = StorePresent;");
     expect(suite).toContain("Result := StoreEditionState() = StoreUnknown;");
     expect(suite).toContain("OfferStore := (URecordSid <> '') and RegKeyExists(HKEY_USERS, URecordSid) and (StoreState(HKEY_USERS, URecordSid + '\\') = StoreAbsent);");
-    expect(suite).toContain("(StoreState(HKEY_USERS, URecordSid + '\\') <> StoreAbsent) then");
+    expect(suite).toContain("Result := StoreState(HKEY_USERS, URecordSid + '\\') <> StoreAbsent;");
+    expect(suite).toContain("or StoreNotAbsentNow() then");
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("$rights = [System.Security.AccessControl.RegistryRights]::QueryValues -bor [System.Security.AccessControl.RegistryRights]::EnumerateSubKeys");
     expect(tests).toContain("'an unreadable Store list: nothing installed (unknown is not absent)'");
@@ -181,7 +193,13 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     const signed = body("SignedInSid");
     expect(signed).toContain("Result := DesktopOwnerSid(Session);");
     expect(signed).not.toContain("Volatile Environment");
-    expect(body("DesktopOwnerSid")).toMatch(/else if CompareText\(Result, Sid\) <> 0 then\n\s+begin\n[^\n]*\n[^\n]*\n\s+DesktopAmbiguous := True;\n\s+Result := '';/);
+    // every owner goes through one comparison; CI's made-up owners join the same list before it (Codex review 5),
+    // and a mutation can switch that comparison off
+    const owner = body("DesktopOwnerSid");
+    expect(owner).toMatch(/Owners\[GetArrayLength\(Owners\) - 1\] := Answer\.Sid;/);
+    expect(owner).toMatch(/#ifdef LEFT_SILENT_TEST\n[\s\S]*Extra := CmdValue\('\/COTESTEXPLORERS'\);[\s\S]*#endif\n\s+for I := 0 to GetArrayLength\(Owners\) - 1 do/);
+    expect(owner).toMatch(/#ifndef BREAK_DESKTOP_CONFLICT_GUARD\n\s+else if CompareText\(Result, Owners\[I\]\) <> 0 then\n\s+begin\n[^\n]*\n\s+DesktopAmbiguous := True;\n\s+Result := '';/);
+    expect(read(".github/workflows/suite-installer.yml")).toContain("{ guard: DESKTOP_CONFLICT, defines: 'BREAK_DESKTOP_CONFLICT_GUARD,LEFT_SILENT_TEST', test: companion-identity, expect: 'nothing installed when the person cannot be told' }");
     const find = body("FindPerson");
     expect(find).toContain("PersonSid := SignedInSid();");
     // the CI-only stand-in for the person, in the test-only build alone, never over two Explorers
@@ -193,12 +211,16 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     expect(suiteState).toContain("else if (Me <> '') and (CompareText(SignedInSid, Me) = 0) then\n  begin\n    Result := StoreState(HKCU, '');");
     expect(suiteState).toContain("else if RegKeyExists(HKEY_USERS, SignedInSid) then\n  begin\n    Result := StoreState(HKEY_USERS, SignedInSid + '\\');");
     // unknown: not run, and the last page says why in the Companion setup's own words
-    expect(suite).toContain("SetOutcome('CO', CustomMessage('CoStoreUnknown'));");
-    expect(new RegExp("^en\\.CoStoreUnknown=(.*)$", "m").exec(suite)?.[1]).toBe(new RegExp("^en\\.CoStoreUnknown=(.*)$", "m").exec(iss)?.[1]);
+    // unknown: not run, the line greyed with its reason, and the last page says Fadester Companion (not everything)
+    // was not installed (Codex review 5, Sonnet review 7)
+    expect(suite).toContain("SetOutcome('CO', CustomMessage('CoSuiteStoreUnknown'));");
+    expect(suite).toContain("RowCaptions[RowCo] := FmtMessage(CustomMessage('RowStoreUnknown'), ['Fadester Companion {#CoVersion}']);");
+    expect(new RegExp("^en\\.CoSuiteStoreUnknown=(.*)$", "m").exec(suite)?.[1]).toMatch(/^Fadester Companion was not installed: /);
+    expect(new RegExp("^en\\.CoSuiteStoreUnknown=(.*)$", "m").exec(suite)?.[1]).not.toContain("installed nothing");
     const tests = read("installer/tests/Test-Suite.ps1");
     expect(tests).toContain("$testPerson = '/COTESTPERSON=' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value");
-    for (const name of ["Name = 'nobody'", "Name = 'two-explorers'", "'the release build ignores the test-only /COTESTPERSON'",
-      "'unreadable list: the last page says why in plain words, not \"exit code 1\"'", "'two accounts: the administrator''s own Store copy does not make Suite Setup skip the Companion'",
+    for (const name of ["Name = 'nobody'", "Name = 'two-explorers'", "'the release build has no /COTESTPERSON (no line of its own about it)'", "'the release build decides by this runner''s own desktop (its own account, Store absent)'",
+      "'unreadable list: the last page says Fadester Companion was not installed, and why, in plain words'", "'unreadable list: the other part installs (a mixed outcome)'", "'store changed: the settings are kept byte for byte'", "'two accounts: the administrator''s own Store copy does not make Suite Setup skip the Companion'",
       "'child: the Companion''s own setup refuses on its own (exit 1)'", "& reg.exe load \"HKU\\$sid\" $file", "the made-up settings hive $sid is unloaded again"]) {
       expect(tests, name).toContain(name);
     }
@@ -215,8 +237,13 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     expect(s).toContain("USettingsPartial := True;");
     expect(s).toMatch(/if USettingsPartial then\n\s+Final := Final \+ #13#10#13#10 \+ FmtMessage\(CustomMessage\('CoUninstSettingsPartial'\), \[USettingsFolder\]\)/);
     expect(new RegExp("^en\\.CoUninstSettingsPartial=(.*)$", "m").exec(s)?.[1]).toBe(new RegExp("^en\\.CoUninstSettingsPartial=(.*)$", "m").exec(iss)?.[1]);
-    expect(s).toMatch(/#ifdef BREAK_SETTINGS_OFFER_GUARD\n[^\n]*\n\s+OfferStore := \(URecordSid <> ''\) and RegKeyExists\(HKEY_USERS, URecordSid\);\n#endif/);
-    expect(s).toContain("Log('UNINSTALL-PLAN: the settings box can be offered for ' + USettingsFolder + ': ' + YesNo(OfferFolder)");
+    // the window's own decision, its link to the Store guard mutation-tested, and the last look before deleting
+    expect(s).toMatch(/#ifdef BREAK_SETTINGS_OFFER_GUARD\n[^\n]*\n\s+USettingsOffered := \(not UninstallUnattended\(\) or TestStandsInForDesktop\(\)\) and OfferFolder and\n\s+\(RecordedPersonAtDesktop\(\) or TestStandsInForDesktop\(\)\);\n#endif/);
+    expect(s).toContain("Log('UNINSTALL-PLAN: settings box offered ' + YesNo(USettingsOffered)");
+    expect(s).toContain("if SwitchGiven('/COTESTDELETECHECK') and UninstallUnattended() and USettingsOffered then");
+    expect(s).toMatch(/#ifdef BREAK_SETTINGS_STORE_RECHECK_GUARD\n[^\n]*\n\s+Result := False;\n#endif/);
+    expect(read("installer/store-state.iss")).toContain("if StoreLateLook and (CmdValue('/COTESTSTOREKEYLATE') <> '') then Result := CmdValue('/COTESTSTOREKEYLATE');");
+    expect(read(".github/workflows/suite-installer.yml")).toContain("{ guard: SETTINGS_STORE_RECHECK, defines: 'BREAK_SETTINGS_STORE_RECHECK_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'store changed: the settings are kept byte for byte' }");
     expect(read(".github/workflows/suite-installer.yml")).toContain("{ guard: SETTINGS_OFFER, defines: 'BREAK_SETTINGS_OFFER_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'unreadable: the uninstall window would not offer the settings' }");
   });
 
@@ -391,7 +418,7 @@ describe("Fadester Companion setup: the person signed in when elevated with anot
   });
 
   it("every CI-only switch is in the test-only build alone, which runs only on CI", () => {
-    for (const sw of ["/COTESTPERSON", "/COTESTNODESKTOP", "/COTESTSECONDEXPLORER", "/COTESTNULLPATH", "/COTESTDELETECHECK"]) {
+    for (const sw of ["/COTESTPERSON", "/COTESTNODESKTOP", "/COTESTEXPLORERS", "/COTESTNULLPATH", "/COTESTDELETECHECK"]) {
       expect(iss.includes(sw), sw).toBe(true);
     }
     // every /COTEST switch, in the Companion's script, Suite Setup's and the shared Store file, sits inside a

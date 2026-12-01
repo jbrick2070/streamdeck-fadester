@@ -140,3 +140,5 @@ CoUninstOpen=Fadester Companion está abierto: «%1» lo cierra primero y sus co
 CoUninstSettingsStore=La configuración de Fadester Companion se queda en %1: la edición de Microsoft Store también la usa.
 CoStoreUnknown=El instalador no pudo saber si la edición de Microsoft Store de Fadester Companion está instalada para la persona que ha iniciado sesión en Windows, así que no instaló nada: dos copias se disputarían la conexión con OBS y el puerto 48150 de VJster. Vuelve a ejecutar el instalador con tu propia sesión de Windows iniciada.
 CoUninstSettingsPartial=No se pudo borrar toda la configuración de Fadester Companion de %1: puede que una parte se haya quitado y el resto sigue ahí.
+CoSuiteStoreUnknown=Fadester Companion no se instaló: el instalador no pudo saber si su edición de Microsoft Store está instalada para la persona que ha iniciado sesión en Windows, y dos copias se disputarían la conexión con OBS y el puerto 48150 de VJster. Las demás partes no se ven afectadas. Vuelve a ejecutar el instalador con tu propia sesión de Windows iniciada.
+RowStoreUnknown=%1 (el instalador no puede comprobar la edición de Microsoft Store)

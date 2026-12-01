@@ -281,6 +281,10 @@ jobs:
           # Suite Setup's uninstaller offers to delete the Companion's settings only when the Store edition is established
           # absent (Codex review 5): a test-only build, since the offer is checked through its CI stand-in.
           - { guard: SETTINGS_OFFER, defines: 'BREAK_SETTINGS_OFFER_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'unreadable: the uninstall window would not offer the settings' }
+          # ... and looks at the Store edition once more right before deleting, so a change after the approval keeps
+          # them (Codex review 6); and two accounts' Explorers stay two candidates in the Companion's setup (review 7).
+          - { guard: SETTINGS_STORE_RECHECK, defines: 'BREAK_SETTINGS_STORE_RECHECK_GUARD,LEFT_SILENT_TEST', test: suite-settings-store, expect: 'store changed: the settings are kept byte for byte' }
+          - { guard: DESKTOP_CONFLICT, defines: 'BREAK_DESKTOP_CONFLICT_GUARD,LEFT_SILENT_TEST', test: companion-identity, expect: 'nothing installed when the person cannot be told' }
           # The Companion's own uninstaller never deletes its settings when run quietly (companion-setup parity).
           - { guard: COMPANION_QUIET, defines: 'BREAK_COMPANION_QUIET_GUARD', test: companion-quiet, expect: 'settings kept in a quiet Companion uninstall' }
     steps:

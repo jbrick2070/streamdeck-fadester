@@ -24,9 +24,6 @@ function bodyIn(source: string, name: string): string {
   const next = rest.search(/\n(procedure|function|const|var) /);
   return source.slice(start, next < 0 ? undefined : start + 1 + next);
 }
-function ciTestsText(): string {
-  return read("installer/tests/Test-Suite.ps1");
-}
 function body(name: string): string {
   return bodyIn(iss, name);
 }
@@ -102,104 +99,59 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
     expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
     const hand = bodyIn(handOff, "HandToDesktop");
+    // setup (review 5 of PR #92): through Inno Setup's own unelevated original process, once it is shown to be the
+    // desktop's owner with a medium token; no shortcut, no folder, no new Explorer
+    expect(hand).toMatch(/if not IsUninstaller\(\) then\n\s+begin\n\s+if not OriginalUserIsDesktopOwner\(Action \+ ': ' \+ Target\) then Exit;/);
+    expect(hand).toContain("if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(hand).toContain("else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);");
+    const original = bodyIn(handOff, "OriginalUserIsDesktopOwner");
+    expect(original).toContain("if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);");
+    // Windows' own whoami, as the original process: the owner's SID exactly (closing quote included) and Medium, by exit code
+    expect(original).toContain("'\\whoami.exe /user /fo csv /nh | ' + Sys + '\\findstr.exe /l /c:\",\\\"' + Owner + '\\\"\" >nul && '");
+    expect(original).toContain("'\\whoami.exe /groups /fo csv /nh | ' + Sys + '\\findstr.exe /l /c:\"S-1-16-8192\" >nul'");
+    expect(original).toContain("if ExecAsOriginalUser(Sys + '\\cmd.exe', Probe, '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) then");
+    expect(handOff).not.toMatch(/CreateShellLink|CreateDir|DeleteFile|RemoveDir|SaveStringToFile|Fadester Hand-off/);
+    for (const script of [iss, suite]) expect(script).not.toMatch(/CleanHandOffLinks|HandOffTitle/);
+    // the uninstaller (no original process there): only a page, through the desktop's shell, checked by its token
+    expect(hand).toMatch(/if Params <> '' then\n\s+begin\n[^\n]*the uninstaller starts no program[^\n]*\n\s+Exit;/);
     expect(hand).toContain("if not DesktopHandOffCheck(Action + ': ' + Target, ShellPid) then Exit;");
     const allowed = bodyIn(handOff, "DesktopHandOffCheck");
     expect(allowed).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     expect(allowed).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     expect(allowed).toMatch(/if not DesktopShellVerified\(Pid, Why\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    // the running shell itself (Codex review 4 of PR #92): the process owning the shell window, its own token not
-    // elevated, its account this one; anything that cannot be told refuses
     const shell = bodyIn(handOff, "DesktopShellVerified");
     expect(shell).toContain("GetWindowThreadProcessId(GetShellWindow(), Pid)");
-    expect(shell).toContain("if (Owner = '') or (CompareText(Owner, ProcessOwnerSid(GetCurrentProcessId())) <> 0) then");
+    // each account read once per call
+    expect(shell.match(/ProcessOwnerSid\(/g)?.length).toBe(2);
+    expect(shell).toContain("if (Owner = '') or (Me = '') or (CompareText(Owner, Me) <> 0) then");
     expect(shell).toContain("Process := OpenProcess($1000, False, Pid);");
     expect(shell).toContain("if not OpenProcessToken(Process, $0008, Token) then Exit;");
     expect(shell).toContain("if not GetTokenInformation(Token, 20, Elevated, 4, Returned) then Exit;");
     expect(shell).toMatch(/if Elevated <> 0 then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    // checked again right before the launch: a shell that changed starts nothing
     expect(hand).toMatch(/if not DesktopShellVerified\(Again, Why\) or \(Again <> ShellPid\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n\s+Result := Exec\(/);
-    // an existing folder whose rights let others write is never used or emptied
-    const acl = bodyIn(handOff, "HandOffAclSafe");
-    expect(acl).toContain("GetNamedSecurityInfoW(Folder, 1, 1 or 4, Owner, Group, Dacl, Sacl, Descriptor)");
-    expect(acl).toContain("(Who <> 'BA') and (Who <> 'SY')");
-    expect(acl).toContain("(Trustee = 'BU') or (Trustee = 'WD') or (Trustee = 'AU')");
-    expect(bodyIn(handOff, "HandOffFolder")).toContain("if not HandOffAclSafe(Dir) then Exit;");
-    expect(bodyIn(handOff, "CleanHandOffLinks")).toMatch(/if not HandOffAclSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(read("installer/tests/Test-Suite.ps1")).toContain("icacls \"$handOff\" /grant '*S-1-5-32-545:(OI)(CI)M'");
-    expect(hand).toContain("CreateShellLink(Dir + '\\' + Token + '.lnk', '{#HandOffTitle}', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
-    expect(iss).toContain('#define HandOffTitle "Fadester Companion setup"');
-    expect(hand).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    // setup and uninstaller ask the right one
+    expect(bodyIn(handOff, "DesktopHandOffAllowed")).toContain("if IsUninstaller() then Result := DesktopHandOffCheck(What, Pid)\n  else Result := OriginalUserIsDesktopOwner(What);");
     // the Companion first, then the store page (as Suite Setup)
     expect(body("NextButtonClick")).toMatch(/FinishCompanion\(\);\n\s+FinishVjster\(\);/);
   });
 
-  it("both finish-page actions ticked: each has its own shortcut, kept until the next run (Codex review 6)", () => {
-    // the two actions that pass arguments (and so go through a shortcut) run one after the other, Explorer on its own time
+  it("both finish-page actions ticked: each goes through setup's original process, one after the other", () => {
     const calls = [...iss.matchAll(/HandToDesktop\(([^;]*?), '([^']*)'\)/g)].map((m) => ({ args: m[1], action: m[2] }));
-    const withLink = calls.filter((c) => !/^\w+, ''$/.test(c.args));
-    expect(withLink.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
-    expect(new Set(withLink.map((c) => c.action)).size).toBe(withLink.length);
-    const hand = bodyIn(handOff, "HandToDesktop");
-    // a name nobody can guess, only in the protected hand-off folder; a missing one of either starts nothing
-    expect(hand).toContain("Dir := HandOffFolder();");
-    expect(hand).toContain("Token := HandOffToken();");
-    expect(hand).toMatch(/if \(Dir = ''\) or \(Token = ''\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(hand).not.toContain("DeleteFile(");
-    expect(hand.indexOf("CreateShellLink(")).toBeLessThan(hand.indexOf("explorer.exe"));
-    // never in the person's %TEMP% (Codex 1 and 2, agy 1 on PR #92): nothing in the shared code makes or deletes there
-    expect(handOff).not.toMatch(/GetTempDir|\{tmp\}|\{localappdata\}|\{userappdata\}/);
-    // one fixed folder for both setups, a direct child of Program Files (never an install folder a standard user may
-    // write: Codex review 2 of PR #92), canonical before every check
-    const path = bodyIn(handOff, "HandOffPath");
-    expect(path).toContain("ExpandFileName(AddBackslash(ExpandConstant('{commonpf64}')) + 'Fadester Hand-off')");
-    expect(bodyIn(handOff, "HandOffUnderProgramFiles")).toContain("CompareText(ExtractFileDir(Folder), RemoveBackslashUnlessRoot(ExpandFileName(ExpandConstant('{commonpf64}')))) = 0");
-    expect(handOff).not.toMatch(/HandOffBase|\{app\}/);
-    for (const script of [iss, suite]) expect(script).not.toMatch(/#define HandOffBase/);
-    const folder = bodyIn(handOff, "HandOffFolder");
-    expect(folder).toContain("Dir := HandOffPath();");
-    expect(folder).toMatch(/if not HandOffUnderProgramFiles\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    // every folder on the way checked, each time (nothing reused unchecked)
-    expect(folder).toMatch(/if not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;\n\s+end;\n(\s+\{[^}]*\}\n)?\s+if not HandOffAclSafe\(Dir\) then Exit;\n\s+Result := Dir;/);
-    expect(handOff).not.toMatch(/HandOffDir/);
-    const chain = bodyIn(handOff, "HandOffChainSafe");
-    expect(chain).toContain("Path := RemoveBackslashUnlessRoot(ExpandFileName(Path));");
-    expect(chain).toContain("if (A = InvalidAttributes) or ((A and ReparsePoint) <> 0) or ((A and FILE_ATTRIBUTE_DIRECTORY) = 0) then Exit;");
-    // a GUID from Windows itself, or none (no weaker fallback)
-    const token = bodyIn(handOff, "HandOffToken");
-    expect(token).toContain("if CoCreateGuid(Guid) <> 0 then Exit;");
-    expect(token).toContain("if StringFromGUID2(Guid, Buffer, 40) <> 39 then Exit;");
-    expect(handOff).not.toMatch(/Scriptlet|Random\(|GetDateTimeString/);
-    // cleaned only there, never through a link, plain .lnk files only; then the folder when empty
-    const clean = bodyIn(handOff, "CleanHandOffLinks");
-    expect(clean).toMatch(/if not HandOffUnderProgramFiles\(Dir\) or not HandOffChainSafe\(Dir\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(clean).toContain("if ((Rec.Attributes and (FILE_ATTRIBUTE_DIRECTORY or ReparsePoint)) = 0) and SameText(ExtractFileExt(Rec.Name), '.lnk') and");
-    // only shortcuts at least 10 minutes old (another setup's may not be read by Explorer yet), never this run's own
-    expect(clean).toContain("(Pos('|' + Lowercase(Rec.Name) + '|', HandOffMade) = 0) and");
-    expect(clean).toContain(">= HandOffKeepSteps) then");
-    expect(handOff).toContain("HandOffKeepSteps = 6000000000.0;");
-    expect(bodyIn(handOff, "HandToDesktop")).toContain("HandOffMade := HandOffMade + '|' + Lowercase(Token + '.lnk') + '|';");
-    expect(ciTestsText()).toContain("'a shortcut made in the last 10 minutes stays (Explorer may not have read it yet)'");
-    expect(clean).toContain("if RemoveDir(Dir) then");
+    const withArgs = calls.filter((c) => !/^\w+, ''$/.test(c.args));
+    expect(withArgs.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
+    // never waited on, and the original process is asked about only once per run
+    expect(bodyIn(handOff, "HandToDesktop")).not.toContain("ewWaitUntilTerminated");
+    expect(bodyIn(handOff, "OriginalUserIsDesktopOwner")).toMatch(/if OriginalUserState = 0 then\n\s+begin\n\s+OriginalUserState := 2;/);
     // one copy, in both setups
     for (const script of [iss, suite]) {
       expect(script).toContain('#include "hand-to-desktop.iss"');
-      expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|CleanHandOffLinks|RunsAsDesktopOwner|DesktopRunsElevated|OpenUrlUnelevated)\b/m);
+      expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|RunsAsDesktopOwner|DesktopRunsElevated|OpenUrlUnelevated)\b/m);
     }
-    // cleaned only once a run really goes ahead, after every guard, question and refusal (agy review 2 of PR #92):
-    // setup at ssInstall, the uninstallers while they remove (the Companion's after it was closed, the Suite's at the end)
-    for (const script of [iss, suite]) {
-      expect(bodyIn(script, "InitializeSetup")).not.toContain("CleanHandOffLinks");
-      expect(bodyIn(script, "InitializeUninstall")).not.toContain("CleanHandOffLinks");
-    }
-    expect(body("CurStepChanged")).toContain("if CurStep = ssInstall then CleanHandOffLinks();");
-    expect(bodyIn(suite, "CurStepChanged")).toMatch(/if CurStep = ssInstall then\n\s+begin\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
-    expect(body("CurUninstallStepChanged")).toMatch(/else if CurUninstallStep = usUninstall then\n\s+begin\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
-    expect(bodyIn(suite, "CurUninstallStepChanged")).toMatch(/else if CurUninstallStep = usPostUninstall then\n\s+begin\n\s+\{[^}]*\}\n\s+CleanHandOffLinks\(\);/);
-    // the runtime checks on Windows CI: a planted junction is refused, the folder emptied and removed, %TEMP% untouched
+    // CI: the check's verdict on the runner's desktop, and the release build ignores the test switch
     const ciTests = read("installer/tests/Test-Suite.ps1");
-    expect(ciTests).toContain("$null = New-Item -ItemType Junction -Path $handOff -Target $victim");
-    expect(ciTests).toContain("'nothing was deleted or made through the junction'");
-    expect(ciTests).toContain("'nothing in %TEMP% was touched'");
+    expect(ciTests).toContain("'the release build has no hand-off check switch (no line of its own about it)'");
+    expect(ciTests).toContain("'the verdict comes from the original process''s own probe'");
+    expect(suite).toMatch(/#ifdef LEFT_SILENT_TEST[\s\S]*if SwitchGiven\('\/LEFTTESTHANDOFF'\) then[\s\S]*#endif\nend;/);
   });
 
   it("VJster: the Chrome Web Store page only, as the person; never a registry entry for Chrome, never in a silent run", () => {

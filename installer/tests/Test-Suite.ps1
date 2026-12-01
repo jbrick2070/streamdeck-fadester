@@ -894,8 +894,8 @@ function Test-CompanionDowngrade {
 }
 
 function Test-HandOffCheck {
-  Write-Host 'hand-off-check: the desktop hand-off checks the running shell''s own token (never an elevated shell), and an'
-  Write-Host '  existing shortcut folder whose rights let users write is never used or emptied'
+  Write-Host 'hand-off-check: setup hands things to the person only through its unelevated original process, shown to be'
+  Write-Host '  the desktop''s owner; the release build ignores the test switch'
   $exe = Left-TestSetup
   if (-not $exe) { Check $false 'the test-only build is needed for this test'; return }
   $log = Join-Path $work 'hand-off-check.log'
@@ -903,29 +903,17 @@ function Test-HandOffCheck {
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   Check ($p.ExitCode -ne 0) "the check stops setup before anything changes (exit $($p.ExitCode))"
   Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed (yes|no)') 'the check gives a verdict'
-  # With UAC off the desktop's shell runs elevated: the hand-off must refuse, whatever else holds.
+  Check ($text -cmatch "DESKTOP: setup's original process is (the desktop's owner, unelevated|not the desktop's owner with an unelevated token)") 'the verdict comes from the original process''s own probe'
+  # With UAC off every token of an administrator is elevated: nothing may be handed over then.
   $lua = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -ErrorAction SilentlyContinue).EnableLUA
-  if ($lua -eq 0) { Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'UAC off: no hand-off to an elevated shell' }
-  if ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') {
-    Check ($text -cmatch 'DESKTOP: [^\r\n]*nothing started for CI check') 'a refusal says why in the log'
-  }
-
-  # An existing shortcut folder that lets Users write: setup neither uses it nor deletes anything in it.
-  $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
-  $handOff = Join-Path $programFiles 'Fadester Hand-off'
-  try {
-    if (Test-Path -LiteralPath $handOff) { cmd /c rmdir /s /q "$handOff" | Out-Null }
-    $null = New-Item -ItemType Directory -Force -Path $handOff
-    Set-Content -LiteralPath (Join-Path $handOff 'earlier.lnk') -Value 'x'
-    (Get-Item -LiteralPath (Join-Path $handOff 'earlier.lnk')).LastWriteTime = (Get-Date).AddHours(-1)
-    icacls "$handOff" /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
-    $r = Run-Setup $Setup @('/COMPONENTS="obs\pl"') 'hand-off-writable'
-    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    Check ($r.Log -cmatch 'DESKTOP: [^\r\n]*Fadester Hand-off (lets [^\r\n]* write or change it|belongs to )') 'the folder''s rights are refused, and said'
-    Check (Test-Path -LiteralPath (Join-Path $handOff 'earlier.lnk')) 'nothing was deleted in a folder users can write'
-  } finally {
-    if (Test-Path -LiteralPath $handOff) { cmd /c rmdir /s /q "$handOff" | Out-Null }
-    Remove-Everything 'hand-off-writable-cleanup'
+  if ($lua -eq 0) { Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'UAC off: nothing handed over' }
+  # A release build has no such switch: it runs as usual and says nothing of it.
+  if ((Split-Path -Leaf $Setup) -notmatch 'TEST-ONLY') {
+    try {
+      $r = Run-Setup $Setup @('/COMPONENTS="obs\pl"', '/LEFTTESTHANDOFF') 'hand-off-release'
+      Check ($r.Code -eq 0) "the release build ignores /LEFTTESTHANDOFF and installs (exit $($r.Code))"
+      Check ($r.Log -cnotmatch 'DESKTOP-CHECK') 'the release build has no hand-off check switch (no line of its own about it)'
+    } finally { Remove-Everything 'hand-off-release-cleanup' }
   }
 }
 
@@ -1562,46 +1550,19 @@ function Test-SilentDefaultAllParts {
 # Needs the Companion's own uninstaller to close a running app by itself.
 function Test-SuiteUninstallCompanionRunning {
   Write-Host 'uninstall-companion-running: the suite removes Fadester Companion while its app and engine run'
-  Write-Host '  (and setup''s shortcut folder, Program Files\Fadester Hand-off: never written or emptied through a junction,'
-  Write-Host '  only shortcuts at least 10 minutes old deleted)'
-  # The 64-bit Program Files folder, as setup's {commonpf64}, whatever this PowerShell's own bitness.
+  $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'companion-running-install'
+  Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  # No setup writes a shortcut folder any more (the hand-off goes through setup's original process).
   $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
-  $handOff = Join-Path $programFiles 'Fadester Hand-off'
-  $victim = Join-Path $work ('hand-off-victim-' + [Guid]::NewGuid().ToString('N'))
-  $tempHandOff = Join-Path $env:TEMP ('Fadester Suite hand-off ' + [Guid]::NewGuid().ToString('N'))
+  Check (-not (Test-Path -LiteralPath (Join-Path $programFiles 'Fadester Hand-off'))) 'no shortcut folder in Program Files'
+  $exe = Join-Path $companionDir 'Fadester Companion.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Check $false 'Fadester Companion must be installed for this test'; return }
+  $app = Start-Process -FilePath $exe -PassThru
+  Start-Sleep -Seconds 8
   try {
-    # A junction planted where setup keeps its shortcuts, to a folder of the test's own: setup must neither delete nor
-    # make anything through it, and says so in its log.
-    $null = New-Item -ItemType Directory -Force -Path $victim
-    Set-Content -LiteralPath (Join-Path $victim 'victim.lnk') -Value 'x'
-    (Get-Item -LiteralPath (Join-Path $victim 'victim.lnk')).LastWriteTime = (Get-Date).AddHours(-1)
-    if (Test-Path -LiteralPath $handOff) { cmd /c rmdir /s /q "$handOff" | Out-Null }
-    $null = New-Item -ItemType Junction -Path $handOff -Target $victim
-    try {
-      $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'companion-running-install'
-    } finally { cmd /c rmdir "$handOff" | Out-Null }
-    Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-    Check ($r.Log -cmatch 'DESKTOP: earlier shortcuts left in [^\r\n]*Fadester Hand-off: it is not a plain folder directly in Program Files') 'a junction at the shortcut folder: setup leaves it and says so'
-    Check ((Test-Path -LiteralPath (Join-Path $victim 'victim.lnk')) -and @(Get-ChildItem -LiteralPath $victim).Count -eq 1) 'nothing was deleted or made through the junction'
-    $exe = Join-Path $companionDir 'Fadester Companion.exe'
-    if (-not (Test-Path -LiteralPath $exe)) { Check $false 'Fadester Companion must be installed for this test'; return }
-    $app = Start-Process -FilePath $exe -PassThru
-    Start-Sleep -Seconds 8
     # The precondition: the app is really running when the suite's uninstaller starts.
     Check (-not $app.HasExited) 'Fadester Companion is running before the uninstall (precondition)'
-    # Setup's shortcut folder: an hour-old shortcut goes with the uninstall; one made a moment ago (another setup's,
-    # Explorer may not have read it yet) stays, and so does the folder then. %TEMP% (older builds) is never touched.
-    $null = New-Item -ItemType Directory -Force -Path $handOff
-    Set-Content -LiteralPath (Join-Path $handOff 'earlier.lnk') -Value 'x'
-    (Get-Item -LiteralPath (Join-Path $handOff 'earlier.lnk')).LastWriteTime = (Get-Date).AddHours(-1)
-    Set-Content -LiteralPath (Join-Path $handOff 'fresh.lnk') -Value 'x'
-    $null = New-Item -ItemType Directory -Force -Path $tempHandOff
-    Set-Content -LiteralPath (Join-Path $tempHandOff 'earlier.lnk') -Value 'x'
     $u = Uninstall-Suite 'companion-running'
-    # The Companion's own uninstaller (run first) or the suite's own cleans: either way, the same result.
-    Check (-not (Test-Path -LiteralPath (Join-Path $handOff 'earlier.lnk'))) 'the uninstallers deleted the hour-old shortcut'
-    Check (Test-Path -LiteralPath (Join-Path $handOff 'fresh.lnk')) 'a shortcut made in the last 10 minutes stays (Explorer may not have read it yet)'
-    Check (Test-Path -LiteralPath (Join-Path $tempHandOff 'earlier.lnk')) 'nothing in %TEMP% was touched'
     Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds while the Companion runs (exit $($u.Code))"
     Check ($u -and $u.Log -cmatch 'COMPANION-OPEN: Fadester Companion is running from') 'the suite saw the Companion running (the list says Remove closes it first)'
     Check (-not (Installed $c.companion.appId)) 'Fadester Companion''s entry is gone'
@@ -1612,12 +1573,6 @@ function Test-SuiteUninstallCompanionRunning {
     Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($companionDir, [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
     if (Installed $c.companion.appId) { Uninstall $c.companion.appId 'co-cleanup' | Out-Null }
     Uninstall-Suite 'companion-running-cleanup' | Out-Null
-    # The test's own files, whatever happened: never through a junction (rmdir of a junction removes only the link).
-    if (Test-Path -LiteralPath $handOff) {
-      if ((Get-Item -LiteralPath $handOff -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { cmd /c rmdir "$handOff" | Out-Null }
-      else { Remove-Item -LiteralPath $handOff -Recurse -Force -ErrorAction SilentlyContinue }
-    }
-    Remove-Item -LiteralPath $victim, $tempHandOff -Recurse -Force -ErrorAction SilentlyContinue
   }
 }
 

@@ -535,11 +535,8 @@ begin
   Result := TrimText(Result);
 end;
 
-{ Opening as the person at this desktop: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop, CleanHandOffLinks
-  (shared with FadesterSuite.iss). }
-{ Shortcuts go in Program Files\Fadester Hand-off, shared with Fadester Suite Setup (never in the install folder, which a
-  standard user may be able to write). }
-#define HandOffTitle "Fadester Companion setup"
+{ Opening as the person at this desktop: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop (shared with
+  FadesterSuite.iss). }
 #include "hand-to-desktop.iss"
 
 { Never beside the Microsoft Store edition (as Fadester Suite Setup, which checks it before it runs this setup): two
@@ -1116,8 +1113,6 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  { The run goes ahead (every check and question is behind it): earlier runs' shortcuts go before this run makes its own. }
-  if CurStep = ssInstall then CleanHandOffLinks();
   if (CurStep = ssPostInstall) or (CurStep = ssDone) then UninstallOpensWindow();
 end;
 
@@ -1692,8 +1687,6 @@ begin
     CloseRunningOrStop()
   else if CurUninstallStep = usUninstall then
   begin
-    { Removing now (every question answered, the Companion closed): earlier runs' shortcuts go too. }
-    CleanHandOffLinks();
     { Real progress (as Fadester Suite): the Companion, then its settings when chosen and approved. }
     UStepNo := 0;
     UStepTotal := 1;

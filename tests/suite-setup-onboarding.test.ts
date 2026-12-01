@@ -524,7 +524,7 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
     expect(body("ShowFinishedPage")).toMatch(/begin\s+\{[^}]*\}\s+if WizardSilent\(\) then Exit;\s+Page := WizardForm\.FinishedPage;/);
     // every hand-off goes through HandToDesktop, which never waits on what it starts
     expect(script).not.toMatch(/\w+AsOriginalUser\(/);
-    expect(read("installer/hand-to-desktop.iss")).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(read("installer/hand-to-desktop.iss")).toContain("else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);");
   });
 
   it("shows no message box a scripted run could wait on", () => {

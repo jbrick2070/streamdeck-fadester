@@ -1464,11 +1464,9 @@ begin
   Result := (A <> InvalidAttributes) and ((A and ReparsePoint) = 0);
 end;
 
-{ Opening as the person at this desktop, verified: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop,
-  CleanHandOffLinks (shared with FadesterCompanion.iss, so the finish-page actions, Help and the Stream Deck hand-off
-  run as the desktop's owner, as the Companion's own setup does). }
-{ Shortcuts go in Program Files\Fadester Hand-off, shared with the Companion's setup; removed when empty. }
-#define HandOffTitle "Fadester Suite Setup"
+{ Opening as the person at this desktop, verified: RunsAsDesktopOwner, DesktopRunsElevated, HandToDesktop (shared with
+  FadesterCompanion.iss, so the finish-page actions, Help and the Stream Deck hand-off run as the desktop's owner, as
+  the Companion's own setup does). }
 #include "hand-to-desktop.iss"
 
 procedure ShowAddress(const Url: String); forward;
@@ -3776,8 +3774,6 @@ begin
     checked again at the very end; it is changed only once. }
   if CurStep = ssInstall then
   begin
-    { The run goes ahead (every check is behind it): earlier runs' shortcuts go before this run makes its own. }
-    CleanHandOffLinks();
     { The OpenDeck copy's guard is decided again right before [Files] copies (agy QA of the Codex r1 fixes, finding 5):
       the choose page may have asked minutes earlier, before the parts' installers ran. Once for the whole copy, then
       kept for the last page. }
@@ -5566,8 +5562,6 @@ begin
   end
   else if CurUninstallStep = usPostUninstall then
   begin
-    { Removed (every question answered, nothing refused): setup's earlier shortcuts go too, then their empty folder. }
-    CleanHandOffLinks();
     RegDeleteKeyIncludingSubkeys(HKLM64, OwnerKey);
     { Chrome's entry kept (VJster is in Chrome and removing it was not asked for): its line in the record stays, so a
       later Suite Setup and its uninstaller still know the entry is this setup's. }

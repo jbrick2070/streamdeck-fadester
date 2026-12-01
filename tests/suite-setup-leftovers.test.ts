@@ -273,7 +273,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(suite).toContain("'opendeck-nested-junction' = { Test-OpenDeckNestedJunction }");
     expect(suite).toContain("mklink /J \"$(Join-Path $openDeckCopy 'imgs\\actions')\" \"$target\"");
     // decided again right before the copy, not kept from the choose page (agy QA of the r1 fixes, finding 5)
-    expect(body("CurStepChanged")).toMatch(/if CurStep = ssInstall then\s+begin\s+\{[^}]*\}\s+CleanHandOffLinks\(\);\s+\{[^}]*\}\s+OpenDeckSafe := 0;\s+end/);
+    expect(body("CurStepChanged")).toMatch(/if CurStep = ssInstall then\s+begin\s+\{[^}]*\}\s+OpenDeckSafe := 0;\s+end/);
   });
 
   it("works out again what Install replaces when a tick changes, with the mouse or the space bar", () => {

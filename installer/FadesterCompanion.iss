@@ -545,6 +545,26 @@ begin
   Result := TrimText(Result);
 end;
 
+{ The shortcuts HandToDesktop leaves in this account's temp folder (one per action, kept so Explorer, which starts on
+  its own time, can still read it: Codex review 6) are deleted at the next start of setup or the uninstaller; the
+  older single name too. }
+procedure CleanHandOffLinks();
+var
+  Rec: TFindRec;
+  Dir: String;
+begin
+  Dir := AddBackslash(GetTempDir());
+  DeleteFile(Dir + 'Fadester Companion setup start.lnk');
+  if FindFirst(Dir + 'Fadester Companion hand-off *.lnk', Rec) then
+  try
+    repeat
+      if DeleteFile(Dir + Rec.Name) then Log('DESKTOP: deleted the earlier shortcut ' + Rec.Name);
+    until not FindNext(Rec);
+  finally
+    FindClose(Rec);
+  end;
+end;
+
 { Never beside the Microsoft Store edition (as Fadester Suite Setup, which checks it before it runs this setup): two
   copies would fight over the OBS connection and VJster port 48150. Stops before any page, also when setup cannot tell
   (Codex review 1: unknown is not absent). With a person at the screen a box says why (Suite Setup's own sentence, or
@@ -554,6 +574,7 @@ var
   Store: Integer;
 begin
   Result := True;
+  CleanHandOffLinks();
 #ifdef LEFT_SILENT_TEST
   if GetEnv('CI') <> 'true' then
   begin
@@ -593,8 +614,10 @@ procedure ShowAddress(const Url: String); forward;
   Explorer passes no arguments). Run with another account's password, or from an elevated desktop, nothing is started
   (it would run as an administrator, or as the wrong person): False, and the caller shows the address or says how to
   start it by hand. ShellExecAsOriginalUser is not used: the account that started setup can itself be an elevated or
-  another administrator's (Inno Setup's own help on runasoriginaluser). }
-function HandToDesktop(const Target, Params: String): Boolean;
+  another administrator's (Inno Setup's own help on runasoriginaluser). Each action names its own shortcut (Action), and
+  it is kept until the next run (CleanHandOffLinks): both finish-page actions ticked start two Explorers at once, and
+  one must never replace the other's shortcut before Explorer has read it (Codex review 6). }
+function HandToDesktop(const Target, Params, Action: String): Boolean;
 var
   Code: Integer;
   Link, What: String;
@@ -613,7 +636,7 @@ begin
   What := Target;
   if Params <> '' then
   begin
-    Link := AddBackslash(GetTempDir()) + 'Fadester Companion setup start.lnk';
+    Link := AddBackslash(GetTempDir()) + 'Fadester Companion hand-off ' + Action + '.lnk';
     DeleteFile(Link);
     try
       What := CreateShellLink(Link, 'Fadester Companion setup', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL);
@@ -630,7 +653,7 @@ end;
 { Opens a page in the desktop user's own shell (HandToDesktop); otherwise the address is shown, to be opened by hand. }
 procedure OpenAsPerson(const Url: String);
 begin
-  if HandToDesktop(Url, '') then Log('HELP: opened ' + Url)
+  if HandToDesktop(Url, '', 'page') then Log('HELP: opened ' + Url)
   else ShowAddress(Url);
 end;
 
@@ -980,7 +1003,7 @@ begin
   if Browser = '' then Browser := EdgeExePath();
   if Browser <> '' then
   begin
-    Done := HandToDesktop(Browser, VjsterStorePage());
+    Done := HandToDesktop(Browser, VjsterStorePage(), 'VJster store page');
     if Done then Log('VJSTER-STORE: opened the Chrome Web Store page in ' + Browser + ': ' + VjsterStorePage());
   end;
   { Else the default browser in the same shell, or, failing that, the address to open by hand. }
@@ -997,7 +1020,7 @@ begin
   if (CompanionBox = nil) or not CompanionBox.Checked then Exit;
   Args := '--language ' + HelpLangCode();
   if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';
-  if HandToDesktop(ExpandConstant('{app}\Fadester Companion.exe'), Args) then
+  if HandToDesktop(ExpandConstant('{app}\Fadester Companion.exe'), Args, 'open Companion') then
     Log('COMPANION: started with ' + Args)
   else
   begin
@@ -1232,10 +1255,22 @@ end;
 procedure UninstHelpClick(Sender: TObject; const Link: string; LinkType: TSysLinkType);
 var
   Url: String;
+  Code: Integer;
 begin
   Url := HelpUrl(Link);
-  { The same verified hand-off to the desktop user's own shell as setup (HandToDesktop); else the address. }
-  OpenAsPerson(Url);
+  { The same verified hand-off to the desktop user's own shell as setup (HandToDesktop). Run with another
+    administrator's password, the uninstaller has no token of the desktop user to open it as them: the Help page is
+    public and changes nothing, so it opens normally as the account the uninstaller runs as, still one click (Codex
+    review 6). Only if that fails too, the address is shown. }
+  if HandToDesktop(Url, '', 'page') then
+    Log('HELP: opened ' + Url)
+  else if ShellExec('', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('HELP: opened as the account the uninstaller runs as: ' + Url)
+  else
+  begin
+    Log('HELP: could not open ' + Url + ': ' + SysErrorMessage(Code));
+    ShowAddress(Url);
+  end;
 end;
 
 { A Help link at the bottom left of an uninstall window, opposite its buttons. }
@@ -1531,6 +1566,7 @@ end;
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
+  CleanHandOffLinks();
   Log('UNINSTALL: interactive ' + Copy('yes', 1, 3 * Ord(UninstallInteractive())) + Copy('no', 1, 2 * Ord(not UninstallInteractive())) +
     ', command line ' + GetCmdTail);
   if UninstallInteractive() then

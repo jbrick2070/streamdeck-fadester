@@ -84,7 +84,7 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("Args := '--language ' + HelpLangCode();");
     expect(start).toContain("if (VjsterBox <> nil) and VjsterBox.Visible and VjsterBox.Checked then Args := Args + ' --after-setup';");
     // the desktop user's own unelevated shell, verified; else said, with how to start it (Codex review 5)
-    expect(start).toContain("if HandToDesktop(ExpandConstant('{app}\\Fadester Companion.exe'), Args) then");
+    expect(start).toContain("if HandToDesktop(ExpandConstant('{app}\\Fadester Companion.exe'), Args, 'open Companion') then");
     expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
     expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
     const hand = body("HandToDesktop");
@@ -96,12 +96,33 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("NextButtonClick")).toMatch(/FinishCompanion\(\);\n\s+FinishVjster\(\);/);
   });
 
+  it("both finish-page actions ticked: each has its own shortcut, kept until the next run (Codex review 6)", () => {
+    // the two actions that pass arguments (and so go through a shortcut) run one after the other, Explorer on its own time
+    const calls = [...iss.matchAll(/HandToDesktop\(([^;]*?), '([^']*)'\)/g)].map((m) => ({ args: m[1], action: m[2] }));
+    const withLink = calls.filter((c) => !/^\w+, ''$/.test(c.args));
+    expect(withLink.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
+    expect(new Set(withLink.map((c) => c.action)).size).toBe(withLink.length);
+    const hand = body("HandToDesktop");
+    expect(hand).toContain("Link := AddBackslash(GetTempDir()) + 'Fadester Companion hand-off ' + Action + '.lnk';");
+    // the only delete is of this action's own earlier shortcut, before it is made: none after Explorer is started
+    expect(hand.match(/DeleteFile\(/g)).toEqual(["DeleteFile("]);
+    expect(hand.indexOf("DeleteFile(Link);")).toBeLessThan(hand.indexOf("CreateShellLink("));
+    expect(hand.indexOf("CreateShellLink(")).toBeLessThan(hand.indexOf("explorer.exe"));
+    expect(hand).not.toContain("{tmp}");
+    // cleaned at the next start of setup or the uninstaller, the older single name too
+    const clean = body("CleanHandOffLinks");
+    expect(clean).toContain("DeleteFile(Dir + 'Fadester Companion setup start.lnk');");
+    expect(clean).toContain("FindFirst(Dir + 'Fadester Companion hand-off *.lnk', Rec)");
+    expect(body("InitializeSetup")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
+    expect(body("InitializeUninstall")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
+  });
+
   it("VJster: the Chrome Web Store page only, as the person; never a registry entry for Chrome, never in a silent run", () => {
     expect(iss).toContain("VjsterStoreUrl = 'https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb';");
     expect(body("VjsterStorePage")).toContain("VjsterStoreUrl + '?hl=' + HelpLangCode()");
     const open = body("OpenVjsterStore");
     expect(open).toContain("if WizardSilent() then Exit;");
-    expect(open).toContain("Done := HandToDesktop(Browser, VjsterStorePage());");
+    expect(open).toContain("Done := HandToDesktop(Browser, VjsterStorePage(), 'VJster store page');");
     expect(open).toContain("if not Done then OpenAsPerson(VjsterStorePage());");
     expect(iss).not.toMatch(/Google\\Chrome\\Extensions|update_url|HKLM32,\s*'Software\\Google/);
     // the only registry value it writes is its own uninstall entry's command
@@ -111,10 +132,12 @@ describe("Fadester Companion setup: the pages", () => {
   it("Help on every page opens this setup's own topic as the person; the uninstall windows open theirs", () => {
     expect(body("HelpLinkClick")).toContain("OpenAsPerson(HelpUrl('companion-setup'));");
     expect(body("HelpUrl")).toContain("HelpSite + HelpLangCode() + '/setup.html#' + Anchor");
-    expect(body("OpenAsPerson")).toContain("if HandToDesktop(Url, '') then");
+    expect(body("OpenAsPerson")).toContain("if HandToDesktop(Url, '', 'page') then");
     expect(body("OpenAsPerson")).toContain("else ShowAddress(Url);");
-    // the uninstaller's Help goes the same way (Codex review 5)
-    expect(body("UninstHelpClick")).toContain("OpenAsPerson(Url);");
+    // the uninstaller's Help: the desktop user's shell; with another administrator's password, normally as that
+    // account (a public page, still one click); the address only if that fails too (Codex review 6)
+    const uhelp = body("UninstHelpClick");
+    expect(uhelp).toMatch(/if HandToDesktop\(Url, '', 'page'\) then\n[^\n]*\n\s+else if ShellExec\('', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code\) then\n[^\n]*\n\s+else\n\s+begin\n[^\n]*\n\s+ShowAddress\(Url\);/);
     expect(iss.match(/UninstHelpLink\(Form, 'companion-uninstall'\)/g)?.length).toBe(3);
     const topics = (JSON.parse(read("docs/help-src/pages.json")) as { pages: { setup: { topics: Array<{ id: string }> } } }).pages.setup.topics.map((t) => t.id);
     expect(topics).toEqual(expect.arrayContaining(["companion-setup", "companion-uninstall"]));

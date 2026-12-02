@@ -217,7 +217,7 @@ jobs:
       matrix:
         include:
           # expect: the one check that must fail against the broken setup (a failure anywhere else does not count).
-          - { test: obs-running, guard: OBS, expect: 'Midi Fadester was not installed' }
+          - { test: obs-running, guard: OBS, expect: 'Playlister was not installed' }
           - { test: store-edition, guard: STORE, expect: 'standalone Fadester Companion not installed' }
           - { test: downgrade, guard: DOWNGRADE, expect: 'the bundled Midi Fadester was not run' }
           - { test: vjster-clash, guard: VJSTER, expect: 'the log names the standalone VJster plugin' }
@@ -227,7 +227,7 @@ jobs:
           # apostrophe in an expect text: it goes into a single-quoted PowerShell string in the step below.
           - { test: companion-store, guard: STORE, expect: 'setup does not install beside the Store edition' }
           - { test: suite-uninstall, guard: OWNER, expect: 'Playlister, there before the suite, is kept' }
-          - { test: uninstall-obs-running, guard: OBS, expect: 'Midi Fadester is still installed while OBS runs' }
+          - { test: uninstall-obs-running, guard: OBS, expect: 'Playlister is still installed while OBS runs' }
           # Codex final review: an OBS that cannot be told counts as running (finding 5), and a part installed again on its
           # own is not the suite's any more (finding 4).
           - { test: obs-unknown, guard: OBSUNKNOWN, expect: 'setup that cannot tell whether OBS runs installs nothing' }

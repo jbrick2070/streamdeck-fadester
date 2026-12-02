@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "옮긴 폴더 되돌리기",
-          "text": "설치 프로그램은 오래된 플러그인 폴더를 삭제하지 않고 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<날짜>\\StreamDeck 또는 OpenDeck으로 옮기며, 원래 경로를 moved.txt에 적어요.\n되돌리려면 먼저 앱을 끝내세요(Stream Deck: 시계 옆 아이콘 → **Stream Deck 종료**, OpenDeck: 창과 시계 옆 아이콘 → **Quit**). moved.txt에 적힌 폴더를 열어 같은 이름의 폴더가 이미 있으면 멈추고 그대로 두세요. 없으면 폴더를 되돌린 뒤 앱을 다시 실행하세요.\nOpenDeck 업그레이드를 되돌리려면 OpenDeck을 종료하고 백업의 OpenDeck\\profiles와 OpenDeck\\settings(있는 경우)를 %APPDATA%\\opendeck에 덮어쓴 뒤 오래된 플러그인 폴더도 되돌리세요.",
+          "text": "설치 프로그램은 오래된 플러그인 폴더를 삭제하지 않고 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<날짜>\\StreamDeck 또는 OpenDeck으로 옮기며, 원래 경로를 moved.txt에 적어요.\n되돌리려면 먼저 앱을 끝내세요(Stream Deck: 시계 옆 아이콘 → **Stream Deck 종료**, OpenDeck: 창과 시계 옆 아이콘 → **Quit**). moved.txt에 적힌 폴더를 열어 같은 이름의 폴더가 이미 있으면 멈추고 그대로 두세요. 없으면 폴더를 되돌린 뒤 앱을 다시 실행하세요.\nOpenDeck 업그레이드를 되돌리려면 OpenDeck을 종료하고 백업에 있는 OpenDeck\\profiles와 OpenDeck\\settings(존재하는 폴더)를 %APPDATA%\\opendeck에 덮어쓴 뒤 오래된 플러그인 폴더도 되돌리세요.",
           "callout": "moved.txt를 확인하고 되돌리기"
         },
         "uninstall": {

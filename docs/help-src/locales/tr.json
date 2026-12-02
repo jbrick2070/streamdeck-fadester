@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "Taşınan bir klasörü geri koyun",
-          "text": "Kurulum eski eklenti klasörlerini asla silmez — %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<tarih>\\StreamDeck veya OpenDeck içine taşır ve özgün konumunu moved.txt dosyasına yazar.\nGeri koymak için: Stream Deck'i (saatin yanındaki simge → **Quit Stream Deck**) veya OpenDeck'i (pencere ve simge → **Quit**) kapatın. moved.txt'deki klasörü açın; aynı adda klasör zaten varsa durun ve ikisini de bırakın. Yoksa klasörü geri taşıyın ve uygulamayı başlatın.\nOpenDeck yükseltmesini geri çevirmek için OpenDeck'i kapatın, tarihli yedekteki OpenDeck\\profiles ve (varsa) OpenDeck\\settings klasörlerini %APPDATA%\\opendeck içine mevcut dosyaların üzerine kopyalayın ve eski eklenti klasörünü geri koyun.",
+          "text": "Kurulum eski eklenti klasörlerini asla silmez — %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<tarih>\\StreamDeck veya OpenDeck içine taşır ve özgün konumunu moved.txt dosyasına yazar.\nGeri koymak için: Stream Deck'i (saatin yanındaki simge → **Quit Stream Deck**) veya OpenDeck'i (pencere ve simge → **Quit**) kapatın. moved.txt'deki klasörü açın; aynı adda klasör zaten varsa durun ve ikisini de bırakın. Yoksa klasörü geri taşıyın ve uygulamayı başlatın.\nOpenDeck yükseltmesini geri çevirmek için OpenDeck'i kapatın, tarihli yedekte bulunan OpenDeck\\profiles ve OpenDeck\\settings klasörlerini %APPDATA%\\opendeck içine mevcut dosyaların üzerine kopyalayın ve eski eklenti klasörünü geri koyun.",
           "callout": "moved.txt dosyasına bakıp geri koyun"
         },
         "uninstall": {

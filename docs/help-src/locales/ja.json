@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "移動したフォルダーを元に戻す",
-          "text": "セットアップは古いプラグインフォルダーを削除せず、%LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日時>\\StreamDeck または OpenDeck に移し、元の場所を moved.txt に記録します。\n戻す手順：Stream Deck（時計横→**Stream Deckを終了**）または OpenDeck（ウィンドウと時計横→**Quit**）を終了します。moved.txt のフォルダーを開き、同名フォルダーがすでにある場合は中止します。なければフォルダーを戻してアプリを起動します。\nOpenDeck の移行を戻すときは、OpenDeck を終了してバックアップ内の OpenDeck\\profiles と（存在すれば）OpenDeck\\settings を %APPDATA%\\opendeck に上書きコピーし、古いプラグインフォルダーも戻します。",
+          "text": "セットアップは古いプラグインフォルダーを削除せず、%LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日時>\\StreamDeck または OpenDeck に移し、元の場所を moved.txt に記録します。\n戻す手順：Stream Deck（時計横→**Stream Deckを終了**）または OpenDeck（ウィンドウと時計横→**Quit**）を終了します。moved.txt のフォルダーを開き、同名フォルダーがすでにある場合は中止します。なければフォルダーを戻してアプリを起動します。\nOpenDeck の移行を戻すときは、OpenDeck を終了してバックアップ内にある OpenDeck\\profiles と OpenDeck\\settings（存在するもの）を %APPDATA%\\opendeck に上書きコピーし、古いプラグインフォルダーも戻します。",
           "callout": "moved.txt を確認して戻します"
         },
         "uninstall": {

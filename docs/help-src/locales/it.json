@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "Rimettere a posto una cartella spostata",
-          "text": "Il programma non elimina mai vecchie cartelle plugin — le sposta in %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<data>\\StreamDeck o OpenDeck e salva il percorso originale in moved.txt.\nPer ripristinare: chiudi Stream Deck (icona vicino all'orologio → **Quit Stream Deck**) o OpenDeck (finestra e icona → **Quit**). Apri la cartella indicata in moved.txt; se esiste già una cartella con lo stesso nome, fermati e lascia entrambe. Altrimenti spostala indietro e riavvia l'app.\nPer annullare un aggiornamento di OpenDeck, chiudi OpenDeck, ricopia OpenDeck\\profiles e (se presente) OpenDeck\\settings dal backup datato in %APPDATA%\\opendeck sostituendo i file esistenti, poi rimetti la vecchia cartella plugin.",
+          "text": "Il programma non elimina mai vecchie cartelle plugin — le sposta in %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<data>\\StreamDeck o OpenDeck e salva il percorso originale in moved.txt.\nPer ripristinare: chiudi Stream Deck (icona vicino all'orologio → **Quit Stream Deck**) o OpenDeck (finestra e icona → **Quit**). Apri la cartella indicata in moved.txt; se esiste già una cartella con lo stesso nome, fermati e lascia entrambe. Altrimenti spostala indietro e riavvia l'app.\nPer annullare un aggiornamento di OpenDeck, chiudi OpenDeck, ricopia le cartelle OpenDeck\\profiles e OpenDeck\\settings presenti nel backup datato in %APPDATA%\\opendeck sostituendo i file esistenti, poi rimetti la vecchia cartella plugin.",
           "callout": "Controlla moved.txt e rimetti la cartella"
         },
         "uninstall": {

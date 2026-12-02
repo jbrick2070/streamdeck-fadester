@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "Einen verschobenen Ordner zurücklegen",
-          "text": "Setup löscht nie alte Plugin-Ordner — es verschiebt sie nach %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<Datum>\\StreamDeck oder OpenDeck und notiert die Herkunft in moved.txt.\nZum Zurücklegen: Stream Deck (**Stream Deck beenden** neben der Uhr) oder OpenDeck (Fenster und Symbol neben der Uhr → **Quit**) schließen. Öffnen Sie den Ordner aus moved.txt; liegt dort schon ein gleichnamiger Ordner, brechen Sie ab. Sonst den Ordner zurückverschieben und die App neu starten.\nFür ein komplettes OpenDeck-Zurücksetzen OpenDeck beenden, OpenDeck\\profiles und (falls vorhanden) OpenDeck\\settings aus dem datierten Ordner zurück nach %APPDATA%\\opendeck kopieren (vorhandene Dateien dabei ersetzen) und den alten Plugin-Ordner zurücklegen.",
+          "text": "Setup löscht nie alte Plugin-Ordner — es verschiebt sie nach %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<Datum>\\StreamDeck oder OpenDeck und notiert die Herkunft in moved.txt.\nZum Zurücklegen: Stream Deck (**Stream Deck beenden** neben der Uhr) oder OpenDeck (Fenster und Symbol neben der Uhr → **Quit**) schließen. Öffnen Sie den Ordner aus moved.txt; liegt dort schon ein gleichnamiger Ordner, brechen Sie ab. Sonst den Ordner zurückverschieben und die App neu starten.\nFür ein komplettes OpenDeck-Zurücksetzen OpenDeck beenden, die vorhandenen Ordner OpenDeck\\profiles und OpenDeck\\settings aus dem datierten Ordner zurück nach %APPDATA%\\opendeck kopieren (vorhandene Dateien dabei ersetzen) und den alten Plugin-Ordner zurücklegen.",
           "callout": "moved.txt prüfen, dann zurücklegen"
         },
         "uninstall": {

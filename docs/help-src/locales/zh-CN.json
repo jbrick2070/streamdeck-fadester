@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "放回移走的文件夹",
-          "text": "安装程序从不删除旧插件文件夹，而是移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日期>\\StreamDeck 或 OpenDeck，并在 moved.txt 中记录原路径。\n放回步骤：先退出 Stream Deck（时钟旁图标→**退出 Stream Deck**）或 OpenDeck（关闭窗口和托盘图标→**Quit**）。打开 moved.txt 中的目录；若已有同名文件夹则停止并保留两者，否则移回并重启应用。\n回退 OpenDeck 升级：退出 OpenDeck，把备份里的 OpenDeck\\profiles 和 OpenDeck\\settings（如有）复制回 %APPDATA%\\opendeck 替换原文件，再放回旧插件文件夹。",
+          "text": "安装程序从不删除旧插件文件夹，而是移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日期>\\StreamDeck 或 OpenDeck，并在 moved.txt 中记录原路径。\n放回步骤：先退出 Stream Deck（时钟旁图标→**退出 Stream Deck**）或 OpenDeck（关闭窗口和托盘图标→**Quit**）。打开 moved.txt 中的目录；若已有同名文件夹则停止并保留两者，否则移回并重启应用。\n回退 OpenDeck 升级：退出 OpenDeck，把备份中存在的 OpenDeck\\profiles 和 OpenDeck\\settings 复制回 %APPDATA%\\opendeck 替换原文件，再放回旧插件文件夹。",
           "callout": "查看 moved.txt 再放回原处"
         },
         "uninstall": {

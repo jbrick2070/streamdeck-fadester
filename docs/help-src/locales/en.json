@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "Put a moved folder back",
-          "text": "Setup never deletes old plugin folders — it moves them into %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<date>\\StreamDeck or OpenDeck, with their original paths in moved.txt.\nTo restore: quit Stream Deck (icon beside the clock → **Quit Stream Deck**) or OpenDeck (close window and tray icon → **Quit**). Open the folder listed in moved.txt; if a folder with the same name is already there, stop and leave both alone. Otherwise move the folder back and restart the app.\nTo roll back an OpenDeck upgrade, quit OpenDeck, copy OpenDeck\\profiles and (if present) OpenDeck\\settings from the dated backup back into %APPDATA%\\opendeck, replacing the files there, then put the old plugin folder back.",
+          "text": "Setup never deletes old plugin folders — it moves them into %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<date>\\StreamDeck or OpenDeck, with their original paths in moved.txt.\nTo restore: quit Stream Deck (icon beside the clock → **Quit Stream Deck**) or OpenDeck (close window and tray icon → **Quit**). Open the folder listed in moved.txt; if a folder with the same name is already there, stop and leave both alone. Otherwise move the folder back and restart the app.\nTo roll back an OpenDeck upgrade, quit OpenDeck, copy whichever of OpenDeck\\profiles and OpenDeck\\settings are in the dated backup back into %APPDATA%\\opendeck, replacing the files there, then put the old plugin folder back.",
           "callout": "Check moved.txt, then move back"
         },
         "uninstall": {

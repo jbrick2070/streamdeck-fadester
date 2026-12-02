@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "Colocar de volta uma pasta movida",
-          "text": "O instalador nunca apaga pastas antigas de plugin — move para %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<data>\\StreamDeck ou OpenDeck, com a origem anotada em moved.txt.\nPara devolver: feche o Stream Deck (ícone perto do relógio → **Quit Stream Deck**) ou OpenDeck (janela e ícone → **Quit**). Abra a pasta citada em moved.txt; se já existir outra com o mesmo nome, pare e deixe as duas. Senão, mova de volta e abra o app.\nPara desfazer um upgrade do OpenDeck, feche o OpenDeck, copie OpenDeck\\profiles e (se existir) OpenDeck\\settings do backup datado de volta para %APPDATA%\\opendeck substituindo os arquivos atuais, e devolva a pasta do plugin antigo.",
+          "text": "O instalador nunca apaga pastas antigas de plugin — move para %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<data>\\StreamDeck ou OpenDeck, com a origem anotada em moved.txt.\nPara devolver: feche o Stream Deck (ícone perto do relógio → **Quit Stream Deck**) ou OpenDeck (janela e ícone → **Quit**). Abra a pasta citada em moved.txt; se já existir outra com o mesmo nome, pare e deixe as duas. Senão, mova de volta e abra o app.\nPara desfazer um upgrade do OpenDeck, feche o OpenDeck, copie as pastas OpenDeck\\profiles e OpenDeck\\settings presentes no backup datado de volta para %APPDATA%\\opendeck substituindo os arquivos atuais, e devolva a pasta do plugin antigo.",
           "callout": "Confira moved.txt e devolva a pasta"
         },
         "uninstall": {

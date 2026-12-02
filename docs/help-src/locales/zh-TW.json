@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "放回移走的資料夾",
-          "text": "安裝程式絕不刪除舊外掛資料夾，而是移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日期>\\StreamDeck 或 OpenDeck，並在 moved.txt 記下原路徑。\n放回方式：先結束 Stream Deck（時鐘旁圖示→**退出 Stream Deck**）或 OpenDeck（關閉視窗與系統匣圖示→**Quit**）。開啟 moved.txt 中的目錄；若已有同名資料夾就停下來並保留兩者，否則移回並重新啟動應用程式。\n還原 OpenDeck 升級：結束 OpenDeck，把備份裡的 OpenDeck\\profiles 和 OpenDeck\\settings（若有）複製回 %APPDATA%\\opendeck 覆蓋原有檔案，再放回舊外掛資料夾。",
+          "text": "安裝程式絕不刪除舊外掛資料夾，而是移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日期>\\StreamDeck 或 OpenDeck，並在 moved.txt 記下原路徑。\n放回方式：先結束 Stream Deck（時鐘旁圖示→**退出 Stream Deck**）或 OpenDeck（關閉視窗與系統匣圖示→**Quit**）。開啟 moved.txt 中的目錄；若已有同名資料夾就停下來並保留兩者，否則移回並重新啟動應用程式。\n還原 OpenDeck 升級：結束 OpenDeck，把備份中存在的 OpenDeck\\profiles 和 OpenDeck\\settings 複製回 %APPDATA%\\opendeck 覆蓋原有檔案，再放回舊外掛資料夾。",
           "callout": "查看 moved.txt 再放回原處"
         },
         "uninstall": {

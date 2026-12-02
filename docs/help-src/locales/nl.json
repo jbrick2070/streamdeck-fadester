@@ -571,7 +571,7 @@
           "callout": "Eerst back-up — er wordt niets gewist"
         },
         "old-vjster-plugin": {
-          "title": "De oude VJster-plugin",
+          "title": "De oude VJster-plug-in",
           "text": "Fadester for OBS bevat VJster al, en er werkt maar één VJster-koppeling tegelijk. Verwijder de oude plug-in en plaats knoppen met een vraagteken opnieuw vanuit **Fadester for OBS**.\nStream Deck: tandwiel rechtsboven → **Preferences** → **Plugins** → kies **VJster** → klik linksonder op **−**. Werd het overgeslagen omdat Stream Deck open stond, sluit Stream Deck dan naast de klok (**Quit Stream Deck**) en draai setup opnieuw.\nOpenDeck: laat setup het verplaatsen met behoud van je knoppen ([Oudere plug-ins in OpenDeck vervangen](page:setup#opendeck-upgrade)), of sluit OpenDeck en verplaats %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin naar je Bureaublad.",
           "callout": "Kies VJster en klik op −"
         },
@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "Een verplaatste map terugzetten",
-          "text": "Setup wist nooit oude plug-inmappen — het verplaatst ze naar %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<datum>\\StreamDeck of OpenDeck, met het oude pad in moved.txt.\nTerugzetten: sluit Stream Deck (pictogram naast de klok → **Quit Stream Deck**) of OpenDeck (venster en pictogram → **Quit**). Open de map uit moved.txt; staat er al een map met dezelfde naam, stop dan en laat beide staan. Verplaats anders de map terug en herstart de app.\nEen OpenDeck-upgrade terugdraaien: sluit OpenDeck, kopieer OpenDeck\\profiles en (indien aanwezig) OpenDeck\\settings uit de back-up terug naar %APPDATA%\\opendeck en vervang de bestaande bestanden daar, en zet daarna de oude plug-inmap terug.",
+          "text": "Setup wist nooit oude plug-inmappen — het verplaatst ze naar %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<datum>\\StreamDeck of OpenDeck, met het oude pad in moved.txt.\nTerugzetten: sluit Stream Deck (pictogram naast de klok → **Quit Stream Deck**) of OpenDeck (venster en pictogram → **Quit**). Open de map uit moved.txt; staat er al een map met dezelfde naam, stop dan en laat beide staan. Verplaats anders de map terug en herstart de app.\nEen OpenDeck-upgrade terugdraaien: sluit OpenDeck, kopieer de aanwezige mappen OpenDeck\\profiles en OpenDeck\\settings uit de back-up terug naar %APPDATA%\\opendeck en vervang de bestaande bestanden daar, en zet daarna de oude plug-inmap terug.",
           "callout": "Kijk in moved.txt en zet terug"
         },
         "uninstall": {

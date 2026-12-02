@@ -278,6 +278,8 @@ tbody th { font-weight: 650; }
   main { padding: 0 16px 32px; }
   .bar { padding: 10px 16px; }
   .brand span { font-size: .95rem; }
+  .topic { padding: 14px; }
+  .topic-body .pic-frame { margin: 0 -6px; border-radius: 14px; }
 }
 
 /* ---- Pictures (inline SVG): the same colours as the page, so they follow light and dark ---- */

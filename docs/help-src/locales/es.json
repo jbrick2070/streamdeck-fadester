@@ -595,7 +595,7 @@
         },
         "put-back": {
           "title": "Devolver una carpeta movida",
-          "text": "El instalador nunca borra carpetas de plugins antiguas — las mueve a %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<fecha>\\StreamDeck u OpenDeck y apunta su origen en moved.txt.\nPara restaurar: cierra Stream Deck (icono junto al reloj → **Salir de Stream Deck**) u OpenDeck (ventana e icono junto al reloj → **Quit**). Abre la carpeta indicada en moved.txt; si ya hay una carpeta con el mismo nombre, detente y déjalas igual. Si no, devuélvela y abre la app.\nPara deshacer una actualización de OpenDeck, cierra OpenDeck, copia OpenDeck\\profiles y (si existe) OpenDeck\\settings de la copia con fecha de vuelta a %APPDATA%\\opendeck reemplazando los archivos existentes, y devuelve la carpeta del plugin antiguo.",
+          "text": "El instalador nunca borra carpetas de plugins antiguas — las mueve a %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<fecha>\\StreamDeck u OpenDeck y apunta su origen en moved.txt.\nPara restaurar: cierra Stream Deck (icono junto al reloj → **Salir de Stream Deck**) u OpenDeck (ventana e icono junto al reloj → **Quit**). Abre la carpeta indicada en moved.txt; si ya hay una carpeta con el mismo nombre, detente y déjalas igual. Si no, devuélvela y abre la app.\nPara deshacer una actualización de OpenDeck, cierra OpenDeck, copia las carpetas OpenDeck\\profiles y OpenDeck\\settings que haya en la copia con fecha de vuelta a %APPDATA%\\opendeck reemplazando los archivos existentes, y devuelve la carpeta del plugin antiguo.",
           "callout": "Revisa moved.txt y devuélvela"
         },
         "uninstall": {

@@ -316,15 +316,17 @@ function Test-Checksum {
 }
 
 function Test-ObsRunning {
+  # Uses Playlister (which has no OBS-running guard of its own): Midi Fadester 1.7.0+ also refuses while OBS runs,
+  # so testing with Playlister ensures the broken-OBS mutation proves Suite Setup's own guard blocks installation.
   Write-Host 'obs-running: setup refuses to touch plugins while OBS is open, and never closes it'
   $fake = Join-Path $work 'obs64.exe'
   Copy-Item -LiteralPath (Join-Path $env:WINDIR 'System32\ping.exe') -Destination $fake
   $obs = Start-Process -FilePath $fake -ArgumentList '-n', '600', '127.0.0.1' -WindowStyle Hidden -PassThru
   try {
-    $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'obs-running'
+    $r = Run-Setup $Setup @('/COMPONENTS="obs\pl"') 'obs-running'
     Check ($r.Code -ne 0) "setup exits with an error while obs64.exe runs (exit $($r.Code))"
     Check ($r.Log -cmatch 'OBS-RUNNING:') 'log says why'
-    Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester was not installed'
+    Check (-not (Installed $c.playlister.appId)) 'Playlister was not installed'
     Check (-not $obs.HasExited) 'obs64.exe is still running'
   } finally { if (-not $obs.HasExited) { Stop-Process -Id $obs.Id -Force } }
 }
@@ -1339,23 +1341,25 @@ function Test-SuiteUninstallMissingPart {
 }
 
 function Test-SuiteUninstallObsRunning {
+  # Uses Playlister (which has no OBS-running guard of its own): Midi Fadester 1.7.0+'s uninstaller also refuses
+  # while OBS runs, so testing with Playlister ensures the broken-OBS mutation proves Suite Setup's own guard blocks removal.
   Write-Host 'uninstall-obs-running: the suite never removes an OBS plugin while OBS runs, and never closes OBS'
-  $r = Run-Setup $Setup @('/COMPONENTS="obs\mf"') 'uninstall-obs-install'
+  $r = Run-Setup $Setup @('/COMPONENTS="obs\pl"') 'uninstall-obs-install'
   Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
-  # The precondition: the suite installed Midi Fadester itself, so its uninstaller would remove it.
-  Check ($r.Log -cmatch 'OWNER: Midi Fadester new') 'Midi Fadester is recorded as the suite''s (precondition)'
+  # The precondition: the suite installed Playlister itself, so its uninstaller would remove it.
+  Check ($r.Log -cmatch 'OWNER: Playlister new') 'Playlister is recorded as the suite''s (precondition)'
   $obs = Start-Pretend 'obs64.exe'
   try {
     $u = Uninstall-Suite 'uninstall-obs-running'
     Check ($u -and $u.Code -ne 0) "the suite's uninstaller refuses (exit $($u.Code))"
     Check ($u.Log -cmatch 'UNINSTALL-OBS-RUNNING:') 'its log says why'
-    Check (Installed $c.midiFadester.appId) 'Midi Fadester is still installed while OBS runs'
+    Check (Installed $c.playlister.appId) 'Playlister is still installed while OBS runs'
     Check (Installed $m.suiteAppId) 'the suite''s entry stays'
     Check (-not $obs.HasExited) 'obs64.exe is still running'
   } finally { if (-not $obs.HasExited) { Stop-Process -Id $obs.Id -Force } }
   $u = Uninstall-Suite 'uninstall-obs-closed'
   Check ($u -and $u.Code -eq 0) "with OBS closed it succeeds (exit $($u.Code))"
-  Check (-not (Installed $c.midiFadester.appId)) 'Midi Fadester removed'
+  Check (-not (Installed $c.playlister.appId)) 'Playlister removed'
 }
 
 # Codex final review, finding 5: a process query that fails is "cannot tell", which counts as OBS running, at install and

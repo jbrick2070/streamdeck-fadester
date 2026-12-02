@@ -5,19 +5,19 @@
   "components": {
     "midiFadester": {
       "name": "Midi Fadester (includes Visual Sidechain)",
-      "version": "1.5.1",
+      "version": "1.7.0",
       "appId": "8F4A92C1-5B3E-4D17-9A62-3C8E71D40F59",
-      "file": "midi-fadester-1.5.1-windows-x64-Installer.exe",
-      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.5.1/midi-fadester-1.5.1-windows-x64-Installer.exe",
-      "sha256": "9c63b84fa3fe240dd4a5fb5d9607978532ceb8fd203d33fe172a3b82fa0a230a"
+      "file": "midi-fadester-1.7.0-windows-x64-Installer.exe",
+      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.7.0/midi-fadester-1.7.0-windows-x64-Installer.exe",
+      "sha256": "4a05ad9b47366767e724863a1582f5990f0ee89d96b0b6b8320472406098e7b5"
     },
     "playlister": {
       "name": "Playlister",
-      "version": "1.5.1",
+      "version": "1.7.0",
       "appId": "E1214DB1-63FD-4CB4-84CE-825EF8D2C21D",
-      "file": "obs-playlister-1.5.1-windows-x64-Installer.exe",
-      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.5.1/obs-playlister-1.5.1-windows-x64-Installer.exe",
-      "sha256": "8f31b9e3ca49c12824672e13ad8a7f2acd44b89a59920b924c8ee4a537ed2412"
+      "file": "obs-playlister-1.7.0-windows-x64-Installer.exe",
+      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.7.0/obs-playlister-1.7.0-windows-x64-Installer.exe",
+      "sha256": "08e8e3f827dea96110c4480d62bdbb7afbdfde73ec1e9cc78c9cdfd62fad21f1"
     },
     "fadesterForObs": {
       "name": "Fadester for OBS (Stream Deck and OpenDeck, includes VJster)",

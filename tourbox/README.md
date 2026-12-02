@@ -88,7 +88,7 @@ On **Assignments**, pick the Music and Content inputs, a mic, a media or Playlis
 | What happens | What to do |
 | --- | --- |
 | A dial changed the wrong thing | Check that **OBS Fadester for TourBox** is the active preset, release any held button, and turn Auto Switch off in Console. |
-| The manual fade will not start | Check OBS 33, two different scenes, Studio Mode, a Fade among OBS's scene transitions and a visible T-bar. Then press Side + Dial to reset. |
+| The manual fade will not start | Check OBS 33 (or Midi Fadester 1.7.0 in OBS), two different scenes, Studio Mode, a Fade among OBS's scene transitions and (without Midi Fadester) a visible T-bar. Then press Side + Dial to reset. |
 | Activity says Midi Fadester in OBS did not answer, so the T-bar is off | The T-bar stays off until the next connection; Fade and Cut work. Check Midi Fadester in OBS (**Tools → Midi Fadester**), then press **Stop** and **Start**. |
 | No shortcut responds | Check **Activity** for a connection error or a shortcut another app already uses; stop that app and restart the controls. |
 

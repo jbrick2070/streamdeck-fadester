@@ -46,7 +46,7 @@ OBS · VJ · vision mixer · game controller · Xbox controller · TourBox · li
 
 ## Additional system requirements
 
-OBS Studio with its WebSocket server on (the T-bar needs OBS Studio 33 in Studio Mode). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
+OBS Studio with its WebSocket server on (the T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 in OBS). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
 
 ## Copyright and trademark info
 

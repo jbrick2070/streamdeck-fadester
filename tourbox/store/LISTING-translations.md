@@ -352,7 +352,7 @@ OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，
 
 Fadester Companion maakt van de controllers die je al hebt een beeldmixer voor OBS Studio die je met je handen bedient.
 
-Trek aan de rechtertrigger van een Xbox- of andere XInput-gamecontroller zoals aan een echte T-bar, en de T-bar van OBS zelf volgt. Houd A vast om de mix verder te duwen en laat los om hem halverwege te laten staan. Met de D-pad omhoog en omlaag loop je door je scènelijst, de linkertrigger dempt je muziek zolang je hem vasthoudt, en met de sticks regel je de dekking en de mengmodus van een laag en de snelheid van een YouTube-video via het gratis VJster, in Chrome of in een OBS-browserbron. Elke knop kun je opnieuw toewijzen, met een tweede laag zolang je LB vasthoudt, en in de eenvoudige modus vraagt overschakelingen naar Programma om kort vasthouden, zodat een per ongeluk aangeraakte knop niets doet.
+Trek aan de rechtertrigger van een Xbox- of andere XInput-gamecontroller zoals aan een echte T-bar, en de T-bar van OBS zelf volgt. Houd A vast om de mix verder te duwen en laat los om hem halverwege te laten staan. Met de D-pad omhoog en omlaag loop je door je scènelijst, de linkertrigger dempt je muziek zolang je hem vasthoudt, en met de sticks regel je de dekking en de mengmodus van een laag en de snelheid van een YouTube-video via het gratis VJster, in Chrome of in een OBS-browserbron. Elke knop kun je opnieuw toewijzen, met een tweede laag zolang je LB vasthoudt, en in de eenvoudige modus vragen wissels naar Programma om kort vasthouden, zodat een per ongeluk aangeraakte knop niets doet.
 
 Heb je een TourBox? Dezelfde Companion bedient die ook: de Dial is je T-bar, met Scroll zet je scènes in Voorvertoning en de Knob regelt de videosnelheid.
 

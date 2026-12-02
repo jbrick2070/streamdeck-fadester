@@ -552,12 +552,12 @@
         },
         "install": {
           "title": "While it installs",
-          "text": "Setup installs each ticked part in turn and shows its progress, for example (2 of 3). Any older plugin replacement runs here too.\nSetup never closes your apps. If OBS, Fadester Companion, or OpenDeck (when adding the plugin) must close first, setup asks before changing anything. If Stream Deck or OpenDeck is open during an old-copy replacement, that copy stays and the last page tells you to close it and re-run setup.",
+          "text": "Setup installs each ticked part in turn and shows its progress, for example (2 of 3). Any older plugin replacement runs here too.\nSetup never closes your apps. If OBS, Fadester Companion, or OpenDeck (when adding the plugin) must close first, setup tells you before changing anything. If Stream Deck or OpenDeck is open during an old-copy replacement, that copy stays and the last page tells you to close it and re-run setup.",
           "callout": "Parts install one by one"
         },
         "finish": {
           "title": "The last page",
-          "text": "Each installed part gets one summary line. Leftover items that need attention get their own line ending in **Help**.\nWith **Open Fadester Companion** ticked, **Finish** starts it (beside the clock if the store page opens too, so it doesn't cover the browser). With **Add VJster to Chrome** ticked, **Finish** opens the Chrome Web Store — click **{{ui:addToChrome}}** there. If Windows must restart now, nothing else opens.\nIf OpenDeck was skipped (linked folder, or run under another account), nothing changed in OpenDeck: add **Fadester for OBS** from OpenDeck's **Plugins** tab ([OpenDeck guide](page:opendeck#install)), or run setup again signed in as yourself.",
+          "text": "Each installed part gets one summary line. Leftover items that need attention get their own line ending in **Help**.\nWith **Open Fadester Companion** ticked, **Finish** starts it (beside the clock if the store page opens too, so it doesn't cover the browser). With **Add VJster to Chrome** ticked, **Finish** opens the Chrome Web Store — click **{{ui:addToChrome}}** there. If Windows asks to restart and you choose to restart now, nothing else opens.\nIf OpenDeck was skipped (linked folder, or run under another account), nothing changed in OpenDeck: click **Plugins** in OpenDeck and install **Fadester for OBS** ([OpenDeck guide](page:opendeck#install)), or run setup again signed in as yourself.",
           "callout": "Finish opens the ticked items"
         },
         "finish-removal": {
@@ -567,7 +567,7 @@
         },
         "opendeck-upgrade": {
           "title": "Replace your older plugins in OpenDeck",
-          "text": "With OpenDeck closed and current Fadester for OBS present (or ticked via **Add Fadester for OBS to OpenDeck**), setup replaces the pre-0.10 Fadester for OBS or separate VJster plugin automatically: 1) backs up layouts and settings to %LOCALAPPDATA%\\Fadester Suite\\Moved aside, 2) moves every key, dial, and plugin setting over to current Fadester for OBS, and 3) moves the old plugin folder into that backup ([Put a moved folder back](page:setup#put-back)).\nOpenDeck must be closed first — close its window, right-click any icon beside the clock → **Quit**, then re-run setup. If an unfinished save file (.json.bak or .json.temp) is present, open and quit OpenDeck once, then re-run setup.\nIf a key uses an unknown action, a layout cannot be read, or the OBS connection of the separate VJster plugin, or of the VJster in the older Fadester for OBS, differs from current Fadester for OBS, setup leaves that plugin untouched so your keys keep working.",
+          "text": "With OpenDeck closed and current Fadester for OBS present (or ticked via **Add Fadester for OBS to OpenDeck**), setup replaces the pre-0.10 Fadester for OBS or separate VJster plugin automatically: 1) backs up layouts and settings to %LOCALAPPDATA%\\Fadester Suite\\Moved aside, 2) moves every key and dial to current Fadester for OBS and carries over missing plugin settings, and 3) moves the old plugin folder into that backup ([Put a moved folder back](page:setup#put-back)).\nOpenDeck must be closed first — close its window, right-click any icon beside the clock → **Quit**, then re-run setup. If an unfinished save file (.json.bak or .json.temp) is present, open and quit OpenDeck once, then re-run setup.\nIf a key uses an unknown action, a layout cannot be read, or the OBS connection of the separate VJster plugin, or of the VJster in the older Fadester for OBS, differs from current Fadester for OBS, setup leaves that plugin untouched so your keys keep working.",
           "callout": "Backed up first — nothing deleted"
         },
         "old-vjster-plugin": {
@@ -595,12 +595,12 @@
         },
         "put-back": {
           "title": "Put a moved folder back",
-          "text": "Setup never deletes old plugin folders — it moves them into %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<date>\\StreamDeck or OpenDeck, with their original paths in moved.txt.\nTo restore: quit Stream Deck (icon beside the clock → **Quit Stream Deck**) or OpenDeck (close window and tray icon → **Quit**). Open the folder listed in moved.txt; if a folder with the same name is already there, stop and leave both alone. Otherwise move the folder back and restart the app.\nTo roll back an OpenDeck upgrade, quit OpenDeck, copy OpenDeck\\profiles and OpenDeck\\settings from the dated backup back into %APPDATA%\\opendeck, then put the old plugin folder back.",
+          "text": "Setup never deletes old plugin folders — it moves them into %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<date>\\StreamDeck or OpenDeck, with their original paths in moved.txt.\nTo restore: quit Stream Deck (icon beside the clock → **Quit Stream Deck**) or OpenDeck (close window and tray icon → **Quit**). Open the folder listed in moved.txt; if a folder with the same name is already there, stop and leave both alone. Otherwise move the folder back and restart the app.\nTo roll back an OpenDeck upgrade, quit OpenDeck, copy OpenDeck\\profiles and (if present) OpenDeck\\settings from the dated backup back into %APPDATA%\\opendeck, replacing the files there, then put the old plugin folder back.",
           "callout": "Check moved.txt, then move back"
         },
         "uninstall": {
           "title": "Remove Fadester Suite",
-          "text": "Uninstalling Fadester Suite in Windows Installed apps opens **Remove Fadester Suite**. Ticked parts are removed; unticked parts stay installed. Click **Remove** at the bottom right to go on.\nChrome and Stream Deck own their own add-ons: VJster stays in Chrome ([Remove VJster from Chrome](page:setup#uninstall-vjster)), and Fadester for OBS stays in Stream Deck (gear icon top right → **Preferences** → **Plugins** → select it → **−** bottom left).\n**Also remove VJster from Chrome** appears only if an earlier setup registered VJster PC-wide. It starts unticked with a reason — **Fadester Companion still uses VJster, so this starts unticked.** or **Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.** — unless nothing on the PC still uses VJster. If you tick it, Chrome removes VJster across profiles after a full Chrome exit (**⋮** top right). Quiet uninstalls never touch it.",
+          "text": "Uninstalling Fadester Suite in Windows Installed apps opens **Remove Fadester Suite**. Ticked parts are removed; unticked parts stay installed. Click **Remove** at the bottom right to go on.\nChrome and Stream Deck own their own add-ons: VJster stays in Chrome ([Remove VJster from Chrome](page:setup#uninstall-vjster)), and Fadester for OBS stays in Stream Deck (gear icon top right → **Preferences** → **Plugins** → select it → **−** bottom left).\n**Also remove VJster from Chrome** appears only if an earlier setup registered VJster for every Windows account and Chrome profile on this PC. It starts ticked only when setup can check the PC and is sure nothing still uses VJster; otherwise it starts unticked with a reason — **Fadester Companion still uses VJster, so this starts unticked.** or **Setup cannot check every Windows account and Chrome profile on this PC, so this starts unticked.** If ticked, Chrome removes VJster from every profile the next time Chrome starts after you close it completely (**⋮** top right). Quiet uninstalls never touch it.",
           "callout": "Untick anything to keep, then click Remove"
         },
         "uninstall-vjster": {
@@ -610,8 +610,8 @@
         },
         "uninstall-settings": {
           "title": "Deleting Fadester Companion's settings",
-          "text": "When **Also delete Fadester Companion's settings** is ticked and you click **Remove**, setup asks once more with three buttons: **Delete settings and remove** (permanent), **Go back** (returns to the list with your choices kept), or **Cancel** (removes nothing).\nTo keep your settings, untick the box before clicking **Remove**. Quiet uninstalls never delete settings.",
-          "callout": "Three choices — Go back keeps settings"
+          "text": "**Also delete Fadester Companion's settings** starts ticked when offered. When you click **Remove**, setup asks once more with three buttons: **Delete settings and remove** (permanent), **Go back** (returns to the list with your choices still ticked), or **Cancel** (removes nothing).\nTo keep your settings, untick the box before clicking **Remove**. Quiet uninstalls never delete settings.",
+          "callout": "Three choices — Go back returns to the list"
         },
         "companion-setup": {
           "title": "Fadester Companion's own setup",
@@ -620,8 +620,8 @@
         },
         "companion-uninstall": {
           "title": "Remove Fadester Companion",
-          "text": "Uninstalling Fadester Companion in Windows Installed apps opens **Remove Fadester Companion**. Click **Remove** bottom right (closes Companion if open), or **Cancel** to keep everything.\nWith **Also delete Fadester Companion's settings** ticked, **Remove** asks once more: **Delete settings and remove** (permanent), **Go back** (keeps your choices), or **Cancel**. Untick the box to keep your settings — the last window shows their folder.\nThat box is hidden if the Microsoft Store edition is also installed (they share settings), or if you uninstalled using another account's password. Quiet uninstalls never delete settings.",
-          "callout": "Keep settings by unticking the box"
+          "text": "Uninstalling Fadester Companion in Windows Installed apps opens **Remove Fadester Companion**. Click **Remove** bottom right (closes Companion if open), or **Cancel** to keep everything.\n**Also delete Fadester Companion's settings** starts ticked when offered. Clicking **Remove** asks once more: **Delete settings and remove** (permanent), **Go back** (returns with your choices kept), or **Cancel**. Untick the box to keep your settings — the last window shows their folder.\nThat box is hidden if the Microsoft Store edition is also installed (they share settings), or if you uninstalled using another account's password. Quiet uninstalls never delete settings.",
+          "callout": "Clear the box to keep your settings"
         }
       }
     }

@@ -165,7 +165,7 @@
         { "id": "uninstall-vjster", "picture": "setup-uninstall-vjster" },
         { "id": "uninstall-settings", "picture": "setup-uninstall-settings" },
         { "id": "companion-setup", "picture": "setup-companion" },
-        { "id": "companion-uninstall", "picture": "setup-uninstall-settings" }
+        { "id": "companion-uninstall", "picture": "setup-companion-uninstall" }
       ]
     },
     "fadester-desk": {

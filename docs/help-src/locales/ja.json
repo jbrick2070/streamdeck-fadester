@@ -547,17 +547,17 @@
       "topics": {
         "choose": {
           "title": "インストールするものを選ぶ",
-          "text": "この PC に必要な項目に自動でチェックが入ります。必要に応じて変更し、右下の**インストール**をクリックします。**Fadester for OBS を OpenDeck に追加する**は Fadester for OBS のすぐ下にあり、先に OpenDeck を終了しておきます。\n古いコピーの置き換えはインストール時に自動で行われます（追加チェックは不要。Fadester for OBS または**Fadester for OBS を OpenDeck に追加する**を選ぶと下の欄に詳細が出ます）。OpenDeck ではバックアップ後にキーを残して移行し（[OpenDeck の古いプラグインを置き換える](page:setup#opendeck-upgrade)）、Stream Deck では未使用の単独 VJster フォルダを日付付きバックアップへ移します（[元に戻す](page:setup#put-back)）。\nこのために Stream Deck や OpenDeck を閉じるよう求めることはありません。開いていれば変更せず、最後の画面で終了して再実行するよう案内します。",
+          "text": "この PC に必要な項目に自動でチェックが入ります。必要に応じて変更し、右下の**インストール**をクリックします。**Fadester for OBS を OpenDeck に追加する**は Fadester for OBS のすぐ下にあり、先に OpenDeck を終了しておきます。\n古いコピーの置き換えはインストール時に自動で行われます（追加チェックは不要。Fadester for OBS または**Fadester for OBS を OpenDeck に追加する**を選ぶと下の欄に詳細が出ます）。OpenDeck ではバックアップ後にキーを残して移行し（[OpenDeck の古いプラグインを置き換える](page:setup#opendeck-upgrade)）、Stream Deck では未使用の単独 VJster フォルダーを日付付きバックアップへ移します（[元に戻す](page:setup#put-back)）。\nこのために Stream Deck や OpenDeck を閉じるよう求めることはありません。開いていれば変更せず、最後の画面で終了して再実行するよう案内します。",
           "callout": "項目を確認して「インストール」"
         },
         "install": {
           "title": "インストール中",
-          "text": "チェックした項目を順にインストールし、（2 / 3）のように進み具合を表示します。古いプラグインの置き換えもここで行われます。\nセットアップがアプリを自動で閉じることはありません。OBS、Fadester Companion、または追加先の OpenDeck を閉じる必要がある場合は変更前に案内します。古いコピーの置き換え時に Stream Deck や OpenDeck が開いているとそのまま残し、最後の画面で終了して再実行するよう案内します。",
-          "callout": "チェック項目を順に入れます"
+          "text": "チェックした項目を順にインストールし、（2 / 3）のように進み具合を表示します。古いプラグインの置き換えもここで行われます。\nセットアップがアプリを自動で閉じることはありません。OBS、Fadester Companion、または追加先の OpenDeck を閉じる必要がある場合は変更前に知らせます。古いコピーの置き換え時に Stream Deck や OpenDeck が開いているとそのまま残し、最後の画面で終了して再実行するよう案内します。",
+          "callout": "チェック項目を順にインストール"
         },
         "finish": {
           "title": "最後のページ",
-          "text": "各項目に1行の結果が表示されます。対応が必要な古い項目がある場合は、末尾に**ヘルプ**が付いた行が出ます。\n**Fadester Companion を開く**にチェックがあると、**完了**で起動します（ストア画面も開くときはブラウザを隠さないよう時計の横に起動します）。**VJster を Chrome に追加**にチェックがあると Chrome ウェブストアが開くので、**{{ui:addToChrome}}**をクリックします。Windows を今すぐ再起動する場合は他は開きません。\nOpenDeck がスキップされた場合（リンク先フォルダや別アカウント実行時）は何も変更されていません。OpenDeck の**Plugins**から **Fadester for OBS** を追加する（[OpenDeck ガイド](page:opendeck#install)）か、ご自身のアカウントでセットアップを再実行してください。",
+          "text": "各項目に1行の結果が表示されます。対応が必要な古い項目がある場合は、末尾に**ヘルプ**が付いた行が出ます。\n**Fadester Companion を開く**にチェックがあると、**完了**で起動します（ストア画面も開くときはブラウザを隠さないよう時計の横に起動します）。**VJster を Chrome に追加**にチェックがあると Chrome ウェブストアが開くので、**{{ui:addToChrome}}**をクリックします。Windows の再起動確認で今すぐ再起動を選んだ場合、他は開きません。\nOpenDeck がスキップされた場合（リンク先フォルダーや別アカウント実行時）は何も変更されていません。OpenDeck で**Plugins**をクリックして **Fadester for OBS** をインストールする（[OpenDeck ガイド](page:opendeck#install)）か、ご自身のアカウントでセットアップを再実行してください。",
           "callout": "完了でチェック項目が開きます"
         },
         "finish-removal": {
@@ -567,17 +567,17 @@
         },
         "opendeck-upgrade": {
           "title": "OpenDeck の古いプラグインを置き換える",
-          "text": "OpenDeck を閉じた状態で現行の Fadester for OBS がある（または**Fadester for OBS を OpenDeck に追加する**にチェックがある）と、0.10 より前の版や単独 VJster プラグインを自動で置き換えます。1）%LOCALAPPDATA%\\Fadester Suite\\Moved aside へレイアウトと設定をバックアップ、2）キー・ダイヤル・設定を現行の Fadester for OBS へ移行、3）古いプラグインフォルダをバックアップ先へ移動します（[移動したフォルダを元に戻す](page:setup#put-back)）。\nOpenDeck は先に閉じてください（ウィンドウを閉じ、時計の横にアイコンがあれば右クリック→**Quit**）。未完了の保存ファイル（.json.bak や .json.temp）が残っている場合は OpenDeck を一度開いて終了してから再実行してください。\n不明なアクションを使うキーがある、レイアウトを読めない、または単独の VJster プラグインや古い Fadester for OBS 内の VJster の OBS 接続設定が現行と異なる場合は、キーを守るためそのプラグインをそのまま残します。",
+          "text": "OpenDeck を閉じた状態で現行の Fadester for OBS がある（または**Fadester for OBS を OpenDeck に追加する**にチェックがある）と、0.10 より前の版や単独 VJster プラグインを自動で置き換えます。1）%LOCALAPPDATA%\\Fadester Suite\\Moved aside へレイアウトと設定をバックアップ、2）キーとダイヤルを現行の Fadester for OBS へ移行して不足しているプラグイン設定を引き継ぎ、3）古いプラグインフォルダーをバックアップ先へ移動します（[移動したフォルダーを元に戻す](page:setup#put-back)）。\nOpenDeck は先に閉じてください（ウィンドウを閉じ、時計の横にアイコンがあれば右クリック→**Quit**）。未完了の保存ファイル（.json.bak や .json.temp）が残っている場合は OpenDeck を一度開いて終了してから再実行してください。\n不明なアクションを使うキーがある、レイアウトを読めない、または単独の VJster プラグインや古い Fadester for OBS 内の VJster の OBS 接続設定が現行と異なる場合は、キーを守るためそのプラグインをそのまま残します。",
           "callout": "先にバックアップ・削除しません"
         },
         "old-vjster-plugin": {
           "title": "古い VJster プラグイン",
-          "text": "Fadester for OBS には VJster が含まれており、同時に動く VJster 接続は1つだけです。古いプラグインを削除し、はてなマークが出たキーは **Fadester for OBS** から置き直してください。\nStream Deck：右上の歯車→**環境設定**→**Plugins**→**VJster**を選択→左下の**−**。Stream Deck が開いていたためスキップされた場合は、時計の横から**Stream Deckを終了**してセットアップを再実行します。\nOpenDeck：セットアップでキーを残して移行する（[OpenDeck の古いプラグインを置き換える](page:setup#opendeck-upgrade)）か、OpenDeck を終了して %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin をデスクトップへ移します。",
+          "text": "Fadester for OBS には VJster が含まれており、同時に動く VJster 接続は1つだけです。古いプラグインを削除し、はてなマークが出たキーは **Fadester for OBS** から置き直してください。\nStream Deck：右上の歯車→**環境設定**→**プラグイン**→**VJster**を選択→左下の**−**。Stream Deck が開いていたためスキップされた場合は、時計の横から**Stream Deckを終了**してセットアップを再実行します。\nOpenDeck：セットアップでキーを残して移行する（[OpenDeck の古いプラグインを置き換える](page:setup#opendeck-upgrade)）か、OpenDeck を終了して %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin をデスクトップへ移します。",
           "callout": "VJster を選んで − をクリック"
         },
         "old-opendeck-copy": {
           "title": "OpenDeck にある古い Fadester for OBS",
-          "text": "0.10 より前の Fadester for OBS は ID が異なるため、OpenDeck にアクションが二重表示されることがあります。セットアップならキーを残して置き換えられます（[OpenDeck の古いプラグインを置き換える](page:setup#opendeck-upgrade)）。\n手動で外す場合：OpenDeck を終了し（ウィンドウと時計横のアイコン→**Quit**）、%APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin をデスクトップへ移して（io.github フォルダは残す）OpenDeck を再起動し、はてなマークのキーを置き直します。"
+          "text": "0.10 より前の Fadester for OBS は ID が異なるため、OpenDeck にアクションが二重表示されることがあります。セットアップならキーを残して置き換えられます（[OpenDeck の古いプラグインを置き換える](page:setup#opendeck-upgrade)）。\n手動で外す場合：OpenDeck を終了し（ウィンドウと時計横のアイコン→**Quit**）、%APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin をデスクトップへ移して（io.github フォルダーは残す）OpenDeck を再起動し、はてなマークのキーを置き直します。"
         },
         "old-extension": {
           "title": "Chrome にある古い VJster",
@@ -585,22 +585,22 @@
         },
         "both-ids": {
           "title": "Stream Deck に Fadester for OBS が 2 つある",
-          "text": "0.10 より前の Fadester for OBS は ID が異なるため、Stream Deck にアクションが二重表示されることがあります。右上の歯車→**環境設定**→**Plugins**で古い方（バージョン番号が低い方）を選び、左下の**−**をクリックします。はてなマークのキーは現行版から置き直してください。",
+          "text": "0.10 より前の Fadester for OBS は ID が異なるため、Stream Deck にアクションが二重表示されることがあります。右上の歯車→**環境設定**→**プラグイン**で古い方（バージョン番号が低い方）を選び、左下の**−**をクリックします。はてなマークのキーは現行版から置き直してください。",
           "callout": "古い方を選んで − をクリック"
         },
         "old-stream-deck-copy": {
           "title": "Stream Deck にある古い Fadester for OBS",
-          "text": "0.10 より前の Fadester for OBS が Stream Deck にあるため、重複追加しませんでした。右上の歯車→**環境設定**→**Plugins**で古い Fadester for OBS を選んで左下の**−**を押し、Fadester Suite Setup を再実行して、はてなマークのキーを置き直してください。",
+          "text": "0.10 より前の Fadester for OBS が Stream Deck にあるため、重複追加しませんでした。右上の歯車→**環境設定**→**プラグイン**で古い Fadester for OBS を選んで左下の**−**を押し、Fadester Suite Setup を再実行して、はてなマークのキーを置き直してください。",
           "callout": "− で削除してから再実行"
         },
         "put-back": {
           "title": "移動したフォルダーを元に戻す",
-          "text": "セットアップは古いプラグインフォルダを削除せず、%LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日時>\\StreamDeck または OpenDeck に移し、元の場所を moved.txt に記録します。\n戻す手順：Stream Deck（時計横→**Stream Deckを終了**）または OpenDeck（ウィンドウと時計横→**Quit**）を終了します。moved.txt のフォルダを開き、同名フォルダがすでにある場合は中止します。なければフォルダを戻してアプリを起動します。\nOpenDeck の移行を戻すときは、OpenDeck を終了してバックアップ内の OpenDeck\\profiles と OpenDeck\\settings を %APPDATA%\\opendeck に上書きコピーし、古いプラグインフォルダも戻します。",
+          "text": "セットアップは古いプラグインフォルダーを削除せず、%LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日時>\\StreamDeck または OpenDeck に移し、元の場所を moved.txt に記録します。\n戻す手順：Stream Deck（時計横→**Stream Deckを終了**）または OpenDeck（ウィンドウと時計横→**Quit**）を終了します。moved.txt のフォルダーを開き、同名フォルダーがすでにある場合は中止します。なければフォルダーを戻してアプリを起動します。\nOpenDeck の移行を戻すときは、OpenDeck を終了してバックアップ内の OpenDeck\\profiles と（存在すれば）OpenDeck\\settings を %APPDATA%\\opendeck に上書きコピーし、古いプラグインフォルダーも戻します。",
           "callout": "moved.txt を確認して戻します"
         },
         "uninstall": {
           "title": "Fadester Suite の削除",
-          "text": "Windows の「インストールされているアプリ」から削除すると**Fadester Suite の削除**が開きます。チェック項目だけ削除され、外した項目は残ります。右下の**削除**をクリックします。\nChrome と Stream Deck の拡張は各アプリ側で管理されます。VJster は Chrome に残り（[Chrome から VJster を削除](page:setup#uninstall-vjster)）、Fadester for OBS は Stream Deck に残ります（右上の歯車→**環境設定**→**Plugins**→選択→左下の**−**）。\n**Chrome からも VJster を削除する**は、以前のセットアップが PC 全体に VJster を登録していた場合のみ出ます。他に使うものがないと確認できない限り理由付きで未チェックです（**Fadester Companion がまだ VJster を使っているため、最初はチェックが外れています。** または **この PC のすべての Windows アカウントと Chrome プロファイルをセットアップが確認することはできないため、最初はチェックが外れています。**）。チェックすると Chrome を完全終了（右上の**⋮**）して再起動した際に全プロファイルから消えます。サイレント削除では触れません。",
+          "text": "Windows の「インストールされているアプリ」から削除すると**Fadester Suite の削除**が開きます。チェック項目だけ削除され、外した項目は残ります。右下の**削除**をクリックします。\nChrome と Stream Deck の拡張は各アプリ側で管理されます。VJster は Chrome に残り（[Chrome から VJster を削除](page:setup#uninstall-vjster)）、Fadester for OBS は Stream Deck に残ります（右上の歯車→**環境設定**→**プラグイン**→選択→左下の**−**）。\n**Chrome からも VJster を削除する**は、以前のセットアップがこの PC の全 Windows アカウントと Chrome プロファイル向けに VJster を登録していた場合のみ出ます。PC 内を確認できて他に使うものがないと確実なときだけチェックされ、それ以外は理由付きで未チェックです（**Fadester Companion がまだ VJster を使っているため、最初はチェックが外れています。** または **この PC のすべての Windows アカウントと Chrome プロファイルをセットアップが確認することはできないため、最初はチェックが外れています。**）。チェックすると Chrome を完全終了（右上の**⋮**）したあとの次回起動時に全プロファイルから消えます。サイレント削除では触れません。",
           "callout": "残す項目のチェックを外して削除"
         },
         "uninstall-vjster": {
@@ -610,17 +610,17 @@
         },
         "uninstall-settings": {
           "title": "Fadester Companion の設定の削除",
-          "text": "**Fadester Companion の設定も削除する**にチェックを入れて**削除**を押すと、3つのボタンで確認が出ます。**設定ごと削除**（復元不可）、**戻る**（選択を保ったまま一覧へ）、**キャンセル**（何も削除しない）。\n設定を残すには**削除**を押す前にチェックを外してください。サイレント削除では設定を消しません。",
-          "callout": "3つのボタン・戻るで設定を保持"
+          "text": "**Fadester Companion の設定も削除する**は表示されるとき最初からチェックが入っています。**削除**を押すと3つのボタンで確認が出ます。**設定ごと削除**（復元不可）、**戻る**（チェックを保ったまま一覧へ戻る）、**キャンセル**（何も削除しない）。\n設定を残すには**削除**を押す前にチェックを外してください。サイレント削除では設定を消しません。",
+          "callout": "3つのボタン・戻るで一覧へ戻ります"
         },
         "companion-setup": {
           "title": "Fadester Companion 単体のセットアップ",
-          "text": "Fadester Suite Setup は裏で FadesterCompanion-<バージョン>-Setup.exe を実行します。単体起動すると初回はフォルダを選び（**参照**、右下の**インストール**）、更新時は設定を保ったまま上書きします。Companion が起動中なら閉じるか尋ねます（**キャンセル**でそのまま）。\n最後の画面で**Fadester Companion を開く**にチェックがあると**完了**で起動します。初回で Chrome か Edge があると**VJster を Chrome に追加**（Edge のみなら**VJster を Edge に追加**）がストアを開き（そこで**{{ui:addToChrome}}**をクリック）、Companion は時計の横に起動します。\nMicrosoft Store 版が入っている場合は競合防止のため止まります。切り替えるには先に Store 版をアンインストールしてください。",
+          "text": "Fadester Suite Setup は裏で FadesterCompanion-<バージョン>-Setup.exe を実行します。単体起動すると初回はフォルダーを選び（**参照**、右下の**インストール**）、更新時は設定を保ったまま上書きします。Companion が起動中なら閉じるか尋ねます（**キャンセル**でそのまま）。\n最後の画面で**Fadester Companion を開く**にチェックがあると**完了**で起動します。初回で Chrome か Edge があると**VJster を Chrome に追加**（Edge のみなら**VJster を Edge に追加**）がストアを開き（そこで**{{ui:addToChrome}}**をクリック）、Companion は時計の横に起動します。\nMicrosoft Store 版が入っている場合は競合防止のため止まります。切り替えるには先に Store 版をアンインストールしてください。",
           "callout": "導入・更新後に完了で起動"
         },
         "companion-uninstall": {
           "title": "Fadester Companion の削除",
-          "text": "Windows の「インストールされているアプリ」から削除すると**Fadester Companion の削除**が開きます。右下の**削除**（起動中なら終了して実行）か**キャンセル**を選びます。\n**Fadester Companion の設定も削除する**にチェックがあると**削除**時に再確認します。**設定ごと削除**（復元不可）、**戻る**（選択保持）、**キャンセル**。外せば設定が残り、最後の画面にフォルダが表示されます。\nMicrosoft Store 版も入っている場合（設定共有）や別アカウントのパスワードで削除する場合は、このチェック欄は出ません。サイレント削除では設定を消しません。",
+          "text": "Windows の「インストールされているアプリ」から削除すると**Fadester Companion の削除**が開きます。右下の**削除**（起動中なら終了して実行）か**キャンセル**を選びます。\n**Fadester Companion の設定も削除する**は表示されるとき最初からチェックが入っています。**削除**時に再確認します。**設定ごと削除**（復元不可）、**戻る**（選択保持）、**キャンセル**。外せば設定が残り、最後の画面にフォルダーが表示されます。\nMicrosoft Store 版も入っている場合（設定共有）や別アカウントのパスワードで削除する場合は、このチェック欄は出ません。サイレント削除では設定を消しません。",
           "callout": "設定を残すにはチェックを外す"
         }
       }

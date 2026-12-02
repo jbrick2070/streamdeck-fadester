@@ -10,7 +10,7 @@
 <rect class="hl" x="114" y="88" width="22" height="22" rx="6"/><path d="M119 99l4 4 7-8" stroke="var(--on-orange)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <text class="tx-b" x="150" y="104">Fadester Companion</text>
 <rect class="hl" x="114" y="128" width="22" height="22" rx="6"/><path d="M119 139l4 4 7-8" stroke="var(--on-orange)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<text class="tx-b" x="150" y="144">OpenDeck</text>
+<text class="tx-b" x="150" y="144">Fadester for OBS (OpenDeck)</text>
 <!-- Unticked: stays installed -->
 <rect class="win" x="114" y="168" width="22" height="22" rx="6"/>
 <text class="tx-m" x="150" y="184">Midi Fadester</text>

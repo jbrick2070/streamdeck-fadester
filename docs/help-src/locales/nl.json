@@ -543,21 +543,21 @@
       "tile": "Fadester Suite Setup",
       "tileNote": "De suite installeren, opruimen en verwijderen",
       "title": "Fadester Suite Setup",
-      "lead": "Korte uitleg bij elke pagina van de setup, het vervangen van oude plugins en het verwijderen van de suite.",
+      "lead": "Korte uitleg bij elke pagina van de setup, het vervangen van oude plug-ins en het verwijderen van de suite.",
       "topics": {
         "choose": {
           "title": "Kies wat er geïnstalleerd wordt",
-          "text": "Setup vinkt vooraf aan wat deze pc nodig heeft. Pas gerust aan en klik rechtsonder op **Installeren**. **Fadester for OBS aan OpenDeck toevoegen** staat direct onder Fadester for OBS — sluit OpenDeck eerst af.\nOudere kopieën vervangt setup vanzelf tijdens Installeren (geen extra vakje; klik op Fadester for OBS of **Fadester for OBS aan OpenDeck toevoegen** om onderin te zien wat er gebeurt). In OpenDeck maakt setup eerst een back-up en blijven je knoppen behouden ([Oudere plugins in OpenDeck vervangen](page:setup#opendeck-upgrade)); in Stream Deck gaat een ongebruikte losse VJster-map naar een gedateerde back-up ([terugzetten](page:setup#put-back)).\nSetup vraagt hiervoor nooit om Stream Deck of OpenDeck te sluiten — staat er een open, dan verandert daar niets en meldt de laatste pagina dat je die eerst sluit en setup opnieuw draait.",
+          "text": "Setup vinkt vooraf aan wat deze pc nodig heeft. Pas gerust aan en klik rechtsonder op **Installeren**. **Fadester for OBS aan OpenDeck toevoegen** staat direct onder Fadester for OBS — sluit OpenDeck eerst af.\nOudere kopieën vervangt setup vanzelf tijdens Installeren (geen extra vakje; klik op Fadester for OBS of **Fadester for OBS aan OpenDeck toevoegen** om onderin te zien wat er gebeurt). In OpenDeck maakt setup eerst een back-up en blijven je knoppen behouden ([Oudere plug-ins in OpenDeck vervangen](page:setup#opendeck-upgrade)); in Stream Deck gaat een ongebruikte losse VJster-map naar een gedateerde back-up ([terugzetten](page:setup#put-back)).\nSetup vraagt hiervoor nooit om Stream Deck of OpenDeck te sluiten — staat er een open, dan verandert daar niets en geeft de laatste pagina aan dat je die moet sluiten en setup opnieuw moet draaien.",
           "callout": "Kies wat je wilt en klik op Installeren"
         },
         "install": {
           "title": "Tijdens het installeren",
-          "text": "Setup installeert elk aangevinkt onderdeel na elkaar en toont de voortgang, zoals (2 van 3). Ook het vervangen van oudere kopieën gebeurt hier.\nSetup sluit nooit zelf apps af. Als OBS, Fadester Companion of OpenDeck (bij toevoegen) eerst dicht moet, vraagt setup dat vooraf. Staat Stream Deck of OpenDeck open bij het vervangen van een oude kopie, dan blijft die staan en meldt de laatste pagina om te sluiten en setup opnieuw te draaien.",
+          "text": "Setup installeert elk aangevinkt onderdeel na elkaar en toont de voortgang, zoals (2 van 3). Ook het vervangen van oudere kopieën gebeurt hier.\nSetup sluit nooit zelf apps af. Als OBS, Fadester Companion of OpenDeck (bij toevoegen) eerst dicht moet, meldt setup dat voordat er iets verandert. Staat Stream Deck of OpenDeck open bij het vervangen van een oude kopie, dan blijft die staan en geeft de laatste pagina aan dat je de app moet sluiten en setup opnieuw moet draaien.",
           "callout": "Onderdelen worden één voor één geïnstalleerd"
         },
         "finish": {
           "title": "De laatste pagina",
-          "text": "Elk geïnstalleerd onderdeel krijgt één korte regel. Overblijfselen die aandacht vragen krijgen een eigen regel met **Hulp** aan het eind.\nMet **Fadester Companion openen** aangevinkt start **Voltooien** Companion (naast de klok als ook de winkelpagina opent, zodat de browser zichtbaar blijft). Met **VJster aan Chrome toevoegen** aangevinkt opent **Voltooien** de Chrome Web Store — klik daar op **{{ui:addToChrome}}**. Als Windows nu herstart, opent er niets anders.\nWerd OpenDeck overgeslagen (gekoppelde map of ander account), dan bleef OpenDeck ongewijzigd: voeg **Fadester for OBS** toe via **Plugins** in OpenDeck ([OpenDeck-gids](page:opendeck#install)), of draai setup opnieuw onder je eigen Windows-account.",
+          "text": "Elk geïnstalleerd onderdeel krijgt één korte regel. Overblijfselen die aandacht vragen krijgen een eigen regel met **Hulp** aan het eind.\nMet **Fadester Companion openen** aangevinkt start **Voltooien** Companion (naast de klok als ook de winkelpagina opent, zodat de browser zichtbaar blijft). Met **VJster aan Chrome toevoegen** aangevinkt opent **Voltooien** de Chrome Web Store — klik daar op **{{ui:addToChrome}}**. Als Windows vraagt om te herstarten en je nu herstart, opent er niets anders.\nWerd OpenDeck overgeslagen (gekoppelde map of ander account), dan bleef OpenDeck ongewijzigd: klik op **Plugins** in OpenDeck en installeer **Fadester for OBS** ([OpenDeck-gids](page:opendeck#install)), of draai setup opnieuw onder je eigen Windows-account.",
           "callout": "Voltooien opent wat aangevinkt staat"
         },
         "finish-removal": {
@@ -567,17 +567,17 @@
         },
         "opendeck-upgrade": {
           "title": "Je oudere plug-ins in OpenDeck vervangen",
-          "text": "Met OpenDeck gesloten en de huidige Fadester for OBS aanwezig (of aangevinkt via **Fadester for OBS aan OpenDeck toevoegen**) vervangt setup de versie van vóór 0.10 of de losse VJster-plugin vanzelf: 1) maakt een back-up van indelingen en instellingen in %LOCALAPPDATA%\\Fadester Suite\\Moved aside, 2) zet elke knop, draaiknop en plugin-instelling over naar de huidige Fadester for OBS en 3) verplaatst de oude pluginmap naar die back-up ([Verplaatste map terugzetten](page:setup#put-back)).\nOpenDeck moet dicht zijn — sluit het venster, rechtsklik naast de klok → **Quit** en draai setup opnieuw. Staat er een onafgemaakt opslagbestand (.json.bak of .json.temp), open en sluit OpenDeck één keer en draai setup opnieuw.\nGebruikt een knop een onbekende actie, is een indeling onleesbaar of wijkt de OBS-verbinding van de losse VJster-plugin of van VJster in de oudere Fadester for OBS af van de huidige, dan laat setup die plugin ongemoeid zodat je knoppen blijven werken.",
+          "text": "Met OpenDeck gesloten en de huidige Fadester for OBS aanwezig (of aangevinkt via **Fadester for OBS aan OpenDeck toevoegen**) vervangt setup de versie van vóór 0.10 of de losse VJster-plug-in vanzelf: 1) maakt een back-up van indelingen en instellingen in %LOCALAPPDATA%\\Fadester Suite\\Moved aside, 2) zet elke knop en draaiknop over naar de huidige Fadester for OBS en vult ontbrekende plug-ininstellingen aan en 3) verplaatst de oude plug-inmap naar die back-up ([Verplaatste map terugzetten](page:setup#put-back)).\nOpenDeck moet dicht zijn — sluit het venster, rechtsklik naast de klok → **Quit** en draai setup opnieuw. Staat er een onafgemaakt opslagbestand (.json.bak of .json.temp), open en sluit OpenDeck één keer en draai setup opnieuw.\nGebruikt een knop een onbekende actie, is een indeling onleesbaar of wijkt de OBS-verbinding van de losse VJster-plug-in of van VJster in de oudere Fadester for OBS af van de huidige, dan laat setup die plug-in ongemoeid zodat je knoppen blijven werken.",
           "callout": "Eerst back-up — er wordt niets gewist"
         },
         "old-vjster-plugin": {
           "title": "De oude VJster-plugin",
-          "text": "Fadester for OBS bevat VJster al, en er werkt maar één VJster-koppeling tegelijk. Verwijder de oude plugin en plaats knoppen met een vraagteken opnieuw vanuit **Fadester for OBS**.\nStream Deck: tandwiel rechtsboven → **Voorkeuren** → **Plugins** → kies **VJster** → klik linksonder op **−**. Werd het overgeslagen omdat Stream Deck open stond, sluit Stream Deck dan naast de klok (**Quit Stream Deck**) en draai setup opnieuw.\nOpenDeck: laat setup het verplaatsen met behoud van je knoppen ([Oudere plugins in OpenDeck vervangen](page:setup#opendeck-upgrade)), of sluit OpenDeck en verplaats %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin naar je Bureaublad.",
+          "text": "Fadester for OBS bevat VJster al, en er werkt maar één VJster-koppeling tegelijk. Verwijder de oude plug-in en plaats knoppen met een vraagteken opnieuw vanuit **Fadester for OBS**.\nStream Deck: tandwiel rechtsboven → **Preferences** → **Plugins** → kies **VJster** → klik linksonder op **−**. Werd het overgeslagen omdat Stream Deck open stond, sluit Stream Deck dan naast de klok (**Quit Stream Deck**) en draai setup opnieuw.\nOpenDeck: laat setup het verplaatsen met behoud van je knoppen ([Oudere plug-ins in OpenDeck vervangen](page:setup#opendeck-upgrade)), of sluit OpenDeck en verplaats %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin naar je Bureaublad.",
           "callout": "Kies VJster en klik op −"
         },
         "old-opendeck-copy": {
           "title": "De oudere Fadester for OBS in OpenDeck",
-          "text": "Vóór versie 0.10 had Fadester for OBS een andere ID, waardoor acties dubbel in OpenDeck kunnen staan. Setup kan die vervangen met behoud van je knoppen ([Oudere plugins in OpenDeck vervangen](page:setup#opendeck-upgrade)).\nZelf verwijderen: sluit OpenDeck (venster en pictogram naast de klok → **Quit**), verplaats %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin naar je Bureaublad (laat de map io.github staan), herstart OpenDeck en plaats vraagteken-knoppen opnieuw."
+          "text": "Vóór versie 0.10 had Fadester for OBS een andere ID, waardoor acties dubbel in OpenDeck kunnen staan. Setup kan die vervangen met behoud van je knoppen ([Oudere plug-ins in OpenDeck vervangen](page:setup#opendeck-upgrade)).\nZelf verwijderen: sluit OpenDeck (venster en pictogram naast de klok → **Quit**), verplaats %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin naar je Bureaublad (laat de map io.github staan), herstart OpenDeck en plaats vraagteken-knoppen opnieuw."
         },
         "old-extension": {
           "title": "Een oudere VJster in Chrome",
@@ -585,23 +585,23 @@
         },
         "both-ids": {
           "title": "Fadester for OBS twee keer in Stream Deck",
-          "text": "Vóór versie 0.10 had Fadester for OBS een andere ID, waardoor acties dubbel in Stream Deck kunnen staan. Tandwiel rechtsboven → **Voorkeuren** → **Plugins**, kies de oudere Fadester for OBS (lager versienummer) en klik linksonder op **−**. Plaats vraagteken-knoppen opnieuw vanuit de huidige kopie.",
+          "text": "Vóór versie 0.10 had Fadester for OBS een andere ID, waardoor acties dubbel in Stream Deck kunnen staan. Tandwiel rechtsboven → **Preferences** → **Plugins**, kies de oudere Fadester for OBS (lager versienummer) en klik linksonder op **−**. Plaats vraagteken-knoppen opnieuw vanuit de huidige kopie.",
           "callout": "Kies de oudere kopie en klik op −"
         },
         "old-stream-deck-copy": {
           "title": "Een oudere Fadester for OBS in Stream Deck",
-          "text": "In Stream Deck staat een Fadester for OBS van vóór 0.10, dus setup plaatste geen dubbele. Tandwiel rechtsboven → **Voorkeuren** → **Plugins**, kies de oude Fadester for OBS, klik linksonder op **−**, draai Fadester Suite Setup opnieuw en plaats vraagteken-knoppen opnieuw.",
+          "text": "In Stream Deck staat een Fadester for OBS van vóór 0.10, dus setup plaatste geen dubbele. Tandwiel rechtsboven → **Preferences** → **Plugins**, kies de oude Fadester for OBS, klik linksonder op **−**, draai Fadester Suite Setup opnieuw en plaats vraagteken-knoppen opnieuw.",
           "callout": "Verwijder oude kopie met − en herhaal setup"
         },
         "put-back": {
           "title": "Een verplaatste map terugzetten",
-          "text": "Setup wist nooit oude pluginmappen — het verplaatst ze naar %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<datum>\\StreamDeck of OpenDeck, met het oude pad in moved.txt.\nTerugzetten: sluit Stream Deck (pictogram naast de klok → **Quit Stream Deck**) of OpenDeck (venster en pictogram → **Quit**). Open de map uit moved.txt; staat er al een map met dezelfde naam, stop dan en laat beide staan. Verplaats anders de map terug en herstart de app.\nEen OpenDeck-upgrade terugdraaien: sluit OpenDeck, kopieer OpenDeck\\profiles en OpenDeck\\settings uit de back-up terug naar %APPDATA%\\opendeck en zet de oude pluginmap terug.",
+          "text": "Setup wist nooit oude plug-inmappen — het verplaatst ze naar %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<datum>\\StreamDeck of OpenDeck, met het oude pad in moved.txt.\nTerugzetten: sluit Stream Deck (pictogram naast de klok → **Quit Stream Deck**) of OpenDeck (venster en pictogram → **Quit**). Open de map uit moved.txt; staat er al een map met dezelfde naam, stop dan en laat beide staan. Verplaats anders de map terug en herstart de app.\nEen OpenDeck-upgrade terugdraaien: sluit OpenDeck, kopieer OpenDeck\\profiles en (indien aanwezig) OpenDeck\\settings uit de back-up terug naar %APPDATA%\\opendeck en vervang de bestaande bestanden daar, en zet daarna de oude plug-inmap terug.",
           "callout": "Kijk in moved.txt en zet terug"
         },
         "uninstall": {
           "title": "Fadester Suite verwijderen",
-          "text": "Fadester Suite verwijderen via Geïnstalleerde apps opent **Fadester Suite verwijderen**. Aangevinkte delen gaan weg; uitgevinkte blijven staan. Klik rechtsonder op **Verwijderen**.\nChrome en Stream Deck beheren hun eigen extensies: VJster blijft in Chrome ([VJster uit Chrome verwijderen](page:setup#uninstall-vjster)), en Fadester for OBS blijft in Stream Deck (tandwiel rechtsboven → **Voorkeuren** → **Plugins** → kies het → **−** linksonder).\n**VJster ook uit Chrome verwijderen** verschijnt alleen als een oudere setup VJster voor de hele pc registreerde. Het staat uit met reden — **Fadester Companion gebruikt VJster nog, dus dit is eerst niet aangevinkt.** of **Setup kan niet elk Windows-account en Chrome-profiel op deze pc controleren, dus dit is eerst niet aangevinkt.** — tenzij niets op de pc VJster nog gebruikt. Vink je het aan, dan verwijdert Chrome VJster in alle profielen nadat Chrome helemaal is afgesloten (**⋮** rechtsboven). Stille verwijdering raakt dit nooit aan.",
-          "callout": "Vink uit wat mag blijven en klik Verwijderen"
+          "text": "Fadester Suite verwijderen via Geïnstalleerde apps opent **Fadester Suite verwijderen**. Aangevinkte delen gaan weg; uitgevinkte blijven staan. Klik rechtsonder op **Verwijderen**.\nChrome en Stream Deck beheren hun eigen extensies: VJster blijft in Chrome ([VJster uit Chrome verwijderen](page:setup#uninstall-vjster)), en Fadester for OBS blijft in Stream Deck (tandwiel rechtsboven → **Preferences** → **Plugins** → kies het → **−** linksonder).\n**VJster ook uit Chrome verwijderen** verschijnt alleen als een oudere setup VJster voor alle Windows-accounts en Chrome-profielen op deze pc registreerde. Het staat alleen aangevinkt als setup de pc zeker kan controleren en niets op de pc VJster nog gebruikt; anders staat het uit met reden — **Fadester Companion gebruikt VJster nog, dus dit is eerst niet aangevinkt.** of **Setup kan niet elk Windows-account en Chrome-profiel op deze pc controleren, dus dit is eerst niet aangevinkt.** Vink je het aan, dan verwijdert Chrome VJster uit alle profielen bij de volgende start nadat Chrome helemaal is afgesloten (**⋮** rechtsboven). Stille verwijdering raakt dit nooit aan.",
+          "callout": "Vink uit wat mag blijven en klik op Verwijderen"
         },
         "uninstall-vjster": {
           "title": "VJster uit Chrome verwijderen",
@@ -610,17 +610,17 @@
         },
         "uninstall-settings": {
           "title": "De instellingen van Fadester Companion verwijderen",
-          "text": "Als **Ook de instellingen van Fadester Companion verwijderen** aangevinkt is, vraagt **Verwijderen** nog eens met drie knoppen: **Instellingen wissen en verwijderen** (definitief), **Terug** (terug naar de lijst met je keuzes) of **Annuleren** (verwijdert niets).\nVink het vakje uit vóór **Verwijderen** om je instellingen te bewaren. Stille verwijdering wist nooit instellingen.",
-          "callout": "Drie knoppen — Terug behoudt instellingen"
+          "text": "**Ook de instellingen van Fadester Companion verwijderen** staat standaard aangevinkt wanneer het wordt getoond. Klikken op **Verwijderen** vraagt nog eens met drie knoppen: **Instellingen wissen en verwijderen** (definitief), **Terug** (terug naar de lijst met je keuzes nog aangevinkt) of **Annuleren** (verwijdert niets).\nVink het vakje uit vóór **Verwijderen** om je instellingen te bewaren. Stille verwijdering wist nooit instellingen.",
+          "callout": "Drie knoppen — Terug gaat terug naar de lijst"
         },
         "companion-setup": {
           "title": "De eigen setup van Fadester Companion",
           "text": "Fadester Suite Setup draait FadesterCompanion-<versie>-Setup.exe stil op de achtergrond. Los gestart kies je de eerste keer de map (**Bladeren**, dan rechtsonder **Installeren**) of werk je bij met behoud van instellingen. Draait Companion al, dan vraagt setup om te sluiten (**Annuleren** laat hem open).\nOp de laatste pagina start **Fadester Companion openen** Companion bij **Voltooien**. Bij een eerste installatie met Chrome of Edge opent **VJster aan Chrome toevoegen** (**VJster aan Edge toevoegen** bij alleen Edge) de Chrome Web Store — klik daar op **{{ui:addToChrome}}** — terwijl Companion naast de klok start.\nAls de Microsoft Store-versie geïnstalleerd is, stopt setup om conflicten te voorkomen; verwijder eerst de Store-versie via Geïnstalleerde apps om over te stappen.",
-          "callout": "Installeren of bijwerken — Voltooien start"
+          "callout": "Installeren of bijwerken — Voltooien start Companion"
         },
         "companion-uninstall": {
           "title": "Fadester Companion verwijderen",
-          "text": "Fadester Companion verwijderen via Geïnstalleerde apps opent **Fadester Companion verwijderen**. Klik rechtsonder op **Verwijderen** (sluit Companion indien open) of op **Annuleren**.\nMet **Ook de instellingen van Fadester Companion verwijderen** aangevinkt vraagt **Verwijderen** opnieuw: **Instellingen wissen en verwijderen** (definitief), **Terug** (behoudt je keuze) of **Annuleren**. Vink het vakje uit om je instellingen te bewaren — het laatste venster toont de map.\nHet vakje vervalt als de Microsoft Store-versie ook geïnstalleerd is (gedeelde instellingen) of bij verwijderen via een ander account. Stille verwijdering wist nooit instellingen.",
+          "text": "Fadester Companion verwijderen via Geïnstalleerde apps opent **Fadester Companion verwijderen**. Klik rechtsonder op **Verwijderen** (sluit Companion indien open) of op **Annuleren**.\n**Ook de instellingen van Fadester Companion verwijderen** staat standaard aangevinkt wanneer het wordt getoond. Klikken op **Verwijderen** vraagt opnieuw: **Instellingen wissen en verwijderen** (definitief), **Terug** (behoudt je keuze) of **Annuleren**. Vink het vakje uit om je instellingen te bewaren — het laatste venster toont de map.\nHet vakje vervalt als de Microsoft Store-versie ook geïnstalleerd is (gedeelde instellingen) of bij verwijderen via een ander account. Stille verwijdering wist nooit instellingen.",
           "callout": "Vink het vakje uit om instellingen te bewaren"
         }
       }

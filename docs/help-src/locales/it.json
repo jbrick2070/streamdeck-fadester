@@ -552,12 +552,12 @@
         },
         "install": {
           "title": "Durante l'installazione",
-          "text": "Il programma installa ogni parte selezionata in sequenza mostrando l'avanzamento, ad esempio (2 di 3). Anche la sostituzione delle vecchie copie avviene qui.\nNon chiude mai le tue app. Se OBS, Fadester Companion o OpenDeck (quando aggiungi il plugin) devono essere chiusi prima, avvisa prima di cambiare qualcosa. Se Stream Deck o OpenDeck è aperto durante una sostituzione, la vecchia copia resta e l'ultima pagina ti dice di chiuderlo e ripetere.",
+          "text": "Il programma installa ogni parte selezionata in sequenza mostrando l'avanzamento, ad esempio (2 di 3). Anche la sostituzione delle vecchie copie avviene qui.\nNon chiude mai le tue app. Se OBS, Fadester Companion o OpenDeck (quando aggiungi il plugin) devono essere chiusi prima, ti avvisa prima di cambiare qualcosa. Se Stream Deck o OpenDeck è aperto durante una sostituzione, la vecchia copia resta e l'ultima pagina ti dice di chiuderlo e ripetere.",
           "callout": "Le parti si installano una dopo l'altra"
         },
         "finish": {
           "title": "L'ultima pagina",
-          "text": "Ogni parte installata ha una riga di riepilogo. Gli elementi rimasti che richiedono attenzione hanno una propria riga con **Aiuto** alla fine.\nCon **Apri Fadester Companion** selezionato, **Fine** lo avvia (vicino all'orologio se si apre anche lo store, così non copre il browser). Con **Aggiungi VJster a Chrome** selezionato, **Fine** apre il Chrome Web Store — fai clic su **{{ui:addToChrome}}** lì. Se Windows deve riavviarsi subito, non si apre altro.\nSe OpenDeck è stato saltato (cartella collegata o altro account), in OpenDeck non è cambiato nulla: aggiungi **Fadester for OBS** da **Plugins** in OpenDeck ([guida OpenDeck](page:opendeck#install)), oppure riesegui l'installazione con il tuo account.",
+          "text": "Ogni parte installata ha una riga di riepilogo. Gli elementi rimasti che richiedono attenzione hanno una propria riga con **Aiuto** alla fine.\nCon **Apri Fadester Companion** selezionato, **Fine** lo avvia (vicino all'orologio se si apre anche lo store, così non copre il browser). Con **Aggiungi VJster a Chrome** selezionato, **Fine** apre il Chrome Web Store — fai clic su **{{ui:addToChrome}}** lì. Se Windows chiede di riavviare e scegli di riavviare subito, non si apre altro.\nSe OpenDeck è stato saltato (cartella collegata o altro account), in OpenDeck non è cambiato nulla: fai clic su **Plugins** in OpenDeck e installa **Fadester for OBS** ([guida OpenDeck](page:opendeck#install)), oppure riesegui l'installazione con il tuo account.",
           "callout": "Fine apre le voci selezionate"
         },
         "finish-removal": {
@@ -567,12 +567,12 @@
         },
         "opendeck-upgrade": {
           "title": "Sostituire i plugin precedenti in OpenDeck",
-          "text": "Con OpenDeck chiuso e il Fadester for OBS attuale presente (o selezionato con **Aggiungi Fadester for OBS a OpenDeck**), il programma sostituisce la copia pre-0.10 o il plugin VJster separato da solo: 1) salva layout e impostazioni in %LOCALAPPDATA%\\Fadester Suite\\Moved aside, 2) sposta tasti, manopole e impostazioni sul Fadester for OBS attuale e 3) sposta la vecchia cartella in quel backup ([Rimettere al suo posto una cartella spostata](page:setup#put-back)).\nOpenDeck deve essere chiuso — chiudi la finestra, clic destro sull'icona vicino all'orologio → **Quit** e ripeti. Se c'è un file di salvataggio interrotto (.json.bak o .json.temp), apri e chiudi OpenDeck una volta e ripeti.\nSe un tasto usa un'azione sconosciuta, un layout non è leggibile o la connessione OBS del plugin VJster separato o del VJster del vecchio Fadester for OBS differisce da quella attuale, quel plugin resta intatto così i tuoi tasti continuano a funzionare.",
+          "text": "Con OpenDeck chiuso e il Fadester for OBS attuale presente (o selezionato con **Aggiungi Fadester for OBS a OpenDeck**), il programma sostituisce la copia pre-0.10 o il plugin VJster separato da solo: 1) salva layout e impostazioni in %LOCALAPPDATA%\\Fadester Suite\\Moved aside, 2) sposta tasti e manopole sul Fadester for OBS attuale riportando le impostazioni mancanti del plugin e 3) sposta la vecchia cartella in quel backup ([Rimettere al suo posto una cartella spostata](page:setup#put-back)).\nOpenDeck deve essere chiuso — chiudi la finestra, clic destro sull'icona vicino all'orologio → **Quit** e ripeti. Se c'è un file di salvataggio interrotto (.json.bak o .json.temp), apri e chiudi OpenDeck una volta e ripeti.\nSe un tasto usa un'azione sconosciuta, un layout non è leggibile o la connessione OBS del plugin VJster separato o del VJster del vecchio Fadester for OBS differisce da quella attuale, quel plugin resta intatto così i tuoi tasti continuano a funzionare.",
           "callout": "Prima il backup — nulla viene eliminato"
         },
         "old-vjster-plugin": {
           "title": "Il vecchio plugin VJster",
-          "text": "Fadester for OBS include già VJster e funziona un solo collegamento VJster alla volta. Rimuovi il vecchio plugin e reinserisci eventuali tasti con punto interrogativo da **Fadester for OBS**.\nStream Deck: icona ingranaggio in alto a destra → **Preferenze** → **Plugins** → seleziona **VJster** → fai clic su **−** in basso a sinistra. Se è stato saltato perché Stream Deck era aperto, chiudilo vicino all'orologio (**Quit Stream Deck**) e riesegui il programma.\nOpenDeck: lascia che il programma lo sposti conservando i tasti ([Sostituire i vecchi plugin in OpenDeck](page:setup#opendeck-upgrade)), oppure chiudi OpenDeck e sposta %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin sul Desktop.",
+          "text": "Fadester for OBS include già VJster e funziona un solo collegamento VJster alla volta. Rimuovi il vecchio plugin e reinserisci eventuali tasti con punto interrogativo da **Fadester for OBS**.\nStream Deck: icona ingranaggio in alto a destra → **Preferences** → **Plugins** → seleziona **VJster** → fai clic su **−** in basso a sinistra. Se è stato saltato perché Stream Deck era aperto, chiudilo vicino all'orologio (**Quit Stream Deck**) e riesegui il programma.\nOpenDeck: lascia che il programma lo sposti conservando i tasti ([Sostituire i vecchi plugin in OpenDeck](page:setup#opendeck-upgrade)), oppure chiudi OpenDeck e sposta %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin sul Desktop.",
           "callout": "Seleziona VJster e fai clic su −"
         },
         "old-opendeck-copy": {
@@ -585,23 +585,23 @@
         },
         "both-ids": {
           "title": "Fadester for OBS due volte in Stream Deck",
-          "text": "Prima della versione 0.10 Fadester for OBS aveva un altro ID, quindi le azioni possono comparire due volte in Stream Deck. Ingranaggio in alto a destra → **Preferenze** → **Plugins**, seleziona la copia più vecchia (versione inferiore) e fai clic su **−** in basso a sinistra. Reinserisci i tasti con punto interrogativo dalla copia attuale.",
+          "text": "Prima della versione 0.10 Fadester for OBS aveva un altro ID, quindi le azioni possono comparire due volte in Stream Deck. Ingranaggio in alto a destra → **Preferences** → **Plugins**, seleziona la copia più vecchia (versione inferiore) e fai clic su **−** in basso a sinistra. Reinserisci i tasti con punto interrogativo dalla copia attuale.",
           "callout": "Seleziona la copia vecchia e fai clic su −"
         },
         "old-stream-deck-copy": {
           "title": "Un Fadester for OBS precedente in Stream Deck",
-          "text": "In Stream Deck è presente un Fadester for OBS precedente alla 0.10, quindi non è stato aggiunto un duplicato. Ingranaggio in alto a destra → **Preferenze** → **Plugins**, seleziona il vecchio Fadester for OBS, fai clic su **−** in basso a sinistra, riesegui Fadester Suite Setup e reinserisci i tasti con punto interrogativo.",
+          "text": "In Stream Deck è presente un Fadester for OBS precedente alla 0.10, quindi non è stato aggiunto un duplicato. Ingranaggio in alto a destra → **Preferences** → **Plugins**, seleziona il vecchio Fadester for OBS, fai clic su **−** in basso a sinistra, riesegui Fadester Suite Setup e reinserisci i tasti con punto interrogativo.",
           "callout": "Rimuovi con −, poi riesegui il programma"
         },
         "put-back": {
           "title": "Rimettere a posto una cartella spostata",
-          "text": "Il programma non elimina mai vecchie cartelle plugin — le sposta in %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<data>\\StreamDeck o OpenDeck e salva il percorso originale in moved.txt.\nPer ripristinare: chiudi Stream Deck (icona vicino all'orologio → **Quit Stream Deck**) o OpenDeck (finestra e icona → **Quit**). Apri la cartella indicata in moved.txt; se esiste già una cartella con lo stesso nome, fermati e lascia entrambe. Altrimenti spostala indietro e riavvia l'app.\nPer annullare un aggiornamento di OpenDeck, chiudi OpenDeck, ricopia OpenDeck\\profiles e OpenDeck\\settings dal backup datato in %APPDATA%\\opendeck e rimetti la vecchia cartella plugin.",
+          "text": "Il programma non elimina mai vecchie cartelle plugin — le sposta in %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<data>\\StreamDeck o OpenDeck e salva il percorso originale in moved.txt.\nPer ripristinare: chiudi Stream Deck (icona vicino all'orologio → **Quit Stream Deck**) o OpenDeck (finestra e icona → **Quit**). Apri la cartella indicata in moved.txt; se esiste già una cartella con lo stesso nome, fermati e lascia entrambe. Altrimenti spostala indietro e riavvia l'app.\nPer annullare un aggiornamento di OpenDeck, chiudi OpenDeck, ricopia OpenDeck\\profiles e (se presente) OpenDeck\\settings dal backup datato in %APPDATA%\\opendeck sostituendo i file esistenti, poi rimetti la vecchia cartella plugin.",
           "callout": "Controlla moved.txt e rimetti la cartella"
         },
         "uninstall": {
           "title": "Rimuovi Fadester Suite",
-          "text": "Disinstallare Fadester Suite da App installate apre **Rimuovi Fadester Suite**. Le parti selezionate vengono rimosse; le altre restano installate. Fai clic su **Rimuovi** in basso a destra.\nChrome e Stream Deck gestiscono i propri componenti: VJster resta in Chrome ([Rimuovere VJster da Chrome](page:setup#uninstall-vjster)), e Fadester for OBS resta in Stream Deck (ingranaggio in alto a destra → **Preferenze** → **Plugins** → selezionalo → **−** in basso a sinistra).\n**Rimuovi anche VJster da Chrome** appare solo se una vecchia installazione aveva registrato VJster su tutto il PC. Parte deselezionata con il motivo — **Fadester Companion usa ancora VJster, quindi all’inizio questa voce non è selezionata.** oppure **Il programma di installazione non può verificare ogni account Windows e profilo Chrome su questo PC, quindi all’inizio questa voce non è selezionata.** — salvo che nulla sul PC lo usi più. Se la selezioni, Chrome rimuove VJster da tutti i profili dopo la chiusura completa (**⋮** in alto a destra). Le disinstallazioni silenziose non la toccano.",
-          "callout": "Deseleziona cosa tenere e clicca Rimuovi"
+          "text": "Disinstallare Fadester Suite da App installate apre **Rimuovi Fadester Suite**. Le parti selezionate vengono rimosse; le altre restano installate. Fai clic su **Rimuovi** in basso a destra.\nChrome e Stream Deck gestiscono i propri componenti: VJster resta in Chrome ([Rimuovere VJster da Chrome](page:setup#uninstall-vjster)), e Fadester for OBS resta in Stream Deck (ingranaggio in alto a destra → **Preferences** → **Plugins** → selezionalo → **−** in basso a sinistra).\n**Rimuovi anche VJster da Chrome** appare solo se una vecchia installazione aveva registrato VJster per tutti gli account Windows e i profili Chrome di questo PC. Parte selezionata solo se il programma può verificare il PC ed essere certo che nulla usi più VJster; altrimenti parte deselezionata con il motivo — **Fadester Companion usa ancora VJster, quindi all’inizio questa voce non è selezionata.** oppure **Il programma di installazione non può verificare ogni account Windows e profilo Chrome su questo PC, quindi all’inizio questa voce non è selezionata.** Se la selezioni, Chrome rimuoverà VJster da tutti i profili al successivo avvio dopo la chiusura completa (**⋮** in alto a destra). Le disinstallazioni silenziose non la toccano.",
+          "callout": "Deseleziona cosa tenere e fai clic su Rimuovi"
         },
         "uninstall-vjster": {
           "title": "Rimuovi VJster da Chrome",
@@ -610,8 +610,8 @@
         },
         "uninstall-settings": {
           "title": "Eliminare le impostazioni di Fadester Companion",
-          "text": "Con **Elimina anche le impostazioni di Fadester Companion** selezionato, cliccando **Rimuovi** compaiono tre pulsanti: **Elimina impostazioni e rimuovi** (definitivo), **Indietro** (torna all'elenco conservando le scelte) o **Annulla** (non rimuove nulla).\nPer tenere le impostazioni, deseleziona la casella prima di cliccare **Rimuovi**. Le disinstallazioni silenziose non le eliminano mai.",
-          "callout": "Tre pulsanti — Indietro tiene le impostazioni"
+          "text": "**Elimina anche le impostazioni di Fadester Companion** è selezionata all'inizio quando viene proposta. Quando fai clic su **Rimuovi** compaiono tre pulsanti: **Elimina impostazioni e rimuovi** (definitivo), **Indietro** (torna all'elenco conservando le tue scelte ancora selezionate) o **Annulla** (non rimuove nulla).\nPer tenere le impostazioni, deseleziona la casella prima di fare clic su **Rimuovi**. Le disinstallazioni silenziose non le eliminano mai.",
+          "callout": "Tre pulsanti — Indietro torna all'elenco"
         },
         "companion-setup": {
           "title": "Il programma di installazione di Fadester Companion",
@@ -620,7 +620,7 @@
         },
         "companion-uninstall": {
           "title": "Rimuovi Fadester Companion",
-          "text": "Disinstallare Fadester Companion da App installate apre **Rimuovi Fadester Companion**. Fai clic su **Rimuovi** in basso a destra (chiude Companion se aperto) o **Annulla**.\nCon **Elimina anche le impostazioni di Fadester Companion** selezionato, **Rimuovi** chiede ancora conferma: **Elimina impostazioni e rimuovi** (definitivo), **Indietro** (mantiene le scelte) o **Annulla**. Deseleziona la casella per conservare le impostazioni — l'ultima finestra ne mostra la cartella.\nLa casella è nascosta se è installata anche l'edizione Microsoft Store (condividono le impostazioni) o se disinstalli con un altro account. Le disinstallazioni silenziose non le eliminano mai.",
+          "text": "Disinstallare Fadester Companion da App installate apre **Rimuovi Fadester Companion**. Fai clic su **Rimuovi** in basso a destra (chiude Companion se aperto) o **Annulla**.\n**Elimina anche le impostazioni di Fadester Companion** è selezionata all'inizio quando viene proposta. Quando fai clic su **Rimuovi** chiede ancora conferma: **Elimina impostazioni e rimuovi** (definitivo), **Indietro** (mantiene le scelte) o **Annulla**. Deseleziona la casella per conservare le impostazioni — l'ultima finestra ne mostra la cartella.\nLa casella è nascosta se è installata anche l'edizione Microsoft Store (condividono le impostazioni) o se disinstalli con un altro account. Le disinstallazioni silenziose non le eliminano mai.",
           "callout": "Deseleziona la casella per tenere le impostazioni"
         }
       }

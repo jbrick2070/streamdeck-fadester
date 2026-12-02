@@ -547,81 +547,81 @@
       "topics": {
         "choose": {
           "title": "Neyin kurulacağını seçin",
-          "text": "Kurulum bu bilgisayarın gereksinimlerini baştan işaretler. İşaretleri değiştirip sağ alttan **Kur** düğmesine tıkla. **Fadester for OBS'yi OpenDeck'e ekle**, Fadester for OBS'nin hemen altındadır — önce OpenDeck'i kapat.\nEski kopyalar Kur sırasında kendiliğinden değiştirilir (ek kutu yoktur; alttaki kutuda ayrıntı görmek için Fadester for OBS veya **Fadester for OBS'yi OpenDeck'e ekle** satırını seç). OpenDeck'te kurulum önce yedekler ve tuşlarını korur ([OpenDeck'teki eski eklentileri değiştir](page:setup#opendeck-upgrade)); Stream Deck'te kullanılmayan ayrı VJster klasörünü tarihli yedeğe taşır ([geri koy](page:setup#put-back)).\nKurulum bunun için Stream Deck veya OpenDeck'i kapatmanı istemez — biri açıksa orada değişiklik yapmaz ve son sayfada kapatıp yeniden çalıştırmanı söyler.",
-          "callout": "İstediklerini seçip Kur'a tıkla"
+          "text": "Kurulum bu bilgisayarın gereksinimlerini baştan işaretler. İşaretleri değiştirip sağ alttan **Kur** düğmesine tıklayın. **Fadester for OBS'yi OpenDeck'e ekle**, Fadester for OBS'nin hemen altındadır — önce OpenDeck'i kapatın.\nEski kopyalar Kur sırasında kendiliğinden değiştirilir (ek kutu yoktur; alttaki kutuda ayrıntı görmek için Fadester for OBS veya **Fadester for OBS'yi OpenDeck'e ekle** satırını seçin). OpenDeck'te kurulum önce yedekler ve tuşlarınızı korur ([OpenDeck'teki eski eklentileri değiştirin](page:setup#opendeck-upgrade)); Stream Deck'te kullanılmayan ayrı VJster klasörünü tarihli yedeğe taşır ([geri koyun](page:setup#put-back)).\nKurulum bunun için Stream Deck veya OpenDeck'i kapatmanızı istemez — biri açıksa orada değişiklik yapmaz ve son sayfada kapatıp yeniden çalıştırmanızı söyler.",
+          "callout": "İstediklerinizi seçip Kur'a tıklayın"
         },
         "install": {
           "title": "Kurulum sürerken",
-          "text": "Kurulum işaretli parçaları sırayla kurar ve ilerlemeyi gösterir, örneğin (2 / 3). Eski eklenti değişiklikleri de burada yapılır.\nKurulum hiçbir uygulamayı kendiliğinden kapatmaz. OBS, Fadester Companion veya eklenti eklenirken OpenDeck'in kapanması gerekiyorsa değişiklik yapmadan önce sorar. Eski kopya değiştirilirken Stream Deck veya OpenDeck açıksa o kopya kalır ve son sayfada kapatıp yeniden çalıştırman söylenir.",
+          "text": "Kurulum işaretli parçaları sırayla kurar ve ilerlemeyi gösterir, örneğin (2 / 3). Eski eklenti değişiklikleri de burada yapılır.\nKurulum hiçbir uygulamayı kendiliğinden kapatmaz. OBS, Fadester Companion veya eklenti eklenirken OpenDeck'in kapanması gerekiyorsa değişiklik yapmadan önce bunu bildirir. Eski kopya değiştirilirken Stream Deck veya OpenDeck açıksa o kopya kalır ve son sayfada kapatıp yeniden çalıştırmanız söylenir.",
           "callout": "Parçalar sırayla kurulur"
         },
         "finish": {
           "title": "Son sayfa",
-          "text": "Kurulan her parça için bir özet satırı görünür. İlgi gereken eski öğeler sonunda **Yardım** olan kendi satırını gösterir.\n**Fadester Companion'ı aç** işaretliyse **Bitir** onu başlatır (mağaza sayfası da açılıyorsa tarayıcıyı kapatmamak için saatin yanında başlar). **VJster'ı Chrome'a ekle** işaretliyse **Bitir** Chrome Web Mağazası'nı açar — orada **{{ui:addToChrome}}** düğmesine tıkla. Windows'un hemen yeniden başlaması gerekiyorsa başka bir şey açılmaz.\nOpenDeck atlandıysa (bağlantılı klasör veya başka hesapla kurulum), OpenDeck'te hiçbir şey değişmemiştir: OpenDeck'in **Plugins** sekmesinden **Fadester for OBS** ekle ([OpenDeck kılavuzu](page:opendeck#install)), ya da kendi hesabınla kurulumu yeniden çalıştır.",
-          "callout": "Bitir işaretli öğeleri açar"
+          "text": "Kurulan her parça için bir özet satırı görünür. İlgi gereken eski öğeler sonunda **Yardım** olan kendi satırını gösterir.\n**Fadester Companion'ı aç** işaretliyse **Bitti** onu başlatır (mağaza sayfası da açılıyorsa tarayıcıyı örtmemek için saatin yanında başlar). **VJster'ı Chrome'a ekle** işaretliyse **Bitti** Chrome Web Mağazası'nı açar — orada **{{ui:addToChrome}}** düğmesine tıklayın. Windows yeniden başlatma isterse ve şimdi yeniden başlatmayı seçerseniz başka bir şey açılmaz.\nOpenDeck atlandıysa (bağlantılı klasör veya başka hesapla kurulum), OpenDeck'te hiçbir şey değişmemiştir: OpenDeck'te **Plugins** öğesine tıklayıp **Fadester for OBS** kurun ([OpenDeck kılavuzu](page:opendeck#install)), ya da kendi hesabınızla kurulumu yeniden çalıştırın.",
+          "callout": "Bitti işaretli öğeleri açar"
         },
         "finish-removal": {
           "title": "Fadester for OBS eklenmedi",
-          "text": "Stream Deck eski bir Fadester for OBS'yi kaldırmayı bitirmediği için kurulum yenisini eklemedi. Stream Deck'i kapat (saatin yanındaki simgeye sağ tık → **Quit Stream Deck**) ve Fadester Suite Setup'ı yeniden çalıştır. Stream Deck kapalıyken kurulum kaldırmayı kendi tamamlar ve Fadester for OBS'yi ekler. Bu cümle geri gelirse Stream Deck'i bir kez açıp yeniden kapat, sonra kurulumu tekrar çalıştır.",
-          "callout": "Saatin yanından Stream Deck'i kapat"
+          "text": "Stream Deck eski bir Fadester for OBS'yi kaldırmayı bitirmediği için kurulum yenisini eklemedi. Stream Deck'i kapatın (saatin yanındaki simgeye sağ tıklayın → **Quit Stream Deck**) ve Fadester Suite Setup'ı yeniden çalıştırın. Stream Deck kapalıyken kurulum kaldırmayı kendi tamamlar ve Fadester for OBS'yi ekler. Bu cümle geri gelirse Stream Deck'i bir kez açıp yeniden kapatın, sonra kurulumu tekrar çalıştırın.",
+          "callout": "Saatin yanından Stream Deck'i kapatın"
         },
         "opendeck-upgrade": {
           "title": "OpenDeck'teki eski eklentileri değiştirin",
-          "text": "OpenDeck kapalı ve güncel Fadester for OBS mevcutsa (veya **Fadester for OBS'yi OpenDeck'e ekle** işaretliyse), kurulum 0.10 öncesi Fadester for OBS'yi veya ayrı VJster eklentisini kendiliğinden değiştirir: 1) düzenleri ve ayarları %LOCALAPPDATA%\\Fadester Suite\\Moved aside içine yedekler, 2) tüm tuş, kadran ve eklenti ayarlarını güncel Fadester for OBS'ye taşır ve 3) eski eklenti klasörünü o yedeğe taşır ([Taşınan klasörü geri koy](page:setup#put-back)).\nOpenDeck kapalı olmalıdır — penceresini kapat, saatin yanında simgesi varsa sağ tık → **Quit** yap ve yeniden çalıştır. Yarım kalmış kayıt dosyası (.json.bak veya .json.temp) varsa OpenDeck'i bir kez açıp kapat, sonra yeniden çalıştır.\nBir tuş bilinmeyen bir eylem kullanıyorsa, bir düzen okunamıyorsa veya ayrı VJster eklentisinin ya da eski Fadester for OBS içindeki VJster'ın OBS bağlantısı güncelden farklıysa, tuşların çalışmaya devam etmesi için o eklentiye dokunulmaz.",
+          "text": "OpenDeck kapalı ve güncel Fadester for OBS mevcutsa (veya **Fadester for OBS'yi OpenDeck'e ekle** işaretliyse), kurulum 0.10 öncesi Fadester for OBS'yi veya ayrı VJster eklentisini kendiliğinden değiştirir: 1) düzenleri ve ayarları %LOCALAPPDATA%\\Fadester Suite\\Moved aside içine yedekler, 2) tüm tuş ve kadranları güncel Fadester for OBS'ye taşır ve eksik eklenti ayarlarını aktarır ve 3) eski eklenti klasörünü o yedeğe taşır ([Taşınan klasörü geri koyun](page:setup#put-back)).\nOpenDeck kapalı olmalıdır — penceresini kapatın, saatin yanında simgesi varsa sağ tıklayın → **Quit** seçin ve yeniden çalıştırın. Yarım kalmış kayıt dosyası (.json.bak veya .json.temp) varsa OpenDeck'i bir kez açıp kapatın, sonra yeniden çalıştırın.\nBir tuş bilinmeyen bir eylem kullanıyorsa, bir düzen okunamıyorsa veya ayrı VJster eklentisinin ya da eski Fadester for OBS içindeki VJster'ın OBS bağlantısı güncelden farklıysa, tuşlarınızın çalışmaya devam etmesi için o eklentiye dokunulmaz.",
           "callout": "Önce yedeklenir — hiçbir şey silinmez"
         },
         "old-vjster-plugin": {
           "title": "Eski VJster eklentisi",
-          "text": "Fadester for OBS zaten VJster'ı içerir ve aynı anda tek VJster bağlantısı çalışır. Eski eklentiyi kaldır ve soru işareti gösteren tuşları **Fadester for OBS** altından yeniden yerleştir.\nStream Deck: sağ üstteki dişli → **Tercihler** → **Plugins** → **VJster** seç → sol alttaki **−**. Stream Deck açık olduğu için atlandıysa saatin yanından kapat (**Quit Stream Deck**) ve kurulumu yeniden çalıştır.\nOpenDeck: kurulumun tuşlarını koruyarak taşımasına izin ver ([OpenDeck'teki eski eklentileri değiştir](page:setup#opendeck-upgrade)), ya da OpenDeck'i kapatıp %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin klasörünü Masaüstüne taşı.",
-          "callout": "VJster'ı seçip − düğmesine tıkla"
+          "text": "Fadester for OBS zaten VJster'ı içerir ve aynı anda tek VJster bağlantısı çalışır. Eski eklentiyi kaldırın ve soru işareti gösteren tuşları **Fadester for OBS** altından yeniden yerleştirin.\nStream Deck: sağ üstteki dişli → **Preferences** → **Plugins** → **VJster** seçin → sol alttaki **−**. Stream Deck açık olduğu için atlandıysa saatin yanından kapatın (**Quit Stream Deck**) ve kurulumu yeniden çalıştırın.\nOpenDeck: kurulumun tuşlarınızı koruyarak taşımasına izin verin ([OpenDeck'teki eski eklentileri değiştirin](page:setup#opendeck-upgrade)), ya da OpenDeck'i kapatıp %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin klasörünü Masaüstüne taşıyın.",
+          "callout": "VJster'ı seçip − düğmesine tıklayın"
         },
         "old-opendeck-copy": {
           "title": "OpenDeck'teki eski Fadester for OBS",
-          "text": "0.10 sürümünden önce Fadester for OBS farklı kimlik kullandığından OpenDeck'te eylemler çift görünebilir. Kurulum tuşlarını koruyarak onu değiştirebilir ([OpenDeck'teki eski eklentileri değiştir](page:setup#opendeck-upgrade)).\nKendin kaldırmak için: OpenDeck'i kapat (pencere ve saatin yanındaki simge → **Quit**), %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin klasörünü Masaüstüne taşı (io.github klasörünü bırak), OpenDeck'i yeniden başlat ve soru işaretli tuşları yeniden koy."
+          "text": "0.10 sürümünden önce Fadester for OBS farklı kimlik kullandığından OpenDeck'te eylemler çift görünebilir. Kurulum tuşlarınızı koruyarak onu değiştirebilir ([OpenDeck'teki eski eklentileri değiştirin](page:setup#opendeck-upgrade)).\nKendiniz kaldırmak için: OpenDeck'i kapatın (pencere ve saatin yanındaki simge → **Quit**), %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin klasörünü Masaüstüne taşıyın (io.github klasörünü bırakın), OpenDeck'i yeniden başlatın ve soru işaretli tuşları yeniden koyun."
         },
         "old-extension": {
           "title": "Chrome'da eski bir VJster",
-          "text": "Eski bir kurulum Chrome'a paketlenmemiş bir VJster kopyası eklemişti. chrome://extensions adresini aç, VJster altında **Kaldır**'a tıkla ve Chrome Web Mağazası'ndan kur: [VJster'ı Chrome'a ekle](page:vjster#add)."
+          "text": "Eski bir kurulum Chrome'a paketlenmemiş bir VJster kopyası eklemişti. chrome://extensions adresini açın, VJster altında **Kaldır**'a tıklayın ve Chrome Web Mağazası'ndan kurun: [VJster'ı Chrome'a ekle](page:vjster#add)."
         },
         "both-ids": {
           "title": "Stream Deck'te iki kez Fadester for OBS",
-          "text": "0.10 öncesi Fadester for OBS farklı kimlik kullandığından Stream Deck'te eylemler iki kez görünebilir. Sağ üstteki dişli → **Tercihler** → **Plugins**, eski Fadester for OBS'yi (düşük sürüm) seç ve sol alttaki **−** düğmesine tıkla. Soru işaretli tuşları güncel kopyadan yeniden yerleştir.",
-          "callout": "Eski kopyayı seçip − düğmesine tıkla"
+          "text": "0.10 öncesi Fadester for OBS farklı kimlik kullandığından Stream Deck'te eylemler iki kez görünebilir. Sağ üstteki dişli → **Preferences** → **Plugins**, eski Fadester for OBS'yi (düşük sürüm) seçin ve sol alttaki **−** düğmesine tıklayın. Soru işaretli tuşları güncel kopyadan yeniden yerleştirin.",
+          "callout": "Eski kopyayı seçip − düğmesine tıklayın"
         },
         "old-stream-deck-copy": {
           "title": "Stream Deck'te eski bir Fadester for OBS",
-          "text": "Stream Deck'te 0.10 öncesi bir Fadester for OBS bulunduğundan ikinci kopya eklenmedi. Sağ üstteki dişli → **Tercihler** → **Plugins**, eski Fadester for OBS'yi seç, sol alttaki **−** düğmesine tıkla, Fadester Suite Setup'ı yeniden çalıştır ve soru işaretli tuşları yeniden koy.",
-          "callout": "− ile kaldırıp kurulumu yeniden çalıştır"
+          "text": "Stream Deck'te 0.10 öncesi bir Fadester for OBS bulunduğundan ikinci kopya eklenmedi. Sağ üstteki dişli → **Preferences** → **Plugins**, eski Fadester for OBS'yi seçin, sol alttaki **−** düğmesine tıklayın, Fadester Suite Setup'ı yeniden çalıştırın ve soru işaretli tuşları yeniden koyun.",
+          "callout": "− ile kaldırıp kurulumu yeniden çalıştırın"
         },
         "put-back": {
           "title": "Taşınan bir klasörü geri koyun",
-          "text": "Kurulum eski eklenti klasörlerini asla silmez — %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<tarih>\\StreamDeck veya OpenDeck içine taşır ve özgün konumunu moved.txt dosyasına yazar.\nGeri koymak için: Stream Deck'i (saatin yanındaki simge → **Quit Stream Deck**) veya OpenDeck'i (pencere ve simge → **Quit**) kapat. moved.txt'deki klasörü aç; aynı adda klasör zaten varsa dur ve ikisini de bırak. Yoksa klasörü geri taşı ve uygulamayı başlat.\nOpenDeck yükseltmesini geri çevirmek için OpenDeck'i kapat, tarihli yedekteki OpenDeck\\profiles ve OpenDeck\\settings klasörlerini %APPDATA%\\opendeck içine geri kopyala ve eski eklenti klasörünü geri koy.",
-          "callout": "moved.txt dosyasına bakıp geri koy"
+          "text": "Kurulum eski eklenti klasörlerini asla silmez — %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<tarih>\\StreamDeck veya OpenDeck içine taşır ve özgün konumunu moved.txt dosyasına yazar.\nGeri koymak için: Stream Deck'i (saatin yanındaki simge → **Quit Stream Deck**) veya OpenDeck'i (pencere ve simge → **Quit**) kapatın. moved.txt'deki klasörü açın; aynı adda klasör zaten varsa durun ve ikisini de bırakın. Yoksa klasörü geri taşıyın ve uygulamayı başlatın.\nOpenDeck yükseltmesini geri çevirmek için OpenDeck'i kapatın, tarihli yedekteki OpenDeck\\profiles ve (varsa) OpenDeck\\settings klasörlerini %APPDATA%\\opendeck içine mevcut dosyaların üzerine kopyalayın ve eski eklenti klasörünü geri koyun.",
+          "callout": "moved.txt dosyasına bakıp geri koyun"
         },
         "uninstall": {
           "title": "Fadester Suite'i kaldır",
-          "text": "Windows Yüklü uygulamalar içinden kaldırmak **Fadester Suite'i kaldır** penceresini açar. İşaretliler kaldırılır, işaretsizler kalır. Devam etmek için sağ alttan **Kaldır**'a tıkla.\nChrome ve Stream Deck kendi eklentilerini yönetir: VJster Chrome'da kalır ([VJster'ı Chrome'dan kaldır](page:setup#uninstall-vjster)), Fadester for OBS ise Stream Deck'te kalır (sağ üst dişli → **Tercihler** → **Plugins** → seç → sol alt **−**).\n**VJster'ı Chrome'dan da kaldır** yalnızca eski bir kurulum VJster'ı bilgisayar genelinde kaydettiyse görünür. Bilgisayarda hiçbir şeyin VJster kullanmadığı kesin değilse gerekçeyle işaretsiz başlar: **Fadester Companion hâlâ VJster'ı kullanıyor, bu yüzden bu seçenek başlangıçta işaretsiz.** veya **Kurulum bu bilgisayardaki her Windows hesabını ve Chrome profilini denetleyemez, bu yüzden bu seçenek başlangıçta işaretsiz.** İşaretlersen Chrome tamamen kapatılıp (**⋮** sağ üst) yeniden açıldığında tüm profillerden kaldırır. Sessiz kaldırma buna dokunmaz.",
-          "callout": "Kalacakları kaldırıp Kaldır'a tıkla"
+          "text": "Windows Yüklü uygulamalar içinden kaldırmak **Fadester Suite'i kaldır** penceresini açar. İşaretliler kaldırılır, işaretsizler kalır. Devam etmek için sağ alttan **Kaldır**'a tıklayın.\nChrome ve Stream Deck kendi eklentilerini yönetir: VJster Chrome'da kalır ([VJster'ı Chrome'dan kaldırın](page:setup#uninstall-vjster)), Fadester for OBS ise Stream Deck'te kalır (sağ üst dişli → **Preferences** → **Plugins** → seçin → sol alt **−**).\n**VJster'ı Chrome'dan da kaldır** yalnızca eski bir kurulum VJster'ı bu bilgisayardaki tüm Windows hesapları ve Chrome profilleri için kaydettiyse görünür. Kurulum bilgisayarı denetleyip hiçbir şeyin VJster kullanmadığından emin olmadıkça gerekçeyle işaretsiz başlar: **Fadester Companion hâlâ VJster'ı kullanıyor, bu yüzden bu seçenek başlangıçta işaretsiz.** veya **Kurulum bu bilgisayardaki her Windows hesabını ve Chrome profilini denetleyemez, bu yüzden bu seçenek başlangıçta işaretsiz.** İşaretlerseniz Chrome tamamen kapatıldıktan (**⋮** sağ üst) sonraki açılışında tüm profillerden kaldırır. Sessiz kaldırma buna dokunmaz.",
+          "callout": "Kalacakların işaretini kaldırıp Kaldır'a tıklayın"
         },
         "uninstall-vjster": {
           "title": "VJster'ı Chrome'dan kaldırma",
-          "text": "Chrome kendi uzantılarını yönetir, bu yüzden paketi kaldırmak VJster'ı bırakır. Chrome araç çubuğunda VJster simgesine sağ tıkla (veya yapboz simgesi → VJster yanındaki **⋮**) ve **{{ui:removeFromChrome}}** seçeneğini seç.\nMicrosoft Edge'de VJster'ı edge://extensions sayfasından kaldır.",
-          "callout": "Chrome çubuğunda VJster'a sağ tıkla"
+          "text": "Chrome kendi uzantılarını yönetir, bu yüzden paketi kaldırmak VJster'ı bırakır. Chrome araç çubuğunda VJster simgesine sağ tıklayın (veya yapboz simgesi → VJster yanındaki **⋮**) ve **{{ui:removeFromChrome}}** seçeneğini seçin.\nMicrosoft Edge'de VJster'ı edge://extensions sayfasından kaldırın.",
+          "callout": "Chrome çubuğunda VJster'a sağ tıklayın"
         },
         "uninstall-settings": {
           "title": "Fadester Companion ayarlarını silmek",
-          "text": "**Fadester Companion ayarlarını da sil** işaretliyken **Kaldır**'a tıkladığında üç düğmeli onay çıkar: **Ayarları sil ve kaldır** (kalıcı), **Geri dön** (seçimlerinle listeye döner) veya **İptal** (hiçbir şeyi kaldırmaz).\nAyarları korumak için **Kaldır**'dan önce işareti kaldır. Sessiz kaldırma ayarları asla silmez.",
-          "callout": "Üç düğme — Geri dön ayarları korur"
+          "text": "**Fadester Companion ayarlarını da sil** sunulduğunda başlangıçta işaretlidir. **Kaldır**'a tıkladığınızda üç düğmeli onay çıkar: **Ayarları sil ve kaldır** (kalıcı), **Geri dön** (işaretli seçimlerinizle listeye döner) veya **İptal** (hiçbir şeyi kaldırmaz).\nAyarları korumak için **Kaldır**'dan önce işareti kaldırın. Sessiz kaldırma ayarları asla silmez.",
+          "callout": "Üç düğme — Geri dön listeye döner"
         },
         "companion-setup": {
           "title": "Fadester Companion'ın kendi kurulumu",
-          "text": "Fadester Suite Setup, FadesterCompanion-<sürüm>-Setup.exe dosyasını göstermeden çalıştırır. Tek başına açıldığında ilk kurulumda klasör seçtirir (**Gözat**, sonra sağ alttan **Kur**) veya ayarlarını koruyarak günceller. Companion açıksa önce kapatmanı ister (**İptal** açık bırakır).\nSon sayfada **Fadester Companion'ı aç**, **Bitir** ile Companion'ı başlatır. Chrome veya Edge bulunan ilk kurulumda **VJster'ı Chrome'a ekle** (yalnızca Edge varsa **VJster'ı Edge'e ekle**) Chrome Web Mağazası'nı açar — orada **{{ui:addToChrome}}** düğmesine tıkla — Companion da saatin yanında başlar.\nMicrosoft Store sürümü kuruluysa çakışma olmasın diye kurulum durur; geçmek için önce Yüklü uygulamalardan Store sürümünü kaldır.",
-          "callout": "Kur veya güncelle — Bitir başlatır"
+          "text": "Fadester Suite Setup, FadesterCompanion-<sürüm>-Setup.exe dosyasını göstermeden çalıştırır. Tek başına açıldığında ilk kurulumda klasör seçtirir (**Göz at**, sonra sağ alttan **Kur**) veya ayarlarınızı koruyarak günceller. Companion açıksa önce kapatmanızı ister (**İptal** açık bırakır).\nSon sayfada **Fadester Companion'ı aç**, **Bitti** ile Companion'ı başlatır. Chrome veya Edge bulunan ilk kurulumda **VJster'ı Chrome'a ekle** (yalnızca Edge varsa **VJster'ı Edge'e ekle**) Chrome Web Mağazası'nı açar — orada **{{ui:addToChrome}}** düğmesine tıklayın — Companion da saatin yanında başlar.\nMicrosoft Store sürümü kuruluysa çakışma olmasın diye kurulum durur; geçmek için önce Yüklü uygulamalardan Store sürümünü kaldırın.",
+          "callout": "Kurun veya güncelleyin — Bitti başlatır"
         },
         "companion-uninstall": {
           "title": "Fadester Companion'ı kaldır",
-          "text": "Yüklü uygulamalardan kaldırmak **Fadester Companion'ı kaldır** penceresini açar. Sağ alttan **Kaldır** (açıksa Companion'ı kapatır) veya **İptal**'e tıkla.\n**Fadester Companion ayarlarını da sil** işaretliyken **Kaldır** yeniden sorar: **Ayarları sil ve kaldır** (kalıcı), **Geri dön** (seçimlerini korur) veya **İptal**. Ayarları korumak için işareti kaldır — son pencere klasörünü gösterir.\nMicrosoft Store sürümü de kuruluysa (aynı ayarlar) veya başka hesap parolasıyla kaldırıldıysa bu kutu görünmez. Sessiz kaldırma ayarları asla silmez.",
-          "callout": "Ayarları korumak için işareti kaldır"
+          "text": "Yüklü uygulamalardan kaldırmak **Fadester Companion'ı kaldır** penceresini açar. Sağ alttan **Kaldır** (açıksa Companion'ı kapatır) veya **İptal**'e tıklayın.\n**Fadester Companion ayarlarını da sil** sunulduğunda başlangıçta işaretlidir. **Kaldır** yeniden sorar: **Ayarları sil ve kaldır** (kalıcı), **Geri dön** (seçimlerinizi korur) veya **İptal**. Ayarları korumak için işareti kaldırın — son pencere klasörünü gösterir.\nMicrosoft Store sürümü de kuruluysa (aynı ayarlar) veya başka hesap parolasıyla kaldırıldıysa bu kutu görünmez. Sessiz kaldırma ayarları asla silmez.",
+          "callout": "Ayarları korumak için işareti kaldırın"
         }
       }
     }

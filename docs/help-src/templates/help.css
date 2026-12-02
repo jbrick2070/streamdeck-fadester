@@ -240,7 +240,8 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 24px 40px; }
 .page-setup .topic:not(.topic-has-pic) .topic-text { max-width: 74ch; }
 .topic:target { border-color: var(--orange); box-shadow: 0 0 0 2px color-mix(in srgb, var(--orange) 45%, transparent); }
 .topic-title { font-size: 1.3rem; letter-spacing: -.02em; margin: 0 0 8px; }
-.topic-body { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 22px; align-items: start; margin-top: 12px; }
+.topic-body { display: grid; grid-template-columns: minmax(360px, 500px) 1fr; gap: 22px; align-items: start; margin-top: 12px; }
+.topic-text { min-width: 0; overflow-wrap: break-word; }
 .topic-text p { margin: 0 0 10px; }
 .topic-text p:last-child { margin-bottom: 0; }
 .topic .pic-frame { margin: 8px 0 12px; }
@@ -259,9 +260,11 @@ tbody th { font-weight: 650; }
 .foot p { margin: 0; }
 .foot-off { padding-left: 6px; }
 
+@media (max-width: 920px) {
+  .topic-body { grid-template-columns: 1fr; gap: 14px; }
+}
 @media (max-width: 860px) {
   .tutorial { grid-template-columns: 1fr; gap: 14px; }
-  .topic-body { grid-template-columns: 1fr; gap: 14px; }
   .step-list { position: static; }
   .step-list ol { flex-direction: row; flex-wrap: wrap; gap: 6px; }
   .step-list a { padding: 4px; }

@@ -547,80 +547,80 @@
       "topics": {
         "choose": {
           "title": "설치할 것 고르기",
-          "text": "설치 프로그램이 이 PC에 필요한 항목을 미리 선택해 둡니다. 원하는 대로 바꾼 뒤 오른쪽 아래 **설치**를 클릭하세요. **Fadester for OBS를 OpenDeck에 추가**는 Fadester for OBS 바로 아래에 있으며, OpenDeck을 먼저 끝내야 합니다.\n오래된 사본은 설치 중에 자동으로 교체됩니다(별도 체크박스 없음. Fadester for OBS나 **Fadester for OBS를 OpenDeck에 추가**를 누르면 아래 상자에 내용이 나옵니다). OpenDeck에서는 백업 후 키를 그대로 옮기고([OpenDeck의 오래된 플러그인 교체](page:setup#opendeck-upgrade)), Stream Deck에서는 쓰지 않는 별도 VJster 폴더를 날짜별 백업으로 옮깁니다([되돌리기](page:setup#put-back)).\n교체를 위해 Stream Deck이나 OpenDeck을 닫으라고 묻지 않습니다. 열려 있으면 그대로 두고 마지막 화면에서 닫은 뒤 다시 실행하라고 안내합니다.",
+          "text": "설치 프로그램이 이 PC에 필요한 항목을 미리 선택해 둬요. 원하는 대로 바꾼 뒤 오른쪽 아래 **설치**를 클릭하세요. **Fadester for OBS를 OpenDeck에 추가**는 Fadester for OBS 바로 아래에 있으며, OpenDeck을 먼저 끝내야 해요.\n오래된 사본은 설치 중에 자동으로 교체돼요(별도 체크박스 없음. Fadester for OBS나 **Fadester for OBS를 OpenDeck에 추가**를 누르면 아래 상자에 내용이 나와요). OpenDeck에서는 백업 후 키를 그대로 옮기고([OpenDeck의 오래된 플러그인 교체](page:setup#opendeck-upgrade)), Stream Deck에서는 쓰지 않는 별도 VJster 폴더를 날짜별 백업으로 옮겨요([되돌리기](page:setup#put-back)).\n교체를 위해 Stream Deck이나 OpenDeck을 닫으라고 묻지 않아요. 열려 있으면 그대로 두고 마지막 화면에서 닫은 뒤 다시 실행하라고 안내해요.",
           "callout": "항목을 고르고 설치를 클릭"
         },
         "install": {
           "title": "설치하는 동안",
-          "text": "선택한 항목을 하나씩 설치하며 (2 / 3)처럼 진행 상황을 보여 줍니다. 오래된 플러그인 교체도 이 단계에서 진행됩니다.\n설치 프로그램이 앱을 임의로 닫지 않습니다. OBS, Fadester Companion 또는 OpenDeck(추가 시)을 닫아야 하면 변경 전에 알려 줍니다. 오래된 사본 교체 중에 Stream Deck이나 OpenDeck이 열려 있으면 그대로 두고 마지막 화면에서 닫고 다시 실행하라고 안내합니다.",
+          "text": "선택한 항목을 하나씩 설치하며 (2 / 3)처럼 진행 상황을 보여 줘요. 오래된 플러그인 교체도 이 단계에서 진행돼요.\n설치 프로그램이 앱을 임의로 닫지 않아요. OBS, Fadester Companion 또는 OpenDeck(추가 시)을 먼저 닫아야 하면 바꾸기 전에 알려 줘요. 오래된 사본 교체 중에 Stream Deck이나 OpenDeck이 열려 있으면 그대로 두고 마지막 화면에서 닫고 다시 실행하라고 안내해요.",
           "callout": "선택한 항목을 차례로 설치"
         },
         "finish": {
           "title": "마지막 페이지",
-          "text": "설치한 각 항목마다 요약이 한 줄씩 나옵니다. 확인이 필요한 항목은 끝에 **도움말**이 붙은 줄로 표시됩니다.\n**Fadester Companion 열기**가 선택돼 있으면 **마침**을 누를 때 시작됩니다(스토어 페이지도 열리면 브라우저를 가리지 않도록 시계 옆에서 시작). **Chrome에 VJster 추가**가 선택돼 있으면 Chrome 웹 스토어가 열리며, 거기서 **{{ui:addToChrome}}**를 클릭하세요. Windows를 바로 다시 시작하면 다른 창은 열리지 않습니다.\nOpenDeck을 건너뛰었다면(연결 폴더이거나 다른 계정으로 실행) OpenDeck은 바뀌지 않았습니다. OpenDeck의 **Plugins**에서 **Fadester for OBS**를 직접 추가하거나([OpenDeck 안내](page:opendeck#install)) 본인 계정으로 설치 프로그램을 다시 실행하세요.",
-          "callout": "마침을 누르면 선택한 항목이 열림"
+          "text": "설치한 각 항목마다 요약이 한 줄씩 나와요. 확인이 필요한 항목은 끝에 **도움말**이 붙은 줄로 표시돼요.\n**Fadester Companion 열기**가 선택돼 있으면 **마침**을 누를 때 시작돼요(스토어 페이지도 열리면 브라우저를 가리지 않도록 시계 옆에서 시작). **Chrome에 VJster 추가**가 선택돼 있으면 Chrome 웹 스토어가 열리며, 거기서 **{{ui:addToChrome}}**를 클릭하세요. Windows 재시작 안내에서 지금 다시 시작을 고르면 다른 창은 열리지 않아요.\nOpenDeck을 건너뛰었다면(연결 폴더이거나 다른 계정으로 실행) OpenDeck은 바뀌지 않았어요. OpenDeck에서 **Plugins**를 클릭해 **Fadester for OBS**를 설치하거나([OpenDeck 안내](page:opendeck#install)) 본인 계정으로 설치 프로그램을 다시 실행하세요.",
+          "callout": "마침을 누르면 선택한 항목이 열려요"
         },
         "finish-removal": {
           "title": "Fadester for OBS가 추가되지 않았을 때",
-          "text": "Stream Deck이 이전 Fadester for OBS 제거를 마치지 않아 새 버전을 넣지 못했습니다. 시계 옆 Stream Deck 아이콘을 마우스 오른쪽 버튼으로 눌러 **Stream Deck 종료**를 고른 뒤 Fadester Suite Setup을 다시 실행하세요. Stream Deck이 닫혀 있으면 설치 프로그램이 남은 제거를 마치고 Fadester for OBS를 추가합니다. 같은 안내가 다시 나오면 Stream Deck을 한 번 열었다가 종료한 뒤 다시 실행하세요.",
+          "text": "Stream Deck이 이전 Fadester for OBS 제거를 마치지 않아 새 버전을 넣지 못했어요. 시계 옆 Stream Deck 아이콘을 마우스 오른쪽 버튼으로 눌러 **Stream Deck 종료**를 고른 뒤 Fadester Suite Setup을 다시 실행하세요. Stream Deck이 닫혀 있으면 설치 프로그램이 남은 제거를 마치고 Fadester for OBS를 추가해요. 같은 안내가 다시 나오면 Stream Deck을 한 번 열었다가 종료한 뒤 다시 실행하세요.",
           "callout": "시계 옆에서 Stream Deck 종료"
         },
         "opendeck-upgrade": {
           "title": "OpenDeck의 이전 플러그인 바꾸기",
-          "text": "OpenDeck이 닫혀 있고 최신 Fadester for OBS가 있으면(또는 **Fadester for OBS를 OpenDeck에 추가**를 선택) 0.10 이전 버전이나 별도 VJster 플러그인을 자동으로 교체합니다. 1) %LOCALAPPDATA%\\Fadester Suite\\Moved aside에 레이아웃과 설정을 백업하고, 2) 모든 키·다이얼·설정을 최신 Fadester for OBS로 옮긴 뒤, 3) 오래된 플러그인 폴더를 해당 백업으로 이동합니다([옮긴 폴더 되돌리기](page:setup#put-back)).\nOpenDeck은 반드시 닫아야 합니다(창을 닫고 시계 옆 아이콘이 있으면 오른쪽 클릭 → **Quit**). 저장이 끝나지 않은 파일(.json.bak 또는 .json.temp)이 있으면 OpenDeck을 한 번 열었다가 종료한 뒤 다시 실행하세요.\n키에 알 수 없는 동작이 있거나 레이아웃을 읽을 수 없거나, 별도 VJster 플러그인 또는 이전 Fadester for OBS 안의 VJster OBS 연결이 최신 버전과 다르면 키가 계속 작동하도록 해당 플러그인을 그대로 둡니다.",
+          "text": "OpenDeck이 닫혀 있고 최신 Fadester for OBS가 있으면(또는 **Fadester for OBS를 OpenDeck에 추가**를 선택) 0.10 이전 버전이나 별도 VJster 플러그인을 자동으로 교체해요. 1) %LOCALAPPDATA%\\Fadester Suite\\Moved aside에 레이아웃과 설정을 백업하고, 2) 모든 키와 다이얼을 최신 Fadester for OBS로 옮기며 비어 있는 플러그인 설정을 이어받은 뒤, 3) 오래된 플러그인 폴더를 해당 백업으로 이동해요([옮긴 폴더 되돌리기](page:setup#put-back)).\nOpenDeck은 반드시 닫아야 해요(창을 닫고 시계 옆 아이콘이 있으면 오른쪽 클릭 → **Quit**). 저장이 끝나지 않은 파일(.json.bak 또는 .json.temp)이 있으면 OpenDeck을 한 번 열었다가 종료한 뒤 다시 실행하세요.\n키에 알 수 없는 동작이 있거나 레이아웃을 읽을 수 없거나, 별도 VJster 플러그인 또는 이전 Fadester for OBS 안의 VJster OBS 연결이 최신 버전과 다르면 키가 계속 작동하도록 해당 플러그인을 그대로 둬요.",
           "callout": "먼저 백업 — 아무것도 삭제 안 함"
         },
         "old-vjster-plugin": {
           "title": "오래된 VJster 플러그인",
-          "text": "Fadester for OBS에 이미 VJster가 들어 있으며 VJster 연결은 한 번에 하나만 동작합니다. 오래된 플러그인을 지운 뒤 물음표가 뜨는 키는 **Fadester for OBS**에서 다시 배치하세요.\nStream Deck: 오른쪽 위 톱니바퀴 → **환경설정** → **Plugins** → **VJster** 선택 → 왼쪽 아래 **−** 클릭. Stream Deck이 열려 있어 건너뛰었다면 시계 옆에서 **Stream Deck 종료** 후 설치 프로그램을 다시 실행하세요.\nOpenDeck: 설치 프로그램으로 키를 유지한 채 교체하거나([OpenDeck의 오래된 플러그인 교체](page:setup#opendeck-upgrade)), OpenDeck을 종료하고 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 폴더를 바탕 화면으로 옮기세요.",
+          "text": "Fadester for OBS에 이미 VJster가 들어 있으며 VJster 연결은 한 번에 하나만 동작해요. 오래된 플러그인을 지운 뒤 물음표가 뜨는 키는 **Fadester for OBS**에서 다시 배치하세요.\nStream Deck: 오른쪽 위 톱니바퀴 → **환경설정** → **플러그인** → **VJster** 선택 → 왼쪽 아래 **−** 클릭. Stream Deck이 열려 있어 건너뛰었다면 시계 옆에서 **Stream Deck 종료** 후 설치 프로그램을 다시 실행하세요.\nOpenDeck: 설치 프로그램으로 키를 유지한 채 교체하거나([OpenDeck의 오래된 플러그인 교체](page:setup#opendeck-upgrade)), OpenDeck을 종료하고 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 폴더를 바탕 화면으로 옮기세요.",
           "callout": "VJster를 고르고 − 클릭"
         },
         "old-opendeck-copy": {
           "title": "OpenDeck에 있는 이전 Fadester for OBS",
-          "text": "0.10 이전 Fadester for OBS는 ID가 달라 OpenDeck 동작 목록에 두 번 보일 수 있습니다. 설치 프로그램이 키를 유지한 채 교체해 줍니다([OpenDeck의 오래된 플러그인 교체](page:setup#opendeck-upgrade)).\n직접 지우려면 OpenDeck을 종료하고(창과 시계 옆 아이콘 → **Quit**), %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin을 바탕 화면으로 옮긴 뒤(io.github 폴더는 유지) OpenDeck을 다시 열고 물음표 키를 다시 배치하세요."
+          "text": "0.10 이전 Fadester for OBS는 ID가 달라 OpenDeck 동작 목록에 두 번 보일 수 있어요. 설치 프로그램이 키를 유지한 채 교체해 줘요([OpenDeck의 오래된 플러그인 교체](page:setup#opendeck-upgrade)).\n직접 지우려면 OpenDeck을 종료하고(창과 시계 옆 아이콘 → **Quit**), %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin을 바탕 화면으로 옮긴 뒤(io.github 폴더는 유지) OpenDeck을 다시 열고 물음표 키를 다시 배치하세요."
         },
         "old-extension": {
           "title": "Chrome에 있는 이전 VJster",
-          "text": "이전 설치 프로그램이 압축 해제된 VJster를 Chrome에 넣었습니다. chrome://extensions에서 VJster 아래 **삭제**를 누른 뒤 Chrome 웹 스토어에서 다시 추가하세요: [Chrome에 VJster 추가](page:vjster#add)."
+          "text": "이전 설치 프로그램이 압축 해제된 VJster를 Chrome에 넣었어요. chrome://extensions에서 VJster 아래 **삭제**를 누른 뒤 Chrome 웹 스토어에서 다시 추가하세요: [Chrome에 VJster 추가](page:vjster#add)."
         },
         "both-ids": {
           "title": "Stream Deck에 Fadester for OBS가 두 개 있을 때",
-          "text": "0.10 이전 Fadester for OBS는 ID가 달라 Stream Deck에 동작이 두 번 보일 수 있습니다. 오른쪽 위 톱니바퀴 → **환경설정** → **Plugins**에서 낮은 버전의 오래된 Fadester for OBS를 고르고 왼쪽 아래 **−**를 클릭하세요. 물음표 키는 최신 사본에서 다시 배치하면 됩니다.",
+          "text": "0.10 이전 Fadester for OBS는 ID가 달라 Stream Deck에 동작이 두 번 보일 수 있어요. 오른쪽 위 톱니바퀴 → **환경설정** → **플러그인**에서 낮은 버전의 오래된 Fadester for OBS를 고르고 왼쪽 아래 **−**를 클릭하세요. 물음표 키는 최신 사본에서 다시 배치하면 돼요.",
           "callout": "오래된 사본을 고르고 − 클릭"
         },
         "old-stream-deck-copy": {
           "title": "Stream Deck에 있는 이전 Fadester for OBS",
-          "text": "0.10 이전 Fadester for OBS가 Stream Deck에 있어 중복 추가하지 않았습니다. 오른쪽 위 톱니바퀴 → **환경설정** → **Plugins**에서 오래된 Fadester for OBS를 골라 왼쪽 아래 **−**를 누른 뒤 Fadester Suite Setup을 다시 실행하고 물음표 키를 다시 배치하세요.",
+          "text": "0.10 이전 Fadester for OBS가 Stream Deck에 있어 중복 추가하지 않았어요. 오른쪽 위 톱니바퀴 → **환경설정** → **플러그인**에서 오래된 Fadester for OBS를 골라 왼쪽 아래 **−**를 누른 뒤 Fadester Suite Setup을 다시 실행하고 물음표 키를 다시 배치하세요.",
           "callout": "−로 지운 뒤 설치 다시 실행"
         },
         "put-back": {
           "title": "옮긴 폴더 되돌리기",
-          "text": "설치 프로그램은 오래된 플러그인 폴더를 삭제하지 않고 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<날짜>\\StreamDeck 또는 OpenDeck으로 옮기며, 원래 경로를 moved.txt에 적습니다.\n되돌리려면 먼저 앱을 끝내세요(Stream Deck: 시계 옆 아이콘 → **Stream Deck 종료**, OpenDeck: 창과 시계 옆 아이콘 → **Quit**). moved.txt에 적힌 폴더를 열어 같은 이름의 폴더가 이미 있으면 멈추고 그대로 두세요. 없으면 폴더를 되돌린 뒤 앱을 다시 실행하세요.\nOpenDeck 업그레이드를 되돌리려면 OpenDeck을 종료하고 백업의 OpenDeck\\profiles와 OpenDeck\\settings를 %APPDATA%\\opendeck에 덮어쓴 뒤 오래된 플러그인 폴더도 되돌리세요.",
+          "text": "설치 프로그램은 오래된 플러그인 폴더를 삭제하지 않고 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<날짜>\\StreamDeck 또는 OpenDeck으로 옮기며, 원래 경로를 moved.txt에 적어요.\n되돌리려면 먼저 앱을 끝내세요(Stream Deck: 시계 옆 아이콘 → **Stream Deck 종료**, OpenDeck: 창과 시계 옆 아이콘 → **Quit**). moved.txt에 적힌 폴더를 열어 같은 이름의 폴더가 이미 있으면 멈추고 그대로 두세요. 없으면 폴더를 되돌린 뒤 앱을 다시 실행하세요.\nOpenDeck 업그레이드를 되돌리려면 OpenDeck을 종료하고 백업의 OpenDeck\\profiles와 OpenDeck\\settings(있는 경우)를 %APPDATA%\\opendeck에 덮어쓴 뒤 오래된 플러그인 폴더도 되돌리세요.",
           "callout": "moved.txt를 확인하고 되돌리기"
         },
         "uninstall": {
           "title": "Fadester Suite 제거",
-          "text": "Windows 설치된 앱에서 제거하면 **Fadester Suite 제거** 창이 열립니다. 선택된 항목만 지워지고 해제된 항목은 남습니다. 오른쪽 아래 **제거**를 클릭하세요.\nChrome과 Stream Deck은 자체 확장을 관리합니다. VJster는 Chrome에 남고([Chrome에서 VJster 제거](page:setup#uninstall-vjster)), Fadester for OBS는 Stream Deck에 남습니다(오른쪽 위 톱니바퀴 → **환경설정** → **Plugins** → 선택 → 왼쪽 아래 **−**).\n**Chrome에서도 VJster 제거**는 이전 설치 프로그램이 PC 전체에 VJster를 등록했을 때만 표시됩니다. 더 쓰는 곳이 없는지 확실할 때만 선택되며, 아니면 이유와 함께 해제된 채 시작합니다(**Fadester Companion이(가) 아직 VJster를 사용하므로 선택 해제된 상태로 시작합니다.** 또는 **설치 프로그램이 이 PC의 모든 Windows 계정과 Chrome 프로필을 확인할 수는 없으므로 선택 해제된 상태로 시작합니다.**). 선택하면 Chrome을 완전히 종료(오른쪽 위 **⋮**)했다가 다시 열 때 모든 프로필에서 지워집니다. 자동 제거에서는 건드리지 않습니다.",
+          "text": "Windows 설치된 앱에서 제거하면 **Fadester Suite 제거** 창이 열려요. 선택된 항목만 지워지고 해제된 항목은 남아요. 오른쪽 아래 **제거**를 클릭하세요.\nChrome과 Stream Deck은 자체 확장을 관리해요. VJster는 Chrome에 남고([Chrome에서 VJster 제거](page:setup#uninstall-vjster)), Fadester for OBS는 Stream Deck에 남아요(오른쪽 위 톱니바퀴 → **환경설정** → **플러그인** → 선택 → 왼쪽 아래 **−**).\n**Chrome에서도 VJster 제거**는 이전 설치 프로그램이 이 PC의 모든 Windows 계정과 Chrome 프로필에 VJster를 등록했을 때만 표시돼요. 설치 프로그램이 PC를 확인하고 더 쓰는 곳이 없다고 확실할 때만 선택되며, 아니면 이유와 함께 해제된 채 시작해요(**Fadester Companion이(가) 아직 VJster를 사용하므로 선택 해제된 상태로 시작합니다.** 또는 **설치 프로그램이 이 PC의 모든 Windows 계정과 Chrome 프로필을 확인할 수는 없으므로 선택 해제된 상태로 시작합니다.**). 선택하면 Chrome을 완전히 종료(오른쪽 위 **⋮**)한 뒤 다음에 다시 열 때 모든 프로필에서 지워져요. 자동 제거에서는 건드리지 않아요.",
           "callout": "남길 항목을 해제하고 제거 클릭"
         },
         "uninstall-vjster": {
           "title": "Chrome에서 VJster 제거",
-          "text": "확장 프로그램은 Chrome이 관리하므로 제품군을 지워도 VJster는 남습니다. Chrome 도구 모음의 VJster 아이콘을 마우스 오른쪽 버튼으로 누르거나(안 보이면 퍼즐 아이콘 → VJster 옆 **⋮**) **{{ui:removeFromChrome}}**를 선택하세요.\nMicrosoft Edge에서는 edge://extensions에서 제거하세요.",
+          "text": "확장 프로그램은 Chrome이 관리하므로 제품군을 지워도 VJster는 남아요. Chrome 도구 모음의 VJster 아이콘을 마우스 오른쪽 버튼으로 누르거나(안 보이면 퍼즐 아이콘 → VJster 옆 **⋮**) **{{ui:removeFromChrome}}**를 선택하세요.\nMicrosoft Edge에서는 edge://extensions에서 제거하세요.",
           "callout": "Chrome 도구 모음의 VJster 우클릭"
         },
         "uninstall-settings": {
           "title": "Fadester Companion 설정 삭제",
-          "text": "**Fadester Companion 설정도 삭제**가 선택된 채 **제거**를 누르면 버튼 세 개가 나옵니다. **설정까지 삭제하고 제거**(복구 불가), **돌아가기**(선택을 유지한 채 목록으로), **취소**(아무것도 지우지 않음).\n설정을 남기려면 **제거**를 누르기 전에 체크를 해제하세요. 자동 제거는 설정을 지우지 않습니다.",
-          "callout": "버튼 3개 — 돌아가기로 설정 유지"
+          "text": "**Fadester Companion 설정도 삭제**는 표시될 때 기본적으로 선택돼 있어요. **제거**를 누르면 버튼 세 개가 나와요. **설정까지 삭제하고 제거**(복구 불가), **돌아가기**(선택이 그대로 유지된 목록으로 돌아감), **취소**(아무것도 지우지 않음).\n설정을 남기려면 **제거**를 누르기 전에 체크를 해제하세요. 자동 제거는 설정을 지우지 않아요.",
+          "callout": "버튼 3개 — 돌아가기로 목록 복귀"
         },
         "companion-setup": {
           "title": "Fadester Companion 단독 설치 프로그램",
-          "text": "Fadester Suite Setup은 FadesterCompanion-<버전>-Setup.exe를 화면 없이 실행합니다. 따로 실행하면 첫 설치 시 폴더를 고르고(**찾아보기**, 오른쪽 아래 **설치**), 업데이트 시 설정을 유지합니다. Companion이 열려 있으면 닫을지 묻습니다(**취소**하면 유지).\n마지막 화면에서 **Fadester Companion 열기**가 선택돼 있으면 **마침**을 누를 때 시작됩니다. Chrome이나 Edge가 있는 첫 설치에서는 **Chrome에 VJster 추가**(Edge만 있으면 **Edge에 VJster 추가**)가 Chrome 웹 스토어를 열고(거기서 **{{ui:addToChrome}}** 클릭), Companion은 시계 옆에서 시작됩니다.\nMicrosoft Store 버전이 있으면 충돌을 막으려 설치를 멈춥니다. 바꾸려면 설치된 앱에서 Store 버전을 먼저 제거하세요.",
+          "text": "Fadester Suite Setup은 FadesterCompanion-<버전>-Setup.exe를 화면 없이 실행해요. 따로 실행하면 첫 설치 시 폴더를 고르고(**찾아보기**, 오른쪽 아래 **설치**), 업데이트 시 설정을 유지해요. Companion이 열려 있으면 닫을지 물어요(**취소**하면 유지돼요).\n마지막 화면에서 **Fadester Companion 열기**가 선택돼 있으면 **마침**을 누를 때 시작돼요. Chrome이나 Edge가 있는 첫 설치에서는 **Chrome에 VJster 추가**(Edge만 있으면 **Edge에 VJster 추가**)가 Chrome 웹 스토어를 열고(거기서 **{{ui:addToChrome}}** 클릭), Companion은 시계 옆에서 시작돼요.\nMicrosoft Store 버전이 있으면 충돌을 막으려 설치를 멈춰요. 바꾸려면 설치된 앱에서 Store 버전을 먼저 제거하세요.",
           "callout": "설치·업데이트 후 마침으로 시작"
         },
         "companion-uninstall": {
           "title": "Fadester Companion 제거",
-          "text": "Windows 설치된 앱에서 제거하면 **Fadester Companion 제거** 창이 열립니다. 오른쪽 아래 **제거**(실행 중이면 닫고 진행) 또는 **취소**를 클릭하세요.\n**Fadester Companion 설정도 삭제**가 선택돼 있으면 **제거** 시 다시 묻습니다. **설정까지 삭제하고 제거**(복구 불가), **돌아가기**(선택 유지), **취소**. 체크를 해제하면 설정이 남고 마지막 창에 폴더가 표시됩니다.\nMicrosoft Store 버전도 설치돼 있거나(설정 공유) 다른 계정 암호로 제거하면 체크박스가 숨겨집니다. 자동 제거는 설정을 지우지 않습니다.",
+          "text": "Windows 설치된 앱에서 제거하면 **Fadester Companion 제거** 창이 열려요. 오른쪽 아래 **제거**(실행 중이면 닫고 진행) 또는 **취소**를 클릭하세요.\n**Fadester Companion 설정도 삭제**는 표시될 때 기본적으로 선택돼 있어요. **제거**를 누르면 다시 물어요. **설정까지 삭제하고 제거**(복구 불가), **돌아가기**(선택 유지), **취소**. 체크를 해제하면 설정이 남고 마지막 창에 폴더가 표시돼요.\nMicrosoft Store 버전도 설치돼 있거나(설정 공유) 다른 계정 암호로 제거하면 체크박스가 숨겨져요. 자동 제거는 설정을 지우지 않아요.",
           "callout": "설정을 남기려면 체크를 해제"
         }
       }

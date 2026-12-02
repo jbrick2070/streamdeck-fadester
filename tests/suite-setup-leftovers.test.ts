@@ -189,7 +189,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     // the hand-off (shared with the Companion's setup: hand-to-desktop.iss) reads elevation from the tokens themselves
     // (UAC off or the built-in Administrator show up there as elevated), never from policy guesses
     const shared = read("installer/hand-to-desktop.iss");
-    const elevated = shared.slice(shared.indexOf("function ProcessTokenElevation("), shared.indexOf("\nend;\n", shared.indexOf("function ProcessTokenElevation(")));
+    const elevated = shared.slice(shared.indexOf("function HandleTokenElevation("), shared.indexOf("\nend;\n", shared.indexOf("function HandleTokenElevation(")));
     expect(elevated).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
     expect(elevated).toContain("Elevated := Value <> 0;");
     expect(shared).not.toMatch(/EnableLUA|FilterAdministratorToken/);

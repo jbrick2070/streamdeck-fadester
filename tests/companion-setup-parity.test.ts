@@ -114,29 +114,39 @@ describe("Fadester Companion setup: the pages", () => {
     const original = bodyIn(handOff, "OriginalUserIsDesktopOwner");
     expect(original).toContain("if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);");
     expect(original).toContain("else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then");
-    // elevated: Inno Setup's spawn server must be there, the desktop owner's, unelevated by its own token
-    expect(original).toContain("Server := SpawnServerProcess(Why);");
-    expect(original).toMatch(/if Server = 0 then\n\s+Log\('DESKTOP: ' \+ Why \+ '\.'\)/);
-    expect(original).toContain("else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then");
-    expect(original).toContain("else if not ProcessTokenElevation(Server, ServerElevated) then");
+    // elevated: Inno Setup's spawn server must check out; checked again before every hand-off (agy review 7)
+    expect(original).toContain("else Result := SpawnServerVerified(Owner, Why);");
+    expect(handOff).not.toMatch(/OriginalUserState/);
     const spawn = bodyIn(handOff, "SpawnSwitchIn");
     // a backslash before a quote (Windows' own rules would end the argument elsewhere): refused (Sonnet review 8)
     expect(spawn).toMatch(/if Pos\('\\"', Tail\) > 0 then\n\s+begin\n\s+Result := -1;/);
     // the command line split into arguments as Inno Setup reads it (quotes respected): exactly one argument that is the
     // switch and nothing else; one hidden inside a quoted argument, or with more after the number, refuses (Sonnet 7,
-    // Codex 7)
+    // Codex 7); none may be left among the parameters (Inno Setup takes its own switch out)
     expect(spawn).toContain("if (I <= Length(Tail)) and (Tail[I] = '\"') then Quoted := not Quoted");
     expect(spawn).toContain("else if (I > Length(Tail)) or ((Tail[I] = ' ') and not Quoted) then");
     expect(spawn).toContain("if (Pos(Switch, Arg) <> 1) or (Length(Arg) <> Length(Switch) + Length(Hex)) then Seen := Seen + 100;");
-    expect(spawn).toContain("for P := 1 to ParamCount do");
-    // once on Inno Setup's own command line, and none left among the parameters (Inno Setup takes its own switch out)
-    expect(spawn).toMatch(/if \(Seen <> 1\) or \(ParamSeen <> 0\) or \(Hex = ''\) then\n\s+begin\n\s+Why := '\/SPAWNWND is not there exactly once, as Inno Setup writes it';\n\s+Exit;/);
+    expect(spawn).toContain("else if (Seen <> 1) or (ParamSeen <> 0) or (Hex = '') or (StrToIntDef('$' + Hex, 0) = 0) then");
     expect(spawn).toContain("Why := 'no /SPAWNWND seen: setup was started elevated (it has no unelevated original process)';");
-    expect(spawn).toContain("Why := 'the /SPAWNWND window is gone or unusable';");
-    expect(spawn).toContain("  Wnd: HWND;");
-    const token = bodyIn(handOff, "ProcessTokenElevation");
-    expect(token).toContain("Process := OpenProcess($1000, False, Pid);");
-    expect(token).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
+    expect(bodyIn(handOff, "SpawnSwitchParams")).toContain("for P := 1 to ParamCount do");
+    // the spawn server: held open while checked (no process id reuse), the window still its own, the very program this
+    // setup runs from, the desktop owner's, unelevated by its own token (agy review 7)
+    const verified = bodyIn(handOff, "SpawnServerVerified");
+    expect(verified).toContain("Found := SpawnSwitchIn(Uppercase(GetCmdTail()), SpawnSwitchParams(), Hex, Why);");
+    expect(verified).toContain("  Wnd: HWND;");
+    expect(verified).toContain("Process := OpenProcess($1000, False, Pid);");
+    expect(verified).toMatch(/if \(GetWindowThreadProcessId\(Wnd, Again\) = 0\) or \(Again <> Pid\) then/);
+    expect(verified).toContain("if (Mine = '') or (CompareText(HandleImagePath(Process), Mine) <> 0) then");
+    expect(verified).toContain("if CompareText(ProcessOwnerSid(Pid), Owner) <> 0 then");
+    expect(verified).toContain("if not HandleTokenElevation(Process, Elevated) then");
+    expect(verified.indexOf("Process := OpenProcess(")).toBeLessThan(verified.indexOf("ProcessOwnerSid(Pid)"));
+    expect(verified.indexOf("ProcessOwnerSid(Pid)")).toBeLessThan(verified.indexOf("HandOffCloseHandle(Process)"));
+    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
+    // the starts themselves: an exception is a refusal (the caller's manual line shows)
+    expect(hand).toMatch(/try\n\s+if Params <> '' then Result := ExecAsOriginalUser[\s\S]*?except\n[\s\S]*?Result := False;\n\s+Exit;\n\s+end;/);
+    // CI: the reader on made-up command lines
+    expect(ciTests()).toContain("'backslash-quote refused'");
+    expect(suite).toContain("LogSpawnParse('quoted-inside', '\"/X /SPAWNWND=$1A2B\"', 0);");
     // the uninstallers hand nothing over
     expect(bodyIn(handOff, "DesktopHandOffAllowed")).toMatch(/if IsUninstaller\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
     for (const script of [iss, suite]) {
@@ -154,7 +164,6 @@ describe("Fadester Companion setup: the pages", () => {
     expect(withArgs.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
     // never waited on, and the original process is asked about only once per run
     expect(bodyIn(handOff, "HandToDesktop")).not.toContain("ewWaitUntilTerminated");
-    expect(bodyIn(handOff, "OriginalUserIsDesktopOwner")).toMatch(/if OriginalUserState = 0 then\n\s+begin\n\s+OriginalUserState := 2;/);
     expect(ciTests()).toContain("'started elevated: nothing is handed over'");
     expect(ciTests()).toContain("'nothing ran the ComSpec the test set'");
     // one copy, in both setups

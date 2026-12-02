@@ -11,6 +11,7 @@ import { followNameBinding } from "./name-binding.js";
 import { WholeMixClient } from "./whole-mix.js";
 import { LocalText, ownText } from "../../packages/streamdeck-fadester-shared/src/i18n.js";
 import { monotonicNow } from "../../packages/streamdeck-fadester-shared/src/cell-rate-limiter.js";
+import { loopbackAsOne } from "../../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
 import { t } from "../i18n/strings.js";
 import {
   defaultNativeTbar,
@@ -40,7 +41,8 @@ import {
   newThrowName,
   tbarAnsweredFromObsThread,
   tbarReadOpen,
-  tbarRouteForHello
+  tbarRouteForHello,
+  isTbarNoSuchVendor
 } from "./native-tbar-vendor.js";
 import { PRESENCE_REQUEST_TYPE, PresenceApp, presenceRequestData } from "./presence.js";
 
@@ -49,8 +51,7 @@ import {
   ObsVendorClient,
   ObsVendorClientOptions,
   ObsVendorError,
-  isObsNotReady,
-  isObsVendorMissingError
+  isObsNotReady
 } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 
 export const DIRECT_SCENE_NEXT = "__next_scene__";
@@ -1628,7 +1629,7 @@ export class DirectObsClient extends ObsVendorClient {
           },
           // No such request: there is no fence to wait for (and nothing it could fence). Anything else: again.
           (error: unknown) => {
-            if (!isObsVendorMissingError(error)) again();
+            if (!isTbarNoSuchVendor(error)) again();
           }
         );
       }, TBAR_OFF_FENCE_RETRY_MS);
@@ -1650,11 +1651,9 @@ export class DirectObsClient extends ObsVendorClient {
     if (emit && this.getNativeTbarStatus() !== before) this.emitDirectState();
   }
 
-  /** The OBS a connection's T-bar writes go to: host (loopback names as one) and port. */
+  /** The OBS a connection's T-bar writes go to: host (every name of this computer as one) and port. */
   private tbarEndpoint(): string {
-    const host = this.settings.host.trim().toLowerCase();
-    const same = host === "localhost" || host === "::1" || host === "[::1]" ? "127.0.0.1" : host;
-    return `${same}:${this.getActivePort()}`;
+    return `${loopbackAsOne(this.settings.host)}:${this.getActivePort()}`;
   }
 
   /** The end a close-out the app did not ask for goes to: a sent release's own; a take; else as today, by position. */

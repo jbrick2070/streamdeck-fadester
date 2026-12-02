@@ -612,6 +612,7 @@ function Test-SuiteStoreChain {
     # A skip, as for the Store edition itself: exit code 0, and the summary line says it (installer/README.md).
     Check ($r.Code -eq 0) "unreadable list: setup ends as for any part it leaves out, exit 0 (exit $($r.Code))"
     Check ($r.Log -cmatch 'STORE-EDITION: Fadester Companion not installed: setup could not tell') 'unreadable list: a deployer finds the reason in the log'
+    Check ($r.Log -cmatch 'COMPANION-SKIPPED-STORE-UNKNOWN: ') 'unreadable list: the skip has a line of its own to look for'
     Check (-not ($r.Log -cmatch 'FAILED: Fadester Companion')) 'unreadable list: no "did not install (exit code ...)" line'
     Check (-not (Installed $c.companion.appId)) 'unreadable list: no Companion installed through Suite Setup'
     if (Installed $c.playlister.appId) { $null = Uninstall $c.playlister.appId 'suite-store-chain-playlister-cleanup' }
@@ -856,6 +857,95 @@ function Test-CompanionOverRunning {
     }
   } finally {
     Companion-Processes | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+function Test-CompanionDowngrade {
+  Write-Host 'companion-downgrade: the Companion''s own setup, run silently over a newer installed Companion, changes'
+  Write-Host '  nothing and exits non-zero; /ALLOWDOWNGRADE (the Suite''s switch) replaces it'
+  $companionSetup = Get-ChildItem -LiteralPath (Split-Path -Parent $Setup) -Filter 'FadesterCompanion-*-Setup.exe' | Select-Object -First 1
+  if (-not $companionSetup) { Check $false "the Companion's own setup is next to the suite setup ($(Split-Path -Parent $Setup))"; return }
+  if (-not (Installed $c.companion.appId)) {
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') 'Companion setup'
+    Check ($p.ExitCode -eq 0) "the Companion's own setup installs it (exit $($p.ExitCode))"
+  }
+  $key = Uninstall-Key $c.companion.appId
+  if (-not $key) { Check $false 'Fadester Companion must be installed for this test'; return }
+  try {
+    # A newer Companion, as far as setup can tell: its entry's version.
+    Set-ItemProperty -LiteralPath $key -Name DisplayVersion -Value '99.0.0'
+    $log = Join-Path $work 'companion-downgrade.log'
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") 'Companion setup over a newer one' $log
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -ne 0) "a silent run over a newer Companion stops (exit $($p.ExitCode))"
+    Check ($text -cmatch 'SKIP-NEWER: Fadester Companion 99\.0\.0 is installed, newer than ') 'the log says why'
+    Check ((Get-ItemProperty -LiteralPath $key).DisplayVersion -eq '99.0.0') 'nothing was changed: the entry still says 99.0.0'
+    $log = Join-Path $work 'companion-downgrade-allowed.log'
+    $p = Start-Bounded $companionSetup.FullName @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ALLOWDOWNGRADE', "/LOG=`"$log`"") 'Companion setup with /ALLOWDOWNGRADE' $log
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($p.ExitCode -eq 0) "with /ALLOWDOWNGRADE it installs (exit $($p.ExitCode))"
+    Check ($text -cmatch 'SKIP-NEWER: Fadester Companion 99\.0\.0 is newer than \S+; replaced, as /ALLOWDOWNGRADE asks') 'the log says the downgrade was allowed'
+    Check ((Get-ItemProperty -LiteralPath $key).DisplayVersion -eq $c.companion.version) "the entry says $($c.companion.version) again"
+  } finally {
+    if ((Test-Path -LiteralPath $key) -and (Get-ItemProperty -LiteralPath $key).DisplayVersion -eq '99.0.0') {
+      Set-ItemProperty -LiteralPath $key -Name DisplayVersion -Value $c.companion.version
+    }
+  }
+}
+
+function Test-HandOffCheck {
+  Write-Host 'hand-off-check: setup hands things to the person only through its unelevated original process (Inno Setup''s'
+  Write-Host '  spawn server), checked by its own token; started elevated, as here, nothing is; %ComSpec% plays no part'
+  $exe = Left-TestSetup
+  if (-not $exe) { Check $false 'the test-only build is needed for this test'; return }
+  # A ComSpec of the test's own that would leave a mark if anything ran it: the check runs no command interpreter.
+  $mark = Join-Path $work ('comspec-ran-' + [Guid]::NewGuid().ToString('N'))
+  $bogus = Join-Path $work 'bogus-comspec.cmd'
+  Set-Content -LiteralPath $bogus -Value "@echo ran> `"$mark`"" -Encoding ascii
+  $comSpec = $env:ComSpec
+  $env:ComSpec = $bogus
+  try {
+    $log = Join-Path $work 'hand-off-check.log'
+    $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTHANDOFF', "/LOG=`"$log`"") 'hand-off check' $log
+  } finally { $env:ComSpec = $comSpec }
+  $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+  Check ($p.ExitCode -ne 0) "the check stops setup before anything changes (exit $($p.ExitCode))"
+  # This run is started from an elevated session: there is no unelevated original process, so the verdict is fixed.
+  # (A positive case needs Windows to elevate setup from an unelevated start, through the UAC prompt: no headless
+  # runner can answer it, so the morning hand test covers it.)
+  Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'started elevated: nothing is handed over'
+  Check ($text -cmatch "DESKTOP: no /SPAWNWND seen: setup was started elevated \(it has no unelevated original process\); nothing started for CI check\.") 'started elevated: said so, and nothing started'
+  Check ($text -cmatch 'DESKTOP-CHECK: own engine hashed yes') 'the engine can hash its own program file'
+  Check (-not (Test-Path -LiteralPath $mark)) 'nothing ran the ComSpec the test set'
+  Remove-Item -LiteralPath $mark, $bogus -Force -ErrorAction SilentlyContinue
+  # The /SPAWNWND reader on made-up command lines (no runner has a real unelevated original process to give it one).
+  $log = Join-Path $work 'spawn-parse.log'
+  $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTSPAWNPARSE', "/LOG=`"$log`"") 'spawn parse' $log
+  $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+  foreach ($want in @('single found 1A2B', 'lower-case found FF', 'duplicate refused', 'quoted-inside refused', 'quoted-whole found 1A2B',
+      'extra-after refused', 'no-digits refused', 'too-long refused', 'sign refused', 'zero refused', 'left-in-params refused', 'none none',
+      'trailing-backslash found 1A2B', 'tab found 1A2B', 'dup-decimal refused', 'dup-0x refused', 'decimal-only refused', 'left-in-params-only refused')) {
+    Check ($text -cmatch ('SPAWN-PARSE: ' + [regex]::Escape($want) + '(\r|\n|$)')) "the /SPAWNWND reader: $want"
+  }
+  # The spawn-server check's own Windows path, on a real window: Explorer's desktop window (no runner can make a real
+  # unelevated spawn server). Its program is not this setup's engine, so the check refuses, and says that.
+  Add-Type -Namespace FadesterTest -Name Shell -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetShellWindow();'
+  $shell = [FadesterTest.Shell]::GetShellWindow()
+  if ($shell -ne [IntPtr]::Zero) {
+    $log = Join-Path $work 'hand-off-window.log'
+    $wnd = '/SPAWNWND=$' + ('{0:X}' -f $shell.ToInt64())
+    $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTHANDOFF', $wnd, "/LOG=`"$log`"") 'hand-off check on a real window' $log
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'a window of another program: nothing is handed over'
+    Check ($text -cmatch "DESKTOP: the /SPAWNWND window is not this setup's own \(another program is behind it\); nothing started for CI check\.") 'a window of another program: refused by the engine''s own file, and said'
+  } else { Check $false 'this runner has an Explorer desktop window (precondition)' }
+  # A release build has no such switch: it runs as usual and says nothing of it.
+  if ((Split-Path -Leaf $Setup) -notmatch 'TEST-ONLY') {
+    try {
+      $r = Run-Setup $Setup @('/COMPONENTS="obs\pl"', '/LEFTTESTHANDOFF') 'hand-off-release'
+      Check ($r.Code -eq 0) "the release build ignores /LEFTTESTHANDOFF and installs (exit $($r.Code))"
+      Check ($r.Log -cnotmatch 'DESKTOP-CHECK') 'the release build has no hand-off check switch (no line of its own about it)'
+    } finally { Remove-Everything 'hand-off-release-cleanup' }
   }
 }
 
@@ -1494,6 +1584,9 @@ function Test-SuiteUninstallCompanionRunning {
   Write-Host 'uninstall-companion-running: the suite removes Fadester Companion while its app and engine run'
   $r = Run-Setup $Setup @('/COMPONENTS="companion"') 'companion-running-install'
   Check ($r.Code -eq 0) "setup succeeds (exit $($r.Code))"
+  # No setup writes a shortcut folder any more (the hand-off goes through setup's original process).
+  $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+  Check (-not (Test-Path -LiteralPath (Join-Path $programFiles 'Fadester Hand-off'))) 'no shortcut folder in Program Files'
   $exe = Join-Path $companionDir 'Fadester Companion.exe'
   if (-not (Test-Path -LiteralPath $exe)) { Check $false 'Fadester Companion must be installed for this test'; return }
   $app = Start-Process -FilePath $exe -PassThru
@@ -1503,6 +1596,7 @@ function Test-SuiteUninstallCompanionRunning {
     Check (-not $app.HasExited) 'Fadester Companion is running before the uninstall (precondition)'
     $u = Uninstall-Suite 'companion-running'
     Check ($u -and $u.Code -eq 0) "the suite's uninstaller succeeds while the Companion runs (exit $($u.Code))"
+    Check ($u -and $u.Log -cmatch 'COMPANION-OPEN: Fadester Companion is running from') 'the suite saw the Companion running (the list says Remove closes it first)'
     Check (-not (Installed $c.companion.appId)) 'Fadester Companion''s entry is gone'
     Check (-not (Test-Path -LiteralPath $exe)) 'Fadester Companion''s files are gone'
     $left = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($companionDir, [StringComparison]::OrdinalIgnoreCase) }
@@ -2153,12 +2247,12 @@ $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; 'obs-unknown' = { Test-ObsUnknown }
   'suite-uninstall-reinstalled' = { Test-SuiteUninstallReinstalled }
   'suite-uninstall-reinstalled-direct' = { Test-SuiteUninstallReinstalledDirect }
-  # These two install and remove Fadester Suite themselves: before 'full', whose parts (Midi Fadester for the downgrade
-  # test) the later tests need, so they never take those away (Codex review 4).
-  'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }
+  # These install and remove Fadester Suite themselves (Remove-Everything): before 'full', whose parts (Midi Fadester for
+  # the downgrade test) the later tests need, so they never take those away (Codex review 4, agy review 10).
+  'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }; 'hand-off-check' = { Test-HandOffCheck }
   full = { Test-FullInstallWithStoreEdition }
   'companion-store' = { Test-CompanionStoreEdition }; 'companion-store-unknown' = { Test-CompanionStoreUnknown }; 'companion-identity' = { Test-CompanionIdentity }; 'companion-unreadable-path' = { Test-CompanionUnreadablePath }
-  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-downgrade' = { Test-CompanionDowngrade }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
   'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
   'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }
   'suite-uninstall-missing-part' = { Test-SuiteUninstallMissingPart }; 'uninstall-obs-running' = { Test-SuiteUninstallObsRunning }
@@ -2173,7 +2267,7 @@ $tests = [ordered]@{
   'left-opendeck' = { Test-LeftOpenDeck }; 'left-sd-pending' = { Test-LeftSdPending }
 }
 # Mutation checks need their prerequisites in place first.
-$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-store' = @(); 'companion-quiet' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion') }
+$prereq = @{ downgrade = @('full'); 'store-edition' = @(); 'companion-store' = @(); 'companion-quiet' = @(); 'companion-running' = @('companion'); 'companion-stuck' = @('companion'); 'companion-over-running' = @('companion'); 'companion-downgrade' = @('companion') }
 # The setups decide the Store edition by the owner of this session's desktop (Codex review 4): said once, for reading a
 # failed run.
 $hasDesktop = Runner-HasDesktop

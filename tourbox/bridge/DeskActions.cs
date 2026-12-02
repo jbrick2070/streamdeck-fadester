@@ -17,15 +17,19 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     /** The most scene items FillLayers reads the size of. */
     public const int MaxLayerLooks = 16;
 
-    private sealed class ArmedTake(int? durationMs, int waitMs, CancellationTokenSource cts)
+    private sealed class ArmedTake(int? durationMs, int waitMs, CancellationTokenSource cts, long armedAtMs)
     {
         public int? DurationMs { get; } = durationMs;
         public int WaitMs { get; } = waitMs;
         public CancellationTokenSource Cts { get; } = cts;
+        /** When it was armed (nowMs): its wait ends WaitMs after this, however long ARMED took to be said. */
+        public long ArmedAtMs { get; } = armedAtMs;
     }
 
     private readonly object armGate = new();
     private ArmedTake? armedTake;
+    // The armed take that is going out now (its wait is over and it fires): a press meanwhile is a double press.
+    private ArmedTake? firingTake;
     // The armed take's own run, waiting or firing: a stop waits for it as for an action under way (Program.StopConnectionAsync).
     private Task armedRun = Task.CompletedTask;
     /** The armed take's run: done at once when none is armed or firing. */
@@ -350,7 +354,12 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     /** Arms a take that fires after waitMs with durationMs (null: OBS's own). Its run is kept, so a stop can wait for it. */
     internal string Arm(int? durationMs, int waitMs)
     {
-        var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource());
+        // The deadline is fixed now, before ARMED is said: a slow status line never makes the take late (Codex review 9).
+        var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource(), nowMs());
+        // The run waits for this until Arm has left armGate: nothing of it (the wait, the take, onStatus) ever runs
+        // under the lock, and ARMED is said before anything the run says (agy review of PR #92, finding 3).
+        var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ArmedTake? replaced;
         lock (armGate)
         {
             // After a stop nothing arms (agy QA round 3, finding 5): the take that was planning when Quit came does not go out.
@@ -361,30 +370,56 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
             }
             // One armed take going out at a time: a press while it fires is a double press (its 0.45 s guard counts
             // only from when it went out), and a stop must wait for the one that is going out (Sonnet QA round 8).
-            if (armedTake == null && !armedRun.IsCompleted)
+            // Only one that really fires counts: a cancelled one still unwinding (CancelArmedTake) never goes out.
+            if (firingTake != null)
             {
                 entry.Cts.Dispose();
                 return $"{ActionNames.Of("take")} ignored: the armed one is still going out";
             }
-            var run = RunArmedTakeAsync(entry);
+            // Two presses planning at once: the later one is armed, and the earlier one is cancelled (below).
+            replaced = armedTake;
+            // Armed before its run starts: a wait that is over at once (0 ms) finds itself armed and fires.
+            armedTake = entry;
+            var run = RunArmedTakeAsync(entry, go.Task);
             // A run that has ended is dropped, so the chain never grows past the ones still running.
             armedRun = armedRun.IsCompleted ? run : Task.WhenAll(armedRun, run);
-            armedTake = entry;
         }
-        return $"{ActionNames.Of("take")} · ARMED";
+        if (replaced != null)
+        {
+            try { replaced.Cts.Cancel(); } catch (ObjectDisposedException) { }
+        }
+        // ARMED is said once, before the run may say anything (Codex reviews 2 and 3 of PR #92). With a status line
+        // (onStatus: the Windows bridge's output) it goes there and the run is released only after it; the caller gets ""
+        // and prints nothing, so it never comes twice or after the take's own line. Without one (the Mac host) it is the
+        // answer, as before. The run is released whatever onStatus does.
+        string armed = $"{ActionNames.Of("take")} · ARMED";
+        if (onStatus is null)
+        {
+            go.SetResult();
+            return armed;
+        }
+        // A status line that fails (the output gone) does not stop the take, and is not reported as the take's failure.
+        try { onStatus(armed); }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { }
+        finally { go.SetResult(); }
+        return "";
     }
 
-    private async Task RunArmedTakeAsync(ArmedTake entry)
+    private async Task RunArmedTakeAsync(ArmedTake entry, Task go)
     {
         try
         {
-            await waitDelay(entry.WaitMs, entry.Cts.Token);
+            await go;
+            // What is left of the wait once ARMED was said (none when saying it took longer than the wait).
+            long left = entry.WaitMs - (nowMs() - entry.ArmedAtMs);
+            await waitDelay((int)Math.Clamp(left, 0, entry.WaitMs), entry.Cts.Token);
             bool shouldFire = false;
             lock (armGate)
             {
                 if (ReferenceEquals(armedTake, entry))
                 {
                     armedTake = null;
+                    firingTake = entry;
                     shouldFire = true;
                 }
             }
@@ -395,7 +430,11 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         }
         catch (OperationCanceledException) { }
         catch (Exception e) { onStatus?.Invoke(ActionNames.Of("take") + ": " + e.Message); }
-        finally { entry.Cts.Dispose(); }
+        finally
+        {
+            lock (armGate) { if (ReferenceEquals(firingTake, entry)) firingTake = null; }
+            entry.Cts.Dispose();
+        }
     }
     /** The scene item a Layer action drives: scene and source from the panel's Assignments. */
     private (string Scene, string Source, string Label) Layer(string id)

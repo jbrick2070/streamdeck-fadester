@@ -31,6 +31,7 @@ DoneOldVs=旧的独立 Visual Sidechain 插件仍然存在。Visual Sidechain �
 DoneSdImporting=已请 Stream Deck 导入 Fadester for OBS：请在 Stream Deck 自己的窗口中确认。Stream Deck 提示完成后即已安装。
 DoneSdStarter=然后在 Stream Deck 应用顶部的配置文件列表中选择 Fadester Starter：Stream Deck 不会自动切换到它。
 DoneSdOpen=打开 %1，即可将 Fadester for OBS 添加到 Stream Deck。
+DoneSdIfNothing=如果没有打开 Stream Deck 窗口，请打开 %1。
 DoneSdReady=Fadester for OBS 已放在 %1。安装 Stream Deck 后打开它即可。
 DoneOpenDeckKept=OpenDeck 中已有更新的 Fadester for OBS，已予保留。
 DoneOpenDeckAdded=Fadester for OBS 已添加到 OpenDeck。启动 OpenDeck 即可使用。
@@ -132,7 +133,8 @@ DoneNoneInstalled=没有安装任何内容。
 VjsterShortNote=点击“%1”会打开它在 Chrome 应用商店的页面。
 VjsterShortNoteEdge=点击“%1”会在 Edge 中打开它在 Chrome 应用商店的页面。
 VjsterShortRestart=要现在打开商店页面，请在上方选择“%1”。
-; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+; Fadester Companion setup (FadesterCompanion.iss): its update page, progress line and uninstall window. CoUninstOpen
+; is also Fadester Suite's uninstall list's line when the Companion is open (FadesterSuite.iss).
 CoStatusInstalling=正在安装 Fadester Companion %1...
 CoReadyUpdate=安装程序会将你的 Fadester Companion %1 更新到 %2。你的设置保持不变。点击“%3”继续。
 CoReadySame=Fadester Companion %1 已安装。点击“%2”重新安装；你的设置保持不变。

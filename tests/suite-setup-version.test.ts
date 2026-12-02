@@ -18,6 +18,10 @@ describe("Suite Setup: its version is the release's", () => {
     expect(build).toContain('else { "Fadester-Suite-Setup-$suiteVersion-Windows-x64" }');
     // a test-only build (LEFT_SILENT_TEST) is named so it can never pass for the release
     expect(build).toContain('if ($testOnly) { "Fadester-Suite-Setup-TEST-ONLY-$suiteVersion-Windows-x64" }');
+    // the Companion setup built with it too, decided before that is built (the glob FadesterCompanion-*-Setup.exe
+    // that CI and Test-Suite.ps1 use still finds it)
+    expect(build).toContain('$companionSetup = if ($testOnly) { "FadesterCompanion-TEST-ONLY-$($c.companion.version)-Setup.exe" }');
+    expect(build.indexOf("$testOnly = ")).toBeLessThan(build.indexOf("'FadesterCompanion.iss')"));
     expect(build).toContain('"/DSuiteVersion=$suiteVersion"');
     expect(build).not.toContain("Get-Date");
     // A version Inno Setup and Windows can both show; anything else stops the build before a download.

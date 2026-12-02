@@ -4,7 +4,7 @@
 // OBS's own slider on OBS's thread, so OBS as administrator, minimised, on another computer or with any transition
 // selected all work, and nothing here starts a helper. The answers are read by one table (readTbarAnswer); a write
 // whose answer is unclear is never sent again, and the next thing sent is a fenced read.
-import { isObsNotReady, isObsVendorMissingError } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
+import { isObsNotReady, OBS_VENDOR_NOT_FOUND } from "../../packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.js";
 import {
   NATIVE_TBAR_MAX,
   NativeTbar,
@@ -28,7 +28,7 @@ export const TBAR_NAME_MAX = 64;
 export const TBAR_RELEASE_TICK: Readonly<Record<TbarEnd, number>> = { take: NATIVE_TBAR_MAX, cancel: 1 };
 
 /**
- * The ten "nothing was written" answers (design section 2). Anything else on a move or a release — `tbar_unconfirmed`,
+ * The eleven "nothing was written" answers (design section 2). Anything else on a move or a release — `tbar_unconfirmed`,
  * an empty or odd reply, an unknown code, no reply, a lost link — may have written.
  */
 export const TBAR_NOTHING_WRITTEN_CODES: ReadonlySet<string> = new Set([
@@ -120,12 +120,21 @@ export type TbarHelloOutcome =
 export type TbarRoute = "vendor" | "today" | "off";
 
 /**
+ * obs-websocket's answer to CallVendorRequest for no such vendor or request (Midi Fadester missing, or older than 1.6.0):
+ * 600 (ResourceNotFound) for both, "No vendor was found by that name." or "No request was found by that name.". Any other
+ * code is not that answer (as the Companion's VendorTBar.NoSuchVendor).
+ */
+export function isTbarNoSuchVendor(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === OBS_VENDOR_NOT_FOUND;
+}
+
+/**
  * The route table (design 4.1) for an outcome that decides: a valid `tbar` and `instance` → Midi Fadester (after the
  * sign-in fence); "no such vendor / request", or `ok` with no `tbar` field at all → today's path; anything else → off.
  * A lost connection, a stopping app and NotReady decide nothing and are the caller's to pass up.
  */
 export function tbarRouteForHello(outcome: TbarHelloOutcome): TbarRoute {
-  if (outcome.kind === "error") return isObsVendorMissingError(outcome.error) ? "today" : "off";
+  if (outcome.kind === "error") return isTbarNoSuchVendor(outcome.error) ? "today" : "off";
   const data = outcome.data;
   if (data.ok !== true) return "off";
   if (!("tbar" in data)) return "today";
@@ -307,7 +316,7 @@ export class NativeTbarVendor implements NativeTbar {
       reply = await this.call(requestType, data, this.moveTimeoutMs);
     } catch (error) {
       // "No such vendor / request" wrote nothing; everything else (no answer, a lost link, NotReady) may have.
-      if (isObsVendorMissingError(error)) throw new NativeTbarRefusal("Midi Fadester has no T-bar request.", "step");
+      if (isTbarNoSuchVendor(error)) throw new NativeTbarRefusal("Midi Fadester has no T-bar request.", "step");
       this.uncertain = true;
       throw new NativeTbarUncertain(isObsNotReady(error) ? "OBS was not ready for the T-bar step." : "The T-bar step got no answer.");
     }

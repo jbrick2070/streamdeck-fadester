@@ -80,8 +80,12 @@ internal sealed class AudioDesk(Func<string, JsonObject?, Task<JsonObject>> rpc,
      */
     public async Task Stop()
     {
-        var ramp = active;
-        if (ramp != null) await Task.WhenAny(ramp.Running, Task.Delay(RampMs + 300));
+        // Read under the gate: Fade sets active and then the ramp's Running while it holds it, so both are seen together.
+        Task running;
+        await gate.WaitAsync();
+        try { running = active?.Running ?? Task.CompletedTask; }
+        finally { gate.Release(); }
+        if (!running.IsCompleted) await Task.WhenAny(running, Task.Delay(RampMs + 300));
         await gate.WaitAsync();
         try { if (active != null) Interrupt(active.Source); }
         finally { gate.Release(); }

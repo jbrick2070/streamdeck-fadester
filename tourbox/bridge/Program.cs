@@ -159,6 +159,12 @@ internal static class Program
             try { desk.DropArmedTake(); } catch (Exception) { }
         });
 
+    /** A desk's answer on the output, unless it is "" (an armed take, which said ARMED on the status line itself). */
+    internal static void Say(string line)
+    {
+        if (line.Length > 0) Console.WriteLine(line);
+    }
+
     /**
      * One connection's desk, its OBS calls and slider moves behind the connection's gate (conn.Left) and its abandon
      * token. The stop itself never refuses a call: a stop never cuts an action short, so its cleanup always runs (Sonnet
@@ -700,6 +706,86 @@ internal static class Program
     private static extern bool CloseHandle(IntPtr handle);
 
     /**
+     * The T-bar helper and Dispose (agy reviews 3 and 4, Codex review 4 of PR #92), with stand-ins for OBS's process (this
+     * one) and the helper (cmd.exe), so no OBS is needed: a request after Dispose starts nothing; a Dispose while a
+     * request waits for the panel's job leaves no helper started; a Dispose while the helper has the request ends it at
+     * once as a lost connection, with the helper gone.
+     */
+    private static async Task CheckNativeTBarDisposed()
+    {
+        static void Check(bool ok, string message) { if (!ok) throw new Exception("T-bar dispose self-test: " + message); }
+        static async Task<string> Said(Func<Task> attempt)
+        {
+            try { await attempt(); return ""; } catch (IOException e) { return e.Message; }
+        }
+        const string lost = "Lost the OBS slider connection.";
+        var tbar = new NativeTBar(1);
+        tbar.Dispose();
+        tbar.Dispose(); // twice is fine
+        foreach (var attempt in new Func<Task>[] { () => tbar.ReadAsync(), () => tbar.MoveAsync(0, 0.5) })
+            Check(await Said(attempt) == lost, "after Dispose: a lost connection, nothing started");
+
+        // A stand-in helper (cmd.exe's own commands, no child process): reads the request, marks that it has it, then
+        // waits for more input and never answers; it ends when its input is closed (Close).
+        string mark = Path.Combine(Path.GetTempPath(), "fadester-tbar-" + Guid.NewGuid().ToString("N"));
+        ProcessStartInfo Helper(int _)
+        {
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d /q /c set /p line= & echo got>\"%FADESTER_MARK%\" & set /p wait=")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            start.Environment["FADESTER_MARK"] = mark;
+            return start;
+        }
+        try
+        {
+            // Dispose while the request waits for the panel's job: no helper is ever started.
+            var job = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            int helpers = 0, starts = 0;
+            var first = new NativeTBar(1)
+            {
+                ObsForTests = Process.GetCurrentProcess,
+                HelperForTests = pid => { Interlocked.Increment(ref helpers); return Helper(pid); },
+                BeforeChildForTests = () => { waiting.TrySetResult(); return job.Task; },
+                StartedForTests = _ => Interlocked.Increment(ref starts)
+            };
+            var read = Said(() => first.ReadAsync());
+            await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            first.Dispose();
+            job.SetResult();
+            Check(await read.WaitAsync(TimeSpan.FromSeconds(10)) == lost, "Dispose during the panel's job: a lost connection");
+            await Task.Delay(300);
+            Check(Volatile.Read(ref helpers) == 1 && Volatile.Read(ref starts) == 0 && !File.Exists(mark),
+                $"Dispose during the panel's job: the helper was prepared but never started (prepared {helpers}, started {starts})");
+
+            // Dispose while the helper has the request: the request ends at once as a lost connection.
+            int startedId = 0;
+            var second = new NativeTBar(1)
+            {
+                ObsForTests = Process.GetCurrentProcess, HelperForTests = Helper, BeforeChildForTests = () => Task.CompletedTask,
+                StartedForTests = p => startedId = p.Id
+            };
+            var reading = Said(() => second.ReadAsync());
+            for (int i = 0; i < 200 && !File.Exists(mark); i++) await Task.Delay(25);
+            Check(File.Exists(mark), "the stand-in helper has the request (precondition)");
+            // Timed from the Dispose: well under the request's own 3 s answer wait, so it is the Dispose that ends it.
+            var clock = Stopwatch.StartNew();
+            second.Dispose();
+            Check(await reading.WaitAsync(TimeSpan.FromSeconds(10)) == lost && clock.ElapsedMilliseconds < 1000,
+                "Dispose during a request: a lost connection, at once (" + clock.ElapsedMilliseconds + " ms after Dispose)");
+            // The helper itself is gone: Dispose closed its input (it ends then) or ended it. Its Process object was
+            // disposed with the connection, so it is looked up again by its id (taken when it started).
+            int helperId = startedId;
+            Check(helperId != 0, "the stand-in helper was started (precondition)");
+            bool helperGone;
+            try { using var again = Process.GetProcessById(helperId); helperGone = again.WaitForExit(5000); }
+            catch (ArgumentException) { helperGone = true; } // no such process any more
+            Check(helperGone, "Dispose during a request: the helper ended");
+        }
+        finally { try { File.Delete(mark); } catch (Exception) { } }
+    }
+
+    /**
      * The bridge waits to be in the panel's job before it starts the OBS slider helper (PanelJob, the review of 1.6.0): a
      * process outside the named job is waited for until it is put in it, or until the wait runs out; a job that is gone, or
      * no job named, is not waited for. Run against a child process and a job of the test's own (no limits set).
@@ -707,6 +793,7 @@ internal static class Program
     private static void CheckPanelJob()
     {
         static void Check(bool ok, string message) { if (!ok) throw new Exception("Panel job self-test: " + message); }
+        static bool Wait(IntPtr process, string? job, int timeoutMs) => PanelJob.WaitAsync(process, job, timeoutMs).GetAwaiter().GetResult();
         string name = @"Local\FadesterCompanionJobTest-" + Guid.NewGuid().ToString("N");
         IntPtr job = CreateJobObject(IntPtr.Zero, name);
         Check(job != IntPtr.Zero, "a job of the test's own");
@@ -715,15 +802,15 @@ internal static class Program
         Task<bool> adding = Task.FromResult(false);
         try
         {
-            Check(PanelJob.Wait(child.Handle, null, 1000) && PanelJob.Wait(child.Handle, "", 1000), "not started by the panel: no wait");
-            Check(PanelJob.Wait(child.Handle, name + "-gone", 1000), "a job that is gone: no wait");
+            Check(Wait(child.Handle, null, 1000) && Wait(child.Handle, "", 1000), "not started by the panel: no wait");
+            Check(Wait(child.Handle, name + "-gone", 1000), "a job that is gone: no wait");
             var waited = Stopwatch.StartNew();
-            Check(!PanelJob.Wait(child.Handle, name, 200) && waited.ElapsedMilliseconds >= 190, "outside the job: waited for, up to the limit");
+            Check(!Wait(child.Handle, name, 200) && waited.ElapsedMilliseconds >= 190, "outside the job: waited for, up to the limit");
             // Put in the job while the bridge waits, as the panel does a moment after the start.
             adding = Task.Run(async () => { await Task.Delay(100); return AssignProcessToJobObject(job, child.Handle); });
             waited.Restart();
-            Check(PanelJob.Wait(child.Handle, name, 5000) && adding.Result && waited.ElapsedMilliseconds < 4000, "put in the job meanwhile: the wait ends");
-            Check(PanelJob.Wait(child.Handle, name, 0), "in the job: no wait");
+            Check(Wait(child.Handle, name, 5000) && adding.Result && waited.ElapsedMilliseconds < 4000, "put in the job meanwhile: the wait ends");
+            Check(Wait(child.Handle, name, 0), "in the job: no wait");
         }
         // The job handle stays open until the add has run, whatever failed.
         finally { try { adding.Wait(5000); } catch (Exception) { } try { child.Kill(); } catch (Exception) { } CloseHandle(job); }
@@ -778,6 +865,7 @@ internal static class Program
         await CheckRound14();
         await CheckRound15();
         CheckPanelJob();
+        await CheckNativeTBarDisposed();
         await CheckLeftJournal();
         await CheckJournalFence();
         await CheckTbarRoute();
@@ -2791,7 +2879,9 @@ internal static class Program
             else
             {
                 if (NeedsSession(args[1])) throw new ArgumentException("This action needs the running bridge's session state. Use --listen.");
-                Console.WriteLine(await desk.Dispatch(args[1]));
+                string said = await desk.Dispatch(args[1]);
+                // An armed take says ARMED on the status line itself and answers "" (DeskActions.Arm).
+                if (said.Length > 0) Console.WriteLine(said);
             }
             return 0;
         }
@@ -2899,7 +2989,7 @@ internal static class Program
         async Task RunReleaseAsync(DeskActions desk, ObsConnection obs)
         {
             if (releases.Take(padReader?.LeftTriggerHeld == true) is not { } action) return;
-            try { Console.WriteLine(await desk.Dispatch(action)); }
+            try { Say(await desk.Dispatch(action)); }
             catch (Exception e)
             {
                 Console.WriteLine(ActionNames.Of(action) + ": " + e.Message);
@@ -3094,7 +3184,7 @@ internal static class Program
                                         Console.WriteLine($"Controller: pushing the T-bar while the button is held ({slide.Ms} ms end to end){(slide.NoTempo ? " · NO TEMPO" : "")}");
                                     }
                                     else if (cfg.GamepadEasy && desk.TbarPosition == 0 && !desk.IsTakeArmed) { tbarMail.Ordinary(); slid = true; ordinaryPressedAt = ev.Timestamp; }
-                                    else Console.WriteLine(await desk.Dispatch("take", ev.Timestamp));
+                                    else Say(await desk.Dispatch("take", ev.Timestamp));
                                 }
                                 catch (Exception e)
                                 {
@@ -3108,12 +3198,12 @@ internal static class Program
                             if (ev.Action == PadControls.TakeNow)
                             {
                                 // Measured from the take's first moment, so a double press stays a double press.
-                                try { Console.WriteLine(await desk.Dispatch("take", ordinaryPressedAt != 0 ? ordinaryPressedAt : ev.Timestamp)); }
+                                try { Say(await desk.Dispatch("take", ordinaryPressedAt != 0 ? ordinaryPressedAt : ev.Timestamp)); }
                                 catch (Exception e) { Console.WriteLine(ActionNames.Of("take") + ": " + e.Message); }
                                 tbarMail.Fail();
                                 continue;
                             }
-                            try { Console.WriteLine(await desk.Dispatch(ev.Action, ev.Timestamp)); }
+                            try { Say(await desk.Dispatch(ev.Action, ev.Timestamp)); }
                             catch (Exception e) { Console.WriteLine(ActionNames.Of(ev.Action) + ": " + e.Message); }
                             // A take, cancel or dial move from any surface owns the T-bar now: a trigger held meanwhile
                             // must return to rest before it throws, or it would throw back towards the scene just taken.

@@ -40,7 +40,8 @@ const OPENDECK_MARKERS: ReadonlyArray<{ name: string; dir: boolean }> = [
 ];
 
 /**
- * Read-only, for what the plugin says about itself (presence): it runs from OpenDeck's plugins folder. Looser than
+ * Read-only, for every "is this OpenDeck" the plugin answers (presence, the T-bar hello, the settings pages' Help and
+ * their starter state): it runs from OpenDeck's plugins folder. Looser than
  * isOpenDeckInstall, which guards writes (provisionOpenDeckStarter) and stays exactly as strict: links are followed
  * (stat), any one of OpenDeck's own markers will do, and an error reads as "not OpenDeck".
  */

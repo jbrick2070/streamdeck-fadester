@@ -12,6 +12,10 @@ internal sealed class NativeTBar(int port) : IDisposable
 {
     private Process? helper, target;
     private readonly SemaphoreSlim serial = new(1);
+    // Set by Dispose under `life`: once Dispose has returned, no helper is started and no command is written (the
+    // helper's start and each write happen under the same lock, after a look at this flag; Codex review 2 of PR #92).
+    private bool disposed;
+    private readonly object life = new();
 
     [DllImport("iphlpapi.dll")]
     private static extern uint GetExtendedTcpTable(IntPtr table, ref int size,
@@ -61,27 +65,69 @@ internal sealed class NativeTBar(int port) : IDisposable
     /// </summary>
     internal const string ElevatedObs = "OBS is running as administrator, so Windows blocks the T-bar. Close OBS and start it normally (or start Fadester Companion as administrator too). Fade, Cut and the other controls still work.";
 
-    private void Open()
+    private static IOException Lost() => new("Lost the OBS slider connection.");
+
+    private bool IsDisposed()
     {
-        if (helper != null && !helper.HasExited && target is { HasExited: false }) return;
-        Close();
-        target = Process.GetProcessById(ListenerPid());
-        if (!target.ProcessName.Equals("obs64", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The local WebSocket listener isn't OBS Studio.");
-        // Hold the OS handle for this connection; a recycled PID is not the same process.
-        try { _ = target.Handle; }
-        catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == AccessDenied) { throw new NativeRefusal(ElevatedObs); }
-        string exe = Path.Combine(AppContext.BaseDirectory, "FadesterNativeSlider.exe");
-        if (!File.Exists(exe)) throw new FileNotFoundException("A file of the app is missing: FadesterNativeSlider.exe. Install Fadester Companion again, or extract the whole ZIP again, to use the T-bar.", exe);
-        var start = new ProcessStartInfo(exe)
+        lock (life) return disposed;
+    }
+
+    // Self-tests only (Program.CheckNativeTBarDisposed): stand-ins for OBS's process and the helper, and a wait in place of
+    // the panel's job, so a Dispose can be placed exactly while a request waits or runs. Null in the app.
+    internal Func<Process>? ObsForTests;
+    internal Func<int, ProcessStartInfo>? HelperForTests;
+    internal Func<Task>? BeforeChildForTests;
+    internal Action<Process>? StartedForTests;
+
+    /// <summary>
+    /// The helper for this connection, started when none runs. Every field it shares with Dispose is read or set under
+    /// `life`: OBS's process is looked at in a local of its own and published with the helper, in one step, only while
+    /// not disposed (agy and Sonnet reviews 3 of PR #92). A Dispose meanwhile leaves nothing started and nothing leaked.
+    /// </summary>
+    private async Task OpenAsync()
+    {
+        lock (life)
         {
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
-            RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = AppContext.BaseDirectory
-        };
-        start.ArgumentList.Add(target.Id.ToString(CultureInfo.InvariantCulture));
-        PanelJob.BeforeChild(); // in the panel's job first, so the helper is in it from its start
-        helper = Process.Start(start) ?? throw new IOException("Could not open the OBS slider helper.");
-        PanelLine.ForwardErrors(helper); // never straight to the panel: through this process's guarded stderr
+            if (disposed) throw Lost();
+            if (helper is { HasExited: false } && target is { HasExited: false }) return;
+        }
+        Close();
+        Process? obs = ObsForTests?.Invoke() ?? Process.GetProcessById(ListenerPid());
+        try
+        {
+            if (ObsForTests == null && !obs.ProcessName.Equals("obs64", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The local WebSocket listener isn't OBS Studio.");
+            // Hold the OS handle for this connection; a recycled PID is not the same process.
+            try { _ = obs.Handle; }
+            catch (System.ComponentModel.Win32Exception e) when (e.NativeErrorCode == AccessDenied) { throw new NativeRefusal(ElevatedObs); }
+            ProcessStartInfo start;
+            if (HelperForTests != null) start = HelperForTests(obs.Id);
+            else
+            {
+                string exe = Path.Combine(AppContext.BaseDirectory, "FadesterNativeSlider.exe");
+                if (!File.Exists(exe)) throw new FileNotFoundException("A file of the app is missing: FadesterNativeSlider.exe. Install Fadester Companion again, or extract the whole ZIP again, to use the T-bar.", exe);
+                start = new ProcessStartInfo(exe)
+                {
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true,
+                    RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = AppContext.BaseDirectory
+                };
+                start.ArgumentList.Add(obs.Id.ToString(CultureInfo.InvariantCulture));
+            }
+            // in the panel's job first, so the helper is in it from its start
+            await (BeforeChildForTests?.Invoke() ?? PanelJob.BeforeChildAsync());
+            lock (life)
+            {
+                // Closed or disposed while it waited: no helper is started for a connection that is gone.
+                if (disposed || obs.HasExited) throw Lost();
+                var started = Process.Start(start) ?? throw new IOException("Could not open the OBS slider helper.");
+                target = obs;
+                helper = started;
+                obs = null; // the connection's now: Close disposes it
+                StartedForTests?.Invoke(started);
+                PanelLine.ForwardErrors(started); // never straight to the panel: through this process's guarded stderr
+            }
+        }
+        finally { obs?.Dispose(); }
     }
 
     private static int Tick(double normalized) => StudioFader.ToSliderTick(normalized);
@@ -105,11 +151,30 @@ internal sealed class NativeTBar(int port) : IDisposable
         await serial.WaitAsync();
         try
         {
-            Open();
-            await helper!.StandardInput.WriteLineAsync(request);
-            await helper.StandardInput.FlushAsync();
-            string? line = await helper.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(3));
-            if (target!.HasExited || line == null) throw new IOException("Lost the OBS slider connection.");
+            await OpenAsync();
+            Process? obs;
+            StreamReader answers;
+            lock (life)
+            {
+                // The write starts only while not disposed, and completes under the same lock (a short line into the pipe),
+                // so nothing is sent once Dispose has returned.
+                if (disposed || helper is not { } running) throw Lost();
+                obs = target;
+                answers = running.StandardOutput;
+                running.StandardInput.WriteLine(request);
+                running.StandardInput.Flush();
+            }
+            string? line;
+            try
+            {
+                line = await answers.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(3));
+                bool gone;
+                lock (life) gone = disposed || obs == null || obs.HasExited;
+                if (gone || line == null) throw Lost();
+            }
+            // Disposed meanwhile: its pipe and process handles are gone, and the read ends however the pipe says so. Said as a
+            // lost connection, not a crash.
+            catch (Exception e) when (e is ObjectDisposedException || IsDisposed()) { throw Lost(); }
             if (line.StartsWith("ERR ", StringComparison.Ordinal))
             {
                 // The helper says when a write may have landed; any other refusal wrote nothing.
@@ -149,21 +214,31 @@ internal sealed class NativeTBar(int port) : IDisposable
 
     private void Close()
     {
-        if (helper != null)
+        lock (life)
         {
-            try { helper.StandardInput.Close(); if (!helper.HasExited && !helper.WaitForExit(200)) helper.Kill(); }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
-            helper.Dispose(); helper = null;
+            if (helper != null)
+            {
+                try { helper.StandardInput.Close(); if (!helper.HasExited && !helper.WaitForExit(200)) helper.Kill(); }
+                catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                helper.Dispose(); helper = null;
+            }
+            target?.Dispose(); target = null;
         }
-        target?.Dispose(); target = null;
     }
-    public void Dispose() { Close(); serial.Dispose(); }
+    /// <summary>
+    /// Nothing is started or written after this returns. The request lock is not disposed: a request waiting for it then
+    /// finds the T-bar gone (OpenAsync) and says the connection was lost, rather than waiting on a disposed lock.
+    /// </summary>
+    public void Dispose()
+    {
+        lock (life) { disposed = true; Close(); }
+    }
 }
 
 /// <summary>
 /// The panel puts each bridge it starts in its kill-on-close job (the panel's ChildJob.cs), but only once Process.Start has
 /// returned, with the bridge already running. A child the bridge started before that would not be in the job and could
-/// outlive the panel. So before the bridge starts a child of its own (the OBS slider helper, NativeTBar.Open) it waits
+/// outlive the panel. So before the bridge starts a child of its own (the OBS slider helper, NativeTBar.OpenAsync) it waits
 /// until it is in the job whose name the panel handed it (FADESTER_PANEL_JOB): a child started from then on is in the job
 /// from its first instruction, by Windows' own rule. Normally the bridge is in the job long before its first T-bar move (the
 /// panel adds it right after the start; the helper starts only after the OBS connection is signed in), so this costs
@@ -186,17 +261,18 @@ internal static class PanelJob
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr handle);
 
-    /// <summary>Once per run: this process in the panel's job, or nothing to wait for any more.</summary>
-    internal static void BeforeChild()
+    /// <summary>Once per run: this process in the panel's job, or nothing to wait for any more. Never blocks a thread while it
+    /// waits (the T-bar move path runs on it).</summary>
+    internal static async Task BeforeChildAsync()
     {
         if (Volatile.Read(ref settled) != 0) return;
         using var self = Process.GetCurrentProcess();
-        Wait(self.Handle, Environment.GetEnvironmentVariable(Variable), WaitMs);
+        await WaitAsync(self.Handle, Environment.GetEnvironmentVariable(Variable), WaitMs);
         Volatile.Write(ref settled, 1);
     }
 
     /// <returns>True when the process is in the named job, or there is no such job to wait for; false when the wait ran out.</returns>
-    internal static bool Wait(IntPtr process, string? name, int timeoutMs)
+    internal static async Task<bool> WaitAsync(IntPtr process, string? name, int timeoutMs)
     {
         if (string.IsNullOrEmpty(name)) return true; // not started by the panel
         var job = OpenJobObject(JobObjectQuery, false, name);
@@ -210,7 +286,7 @@ internal static class PanelJob
                 if (!IsProcessInJob(process, job, out bool inJob)) return false;
                 if (inJob) return true;
                 if (waited.ElapsedMilliseconds >= timeoutMs) return false;
-                Thread.Sleep(10);
+                await Task.Delay(10);
             }
         }
         finally { CloseHandle(job); }

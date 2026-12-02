@@ -71,13 +71,15 @@ describe.skipIf(!built)("the built plugin starts as Stream Deck starts it (G-02)
         const message = JSON.parse(String(data)) as Message;
         received.push(message);
         // The stored settings: an OBS address where nothing answers (never the OBS on this computer: a typed
-        // password and a host that is not "this computer" switch every saved-settings read off), and a link port
-        // of the test's own, so a real VJster on 48150 is left alone.
+        // password and a host that is not "this computer" switch every saved-settings read off, and all of
+        // 127.0.0.0/8 is this computer, so a reserved .invalid name that never resolves, RFC 6761; the closed port
+        // is then never reached, it only fills the field), and a link port of the test's own, so a real VJster on
+        // 48150 is left alone.
         if (message.event === "getGlobalSettings") {
           ws.send(JSON.stringify({
             event: "didReceiveGlobalSettings",
             ...(message.id !== undefined ? { id: message.id } : {}),
-            payload: { settings: { host: "127.0.0.2", port: obsPort, password: "smoke-test", [VJSTER_NAMESPACE]: { port: linkPort } } }
+            payload: { settings: { host: "obs-smoke-test.invalid", port: obsPort, password: "smoke-test", [VJSTER_NAMESPACE]: { port: linkPort } } }
           }));
         }
       });

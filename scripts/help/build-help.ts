@@ -1513,11 +1513,22 @@ export function writeHelp(out: string, platform: Platform, version: string): num
   return files.size;
 }
 
+/** A flag's value, or undefined when the flag is absent; a flag with no value (or another flag after it), or given twice, is an error. */
+export function flagValue(argv: readonly string[], flag: string): string | undefined {
+  const at = argv.indexOf(flag);
+  if (at < 0) return undefined;
+  if (argv.lastIndexOf(flag) !== at) throw new Error(`${flag} is given more than once`);
+  const next = argv[at + 1];
+  if (next === undefined || next === "" || next.startsWith("--")) throw new Error(`${flag} needs a value`);
+  return next;
+}
+
 function main(argv: string[]): void {
-  const value = (flag: string): string | undefined => {
-    const at = argv.indexOf(flag);
-    return at >= 0 ? argv[at + 1] : undefined;
-  };
+  const value = (flag: string): string | undefined => flagValue(argv, flag);
+  // Every value flag is read (and a missing value refused) before anything runs, --check too.
+  const site = value("--site");
+  const offline = value("--offline");
+  const platform = value("--platform");
   const version = value("--version") ?? (JSON.parse(read(join(ROOT, "package.json"))) as { version: string }).version;
   if (!/^[0-9A-Za-z.-]+$/.test(version)) throw new Error("Invalid --version");
   if (argv.includes("--check")) {
@@ -1532,12 +1543,9 @@ function main(argv: string[]): void {
     console.log("The help is complete: 13 languages, every page, link and picture.");
     return;
   }
-  const site = value("--site");
-  const offline = value("--offline");
   if (!site && !offline) throw new Error("Pass --site <dir>, --offline <dir> --platform windows|mac, or --check.");
   if (site) console.log(`Wrote ${writeHelp(resolve(site), "web", version)} files to ${site}`);
   if (offline) {
-    const platform = value("--platform");
     if (platform !== "windows" && platform !== "mac") throw new Error("--offline needs --platform windows or mac");
     console.log(`Wrote ${writeHelp(resolve(offline), platform, version)} files to ${offline}`);
   }

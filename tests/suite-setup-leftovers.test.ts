@@ -186,12 +186,13 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     expect(body("SettingsDeleteAllowed")).toContain("else if not (RecordedPersonAtDesktop() or TestStandsInForDesktop()) then");
     // the stand-in is the test-only build's alone (CI suite-settings-store): a release build's is always False
     expect(body("TestStandsInForDesktop")).toMatch(/Result := False;\n#ifdef LEFT_SILENT_TEST\n\s+Result := SwitchGiven\('\/COTESTDELETECHECK'\);\n#endif/);
-    // Help in the uninstall windows: an elevated desktop (UAC off, the built-in Administrator) gets the address
-    expect(body("OpenUrlUnelevated").indexOf("if DesktopRunsElevated(Me) then")).toBeLessThan(body("OpenUrlUnelevated").indexOf("Exec(ExpandConstant('{win}\\explorer.exe')"));
-    const elevated = body("DesktopRunsElevated");
-    expect(elevated).toContain("'EnableLUA'");
-    expect(elevated).toContain("'FilterAdministratorToken'");
-    expect(elevated).toContain("(Copy(Sid, Length(Sid) - 3, 4) = '-500')");
+    // the hand-off (shared with the Companion's setup: hand-to-desktop.iss) reads elevation from the tokens themselves
+    // (UAC off or the built-in Administrator show up there as elevated), never from policy guesses
+    const shared = read("installer/hand-to-desktop.iss");
+    const elevated = shared.slice(shared.indexOf("function HandleTokenElevation("), shared.indexOf("\nend;\n", shared.indexOf("function HandleTokenElevation(")));
+    expect(elevated).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then { TokenElevation }");
+    expect(elevated).toContain("Elevated := Value <> 0;");
+    expect(shared).not.toMatch(/EnableLUA|FilterAdministratorToken/);
   });
 
   // Hand test 2026-11-30, F1: "assume they want to upgrade"; F5: "not have some weird checkbox". The leftover lines
@@ -501,7 +502,9 @@ describe("Suite Setup: the simple OpenDeck upgrade", () => {
     expect(message("en", "DoneSdStarter")).toContain("Fadester Starter");
     for (const code of codes) expect(message(code, "DoneSdImporting"), code).not.toContain("Fadester Starter");
     const outcome = body("StreamDeckOutcome");
-    expect(outcome).toMatch(/if SdHadFadester then SetOutcome\('SD', CustomMessage\('DoneSdImporting'\)\)\s+else SetOutcome\('SD', CustomMessage\('DoneSdImporting'\) \+ ' ' \+ CustomMessage\('DoneSdStarter'\)\);/);
+    expect(outcome).toMatch(/if SdHadFadester then SetOutcome\('SD', CustomMessage\('DoneSdImporting'\) \+ ' ' \+ FmtMessage\(CustomMessage\('DoneSdIfNothing'\), \[Package\]\)\)\s+else SetOutcome\('SD', CustomMessage\('DoneSdImporting'\) \+ ' ' \+ CustomMessage\('DoneSdStarter'\) \+ ' ' \+ FmtMessage\(CustomMessage\('DoneSdIfNothing'\), \[Package\]\)\);/);
+    // Windows was asked to open it; if nothing opens (a broken file association), the line says to open the file
+    expect(message("en", "DoneSdIfNothing")).toBe("If no Stream Deck window opens, open %1.");
     const wizard = body("InitializeWizard");
     expect(wizard).toContain("SdHadFadester := FileExists(OwnStreamDeckManifest()) or OldIdPluginPresent() or SdPendingRemoval();");
     expect(wizard.indexOf("SdHadFadester :=")).toBeLessThan(wizard.indexOf("DecideRows();"));

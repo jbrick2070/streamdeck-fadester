@@ -349,12 +349,15 @@ describe("Property Inspector DOM behavior", () => {
     h.api.bindConnectionPanel();
     const row = h.el("conn-use-obs-row");
     const state = (connection: RecordValue): RecordValue => ({ ...h.state, connection });
-    h.api.applyState(state({ host: "127.0.0.1", port: 4455, passwordSet: false, obsSaved: true }));
+    h.api.applyState(state({ host: "127.0.0.1", port: 4455, passwordSet: false, local: true, obsSaved: true }));
     expect(row.style.display).toBe("none");
-    h.api.applyState(state({ host: "127.0.0.1", port: 4455, passwordSet: true, obsSaved: false }));
+    h.api.applyState(state({ host: "127.0.0.1", port: 4455, passwordSet: true, local: true, obsSaved: false }));
+    expect(row.style.display).toBe("");
+    // The plugin decides what is this computer (isLoopbackObsHost: all of 127.0.0.0/8), not the page.
+    h.api.applyState(state({ host: "127.0.0.2", port: 4455, passwordSet: true, local: true, obsSaved: false }));
     expect(row.style.display).toBe("");
     // OBS on another computer has no saved password to go back to.
-    h.api.applyState(state({ host: "10.0.0.5", port: 4455, passwordSet: true, obsSaved: false }));
+    h.api.applyState(state({ host: "10.0.0.5", port: 4455, passwordSet: true, local: false, obsSaved: false }));
     expect(row.style.display).toBe("none");
     h.el("conn-password").value = "typed"; h.el("conn-password").fire("input");
     h.el("conn-use-obs").fire("click");

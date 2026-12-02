@@ -451,6 +451,21 @@ describe("starting OBS", () => {
     expect(r.pto.cellText(r.link.status)).toBeNull();
   });
 
+  it("the same status again (a failed reconnect try) lists nothing and redraws nothing; a real change does both", async () => {
+    const r = rig();
+    await settle();
+    r.probe.mockClear();
+    const drawn = r.changes();
+    for (let i = 0; i < 5; i++) r.link.setStatus({ kind: "obs_unreachable", unreachableReason: "obs_not_running" });
+    await settle();
+    expect(r.probe).not.toHaveBeenCalled();
+    expect(r.changes()).toBe(drawn);
+    r.link.setStatus({ kind: "obs_unreachable", unreachableReason: "websocket_off" });
+    await settle();
+    expect(r.probe).toHaveBeenCalledTimes(1);
+    expect(r.changes()).toBeGreaterThan(drawn);
+  });
+
   it("after 60 s without an answer, a fresh listing decides: OBS running (a dialog, WebSocket off) gives today's guidance", async () => {
     const r = rig();
     await settle();

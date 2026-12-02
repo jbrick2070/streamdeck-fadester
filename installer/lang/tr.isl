@@ -31,6 +31,7 @@ DoneOldVs=Eski, ayrı Visual Sidechain eklentisi hâlâ yüklü. Visual Sidechai
 DoneSdImporting=Stream Deck'ten Fadester for OBS'yi içe aktarması istendi: Stream Deck'in kendi penceresinde onaylayın. Stream Deck bunu bildirdiğinde yüklenmiş olur.
 DoneSdStarter=Ardından Stream Deck uygulamasının üstündeki profil listesinden Fadester Starter'ı seçin: Stream Deck ona kendiliğinden geçmez.
 DoneSdOpen=Fadester for OBS'yi Stream Deck'e eklemek için şunu açın: %1
+DoneSdIfNothing=Stream Deck penceresi açılmazsa şunu açın: %1
 DoneSdReady=Fadester for OBS şurada hazır: %1. Stream Deck yüklendikten sonra açın.
 DoneOpenDeckKept=OpenDeck'te zaten daha yeni bir Fadester for OBS var; o korundu.
 DoneOpenDeckAdded=Fadester for OBS, OpenDeck'e eklendi. Kullanmak için OpenDeck'i başlatın.
@@ -132,7 +133,8 @@ DoneNoneInstalled=Hiçbir şey kurulmadı.
 VjsterShortNote=“%1” düğmesine tıklayınca Chrome Web Store sayfası açılır.
 VjsterShortNoteEdge=“%1” düğmesine tıklayınca Chrome Web Store sayfası Edge'de açılır.
 VjsterShortRestart=Mağaza sayfasını şimdi açmak için yukarıda “%1” seçeneğini seçin.
-; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+; Fadester Companion setup (FadesterCompanion.iss): its update page, progress line and uninstall window. CoUninstOpen
+; is also Fadester Suite's uninstall list's line when the Companion is open (FadesterSuite.iss).
 CoStatusInstalling=Fadester Companion %1 yükleniyor...
 CoReadyUpdate=Kurulum, Fadester Companion %1 sürümünüzü %2 sürümüne günceller. Ayarlarınız olduğu gibi kalır. Devam etmek için “%3” düğmesine tıklayın.
 CoReadySame=Fadester Companion %1 zaten yüklü. Yeniden yüklemek için “%2” düğmesine tıklayın; ayarlarınız olduğu gibi kalır.

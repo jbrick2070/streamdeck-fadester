@@ -639,16 +639,28 @@ internal static class ObsTransportChecks
                 catch (TbarUncertain) { }
                 Check(clock.ElapsedMilliseconds is >= VendorTBar.MoveWaitMs - 50 and < 3000 && vendor.Uncertain && !obs.Disconnected.IsCompleted,
                     $"K1: no answer: uncertain after {clock.ElapsedMilliseconds} ms, the connection kept");
-                // The send lock held by a stalled write (a hello, as presence sends it): the move is refused, never sent.
+                // The send lock held by a stalled write (a hello, as presence sends it): the move is refused, never sent. The
+                // write is held open (as during a manual throw), so it is never cut short by WriteWaitMs here: the checks
+                // below have all the time they need, however slow the runner (agy review 2 of PR #92).
                 wire!.Armed = true;
-                var stalled = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.6.0"), VendorTBar.HelloWaitMs, holdOpen: null);
+                var stalled = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.6.0"), VendorTBar.HelloWaitMs, holdOpen: () => true);
                 await wire.Stalled.Task.WaitAsync(stop);
                 var other = VendorTBar.Over(obs);
                 clock.Restart();
                 try { await other.Backend().Move("throw-2", 0, 51).WaitAsync(stop); Check(false, "a move went past a held send lock"); }
                 catch (TbarRefusal) { }
                 Check(clock.ElapsedMilliseconds < ObsConnection.WriteWaitMs && !other.Uncertain, $"K1: send lock busy: a refusal in {clock.ElapsedMilliseconds} ms, not uncertain");
-                try { await stalled.WaitAsync(stop); } catch (IOException) { }
+                // Closed while a call still waits for the send lock: never sent, and said so (ObsCall.NotSent).
+                // The stalled write still holds the lock (held open, so never closed by its bound), so this call waits for it.
+                Check(!obs.Disconnected.IsCompleted, "the connection is still open before the close (precondition)");
+                var waiting = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.6.0"), VendorTBar.HelloWaitMs, holdOpen: null);
+                // Let it reach the lock and wait there (well inside SendWaitMs).
+                await Task.Delay(50, stop);
+                Check(!waiting.IsCompleted && !obs.Disconnected.IsCompleted, "the call waits for the send lock when the close comes (precondition)");
+                obs.Dispose();
+                try { await waiting.WaitAsync(stop); Check(false, "a call waiting for the send lock went out after a close"); }
+                catch (IOException e) { Check(ObsCall.WasNotSent(e), "closed while waiting for the send lock: not sent (" + e.Message + ")"); }
+                try { await stalled.WaitAsync(stop); } catch (Exception) when (!stop.IsCancellationRequested) { }
                 await obs.Disconnected.WaitAsync(TimeSpan.FromSeconds(3), stop);
             }
             using (var obs = await ObsConnection.Connect(cfg, stop, invoker: invoker))

@@ -3,6 +3,7 @@ import { isObsVendorMissingError } from "../../packages/streamdeck-fadester-shar
 import { monotonicNow } from "../../packages/streamdeck-fadester-shared/src/cell-rate-limiter.js";
 import { isRunningInOpenDeck } from "../opendeck/starter.js";
 import { pluginVersion } from "../pi/plugin-version.js";
+import { loopbackAsOne } from "../../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
 
 /**
  * Presence (Midi Fadester docs/SCRIPTING.md, "Presence"): while a connection to OBS is up, Fadester for OBS tells
@@ -203,10 +204,7 @@ export class PresenceSender {
 }
 
 function sameObs(a: PresenceEndpoint, b: PresenceEndpoint): boolean {
-  const host = (c: PresenceEndpoint) => {
-    const h = c.getSettings().host.trim().toLowerCase();
-    return h === "localhost" || h === "::1" || h === "[::1]" ? "127.0.0.1" : h;
-  };
+  const host = (c: PresenceEndpoint) => loopbackAsOne(c.getSettings().host);
   return host(a) === host(b) && a.getActivePort() === b.getActivePort();
 }
 

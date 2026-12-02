@@ -13,6 +13,7 @@ const repo = join(__dirname, "..");
 const read = (path: string): string => readFileSync(join(repo, path), "utf8").replace(/^﻿/, "").replace(/\r\n/g, "\n");
 const iss = read("installer/FadesterCompanion.iss");
 const suite = read("installer/FadesterSuite.iss");
+const handOff = read("installer/hand-to-desktop.iss");
 
 /** A [Code] routine's text, from its header to the next routine at the left margin. */
 function bodyIn(source: string, name: string): string {
@@ -22,6 +23,9 @@ function bodyIn(source: string, name: string): string {
   const rest = source.slice(start + 1);
   const next = rest.search(/\n(procedure|function|const|var) /);
   return source.slice(start, next < 0 ? undefined : start + 1 + next);
+}
+function ciTests(): string {
+  return read("installer/tests/Test-Suite.ps1");
 }
 function body(name: string): string {
   return bodyIn(iss, name);
@@ -57,6 +61,16 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("InitializeSetup")).toContain("PrevVersion := InstalledVersion();");
   });
 
+  it("a silent run never puts an older Companion over a newer one, unless /ALLOWDOWNGRADE (the Suite's switch)", () => {
+    const init = body("InitializeSetup");
+    expect(init).toContain("if WizardSilent() and (PrevVersion <> '') and (CompareVersions(PrevVersion, '{#CompanionVersion}') > 0) then");
+    expect(init).toMatch(/if SwitchGiven\('\/ALLOWDOWNGRADE'\) then\n\s+Log\('SKIP-NEWER: [^\n]*\n\s+else\n\s+begin\n\s+Log\('SKIP-NEWER: [^\n]*\n\s+Result := False;\n\s+Exit;/);
+    // after the Store check, so both stop before anything changes
+    expect(init.indexOf("Store := StoreForPerson();")).toBeLessThan(init.indexOf("if WizardSilent() and (PrevVersion <> '')"));
+    // Suite Setup passes the switch on to it when it allowed the downgrade itself
+    expect(bodyIn(suite, "RunInstaller")).toContain("if SwitchGiven('/ALLOWDOWNGRADE') then Args := Args + ' /ALLOWDOWNGRADE';");
+  });
+
   it("the last page: the result and the next step, Open Fadester Companion, and Add VJster to Chrome on a first install", () => {
     expect(iss).not.toMatch(/^\[Run\]/m);
     const page = body("ShowFinishedPage");
@@ -87,34 +101,123 @@ describe("Fadester Companion setup: the pages", () => {
     expect(start).toContain("if HandToDesktop(ExpandConstant('{app}\\Fadester Companion.exe'), Args, 'open Companion') then");
     expect(start).toContain("MsgBox(CustomMessage('DoneNextCo'), mbInformation, MB_OK);");
     expect(iss).not.toMatch(/ExecAsOriginalUser\(|ShellExecAsOriginalUser\(/);
-    const hand = body("HandToDesktop");
-    expect(hand).toMatch(/if not RunsAsDesktopOwner\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(hand).toMatch(/if DesktopRunsElevated\(ProcessOwnerSid\(GetCurrentProcessId\(\)\)\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
-    expect(hand).toContain("CreateShellLink(Link, 'Fadester Companion setup', Target, Params, ExtractFileDir(Target), '', 0, SW_SHOWNORMAL)");
-    expect(hand).toContain("Exec(ExpandConstant('{win}\\explorer.exe'), '\"' + What + '\"', '', SW_SHOWNORMAL, ewNoWait, Code)");
+    const hand = bodyIn(handOff, "HandToDesktop");
+    // setup (reviews 5 and 6 of PR #92): through Inno Setup's own unelevated original process, once it is checked by
+    // its own token; a program is started directly, a page or file through the shell, as that process
+    expect(hand).toContain("if not OriginalUserIsDesktopOwner(Action + ': ' + Target, Held, HeldPid, HeldWnd) then Exit;");
+    // the checked spawn server held from its check through the start; right before it, its window still that very
+    // process's and the process still running; closed afterwards (Codex review 11)
+    expect(hand).toMatch(/if \(GetWindowThreadProcessId\(HeldWnd, WndPid\) = 0\) or \(WndPid <> HeldPid\) or \(HandOffWaitForSingleObject\(Held, 0\) <> 258\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(hand).toMatch(/finally\n\s+if Held <> 0 then HandOffCloseHandle\(Held\);\n\s+end;/);
+    expect(hand.indexOf("HandOffWaitForSingleObject(Held, 0)")).toBeLessThan(hand.indexOf("ExecAsOriginalUser("));
+    const verifiedHeld = bodyIn(handOff, "SpawnServerVerified");
+    expect(verifiedHeld).toContain("Process := OpenProcess($1000 or $00100000, False, Pid);");
+    expect(verifiedHeld).toMatch(/Held := Process;\n\s+HeldPid := Pid;\n\s+HeldWnd := Wnd;/);
+    expect(verifiedHeld).toContain("if not Result then HandOffCloseHandle(Process);");
+    expect(bodyIn(handOff, "DesktopHandOffAllowed")).toContain("if Held <> 0 then HandOffCloseHandle(Held);");
+    expect(hand).toContain("if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)");
+    expect(hand).toContain("else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);");
+    // nothing is run to decide it: no command line interpreter, no probe, nothing written; no shortcut, no folder
+    const code = handOff.replace(/\{[^}]*\}/g, "");
+    expect(code).not.toMatch(/cmd\.exe|whoami|findstr|ComSpec|CreateShellLink|CreateDir|DeleteFile|SaveStringToFile|explorer\.exe/i);
+    expect(code.match(/\bExecAsOriginalUser\(/g)?.length).toBe(1);
+    const original = bodyIn(handOff, "OriginalUserIsDesktopOwner");
+    expect(original).toContain("if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);");
+    expect(original).toContain("else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated, TokenError) then");
+    // elevated: Inno Setup's spawn server must check out; checked again before every hand-off (agy review 7)
+    expect(original).toContain("else Result := SpawnServerVerified(Owner, Why, Held, HeldPid, HeldWnd);");
+    expect(handOff).not.toMatch(/OriginalUserState/);
+    const spawn = bodyIn(handOff, "SpawnSwitchIn");
+    // read as Inno Setup's own GetParamStr reads it (agy review 9): any character up to a space ends an argument outside
+    // quotes (tabs too), a backslash is ordinary; any /SPAWNWND= form counts, only /SPAWNWND=$<hex> alone is taken
+    expect(spawn).not.toContain("Pos('\\\"', Tail)");
+    expect(spawn).toContain("else if (I > Length(Tail)) or ((Tail[I] <= ' ') and not Quoted) then");
+    expect(spawn).toContain("Switch := '/SPAWNWND=';");
+    expect(spawn).toContain("if (Pos(Valid, Arg) <> 1) or (Hex = '') or (Length(Arg) <> Length(Valid) + Length(Hex)) then Bad := True;");
+    expect(bodyIn(handOff, "SpawnSwitchParams")).toContain("if Pos('/SPAWNWND=', Uppercase(ParamStr(P))) > 0 then");
+    // the command line split into arguments as Inno Setup reads it (quotes respected): exactly one argument that is the
+    // switch and nothing else; one hidden inside a quoted argument, or with more after the number, refuses (Sonnet 7,
+    // Codex 7); none may be left among the parameters (Inno Setup takes its own switch out)
+    expect(spawn).toContain("if (I <= Length(Tail)) and (Tail[I] = '\"') then Quoted := not Quoted");
+    expect(spawn).toContain("else if (Seen <> 1) or Bad or (ParamSeen <> 0) or (StrToIntDef('$' + Hex, 0) = 0) then");
+    expect(spawn).toContain("Why := 'no /SPAWNWND seen: setup was started elevated (it has no unelevated original process)';");
+    expect(bodyIn(handOff, "SpawnSwitchParams")).toContain("for P := 1 to ParamCount do");
+    // the spawn server: held open while checked (no process id reuse), the window still its own, the very program this
+    // setup runs from, the desktop owner's, unelevated by its own token (agy review 7)
+    const verified = bodyIn(handOff, "SpawnServerVerified");
+    expect(verified).toContain("Found := SpawnSwitchIn(Uppercase(GetCmdTail()), SpawnSwitchParams(), Hex, Why);");
+    expect(verified).toContain("  Wnd: HWND;");
+    expect(verified).toContain("Process := OpenProcess($1000 or $00100000, False, Pid);");
+    expect(verified).toMatch(/if \(GetWindowThreadProcessId\(Wnd, Again\) = 0\) or \(Again <> Pid\) then/);
+    // the engine's own file compared by contents: the unelevated and elevated engines are two copies in two temp folders
+    expect(verified).toContain("Mine := HandOffFileHashWhy(Mine, MineError);");
+    expect(verified).toContain("Theirs := HandOffFileHashWhy(HandleImagePath(Process), TheirError);");
+    expect(verified).toMatch(/if \(Mine = ''\) or \(Theirs = ''\) then\n\s+begin\n[\s\S]*?\n\s+Exit;/);
+    expect(verified).toContain("if CompareText(Theirs, Mine) <> 0 then");
+    expect(bodyIn(handOff, "HandOffFileHashWhy")).toContain("Result := GetSHA256OfFile(Path);");
+    expect(verified).toContain("TheirSid := ProcessOwnerSid(Pid);");
+    expect(verified).toContain("if CompareText(TheirSid, Owner) <> 0 then");
+    expect(verified).toContain("if not HandleTokenElevation(Process, Elevated, TokenError) then");
+    expect(verified.indexOf("Process := OpenProcess(")).toBeLessThan(verified.indexOf("ProcessOwnerSid(Pid)"));
+    expect(verified.indexOf("ProcessOwnerSid(Pid)")).toBeLessThan(verified.indexOf("if not Result then HandOffCloseHandle(Process);"));
+    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then { TokenElevation }");
+    // agy review 12: a refused open or token read logs Windows' own reason (another administrator's password typed over
+    // a standard account may be refused access to that account's process); no privilege is enabled to get past it
+    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("Error := 'OpenProcessToken: ' + SysErrorMessage(DLLGetLastError());");
+    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("Error := 'GetTokenInformation: ' + SysErrorMessage(DLLGetLastError());");
+    expect(bodyIn(handOff, "ProcessTokenElevation")).toContain("Error := 'OpenProcess: ' + SysErrorMessage(DLLGetLastError());");
+    expect(verified).toContain("Why := 'setup''s original process cannot be opened (OpenProcess: ' + SysErrorMessage(DLLGetLastError()) + ')';");
+    expect(verified).toContain("Why := 'the rights of setup''s original process cannot be read (' + TokenError + ')';");
+    expect(verified).toContain("Why := 'the account of setup''s original process cannot be told';");
+    expect(handOff).not.toMatch(/SeDebugPrivilege|AdjustTokenPrivileges/);
+    // the docs say the truth about it, and the hand test is a required release check (Codex review 12)
+    const readme = read("installer/README.md");
+    expect(readme).toContain("**A required release check:** run all five steps on the release build before the release is tagged.");
+    expect(readme).toContain("Either result passes: everything opens as the standard account");
+    expect(readme).toContain("It fails if anything opens as the administrator.");
+    expect(readme).not.toContain("still gets these as themselves");
+    // the starts themselves: an exception is a refusal (the caller's manual line shows)
+    expect(hand).toMatch(/try\n\s+if Params <> '' then Result := ExecAsOriginalUser[\s\S]*?except\n[\s\S]*?Result := False;\n\s+Exit;\n\s+end;/);
+    // CI: the reader on made-up command lines
+    expect(ciTests()).toContain("'trailing-backslash found 1A2B', 'tab found 1A2B', 'dup-decimal refused', 'dup-0x refused'");
+    expect(ciTests()).toContain("'a window of another program: refused by the engine''s own file, and said'");
+    // it installs and removes Fadester Suite itself, so it runs before 'full', whose parts the later tests need (agy 10)
+    const order = ciTests();
+    expect(order.indexOf("'hand-off-check' = { Test-HandOffCheck }")).toBeGreaterThan(0);
+    expect(order.indexOf("'hand-off-check' = { Test-HandOffCheck }")).toBeLessThan(order.indexOf("  full = { Test-FullInstallWithStoreEdition }"));
+    expect(order.match(/'hand-off-check' = /g)?.length).toBe(1);
+    // the parameters-only case reaches its own branch (no switch on the command line, one left among the parameters)
+    expect(suite).toContain("LogSpawnParse('left-in-params-only', '/VERYSILENT', 1);");
+    // a hash that fails says which file and why
+    expect(bodyIn(handOff, "SpawnServerVerified")).toContain("if Theirs = '' then Why := Why + 'theirs: ' + TheirError;");
+    expect(suite).toContain("LogSpawnParse('quoted-inside', '\"/X /SPAWNWND=$1A2B\"', 0);");
+    // the uninstallers hand nothing over
+    expect(bodyIn(handOff, "DesktopHandOffAllowed")).toMatch(/if IsUninstaller\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    for (const script of [iss, suite]) {
+      const help = bodyIn(script, "UninstHelpClick");
+      expect(help).toContain("ShowAddress(Url);");
+      expect(help).not.toMatch(/HandToDesktop|ShellExec|Exec\(/);
+    }
     // the Companion first, then the store page (as Suite Setup)
     expect(body("NextButtonClick")).toMatch(/FinishCompanion\(\);\n\s+FinishVjster\(\);/);
   });
 
-  it("both finish-page actions ticked: each has its own shortcut, kept until the next run (Codex review 6)", () => {
-    // the two actions that pass arguments (and so go through a shortcut) run one after the other, Explorer on its own time
+  it("both finish-page actions ticked: each goes through setup's original process, one after the other", () => {
     const calls = [...iss.matchAll(/HandToDesktop\(([^;]*?), '([^']*)'\)/g)].map((m) => ({ args: m[1], action: m[2] }));
-    const withLink = calls.filter((c) => !/^\w+, ''$/.test(c.args));
-    expect(withLink.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
-    expect(new Set(withLink.map((c) => c.action)).size).toBe(withLink.length);
-    const hand = body("HandToDesktop");
-    expect(hand).toContain("Link := AddBackslash(GetTempDir()) + 'Fadester Companion hand-off ' + Action + '.lnk';");
-    // the only delete is of this action's own earlier shortcut, before it is made: none after Explorer is started
-    expect(hand.match(/DeleteFile\(/g)).toEqual(["DeleteFile("]);
-    expect(hand.indexOf("DeleteFile(Link);")).toBeLessThan(hand.indexOf("CreateShellLink("));
-    expect(hand.indexOf("CreateShellLink(")).toBeLessThan(hand.indexOf("explorer.exe"));
-    expect(hand).not.toContain("{tmp}");
-    // cleaned at the next start of setup or the uninstaller, the older single name too
-    const clean = body("CleanHandOffLinks");
-    expect(clean).toContain("DeleteFile(Dir + 'Fadester Companion setup start.lnk');");
-    expect(clean).toContain("FindFirst(Dir + 'Fadester Companion hand-off *.lnk', Rec)");
-    expect(body("InitializeSetup")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
-    expect(body("InitializeUninstall")).toMatch(/Result := True;\n\s+CleanHandOffLinks\(\);/);
+    const withArgs = calls.filter((c) => !/^\w+, ''$/.test(c.args));
+    expect(withArgs.map((c) => c.action).sort()).toEqual(["VJster store page", "open Companion"]);
+    // never waited on, and the original process is asked about only once per run
+    expect(bodyIn(handOff, "HandToDesktop")).not.toContain("ewWaitUntilTerminated");
+    expect(ciTests()).toContain("'started elevated: nothing is handed over'");
+    expect(ciTests()).toContain("'nothing ran the ComSpec the test set'");
+    // one copy, in both setups
+    for (const script of [iss, suite]) {
+      expect(script).toContain('#include "hand-to-desktop.iss"');
+      expect(script).not.toMatch(/^(procedure|function) (HandToDesktop|RunsAsDesktopOwner|DesktopRunsElevated|OpenUrlUnelevated)\b/m);
+    }
+    // CI: the check's verdict on the runner's desktop, and the release build ignores the test switch
+    expect(ciTests()).toContain("'the release build has no hand-off check switch (no line of its own about it)'");
+    expect(suite).toMatch(/#ifdef LEFT_SILENT_TEST[\s\S]*if SwitchGiven\('\/LEFTTESTHANDOFF'\) then[\s\S]*#endif\nend;/);
   });
 
   it("VJster: the Chrome Web Store page only, as the person; never a registry entry for Chrome, never in a silent run", () => {
@@ -122,6 +225,9 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("VjsterStorePage")).toContain("VjsterStoreUrl + '?hl=' + HelpLangCode()");
     const open = body("OpenVjsterStore");
     expect(open).toContain("if WizardSilent() then Exit;");
+    // the desktop is asked once: refused, the address at once (no second refusal for the default browser)
+    expect(open).toMatch(/if not DesktopHandOffAllowed\('VJster store page'\) then\n\s+begin\n\s+ShowAddress\(VjsterStorePage\(\)\);\n\s+Exit;/);
+    expect(bodyIn(suite, "OpenVjsterStore")).toMatch(/if not DesktopHandOffAllowed\('VJster store page'\) then\n\s+begin\n\s+ShowAddress\(VjsterStorePage\(\)\);\n\s+Exit;/);
     expect(open).toContain("Done := HandToDesktop(Browser, VjsterStorePage(), 'VJster store page');");
     expect(open).toContain("if not Done then OpenAsPerson(VjsterStorePage());");
     expect(iss).not.toMatch(/Google\\Chrome\\Extensions|update_url|HKLM32,\s*'Software\\Google/);
@@ -134,10 +240,10 @@ describe("Fadester Companion setup: the pages", () => {
     expect(body("HelpUrl")).toContain("HelpSite + HelpLangCode() + '/setup.html#' + Anchor");
     expect(body("OpenAsPerson")).toContain("if HandToDesktop(Url, '', 'page') then");
     expect(body("OpenAsPerson")).toContain("else ShowAddress(Url);");
-    // the uninstaller's Help: the desktop user's shell; with another administrator's password, normally as that
-    // account (a public page, still one click); the address only if that fails too (Codex review 6)
+    // the uninstaller's Help starts nothing (no unelevated process of the person there): the address, to open by hand
     const uhelp = body("UninstHelpClick");
-    expect(uhelp).toMatch(/if HandToDesktop\(Url, '', 'page'\) then\n[^\n]*\n\s+else if ShellExec\('', Url, '', '', SW_SHOWNORMAL, ewNoWait, Code\) then\n[^\n]*\n\s+else\n\s+begin\n[^\n]*\n\s+ShowAddress\(Url\);/);
+    expect(uhelp).toContain("ShowAddress(Url);");
+    expect(uhelp).not.toMatch(/HandToDesktop|ShellExec|Exec\(/);
     expect(iss.match(/UninstHelpLink\(Form, 'companion-uninstall'\)/g)?.length).toBe(3);
     const topics = (JSON.parse(read("docs/help-src/pages.json")) as { pages: { setup: { topics: Array<{ id: string }> } } }).pages.setup.topics.map((t) => t.id);
     expect(topics).toEqual(expect.arrayContaining(["companion-setup", "companion-uninstall"]));
@@ -237,6 +343,11 @@ describe("Fadester Companion setup: never beside the Microsoft Store edition", (
     // unknown: not run, the line greyed with its reason, and the last page says Fadester Companion (not everything)
     // was not installed (Codex review 5, Sonnet review 7)
     expect(suite).toContain("SetOutcome('CO', CustomMessage('CoSuiteStoreUnknown'));");
+    // a line of its own for deployment tools (a silent run with no Explorer ends this way, exit code 0)
+    const chain = bodyIn(suite, "ChainOne");
+    expect(chain).toContain("Log('COMPANION-SKIPPED-STORE-UNKNOWN: ");
+    expect(chain.indexOf("COMPANION-SKIPPED-STORE-UNKNOWN")).toBeLessThan(chain.indexOf("SetOutcome('CO', CustomMessage('CoSuiteStoreUnknown'));"));
+    expect(read("installer/README.md")).toContain("`COMPANION-SKIPPED-STORE-UNKNOWN:`");
     expect(suite).toContain("RowCaptions[RowCo] := FmtMessage(CustomMessage('RowStoreUnknown'), ['Fadester Companion {#CoVersion}']);");
     expect(new RegExp("^en\\.CoSuiteStoreUnknown=(.*)$", "m").exec(suite)?.[1]).toMatch(/^Fadester Companion was not installed: /);
     expect(new RegExp("^en\\.CoSuiteStoreUnknown=(.*)$", "m").exec(suite)?.[1]).not.toContain("installed nothing");

@@ -395,7 +395,19 @@ internal static class VendorTbarSelfTests
         var mf = await Decide(_ => { });
         Check(mf.Route == TbarRoute.MidiFadester && mf.Instance.Length > 0, "ok, tbar 1, an instance: the Midi Fadester route");
         Check((await Decide(m => m.HelloError = new ObsError("CallVendorRequest", 600, "No vendor"))).Route == TbarRoute.Today, "no such vendor: today's path");
-        Check((await Decide(m => m.HelloError = new ObsError("CallVendorRequest", 604, "No request"))).Route == TbarRoute.Today, "no such request: today's path");
+        Check((await Decide(m => m.HelloError = new ObsError("CallVendorRequest", 600, "No request was found by that name."))).Route == TbarRoute.Today, "no such request: today's path");
+        // obs-websocket answers 600 for no such vendor or request; 604 (InvalidResourceState) is not that answer.
+        Check((await Decide(m => m.HelloError = new ObsError("CallVendorRequest", 604, "No request"))).Route == TbarRoute.Off, "604 is not no such request: T-bar off");
+        // A hello never sent (the connection busy writing) says nothing about Midi Fadester: asked again, as one with no answer.
+        {
+            int notSent = 2;
+            var rig = new Rig();
+            var busy = new VendorTBar((type, data, ms) => type == "presence" && notSent-- > 0
+                ? Task.FromException<JsonObject>(ObsCall.NotSent(new IOException("presence was not sent: the connection is busy writing.")))
+                : rig.Mf.Call(type, data, ms));
+            var d = await TbarSignIn.DecideAsync(busy, () => false, CancellationToken.None, _ => Task.CompletedTask, "");
+            Check(d.Route == TbarRoute.MidiFadester, "a hello not sent twice, then answered: the Midi Fadester route");
+        }
         Check((await Decide(m => m.Hello = new JsonObject { ["ok"] = true, ["app"] = "companion", ["ttlMs"] = 20000 })).Route == TbarRoute.Today, "ok with no tbar field (1.5.2): today's path");
         foreach (var (why, hello) in new (string, JsonObject)[]
         {
@@ -450,8 +462,24 @@ internal static class VendorTbarSelfTests
             Check((string?)late["error_code"] == "tbar_stale" && silent.Mf.Writes == 0, "an earlier write after the answered background fence is refused");
             // No such request: nothing to wait for. The connection gone: it stops.
             int asked = 0;
-            var missing = new VendorTBar((_, _, _) => { asked++; return Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 604, "No request")); });
+            var missing = new VendorTBar((_, _, _) => { asked++; return Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 600, "No request was found by that name.")); });
             Check(!await TbarSignIn.FenceUntilAnsweredAsync(missing, () => false, CancellationToken.None, _ => Task.CompletedTask) && asked == 1, "no such request: stops");
+            // 604 is not "no such request": the fence is asked again until it is answered.
+            int asked604 = 0;
+            var notMissing = new VendorTBar((_, _, _) => ++asked604 < 3
+                ? Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 604, "InvalidResourceState"))
+                : Task.FromResult(new JsonObject { ["ok"] = true, ["epoch"] = 9, ["throw"] = "", ["active"] = false, ["cursor"] = 0.0, ["tick"] = 0 }));
+            Check(await TbarSignIn.FenceUntilAnsweredAsync(notMissing, () => false, CancellationToken.None, _ => Task.CompletedTask) && asked604 == 3,
+                "604 on the background fence: asked again until answered (" + asked604 + ")");
+            // A move refused with 600 wrote nothing (a refusal); with 604 it may have written (uncertain).
+            var move600 = new VendorTBar((_, _, _) => Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 600, "No request was found by that name.")));
+            bool refused600 = false;
+            try { await move600.Backend().Move("throw-600", 0, 51); } catch (TbarRefusal) { refused600 = true; }
+            Check(refused600 && !move600.Uncertain, "600 on a move: nothing written, not uncertain");
+            var move604 = new VendorTBar((_, _, _) => Task.FromException<JsonObject>(new ObsError("CallVendorRequest", 604, "InvalidResourceState")));
+            bool uncertain604 = false;
+            try { await move604.Backend().Move("throw-604", 0, 51); } catch (TbarUncertain) { uncertain604 = true; }
+            Check(uncertain604 && move604.Uncertain, "604 on a move: uncertain");
             int tries = 0;
             var lost = new VendorTBar((_, _, _) => { tries++; return Task.FromException<JsonObject>(new IOException("no answer")); });
             Check(!await TbarSignIn.FenceUntilAnsweredAsync(lost, () => tries >= 4, CancellationToken.None, _ => Task.CompletedTask) && tries == 4, "the connection gone: stops");

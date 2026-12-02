@@ -193,7 +193,9 @@ describe("S2–S7 sign-in and the route table", () => {
     expect(reply({ ok: true, tbar: 2, instance: "x".repeat(64) })).toBe("vendor");
     expect(reply({ ok: true, app: "streamdeck" })).toBe("today"); // no tbar field at all
     expect(tbarRouteForHello({ kind: "error", error: missing })).toBe("today");
-    expect(tbarRouteForHello({ kind: "error", error: new ObsVendorError("No request was found by that name.", 604) })).toBe("today");
+    expect(tbarRouteForHello({ kind: "error", error: new ObsVendorError("No request was found by that name.", 600) })).toBe("today");
+    // Only obs-websocket's real answer (600, for no vendor and no request alike) means "no such vendor"; 604 does not.
+    expect(tbarRouteForHello({ kind: "error", error: new ObsVendorError("No request was found by that name.", 604) })).toBe("off");
     expect(reply({ ok: true, tbar: "1", instance: "a" })).toBe("off");
     expect(reply({ ok: true, tbar: 0, instance: "a" })).toBe("off");
     expect(reply({ ok: true, tbar: 1.5, instance: "a" })).toBe("off");
@@ -408,6 +410,8 @@ describe("S9–S11 the backend's answer table, Uncertain and the fence", () => {
       { answer: { ok: false }, expect: "uncertain" },
       { answer: {}, expect: "uncertain" },
       { answer: new ObsVendorError("No request was found by that name.", 600), expect: "refusal" },
+      // 604 is not obs-websocket's "no such request": the step may have been written.
+      { answer: new ObsVendorError("InvalidResourceState", 604), expect: "uncertain" },
       { answer: new ObsVendorError("timeout", 504), expect: "uncertain" },
       { answer: new ObsVendorError("reset", 500), expect: "uncertain" },
       { answer: new ObsVendorError("not ready", 207), expect: "uncertain" }
@@ -1376,6 +1380,16 @@ describe("code review r3 (Codex, agy) on bf0eedf", () => {
     h.server.tbarHello = "absent"; // a Midi Fadester without the T-bar requests now: obs-websocket answers 600
     await new Promise((r) => setTimeout(r, 2600));
     expect(calls.mock.calls.length).toBe(1); // asked once more, answered 600: not asked again
+  });
+
+  it("the background fence goes on when the answer is 604 (not obs-websocket's 'no such request')", async () => {
+    const h = await vendorHarness("silent");
+    expect(route(h.client)).toBe("off");
+    const calls = vi.spyOn(internals(h.client), "callVendorRaw");
+    h.server.missingRequestCode = 604;
+    h.server.tbarHello = "absent";
+    await new Promise((r) => setTimeout(r, 2600));
+    expect(calls.mock.calls.length).toBeGreaterThanOrEqual(2); // asked again a second later
   });
 });
 

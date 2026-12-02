@@ -31,6 +31,7 @@ DoneOldVs=Das alte, separate Plugin Visual Sidechain ist noch installiert. Visua
 DoneSdImporting=Stream Deck wurde gebeten, Fadester for OBS zu importieren: Bestätigen Sie dies im eigenen Fenster von Stream Deck. Installiert ist es, sobald Stream Deck das meldet.
 DoneSdStarter=Wählen Sie dann oben in der Stream Deck-App in der Profilliste Fadester Starter: Stream Deck wechselt nicht von selbst dorthin.
 DoneSdOpen=Öffnen Sie %1, um Fadester for OBS zu Stream Deck hinzuzufügen.
+DoneSdIfNothing=Wenn sich kein Fenster von Stream Deck öffnet, öffnen Sie %1.
 DoneSdReady=Fadester for OBS liegt unter %1 bereit. Öffnen Sie die Datei, sobald Stream Deck installiert ist.
 DoneOpenDeckKept=OpenDeck hat bereits ein neueres Fadester for OBS; es wurde beibehalten.
 DoneOpenDeckAdded=Fadester for OBS wurde zu OpenDeck hinzugefügt. Starten Sie OpenDeck, um es zu verwenden.
@@ -132,7 +133,8 @@ DoneNoneInstalled=Es wurde nichts installiert.
 VjsterShortNote=Ein Klick auf „%1“ öffnet seine Seite im Chrome Web Store.
 VjsterShortNoteEdge=Ein Klick auf „%1“ öffnet seine Seite im Chrome Web Store in Edge.
 VjsterShortRestart=Um seine Store-Seite jetzt zu öffnen, wählen Sie oben „%1“.
-; Fadester Companion setup only (FadesterCompanion.iss): its update page, progress line and uninstall window.
+; Fadester Companion setup (FadesterCompanion.iss): its update page, progress line and uninstall window. CoUninstOpen
+; is also Fadester Suite's uninstall list's line when the Companion is open (FadesterSuite.iss).
 CoStatusInstalling=Fadester Companion %1 wird installiert …
 CoReadyUpdate=Setup aktualisiert Ihr Fadester Companion %1 auf %2. Ihre Einstellungen bleiben, wie sie sind. Klicken Sie auf „%3“, um fortzufahren.
 CoReadySame=Fadester Companion %1 ist bereits installiert. Klicken Sie auf „%2“, um es erneut zu installieren; Ihre Einstellungen bleiben, wie sie sind.

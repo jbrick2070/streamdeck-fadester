@@ -92,14 +92,17 @@ export function expandWindowsEnv(value: string, env: Readonly<Record<string, str
 
 /**
  * The default value of a key as `reg.exe query <key> /ve` prints it. The value's own label is translated by Windows
- * ("(Default)", "(Standard)"…), so the line is found by its type, `REG_SZ` or `REG_EXPAND_SZ`.
+ * ("(Default)", "(Standard)"…), so the line is found by its type, `REG_SZ` or `REG_EXPAND_SZ`. Anything but an absolute
+ * Windows path (an unset value, a relative path, an unexpanded %NAME%) gives null.
  */
 export function parseRegDefaultValue(output: string, env: Readonly<Record<string, string | undefined>> = {}): string | null {
   for (const line of output.split(/\r?\n/)) {
     const match = /\s(REG_SZ|REG_EXPAND_SZ)\s+(.+?)\s*$/.exec(line);
     if (!match) continue;
-    const value = match[1] === "REG_EXPAND_SZ" ? expandWindowsEnv(match[2], env) : match[2];
-    return value.trim() || null;
+    const value = (match[1] === "REG_EXPAND_SZ" ? expandWindowsEnv(match[2], env) : match[2]).trim();
+    // Only a full path (C:\… or \\server\share\…): an unset value prints as "(value not set)", in Windows' language.
+    // A %NAME% left anywhere (not set in this environment) is no path either.
+    return /^(?:[A-Za-z]:\\|\\\\[^\\]+\\[^\\]+)/.test(value) && !/%[^%]+%/.test(value) ? value : null;
   }
   return null;
 }
@@ -120,7 +123,9 @@ export async function windowsInstallCandidates(deps: LauncherDeps): Promise<stri
   const folders: string[] = [];
   const add = (folder: string | null | undefined): void => {
     if (!folder) return;
-    const clean = folder.trim().replace(/[\\/]+$/, "");
+    // Trailing separators go, but a drive root keeps its own ("C:\", never the drive-relative "C:").
+    let clean = folder.trim().replace(/[\\/]+$/, "");
+    if (/^[A-Za-z]:$/.test(clean)) clean += "\\";
     if (clean && !folders.some((known) => known.toLowerCase() === clean.toLowerCase())) folders.push(clean);
   };
   add(await readRegistryDefault(deps, "64"));

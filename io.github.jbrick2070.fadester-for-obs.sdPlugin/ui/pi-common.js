@@ -389,8 +389,8 @@
     // offered while a typed password is stored and OBS is on this computer, as on the Fadester for OBS pages.
     const useObsRow = $("conn-use-obs-row");
     if (useObsRow) {
-      const host = state.connection ? String(state.connection.host || "").trim().toLowerCase() : "";
-      const local = host === "127.0.0.1" || host === "localhost" || host === "::1" || host === "[::1]";
+      // The plugin says whether OBS is on this computer (isLoopbackObsHost: localhost, ::1 and all of 127.0.0.0/8).
+      const local = Boolean(state.connection && state.connection.local === true);
       useObsRow.style.display = state.connection && state.connection.passwordSet && local ? "" : "none";
     }
     const connEditor = $("conn-editor");

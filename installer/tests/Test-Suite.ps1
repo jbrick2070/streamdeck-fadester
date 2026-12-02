@@ -914,8 +914,8 @@ function Test-HandOffCheck {
   # (A positive case needs Windows to elevate setup from an unelevated start, through the UAC prompt: no headless
   # runner can answer it, so the morning hand test covers it.)
   Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'started elevated: nothing is handed over'
-  Check ($text -cmatch "DESKTOP: no /SPAWNWND seen: setup was started elevated \(it has no unelevated original process\)\.") 'started elevated: said so'
-  Check ($text -cmatch 'DESKTOP: nothing started for CI check\.') 'started elevated: nothing started'
+  Check ($text -cmatch "DESKTOP: no /SPAWNWND seen: setup was started elevated \(it has no unelevated original process\); nothing started for CI check\.") 'started elevated: said so, and nothing started'
+  Check ($text -cmatch 'DESKTOP-CHECK: own engine hashed yes') 'the engine can hash its own program file'
   Check (-not (Test-Path -LiteralPath $mark)) 'nothing ran the ComSpec the test set'
   Remove-Item -LiteralPath $mark, $bogus -Force -ErrorAction SilentlyContinue
   # The /SPAWNWND reader on made-up command lines (no runner has a real unelevated original process to give it one).
@@ -924,9 +924,21 @@ function Test-HandOffCheck {
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   foreach ($want in @('single found 1A2B', 'lower-case found FF', 'duplicate refused', 'quoted-inside refused', 'quoted-whole found 1A2B',
       'extra-after refused', 'no-digits refused', 'too-long refused', 'sign refused', 'zero refused', 'left-in-params refused', 'none none',
-      'backslash-quote refused')) {
+      'trailing-backslash found 1A2B', 'tab found 1A2B', 'dup-decimal refused', 'dup-0x refused', 'decimal-only refused', 'left-in-params-decimal refused')) {
     Check ($text -cmatch ('SPAWN-PARSE: ' + [regex]::Escape($want) + '(\r|\n|$)')) "the /SPAWNWND reader: $want"
   }
+  # The spawn-server check's own Windows path, on a real window: Explorer's desktop window (no runner can make a real
+  # unelevated spawn server). Its program is not this setup's engine, so the check refuses, and says that.
+  Add-Type -Namespace FadesterTest -Name Shell -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetShellWindow();'
+  $shell = [FadesterTest.Shell]::GetShellWindow()
+  if ($shell -ne [IntPtr]::Zero) {
+    $log = Join-Path $work 'hand-off-window.log'
+    $wnd = '/SPAWNWND=$' + ('{0:X}' -f $shell.ToInt64())
+    $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTHANDOFF', $wnd, "/LOG=`"$log`"") 'hand-off check on a real window' $log
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+    Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'a window of another program: nothing is handed over'
+    Check ($text -cmatch "DESKTOP: the /SPAWNWND window is not this setup's own \(another program is behind it\); nothing started for CI check\.") 'a window of another program: refused by the engine''s own file, and said'
+  } else { Check $false 'this runner has an Explorer desktop window (precondition)' }
   # A release build has no such switch: it runs as usual and says nothing of it.
   if ((Split-Path -Leaf $Setup) -notmatch 'TEST-ONLY') {
     try {

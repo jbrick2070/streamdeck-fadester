@@ -118,15 +118,18 @@ describe("Fadester Companion setup: the pages", () => {
     expect(original).toContain("else Result := SpawnServerVerified(Owner, Why);");
     expect(handOff).not.toMatch(/OriginalUserState/);
     const spawn = bodyIn(handOff, "SpawnSwitchIn");
-    // a backslash before a quote (Windows' own rules would end the argument elsewhere): refused (Sonnet review 8)
-    expect(spawn).toMatch(/if Pos\('\\"', Tail\) > 0 then\n\s+begin\n\s+Result := -1;/);
+    // read as Inno Setup's own GetParamStr reads it (agy review 9): any character up to a space ends an argument outside
+    // quotes (tabs too), a backslash is ordinary; any /SPAWNWND= form counts, only /SPAWNWND=$<hex> alone is taken
+    expect(spawn).not.toContain("Pos('\\\"', Tail)");
+    expect(spawn).toContain("else if (I > Length(Tail)) or ((Tail[I] <= ' ') and not Quoted) then");
+    expect(spawn).toContain("Switch := '/SPAWNWND=';");
+    expect(spawn).toContain("if (Pos(Valid, Arg) <> 1) or (Hex = '') or (Length(Arg) <> Length(Valid) + Length(Hex)) then Bad := True;");
+    expect(bodyIn(handOff, "SpawnSwitchParams")).toContain("if Pos('/SPAWNWND=', Uppercase(ParamStr(P))) > 0 then");
     // the command line split into arguments as Inno Setup reads it (quotes respected): exactly one argument that is the
     // switch and nothing else; one hidden inside a quoted argument, or with more after the number, refuses (Sonnet 7,
     // Codex 7); none may be left among the parameters (Inno Setup takes its own switch out)
     expect(spawn).toContain("if (I <= Length(Tail)) and (Tail[I] = '\"') then Quoted := not Quoted");
-    expect(spawn).toContain("else if (I > Length(Tail)) or ((Tail[I] = ' ') and not Quoted) then");
-    expect(spawn).toContain("if (Pos(Switch, Arg) <> 1) or (Length(Arg) <> Length(Switch) + Length(Hex)) then Seen := Seen + 100;");
-    expect(spawn).toContain("else if (Seen <> 1) or (ParamSeen <> 0) or (Hex = '') or (StrToIntDef('$' + Hex, 0) = 0) then");
+    expect(spawn).toContain("else if (Seen <> 1) or Bad or (ParamSeen <> 0) or (StrToIntDef('$' + Hex, 0) = 0) then");
     expect(spawn).toContain("Why := 'no /SPAWNWND seen: setup was started elevated (it has no unelevated original process)';");
     expect(bodyIn(handOff, "SpawnSwitchParams")).toContain("for P := 1 to ParamCount do");
     // the spawn server: held open while checked (no process id reuse), the window still its own, the very program this
@@ -136,7 +139,12 @@ describe("Fadester Companion setup: the pages", () => {
     expect(verified).toContain("  Wnd: HWND;");
     expect(verified).toContain("Process := OpenProcess($1000, False, Pid);");
     expect(verified).toMatch(/if \(GetWindowThreadProcessId\(Wnd, Again\) = 0\) or \(Again <> Pid\) then/);
-    expect(verified).toContain("if (Mine = '') or (CompareText(HandleImagePath(Process), Mine) <> 0) then");
+    // the engine's own file compared by contents: the unelevated and elevated engines are two copies in two temp folders
+    expect(verified).toContain("Mine := HandOffFileHash(Mine);");
+    expect(verified).toContain("Theirs := HandOffFileHash(HandleImagePath(Process));");
+    expect(verified).toMatch(/if \(Mine = ''\) or \(Theirs = ''\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(verified).toContain("if CompareText(Theirs, Mine) <> 0 then");
+    expect(bodyIn(handOff, "HandOffFileHash")).toContain("Result := GetSHA256OfFile(Path);");
     expect(verified).toContain("if CompareText(ProcessOwnerSid(Pid), Owner) <> 0 then");
     expect(verified).toContain("if not HandleTokenElevation(Process, Elevated) then");
     expect(verified.indexOf("Process := OpenProcess(")).toBeLessThan(verified.indexOf("ProcessOwnerSid(Pid)"));
@@ -145,7 +153,8 @@ describe("Fadester Companion setup: the pages", () => {
     // the starts themselves: an exception is a refusal (the caller's manual line shows)
     expect(hand).toMatch(/try\n\s+if Params <> '' then Result := ExecAsOriginalUser[\s\S]*?except\n[\s\S]*?Result := False;\n\s+Exit;\n\s+end;/);
     // CI: the reader on made-up command lines
-    expect(ciTests()).toContain("'backslash-quote refused'");
+    expect(ciTests()).toContain("'trailing-backslash found 1A2B', 'tab found 1A2B', 'dup-decimal refused', 'dup-0x refused'");
+    expect(ciTests()).toContain("'a window of another program: refused by the engine''s own file, and said'");
     expect(suite).toContain("LogSpawnParse('quoted-inside', '\"/X /SPAWNWND=$1A2B\"', 0);");
     // the uninstallers hand nothing over
     expect(bodyIn(handOff, "DesktopHandOffAllowed")).toMatch(/if IsUninstaller\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);

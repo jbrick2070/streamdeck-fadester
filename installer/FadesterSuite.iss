@@ -3298,6 +3298,8 @@ begin
     before changing anything (Test-Suite.ps1 hand-off-check). }
   if SwitchGiven('/LEFTTESTHANDOFF') then
   begin
+    { The engine can hash its own program file (what the spawn server's is compared with). }
+    Log('DESKTOP-CHECK: own engine hashed ' + YesNo(HandOffFileHash(ParamStr(0)) <> ''));
     Log('DESKTOP-CHECK: hand-off allowed ' + YesNo(DesktopHandOffAllowed('CI check')));
     Result := False;
     Exit;
@@ -3318,7 +3320,12 @@ begin
     LogSpawnParse('zero', '/SPAWNWND=$0', 0);
     LogSpawnParse('left-in-params', '/SPAWNWND=$1A2B', 1);
     LogSpawnParse('none', '/VERYSILENT /LOG="C:\A B\setup.log"', 0);
-    LogSpawnParse('backslash-quote', '/DIR="C:\X\" /SPAWNWND=$1A2B', 0);
+    LogSpawnParse('trailing-backslash', '/DIR="C:\X\" /SPAWNWND=$1A2B', 0);
+    LogSpawnParse('tab', '/VERYSILENT' + #9 + '/SPAWNWND=$1A2B', 0);
+    LogSpawnParse('dup-decimal', '/SPAWNWND=$1A2B /SPAWNWND=6699', 0);
+    LogSpawnParse('dup-0x', '/SPAWNWND=$1A2B /SPAWNWND=0x1A2C', 0);
+    LogSpawnParse('decimal-only', '/SPAWNWND=6699', 0);
+    LogSpawnParse('left-in-params-decimal', '/SPAWNWND=$1A2B', 1);
     Result := False;
   end;
 #endif

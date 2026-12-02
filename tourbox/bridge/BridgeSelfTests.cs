@@ -592,6 +592,18 @@ internal static class BridgeSelfTests
         Check(throwingLine == "" && await Task.WhenAny(throwingRun, Task.Delay(3000)) == throwingRun && takesTriggered == beforeInstant + 2,
             "a throwing status line does not leave the armed take waiting for ever, nor fail the press");
 
+        // 8b. A slow status line never makes the take late: the wait is what is left after ARMED was said (Codex review 9).
+        var slowLines = new List<string>();
+        var slowDesk = new DeskActions(quantCfg, FakeObs, vsMonitor: vs, onStatus: line => { nowMs += 300; slowLines.Add(line); },
+            clockMs: () => nowMs, delayAsync: FakeDelay);
+        Volatile.Write(ref recordedDelayMs, 0);
+        slowDesk.Arm(2000, 1500);
+        for (int i = 0; i < 200 && Volatile.Read(ref recordedDelayMs) == 0; i++) await Task.Delay(5);
+        Check(Volatile.Read(ref recordedDelayMs) == 1200 && slowLines.Count == 1,
+            "a status line that took 300 ms leaves 1200 ms of a 1500 ms wait (" + Volatile.Read(ref recordedDelayMs) + ")");
+        await slowDesk.Dispatch("fader.cancel");
+        await slowDesk.ArmedTakeRun;
+
         // 9. A cancelled take that is still unwinding is not "still going out": the next arm is taken. Its wait ends only
         //    when the test lets it (barrier), so the cancelled run is certainly still running at the second Arm.
         var unwind = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

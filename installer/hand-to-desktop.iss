@@ -112,41 +112,37 @@ begin
   if Length(Result) > 8 then Result := '';
 end;
 
-{ /SPAWNWND=$<window> read from a command line Tail (upper case) as Inno Setup reads its arguments (a space ends one
-  outside quotes, quotes are dropped; Codex review 7 of PR #92), with ParamSeen the arguments of it left among the
-  parameters (Inno Setup takes its own switch out of them, seen on Inno Setup 6.7.3). Exactly one argument that is the
-  switch and nothing else, and none left among the parameters: Inno Setup reads every one and uses the last, so exactly
-  one leaves nothing to choose. Result: 1 found (Hex), 0 none at all, -1 refused; Why says why. }
+{ /SPAWNWND=$<window> read from a command line Tail (upper case) as Inno Setup itself reads its arguments (its
+  GetParamStr, issrc Shared.CommonFunc.pas): any character up to a space (tabs too) ends an argument outside quotes, a
+  quote only switches quoting on or off and is dropped, a backslash is an ordinary character. ParamSeen: the arguments
+  holding /SPAWNWND= left among the parameters (Inno Setup takes its own switch out of them, seen on Inno Setup 6.7.3).
+  Inno Setup reads every /SPAWNWND= argument (in any number form) and uses the last; here exactly one argument may hold
+  /SPAWNWND= at all, and it must be /SPAWNWND=$<hex> and nothing else (Codex review 7, agy review 9 of PR #92): so
+  there is never a choice, and any other form refuses. Result: 1 found (Hex), 0 none at all, -1 refused; Why says why. }
 function SpawnSwitchIn(const Tail: String; ParamSeen: Integer; var Hex, Why: String): Integer;
 var
-  Arg, Switch: String;
+  Arg, Switch, Valid: String;
   I, Seen: Integer;
-  Quoted: Boolean;
+  Quoted, Bad: Boolean;
 begin
-  Switch := '/SPAWNWND=$';
-  { A backslash right before a quote changes where an argument ends in Windows' own rules (CommandLineToArgvW), which
-    this reader does not follow: such a command line is refused rather than read two ways (Sonnet review 8). }
-  if Pos('\"', Tail) > 0 then
-  begin
-    Result := -1;
-    Hex := '';
-    Why := 'the command line has a backslash before a quote, which could hide where /SPAWNWND belongs';
-    Exit;
-  end;
+  Switch := '/SPAWNWND=';
+  Valid := '/SPAWNWND=$';
   Seen := 0;
+  Bad := False;
   Hex := '';
   Arg := '';
   Quoted := False;
   for I := 1 to Length(Tail) + 1 do
     if (I <= Length(Tail)) and (Tail[I] = '"') then Quoted := not Quoted
-    else if (I > Length(Tail)) or ((Tail[I] = ' ') and not Quoted) then
+    else if (I > Length(Tail)) or ((Tail[I] <= ' ') and not Quoted) then
     begin
       if Pos(Switch, Arg) > 0 then
       begin
         Seen := Seen + 1;
-        Hex := SpawnHex(Arg, Length(Switch) + 1);
-        { Hidden inside another (quoted) argument, or anything after the window number: refused. }
-        if (Pos(Switch, Arg) <> 1) or (Length(Arg) <> Length(Switch) + Length(Hex)) then Seen := Seen + 100;
+        Hex := '';
+        if Pos(Valid, Arg) = 1 then Hex := SpawnHex(Arg, Length(Valid) + 1);
+        { Hidden inside another (quoted) argument, another number form, or anything after the window number: refused. }
+        if (Pos(Valid, Arg) <> 1) or (Hex = '') or (Length(Arg) <> Length(Valid) + Length(Hex)) then Bad := True;
       end;
       Arg := '';
     end
@@ -156,7 +152,7 @@ begin
     Result := 0;
     Why := 'no /SPAWNWND seen: setup was started elevated (it has no unelevated original process)';
   end
-  else if (Seen <> 1) or (ParamSeen <> 0) or (Hex = '') or (StrToIntDef('$' + Hex, 0) = 0) then
+  else if (Seen <> 1) or Bad or (ParamSeen <> 0) or (StrToIntDef('$' + Hex, 0) = 0) then
   begin
     Result := -1;
     Hex := '';
@@ -169,24 +165,38 @@ begin
   end;
 end;
 
-{ How many parameters (ParamStr) hold /SPAWNWND=$: Inno Setup's own switch is never among them. }
+{ How many parameters (ParamStr) hold /SPAWNWND= in any form: Inno Setup's own switch is never among them. }
 function SpawnSwitchParams(): Integer;
 var
   P: Integer;
 begin
   Result := 0;
   for P := 1 to ParamCount do
-    if Pos('/SPAWNWND=$', Uppercase(ParamStr(P))) > 0 then Result := Result + 1;
+    if Pos('/SPAWNWND=', Uppercase(ParamStr(P))) > 0 then Result := Result + 1;
+end;
+
+{ The SHA-256 of a program file, '' when it cannot be read. }
+function HandOffFileHash(const Path: String): String;
+begin
+  Result := '';
+  if Path = '' then Exit;
+  try
+    Result := GetSHA256OfFile(Path);
+  except
+    Result := '';
+  end;
 end;
 
 { Inno Setup's spawn server, which ExecAsOriginalUser runs things through, checked (agy review 7 of PR #92): the window
   /SPAWNWND names (SpawnSwitchIn) and the process behind it, opened once and held while it is checked, so its process
-  id cannot be used again meanwhile. The window must still be that process's once it is held; the process must be the
-  very program this setup runs from (Inno Setup starts the elevated setup from its own file: "respawn self"), belong to
-  the desktop's owner Owner, and have an unelevated token. False, with Why, when anything is not so or cannot be told. }
+  id cannot be used again meanwhile. The window must still be that process's once it is held; the process must run
+  Inno Setup's own engine, byte for byte this setup's (the same SHA-256 of its program file: the unelevated engine and
+  the elevated one are two copies of the same file, extracted into two different temporary folders, Codex and agy
+  reviews 9), belong to the desktop's owner Owner, and have an unelevated token. False, with Why, when anything is not
+  so or cannot be told. }
 function SpawnServerVerified(const Owner: String; var Why: String): Boolean;
 var
-  Hex, Mine: String;
+  Hex, Mine, Theirs: String;
   Found: Integer;
   Handle: Longint;
   Wnd: HWND;
@@ -226,7 +236,14 @@ begin
     finally
       HandOffCloseHandle(OwnProcess);
     end;
-    if (Mine = '') or (CompareText(HandleImagePath(Process), Mine) <> 0) then
+    Mine := HandOffFileHash(Mine);
+    Theirs := HandOffFileHash(HandleImagePath(Process));
+    if (Mine = '') or (Theirs = '') then
+    begin
+      Why := 'the program behind the /SPAWNWND window cannot be compared with this setup''s';
+      Exit;
+    end;
+    if CompareText(Theirs, Mine) <> 0 then
     begin
       Why := 'the /SPAWNWND window is not this setup''s own (another program is behind it)';
       Exit;

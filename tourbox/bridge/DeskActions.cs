@@ -17,11 +17,13 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     /** The most scene items FillLayers reads the size of. */
     public const int MaxLayerLooks = 16;
 
-    private sealed class ArmedTake(int? durationMs, int waitMs, CancellationTokenSource cts)
+    private sealed class ArmedTake(int? durationMs, int waitMs, CancellationTokenSource cts, long armedAtMs)
     {
         public int? DurationMs { get; } = durationMs;
         public int WaitMs { get; } = waitMs;
         public CancellationTokenSource Cts { get; } = cts;
+        /** When it was armed (nowMs): its wait ends WaitMs after this, however long ARMED took to be said. */
+        public long ArmedAtMs { get; } = armedAtMs;
     }
 
     private readonly object armGate = new();
@@ -352,7 +354,8 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
     /** Arms a take that fires after waitMs with durationMs (null: OBS's own). Its run is kept, so a stop can wait for it. */
     internal string Arm(int? durationMs, int waitMs)
     {
-        var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource());
+        // The deadline is fixed now, before ARMED is said: a slow status line never makes the take late (Codex review 9).
+        var entry = new ArmedTake(durationMs, waitMs, new CancellationTokenSource(), nowMs());
         // The run waits for this until Arm has left armGate: nothing of it (the wait, the take, onStatus) ever runs
         // under the lock, and ARMED is said before anything the run says (agy review of PR #92, finding 3).
         var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -407,7 +410,9 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         try
         {
             await go;
-            await waitDelay(entry.WaitMs, entry.Cts.Token);
+            // What is left of the wait once ARMED was said (none when saying it took longer than the wait).
+            long left = entry.WaitMs - (nowMs() - entry.ArmedAtMs);
+            await waitDelay((int)Math.Clamp(left, 0, entry.WaitMs), entry.Cts.Token);
             bool shouldFire = false;
             lock (armGate)
             {

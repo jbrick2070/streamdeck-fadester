@@ -104,7 +104,17 @@ describe("Fadester Companion setup: the pages", () => {
     const hand = bodyIn(handOff, "HandToDesktop");
     // setup (reviews 5 and 6 of PR #92): through Inno Setup's own unelevated original process, once it is checked by
     // its own token; a program is started directly, a page or file through the shell, as that process
-    expect(hand).toContain("if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;");
+    expect(hand).toContain("if not OriginalUserIsDesktopOwner(Action + ': ' + Target, Held, HeldPid, HeldWnd) then Exit;");
+    // the checked spawn server held from its check through the start; right before it, its window still that very
+    // process's and the process still running; closed afterwards (Codex review 11)
+    expect(hand).toMatch(/if \(GetWindowThreadProcessId\(HeldWnd, WndPid\) = 0\) or \(WndPid <> HeldPid\) or \(HandOffWaitForSingleObject\(Held, 0\) <> 258\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(hand).toMatch(/finally\n\s+if Held <> 0 then HandOffCloseHandle\(Held\);\n\s+end;/);
+    expect(hand.indexOf("HandOffWaitForSingleObject(Held, 0)")).toBeLessThan(hand.indexOf("ExecAsOriginalUser("));
+    const verifiedHeld = bodyIn(handOff, "SpawnServerVerified");
+    expect(verifiedHeld).toContain("Process := OpenProcess($1000 or $00100000, False, Pid);");
+    expect(verifiedHeld).toMatch(/Held := Process;\n\s+HeldPid := Pid;\n\s+HeldWnd := Wnd;/);
+    expect(verifiedHeld).toContain("if not Result then HandOffCloseHandle(Process);");
+    expect(bodyIn(handOff, "DesktopHandOffAllowed")).toContain("if Held <> 0 then HandOffCloseHandle(Held);");
     expect(hand).toContain("if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)");
     expect(hand).toContain("else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);");
     // nothing is run to decide it: no command line interpreter, no probe, nothing written; no shortcut, no folder
@@ -115,7 +125,7 @@ describe("Fadester Companion setup: the pages", () => {
     expect(original).toContain("if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);");
     expect(original).toContain("else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then");
     // elevated: Inno Setup's spawn server must check out; checked again before every hand-off (agy review 7)
-    expect(original).toContain("else Result := SpawnServerVerified(Owner, Why);");
+    expect(original).toContain("else Result := SpawnServerVerified(Owner, Why, Held, HeldPid, HeldWnd);");
     expect(handOff).not.toMatch(/OriginalUserState/);
     const spawn = bodyIn(handOff, "SpawnSwitchIn");
     // read as Inno Setup's own GetParamStr reads it (agy review 9): any character up to a space ends an argument outside
@@ -137,7 +147,7 @@ describe("Fadester Companion setup: the pages", () => {
     const verified = bodyIn(handOff, "SpawnServerVerified");
     expect(verified).toContain("Found := SpawnSwitchIn(Uppercase(GetCmdTail()), SpawnSwitchParams(), Hex, Why);");
     expect(verified).toContain("  Wnd: HWND;");
-    expect(verified).toContain("Process := OpenProcess($1000, False, Pid);");
+    expect(verified).toContain("Process := OpenProcess($1000 or $00100000, False, Pid);");
     expect(verified).toMatch(/if \(GetWindowThreadProcessId\(Wnd, Again\) = 0\) or \(Again <> Pid\) then/);
     // the engine's own file compared by contents: the unelevated and elevated engines are two copies in two temp folders
     expect(verified).toContain("Mine := HandOffFileHashWhy(Mine, MineError);");
@@ -148,7 +158,7 @@ describe("Fadester Companion setup: the pages", () => {
     expect(verified).toContain("if CompareText(ProcessOwnerSid(Pid), Owner) <> 0 then");
     expect(verified).toContain("if not HandleTokenElevation(Process, Elevated) then");
     expect(verified.indexOf("Process := OpenProcess(")).toBeLessThan(verified.indexOf("ProcessOwnerSid(Pid)"));
-    expect(verified.indexOf("ProcessOwnerSid(Pid)")).toBeLessThan(verified.indexOf("HandOffCloseHandle(Process)"));
+    expect(verified.indexOf("ProcessOwnerSid(Pid)")).toBeLessThan(verified.indexOf("if not Result then HandOffCloseHandle(Process);"));
     expect(bodyIn(handOff, "HandleTokenElevation")).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
     // the starts themselves: an exception is a refusal (the caller's manual line shows)
     expect(hand).toMatch(/try\n\s+if Params <> '' then Result := ExecAsOriginalUser[\s\S]*?except\n[\s\S]*?Result := False;\n\s+Exit;\n\s+end;/);

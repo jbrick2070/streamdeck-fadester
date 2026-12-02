@@ -29,6 +29,8 @@ function HandOffCloseHandle(Handle: Longint): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 function QueryFullProcessImageNameW(Process: Longint; Flags: DWORD; Buffer: String; var Size: DWORD): BOOL;
   external 'QueryFullProcessImageNameW@kernel32.dll stdcall';
+function HandOffWaitForSingleObject(Handle: Longint; Milliseconds: DWORD): DWORD;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
 
 { This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder
   and HKCU are the person's own (UAC's usual split token), not another administrator's. }
@@ -202,12 +204,13 @@ end;
 
 { Inno Setup's spawn server, which ExecAsOriginalUser runs things through, checked (agy review 7 of PR #92): the window
   /SPAWNWND names (SpawnSwitchIn) and the process behind it, opened once and held while it is checked, so its process
-  id cannot be used again meanwhile. The window must still be that process's once it is held; the process must run
+  id cannot be used again meanwhile; once it checks out it is handed back still open (Held, HeldPid, HeldWnd: the
+  caller keeps it open through the hand-off and closes it). The window must still be that process's once it is held; the process must run
   Inno Setup's own engine, byte for byte this setup's (the same SHA-256 of its program file: the unelevated engine and
   the elevated one are two copies of the same file, extracted into two different temporary folders, Codex and agy
   reviews 9), belong to the desktop's owner Owner, and have an unelevated token. False, with Why, when anything is not
   so or cannot be told. }
-function SpawnServerVerified(const Owner: String; var Why: String): Boolean;
+function SpawnServerVerified(const Owner: String; var Why: String; var Held: Longint; var HeldPid: DWORD; var HeldWnd: HWND): Boolean;
 var
   Hex, Mine, Theirs, MineError, TheirError: String;
   Found: Integer;
@@ -218,6 +221,8 @@ var
   Elevated: Boolean;
 begin
   Result := False;
+  Held := 0;
+  HeldPid := 0;
   Found := SpawnSwitchIn(Uppercase(GetCmdTail()), SpawnSwitchParams(), Hex, Why);
   if Found <> 1 then Exit;
   Handle := StrToIntDef('$' + Hex, 0);
@@ -228,7 +233,8 @@ begin
     Why := 'the /SPAWNWND window is gone or unusable';
     Exit;
   end;
-  Process := OpenProcess($1000, False, Pid); { PROCESS_QUERY_LIMITED_INFORMATION }
+  { PROCESS_QUERY_LIMITED_INFORMATION and SYNCHRONIZE (to see later that it still runs). }
+  Process := OpenProcess($1000 or $00100000, False, Pid);
   if Process = 0 then
   begin
     Why := 'setup''s original process cannot be opened';
@@ -282,11 +288,15 @@ begin
       Why := 'setup''s original process is elevated';
       Exit;
     end;
+    { Checked: handed back still open (the caller closes it after the hand-off), so its id stays that process's. }
+    Held := Process;
+    HeldPid := Pid;
+    HeldWnd := Wnd;
+    Why := '';
+    Result := True;
   finally
-    HandOffCloseHandle(Process);
+    if not Result then HandOffCloseHandle(Process);
   end;
-  Why := '';
-  Result := True;
 end;
 
 { The process ExecAsOriginalUser runs things as may be used now: the desktop's owner, unelevated. Setup elevated (as it
@@ -295,13 +305,15 @@ end;
   desktop's owner. The desktop's owner is the account that owns this session's Explorer (DesktopOwnerSid): the person
   at the screen, whom these are for; a session with none, or with two accounts' Explorers, has no such person. Checked
   again before every hand-off (agy review 7). False, logged with What, when not. Nothing is run to decide it. }
-function OriginalUserIsDesktopOwner(const What: String): Boolean;
+function OriginalUserIsDesktopOwner(const What: String; var Held: Longint; var HeldPid: DWORD; var HeldWnd: HWND): Boolean;
 var
   Session: DWORD;
   Owner, Why: String;
   MeElevated: Boolean;
 begin
   Result := False;
+  Held := 0;
+  HeldPid := 0;
   Session := 0;
   Owner := '';
   Why := '';
@@ -315,13 +327,18 @@ begin
     if CompareText(ProcessOwnerSid(GetCurrentProcessId()), Owner) = 0 then Result := True
     else Why := 'setup runs unelevated as someone other than the desktop''s owner';
   end
-  else Result := SpawnServerVerified(Owner, Why);
+  else Result := SpawnServerVerified(Owner, Why, Held, HeldPid, HeldWnd);
   if Result then Log('DESKTOP: setup''s original process is the desktop''s owner, unelevated.')
   else Log('DESKTOP: ' + Why + '; nothing started for ' + What + '.');
 end;
 
-{ Anything may be handed to the person at this desktop now (setup only; never in the uninstaller). }
+{ Anything may be handed to the person at this desktop now (setup only; never in the uninstaller). A question only:
+  the spawn server it held while checking is let go again (HandToDesktop checks and holds it for its own start). }
 function DesktopHandOffAllowed(const What: String): Boolean;
+var
+  Held: Longint;
+  HeldPid: DWORD;
+  HeldWnd: HWND;
 begin
   Result := False;
   if IsUninstaller() then
@@ -329,7 +346,8 @@ begin
     Log('DESKTOP: the uninstaller hands nothing over; nothing started for ' + What + '.');
     Exit;
   end;
-  Result := OriginalUserIsDesktopOwner(What);
+  Result := OriginalUserIsDesktopOwner(What, Held, HeldPid, HeldWnd);
+  if Held <> 0 then HandOffCloseHandle(Held);
 end;
 
 { Opens a page or a file, or starts a program, as the person at this desktop, through setup's verified original
@@ -338,18 +356,44 @@ end;
 function HandToDesktop(const Target, Params, Action: String): Boolean;
 var
   Code: Integer;
+  Held: Longint;
+  HeldPid, WndPid: DWORD;
+  HeldWnd: HWND;
 begin
   Result := False;
-  if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;
-  Code := 0;
-  try
-    if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)
-    else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);
-  except
-    { Inno Setup could not reach its original process: nothing was started, and the caller says how to do it by hand. }
-    Log('DESKTOP: could not start ' + Target + ' as the desktop''s owner: ' + GetExceptionMessage);
-    Result := False;
+  if IsUninstaller() then
+  begin
+    Log('DESKTOP: the uninstaller hands nothing over; nothing started for ' + Action + ': ' + Target + '.');
     Exit;
+  end;
+  if not OriginalUserIsDesktopOwner(Action + ': ' + Target, Held, HeldPid, HeldWnd) then Exit;
+  { The checked spawn server stays held from its check through the start (Codex review 11), so its process id cannot
+    go to another process meanwhile; right before the start its window must still be that very process's, and the
+    process still running. What remains: Inno Setup sends the start to the window itself, so a window destroyed and
+    made again under the same number within this one call would get it; whatever answers must still speak Inno
+    Setup's own spawn protocol. }
+  try
+    if Held <> 0 then
+    begin
+      WndPid := 0;
+      if (GetWindowThreadProcessId(HeldWnd, WndPid) = 0) or (WndPid <> HeldPid) or (HandOffWaitForSingleObject(Held, 0) <> 258) then
+      begin
+        Log('DESKTOP: setup''s original process or its window changed since it was checked; nothing started for ' + Action + ': ' + Target + '.');
+        Exit;
+      end;
+    end;
+    Code := 0;
+    try
+      if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)
+      else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+    except
+      { Inno Setup could not reach its original process: nothing was started, and the caller says how to do it by hand. }
+      Log('DESKTOP: could not start ' + Target + ' as the desktop''s owner: ' + GetExceptionMessage);
+      Result := False;
+      Exit;
+    end;
+  finally
+    if Held <> 0 then HandOffCloseHandle(Held);
   end;
   if Result then Log('DESKTOP: started as the desktop''s owner (' + Action + '): ' + Target + ' ' + Params)
   else Log('DESKTOP: could not start ' + Target + ': ' + SysErrorMessage(Code));

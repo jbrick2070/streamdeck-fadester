@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Fadester Suite Setup: parts install one after another with a moving bar. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="64" y="18" width="512" height="310" rx="16"/>
+<path class="win-bar" d="M64 34a16 16 0 0 1 16-16h480a16 16 0 0 1 16 16v18H64z"/>
+<text class="tx-m" x="320" y="40" text-anchor="middle">Fadester Suite Setup</text>
+<!-- Part 1: done -->
+<rect class="win-panel" x="92" y="72" width="456" height="46" rx="10"/>
+<circle cx="118" cy="95" r="11" class="ac"/>
+<path d="M113 95l4 4 7-8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="tx" x="142" y="100">Midi Fadester</text>
+<rect class="ac" x="440" y="91" width="88" height="8" rx="4"/>
+<!-- Part 2: installing now -->
+<rect class="win-panel" x="92" y="130" width="456" height="50" rx="10" style="stroke:var(--orange);stroke-width:2"/>
+<circle cx="118" cy="155" r="9" class="hl pulse"/>
+<text class="tx-b" x="142" y="160">Fadester Companion</text>
+<rect class="win-btn" x="440" y="151" width="88" height="8" rx="4"/><rect class="hl" x="440" y="151" width="50" height="8" rx="4"/>
+<!-- Part 3: waiting -->
+<rect class="win-panel" x="92" y="192" width="456" height="46" rx="10"/>
+<circle cx="118" cy="215" r="9" class="win-btn"/>
+<text class="tx-m" x="142" y="220">Fadester for OBS</text>
+<rect class="win-btn" x="440" y="211" width="88" height="8" rx="4"/>
+<!-- Moving progress bar -->
+<rect class="win-panel" x="92" y="262" width="456" height="22" rx="11"/>
+<rect class="hl slide" x="98" y="266" width="136" height="14" rx="7" style="--slide:308px"/>
+<rect class="hl-ring" x="86" y="256" width="468" height="34" rx="15"/>
+<callout x="320" y="346" anchor="middle" tx="320" ty="296"/>
+</svg>

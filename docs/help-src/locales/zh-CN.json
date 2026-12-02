@@ -543,71 +543,85 @@
       "tile": "Fadester Suite Setup",
       "tileNote": "安装、整理和移除套件",
       "title": "Fadester Suite Setup",
-      "lead": "Fadester Suite Setup 每一页的含义、如何整理它找到的旧副本，以及如何再次移除套件。",
+      "lead": "快速了解安装程序各页面、替换旧插件以及卸载套件的方法。",
       "topics": {
         "choose": {
           "title": "选择要安装的内容",
-          "text": "安装程序会勾选这台电脑需要的内容。取消勾选不需要的，勾选其他想要的，然后点击右下角的 **安装**。列表中紧挨在 Fadester for OBS 下方的 **将 Fadester for OBS 添加到 OpenDeck** 也会把插件添加到 OpenDeck：请先退出 OpenDeck。\n对于 Fadester for OBS 替换的旧副本，没有需要勾选的内容：安装程序会在安装时替换它，点击 Fadester for OBS 或 **将 Fadester for OBS 添加到 OpenDeck** 时，列表下方的框会说明这一点。在 OpenDeck 中，安装程序先做备份，再把你的按键和设置移到当前的 Fadester for OBS，所以你的按键会保留：见[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)。在 Stream Deck 中，只有在 Stream Deck 中没有任何按键使用单独的 VJster 插件时才替换它，并把旧文件夹移到带日期的备份文件夹。不会删除任何东西：你可以[放回去](page:setup#put-back)。\n安装程序从不为此要求你关闭 Stream Deck 或 OpenDeck。如果其中一个是打开的，那里不会有任何改变，最后一页会提示你关闭它并重新运行安装程序。"
+          "text": "安装程序会自动勾选这台电脑需要的项。按需增减后，点击右下角**安装**。**将 Fadester for OBS 添加到 OpenDeck** 就在 Fadester for OBS 下方，请先退出 OpenDeck。\n旧副本会在安装时自动替换（无需额外勾选；选中 Fadester for OBS 或**将 Fadester for OBS 添加到 OpenDeck**可在下方框中查看说明）。在 OpenDeck 中会先备份并保留按键（[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)）；在 Stream Deck 中会将未使用的独立 VJster 文件夹移入带日期的备份（[放回原处](page:setup#put-back)）。\n安装程序不会为此要求关闭 Stream Deck 或 OpenDeck——如果正在运行，那里不会改动，最后一页会提示关闭后重新运行安装程序。",
+          "callout": "勾选需要的项，再点“安装”"
         },
         "install": {
           "title": "安装过程中",
-          "text": "安装程序会依次安装勾选的部分。页面会显示每个部分的名称、版本和进度，例如 (2/3)。Fadester for OBS 替换的旧副本也在这里替换，每替换一个都会显示名称。\n安装程序绝不会关闭 OBS、Stream Deck、OpenDeck 或 Fadester Companion。如果需要先关闭 OBS 或 Fadester Companion（把 Fadester for OBS 添加到 OpenDeck 时还有 OpenDeck），它会在做任何更改之前告诉你。如果安装程序要替换旧副本时 Stream Deck 或 OpenDeck 是打开的，该副本会保留，最后一页会提示你关闭该应用并重新运行安装程序。"
+          "text": "安装程序按顺序安装勾选的组件并显示进度，例如（2 / 3）。旧插件替换也在此完成。\n安装程序不会自动关闭你的应用。如果必须先关闭 OBS、Fadester Companion 或要添加插件的 OpenDeck，会在改动前告知。替换旧副本时若 Stream Deck 或 OpenDeck 开着，旧副本会保留，最后一页会提示关闭后重新运行。",
+          "callout": "勾选的组件依次安装"
         },
         "finish": {
           "title": "最后一页",
-          "text": "每个部分有一行说明发生了什么。\n勾选 **打开 Fadester Companion** 时，**完成** 会启动 Fadester Companion。如果商店页面也同时打开，Companion 会在时钟旁的通知区域启动，以免挡住页面：点击那里的图标即可打开它。\n勾选 **将 VJster 添加到 Chrome** 时，**完成** 会打开 Chrome 应用商店中的 VJster 页面：在那里点击 **{{ui:addToChrome}}**。\n如果 Windows 需要重新启动，安装程序会询问是否现在重启。如果现在重启，就不会再打开其他内容。\n如果有一行说 Fadester for OBS 未添加到 OpenDeck，说明它在 OpenDeck 中的文件夹是一个链接，或者安装程序无法确定这个 OpenDeck 属于你（例如安装时输入了另一个帐户的密码）。OpenDeck 中没有做任何更改。请在 OpenDeck 中自行添加：点击 **Plugins**，从列表中安装 **Fadester for OBS**，参见 [OpenDeck 指南](page:opendeck#install)。或者用你自己的帐户登录 Windows 后再运行一次 Fadester Suite Setup。\n仍然遗留的内容（例如旧插件）各有一句说明，以 **帮助** 结尾：点击它即可查看步骤。"
+          "text": "每个已安装组件都会有一行摘要。需要处理的旧项会单独列出一行，末尾带**帮助**。\n勾选**打开 Fadester Companion**时，**完成**会启动它（若同时打开商店页面，它会启动在时钟旁以免挡住浏览器）。勾选**将 VJster 添加到 Chrome**时，**完成**会打开 Chrome 应用商店，点击其中的**{{ui:addToChrome}}**。如果 Windows 询问重启且你选择立即重启，则不会再打开其他窗口。\n如果跳过了 OpenDeck（目录为链接或用其他账户运行），OpenDeck 未做任何修改：可在 OpenDeck 中点击**Plugins**并安装 **Fadester for OBS**（[OpenDeck 指南](page:opendeck#install)），或切换回自己的账户重新运行安装程序。",
+          "callout": "点“完成”会打开已勾选的项"
         },
         "finish-removal": {
           "title": "Fadester for OBS 没有添加",
-          "text": "Stream Deck 还没有完成移除旧版 Fadester for OBS，因此安装程序没有添加新版。请退出 Stream Deck（右键点击时钟旁的图标 → **退出 Stream Deck**），然后再运行一次 Fadester Suite Setup。Stream Deck 关闭时，安装程序会自己完成这次移除并添加 Fadester for OBS。如果这句话再次出现，请启动一次 Stream Deck，让它删完旧文件夹，再退出它，然后重新运行安装程序。"
+          "text": "Stream Deck 尚未完成对旧版 Fadester for OBS 的卸载，因此安装程序未添加新版。在时钟旁右键 Stream Deck 图标→**退出 Stream Deck**，再重新运行 Fadester Suite Setup。关闭 Stream Deck 后，安装程序会自行完成清理并添加 Fadester for OBS。若此提示再次出现，先打开并退出一次 Stream Deck，再重新运行安装程序。",
+          "callout": "在时钟旁退出 Stream Deck"
         },
         "opendeck-upgrade": {
           "title": "替换 OpenDeck 中的旧插件",
-          "text": "当 OpenDeck 中有 0.10 版之前的 Fadester for OBS 或单独的 VJster 插件时，只要当前的 Fadester for OBS 也在 OpenDeck 中（已经在，或通过列表中的 **将 Fadester for OBS 添加到 OpenDeck** 添加），安装程序就会在安装时替换它，并保留你的按键。没有需要勾选的内容：点击这一行，列表下方的框会说明安装程序要做什么。当前的 Fadester for OBS 能做它们能做的一切，包括 VJster。\n安装时，在 OpenDeck 关闭的情况下，安装程序先把你的 OpenDeck 布局和设置复制到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中以日期和时间命名的文件夹里的 OpenDeck 文件夹。然后把每个使用旧插件的按键和旋钮连同其设置、标题和图片移到当前的 Fadester for OBS，并带上该插件自己的设置，例如 OBS 连接和 VJster 的端口。最后，把旧插件的文件夹移到同一个备份文件夹。最后一页会说明替换了什么。\nOpenDeck 必须关闭，因为它退出时会把布局写回去。如果 OpenDeck 当时是打开的，什么都没有改变：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。然后再运行一次 Fadester Suite Setup。\n如果 OpenDeck 还有一个保存未完成时留下的文件（名称以 .json.bak 或 .json.temp 结尾），安装程序不会做任何改动，旧插件也会保留：请启动一次 OpenDeck 再退出，让它自己处理这个文件，然后重新运行 Fadester Suite Setup。\n如果安装程序无法替换某个插件，例如某个按键使用了当前 Fadester for OBS 没有的动作，或某个布局文件无法读取，它不会对该插件做任何改动，并把它留在 OpenDeck 中，所以你的按键照常工作。以后想回到旧插件，见[放回移走的文件夹](page:setup#put-back)。\n如果单独的 VJster 插件或旧版 Fadester for OBS 中的 VJster 的 OBS 连接（端口或令牌）与当前 Fadester for OBS 中的 VJster 不同，安装程序会让该插件及其按钮保持原样，使你在 OBS 中的 VJster 页面继续正常工作，最后一页也会说明这一点。"
+          "text": "关闭 OpenDeck 且已有新版 Fadester for OBS（或勾选**将 Fadester for OBS 添加到 OpenDeck**）时，安装程序会自动替换 0.10 之前的旧版或独立 VJster 插件：1）将布局和设置备份到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside，2）将所有按键和旋钮迁到新版 Fadester for OBS 并补全缺失的插件设置，3）将旧插件文件夹移入该备份（[把移走的文件夹放回原处](page:setup#put-back)）。\n必须先关闭 OpenDeck——关闭窗口并右键时钟旁图标→**Quit**，然后重新运行安装程序。如果存在未完成保存的文件（.json.bak 或 .json.temp），请先打开并退出一次 OpenDeck 再重新运行。\n如果按键包含未知动作、布局无法读取，或者独立 VJster 插件或旧版 Fadester for OBS 中 VJster 的 OBS 连接与当前版不一致，安装程序会原样保留该插件以确保按键继续可用。",
+          "callout": "先备份，不删除任何文件"
         },
         "old-vjster-plugin": {
           "title": "旧的 VJster 插件",
-          "text": "Fadester for OBS 已经包含 VJster 的按键和旋钮。同一时间只有一个 VJster 连接能工作，所以不需要旧的 VJster 插件。从它放置的按键和旋钮在插件移除后会显示问号：请从 **Fadester for OBS** 下的动作中重新放置。\n在 Stream Deck 中：点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中 **VJster**，然后点击列表左下角的减号按钮（**−**）。\n在 OpenDeck 中：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。在文件资源管理器中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 文件夹移到桌面，然后重新启动 OpenDeck。Fadester Suite Setup 可以替你完成这件事，并保留你的按键：见[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)。\n如果最后一页说 Stream Deck 当时是打开的，安装程序没有替换 Stream Deck 中单独的 VJster 插件：右键点击时钟旁的 Stream Deck 图标 → **退出 Stream Deck**，然后重新运行 Fadester Suite Setup。"
+          "text": "Fadester for OBS 已内置 VJster，同一时间只能有一个 VJster 连接生效。移除旧插件后，把显示问号的按键从 **Fadester for OBS** 中重新放置即可。\nStream Deck：右上角齿轮→**偏好设置**→**插件**→选中 **VJster**→点左下角**−**。若因 Stream Deck 开着而跳过，在时钟旁选择**退出 Stream Deck**再重新运行安装程序。\nOpenDeck：可交由安装程序保留按键替换（[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)），或退出 OpenDeck 后将 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.vjster.sdPlugin 移到桌面。",
+          "callout": "选中 VJster，再点 −"
         },
         "old-opendeck-copy": {
           "title": "OpenDeck 中的旧版 Fadester for OBS",
-          "text": "0.10 版之前的 Fadester for OBS 使用另一个 ID，所以 OpenDeck 中可能在当前副本旁还有一份旧副本，它的动作会在 OpenDeck 的动作列表中出现两次。安装程序会替你替换它，并保留你的按键：见[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)。如果你自己移除它，从它放置的按键会显示问号：请从当前副本重新放置。\n要移除它：关闭 OpenDeck 窗口；如果时钟旁仍有 OpenDeck 图标，请右键点击它并选择 **Quit**。在文件资源管理器中，把 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin 文件夹移到桌面，然后重新启动 OpenDeck。当前副本的文件夹以 io.github 开头：请保留它。"
+          "text": "0.10 之前的 Fadester for OBS 使用旧 ID，OpenDeck 动作列表可能出现重复项。安装程序可保留按键完成替换（[替换 OpenDeck 中的旧插件](page:setup#opendeck-upgrade)）。\n手动移除：退出 OpenDeck（窗口及时钟旁图标→**Quit**），将 %APPDATA%\\opendeck\\plugins\\com.jbrick2070.fadester-for-obs.sdPlugin 移到桌面（保留 io.github 文件夹），重启 OpenDeck 后重新放置带问号的按键。"
         },
         "old-extension": {
           "title": "Chrome 中的旧版 VJster",
-          "text": "以前的 Fadester Suite Setup 在 Chrome 中放了一个解压的 VJster，在你移除之前 Chrome 会继续使用它。在 Chrome 中打开 chrome://extensions，找到 VJster，点击它下方的 **移除**。然后从 Chrome 应用商店添加 VJster：[将 VJster 添加到 Chrome](page:vjster#add)。"
+          "text": "旧版安装程序曾在 Chrome 添加了解压版 VJster。请打开 chrome://extensions，在 VJster 下点击**移除**，再从 Chrome 应用商店安装：[将 VJster 添加到 Chrome](page:vjster#add)。"
         },
         "both-ids": {
           "title": "Stream Deck 中有两个 Fadester for OBS",
-          "text": "0.10 版之前的 Fadester for OBS 使用另一个 ID，所以 Stream Deck 中可能在当前副本旁还有一份旧副本，它的动作会出现两次。请在 Stream Deck 中点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中旧版 Fadester for OBS（版本号较低的那个），然后点击列表左下角的减号按钮（**−**）。从旧版放置的按键和旋钮之后会显示问号：请从当前副本重新放置。"
+          "text": "0.10 之前的 Fadester for OBS 使用旧 ID，Stream Deck 中动作可能出现两份。点击右上角齿轮→**偏好设置**→**插件**，选中版本号较低的旧 Fadester for OBS，点击左下角**−**，再从新版重新放置带问号的按键。",
+          "callout": "选中旧副本，再点 −"
         },
         "old-stream-deck-copy": {
           "title": "Stream Deck 中的旧版 Fadester for OBS",
-          "text": "Stream Deck 中已有 0.10 版之前的旧版 Fadester for OBS，因此安装程序没有添加第二份。请在 Stream Deck 中点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，在列表中选中旧版 Fadester for OBS，然后点击列表左下角的减号按钮（**−**）。之后再次运行 Fadester Suite Setup。从旧版放置的按键和旋钮之后会显示问号，需要重新放置。"
+          "text": "Stream Deck 中存在 0.10 之前的 Fadester for OBS，因此未添加重复副本。点击右上角齿轮→**偏好设置**→**插件**，选中旧 Fadester for OBS，点击左下角**−**，再重新运行 Fadester Suite Setup 并重新放置带问号的按键。",
+          "callout": "用 − 移除旧副本，再重新运行安装"
         },
         "put-back": {
           "title": "放回移走的文件夹",
-          "text": "安装程序绝不会删除旧的插件文件夹：它会把文件夹移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside 中一个以日期和时间命名的文件夹里，其中是 StreamDeck 或 OpenDeck，再往里是插件自己的文件夹。Moved aside 中的 moved.txt 文件记录了每个文件夹原来的位置。\n要放回一个文件夹，请先退出它原来所在的应用。Stream Deck：右键点击时钟旁的图标 → **退出 Stream Deck**。OpenDeck：关闭它的窗口，然后如果时钟旁有它的图标，请右键点击并选择 **Quit**。\n在文件资源管理器中，打开 moved.txt 为它记下的那个文件夹。如果那里已经有同名文件夹，请停下：两个都保持原样，因为那里的那个正在使用。否则把文件夹移回那里，并重新启动应用。\n安装程序替换了 OpenDeck 中的旧插件后，同一个带日期的文件夹里还有 OpenDeck\\profiles，以及在带上了设置时的 OpenDeck\\settings：这是替换前的 OpenDeck 布局和设置。要回到旧插件，请退出 OpenDeck，把这些文件夹里的所有内容复制回 %APPDATA%\\opendeck\\profiles 和 %APPDATA%\\opendeck\\settings，替换那里的文件，然后按上面的方法放回插件的文件夹。"
+          "text": "安装程序从不删除旧插件文件夹，而是移到 %LOCALAPPDATA%\\Fadester Suite\\Moved aside\\<日期>\\StreamDeck 或 OpenDeck，并在 moved.txt 中记录原路径。\n放回步骤：先退出 Stream Deck（时钟旁图标→**退出 Stream Deck**）或 OpenDeck（关闭窗口和托盘图标→**Quit**）。打开 moved.txt 中的目录；若已有同名文件夹则停止并保留两者，否则移回并重启应用。\n回退 OpenDeck 升级：退出 OpenDeck，把备份中存在的 OpenDeck\\profiles 和 OpenDeck\\settings 复制回 %APPDATA%\\opendeck 替换原文件，再放回旧插件文件夹。",
+          "callout": "查看 moved.txt 再放回原处"
         },
         "uninstall": {
           "title": "移除 Fadester Suite",
-          "text": "在 Windows 的已安装应用中卸载 Fadester Suite 时，会打开 **移除 Fadester Suite** 窗口。勾选的是本安装程序安装的部分。未勾选的部分仍保持安装，每个都在 Windows 的已安装应用中有自己的条目。点击右下角的 **移除** 继续。\nVJster 仍保留在 Chrome 中，扩展程序由 Chrome 自己管理：请参阅 [从 Chrome 中移除 VJster](page:setup#uninstall-vjster)。\n只有在以前的 Fadester Suite Setup 曾请求 Chrome 提供 VJster 的电脑上，才会显示 **同时从 Chrome 移除 VJster**。这个请求对整台电脑有效：每个 Windows 帐户和每个 Chrome 配置文件。因此，只有在安装程序确定已没有任何内容在使用 VJster 时才会勾选：Fadester Companion 会被移除（或未安装），Stream Deck 和 OpenDeck 中不再留有任何 Fadester for OBS 和旧的 VJster 插件，并且这是电脑上唯一的 Windows 帐户。否则一开始不勾选，下面写着原因：**Fadester Companion 仍在使用 VJster，因此这一项一开始不勾选。** 或 **安装程序无法检查这台电脑上的每个 Windows 帐户和 Chrome 配置文件，因此这一项一开始不勾选。** 你仍然可以勾选它。\n勾选后，在你从右上角的 **⋮** 菜单完全关闭 Chrome 后下一次启动时，Chrome 会从每个装有 VJster 的配置文件中移除它。不显示此窗口的静默卸载绝不会移除它。\nFadester for OBS 会留在拥有它的 Stream Deck 中：在 Stream Deck 中点击齿轮图标（窗口右上角）打开 **偏好设置**，选择 **插件** 选项卡，选中 Fadester for OBS，然后点击列表左下角的减号按钮（**−**）。"
+          "text": "在 Windows 已安装的应用中卸载会打开**移除 Fadester Suite**。勾选的项会被移除，未勾选的保持安装。点击右下角**移除**继续。\nChrome 和 Stream Deck 各自管理扩展：VJster 留在 Chrome 中（[从 Chrome 移除 VJster](page:setup#uninstall-vjster)），Fadester for OBS 留在 Stream Deck 中（右上角齿轮→**偏好设置**→**插件**→选中→左下角**−**）。\n**同时从 Chrome 移除 VJster**仅在旧安装程序曾为这台电脑的所有 Windows 账户和 Chrome 配置文件注册过 VJster 时出现。只有当安装程序能检查本机并确认再无程序使用它时才默认勾选，否则默认不勾选并说明原因：**Fadester Companion 仍在使用 VJster，因此这一项一开始不勾选。**或**安装程序无法检查这台电脑上的每个 Windows 帐户和 Chrome 配置文件，因此这一项一开始不勾选。**勾选后，完全退出 Chrome（右上角**⋮**）并在下次启动时从所有配置中移除 VJster。静默卸载绝不改动。",
+          "callout": "取消勾选想保留的项，再点移除"
         },
         "uninstall-vjster": {
           "title": "从 Chrome 中移除 VJster",
-          "text": "移除 Fadester Suite 后，VJster 仍保留在 Chrome 中：扩展程序由 Chrome 自己管理。要移除 VJster，请在 Chrome 工具栏中右键点击它的图标，然后选择 **{{ui:removeFromChrome}}**。如果工具栏中没有该图标，请点击拼图图标，再点击 VJster 旁边的 **⋮**。Chrome 会在移除前再确认一次。\n在 Microsoft Edge 中，请打开 edge://extensions，在那里移除 VJster。"
+          "text": "Chrome 扩展由 Chrome 自身管理，卸载套件不会删除 VJster。右键 Chrome 工具栏上的 VJster 图标（或点拼图图标→VJster 旁的**⋮**），选择**{{ui:removeFromChrome}}**。\n在 Microsoft Edge 中，打开 edge://extensions 移除 VJster。",
+          "callout": "右键 Chrome 工具栏中的 VJster"
         },
         "uninstall-settings": {
           "title": "删除 Fadester Companion 的设置",
-          "text": "**同时删除 Fadester Companion 的设置** 已勾选。点击 **移除** 后，安装程序会用三个按钮再问一次：**删除设置并移除** 会删除设置并移除勾选的部分，**返回** 会保留你的选择并再次显示列表，**取消** 什么也不移除。删除的设置无法恢复。要保留它们，请在点击 **移除** 之前取消勾选该框。静默卸载绝不会删除它们。"
+          "text": "**同时删除 Fadester Companion 的设置**在显示时默认勾选。点击**移除**时会再次弹出三个按钮：**删除设置并移除**（不可恢复）、**返回**（保留已勾选项回到列表）或**取消**（不移除任何内容）。\n要保留设置，请在点击**移除**前取消勾选。静默卸载绝不删除设置。",
+          "callout": "三个按钮：返回会回到列表"
         },
         "companion-setup": {
           "title": "Fadester Companion 自己的安装程序",
-          "text": "Fadester Suite Setup 使用 Fadester Companion 自己的安装程序 FadesterCompanion-<版本>-Setup.exe 来安装 Fadester Companion，不会显示它。单独启动这个安装程序时，会显示下面这些页面。首次安装时，它会显示安装文件夹：点击右下角的 **安装**，或先点击 **浏览** 选择其他文件夹。如果已经安装了 Fadester Companion，它唯一的一页会说明要更新哪个版本；你的设置保持不变。如果 Fadester Companion 已打开，安装程序会先请你关闭它，控制会停止。在那里点击 **取消** 则保持打开，不做任何更改。\n在最后一页，勾选 **打开 Fadester Companion** 时，**完成** 会启动 Fadester Companion。首次安装且找到 Chrome 或 Edge 时，**将 VJster 添加到 Chrome** 也会勾选（只找到 Edge 时为 **将 VJster 添加到 Edge**）：**完成** 随后会打开 Chrome 网上应用店中 VJster 的页面（在那里点击 **{{ui:addToChrome}}**），Companion 则在时钟旁边的通知区域启动，以免挡住页面：点击那里的图标即可打开它。\n如果已安装 Microsoft Store 版的 Fadester Companion，安装程序不会再安装第二个副本：两个副本会争用 OBS 连接和 VJster 的端口。如需切换，请先在 Windows 的“已安装的应用”中卸载 Store 版，然后重新运行安装程序。"
+          "text": "Fadester Suite Setup 会在后台静默运行 FadesterCompanion-<版本>-Setup.exe。单独运行时，首次安装可选择目录（**浏览**后点右下角**安装**），更新则原地保留设置。如果 Companion 正在运行，会提示先关闭（点**取消**保持运行）。\n最后一页勾选**打开 Fadester Companion**后，**完成**会启动它。首次安装且检测到 Chrome 或 Edge 时，**将 VJster 添加到 Chrome**（仅 Edge 时为**将 VJster 添加到 Edge**）会打开 Chrome 应用商店（在其中点**{{ui:addToChrome}}**），同时 Companion 启动在时钟旁以免遮挡。\n若已安装 Microsoft Store 版，安装程序会停止以免冲突；切换请先在已安装的应用中卸载 Store 版。",
+          "callout": "安装或更新，点完成即可启动"
         },
         "companion-uninstall": {
           "title": "移除 Fadester Companion",
-          "text": "在 Windows 的“已安装的应用”中卸载 Fadester Companion 会打开 **移除 Fadester Companion** 窗口。点击右下角的 **移除** 继续，或点击 **取消** 保留一切。如果 Fadester Companion 已打开，窗口会说明，**移除** 会先将其关闭。\n**同时删除 Fadester Companion 的设置** 默认勾选。点击 **移除** 后，安装程序会再问一次：**删除设置并移除** 删除设置并移除 Fadester Companion，**返回** 保留你的选择并再次显示窗口，**取消** 不移除任何内容。删除的设置无法恢复。如要保留，请在点击 **移除** 前取消勾选：最后一个窗口会说明设置所在的位置。\n如果还安装了 Microsoft Store 版的 Fadester Companion，因为它使用相同的设置，就不会显示这个复选框；窗口会说明并指出文件夹。如果卸载时输入的是其他帐户的密码，也不会显示这个复选框：设置保持原样，不会指出任何文件夹。静默卸载从不删除设置。"
+          "text": "在 Windows 已安装的应用中卸载会打开**移除 Fadester Companion**。点击右下角**移除**（若运行中会先关闭），或点**取消**保留一切。\n**同时删除 Fadester Companion 的设置**在显示时默认勾选。点击**移除**会再次确认：**删除设置并移除**（不可恢复）、**返回**（保留选择）或**取消**。取消勾选即可保留设置，最后窗口会显示文件夹位置。\n如果同时安装了 Microsoft Store 版（共用设置），或用其他账户密码卸载，该复选框不会出现。静默卸载绝不删除设置。",
+          "callout": "取消勾选即可保留设置"
         }
       }
     }

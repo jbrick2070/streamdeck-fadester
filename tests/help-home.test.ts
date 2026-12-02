@@ -760,6 +760,44 @@ describe("help everywhere: each surface's page and anchor", () => {
     }
   });
 
+  it("pairs the setup topics with version-free SVG diagrams in a side-by-side layout, keeping real Stream Deck and Inno Setup labels", () => {
+    const setupPictures = readdirSync(join(repo, "docs/help-src/pictures")).filter((name) => /^setup-.*\.svg$/.test(name));
+    expect(setupPictures.length).toBeGreaterThanOrEqual(11);
+    for (const file of setupPictures) {
+      const svg = read(`docs/help-src/pictures/${file}`);
+      expect(svg, file).not.toMatch(/\d+\.\d+\.\d+/);
+      for (const m of svg.matchAll(/<text\b[^>]*>([^<]+)<\/text>/g)) {
+        expect(m[1], `${file}: ${m[1]}`).not.toMatch(/\b\d+\.\d+\b/);
+      }
+    }
+    const html = web.get("help/en/setup.html")!;
+    expect(html).toContain('class="topic topic-has-pic"');
+    expect(html).toContain('class="topic-body"');
+    expect(html.match(/<svg[^>]* class="pic" role="img"/g)?.length).toBe(config.pages.setup!.topics!.filter((t) => t.picture).length);
+    // Stream Deck's own Preferences and Plugins labels (Stream Deck 7.6.1; English where untranslated), plus Inno Setup's Finish button.
+    const sdLabels: Record<string, [string, string]> = {
+      en: ["Preferences", "Plugins"], de: ["Einstellungen", "Plugins"], es: ["Preferencias", "Plugins"], fr: ["Préférences", "Plug-ins"],
+      it: ["Preferences", "Plugins"], ja: ["環境設定", "プラグイン"], ko: ["환경설정", "플러그인"], nl: ["Preferences", "Plugins"],
+      "pt-BR": ["Preferences", "Plugins"], ru: ["Preferences", "Plugins"], tr: ["Preferences", "Plugins"],
+      "zh-CN": ["偏好设置", "插件"], "zh-TW": ["偏好設定", "外掛程式"]
+    };
+    const finishBtn: Record<string, string> = {
+      en: "Finish", de: "Fertigstellen", es: "Finalizar", fr: "Terminer", it: "Fine", ja: "完了", ko: "마침",
+      nl: "Voltooien", "pt-BR": "Concluir", ru: "Завершить", tr: "Bitti", "zh-CN": "完成", "zh-TW": "完成"
+    };
+    for (const language of LANGUAGES) {
+      const topics = (loadLocale(language) as any).pages.setup.topics;
+      const [prefs, plugins] = sdLabels[language]!;
+      for (const id of ["old-vjster-plugin", "both-ids", "old-stream-deck-copy", "uninstall"]) {
+        expect(topics[id].text, `${language} ${id} prefs`).toContain(`**${prefs}**`);
+        expect(topics[id].text, `${language} ${id} plugins`).toContain(`**${plugins}**`);
+      }
+      for (const id of ["finish", "companion-setup"]) {
+        expect(topics[id].text, `${language} ${id} finish`).toContain(`**${finishBtn[language]}**`);
+      }
+    }
+  });
+
   it("gives every step a stable #<stepId> anchor beside #step-N, once per page", () => {
     for (const [id, page] of Object.entries(config.pages)) {
       if (page.kind !== "steps") continue;

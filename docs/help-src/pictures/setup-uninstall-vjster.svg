@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Chrome toolbar: right-click VJster icon (or puzzle piece) and choose Remove from Chrome. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<!-- Browser frame -->
+<g>
+<rect class="win" x="34" y="18" width="572" height="308" rx="16"/>
+<path class="win-bar" d="M34 34a16 16 0 0 1 16-16h540a16 16 0 0 1 16 16v58H34z"/>
+<circle class="win-dot" cx="54" cy="34" r="4.5"/><circle class="win-dot" cx="70" cy="34" r="4.5"/><circle class="win-dot" cx="86" cy="34" r="4.5"/>
+<!-- Address bar -->
+<rect class="win-panel" x="52" y="52" width="384" height="28" rx="14"/>
+<rect class="win-btn" x="72" y="62" width="160" height="8" rx="4"/>
+<!-- VJster icon in toolbar -->
+<rect class="dev-body" x="454" y="50" width="32" height="32" rx="8"/>
+<circle cx="470" cy="66" r="10" class="ac"/><path d="M467 60v12l9-6z" fill="#fff"/>
+<rect class="hl-ring" x="448" y="44" width="44" height="44" rx="11"/>
+<!-- Extensions puzzle piece icon -->
+<rect class="win-panel" x="502" y="50" width="32" height="32" rx="8"/>
+<path d="M512 62h4a3 3 0 1 1 5 0h4v4a3 3 0 1 1 0 5v4h-13v-4a3 3 0 1 0 0-5z" fill="var(--win-muted)"/>
+<!-- Chrome 3-dot menu -->
+<circle cx="556" cy="58" r="2.5" class="win-dot"/><circle cx="556" cy="66" r="2.5" class="win-dot"/><circle cx="556" cy="74" r="2.5" class="win-dot"/>
+<!-- Dimmed page skeleton on left -->
+<rect class="win-panel" x="56" y="114" width="220" height="184" rx="12"/>
+<rect class="win-btn" x="76" y="138" width="140" height="10" rx="5"/><rect class="win-btn" x="76" y="160" width="176" height="8" rx="4"/><rect class="win-btn" x="76" y="178" width="120" height="8" rx="4"/>
+</g>
+<!-- Right-click context menu under VJster icon -->
+<g>
+<rect class="win" x="304" y="98" width="280" height="196" rx="12" style="filter:drop-shadow(0 12px 24px rgba(0,0,0,.4))"/>
+<text class="tx-b" x="324" y="126">VJster</text>
+<rect class="win-btn" x="324" y="142" width="154" height="8" rx="4"/>
+<rect class="win-btn" x="324" y="164" width="124" height="8" rx="4"/>
+<line class="win-line" x1="316" y1="186" x2="572" y2="186"/>
+<rect class="win-btn" x="324" y="200" width="140" height="8" rx="4"/>
+<!-- Remove from Chrome highlighted -->
+<rect class="hl" x="316" y="228" width="256" height="44" rx="10"/>
+<text class="tx-on" x="444" y="255" text-anchor="middle" style="font-size:14px" data-fit="240">{{ui:removeFromChrome}}</text>
+<rect class="hl-ring pulse" x="310" y="222" width="268" height="56" rx="13"/>
+<path class="cursor tap" d="M554 252 l0 24 6 -6 5 10 5 -3 -5 -10 9 0 z"/>
+</g>
+<callout x="320" y="346" anchor="middle" tx="444" ty="280"/>
+</svg>

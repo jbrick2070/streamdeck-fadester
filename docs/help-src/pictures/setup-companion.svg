@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Fadester Companion's own setup: install or update, then Finish starts Companion and opens VJster. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<!-- Left: Companion setup window -->
+<g>
+<rect class="win" x="28" y="24" width="328" height="300" rx="16"/>
+<path class="win-bar" d="M28 40a16 16 0 0 1 16-16h296a16 16 0 0 1 16 16v18H28z"/>
+<text class="tx-m" x="192" y="46" text-anchor="middle">Fadester Companion</text>
+<!-- Companion 3-fader badge -->
+<rect class="dev-body" x="48" y="76" width="56" height="56" rx="14"/>
+<rect class="dev-key" x="60" y="88" width="4" height="32" rx="2"/><rect class="dev-key" x="74" y="88" width="4" height="32" rx="2"/><rect class="dev-key" x="88" y="88" width="4" height="32" rx="2"/>
+<rect class="ac" x="56" y="100" width="12" height="7" rx="3"/><rect class="hl" x="70" y="92" width="12" height="7" rx="3"/><rect class="ac" x="84" y="108" width="12" height="7" rx="3"/>
+<!-- Folder / update status bar -->
+<rect class="win-panel" x="118" y="78" width="218" height="52" rx="10"/>
+<rect class="win-btn" x="132" y="94" width="150" height="8" rx="4"/>
+<rect class="win-btn" x="132" y="110" width="110" height="8" rx="4"/>
+<!-- Last-page ticks -->
+<rect class="ac" x="52" y="158" width="20" height="20" rx="5"/><path d="M57 168l4 4 6-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="tx" x="82" y="173" style="font-size:14px">Fadester Companion</text>
+<rect class="hl" x="52" y="194" width="20" height="20" rx="5"/><path d="M57 204l4 4 6-7" stroke="var(--on-orange)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="tx-b" x="82" y="209" style="font-size:14px">VJster</text>
+<!-- Bottom-right Finish/Install button -->
+<rect class="hl" x="234" y="270" width="102" height="36" rx="10"/>
+<path d="M275 288l7 7 13-14" stroke="var(--on-orange)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="227" y="263" width="116" height="50" rx="14"/>
+</g>
+<!-- Arrow to tray + store -->
+<path d="M364 174h30m-8-8 9 8-9 8" class="ac-line"/>
+<!-- Right: Tray + Store outcomes -->
+<g>
+<rect class="win" x="404" y="42" width="208" height="264" rx="16"/>
+<!-- Top: tray by clock -->
+<text class="tx-b" x="422" y="74" style="font-size:14px">Fadester Companion</text>
+<rect class="win-panel" x="418" y="90" width="180" height="38" rx="9"/>
+<rect class="dev-body" x="502" y="98" width="22" height="22" rx="6"/>
+<rect class="ac" x="506" y="106" width="4" height="8" rx="1.5"/><rect class="hl" x="511" y="102" width="4" height="12" rx="1.5"/><rect class="ac" x="516" y="108" width="4" height="6" rx="1.5"/>
+<rect class="hl-ring" x="498" y="94" width="30" height="30" rx="8"/>
+<text class="tx-m" x="586" y="114" text-anchor="end">12:00</text>
+<line class="win-line" x1="422" y1="150" x2="594" y2="150"/>
+<!-- Bottom: VJster store -->
+<rect class="dev-body" x="422" y="172" width="44" height="44" rx="11"/>
+<circle cx="444" cy="194" r="14" class="ac"/><path d="M440 186v16l12-8z" fill="#fff"/>
+<text class="tx-b" x="478" y="194">VJster</text>
+<rect class="win-btn" x="478" y="204" width="90" height="8" rx="4"/>
+<rect class="hl" x="422" y="236" width="172" height="34" rx="10"/>
+<path d="M508 245v16m-8-8h16" stroke="var(--on-orange)" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+</g>
+<callout x="320" y="346" anchor="middle" tx="285" ty="314"/>
+</svg>

@@ -150,11 +150,22 @@
     "setup": {
       "kind": "topics", "platforms": ["windows"],
       "topics": [
-        { "id": "choose" }, { "id": "install" }, { "id": "finish" }, { "id": "finish-removal" }, { "id": "opendeck-upgrade" },
-        { "id": "old-vjster-plugin" }, { "id": "old-opendeck-copy" }, { "id": "old-extension" }, { "id": "both-ids" },
-        { "id": "old-stream-deck-copy" }, { "id": "put-back" }, { "id": "uninstall" }, { "id": "uninstall-vjster" },
-        { "id": "uninstall-settings" },
-        { "id": "companion-setup" }, { "id": "companion-uninstall" }
+        { "id": "choose", "picture": "setup-choose" },
+        { "id": "install", "picture": "setup-install" },
+        { "id": "finish", "picture": "setup-finish" },
+        { "id": "finish-removal", "picture": "setup-quit-tray" },
+        { "id": "opendeck-upgrade", "picture": "setup-opendeck-upgrade" },
+        { "id": "old-vjster-plugin", "picture": "setup-sd-remove" },
+        { "id": "old-opendeck-copy" },
+        { "id": "old-extension" },
+        { "id": "both-ids", "picture": "setup-sd-remove" },
+        { "id": "old-stream-deck-copy", "picture": "setup-sd-remove" },
+        { "id": "put-back", "picture": "setup-put-back" },
+        { "id": "uninstall", "picture": "setup-uninstall" },
+        { "id": "uninstall-vjster", "picture": "setup-uninstall-vjster" },
+        { "id": "uninstall-settings", "picture": "setup-uninstall-settings" },
+        { "id": "companion-setup", "picture": "setup-companion" },
+        { "id": "companion-uninstall", "picture": "setup-companion-uninstall" }
       ]
     },
     "fadester-desk": {

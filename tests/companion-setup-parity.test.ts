@@ -120,8 +120,12 @@ describe("Fadester Companion setup: the pages", () => {
     expect(original).toContain("else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then");
     expect(original).toContain("else if not ProcessTokenElevation(Server, ServerElevated) then");
     const spawn = bodyIn(handOff, "SpawnServerProcess");
-    // exactly once, a switch of its own (Sonnet review 7)
-    expect(spawn).toContain("if (I > 1) and (Tail[I - 1] <> ' ') then Seen := Seen + 100;");
+    // the command line split into arguments as Inno Setup reads it (quotes respected): exactly one argument that is the
+    // switch and nothing else; one hidden inside a quoted argument, or with more after the number, refuses (Sonnet 7,
+    // Codex 7)
+    expect(spawn).toContain("if (I <= Length(Tail)) and (Tail[I] = '\"') then Quoted := not Quoted");
+    expect(spawn).toContain("else if (I > Length(Tail)) or ((Tail[I] = ' ') and not Quoted) then");
+    expect(spawn).toContain("if (Pos(Switch, Arg) <> 1) or (Length(Arg) <> Length(Switch) + Length(Hex)) then Seen := Seen + 100;");
     expect(spawn).toContain("for P := 1 to ParamCount do");
     // once on Inno Setup's own command line, and none left among the parameters (Inno Setup takes its own switch out)
     expect(spawn).toMatch(/if \(Seen <> 1\) or \(ParamSeen <> 0\) or \(Hex = ''\) then\n\s+begin\n\s+Why := '\/SPAWNWND is not there exactly once, as Inno Setup writes it';\n\s+Exit;/);

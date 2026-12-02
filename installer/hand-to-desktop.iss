@@ -88,7 +88,8 @@ end;
 
 { The process of Inno Setup's spawn server, which ExecAsOriginalUser runs things through: the owner of the window that
   /SPAWNWND=$<window> on this process's command line names. The switch must be on Inno Setup's command line
-  (GetCmdTail) exactly once, as a switch of its own (at the start or after a space), and Inno Setup must have taken it
+  (GetCmdTail) exactly once, as an argument of its own and nothing else (Inno Setup reads every one and uses the last:
+  exactly one leaves nothing to choose), and Inno Setup must have taken it
   as its own: its own switches never reach ParamStr (seen on Inno Setup 6.7.3: /SL5 and /SPAWNWND are in GetCmdTail,
   not in ParamStr), so a /SPAWNWND left among the parameters, or a second one, could name another window than the one
   Inno Setup uses (Sonnet review 7 of PR #92). 0, with Why, when not, or when the window has no other process behind
@@ -97,6 +98,7 @@ function SpawnServerProcess(var Why: String): DWORD;
 var
   Tail, Hex, Arg: String;
   P, I, Seen, ParamSeen: Integer;
+  Quoted: Boolean;
   Handle: Longint;
   Wnd: HWND;
   Pid: DWORD;
@@ -104,21 +106,27 @@ var
 begin
   Result := 0;
   Switch := '/SPAWNWND=$';
-  { The command line: every place the switch starts, counted; each must begin a switch of its own. }
+  { The command line split into its arguments as Windows and Inno Setup read it (a space ends one outside quotes, quotes
+    are dropped; Codex review 7 of PR #92): every argument that holds the switch is counted, and one that does not
+    start with it (hidden inside another, quoted argument) or carries anything after the window number is refused. }
   Tail := Uppercase(GetCmdTail());
   Seen := 0;
   Hex := '';
-  I := 1;
-  while I <= Length(Tail) - Length(Switch) + 1 do
-  begin
-    if Copy(Tail, I, Length(Switch)) = Switch then
+  Arg := '';
+  Quoted := False;
+  for I := 1 to Length(Tail) + 1 do
+    if (I <= Length(Tail)) and (Tail[I] = '"') then Quoted := not Quoted
+    else if (I > Length(Tail)) or ((Tail[I] = ' ') and not Quoted) then
     begin
-      Seen := Seen + 1;
-      if (I > 1) and (Tail[I - 1] <> ' ') then Seen := Seen + 100; { not a switch of its own: refused below }
-      Hex := SpawnHex(Tail, I + Length(Switch));
-    end;
-    I := I + 1;
-  end;
+      if Pos(Switch, Arg) > 0 then
+      begin
+        Seen := Seen + 1;
+        Hex := SpawnHex(Arg, Length(Switch) + 1);
+        if (Pos(Switch, Arg) <> 1) or (Length(Arg) <> Length(Switch) + Length(Hex)) then Seen := Seen + 100;
+      end;
+      Arg := '';
+    end
+    else Arg := Arg + Tail[I];
   { The parameters: Inno Setup takes its own switch out of them, so none may be left there. }
   ParamSeen := 0;
   for P := 1 to ParamCount do

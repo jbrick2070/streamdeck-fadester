@@ -135,8 +135,8 @@ describe("Fadester Suite uninstall", () => {
 
   it("says in its list that a running Fadester Companion is closed first, in the Companion's own words", () => {
     // The Companion's own uninstaller closes it (CloseRunningOrStop); the Suite never ends a process itself.
-    expect(body("CompanionOpenFrom")).not.toMatch(/Terminate|taskkill|Stop-Process/i);
-    expect(body("CompanionOpenFrom")).toContain("CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0");
+    expect(body("CompanionStateFrom")).not.toMatch(/Terminate|taskkill|Stop-Process/i);
+    expect(body("CompanionStateFrom")).toContain("CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0");
     expect(body("LoadUninstallPlan")).toContain("UCompanionOpen := UInstalled[PCo] and (UExe[PCo] <> '') and CompanionOpenFrom(UAppPath[PCo]);");
     expect(body("LoadUninstallPlan")).toContain("Log('COMPANION-OPEN: ");
     const choices = body("ShowUninstallList");
@@ -149,6 +149,22 @@ describe("Fadester Suite uninstall", () => {
     expect(script.match(line)?.[0]).toBe(companion.match(line)?.[0]);
     // the header no longer says the uninstaller never closes the Companion
     expect(script).toContain("a Fadester Companion it removes is closed first by the Companion's own");
+  });
+
+  it("looks at the Companion again when Remove is clicked, and says it closes it if the list did not (Codex review 7)", () => {
+    const confirm = body("CompanionCloseConfirmed");
+    expect(confirm).toContain("if not (UInstalled[PCo] and USelected[PCo]) then Exit;");
+    expect(confirm).toContain("State := CompanionStateFrom(UAppPath[PCo]);");
+    // running or not known, and not already said in the list: the same words, OK goes on, Cancel removes nothing
+    expect(confirm).toContain("if (State = 0) or UCompanionOpen then Exit;");
+    expect(confirm).toContain("if UninstallInteractive() and (MsgBox(FmtMessage(CustomMessage('CoUninstOpen'), [CustomMessage('UninstRemove')]), mbConfirmation, MB_OKCANCEL) <> IDOK) then");
+    expect(confirm).toContain("Log('UNINSTALL-CANCELLED: nothing was removed (the Companion is open).');");
+    // a check that fails, or a Companion program whose folder cannot be read, is "not known", never "not running"
+    const state = body("CompanionStateFrom");
+    expect(state).toContain("if Path = '' then Result := -1");
+    expect(state).toMatch(/except\n[^\n]*\n\s+Result := -1;/);
+    // after the list (and the settings approval), before the preflight; only with a person at the screen
+    expect(body("InitializeUninstall")).toMatch(/if UninstallInteractive\(\) then\n\s+if not ShowUninstallChoices\(\) or not CompanionCloseConfirmed\(\) then/);
   });
 
   it("asks once from Installed apps: its own list is the question, its own note the end", () => {
@@ -185,7 +201,7 @@ describe("Fadester Suite uninstall", () => {
     expect(choices).toContain("Form.FlipAndCenterIfNeeded(False, nil, False);");
     // never taller than the screen's work area: the list gets shorter and scrolls inside
     expect(choices).toMatch(/Fits := GetSystemMetrics\(17\) - ScaleY\(24\);[\s\S]*UList\.Height := UList\.Height - Shrink;/);
-    expect(body("InitializeUninstall")).toMatch(/if UninstallInteractive\(\) then\s+if not ShowUninstallChoices\(\) then/);
+    expect(body("InitializeUninstall")).toMatch(/if UninstallInteractive\(\) then\s+if not ShowUninstallChoices\(\) or not CompanionCloseConfirmed\(\) then/);
   });
 
   it("deletes only the recorded OpenDeck copy and, when asked, the recorded person's Companion settings", () => {

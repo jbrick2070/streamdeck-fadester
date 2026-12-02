@@ -4315,13 +4315,13 @@ function TestStandsInForDesktop(): Boolean; forward;
 { Whether a Fadester Companion program (the app, its engine, the T-bar helper, or the names used up to 0.1.3) runs
   from Dir, compared by its full folder, so a ZIP copy elsewhere or the Store copy never counts. Only a sure yes is
   True: this only decides what the list says (the Companion's own uninstaller does the closing and its own checks). }
-function CompanionOpenFrom(const Dir: String): Boolean;
+function CompanionStateFrom(const Dir: String): Integer;
 var
   Locator, Service, Found, Item: Variant;
   I: Integer;
   Path: String;
 begin
-  Result := False;
+  Result := 0;
   if Dir = '' then Exit;
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
@@ -4333,14 +4333,41 @@ begin
     begin
       Item := Found.ItemIndex(I);
       if VarIsNull(Item.ExecutablePath) then Path := '' else Path := Item.ExecutablePath;
-      if (Path <> '') and (CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0) then
+      { A Companion program whose folder Windows does not say may be this one: not known. }
+      if Path = '' then Result := -1
+      else if CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Path)), RemoveBackslashUnlessRoot(Dir)) = 0 then
       begin
-        Result := True;
+        Result := 1;
         Exit;
       end;
     end;
   except
     Log('Could not check whether Fadester Companion is running: ' + GetExceptionMessage);
+    Result := -1;
+  end;
+end;
+
+function CompanionOpenFrom(const Dir: String): Boolean;
+begin
+  Result := CompanionStateFrom(Dir) = 1;
+end;
+
+{ Remove was chosen with the Companion's row ticked: it is looked at again now (Codex review 7 of PR #92). Running, or
+  not known, and the list did not already say so: the same words in a box (OK goes on, Cancel removes nothing). A quiet
+  uninstall asks nothing. True to go on. }
+function CompanionCloseConfirmed(): Boolean;
+var
+  State: Integer;
+begin
+  Result := True;
+  if not (UInstalled[PCo] and USelected[PCo]) then Exit;
+  State := CompanionStateFrom(UAppPath[PCo]);
+  Log('COMPANION-OPEN: at Remove, Fadester Companion running: ' + IntToStr(State) + ' (1 yes, 0 no, -1 not known).');
+  if (State = 0) or UCompanionOpen then Exit;
+  if UninstallInteractive() and (MsgBox(FmtMessage(CustomMessage('CoUninstOpen'), [CustomMessage('UninstRemove')]), mbConfirmation, MB_OKCANCEL) <> IDOK) then
+  begin
+    Log('UNINSTALL-CANCELLED: nothing was removed (the Companion is open).');
+    Result := False;
   end;
 end;
 
@@ -5138,7 +5165,7 @@ begin
     ', command line ' + GetCmdTail);
   LoadUninstallPlan();
   if UninstallInteractive() then
-    if not ShowUninstallChoices() then
+    if not ShowUninstallChoices() or not CompanionCloseConfirmed() then
     begin
       Result := False;
       Exit;

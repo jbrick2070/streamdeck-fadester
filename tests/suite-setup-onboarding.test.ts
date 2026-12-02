@@ -528,9 +528,9 @@ describe("Suite Setup: a scripted run never opens a browser or waits on one (CI 
   });
 
   it("shows no message box a scripted run could wait on", () => {
-    // setup's boxes are suppressible; the uninstaller's two plain boxes are only for a person at the screen
+    // setup's boxes are suppressible; the uninstaller's three plain boxes are only for a person at the screen
     const plain = [...script.matchAll(/^.*\bMsgBox\(.*$/gm)].map((m) => m[0]).filter((line) => !/SuppressibleMsgBox|function MsgBox/.test(line));
-    expect(plain.length).toBe(2);
+    expect(plain.length).toBe(3);
     for (const line of plain) expect(line).toMatch(/UninstallInteractive\(\)/);
   });
 

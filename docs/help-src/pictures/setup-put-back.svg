@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Put a moved-aside folder back: quit the app, read moved.txt, move folder back if name is free. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<!-- Left: Moved aside backup folder -->
+<g>
+<rect class="win" x="32" y="34" width="232" height="278" rx="16"/>
+<path class="ac" d="M62 84a8 8 0 0 1 8-8h34l10 10h62a8 8 0 0 1 8 8v56a8 8 0 0 1-8 8H70a8 8 0 0 1-8-8z"/>
+<rect class="hl" x="80" y="102" width="84" height="40" rx="8"/>
+<rect class="hl-ring pulse" x="74" y="96" width="96" height="52" rx="11"/>
+<text class="tx-b" x="148" y="186" text-anchor="middle" style="font-size:15px">Moved aside</text>
+<!-- moved.txt card -->
+<rect class="win-panel" x="56" y="206" width="184" height="84" rx="10"/>
+<text class="tx-m" x="72" y="230">moved.txt</text>
+<rect class="win-btn" x="72" y="244" width="144" height="8" rx="4"/>
+<rect class="win-btn" x="72" y="262" width="112" height="8" rx="4"/>
+</g>
+<!-- Arrow across -->
+<path d="M276 168h84m-10-10 12 10-12 10" stroke="var(--orange)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Right: Plugins destination folder -->
+<g>
+<rect class="win" x="376" y="34" width="232" height="278" rx="16"/>
+<!-- App closed indicator -->
+<circle cx="572" cy="64" r="14" class="win-panel"/>
+<circle cx="572" cy="64" r="6" fill="none" stroke="var(--win-muted)" stroke-width="2.2"/><path d="M572 56v6" stroke="var(--win-muted)" stroke-width="2.2" stroke-linecap="round"/>
+<!-- Target Plugins folder with dashed slot -->
+<path class="win-panel" d="M406 96a8 8 0 0 1 8-8h34l10 10h62a8 8 0 0 1 8 8v56a8 8 0 0 1-8 8H414a8 8 0 0 1-8-8z"/>
+<rect x="424" y="114" width="84" height="40" rx="8" fill="none" stroke="var(--purple)" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text class="tx-b" x="492" y="198" text-anchor="middle" style="font-size:15px">Plugins</text>
+<rect class="win-btn" x="432" y="218" width="120" height="8" rx="4"/>
+<rect class="win-btn" x="448" y="236" width="88" height="8" rx="4"/>
+</g>
+<callout x="320" y="346" anchor="middle" tx="148" ty="312"/>
+</svg>

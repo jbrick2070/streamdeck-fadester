@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Quit Stream Deck from its icon beside the clock, then run setup again. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<!-- Left: step 2 reminder card (run setup again) -->
+<g>
+<rect class="win" x="32" y="42" width="248" height="190" rx="16"/>
+<path class="win-bar" d="M32 58a16 16 0 0 1 16-16h216a16 16 0 0 1 16 16v18H32z"/>
+<text class="tx-m" x="156" y="64" text-anchor="middle">Fadester Suite Setup</text>
+<rect class="dev-body" x="120" y="96" width="72" height="72" rx="18"/>
+<rect class="dev-key" x="135" y="112" width="6" height="40" rx="3"/><rect class="dev-key" x="153" y="112" width="6" height="40" rx="3"/><rect class="dev-key" x="171" y="112" width="6" height="40" rx="3"/>
+<rect class="ac" x="130" y="128" width="16" height="9" rx="4"/><rect class="hl" x="148" y="116" width="16" height="9" rx="4"/><rect class="ac" x="166" y="138" width="16" height="9" rx="4"/>
+<circle cx="58" cy="100" r="14" class="pin"/><text class="pin-text" x="58" y="105" text-anchor="middle">2</text>
+<rect class="ac" x="96" y="186" width="120" height="28" rx="9"/>
+<path d="M156 192v14m-6-6 6 6 6-6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<!-- Arrow from Quit menu to Setup -->
+<path d="M352 138 H292" class="ac-line"/><path d="M298 131l-7 7 7 7" class="ac-line"/>
+<!-- Right: tray context menu -->
+<g>
+<rect class="win" x="364" y="42" width="236" height="190" rx="14"/>
+<circle cx="390" cy="68" r="14" class="pin"/><text class="pin-text" x="390" y="73" text-anchor="middle">1</text>
+<rect class="win-btn" x="416" y="64" width="136" height="10" rx="5"/>
+<rect class="win-btn" x="384" y="94" width="144" height="10" rx="5"/>
+<rect class="win-btn" x="384" y="118" width="112" height="10" rx="5"/>
+<line class="win-line" x1="380" y1="144" x2="584" y2="144"/>
+<rect class="hl" x="376" y="160" width="212" height="44" rx="10"/>
+<circle cx="400" cy="182" r="8" fill="none" stroke="var(--on-orange)" stroke-width="2.6"/>
+<path d="M400 171v9" stroke="var(--on-orange)" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="422" y="177" width="120" height="10" rx="5" fill="var(--on-orange)" opacity=".5"/>
+<rect class="hl-ring pulse" x="370" y="154" width="224" height="56" rx="13"/>
+<path class="cursor tap" d="M540 184 l0 26 7 -7 5 11 6 -3 -5 -11 10 0 z"/>
+</g>
+<!-- Bottom: Windows taskbar with Stream Deck tray icon -->
+<g>
+<rect class="win" x="32" y="256" width="576" height="52" rx="12"/>
+<rect class="win-btn" x="50" y="272" width="20" height="20" rx="5"/><rect class="win-btn" x="80" y="272" width="20" height="20" rx="5"/>
+<rect class="dev-body" x="456" y="268" width="28" height="28" rx="7"/>
+<rect class="dev-key" x="462" y="274" width="7" height="7" rx="1.5"/><rect class="dev-key" x="471" y="274" width="7" height="7" rx="1.5"/>
+<rect class="dev-key" x="462" y="283" width="7" height="7" rx="1.5"/><rect class="dev-key" x="471" y="283" width="7" height="7" rx="1.5"/>
+<rect class="hl-ring" x="450" y="262" width="40" height="40" rx="10"/>
+<text class="tx-m" x="588" y="288" text-anchor="end">12:00</text>
+</g>
+<callout x="320" y="346" anchor="middle" tx="470" ty="304"/>
+</svg>

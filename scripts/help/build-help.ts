@@ -1012,8 +1012,9 @@ function topicSection(build: Build, words: Words, base: string, topic: TopicDef)
     const calloutText = words.one(`${base}.callout`, platform);
     pic = `<div class="pic-frame">${picture(words, pictureFor(topic.picture, platform), calloutText, calloutText ? `${title}: ${calloutText}` : title)}</div>`;
   }
-  return `<section class="topic" id="${topic.id}" aria-labelledby="${topic.id}-title"><h2 class="topic-title" id="${topic.id}-title">${esc(title)}</h2>` +
-    `${pic}<div class="topic-text">${paragraphs(words, textPath, config, platform)}</div></section>`;
+  const body = `<div class="topic-text">${paragraphs(words, textPath, config, platform)}</div>`;
+  return `<section class="topic${topic.picture ? " topic-has-pic" : ""}" id="${topic.id}" aria-labelledby="${topic.id}-title"><h2 class="topic-title" id="${topic.id}-title">${esc(title)}</h2>` +
+    `${topic.picture ? `<div class="topic-body">${pic}${body}</div>` : body}</section>`;
 }
 
 /** A steps page's notes, after the steps (outside the one-step view, so their address scrolls to them). */

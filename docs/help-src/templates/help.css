@@ -236,11 +236,15 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 24px 40px; }
   margin: 0 0 18px; padding: 18px 22px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
   scroll-margin-top: 80px; max-width: 78ch;
 }
+.topic-has-pic, .page-setup .topic { max-width: 1060px; }
+.page-setup .topic:not(.topic-has-pic) .topic-text { max-width: 74ch; }
 .topic:target { border-color: var(--orange); box-shadow: 0 0 0 2px color-mix(in srgb, var(--orange) 45%, transparent); }
 .topic-title { font-size: 1.3rem; letter-spacing: -.02em; margin: 0 0 8px; }
+.topic-body { display: grid; grid-template-columns: minmax(320px, 460px) 1fr; gap: 22px; align-items: start; margin-top: 12px; }
 .topic-text p { margin: 0 0 10px; }
 .topic-text p:last-child { margin-bottom: 0; }
 .topic .pic-frame { margin: 8px 0 12px; }
+.topic-body .pic-frame { margin: 0; border-radius: 20px; box-shadow: 0 12px 32px rgba(0, 0, 0, .24); }
 .anchor { display: block; position: relative; top: -80px; visibility: hidden; }
 
 /* TourBox control list */
@@ -257,6 +261,7 @@ tbody th { font-weight: 650; }
 
 @media (max-width: 860px) {
   .tutorial { grid-template-columns: 1fr; gap: 14px; }
+  .topic-body { grid-template-columns: 1fr; gap: 14px; }
   .step-list { position: static; }
   .step-list ol { flex-direction: row; flex-wrap: wrap; gap: 6px; }
   .step-list a { padding: 4px; }

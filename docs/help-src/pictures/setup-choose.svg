@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Fadester Suite Setup: choose what to install (version-free). -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="56" y="16" width="528" height="314" rx="16"/>
+<path class="win-bar" d="M56 32a16 16 0 0 1 16-16h496a16 16 0 0 1 16 16v18H56z"/>
+<text class="tx-m" x="320" y="38" text-anchor="middle">Fadester Suite Setup</text>
+<!-- Small 3-fader badge top right -->
+<rect class="win-btn" x="524" y="64" width="4" height="32" rx="2"/><rect class="win-btn" x="538" y="64" width="4" height="32" rx="2"/><rect class="win-btn" x="552" y="64" width="4" height="32" rx="2"/>
+<rect class="ac" x="520" y="72" width="12" height="6" rx="3"/><rect class="hl" x="534" y="82" width="12" height="6" rx="3"/><rect class="ac" x="548" y="68" width="12" height="6" rx="3"/>
+<!-- Component checklist -->
+<rect class="win-panel" x="76" y="62" width="424" height="148" rx="10"/>
+<rect class="win" x="92" y="74" width="18" height="18" rx="5"/><text class="tx-m" x="120" y="88">OBS Studio</text>
+<rect class="ac" x="92" y="102" width="18" height="18" rx="5"/><path d="M96 111l4 4 6-7" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text class="tx" x="120" y="116">Fadester Companion</text>
+<rect class="hl" x="92" y="134" width="18" height="18" rx="5"/><path d="M96 143l4 4 6-7" stroke="var(--on-orange)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text class="tx-b" x="120" y="148">Fadester for OBS</text>
+<rect class="hl" x="118" y="166" width="18" height="18" rx="5"/><path d="M122 175l4 4 6-7" stroke="var(--on-orange)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text class="tx-b" x="146" y="180">OpenDeck</text>
+<!-- Info box under the list -->
+<rect class="win-panel" x="76" y="220" width="488" height="48" rx="10"/>
+<rect class="win-btn" x="92" y="234" width="260" height="8" rx="4"/><rect class="win-btn" x="92" y="249" width="190" height="8" rx="4"/>
+<!-- Bottom bar: Help left, Install right -->
+<circle cx="88" cy="298" r="10" class="win-btn"/><text class="tx-b" x="88" y="303" text-anchor="middle" style="font-size:13px">?</text>
+<rect class="win-btn" x="106" y="294" width="38" height="8" rx="4"/>
+<rect class="hl" x="448" y="280" width="116" height="36" rx="10"/>
+<path d="M506 289v14m-6-6 6 6 6-6" stroke="var(--on-orange)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="441" y="273" width="130" height="50" rx="14"/>
+<callout x="320" y="348" anchor="middle" tx="506" ty="322"/>
+</svg>

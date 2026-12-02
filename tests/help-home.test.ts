@@ -760,6 +760,18 @@ describe("help everywhere: each surface's page and anchor", () => {
     }
   });
 
+  it("pairs the setup topics with version-free SVG diagrams in a side-by-side layout", () => {
+    const setupPictures = readdirSync(join(repo, "docs/help-src/pictures")).filter((name) => /^setup-.*\.svg$/.test(name));
+    expect(setupPictures.length).toBeGreaterThanOrEqual(10);
+    for (const file of setupPictures) {
+      expect(read(`docs/help-src/pictures/${file}`), file).not.toMatch(/\d+\.\d+\.\d+/);
+    }
+    const html = web.get("help/en/setup.html")!;
+    expect(html).toContain('class="topic topic-has-pic"');
+    expect(html).toContain('class="topic-body"');
+    expect(html.match(/<svg[^>]* class="pic" role="img"/g)?.length).toBe(config.pages.setup!.topics!.filter((t) => t.picture).length);
+  });
+
   it("gives every step a stable #<stepId> anchor beside #step-N, once per page", () => {
     for (const [id, page] of Object.entries(config.pages)) {
       if (page.kind !== "steps") continue;

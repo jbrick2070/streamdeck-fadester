@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- Extra confirmation before deleting Fadester Companion's settings: three clear buttons. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<rect class="win" x="64" y="24" width="512" height="300" rx="16"/>
+<path class="win-bar" d="M64 40a16 16 0 0 1 16-16h480a16 16 0 0 1 16 16v18H64z"/>
+<text class="tx-m" x="320" y="46" text-anchor="middle">Fadester Companion</text>
+<!-- Warning area -->
+<rect class="win-panel" x="92" y="76" width="456" height="114" rx="12"/>
+<!-- Warning triangle -->
+<path d="M148 98 L182 162 H114 Z" class="hl" stroke="var(--orange)" stroke-width="6" stroke-linejoin="round"/>
+<path d="M148 116v22" stroke="var(--on-orange)" stroke-width="4" stroke-linecap="round"/>
+<circle cx="148" cy="149" r="2.8" fill="var(--on-orange)"/>
+<!-- Explanation lines -->
+<rect class="win-btn" x="210" y="102" width="286" height="12" rx="6"/>
+<rect class="win-btn" x="210" y="126" width="240" height="10" rx="5"/>
+<rect class="win-btn" x="210" y="148" width="186" height="10" rx="5"/>
+<!-- Three distinct action buttons -->
+<!-- 1: Delete settings and remove -->
+<circle cx="169" cy="210" r="12" class="pin"/><text class="pin-text" x="169" y="215" text-anchor="middle" style="font-size:13px">1</text>
+<rect class="hl" x="92" y="236" width="154" height="46" rx="11"/>
+<path d="M158 249h22m-18 0v20a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-20m-10-4h6" stroke="var(--on-orange)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- 2: Go back (safe return to list) -->
+<circle cx="334" cy="210" r="12" class="pin"/><text class="pin-text" x="334" y="215" text-anchor="middle" style="font-size:13px">2</text>
+<rect class="ac" x="266" y="236" width="136" height="46" rx="11"/>
+<path d="M344 259h-20m7-7-7 7 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect class="hl-ring pulse" x="259" y="229" width="150" height="60" rx="15"/>
+<!-- 3: Cancel -->
+<circle cx="485" cy="210" r="12" class="pin"/><text class="pin-text" x="485" y="215" text-anchor="middle" style="font-size:13px">3</text>
+<rect class="win-btn" x="422" y="236" width="126" height="46" rx="11"/>
+<path d="M477 251l16 16m0-16-16 16" stroke="var(--win-ink)" stroke-width="3" fill="none" stroke-linecap="round"/>
+<callout x="320" y="346" anchor="middle" tx="334" ty="294"/>
+</svg>

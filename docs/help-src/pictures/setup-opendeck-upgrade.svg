@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<!-- OpenDeck safe upgrade: 1 back up, 2 move keys and settings, 3 move old folder aside. -->
+<rect class="pic-bg" width="640" height="400" rx="24"/>
+<text class="tx-m" x="320" y="38" text-anchor="middle">OpenDeck</text>
+<!-- Step 1: Backup -->
+<g>
+<rect class="win" x="24" y="54" width="176" height="258" rx="16"/>
+<circle cx="52" cy="82" r="14" class="pin"/><text class="pin-text" x="52" y="87" text-anchor="middle">1</text>
+<!-- Folder icon -->
+<path class="ac" d="M56 132a10 10 0 0 1 10-10h34l12 12h46a10 10 0 0 1 10 10v64a10 10 0 0 1-10 10H66a10 10 0 0 1-10-10z"/>
+<rect class="win" x="72" y="150" width="80" height="50" rx="7"/>
+<rect class="win-btn" x="84" y="164" width="56" height="7" rx="3.5"/><rect class="win-btn" x="84" y="179" width="40" height="7" rx="3.5"/>
+<rect class="hl-ring" x="48" y="114" width="128" height="112" rx="14"/>
+<text class="tx-b" x="112" y="260" text-anchor="middle" style="font-size:14px">Moved aside</text>
+<rect class="win-btn" x="62" y="274" width="100" height="8" rx="4"/>
+</g>
+<path d="M206 184h18m-6-6 6 6-6 6" class="ac-line"/>
+<!-- Step 2: Keys and settings move to current Fadester for OBS -->
+<g>
+<rect class="win" x="232" y="54" width="176" height="258" rx="16"/>
+<circle cx="260" cy="82" r="14" class="pin"/><text class="pin-text" x="260" y="87" text-anchor="middle">2</text>
+<!-- Mini deck keys staying intact -->
+<rect class="dev-body" x="258" y="116" width="124" height="84" rx="14"/>
+<rect class="dev-key" x="270" y="128" width="28" height="26" rx="6"/><rect class="ac" x="275" y="146" width="18" height="4" rx="2"/>
+<rect class="dev-key" x="306" y="128" width="28" height="26" rx="6"/><rect class="hl" x="311" y="146" width="18" height="4" rx="2"/>
+<rect class="dev-key" x="342" y="128" width="28" height="26" rx="6"/><rect class="ac" x="347" y="146" width="18" height="4" rx="2"/>
+<rect class="dev-key" x="270" y="162" width="28" height="26" rx="6"/><rect class="hl" x="275" y="180" width="18" height="4" rx="2"/>
+<rect class="dev-key" x="306" y="162" width="28" height="26" rx="6"/><rect class="ac" x="311" y="180" width="18" height="4" rx="2"/>
+<rect class="dev-key" x="342" y="162" width="28" height="26" rx="6"/><rect class="hl" x="347" y="180" width="18" height="4" rx="2"/>
+<!-- Fadester icon badge -->
+<rect class="win-panel" x="256" y="220" width="128" height="44" rx="10"/>
+<rect class="ac" x="270" y="238" width="10" height="6" rx="2"/><rect class="hl" x="282" y="232" width="10" height="6" rx="2"/><rect class="ac" x="294" y="242" width="10" height="6" rx="2"/>
+<text class="tx-b" x="314" y="247" style="font-size:13px">Fadester</text>
+<rect class="win-btn" x="270" y="278" width="100" height="8" rx="4"/>
+</g>
+<path d="M414 184h18m-6-6 6 6-6 6" class="ac-line"/>
+<!-- Step 3: Old plugin moved aside, never deleted -->
+<g>
+<rect class="win" x="440" y="54" width="176" height="258" rx="16"/>
+<circle cx="468" cy="82" r="14" class="pin"/><text class="pin-text" x="468" y="87" text-anchor="middle">3</text>
+<!-- Old dimmed folder sliding down into backup -->
+<rect class="win-panel" x="478" y="114" width="100" height="44" rx="10" opacity=".7"/>
+<rect class="win-btn" x="494" y="132" width="68" height="8" rx="4"/>
+<path d="M528 164v22m-7-7 7 7 7-7" stroke="var(--orange)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path class="win-panel" d="M472 198a8 8 0 0 1 8-8h28l10 10h54a8 8 0 0 1 8 8v38a8 8 0 0 1-8 8h-92a8 8 0 0 1-8-8z"/>
+<circle cx="528" cy="226" r="14" class="hl"/>
+<path d="M522 226l4 4 8-9" stroke="var(--on-orange)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text class="tx-b" x="528" y="280" text-anchor="middle" style="font-size:14px">Moved aside</text>
+</g>
+<callout x="320" y="346" anchor="middle" tx="112" ty="312"/>
+</svg>

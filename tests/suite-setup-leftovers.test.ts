@@ -190,7 +190,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
     // (UAC off or the built-in Administrator show up there as elevated), never from policy guesses
     const shared = read("installer/hand-to-desktop.iss");
     const elevated = shared.slice(shared.indexOf("function HandleTokenElevation("), shared.indexOf("\nend;\n", shared.indexOf("function HandleTokenElevation(")));
-    expect(elevated).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
+    expect(elevated).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then { TokenElevation }");
     expect(elevated).toContain("Elevated := Value <> 0;");
     expect(shared).not.toMatch(/EnableLUA|FilterAdministratorToken/);
   });

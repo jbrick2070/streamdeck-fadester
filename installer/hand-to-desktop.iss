@@ -12,7 +12,10 @@
   person's settings could change), and nothing is written anywhere. When setup itself was started elevated (an
   elevated prompt, "Run as administrator", another account) its parent is elevated or someone else's, so nothing is
   started, and the caller says how to do it by hand. A person who typed an administrator's password over their own
-  standard account still gets these as themselves.
+  standard account gets these as themselves whenever the elevated setup may open that standard account's process and
+  read its token (the same account elevated by UAC consent always may). With another administrator's password Windows
+  may refuse that access; then nothing is started either, the manual lines show, and the log says Windows' reason.
+  Never as the administrator. No privilege is enabled to get past such a refusal.
 
   The uninstallers never hand anything over (Inno Setup has no original process while uninstalling): their Help shows
   its address, to be opened by hand. }
@@ -48,20 +51,29 @@ begin
 end;
 
 { The token of the process behind handle Process is elevated (Elevated), read from the token itself; False when it
-  cannot be read. }
-function HandleTokenElevation(Process: Longint; var Elevated: Boolean): Boolean;
+  cannot be read, with Windows' own reason in Error (for the log: agy review 12). }
+function HandleTokenElevation(Process: Longint; var Elevated: Boolean; var Error: String): Boolean;
 var
   Token: Longint;
   Value, Returned: DWORD;
 begin
   Result := False;
   Elevated := True;
+  Error := '';
   Token := 0;
-  if not OpenProcessToken(Process, $0008, Token) then Exit; { TOKEN_QUERY }
+  if not OpenProcessToken(Process, $0008, Token) then { TOKEN_QUERY }
+  begin
+    Error := 'OpenProcessToken: ' + SysErrorMessage(DLLGetLastError());
+    Exit;
+  end;
   try
     Value := 1;
     Returned := 0;
-    if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit; { TokenElevation }
+    if not GetTokenInformation(Token, 20, Value, 4, Returned) then { TokenElevation }
+    begin
+      Error := 'GetTokenInformation: ' + SysErrorMessage(DLLGetLastError());
+      Exit;
+    end;
     Elevated := Value <> 0;
     Result := True;
   finally
@@ -86,17 +98,22 @@ begin
   end;
 end;
 
-{ Process Pid's own token is elevated (Elevated); False when it cannot be read. }
-function ProcessTokenElevation(Pid: DWORD; var Elevated: Boolean): Boolean;
+{ Process Pid's own token is elevated (Elevated); False when it cannot be read, with Windows' reason in Error. }
+function ProcessTokenElevation(Pid: DWORD; var Elevated: Boolean; var Error: String): Boolean;
 var
   Process: Longint;
 begin
   Result := False;
   Elevated := True;
+  Error := '';
   Process := OpenProcess($1000, False, Pid); { PROCESS_QUERY_LIMITED_INFORMATION }
-  if Process = 0 then Exit;
+  if Process = 0 then
+  begin
+    Error := 'OpenProcess: ' + SysErrorMessage(DLLGetLastError());
+    Exit;
+  end;
   try
-    Result := HandleTokenElevation(Process, Elevated);
+    Result := HandleTokenElevation(Process, Elevated, Error);
   finally
     HandOffCloseHandle(Process);
   end;
@@ -219,6 +236,7 @@ var
   Pid, Again: DWORD;
   Process, OwnProcess: Longint;
   Elevated: Boolean;
+  TheirSid, TokenError: String;
 begin
   Result := False;
   Held := 0;
@@ -237,7 +255,9 @@ begin
   Process := OpenProcess($1000 or $00100000, False, Pid);
   if Process = 0 then
   begin
-    Why := 'setup''s original process cannot be opened';
+    { Windows' own words: with another administrator's password typed over a standard account, Windows may refuse that
+      account's process to the elevated one (agy review 12); then nothing is started, safely. }
+    Why := 'setup''s original process cannot be opened (OpenProcess: ' + SysErrorMessage(DLLGetLastError()) + ')';
     Exit;
   end;
   try
@@ -273,14 +293,20 @@ begin
       Exit;
     end;
     { The process is held open here, so this id is still that process while its account is read. }
-    if CompareText(ProcessOwnerSid(Pid), Owner) <> 0 then
+    TheirSid := ProcessOwnerSid(Pid);
+    if TheirSid = '' then
+    begin
+      Why := 'the account of setup''s original process cannot be told';
+      Exit;
+    end;
+    if CompareText(TheirSid, Owner) <> 0 then
     begin
       Why := 'setup''s original process is not the desktop''s owner''s';
       Exit;
     end;
-    if not HandleTokenElevation(Process, Elevated) then
+    if not HandleTokenElevation(Process, Elevated, TokenError) then
     begin
-      Why := 'the rights of setup''s original process cannot be read';
+      Why := 'the rights of setup''s original process cannot be read (' + TokenError + ')';
       Exit;
     end;
     if Elevated then
@@ -308,7 +334,7 @@ end;
 function OriginalUserIsDesktopOwner(const What: String; var Held: Longint; var HeldPid: DWORD; var HeldWnd: HWND): Boolean;
 var
   Session: DWORD;
-  Owner, Why: String;
+  Owner, Why, TokenError: String;
   MeElevated: Boolean;
 begin
   Result := False;
@@ -320,8 +346,8 @@ begin
   if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);
   if Owner = '' then
     Why := 'the desktop''s owner cannot be told'
-  else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then
-    Why := 'setup''s own rights cannot be read'
+  else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated, TokenError) then
+    Why := 'setup''s own rights cannot be read (' + TokenError + ')'
   else if not MeElevated then
   begin
     if CompareText(ProcessOwnerSid(GetCurrentProcessId()), Owner) = 0 then Result := True

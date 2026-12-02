@@ -123,7 +123,7 @@ describe("Fadester Companion setup: the pages", () => {
     expect(code.match(/\bExecAsOriginalUser\(/g)?.length).toBe(1);
     const original = bodyIn(handOff, "OriginalUserIsDesktopOwner");
     expect(original).toContain("if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);");
-    expect(original).toContain("else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then");
+    expect(original).toContain("else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated, TokenError) then");
     // elevated: Inno Setup's spawn server must check out; checked again before every hand-off (agy review 7)
     expect(original).toContain("else Result := SpawnServerVerified(Owner, Why, Held, HeldPid, HeldWnd);");
     expect(handOff).not.toMatch(/OriginalUserState/);
@@ -155,11 +155,27 @@ describe("Fadester Companion setup: the pages", () => {
     expect(verified).toMatch(/if \(Mine = ''\) or \(Theirs = ''\) then\n\s+begin\n[\s\S]*?\n\s+Exit;/);
     expect(verified).toContain("if CompareText(Theirs, Mine) <> 0 then");
     expect(bodyIn(handOff, "HandOffFileHashWhy")).toContain("Result := GetSHA256OfFile(Path);");
-    expect(verified).toContain("if CompareText(ProcessOwnerSid(Pid), Owner) <> 0 then");
-    expect(verified).toContain("if not HandleTokenElevation(Process, Elevated) then");
+    expect(verified).toContain("TheirSid := ProcessOwnerSid(Pid);");
+    expect(verified).toContain("if CompareText(TheirSid, Owner) <> 0 then");
+    expect(verified).toContain("if not HandleTokenElevation(Process, Elevated, TokenError) then");
     expect(verified.indexOf("Process := OpenProcess(")).toBeLessThan(verified.indexOf("ProcessOwnerSid(Pid)"));
     expect(verified.indexOf("ProcessOwnerSid(Pid)")).toBeLessThan(verified.indexOf("if not Result then HandOffCloseHandle(Process);"));
-    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");
+    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then { TokenElevation }");
+    // agy review 12: a refused open or token read logs Windows' own reason (another administrator's password typed over
+    // a standard account may be refused access to that account's process); no privilege is enabled to get past it
+    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("Error := 'OpenProcessToken: ' + SysErrorMessage(DLLGetLastError());");
+    expect(bodyIn(handOff, "HandleTokenElevation")).toContain("Error := 'GetTokenInformation: ' + SysErrorMessage(DLLGetLastError());");
+    expect(bodyIn(handOff, "ProcessTokenElevation")).toContain("Error := 'OpenProcess: ' + SysErrorMessage(DLLGetLastError());");
+    expect(verified).toContain("Why := 'setup''s original process cannot be opened (OpenProcess: ' + SysErrorMessage(DLLGetLastError()) + ')';");
+    expect(verified).toContain("Why := 'the rights of setup''s original process cannot be read (' + TokenError + ')';");
+    expect(verified).toContain("Why := 'the account of setup''s original process cannot be told';");
+    expect(handOff).not.toMatch(/SeDebugPrivilege|AdjustTokenPrivileges/);
+    // the docs say the truth about it, and the hand test is a required release check (Codex review 12)
+    const readme = read("installer/README.md");
+    expect(readme).toContain("**A required release check:** run all five steps on the release build before the release is tagged.");
+    expect(readme).toContain("Either result passes: everything opens as the standard account");
+    expect(readme).toContain("It fails if anything opens as the administrator.");
+    expect(readme).not.toContain("still gets these as themselves");
     // the starts themselves: an exception is a refusal (the caller's manual line shows)
     expect(hand).toMatch(/try\n\s+if Params <> '' then Result := ExecAsOriginalUser[\s\S]*?except\n[\s\S]*?Result := False;\n\s+Exit;\n\s+end;/);
     // CI: the reader on made-up command lines

@@ -924,7 +924,7 @@ function Test-HandOffCheck {
   $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
   foreach ($want in @('single found 1A2B', 'lower-case found FF', 'duplicate refused', 'quoted-inside refused', 'quoted-whole found 1A2B',
       'extra-after refused', 'no-digits refused', 'too-long refused', 'sign refused', 'zero refused', 'left-in-params refused', 'none none',
-      'trailing-backslash found 1A2B', 'tab found 1A2B', 'dup-decimal refused', 'dup-0x refused', 'decimal-only refused', 'left-in-params-decimal refused')) {
+      'trailing-backslash found 1A2B', 'tab found 1A2B', 'dup-decimal refused', 'dup-0x refused', 'decimal-only refused', 'left-in-params-only refused')) {
     Check ($text -cmatch ('SPAWN-PARSE: ' + [regex]::Escape($want) + '(\r|\n|$)')) "the /SPAWNWND reader: $want"
   }
   # The spawn-server check's own Windows path, on a real window: Explorer's desktop window (no runner can make a real
@@ -2247,12 +2247,12 @@ $tests = [ordered]@{
   checksum = { Test-Checksum }; 'obs-running' = { Test-ObsRunning }; 'obs-unknown' = { Test-ObsUnknown }
   'suite-uninstall-reinstalled' = { Test-SuiteUninstallReinstalled }
   'suite-uninstall-reinstalled-direct' = { Test-SuiteUninstallReinstalledDirect }
-  # These two install and remove Fadester Suite themselves: before 'full', whose parts (Midi Fadester for the downgrade
-  # test) the later tests need, so they never take those away (Codex review 4).
-  'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }
+  # These install and remove Fadester Suite themselves (Remove-Everything): before 'full', whose parts (Midi Fadester for
+  # the downgrade test) the later tests need, so they never take those away (Codex review 4, agy review 10).
+  'suite-store-chain' = { Test-SuiteStoreChain }; 'suite-settings-store' = { Test-SuiteSettingsStore }; 'hand-off-check' = { Test-HandOffCheck }
   full = { Test-FullInstallWithStoreEdition }
   'companion-store' = { Test-CompanionStoreEdition }; 'companion-store-unknown' = { Test-CompanionStoreUnknown }; 'companion-identity' = { Test-CompanionIdentity }; 'companion-unreadable-path' = { Test-CompanionUnreadablePath }
-  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-downgrade' = { Test-CompanionDowngrade }; 'hand-off-check' = { Test-HandOffCheck }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
+  companion = { Test-Companion }; 'companion-stuck' = { Test-CompanionStuckUninstall }; 'companion-running' = { Test-CompanionRunningUninstall }; 'companion-over-running' = { Test-CompanionOverRunning }; 'companion-downgrade' = { Test-CompanionDowngrade }; 'companion-quiet' = { Test-CompanionQuietUninstall }; downgrade = { Test-Downgrade }; 'vjster-clash' = { Test-VjsterClash }; 'old-id-plugin' = { Test-OldIdPlugin }; 'keep-newer' = { Test-KeepNewer }; uninstall = { Test-Uninstall }
   'store-components' = { Test-StoreGuardOnCommandLine }; 'vjsterext-ignored' = { Test-ExtensionIgnored }; opendeck = { Test-OpenDeck }
   'suite-uninstall' = { Test-SuiteUninstall }; 'suite-uninstall-failure' = { Test-SuiteUninstallFailure }
   'suite-uninstall-missing-part' = { Test-SuiteUninstallMissingPart }; 'uninstall-obs-running' = { Test-SuiteUninstallObsRunning }

@@ -140,11 +140,11 @@ describe("Fadester Companion setup: the pages", () => {
     expect(verified).toContain("Process := OpenProcess($1000, False, Pid);");
     expect(verified).toMatch(/if \(GetWindowThreadProcessId\(Wnd, Again\) = 0\) or \(Again <> Pid\) then/);
     // the engine's own file compared by contents: the unelevated and elevated engines are two copies in two temp folders
-    expect(verified).toContain("Mine := HandOffFileHash(Mine);");
-    expect(verified).toContain("Theirs := HandOffFileHash(HandleImagePath(Process));");
-    expect(verified).toMatch(/if \(Mine = ''\) or \(Theirs = ''\) then\n\s+begin\n[^\n]*\n\s+Exit;/);
+    expect(verified).toContain("Mine := HandOffFileHashWhy(Mine, MineError);");
+    expect(verified).toContain("Theirs := HandOffFileHashWhy(HandleImagePath(Process), TheirError);");
+    expect(verified).toMatch(/if \(Mine = ''\) or \(Theirs = ''\) then\n\s+begin\n[\s\S]*?\n\s+Exit;/);
     expect(verified).toContain("if CompareText(Theirs, Mine) <> 0 then");
-    expect(bodyIn(handOff, "HandOffFileHash")).toContain("Result := GetSHA256OfFile(Path);");
+    expect(bodyIn(handOff, "HandOffFileHashWhy")).toContain("Result := GetSHA256OfFile(Path);");
     expect(verified).toContain("if CompareText(ProcessOwnerSid(Pid), Owner) <> 0 then");
     expect(verified).toContain("if not HandleTokenElevation(Process, Elevated) then");
     expect(verified.indexOf("Process := OpenProcess(")).toBeLessThan(verified.indexOf("ProcessOwnerSid(Pid)"));
@@ -155,6 +155,15 @@ describe("Fadester Companion setup: the pages", () => {
     // CI: the reader on made-up command lines
     expect(ciTests()).toContain("'trailing-backslash found 1A2B', 'tab found 1A2B', 'dup-decimal refused', 'dup-0x refused'");
     expect(ciTests()).toContain("'a window of another program: refused by the engine''s own file, and said'");
+    // it installs and removes Fadester Suite itself, so it runs before 'full', whose parts the later tests need (agy 10)
+    const order = ciTests();
+    expect(order.indexOf("'hand-off-check' = { Test-HandOffCheck }")).toBeGreaterThan(0);
+    expect(order.indexOf("'hand-off-check' = { Test-HandOffCheck }")).toBeLessThan(order.indexOf("  full = { Test-FullInstallWithStoreEdition }"));
+    expect(order.match(/'hand-off-check' = /g)?.length).toBe(1);
+    // the parameters-only case reaches its own branch (no switch on the command line, one left among the parameters)
+    expect(suite).toContain("LogSpawnParse('left-in-params-only', '/VERYSILENT', 1);");
+    // a hash that fails says which file and why
+    expect(bodyIn(handOff, "SpawnServerVerified")).toContain("if Theirs = '' then Why := Why + 'theirs: ' + TheirError;");
     expect(suite).toContain("LogSpawnParse('quoted-inside', '\"/X /SPAWNWND=$1A2B\"', 0);");
     // the uninstallers hand nothing over
     expect(bodyIn(handOff, "DesktopHandOffAllowed")).toMatch(/if IsUninstaller\(\) then\n\s+begin\n[^\n]*\n\s+Exit;/);

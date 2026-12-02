@@ -3325,7 +3325,7 @@ begin
     LogSpawnParse('dup-decimal', '/SPAWNWND=$1A2B /SPAWNWND=6699', 0);
     LogSpawnParse('dup-0x', '/SPAWNWND=$1A2B /SPAWNWND=0x1A2C', 0);
     LogSpawnParse('decimal-only', '/SPAWNWND=6699', 0);
-    LogSpawnParse('left-in-params-decimal', '/SPAWNWND=$1A2B', 1);
+    LogSpawnParse('left-in-params-only', '/VERYSILENT', 1);
     Result := False;
   end;
 #endif

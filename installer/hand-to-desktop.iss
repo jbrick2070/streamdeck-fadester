@@ -175,16 +175,29 @@ begin
     if Pos('/SPAWNWND=', Uppercase(ParamStr(P))) > 0 then Result := Result + 1;
 end;
 
-{ The SHA-256 of a program file, '' when it cannot be read. }
-function HandOffFileHash(const Path: String): String;
+{ The SHA-256 of a program file, '' when it cannot be read; Error then says which file and why (for the log). }
+function HandOffFileHashWhy(const Path: String; var Error: String): String;
 begin
   Result := '';
-  if Path = '' then Exit;
+  Error := '';
+  if Path = '' then
+  begin
+    Error := 'its program file cannot be told';
+    Exit;
+  end;
   try
     Result := GetSHA256OfFile(Path);
   except
     Result := '';
+    Error := Path + ': ' + GetExceptionMessage;
   end;
+end;
+
+function HandOffFileHash(const Path: String): String;
+var
+  Error: String;
+begin
+  Result := HandOffFileHashWhy(Path, Error);
 end;
 
 { Inno Setup's spawn server, which ExecAsOriginalUser runs things through, checked (agy review 7 of PR #92): the window
@@ -196,7 +209,7 @@ end;
   so or cannot be told. }
 function SpawnServerVerified(const Owner: String; var Why: String): Boolean;
 var
-  Hex, Mine, Theirs: String;
+  Hex, Mine, Theirs, MineError, TheirError: String;
   Found: Integer;
   Handle: Longint;
   Wnd: HWND;
@@ -236,11 +249,16 @@ begin
     finally
       HandOffCloseHandle(OwnProcess);
     end;
-    Mine := HandOffFileHash(Mine);
-    Theirs := HandOffFileHash(HandleImagePath(Process));
+    Mine := HandOffFileHashWhy(Mine, MineError);
+    Theirs := HandOffFileHashWhy(HandleImagePath(Process), TheirError);
     if (Mine = '') or (Theirs = '') then
     begin
-      Why := 'the program behind the /SPAWNWND window cannot be compared with this setup''s';
+      { Which file, and Windows' own words (a sharing violation, access denied), for the hand test (Sonnet review 10). }
+      Why := 'the program behind the /SPAWNWND window cannot be compared with this setup''s (';
+      if Theirs = '' then Why := Why + 'theirs: ' + TheirError;
+      if (Theirs = '') and (Mine = '') then Why := Why + '; ';
+      if Mine = '' then Why := Why + 'ours: ' + MineError;
+      Why := Why + ')';
       Exit;
     end;
     if CompareText(Theirs, Mine) <> 0 then

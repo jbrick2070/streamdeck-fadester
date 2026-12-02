@@ -21,10 +21,10 @@
     },
     "fadesterForObs": {
       "name": "Fadester for OBS (Stream Deck and OpenDeck, includes VJster)",
-      "version": "1.5.2",
+      "version": "1.7.0",
       "file": "io.github.jbrick2070.fadester-for-obs.streamDeckPlugin",
-      "url": "https://github.com/jbrick2070/streamdeck-fadester/releases/download/v1.5.2/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin",
-      "sha256": "552aac7eda726e7ad4be001bdcf560d9c7714945cbb7d832748f37c61eff1b2b"
+      "url": "https://github.com/jbrick2070/streamdeck-fadester/releases/download/v1.7.0/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin",
+      "sha256": "0d270ce6aad4f389d0f7a2f5b4464e74f55136908e6415d16dd2645e1640c4fd"
     },
     "companion": {
       "name": "Fadester Companion",

@@ -765,13 +765,14 @@ internal static class Program
                 ObsForTests = Process.GetCurrentProcess, HelperForTests = Helper, BeforeChildForTests = () => Task.CompletedTask,
                 StartedForTests = p => startedId = p.Id
             };
-            var clock = Stopwatch.StartNew();
             var reading = Said(() => second.ReadAsync());
             for (int i = 0; i < 200 && !File.Exists(mark); i++) await Task.Delay(25);
             Check(File.Exists(mark), "the stand-in helper has the request (precondition)");
+            // Timed from the Dispose: well under the request's own 3 s answer wait, so it is the Dispose that ends it.
+            var clock = Stopwatch.StartNew();
             second.Dispose();
-            Check(await reading.WaitAsync(TimeSpan.FromSeconds(10)) == lost && clock.ElapsedMilliseconds < 10000,
-                "Dispose during a request: a lost connection, at once (" + clock.ElapsedMilliseconds + " ms)");
+            Check(await reading.WaitAsync(TimeSpan.FromSeconds(10)) == lost && clock.ElapsedMilliseconds < 1000,
+                "Dispose during a request: a lost connection, at once (" + clock.ElapsedMilliseconds + " ms after Dispose)");
             // The helper itself is gone: Dispose closed its input (it ends then) or ended it. Its Process object was
             // disposed with the connection, so it is looked up again by its id (taken when it started).
             int helperId = startedId;

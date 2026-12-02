@@ -918,6 +918,15 @@ function Test-HandOffCheck {
   Check ($text -cmatch 'DESKTOP: nothing started for CI check\.') 'started elevated: nothing started'
   Check (-not (Test-Path -LiteralPath $mark)) 'nothing ran the ComSpec the test set'
   Remove-Item -LiteralPath $mark, $bogus -Force -ErrorAction SilentlyContinue
+  # The /SPAWNWND reader on made-up command lines (no runner has a real unelevated original process to give it one).
+  $log = Join-Path $work 'spawn-parse.log'
+  $p = Start-Bounded $exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LEFTTESTSPAWNPARSE', "/LOG=`"$log`"") 'spawn parse' $log
+  $text = if (Test-Path -LiteralPath $log) { Get-Content -Raw -LiteralPath $log } else { '' }
+  foreach ($want in @('single found 1A2B', 'lower-case found FF', 'duplicate refused', 'quoted-inside refused', 'quoted-whole found 1A2B',
+      'extra-after refused', 'no-digits refused', 'too-long refused', 'sign refused', 'zero refused', 'left-in-params refused', 'none none',
+      'backslash-quote refused')) {
+    Check ($text -cmatch ('SPAWN-PARSE: ' + [regex]::Escape($want) + '(\r|\n|$)')) "the /SPAWNWND reader: $want"
+  }
   # A release build has no such switch: it runs as usual and says nothing of it.
   if ((Split-Path -Leaf $Setup) -notmatch 'TEST-ONLY') {
     try {

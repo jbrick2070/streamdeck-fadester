@@ -3268,6 +3268,20 @@ end;
 
 procedure BuildHelpLink(); forward;
 
+#ifdef LEFT_SILENT_TEST
+{ CI only: one /SPAWNWND verdict in the log, "SPAWN-PARSE: <name> found <hex> | none | refused". }
+procedure LogSpawnParse(const Name, Tail: String; ParamSeen: Integer);
+var
+  Hex, Why: String;
+  Found: Integer;
+begin
+  Found := SpawnSwitchIn(Uppercase(Tail), ParamSeen, Hex, Why);
+  if Found = 1 then Log('SPAWN-PARSE: ' + Name + ' found ' + Hex)
+  else if Found = 0 then Log('SPAWN-PARSE: ' + Name + ' none')
+  else Log('SPAWN-PARSE: ' + Name + ' refused');
+end;
+#endif
+
 { The test-only build (LEFT_SILENT_TEST: silent moves, CI's own switches) runs only on CI. A release never has it. }
 function InitializeSetup(): Boolean;
 begin
@@ -3285,6 +3299,26 @@ begin
   if SwitchGiven('/LEFTTESTHANDOFF') then
   begin
     Log('DESKTOP-CHECK: hand-off allowed ' + YesNo(DesktopHandOffAllowed('CI check')));
+    Result := False;
+    Exit;
+  end;
+  { CI only: the /SPAWNWND reader on made-up command lines (a runner has no unelevated original process to give it a
+    real one), each verdict in the log (Test-Suite.ps1 hand-off-check). }
+  if SwitchGiven('/LEFTTESTSPAWNPARSE') then
+  begin
+    LogSpawnParse('single', '/SL5="$1,2,3,C:\SETUP.EXE" /SPAWNWND=$1A2B /FIRSTWND=$3C4D /VERYSILENT', 0);
+    LogSpawnParse('lower-case', '/spawnwnd=$ff', 0);
+    LogSpawnParse('duplicate', '/SPAWNWND=$1A2B /SPAWNWND=$1A2B', 0);
+    LogSpawnParse('quoted-inside', '"/X /SPAWNWND=$1A2B"', 0);
+    LogSpawnParse('quoted-whole', '"/SPAWNWND=$1A2B"', 0);
+    LogSpawnParse('extra-after', '/SPAWNWND=$1A2BQ', 0);
+    LogSpawnParse('no-digits', '/SPAWNWND=$', 0);
+    LogSpawnParse('too-long', '/SPAWNWND=$123456789', 0);
+    LogSpawnParse('sign', '/SPAWNWND=$-1', 0);
+    LogSpawnParse('zero', '/SPAWNWND=$0', 0);
+    LogSpawnParse('left-in-params', '/SPAWNWND=$1A2B', 1);
+    LogSpawnParse('none', '/VERYSILENT /LOG="C:\A B\setup.log"', 0);
+    LogSpawnParse('backslash-quote', '/DIR="C:\X\" /SPAWNWND=$1A2B', 0);
     Result := False;
   end;
 #endif
@@ -4366,7 +4400,8 @@ begin
   if (State = 0) or UCompanionOpen then Exit;
   if UninstallInteractive() and (MsgBox(FmtMessage(CustomMessage('CoUninstOpen'), [CustomMessage('UninstRemove')]), mbConfirmation, MB_OKCANCEL) <> IDOK) then
   begin
-    Log('UNINSTALL-CANCELLED: nothing was removed (the Companion is open).');
+    if State = 1 then Log('UNINSTALL-CANCELLED: nothing was removed (the Companion is open).')
+    else Log('UNINSTALL-CANCELLED: nothing was removed (the Companion may be open).');
     Result := False;
   end;
 end;
@@ -5165,11 +5200,18 @@ begin
     ', command line ' + GetCmdTail);
   LoadUninstallPlan();
   if UninstallInteractive() then
-    if not ShowUninstallChoices() or not CompanionCloseConfirmed() then
+  begin
+    if not ShowUninstallChoices() then
     begin
       Result := False;
       Exit;
     end;
+    if not CompanionCloseConfirmed() then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
   Result := UninstallPreflight();
 end;
 

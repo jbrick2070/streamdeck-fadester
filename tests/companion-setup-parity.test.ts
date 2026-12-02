@@ -119,7 +119,9 @@ describe("Fadester Companion setup: the pages", () => {
     expect(original).toMatch(/if Server = 0 then\n\s+Log\('DESKTOP: ' \+ Why \+ '\.'\)/);
     expect(original).toContain("else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then");
     expect(original).toContain("else if not ProcessTokenElevation(Server, ServerElevated) then");
-    const spawn = bodyIn(handOff, "SpawnServerProcess");
+    const spawn = bodyIn(handOff, "SpawnSwitchIn");
+    // a backslash before a quote (Windows' own rules would end the argument elsewhere): refused (Sonnet review 8)
+    expect(spawn).toMatch(/if Pos\('\\"', Tail\) > 0 then\n\s+begin\n\s+Result := -1;/);
     // the command line split into arguments as Inno Setup reads it (quotes respected): exactly one argument that is the
     // switch and nothing else; one hidden inside a quoted argument, or with more after the number, refuses (Sonnet 7,
     // Codex 7)

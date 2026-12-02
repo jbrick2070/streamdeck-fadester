@@ -27,10 +27,8 @@ function GetTokenInformation(Token: Longint; InfoClass: Integer; var Info: DWORD
   external 'GetTokenInformation@advapi32.dll stdcall';
 function HandOffCloseHandle(Handle: Longint): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
-
-var
-  { Setup's original process checked once per run: 0 not yet, 1 it may be used, 2 it may not (or that cannot be told). }
-  OriginalUserState: Integer;
+function QueryFullProcessImageNameW(Process: Longint; Flags: DWORD; Buffer: String; var Size: DWORD): BOOL;
+  external 'QueryFullProcessImageNameW@kernel32.dll stdcall';
 
 { This setup (or uninstaller) runs as the very account that owns this session's desktop: then the Local AppData folder
   and HKCU are the person's own (UAC's usual split token), not another administrator's. }
@@ -47,28 +45,56 @@ begin
   Result := (Owner <> '') and (Me <> '') and (CompareText(Owner, Me) = 0);
 end;
 
-{ Process Pid's own token is elevated (Elevated), read from the token itself; False when it cannot be read. }
+{ The token of the process behind handle Process is elevated (Elevated), read from the token itself; False when it
+  cannot be read. }
+function HandleTokenElevation(Process: Longint; var Elevated: Boolean): Boolean;
+var
+  Token: Longint;
+  Value, Returned: DWORD;
+begin
+  Result := False;
+  Elevated := True;
+  Token := 0;
+  if not OpenProcessToken(Process, $0008, Token) then Exit; { TOKEN_QUERY }
+  try
+    Value := 1;
+    Returned := 0;
+    if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit; { TokenElevation }
+    Elevated := Value <> 0;
+    Result := True;
+  finally
+    HandOffCloseHandle(Token);
+  end;
+end;
+
+{ The full path of the program behind handle Process ('' when it cannot be read). }
+function HandleImagePath(Process: Longint): String;
+var
+  Buffer: String;
+  Size: DWORD;
+  Count: Integer;
+begin
+  Result := '';
+  Size := 1024;
+  Buffer := StringOfChar(' ', 1024);
+  if QueryFullProcessImageNameW(Process, 0, Buffer, Size) then
+  begin
+    Count := Size;
+    if (Count > 0) and (Count < 1024) then Result := Copy(Buffer, 1, Count);
+  end;
+end;
+
+{ Process Pid's own token is elevated (Elevated); False when it cannot be read. }
 function ProcessTokenElevation(Pid: DWORD; var Elevated: Boolean): Boolean;
 var
-  Process, Token: Longint;
-  Value, Returned: DWORD;
+  Process: Longint;
 begin
   Result := False;
   Elevated := True;
   Process := OpenProcess($1000, False, Pid); { PROCESS_QUERY_LIMITED_INFORMATION }
   if Process = 0 then Exit;
   try
-    Token := 0;
-    if not OpenProcessToken(Process, $0008, Token) then Exit; { TOKEN_QUERY }
-    try
-      Value := 1;
-      Returned := 0;
-      if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit; { TokenElevation }
-      Elevated := Value <> 0;
-      Result := True;
-    finally
-      HandOffCloseHandle(Token);
-    end;
+    Result := HandleTokenElevation(Process, Elevated);
   finally
     HandOffCloseHandle(Process);
   end;
@@ -86,30 +112,27 @@ begin
   if Length(Result) > 8 then Result := '';
 end;
 
-{ The process of Inno Setup's spawn server, which ExecAsOriginalUser runs things through: the owner of the window that
-  /SPAWNWND=$<window> on this process's command line names. The switch must be on Inno Setup's command line
-  (GetCmdTail) exactly once, as an argument of its own and nothing else (Inno Setup reads every one and uses the last:
-  exactly one leaves nothing to choose), and Inno Setup must have taken it
-  as its own: its own switches never reach ParamStr (seen on Inno Setup 6.7.3: /SL5 and /SPAWNWND are in GetCmdTail,
-  not in ParamStr), so a /SPAWNWND left among the parameters, or a second one, could name another window than the one
-  Inno Setup uses (Sonnet review 7 of PR #92). 0, with Why, when not, or when the window has no other process behind
-  it. }
-function SpawnServerProcess(var Why: String): DWORD;
+{ /SPAWNWND=$<window> read from a command line Tail (upper case) as Inno Setup reads its arguments (a space ends one
+  outside quotes, quotes are dropped; Codex review 7 of PR #92), with ParamSeen the arguments of it left among the
+  parameters (Inno Setup takes its own switch out of them, seen on Inno Setup 6.7.3). Exactly one argument that is the
+  switch and nothing else, and none left among the parameters: Inno Setup reads every one and uses the last, so exactly
+  one leaves nothing to choose. Result: 1 found (Hex), 0 none at all, -1 refused; Why says why. }
+function SpawnSwitchIn(const Tail: String; ParamSeen: Integer; var Hex, Why: String): Integer;
 var
-  Tail, Hex, Arg: String;
-  P, I, Seen, ParamSeen: Integer;
+  Arg, Switch: String;
+  I, Seen: Integer;
   Quoted: Boolean;
-  Handle: Longint;
-  Wnd: HWND;
-  Pid: DWORD;
-  Switch: String;
 begin
-  Result := 0;
   Switch := '/SPAWNWND=$';
-  { The command line split into its arguments as Windows and Inno Setup read it (a space ends one outside quotes, quotes
-    are dropped; Codex review 7 of PR #92): every argument that holds the switch is counted, and one that does not
-    start with it (hidden inside another, quoted argument) or carries anything after the window number is refused. }
-  Tail := Uppercase(GetCmdTail());
+  { A backslash right before a quote changes where an argument ends in Windows' own rules (CommandLineToArgvW), which
+    this reader does not follow: such a command line is refused rather than read two ways (Sonnet review 8). }
+  if Pos('\"', Tail) > 0 then
+  begin
+    Result := -1;
+    Hex := '';
+    Why := 'the command line has a backslash before a quote, which could hide where /SPAWNWND belongs';
+    Exit;
+  end;
   Seen := 0;
   Hex := '';
   Arg := '';
@@ -122,91 +145,144 @@ begin
       begin
         Seen := Seen + 1;
         Hex := SpawnHex(Arg, Length(Switch) + 1);
+        { Hidden inside another (quoted) argument, or anything after the window number: refused. }
         if (Pos(Switch, Arg) <> 1) or (Length(Arg) <> Length(Switch) + Length(Hex)) then Seen := Seen + 100;
       end;
       Arg := '';
     end
     else Arg := Arg + Tail[I];
-  { The parameters: Inno Setup takes its own switch out of them, so none may be left there. }
-  ParamSeen := 0;
-  for P := 1 to ParamCount do
-  begin
-    Arg := Uppercase(ParamStr(P));
-    if Pos(Switch, Arg) > 0 then
-    begin
-      ParamSeen := ParamSeen + 1;
-      if Pos(Switch, Arg) <> 1 then ParamSeen := ParamSeen + 100;
-    end;
-  end;
   if (Seen = 0) and (ParamSeen = 0) then
   begin
+    Result := 0;
     Why := 'no /SPAWNWND seen: setup was started elevated (it has no unelevated original process)';
-    Exit;
-  end;
-  if (Seen <> 1) or (ParamSeen <> 0) or (Hex = '') then
+  end
+  else if (Seen <> 1) or (ParamSeen <> 0) or (Hex = '') or (StrToIntDef('$' + Hex, 0) = 0) then
   begin
+    Result := -1;
+    Hex := '';
     Why := '/SPAWNWND is not there exactly once, as Inno Setup writes it';
-    Exit;
+  end
+  else
+  begin
+    Result := 1;
+    Why := '';
   end;
+end;
+
+{ How many parameters (ParamStr) hold /SPAWNWND=$: Inno Setup's own switch is never among them. }
+function SpawnSwitchParams(): Integer;
+var
+  P: Integer;
+begin
+  Result := 0;
+  for P := 1 to ParamCount do
+    if Pos('/SPAWNWND=$', Uppercase(ParamStr(P))) > 0 then Result := Result + 1;
+end;
+
+{ Inno Setup's spawn server, which ExecAsOriginalUser runs things through, checked (agy review 7 of PR #92): the window
+  /SPAWNWND names (SpawnSwitchIn) and the process behind it, opened once and held while it is checked, so its process
+  id cannot be used again meanwhile. The window must still be that process's once it is held; the process must be the
+  very program this setup runs from (Inno Setup starts the elevated setup from its own file: "respawn self"), belong to
+  the desktop's owner Owner, and have an unelevated token. False, with Why, when anything is not so or cannot be told. }
+function SpawnServerVerified(const Owner: String; var Why: String): Boolean;
+var
+  Hex, Mine: String;
+  Found: Integer;
+  Handle: Longint;
+  Wnd: HWND;
+  Pid, Again: DWORD;
+  Process, OwnProcess: Longint;
+  Elevated: Boolean;
+begin
+  Result := False;
+  Found := SpawnSwitchIn(Uppercase(GetCmdTail()), SpawnSwitchParams(), Hex, Why);
+  if Found <> 1 then Exit;
   Handle := StrToIntDef('$' + Hex, 0);
   Wnd := Handle;
   Pid := 0;
-  if (Handle = 0) or (GetWindowThreadProcessId(Wnd, Pid) = 0) or (Pid = 0) or (Pid = GetCurrentProcessId()) then
+  if (GetWindowThreadProcessId(Wnd, Pid) = 0) or (Pid = 0) or (Pid = GetCurrentProcessId()) then
   begin
     Why := 'the /SPAWNWND window is gone or unusable';
     Exit;
   end;
-  Result := Pid;
+  Process := OpenProcess($1000, False, Pid); { PROCESS_QUERY_LIMITED_INFORMATION }
+  if Process = 0 then
+  begin
+    Why := 'setup''s original process cannot be opened';
+    Exit;
+  end;
+  try
+    Again := 0;
+    if (GetWindowThreadProcessId(Wnd, Again) = 0) or (Again <> Pid) then
+    begin
+      Why := 'the /SPAWNWND window changed hands';
+      Exit;
+    end;
+    Mine := '';
+    OwnProcess := OpenProcess($1000, False, GetCurrentProcessId());
+    if OwnProcess <> 0 then
+    try
+      Mine := HandleImagePath(OwnProcess);
+    finally
+      HandOffCloseHandle(OwnProcess);
+    end;
+    if (Mine = '') or (CompareText(HandleImagePath(Process), Mine) <> 0) then
+    begin
+      Why := 'the /SPAWNWND window is not this setup''s own (another program is behind it)';
+      Exit;
+    end;
+    { The process is held open here, so this id is still that process while its account is read. }
+    if CompareText(ProcessOwnerSid(Pid), Owner) <> 0 then
+    begin
+      Why := 'setup''s original process is not the desktop''s owner''s';
+      Exit;
+    end;
+    if not HandleTokenElevation(Process, Elevated) then
+    begin
+      Why := 'the rights of setup''s original process cannot be read';
+      Exit;
+    end;
+    if Elevated then
+    begin
+      Why := 'setup''s original process is elevated';
+      Exit;
+    end;
+  finally
+    HandOffCloseHandle(Process);
+  end;
+  Why := '';
+  Result := True;
 end;
 
-{ The process ExecAsOriginalUser runs things as may be used: the desktop's owner, unelevated. Setup elevated (as it
-  always is): Inno Setup's spawn server (SpawnServerProcess) must be there, be the desktop's owner and not be elevated;
-  without one, ExecAsOriginalUser would run things as this elevated process, so nothing is. Setup not elevated: it runs
-  things as itself, so it must be the desktop's owner. The desktop's owner is the account that owns this session's Explorer (DesktopOwnerSid): the person
-  at the screen, whom these are for; a session with none, or with two accounts' Explorers, has no such person. Decided
-  once per run; False, logged with What, when not. Nothing is run to decide it. }
+{ The process ExecAsOriginalUser runs things as may be used now: the desktop's owner, unelevated. Setup elevated (as it
+  always is): Inno Setup's spawn server must check out (SpawnServerVerified); without one, ExecAsOriginalUser would run
+  things as this elevated process, so nothing is. Setup not elevated: it runs things as itself, so it must be the
+  desktop's owner. The desktop's owner is the account that owns this session's Explorer (DesktopOwnerSid): the person
+  at the screen, whom these are for; a session with none, or with two accounts' Explorers, has no such person. Checked
+  again before every hand-off (agy review 7). False, logged with What, when not. Nothing is run to decide it. }
 function OriginalUserIsDesktopOwner(const What: String): Boolean;
 var
-  Session, Server: DWORD;
+  Session: DWORD;
   Owner, Why: String;
-  MeElevated, ServerElevated: Boolean;
+  MeElevated: Boolean;
 begin
-  if OriginalUserState = 0 then
+  Result := False;
+  Session := 0;
+  Owner := '';
+  Why := '';
+  if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);
+  if Owner = '' then
+    Why := 'the desktop''s owner cannot be told'
+  else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then
+    Why := 'setup''s own rights cannot be read'
+  else if not MeElevated then
   begin
-    OriginalUserState := 2;
-    Session := 0;
-    Owner := '';
-    if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);
-    if Owner = '' then
-      Log('DESKTOP: the desktop''s owner cannot be told.')
-    else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then
-      Log('DESKTOP: setup''s own rights cannot be read.')
-    else if not MeElevated then
-    begin
-      if CompareText(ProcessOwnerSid(GetCurrentProcessId()), Owner) = 0 then OriginalUserState := 1
-      else Log('DESKTOP: setup runs unelevated as someone other than the desktop''s owner.');
-    end
-    else
-    begin
-      { The process id is read from the window and its token a moment later: were it used again in between, the token
-        read would be another process's and the answer refused or wrong only in the log; Inno Setup still sends its
-        requests to the window itself. }
-      Server := SpawnServerProcess(Why);
-      if Server = 0 then
-        Log('DESKTOP: ' + Why + '.')
-      else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then
-        Log('DESKTOP: setup''s original process is not the desktop''s owner''s.')
-      else if not ProcessTokenElevation(Server, ServerElevated) then
-        Log('DESKTOP: the rights of setup''s original process cannot be read.')
-      else if ServerElevated then
-        Log('DESKTOP: setup''s original process is elevated.')
-      else
-        OriginalUserState := 1;
-    end;
-    if OriginalUserState = 1 then Log('DESKTOP: setup''s original process is the desktop''s owner, unelevated.');
-  end;
-  Result := OriginalUserState = 1;
-  if not Result then Log('DESKTOP: nothing started for ' + What + '.');
+    if CompareText(ProcessOwnerSid(GetCurrentProcessId()), Owner) = 0 then Result := True
+    else Why := 'setup runs unelevated as someone other than the desktop''s owner';
+  end
+  else Result := SpawnServerVerified(Owner, Why);
+  if Result then Log('DESKTOP: setup''s original process is the desktop''s owner, unelevated.')
+  else Log('DESKTOP: ' + Why + '; nothing started for ' + What + '.');
 end;
 
 { Anything may be handed to the person at this desktop now (setup only; never in the uninstaller). }
@@ -230,8 +306,16 @@ var
 begin
   Result := False;
   if not DesktopHandOffAllowed(Action + ': ' + Target) then Exit;
-  if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)
-  else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  Code := 0;
+  try
+    if Params <> '' then Result := ExecAsOriginalUser(Target, Params, ExtractFileDir(Target), SW_SHOWNORMAL, ewNoWait, Code)
+    else Result := ShellExecAsOriginalUser('open', Target, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  except
+    { Inno Setup could not reach its original process: nothing was started, and the caller says how to do it by hand. }
+    Log('DESKTOP: could not start ' + Target + ' as the desktop''s owner: ' + GetExceptionMessage);
+    Result := False;
+    Exit;
+  end;
   if Result then Log('DESKTOP: started as the desktop''s owner (' + Action + '): ' + Target + ' ' + Params)
   else Log('DESKTOP: could not start ' + Target + ': ' + SysErrorMessage(Code));
 end;

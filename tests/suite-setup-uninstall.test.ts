@@ -158,13 +158,14 @@ describe("Fadester Suite uninstall", () => {
     // running or not known, and not already said in the list: the same words, OK goes on, Cancel removes nothing
     expect(confirm).toContain("if (State = 0) or UCompanionOpen then Exit;");
     expect(confirm).toContain("if UninstallInteractive() and (MsgBox(FmtMessage(CustomMessage('CoUninstOpen'), [CustomMessage('UninstRemove')]), mbConfirmation, MB_OKCANCEL) <> IDOK) then");
-    expect(confirm).toContain("Log('UNINSTALL-CANCELLED: nothing was removed (the Companion is open).');");
+    expect(confirm).toContain("if State = 1 then Log('UNINSTALL-CANCELLED: nothing was removed (the Companion is open).')");
+    expect(confirm).toContain("else Log('UNINSTALL-CANCELLED: nothing was removed (the Companion may be open).');");
     // a check that fails, or a Companion program whose folder cannot be read, is "not known", never "not running"
     const state = body("CompanionStateFrom");
     expect(state).toContain("if Path = '' then Result := -1");
     expect(state).toMatch(/except\n[^\n]*\n\s+Result := -1;/);
     // after the list (and the settings approval), before the preflight; only with a person at the screen
-    expect(body("InitializeUninstall")).toMatch(/if UninstallInteractive\(\) then\n\s+if not ShowUninstallChoices\(\) or not CompanionCloseConfirmed\(\) then/);
+    expect(body("InitializeUninstall")).toMatch(/if UninstallInteractive\(\) then\n\s+begin\n\s+if not ShowUninstallChoices\(\) then\n\s+begin\n\s+Result := False;\n\s+Exit;\n\s+end;\n\s+if not CompanionCloseConfirmed\(\) then/);
   });
 
   it("asks once from Installed apps: its own list is the question, its own note the end", () => {
@@ -201,7 +202,7 @@ describe("Fadester Suite uninstall", () => {
     expect(choices).toContain("Form.FlipAndCenterIfNeeded(False, nil, False);");
     // never taller than the screen's work area: the list gets shorter and scrolls inside
     expect(choices).toMatch(/Fits := GetSystemMetrics\(17\) - ScaleY\(24\);[\s\S]*UList\.Height := UList\.Height - Shrink;/);
-    expect(body("InitializeUninstall")).toMatch(/if UninstallInteractive\(\) then\s+if not ShowUninstallChoices\(\) or not CompanionCloseConfirmed\(\) then/);
+    expect(body("InitializeUninstall")).toMatch(/if UninstallInteractive\(\) then\s+begin\s+if not ShowUninstallChoices\(\) then/);
   });
 
   it("deletes only the recorded OpenDeck copy and, when asked, the recorded person's Companion settings", () => {

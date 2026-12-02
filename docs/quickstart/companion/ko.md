@@ -38,7 +38,7 @@ Xbox 컨트롤러(또는 XInput 호환 패드)로 OBS를 조작하세요. 오른
 
 ## VJster
 
-**VJster 1.6.0**은 Stream Deck으로 YouTube 동영상의 속도를 조절합니다. 다이얼을 돌리면 재생 중인 동영상이 빨라지거나 느려지고, 키로 0.5x, 1x, 2x를 고를 수 있습니다. Chrome 탭, OBS 브라우저 소스, 또는 둘 다에서 동작하며, 이 컴퓨터 밖으로는 아무것도 나가지 않습니다.
+**VJster 1.7.0**은 Stream Deck으로 YouTube 동영상의 속도를 조절합니다. 다이얼을 돌리면 재생 중인 동영상이 빨라지거나 느려지고, 키로 0.5x, 1x, 2x를 고를 수 있습니다. Chrome 탭, OBS 브라우저 소스, 또는 둘 다에서 동작하며, 이 컴퓨터 밖으로는 아무것도 나가지 않습니다.
 
 <img src="../../vjster/install-steps.svg" alt="VJster 3단계: 1, 키 준비(Stream Deck의 Fadester for OBS 또는 Fadester Companion). 2, Chrome Web Store에서 VJster 확장 프로그램 추가. 3, YouTube 동영상을 재생하고 다이얼을 돌리면 속도가 따라옵니다." width="900">
 

@@ -33,7 +33,7 @@ When Midi Fadester is loaded, it registers an obs-websocket vendor named `midi-f
 | `load_profile` | Loads a controller layout (`apc40mk2`, `apcminimk2`, `midimix`, `nanokontrol2`, `launchcontrolxl`, `generic`). Replaces all 18 slots. |
 | `get_catalog` | Scenes, layers, audio sources, filters and their numeric settings with ranges and current values, so your controller can build its own pickers. |
 | `reset_fx` | Clean / All FX Off, instant or over a timed ramp. |
-| `presence` | Midi Fadester 1.6.0 or later: Fadester's own apps (`app`: `streamdeck`, `opendeck` or `companion`) say they are connected, so the Fadester Desk dock can name them. Any other `app` is refused (`invalid_app`); details in [API-CONTRACT.md](../API-CONTRACT.md). |
+| `presence` | Midi Fadester 1.7.0 or later: Fadester's own apps (`app`: `streamdeck`, `opendeck` or `companion`) say they are connected, so the Fadester Desk dock can name them. Any other `app` is refused (`invalid_app`); details in [API-CONTRACT.md](../API-CONTRACT.md). |
 
 One request, as the inner part of an obs-websocket `CallVendorRequest`:
 

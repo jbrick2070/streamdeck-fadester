@@ -135,6 +135,11 @@
 AppId={{{#SuiteAppId}}
 AppName=Fadester Suite
 AppVersion={#SuiteVersion}
+; The setup file's own version (Explorer's Details and Properties), else 0.0.0.0
+VersionInfoVersion={#SuiteVersion}
+VersionInfoProductVersion={#SuiteVersion}
+VersionInfoTextVersion={#SuiteVersion}
+VersionInfoProductTextVersion={#SuiteVersion}
 ; The window title is "Fadester Suite Setup <version>" in each language's words (SetupWindowTitle in [Messages]
 ; below), not Inno Setup's "Setup - <AppVerName>", which said Setup twice.
 AppVerName=Fadester Suite {#SuiteVersion}

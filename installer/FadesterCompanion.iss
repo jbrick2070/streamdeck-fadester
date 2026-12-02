@@ -52,6 +52,11 @@
 AppId={{{#CompanionAppId}}
 AppName=Fadester Companion
 AppVersion={#CompanionVersion}
+; The setup file's own version (Explorer's Details and Properties), else 0.0.0.0
+VersionInfoVersion={#CompanionVersion}
+VersionInfoProductVersion={#CompanionVersion}
+VersionInfoTextVersion={#CompanionVersion}
+VersionInfoProductTextVersion={#CompanionVersion}
 AppVerName=Fadester Companion {#CompanionVersion}
 AppPublisher=Jeffrey Brick
 AppPublisherURL=https://github.com/jbrick2070/streamdeck-fadester

@@ -640,7 +640,7 @@ describe("help everywhere: each surface's page and anchor", () => {
     ...["fade", "shader", "modulator", "tubester"].map((anchor) => ({ surface: `Midi Fadester filter ${anchor}`, page: "obs-filters", anchor })),
     { surface: "Playlister source properties", page: "playlister", anchor: "" }
   ];
-  const web = buildHelp("web", "1.6.0"), windows = buildHelp("windows", "1.6.0"), mac = buildHelp("mac", "1.6.0");
+  const web = buildHelp("web", "1.7.0"), windows = buildHelp("windows", "1.7.0"), mac = buildHelp("mac", "1.7.0");
   /** The section a topic or note anchor opens, as built. */
   const section = (html: string, anchor: string): string => {
     const at = html.indexOf(`id="${anchor}"`);

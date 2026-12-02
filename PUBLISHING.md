@@ -41,21 +41,21 @@ The Marketplace product's ID is `io.github.jbrick2070.fadester-for-obs`, the sam
 
 Before every upload, open the product's page in Maker Console and read its ID and current version: the ID must be `io.github.jbrick2070.fadester-for-obs`, and the version the one before the release being uploaded. Then choose **Create version** on that product, upload the release's own `io.github.jbrick2070.fadester-for-obs.streamDeckPlugin` (the file attached to the GitHub release), and write the release notes from `CHANGELOG.md`. The listing's pictures and video need changing only when the window they show has changed, not for a new version number. Publishing there is the owner's word, as every release is.
 
-Support link (owner's hand step with the 1.6.0 version, help everywhere and tidy, design v2, F): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
+Support link (owner's hand step with the 1.7.0 version, help everywhere and tidy, design v2, F): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
 
-### Release notes for 1.6.0 (Maker Console)
+### Release notes for 1.7.0 (Maker Console)
 
-Written on 29 November 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.
+Written on 2 December 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.
 
-> Fadester 1.6.0: easier to start, easier to understand.
+> Version 1.7.0:
 >
-> - Fadester Starter: when you install the plugin, Stream Deck offers one ready-to-play layout for your deck (Stream Deck +, 15 keys or Mini). Pick Fadester Starter in Stream Deck's profile list to use it.
-> - Every ready-made layout explains itself in the Ready-made layouts list: a small picture of its keys and dials, what it is for, and whether it needs Studio Mode.
-> - Help at the top of every settings page opens Fadester Help for the deck you are using (the VJster page on VJster's settings), in 13 languages.
-> - Where Fadester for OBS tells you what to click in OBS, it uses the words OBS shows in your language. Studio Mode is the button under Controls, at the bottom right of OBS's main window.
-> - When OBS isn't running on your computer, the keys say Press to open OBS: one press opens OBS and does nothing else. On by default; to turn it off, click the Fadester for OBS line at the foot of a key's settings page and untick Press a key to open OBS when it isn't running under OBS connection (Midi Fadester keys and dials: in their OBS connection section).
-> - With Midi Fadester 1.6.0, its Fadester Desk dock shows that a Stream Deck or OpenDeck is connected.
-> - The T-bar works as before.
+> - With Midi Fadester 1.7.0 in OBS, the T-bar dial moves OBS's own T-bar, also with OBS minimized or run as administrator. It works with any transition.
+> - Pressing a key or dial opens OBS when it isn't running. You can turn this off in the settings.
+> - Fadester Starter: a ready profile and layouts that explain themselves.
+> - Help is one click away on every settings page, in your language.
+> - Buttons and menus use OBS's own words, Preview and Program, in all 13 languages.
+>
+> Full list: https://github.com/jbrick2070/streamdeck-fadester/blob/main/CHANGELOG.md
 
 ## Public introduction after final acceptance
 
@@ -70,7 +70,7 @@ A tag `vX.Y.Z` releases Fadester for OBS X.Y.Z; `package.json` and the plugin's 
 | Fadester Companion | `components.companion.version` in `installer/components.json`, and what the tests keep equal to it (`tourbox/macos/panel/Info.plist`; `tests/companion-one-name.test.ts` names the rest) | `tourbox/`, the offline help's source and generator (`docs/help-src/`, `scripts/help/`) and what it reads (`profiles/layouts.json`, `src/types/layouts.ts`, `src/types/layout-guide.generated.ts`, `src/gfx/layout-picture.ts`, `packages/streamdeck-fadester-shared/src/palette.ts`, `tests/helpers/take-verbs.ts`, the plugin's 13 locale files `io.github.jbrick2070.fadester-for-obs.sdPlugin/<language>.json`), `vjster-page/`, `src/vjster/shared/`, and the three files of `vjster-extension/src/` the OBS page is built from (`adapter-core.ts`, `link-client.ts`, `page-state.ts`) |
 | VJster Chrome extension | `version` in `vjster-extension/manifest.json` | `vjster-extension/`, `src/vjster/shared/` |
 
-Release 1.5.0 (20 November 2026, branch `release/1.5`) was the suite-wide step: every product in this repository went to 1.5.0 at once, with Midi Fadester and Playlister, so that one round of hand tests covers them all. The second and third passes before it had changed the Companion and the extension and raised neither, on purpose. Release 1.6.0 (CHANGELOG) was a second suite-wide step: every product moved to 1.6.0 together, with Midi Fadester and Playlister. Between such steps each product keeps a version of its own: a release always raises Fadester for OBS (and Suite Setup with it), and the others when the table above says so (the standalone VJster plugin: when `com.jbrick2070.vjster.sdPlugin/` or `src/vjster/` changed). Do the step in this order; each line names every file that holds the number.
+Release 1.5.0 (20 November 2026, branch `release/1.5`) was the suite-wide step: every product in this repository went to 1.5.0 at once, with Midi Fadester and Playlister, so that one round of hand tests covers them all. The second and third passes before it had changed the Companion and the extension and raised neither, on purpose. Release 1.7.0 (CHANGELOG; 1.6.0 was never published) is a second suite-wide step: every product moves to 1.7.0 together, with Midi Fadester and Playlister. Between such steps each product keeps a version of its own: a release always raises Fadester for OBS (and Suite Setup with it), and the others when the table above says so (the standalone VJster plugin: when `com.jbrick2070.vjster.sdPlugin/` or `src/vjster/` changed). Do the step in this order; each line names every file that holds the number.
 
 1. **Fadester for OBS and Fadester Suite Setup** (the tag's number, `X.Y.Z`):
    - `package.json` (`version`), then `npm install --package-lock-only` so `package-lock.json` follows (two lines change and nothing else);

@@ -38,7 +38,7 @@ Hepsi bu kadar. Üstteki ışıklar *Kumanda: bağlı* ve *Kontroller: açık* g
 
 ## VJster
 
-**VJster 1.6.0**, Stream Deck'inizden bir YouTube videosunun hızını yönetir: bir kadranı çevirin, video oynarken hızlanır veya yavaşlar; bir tuş 0.5x, 1x ya da 2x yapar. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
+**VJster 1.7.0**, Stream Deck'inizden bir YouTube videosunun hızını yönetir: bir kadranı çevirin, video oynarken hızlanır veya yavaşlar; bir tuş 0.5x, 1x ya da 2x yapar. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
 
 <img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, tuşları edinin (Stream Deck'te Fadester for OBS ya da Fadester Companion); 2, VJster uzantısını Chrome Web Store'dan ekleyin; 3, bir YouTube videosu oynatın ve kadranı çevirin: hız onu izler." width="900">
 

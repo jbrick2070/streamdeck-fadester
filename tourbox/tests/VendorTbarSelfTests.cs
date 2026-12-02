@@ -133,7 +133,7 @@ internal static class VendorTbarSelfTests
                     if (HellosSilent > 0) { HellosSilent--; throw new IOException("presence was not answered in 1000 ms; the connection is kept."); }
                     if (NotReady > 0) { NotReady--; throw new ObsError("CallVendorRequest", 207, "OBS is not ready to perform the request."); }
                     if (HelloError != null) throw HelloError;
-                    return Hello?.DeepClone().AsObject() ?? new JsonObject { ["ok"] = true, ["app"] = "companion", ["ttlMs"] = 20000, ["version"] = "1.6.0", ["tbar"] = 1, ["instance"] = Instance };
+                    return Hello?.DeepClone().AsObject() ?? new JsonObject { ["ok"] = true, ["app"] = "companion", ["ttlMs"] = 20000, ["version"] = "1.7.0", ["tbar"] = 1, ["instance"] = Instance };
                 case "tbar_read":
                     if ((bool?)d["fence"] == true) Epoch++;
                     if (!Obs.Studio) return Error("tbar_no_studio_mode");

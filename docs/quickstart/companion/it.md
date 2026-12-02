@@ -38,7 +38,7 @@ Tutto qui. Le spie in alto mostrano *Controller: connesso* e *Controlli: attivi*
 
 ## VJster
 
-**VJster 1.6.0** regola la velocità di un video di YouTube dal tuo Stream Deck: gira una manopola e il video accelera o rallenta mentre è in riproduzione; un tasto imposta 0.5x, 1x o 2x. Funziona in una scheda di Chrome, in una sorgente browser di OBS o in entrambe; nulla esce da questo computer.
+**VJster 1.7.0** regola la velocità di un video di YouTube dal tuo Stream Deck: gira una manopola e il video accelera o rallenta mentre è in riproduzione; un tasto imposta 0.5x, 1x o 2x. Funziona in una scheda di Chrome, in una sorgente browser di OBS o in entrambe; nulla esce da questo computer.
 
 <img src="../../vjster/install-steps.svg" alt="VJster in tre passi: 1, procurati i tasti (Fadester for OBS in Stream Deck, o Fadester Companion); 2, aggiungi l’estensione VJster dal Chrome Web Store; 3, riproduci un video di YouTube e gira la manopola: la velocità segue." width="900">
 

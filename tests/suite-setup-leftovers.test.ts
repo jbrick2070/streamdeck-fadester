@@ -343,6 +343,7 @@ describe("Suite Setup leftovers: one model, one place that moves", () => {
       return dots === 3 && version.slice(last - 1) === ".0" ? version.slice(0, last - 1) : version;
     };
     expect(body("ShownVersion")).toMatch(/for I := 1 to Length\(Version\) do\s+if Version\[I\] = '\.' then\s+begin\s+Dots := Dots \+ 1;\s+Last := I;\s+end;/);
+    expect(shownVersion("1.7.0.0")).toBe("1.7.0");
     expect(shownVersion("1.6.0.0")).toBe("1.6.0");
     expect(shownVersion("1.6.0.10")).toBe("1.6.0.10");
     expect(shownVersion("1.6.0")).toBe("1.6.0");

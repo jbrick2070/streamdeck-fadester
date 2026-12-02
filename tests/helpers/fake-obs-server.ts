@@ -2548,10 +2548,10 @@ export class FakeObsServer {
         ttlMs = !Number.isFinite(t) ? 10000 : t <= 3000 ? 3000 : t >= 30000 ? 30000 : Math.trunc(t);
       }
       const tbarFields: Record<string, unknown> =
-        this.tbarHello === "tbar" ? { version: "1.6.0", tbar: 1, instance: this.tbarInstance }
-          : this.tbarHello === "badTbar" ? { version: "1.6.0", tbar: "1", instance: this.tbarInstance }
-            : this.tbarHello === "noInstance" ? { version: "1.6.0", tbar: 1 }
-              : this.tbarHello === "longInstance" ? { version: "1.6.0", tbar: 1, instance: "x".repeat(65) }
+        this.tbarHello === "tbar" ? { version: "1.7.0", tbar: 1, instance: this.tbarInstance }
+          : this.tbarHello === "badTbar" ? { version: "1.7.0", tbar: "1", instance: this.tbarInstance }
+            : this.tbarHello === "noInstance" ? { version: "1.7.0", tbar: 1 }
+              : this.tbarHello === "longInstance" ? { version: "1.7.0", tbar: 1, instance: "x".repeat(65) }
                 : {};
       if (this.tbarHello === "notOk") return this.notePresence({ ok: false, error_code: "internal", error: "No.", comment: "No." });
       return this.notePresence({ ok: true, app, ttlMs, ...tbarFields });

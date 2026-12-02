@@ -74,32 +74,81 @@ begin
   end;
 end;
 
+{ The hex digits right after "/SPAWNWND=$" at Text[At] onward ('' when none, or more than 8: a window handle is 32 bits). }
+function SpawnHex(const Text: String; At: Integer): String;
+begin
+  Result := '';
+  while (At <= Length(Text)) and (Pos(Text[At], '0123456789ABCDEF') > 0) and (Length(Result) <= 8) do
+  begin
+    Result := Result + Text[At];
+    At := At + 1;
+  end;
+  if Length(Result) > 8 then Result := '';
+end;
+
 { The process of Inno Setup's spawn server, which ExecAsOriginalUser runs things through: the owner of the window that
-  /SPAWNWND=$<window> on this process's command line names. 0 when there is none (setup was not elevated by its own
-  original process) or it cannot be told. }
-function SpawnServerProcess(): DWORD;
+  /SPAWNWND=$<window> on this process's command line names. The switch must be on Inno Setup's command line
+  (GetCmdTail) exactly once, as a switch of its own (at the start or after a space), and Inno Setup must have taken it
+  as its own: its own switches never reach ParamStr (seen on Inno Setup 6.7.3: /SL5 and /SPAWNWND are in GetCmdTail,
+  not in ParamStr), so a /SPAWNWND left among the parameters, or a second one, could name another window than the one
+  Inno Setup uses (Sonnet review 7 of PR #92). 0, with Why, when not, or when the window has no other process behind
+  it. }
+function SpawnServerProcess(var Why: String): DWORD;
 var
-  Tail, Hex: String;
-  P, I: Integer;
-  Wnd: Integer;
+  Tail, Hex, Arg: String;
+  P, I, Seen, ParamSeen: Integer;
+  Handle: Longint;
+  Wnd: HWND;
   Pid: DWORD;
+  Switch: String;
 begin
   Result := 0;
+  Switch := '/SPAWNWND=$';
+  { The command line: every place the switch starts, counted; each must begin a switch of its own. }
   Tail := Uppercase(GetCmdTail());
-  P := Pos('/SPAWNWND=$', Tail);
-  if P = 0 then Exit;
+  Seen := 0;
   Hex := '';
-  I := P + Length('/SPAWNWND=$');
-  while (I <= Length(Tail)) and (Pos(Tail[I], '0123456789ABCDEF') > 0) and (Length(Hex) < 16) do
+  I := 1;
+  while I <= Length(Tail) - Length(Switch) + 1 do
   begin
-    Hex := Hex + Tail[I];
+    if Copy(Tail, I, Length(Switch)) = Switch then
+    begin
+      Seen := Seen + 1;
+      if (I > 1) and (Tail[I - 1] <> ' ') then Seen := Seen + 100; { not a switch of its own: refused below }
+      Hex := SpawnHex(Tail, I + Length(Switch));
+    end;
     I := I + 1;
   end;
-  if Hex = '' then Exit;
-  Wnd := StrToIntDef('$' + Hex, 0);
-  if Wnd = 0 then Exit;
+  { The parameters: Inno Setup takes its own switch out of them, so none may be left there. }
+  ParamSeen := 0;
+  for P := 1 to ParamCount do
+  begin
+    Arg := Uppercase(ParamStr(P));
+    if Pos(Switch, Arg) > 0 then
+    begin
+      ParamSeen := ParamSeen + 1;
+      if Pos(Switch, Arg) <> 1 then ParamSeen := ParamSeen + 100;
+    end;
+  end;
+  if (Seen = 0) and (ParamSeen = 0) then
+  begin
+    Why := 'no /SPAWNWND seen: setup was started elevated (it has no unelevated original process)';
+    Exit;
+  end;
+  if (Seen <> 1) or (ParamSeen <> 0) or (Hex = '') then
+  begin
+    Why := '/SPAWNWND is not there exactly once, as Inno Setup writes it';
+    Exit;
+  end;
+  Handle := StrToIntDef('$' + Hex, 0);
+  Wnd := Handle;
   Pid := 0;
-  if (GetWindowThreadProcessId(Wnd, Pid) <> 0) and (Pid <> GetCurrentProcessId()) then Result := Pid;
+  if (Handle = 0) or (GetWindowThreadProcessId(Wnd, Pid) = 0) or (Pid = 0) or (Pid = GetCurrentProcessId()) then
+  begin
+    Why := 'the /SPAWNWND window is gone or unusable';
+    Exit;
+  end;
+  Result := Pid;
 end;
 
 { The process ExecAsOriginalUser runs things as may be used: the desktop's owner, unelevated. Setup elevated (as it
@@ -111,7 +160,7 @@ end;
 function OriginalUserIsDesktopOwner(const What: String): Boolean;
 var
   Session, Server: DWORD;
-  Owner: String;
+  Owner, Why: String;
   MeElevated, ServerElevated: Boolean;
 begin
   if OriginalUserState = 0 then
@@ -131,9 +180,12 @@ begin
     end
     else
     begin
-      Server := SpawnServerProcess();
+      { The process id is read from the window and its token a moment later: were it used again in between, the token
+        read would be another process's and the answer refused or wrong only in the log; Inno Setup still sends its
+        requests to the window itself. }
+      Server := SpawnServerProcess(Why);
       if Server = 0 then
-        Log('DESKTOP: setup was started elevated (it has no unelevated original process).')
+        Log('DESKTOP: ' + Why + '.')
       else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then
         Log('DESKTOP: setup''s original process is not the desktop''s owner''s.')
       else if not ProcessTokenElevation(Server, ServerElevated) then

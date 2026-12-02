@@ -914,7 +914,7 @@ function Test-HandOffCheck {
   # (A positive case needs Windows to elevate setup from an unelevated start, through the UAC prompt: no headless
   # runner can answer it, so the morning hand test covers it.)
   Check ($text -cmatch 'DESKTOP-CHECK: hand-off allowed no') 'started elevated: nothing is handed over'
-  Check ($text -cmatch "DESKTOP: setup was started elevated \(it has no unelevated original process\)\.") 'started elevated: said so'
+  Check ($text -cmatch "DESKTOP: no /SPAWNWND seen: setup was started elevated \(it has no unelevated original process\)\.") 'started elevated: said so'
   Check ($text -cmatch 'DESKTOP: nothing started for CI check\.') 'started elevated: nothing started'
   Check (-not (Test-Path -LiteralPath $mark)) 'nothing ran the ComSpec the test set'
   Remove-Item -LiteralPath $mark, $bogus -Force -ErrorAction SilentlyContinue

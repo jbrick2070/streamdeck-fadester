@@ -115,13 +115,19 @@ describe("Fadester Companion setup: the pages", () => {
     expect(original).toContain("if ProcessIdToSessionId(GetCurrentProcessId(), Session) then Owner := DesktopOwnerSid(Session);");
     expect(original).toContain("else if not ProcessTokenElevation(GetCurrentProcessId(), MeElevated) then");
     // elevated: Inno Setup's spawn server must be there, the desktop owner's, unelevated by its own token
-    expect(original).toContain("Server := SpawnServerProcess();");
-    expect(original).toMatch(/if Server = 0 then\n\s+Log\('DESKTOP: setup was started elevated \(it has no unelevated original process\)\.'\)/);
+    expect(original).toContain("Server := SpawnServerProcess(Why);");
+    expect(original).toMatch(/if Server = 0 then\n\s+Log\('DESKTOP: ' \+ Why \+ '\.'\)/);
     expect(original).toContain("else if CompareText(ProcessOwnerSid(Server), Owner) <> 0 then");
     expect(original).toContain("else if not ProcessTokenElevation(Server, ServerElevated) then");
     const spawn = bodyIn(handOff, "SpawnServerProcess");
-    expect(spawn).toContain("P := Pos('/SPAWNWND=$', Tail);");
-    expect(spawn).toContain("if (GetWindowThreadProcessId(Wnd, Pid) <> 0) and (Pid <> GetCurrentProcessId()) then Result := Pid;");
+    // exactly once, a switch of its own (Sonnet review 7)
+    expect(spawn).toContain("if (I > 1) and (Tail[I - 1] <> ' ') then Seen := Seen + 100;");
+    expect(spawn).toContain("for P := 1 to ParamCount do");
+    // once on Inno Setup's own command line, and none left among the parameters (Inno Setup takes its own switch out)
+    expect(spawn).toMatch(/if \(Seen <> 1\) or \(ParamSeen <> 0\) or \(Hex = ''\) then\n\s+begin\n\s+Why := '\/SPAWNWND is not there exactly once, as Inno Setup writes it';\n\s+Exit;/);
+    expect(spawn).toContain("Why := 'no /SPAWNWND seen: setup was started elevated (it has no unelevated original process)';");
+    expect(spawn).toContain("Why := 'the /SPAWNWND window is gone or unusable';");
+    expect(spawn).toContain("  Wnd: HWND;");
     const token = bodyIn(handOff, "ProcessTokenElevation");
     expect(token).toContain("Process := OpenProcess($1000, False, Pid);");
     expect(token).toContain("if not GetTokenInformation(Token, 20, Value, 4, Returned) then Exit;");

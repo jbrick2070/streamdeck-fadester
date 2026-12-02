@@ -10,7 +10,7 @@ Drive OBS from an Xbox controller (or any XInput-compatible pad): the right trig
 
 1. **Plug in and turn on OBS's link.** Plug in the controller (USB or Xbox Wireless; Windows needs no extra driver). In OBS, open **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**, keep **Enable Authentication** ticked and click **OK**.
 2. **Open Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), then the Start menu; [setup guide](../../tourbox/README.md)). The **OBS** light at the top turns green (amber: click **Show me** beside it). If the **Controller** light says your controller is plugged in but not in use, click **Use it**. Otherwise, on the **Setup** tab under **2 Choose your controller**, tick **Use an Xbox or XInput game controller**, keep **Easy mode** ticked, and click **Start** if the **Controls** light is not green.
-3. **Throw.** In OBS 33 turn on **Studio Mode**, keep a **Fade** among the scene transitions, and press D-pad down to put the next scene in Preview. Pull the right trigger halfway: OBS's T-bar follows. Let go: it goes back. Pull it all the way: Preview goes to Program.
+3. **Throw.** In OBS (OBS 33, or any OBS with Midi Fadester 1.7.0) turn on **Studio Mode**, keep a **Fade** among the scene transitions, and press D-pad down to put the next scene in Preview. Pull the right trigger halfway: OBS's T-bar follows. Let go: it goes back. Pull it all the way: Preview goes to Program.
 
 That's it. The lights at the top read *Controller: connected* and *Controls: on*.
 
@@ -56,7 +56,7 @@ A game controller is easy to bump, so Easy mode (on by default) makes sudden swi
 - The trigger only starts a throw from rest: a trigger already pulled (when the controller connects, OBS reconnects, or after a transition from the controller or TourBox) does nothing until you let it go.
 - Letting the trigger spring back before the end snaps back to Program; easing it back eases the mix back. Unplugging the controller mid-throw also goes back to Program.
 - A T-bar left part-way stays on air part-mixed: hold **A** to carry on, press **B** to finish, or press **View** to go back to Program.
-- The T-bar needs OBS 33 with its main window open, Studio Mode and a Preview different from Program; it always mixes with a Fade and puts your transition back. If something is missing, the **Activity** tab says what.
+- The T-bar needs Studio Mode, a Preview different from Program, and either Midi Fadester 1.7.0 in OBS or OBS 33 with its main window open; it always mixes with a Fade and puts your transition back. If something is missing, the **Activity** tab says what.
 
 How A, B and the Music duck behave around OBS's transitions, in full: [REFERENCE.md](REFERENCE.md#safety).
 

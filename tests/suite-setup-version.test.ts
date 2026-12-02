@@ -29,6 +29,15 @@ describe("Suite Setup: its version is the release's", () => {
     expect(build.indexOf("$suiteVersion -notmatch")).toBeLessThan(build.indexOf("function Get-Pinned"));
     const script = read("installer/FadesterSuite.iss");
     expect(script).toContain("AppVersion={#SuiteVersion}");
+    // Explorer Details / Properties carry the real version, not 0.0.0.0
+    for (const key of ["VersionInfoVersion", "VersionInfoProductVersion", "VersionInfoTextVersion", "VersionInfoProductTextVersion"]) {
+      expect(script).toContain(`${key}={#SuiteVersion}`);
+    }
+    const companion = read("installer/FadesterCompanion.iss");
+    expect(companion).toContain("AppVersion={#CompanionVersion}");
+    for (const key of ["VersionInfoVersion", "VersionInfoProductVersion", "VersionInfoTextVersion", "VersionInfoProductTextVersion"]) {
+      expect(companion).toContain(`${key}={#CompanionVersion}`);
+    }
     // the window title says "Fadester Suite Setup <version>" once (SetupWindowTitle in lang/suite-messages.isl)
     expect(script).toContain("AppVerName=Fadester Suite {#SuiteVersion}");
   });

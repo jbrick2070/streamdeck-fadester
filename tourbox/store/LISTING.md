@@ -6,13 +6,13 @@ Paste each block into the matching field in Partner Center (Submission → Store
 
 Fadester Companion turns the controllers you already own into a hands-on vision mixer for OBS Studio.
 
-Pull the right trigger of an Xbox or other XInput game controller like a real T-bar, and OBS's own T-bar follows. Hold A to push the mix and let go to leave it part-way. D-pad up and down walk your scene list, the left trigger ducks your music while you hold it, and the sticks ride a layer's opacity and blend mode and the speed of a YouTube video through the free VJster, in Chrome or in an OBS Browser Source. Every button can be remapped, with a second layer while LB is held, and Easy mode makes on-air switches need a short hold, so a bumped control does nothing.
+Pull the right trigger of an Xbox or other XInput game controller like a real T-bar, and OBS's own T-bar follows. Hold A to push the mix and let go to leave it part-way. D-pad up and down walk your scene list, the left trigger ducks your music while you hold it, and the sticks ride a layer's opacity and blend mode and the speed of a YouTube video through the free VJster, in Chrome or in an OBS Browser Source. Every button can be remapped, with a second layer while LB is held, and Easy mode makes switches to Program need a short hold, so a bumped control does nothing.
 
 Got a TourBox? The same companion runs it too: the Dial is your T-bar, Scroll puts scenes in Preview and the Knob sets the video speed.
 
 It keeps working while OBS is in front, talks only to OBS and VJster on your own computer, and sends nothing to the internet.
 
-Needs OBS Studio with its WebSocket server turned on (Tools → WebSocket Server Settings). The T-bar needs OBS Studio 33 in Studio Mode. Free and open source (GPL-2.0-or-later).
+Needs OBS Studio with its WebSocket server turned on (Tools → WebSocket Server Settings). The T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 in OBS. Free and open source (GPL-2.0-or-later).
 
 ## Short description
 
@@ -20,13 +20,13 @@ Your game controller, now a vision mixer for OBS Studio: a real T-bar on the rig
 
 ## What's new in this version
 
-Version 1.6.0:
+Version 1.7.0:
 
-- "Help" at the top right of the window, F1 and the menu of the icon beside the clock open Fadester Help in your language (13 languages). It is installed with the app, so it works without internet.
-- The line at the top of the window says what is true: with OBS closed it reads "OBS isn't running. Click Open OBS below.", and the Open OBS button is right under it.
-- Use the controller you have, or none: the TourBox light reads "TourBox: not in use" in grey until you use a TourBox, and asks for nothing.
-- Where the app tells you what to click in OBS, it uses the words OBS shows in your language.
-- The T-bar works as before.
+- With Midi Fadester 1.7.0 installed in OBS, the right trigger and the TourBox Dial move OBS's T-bar through Midi Fadester, also with OBS minimized or run as administrator.
+- Switches to Program wait while a scene's own transition is running.
+- The line at the top of the window says what is true about your controllers and OBS, and Help is one click away at the top right.
+- While VJster isn't connected, its section shows "Add VJster to Chrome", which opens VJster's Chrome Web Store page.
+- Activity messages are clearer and use the words OBS shows in your language.
 
 ## Product features
 
@@ -35,7 +35,7 @@ Version 1.6.0:
 - D-pad up and down walk your scene list
 - The left trigger ducks your music while you hold it
 - Remap every button, with a second layer while LB is held
-- Easy mode: on-air switches need a short hold
+- Easy mode: switches to Program need a short hold
 - Video speed for VJster (Chrome or OBS Browser Source) from the right stick
 - Runs a TourBox too: the Dial is your T-bar
 - Works while OBS is in front; nothing leaves your PC
@@ -46,7 +46,7 @@ OBS · VJ · vision mixer · game controller · Xbox controller · TourBox · li
 
 ## Additional system requirements
 
-OBS Studio with its WebSocket server on (the T-bar needs OBS Studio 33 in Studio Mode). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
+OBS Studio with its WebSocket server on (the T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 in OBS). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
 
 ## Copyright and trademark info
 
@@ -58,7 +58,7 @@ OBS Studio with its WebSocket server on (the T-bar needs OBS Studio 33 in Studio
 - Support: https://jbrick2070.github.io/streamdeck-fadester/help/ (the root of Fadester Help; it opens in the reader's language)
 - Privacy policy: https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/PRIVACY.md
 
-**Owner's hand step (1.6.0):** the Support address moved from the issue tracker to Fadester Help. Changing it in Partner Center is done by the owner: open the Fadester Companion app in Partner Center, start a new submission, then in **Store listings** → **English**, put the address above in **Support contact info**, and do the same in each of the other twelve languages' listings (the address is the same in every language). Nothing here changes Partner Center by itself.
+**Owner's hand step (1.7.0):** the Support address moved from the issue tracker to Fadester Help. Changing it in Partner Center is done by the owner: open the Fadester Companion app in Partner Center, start a new submission, then in **Store listings** → **English**, put the address above in **Support contact info**, and do the same in each of the other twelve languages' listings (the address is the same in every language). Nothing here changes Partner Center by itself.
 
 ## Notes for certification (Submission options)
 

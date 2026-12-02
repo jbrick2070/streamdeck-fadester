@@ -38,7 +38,7 @@ Xbox コントローラー（または XInput 対応のパッド）で OBS を�
 
 ## VJster
 
-**VJster 1.6.0** は、Stream Deck から YouTube 動画の速度を操作します。ダイヤルを回すと再生中の動画が速くも遅くもなり、キーで 0.5x、1x、2x にできます。Chrome のタブ、OBS のブラウザソース、またはその両方で使えます。このコンピューターの外には何も送られません。
+**VJster 1.7.0** は、Stream Deck から YouTube 動画の速度を操作します。ダイヤルを回すと再生中の動画が速くも遅くもなり、キーで 0.5x、1x、2x にできます。Chrome のタブ、OBS のブラウザソース、またはその両方で使えます。このコンピューターの外には何も送られません。
 
 <img src="../../vjster/install-steps.svg" alt="VJster の 3 ステップ: 1、キーを用意する（Stream Deck の Fadester for OBS、または Fadester Companion）。2、Chrome Web Store から VJster 拡張機能を追加する。3、YouTube 動画を再生してダイヤルを回すと、速度が追従する。" width="900">
 

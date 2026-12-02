@@ -643,7 +643,7 @@ internal static class ObsTransportChecks
                 // write is held open (as during a manual throw), so it is never cut short by WriteWaitMs here: the checks
                 // below have all the time they need, however slow the runner (agy review 2 of PR #92).
                 wire!.Armed = true;
-                var stalled = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.6.0"), VendorTBar.HelloWaitMs, holdOpen: () => true);
+                var stalled = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.7.0"), VendorTBar.HelloWaitMs, holdOpen: () => true);
                 await wire.Stalled.Task.WaitAsync(stop);
                 var other = VendorTBar.Over(obs);
                 clock.Restart();
@@ -653,7 +653,7 @@ internal static class ObsTransportChecks
                 // Closed while a call still waits for the send lock: never sent, and said so (ObsCall.NotSent).
                 // The stalled write still holds the lock (held open, so never closed by its bound), so this call waits for it.
                 Check(!obs.Disconnected.IsCompleted, "the connection is still open before the close (precondition)");
-                var waiting = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.6.0"), VendorTBar.HelloWaitMs, holdOpen: null);
+                var waiting = obs.CallKeepingConnection("CallVendorRequest", PresenceSender.Request("1.7.0"), VendorTBar.HelloWaitMs, holdOpen: null);
                 // Let it reach the lock and wait there (well inside SendWaitMs).
                 await Task.Delay(50, stop);
                 Check(!waiting.IsCompleted && !obs.Disconnected.IsCompleted, "the call waits for the send lock when the close comes (precondition)");

@@ -38,7 +38,7 @@ Dat is alles. De lampjes bovenaan tonen *Controller: verbonden* en *Bediening: a
 
 ## VJster
 
-**VJster 1.6.0** regelt het tempo van een YouTube-video vanaf je Stream Deck: draai aan een draaiknop en de video gaat sneller of langzamer terwijl hij speelt; een toets zet 0.5x, 1x of 2x. Het werkt in een Chrome-tabblad, in een OBS-browserbron of in allebei; er gaat niets van deze computer af.
+**VJster 1.7.0** regelt het tempo van een YouTube-video vanaf je Stream Deck: draai aan een draaiknop en de video gaat sneller of langzamer terwijl hij speelt; een toets zet 0.5x, 1x of 2x. Het werkt in een Chrome-tabblad, in een OBS-browserbron of in allebei; er gaat niets van deze computer af.
 
 <img src="../../vjster/install-steps.svg" alt="VJster in drie stappen: 1, zorg voor de toetsen (Fadester for OBS in Stream Deck, of Fadester Companion); 2, voeg de VJster-extensie toe uit de Chrome Web Store; 3, speel een YouTube-video af en draai aan de draaiknop: het tempo volgt." width="900">
 

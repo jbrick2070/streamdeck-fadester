@@ -38,7 +38,7 @@ Fadester Companion 讓你在 Windows 上用 Xbox 或其他 XInput 遊戲控制�
 
 ## VJster
 
-**VJster 1.6.0** 讓你用 Stream Deck 控制 YouTube 影片的速度：轉動旋鈕，影片會在播放中加快或放慢；按一個鍵即可設為 0.5x、1x 或 2x。它可用於 Chrome 分頁、OBS 瀏覽器來源或兩者；任何資料都不會離開這台電腦。
+**VJster 1.7.0** 讓你用 Stream Deck 控制 YouTube 影片的速度：轉動旋鈕，影片會在播放中加快或放慢；按一個鍵即可設為 0.5x、1x 或 2x。它可用於 Chrome 分頁、OBS 瀏覽器來源或兩者；任何資料都不會離開這台電腦。
 
 <img src="../../vjster/install-steps.svg" alt="VJster 三步驟：1，取得按鍵（Stream Deck 中的 Fadester for OBS，或 Fadester Companion）；2，從 Chrome Web Store 加入 VJster 擴充功能；3，播放 YouTube 影片並轉動旋鈕：速度會跟著變化。" width="900">
 

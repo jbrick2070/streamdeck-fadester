@@ -1829,7 +1829,7 @@ function New-LeftFixture([string]$app, [string[]]$leftovers, [string[]]$refs = @
   if (-not $NoOwn) {
     $own = Join-Path $plugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin'
     $null = New-Item -ItemType Directory -Force -Path $own
-    Set-Content -LiteralPath (Join-Path $own 'manifest.json') -Value '{ "Version": "1.6.0.0" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $own 'manifest.json') -Value '{ "Version": "1.7.0.0" }' -Encoding ascii
   }
   foreach ($l in $leftovers) {
     $dir = Join-Path $plugins $l
@@ -1938,7 +1938,7 @@ function Test-LeftAll {
     Check ((Folder-Hash (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')) -eq $sdProfiles) 'Stream Deck''s layouts are never written'
     Check ((Test-Path -LiteralPath (Join-Path $sd 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json')) -and (Test-Path -LiteralPath (Join-Path $od 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json'))) 'the live io.github plugin is never moved'
     Check ($r.Log -cmatch 'Summary \[MOVED-LEFT-VJSTER-SD\]: Replaced the separate VJster plugin in Stream Deck') 'the result says what was replaced in Stream Deck, in plain words'
-    Check ($r.Log -cmatch 'Summary \[UPGRADED-OPENDECK\]: Replaced your older Fadester for OBS in OpenDeck with \d+\.\d+\.\d+\. Your keys') 'the result says the older Fadester for OBS was replaced, its version in three parts (the manifest says 1.6.0.0)'
+    Check ($r.Log -cmatch 'Summary \[UPGRADED-OPENDECK\]: Replaced your older Fadester for OBS in OpenDeck with \d+\.\d+\.\d+\. Your keys') 'the result says the older Fadester for OBS was replaced, its version in three parts (the manifest says 1.7.0.0)'
     Check ($r.Log -cmatch 'Summary \[UPGRADED-VJSTER-OD\]: Replaced the separate VJster plugin in OpenDeck') 'the result says the VJster plugin was replaced in OpenDeck'
     Check ($r.Log -cnotmatch 'Summary \[[A-Z-]+\][^\r\n]*Moved aside') 'no result line names the backup folder (it is in the log and Help)'
     Check ($r.Log -cnotmatch 'Summary \[FIN-(OLDID-OD|VJSTER-OD|OD-UPGRADE)') 'no OpenDeck leftover sentence on the last page'
@@ -1991,7 +1991,7 @@ function Test-LeftGuards {
     Remove-LeftFixtures
     $realPlugins = Join-Path $local 'plugins-elsewhere'
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $realPlugins $vj), (Join-Path $realPlugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin')
-    Set-Content -LiteralPath (Join-Path $realPlugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json') -Value '{ "Version": "1.6.0.0" }' -Encoding ascii
+    Set-Content -LiteralPath (Join-Path $realPlugins 'io.github.jbrick2070.fadester-for-obs.sdPlugin\manifest.json') -Value '{ "Version": "1.7.0.0" }' -Encoding ascii
     Set-Content -LiteralPath (Join-Path $realPlugins "$vj\manifest.json") -Value '{ "Version": "0.9.0.0" }' -Encoding ascii
     $null = New-Item -ItemType Directory -Force -Path (Join-Path $env:APPDATA 'Elgato\StreamDeck\ProfilesV3')
     & cmd.exe /c mklink /J "$(Join-Path $env:APPDATA 'Elgato\StreamDeck\Plugins')" "$realPlugins" | Out-Null

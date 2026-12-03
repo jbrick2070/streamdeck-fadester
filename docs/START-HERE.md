@@ -18,12 +18,12 @@ Quick start in other languages: [Deutsch](quickstart/de.md#start-here) · [Espa�
 
 ## The pieces
 
-- **Fadester for OBS**: the Stream Deck and OpenDeck plugin, with the 7 VJster video actions.
+- **Fadester for OBS**: the Stream Deck and OpenDeck plugin, with the VJster video actions.
 - **Fadester Companion**: desktop app for Xbox / XInput controllers and TourBox on Windows, and TourBox on the Mac (not notarized; TourBox control of OBS not yet rehearsed on a Mac); also the whole-mix audio provider.
 - **Midi Fadester**: OBS Studio 33 plugin for APC40 mkII and other MIDI desks, a smooth in-process Studio Mode T-bar, and 18 shared fader/FX slots.
 - **Visual Sidechain**: part of Midi Fadester since 0.9.0: audio-reactive shaders (with a global 3 Hz flash ceiling), Audio Modulator, tempo grid, Panic / Restore visuals, and Tape Deck video speed control.
 - **Playlister**: OBS Studio 33 plugin for multi-clip video playlists with transport controls.
-- **VJster Chrome extension**: playback speed and YouTube quality in Chrome tabs.
+- **VJster Chrome extension**: playback speed, clip/A–B looping and YouTube quality in Chrome tabs, with a standalone Chrome Side Panel.
 
 **Several at once on Windows?** The **Fadester Suite Setup** ([`installer/`](../installer/README.md)), `Fadester-Suite-Setup-<version>-Windows-x64.exe` in every release from 1.5.0, installs any mix in one pass. Each piece keeps its own version and entry in **Installed apps**; it never closes OBS and never replaces a newer component. Uninstalling its own **Fadester Suite** entry removes the parts it installed and nothing that was there before. The VJster Chrome extension comes from the Chrome Web Store; the setup's last page links to it. It is not code-signed yet.
 
@@ -45,7 +45,7 @@ Install **only** the listed items, in order. Visual Sidechain comes with Midi Fa
 | **An Xbox or XInput controller** (Windows) | 1. OBS Studio 33.x<br>2. **Fadester Companion** (Windows)<br>3. Tick **Use an Xbox or XInput game controller** on the **Setup** tab, then click **Stop** and **Start**; the right trigger then drives the Studio Mode T-bar<br>4. *(Optional)* **Visual Sidechain** (comes with Midi Fadester 0.9.0 or later), **Playlister**, **Midi Fadester**, **VJster Chrome extension** | 1. [Fadester Companion — First five minutes (game controller)](../tourbox/README.md#first-five-minutes-game-controller)<br>2. [Visual Sidechain (in Midi Fadester)](https://github.com/jbrick2070/midi-fadester/blob/main/docs/VISUAL-SIDECHAIN.md)<br>3. [Playlister — Install](https://github.com/jbrick2070/obs-playlister#install) |
 | **Nothing** (mouse/keyboard + OBS only) | 1. OBS Studio 33.x<br>2. Install whichever OBS plugins match your show:<br>   - **Playlister** for persistent playlists of clips<br>   - **Midi Fadester**, which includes **Visual Sidechain**, for audio-reactive shaders, Audio Modulator, and Tape Deck Browser Sources | 1. [Playlister — Install](https://github.com/jbrick2070/obs-playlister#install)<br>2. [Visual Sidechain (in Midi Fadester)](https://github.com/jbrick2070/midi-fadester/blob/main/docs/VISUAL-SIDECHAIN.md) |
 
-> **One VJster link owner at a time.** Fadester for OBS, the standalone VJster plugin and Fadester Companion all use port `48150` for VJster. With Fadester for OBS, do **not** also install the standalone VJster plugin (it already has all seven VJster actions); if you also run Fadester Companion, turn VJster off in one of them. A grey *VJster: on your Stream Deck* light in Fadester Companion means all is well.
+> **One VJster link owner at a time.** Fadester for OBS, the standalone VJster plugin and Fadester Companion all use port `48150` for VJster. With Fadester for OBS, do **not** also install the standalone VJster plugin (Fadester for OBS already includes the VJster actions); if you also run Fadester Companion, turn VJster off in one of them. A grey *VJster: on your Stream Deck* light in Fadester Companion means all is well.
 
 ---
 
@@ -74,7 +74,7 @@ One set of English terms across the suite, so nothing has two names ([NAMES.md](
 
 | Term | What it means | What it is NOT |
 |---|---|---|
-| **Fadester for OBS** | The Stream Deck and OpenDeck plugin, with the 7 VJster actions | Not bare `"Fadester"` or `"Stream Deck companion"` |
+| **Fadester for OBS** | The Stream Deck and OpenDeck plugin, with the VJster actions | Not bare `"Fadester"` or `"Stream Deck companion"` |
 | **Fadester Companion** | The desktop app for Xbox / XInput, TourBox and the whole-mix audio | Not Bitfocus Companion, not the Stream Deck plugin |
 | **Whole mix** | Every public OBS mixer input moved together, keeping their balance | **All OBS mixer inputs** is the picker option that selects it; Midi Fadester's **Master** strip is one single fader |
 | **Restore visuals** vs **Restore mix** | **Restore visuals** undoes Visual Sidechain's **Panic** (hold `0.8 s`); **Restore mix** returns the Whole mix to its balance | Never bare `"Restore"` |

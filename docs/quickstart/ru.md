@@ -56,7 +56,7 @@ Fadester for OBS выводит OBS Studio на ваш Stream Deck: сцены, 
 
 <img src="../../docs/images/opendeck-steps.svg" alt="Fadester for OBS в OpenDeck за три шага: 1, запустите OpenDeck с подключённым пультом и закрытой программой Stream Deck; 2, установите Fadester for OBS через менеджер плагинов; 3, выберите раскладку в списке профилей под именем пульта." width="900">
 
-1. **Запустите OpenDeck.** Подключите пульт, закройте программу Stream Deck и запустите [OpenDeck](https://github.com/nekename/OpenDeck/releases). Этому плагину нужен [Node.js](https://nodejs.org/) 24 или новее.
+1. **Запустите OpenDeck.** Подключите пульт, закройте программу Stream Deck и запустите [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest). Этому плагину нужен [Node.js](https://nodejs.org/) 24 или новее.
 2. **Установите Fadester.** В менеджере плагинов OpenDeck установите **Fadester for OBS**, если он есть в списке, или нажмите кнопку установки из файла и выберите [загрузку Fadester](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin).
 3. **Выберите раскладку** в списке профилей под именем пульта: **Fadester Starter +** для Plus, **Fadester Starter 15 Keys** для 15 клавиш, **Fadester Starter Mini** для Mini. На других моделях перетащите **Scene** на клавишу.
 
@@ -67,7 +67,7 @@ Fadester for OBS выводит OBS Studio на ваш Stream Deck: сцены, 
 <a id="suite"></a>
 ## Fadester for OBS и VJster в одном плагине
 
-Fadester for OBS — один плагин с девятнадцатью действиями: двенадцать от Fadester и семь от VJster.
+Fadester for OBS — один плагин со всеми действиями Fadester для OBS и VJster для YouTube.
 
 1. **Установите Fadester for OBS один раз**, в Stream Deck или в OpenDeck (см. выше).
 2. **Действия VJster — в том же списке**, в категории *Fadester for OBS*: **VJster Speed**, **VJster Quality** и другие.

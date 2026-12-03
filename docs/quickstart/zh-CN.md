@@ -54,7 +54,7 @@ Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场�
 
 <img src="../../docs/images/opendeck-steps.svg" alt="三步在 OpenDeck 中使用 Fadester for OBS：1，连接 Deck、关闭 Stream Deck 软件后启动 OpenDeck；2，从插件管理器安装 Fadester for OBS；3，在 Deck 名称下方的配置文件列表中选择布局。" width="900">
 
-1. **启动 OpenDeck。** 连接 Deck，关闭 Stream Deck 软件，然后启动 [OpenDeck](https://github.com/nekename/OpenDeck/releases)。本插件需要 [Node.js](https://nodejs.org/) 24 或更高版本。
+1. **启动 OpenDeck。** 连接 Deck，关闭 Stream Deck 软件，然后启动 [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest)。本插件需要 [Node.js](https://nodejs.org/) 24 或更高版本。
 2. **安装 Fadester。** 如果 OpenDeck 的插件管理器中列有 **Fadester for OBS**，直接安装；否则用从文件安装的按钮选择 [Fadester 下载文件](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin)。
 3. 在 Deck 名称下方的配置文件列表中 **选择布局**：Plus 选 **Fadester Starter +**，15 键选 **Fadester Starter 15 Keys**，Mini 选 **Fadester Starter Mini**。其他型号请把 **场景** 拖到一个按键上。
 
@@ -65,7 +65,7 @@ Fadester for OBS 把 OBS Studio 放到你的 Stream Deck 上：场景、转场�
 <a id="suite"></a>
 ## 同一个插件中的 Fadester for OBS 和 VJster
 
-Fadester for OBS 是一个包含十九个操作的插件：十二个来自 Fadester，七个来自 VJster。
+Fadester for OBS 是一个包含全部 Fadester（OBS）操作与 VJster（YouTube）操作的插件。
 
 1. **只需安装一次 Fadester for OBS**，装在 Stream Deck 或 OpenDeck 中（见上文）。
 2. **VJster 的操作在同一个列表中**，位于 *Fadester for OBS* 类别：**VJster 速度**、**VJster 画质** 等。

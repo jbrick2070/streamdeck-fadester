@@ -38,15 +38,17 @@ Hepsi bu kadar. Üstteki ışıklar *Kumanda: bağlı* ve *Kontroller: açık* g
 
 ## VJster
 
-**VJster 1.8.0**, Stream Deck'inizden veya Chrome yan panelinden bir YouTube videosunun hızını ve döngüsünü yönetir: bir kadranı çevirin, video oynarken hızlanır veya yavaşlar; tuşlar 0.5x, 1x, 2x yapar ya da klibi döngüler. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
+**VJster 1.8.0**, bir YouTube videosunun hızını ve döngüsünü doğrudan Chrome yan panelinden ya da Stream Deck, OpenDeck, TourBox, Xbox kumandası veya Fadester Desk üzerinden yönetir. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
 
-<img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, tuşları edinin (Stream Deck'te Fadester for OBS ya da Fadester Companion); 2, VJster uzantısını Chrome Web Store'dan ekleyin; 3, bir YouTube videosu oynatın ve kadranı çevirin: hız onu izler." width="900">
+<img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, VJster uzantısını Chrome Web Store'dan ekleyin; 2, yan paneli açmak için VJster simgesine tıklayın; 3, bir YouTube videosu oynatın ve yan panelden hızı veya döngüyü yönetin (isteğe bağlı olarak bir kumanda bağlayın)." width="900">
 
-1. **Tuşları edinin.** **Fadester for OBS**'i [sürümler sayfasından](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) kurun; sekiz VJster eylemi içindedir. Zaten 0.9.0 veya daha yenisi var mı? Bu adımı atlayın. Ayrı VJster eklentisi sürümler sayfasında yoktur: kaynak koddan derlenir ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin. Simgesine tıkladığınızda yan panel açılır.
-3. **Deneyin.** **VJster Speed**'i bir kadrana veya **VJster Speed Preset**'i bir tuşa sürükleyin (Stream Deck eylem adlarını İngilizce gösterir; VJster eklentisinde adları **Speed** ve **Speed Preset**'tir, ya da bir VJster profiline geçin). Chrome'da bir YouTube videosu oynatın. Birkaç saniye içinde HIZ şeridi (İngilizcesi SPEED) veya 1x tuşu oynadığını gösterir. Kadranı çevirin.
+1. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin (Chrome 116 veya daha yenisi).
+2. **Yan paneli açın.** Chrome araç çubuğundaki VJster simgesine tıklayın. Herhangi bir kumanda uygulaması veya OBS olmadan tek başına çalışır.
+3. **Oynatın ve deneyin.** Chrome'da bir YouTube videosu oynatın (zaten açık olan bir sekmeyi bir kez yenileyin), sonra yan panelde bir hıza veya **Klibi döngüle** düğmesine tıklayın.
 
-Hepsi bu kadar. Şeritte **UZANTI KAPALI** (İngilizcesi EXTENSION OFF) yazıyorsa [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) içindeki *When something is off* (İngilizce) bölümüne bakın.
+**İsteğe bağlı: kumanda bağlayın.** Stream Deck veya OpenDeck için [sürümler sayfasından](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) **Fadester for OBS**'i kurun (VJster eylemleri içindedir). TourBox veya Xbox kumandası için **Fadester Companion**'ı kurun: Windows'ta [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4)'dan, macOS'ta (TourBox) [sürümler sayfasından](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (Apple Silicon için `arm64`, Intel için `x64`).
+
+Hepsi bu kadar. Bir tuşta **UZANTI KAPALI** yazıyorsa [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) içindeki *When something is off* (İngilizce) bölümüne bakın.
 
 [Tam kılavuz (İngilizce)](../../vjster/README.md)
 
@@ -54,13 +56,13 @@ Hepsi bu kadar. Şeritte **UZANTI KAPALI** (İngilizcesi EXTENSION OFF) yazıyor
 
 ## VJster: kurulum
 
-VJster ile Stream Deck'iniz, TourBox'ınız veya oyun kumandanız Chrome'daki bir YouTube videosunun hızını ve kalitesini değiştirir.
+VJster ile Chrome yan panelinden veya Stream Deck, OpenDeck, TourBox ya da oyun kumandanızdan bir YouTube videosunun hızını, döngüsünü ve kalitesini değiştirin.
 
-<img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, tuşları edinin (Stream Deck'te Fadester for OBS ya da Fadester Companion); 2, VJster uzantısını Chrome Web Store'dan ekleyin; 3, bir YouTube videosu oynatın ve kadranı çevirin: hız onu izler." width="900">
+<img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, VJster uzantısını Chrome Web Store'dan ekleyin; 2, yan paneli açmak için VJster simgesine tıklayın; 3, bir YouTube videosu oynatın ve yan panelden hızı veya döngüyü yönetin (isteğe bağlı olarak bir kumanda bağlayın)." width="900">
 
-1. **Tuşları edinin.** [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)'i Stream Deck'e kurun: eylem listesinde sekiz **VJster** eylemi zaten vardır. (TourBox veya oyun kumandası mı kullanıyorsunuz? [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4)'ı kurun ve kontrollerini başlatın.)
-2. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin (Chrome 116 veya daha yenisi).
-3. **Deneyin.** **VJster Speed**'i bir tuşa veya kadrana koyun ve Chrome'da bir YouTube videosu oynatın. Birkaç saniye içinde tuş oynayan videoyu gösterir; kadranı çevirin, video onu izler. Zaten açık olan bir sekmeyi bir kez yenileyin.
+1. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin (Chrome 116 veya daha yenisi).
+2. **Yan paneli açın.** Chrome araç çubuğundaki VJster simgesine tıklayın.
+3. **Oynatın ve deneyin.** Chrome'da bir YouTube videosu oynatın (zaten açık olan bir sekmeyi bir kez yenileyin) ve yan panelde bir hıza veya **Klibi döngüle** düğmesine tıklayın. İsteğe bağlı: Stream Deck/OpenDeck için [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) veya TourBox/oyun kumandası için Fadester Companion (Windows: [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4); Mac TourBox: [sürümler sayfası](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), Apple Silicon için `arm64`, Intel için `x64`).
 
 Hepsi bu kadar. OBS'in açık olması gerekmez.
 

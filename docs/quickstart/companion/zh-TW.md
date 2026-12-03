@@ -38,15 +38,17 @@ Fadester Companion 讓你在 Windows 上用 Xbox 或其他 XInput 遊戲控制�
 
 ## VJster
 
-**VJster 1.8.0** 讓你用 Stream Deck 或 Chrome 側邊面板控制 YouTube 影片的速度與循環：轉動旋鈕，影片會在播放中加快或放慢；按鍵可設為 0.5x、1x、2x 或循環目前影片。它可用於 Chrome 分頁、OBS 瀏覽器來源或兩者；任何資料都不會離開這台電腦。
+**VJster 1.8.0** 可直接透過 Chrome 側邊面板，或搭配 Stream Deck、OpenDeck、TourBox、Xbox 控制器與 Fadester Desk 控制 YouTube 影片的速度與循環。它適用於 Chrome 分頁、OBS 瀏覽器來源或兩者同時使用；不會有任何資料離開這台電腦。
 
-<img src="../../vjster/install-steps.svg" alt="VJster 三步驟：1，取得按鍵（Stream Deck 中的 Fadester for OBS，或 Fadester Companion）；2，從 Chrome Web Store 加入 VJster 擴充功能；3，播放 YouTube 影片並轉動旋鈕：速度會跟著變化。" width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster 三步上手：1，從 Chrome 線上應用程式商店加入 VJster 擴充功能；2，按一下 VJster 圖示開啟側邊面板；3，播放 YouTube 影片並在側邊面板中控制速度或循環（亦可選擇配對控制器）。" width="900">
 
-1. **取得按鍵。** 從[發行頁面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)安裝 **Fadester for OBS**，其中包含八個 VJster 動作。已有 0.9.0 或更新版本？略過這一步。獨立的 VJster 外掛不在發行頁面上，需要從原始碼建置（[For developers](../../vjster/INSTALL.md#for-developers)）。
-2. **加入 Chrome 擴充功能。** 加入 [Chrome Web Store 中的 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)。按一下工具列圖示即可開啟側邊面板。
-3. **試試看。** 把 **VJster 速度** 拖到旋鈕上，或把 **VJster 速度預設** 拖到按鍵上（在 VJster 外掛程式中名為 **速度** 和 **速度預設**，也可以切換到某個 VJster 設定檔）。在 Chrome 播放一個 YouTube 影片。幾秒內，速度 觸控條（或 1x 鍵）會顯示正在播放。轉動旋鈕。
+1. **加入 Chrome 擴充功能。** 從 [Chrome 線上應用程式商店加入 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)（Chrome 116 或更新版本）。
+2. **開啟側邊面板。** 按一下 Chrome 工具列中的 VJster 圖示。不需控制器應用程式或 OBS 就能單獨使用。
+3. **播放並試用。** 在 Chrome 中播放 YouTube 影片（已開啟的分頁請重新整理一次），然後在側邊面板中按一下速度預設或**循環目前影片**。
 
-就這樣。如果觸控條上顯示 **擴充功能未開啟**，請參閱 [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) 中的 *When something is off*（英文）。
+**選用：配對控制器。** Stream Deck 或 OpenDeck 請從[發佈頁面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)安裝 **Fadester for OBS**（已內建 VJster 動作）。TourBox 或 Xbox 控制器請安裝 **Fadester Companion**：Windows 可從 [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 取得，macOS（TourBox）請從[發佈頁面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)下載（Apple Silicon 選 `arm64`，Intel 選 `x64`）。
+
+就這樣。若硬體按鍵顯示 **擴充功能未連線**，請參閱 [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) 的 *When something is off*（英文）。
 
 [完整指南（英文）](../../vjster/README.md)
 
@@ -54,15 +56,15 @@ Fadester Companion 讓你在 Windows 上用 Xbox 或其他 XInput 遊戲控制�
 
 ## VJster：安裝
 
-有了 VJster，你的 Stream Deck、TourBox 或遊戲控制器就能改變 Chrome 中 YouTube 影片的速度和畫質。
+使用 VJster，可直接從 Chrome 側邊面板，或透過 Stream Deck、OpenDeck、TourBox 與遊戲控制器調整 YouTube 影片的速度、循環與畫質。
 
-<img src="../../vjster/install-steps.svg" alt="VJster 三步驟：1，取得按鍵（Stream Deck 中的 Fadester for OBS，或 Fadester Companion）；2，從 Chrome Web Store 加入 VJster 擴充功能；3，播放 YouTube 影片並轉動旋鈕：速度會跟著變化。" width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster 三步上手：1，從 Chrome 線上應用程式商店加入 VJster 擴充功能；2，按一下 VJster 圖示開啟側邊面板；3，播放 YouTube 影片並在側邊面板中控制速度或循環（亦可選擇配對控制器）。" width="900">
 
-1. **取得按鍵。** 在 Stream Deck 安裝 [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)：它的動作清單中已經有八個 **VJster** 動作。（使用 TourBox 或遊戲控制器？請安裝 [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 並啟動其控制。）
-2. **加入 Chrome 擴充功能。** 加入 [Chrome Web Store 中的 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)（Chrome 116 或更新版本）。
-3. **試試看。** 把 **VJster 速度** 放到按鍵或旋鈕上，然後在 Chrome 播放一個 YouTube 影片。幾秒內按鍵會顯示正在播放的影片；轉動旋鈕，影片就會跟著變化。已開啟的分頁請重新整理一次。
+1. **加入 Chrome 擴充功能。** 從 [Chrome 線上應用程式商店加入 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)（Chrome 116 或更新版本）。
+2. **開啟側邊面板。** 按一下 Chrome 工具列中的 VJster 圖示。
+3. **播放並試用。** 在 Chrome 中播放 YouTube 影片（已開啟的分頁請重新整理一次），並在側邊面板中按一下速度或**循環目前影片**。選用：Stream Deck/OpenDeck 安裝 [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)，TourBox/遊戲控制器安裝 Fadester Companion（Windows：[Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4)；Mac TourBox：[發佈頁面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)，Apple Silicon 選 `arm64`，Intel 選 `x64`）。
 
-就這樣。OBS 不需要開啟。
+就這樣。不需要開啟 OBS。
 
 [完整指南（英文）](../../vjster/INSTALL.md)
 

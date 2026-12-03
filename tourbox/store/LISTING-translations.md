@@ -16,7 +16,7 @@ Sie haben eine TourBox? Die steuert derselbe Companion auch: Das Dial ist Ihr T-
 
 Er arbeitet weiter, während OBS im Vordergrund ist, spricht nur mit OBS und VJster auf Ihrem eigenen Computer und sendet nichts ins Internet.
 
-Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSocket-Servereinstellungen). Der T-Bar benötigt den Studio-Modus und entweder OBS Studio 33 oder Midi Fadester 1.7.0 in OBS. Kostenlos und quelloffen (GPL-2.0-or-later).
+Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSocket-Servereinstellungen). Der T-Bar benötigt den Studio-Modus und entweder OBS Studio 33 oder Midi Fadester 1.7.0 oder neuer in OBS. Kostenlos und quelloffen (GPL-2.0-or-later).
 
 **Short description:** Ihr Gamecontroller als Bildmischer für OBS Studio: ein echter T-Bar am rechten Trigger, Szenen auf dem Steuerkreuz, Musik am linken Trigger.
 
@@ -53,7 +53,7 @@ Aprieta el gatillo derecho de un mando de Xbox u otro mando XInput como si fuera
 
 Sigue funcionando con OBS en primer plano, solo se comunica con OBS y con VJster en tu propio ordenador y no envía nada a internet.
 
-Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket). El T-bar necesita el Modo Estudio y OBS Studio 33 o Midi Fadester 1.7.0 en OBS. Gratuito y de código abierto (GPL-2.0-or-later).
+Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket). El T-bar necesita el Modo Estudio y OBS Studio 33 o Midi Fadester 1.7.0 o posterior en OBS. Gratuito y de código abierto (GPL-2.0-or-later).
 
 **Short description:** Tu mando de juego, ahora un mezclador de vídeo para OBS Studio: un T-bar de verdad en el gatillo derecho, escenas en la cruceta y música en el gatillo izquierdo.
 
@@ -90,7 +90,7 @@ Vous avez une TourBox ? Le même companion la pilote aussi : le Dial est votre T
 
 Il continue de fonctionner quand OBS est au premier plan, ne communique qu’avec OBS et VJster sur votre propre ordinateur, et n’envoie rien sur Internet.
 
-Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres du serveur WebSocket). Le T-bar nécessite le Mode studio et OBS Studio 33 ou Midi Fadester 1.7.0 dans OBS. Gratuit et open source (GPL-2.0-or-later).
+Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres du serveur WebSocket). Le T-bar nécessite le Mode studio et OBS Studio 33 ou Midi Fadester 1.7.0 ou ultérieur dans OBS. Gratuit et open source (GPL-2.0-or-later).
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
 
@@ -127,7 +127,7 @@ Hai una TourBox? Lo stesso companion la controlla: il Dial è il tuo T-bar, Scro
 
 Continua a funzionare con OBS in primo piano, comunica solo con OBS e con VJster sul tuo computer e non invia nulla su Internet.
 
-Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni server WebSocket). Il T-bar richiede la Modalità studio e OBS Studio 33 oppure Midi Fadester 1.7.0 in OBS. Gratuito e open source (GPL-2.0-or-later).
+Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni server WebSocket). Il T-bar richiede la Modalità studio e OBS Studio 33 oppure Midi Fadester 1.7.0 o successivo in OBS. Gratuito e open source (GPL-2.0-or-later).
 
 **Short description:** Il tuo controller di gioco diventa un mixer video per OBS Studio: un vero T-bar sul grilletto destro, le scene sul D-pad, la musica sul grilletto sinistro.
 
@@ -164,7 +164,7 @@ TourBox をお持ちですか？同じコンパニオンで操作できます。
 
 OBS が前面にあっても動作し続け、通信するのは同じコンピューター上の OBS と VJster だけで、インターネットには何も送りません。
 
-WebSocket サーバーを有効にした OBS Studio が必要です（ツール → WebSocket サーバー設定）。T バーにはスタジオモードと、OBS Studio 33 または OBS に入れた Midi Fadester 1.7.0 が必要です。無料のオープンソース（GPL-2.0-or-later）です。
+WebSocket サーバーを有効にした OBS Studio が必要です（ツール → WebSocket サーバー設定）。T バーにはスタジオモードと、OBS Studio 33 または OBS に入れた Midi Fadester 1.7.0 以降が必要です。無料のオープンソース（GPL-2.0-or-later）です。
 
 **Short description:** ゲームコントローラーが OBS Studio のビデオスイッチャーに。右トリガーは本物の T バー、十字キーでシーン、左トリガーで音楽。
 
@@ -201,7 +201,7 @@ TourBox가 있으십니까? 같은 컴패니언으로 조작할 수 있습니다
 
 OBS가 앞에 있어도 계속 작동하며, 같은 컴퓨터의 OBS와 VJster하고만 통신하고 인터넷으로는 아무것도 보내지 않습니다.
 
-WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket 서버 설정). T바를 쓰려면 스튜디오 모드와 함께 OBS Studio 33 또는 OBS에 설치한 Midi Fadester 1.7.0이 필요합니다. 무료 오픈 소스입니다(GPL-2.0-or-later).
+WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket 서버 설정). T바를 쓰려면 스튜디오 모드와 함께 OBS Studio 33 또는 OBS에 설치한 Midi Fadester 1.7.0 이상이 필요합니다. 무료 오픈 소스입니다(GPL-2.0-or-later).
 
 **Short description:** 게임 컨트롤러가 OBS Studio용 비디오 스위처로: 오른쪽 트리거는 진짜 T바, 십자키는 장면, 왼쪽 트리거는 음악.
 
@@ -238,7 +238,7 @@ Fadester Companion превращает контроллеры, которые �
 
 Он продолжает работать, когда OBS на переднем плане, общается только с OBS и VJster на вашем компьютере и ничего не отправляет в интернет.
 
-Нужен OBS Studio с включённым сервером WebSocket (Сервис → Настройки сервера WebSocket). Для T-bar нужен Режим студии и OBS Studio 33 либо Midi Fadester 1.7.0 в OBS. Бесплатно и с открытым исходным кодом (GPL-2.0-or-later).
+Нужен OBS Studio с включённым сервером WebSocket (Сервис → Настройки сервера WebSocket). Для T-bar нужен Режим студии и OBS Studio 33 либо Midi Fadester 1.7.0 или новее в OBS. Бесплатно и с открытым исходным кодом (GPL-2.0-or-later).
 
 **Short description:** Ваш геймпад — теперь видеомикшер для OBS Studio: настоящий T-bar на правом триггере, сцены на крестовине, музыка на левом триггере.
 
@@ -275,7 +275,7 @@ Fadester Companion 把你已有的控制器变成 OBS Studio 的手动视频切�
 
 OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 通信，不向互联网发送任何内容。
 
-需要开启 WebSocket 服务器的 OBS Studio（工具 → WebSocket 服务器设置）。T-bar 需要工作室模式，以及 OBS Studio 33 或 OBS 中的 Midi Fadester 1.7.0。免费开源（GPL-2.0-or-later）。
+需要开启 WebSocket 服务器的 OBS Studio（工具 → WebSocket 服务器设置）。T-bar 需要工作室模式，以及 OBS Studio 33 或 OBS 中的 Midi Fadester 1.7.0 或更高版本。免费开源（GPL-2.0-or-later）。
 
 **Short description:** 你的游戏手柄，变身 OBS Studio 视频切换台：右扳机是真正的 T-bar，方向键切换场景，左扳机控制音乐。
 
@@ -312,7 +312,7 @@ Fadester Companion 把你手上的控制器變成 OBS Studio 的手動視訊切�
 
 OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，不會傳送任何內容到網際網路。
 
-需要開啟 WebSocket 伺服器的 OBS Studio（工具 → WebSocket 伺服器設定）。T-bar 需要工作室模式，以及 OBS Studio 33 或 OBS 中的 Midi Fadester 1.7.0。免費且開放原始碼（GPL-2.0-or-later）。
+需要開啟 WebSocket 伺服器的 OBS Studio（工具 → WebSocket 伺服器設定）。T-bar 需要工作室模式，以及 OBS Studio 33 或 OBS 中的 Midi Fadester 1.7.0 或更新版本。免費且開放原始碼（GPL-2.0-or-later）。
 
 **Short description:** 你的遊戲控制器，變身 OBS Studio 視訊切換台：右扳機是真正的 T-bar，十字鍵切換場景，左扳機控制音樂。
 
@@ -349,7 +349,7 @@ Heb je een TourBox? Dezelfde Companion bedient die ook: de Dial is je T-bar, met
 
 De app blijft werken terwijl OBS op de voorgrond staat, praat alleen met OBS en VJster op je eigen computer en stuurt niets naar internet.
 
-Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Server Instellingen). De T-bar heeft de Studiomodus nodig en OBS Studio 33 of Midi Fadester 1.7.0 in OBS. Gratis en open source (GPL-2.0-or-later).
+Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Server Instellingen). De T-bar heeft de Studiomodus nodig en OBS Studio 33 of Midi Fadester 1.7.0 of nieuwer in OBS. Gratis en open source (GPL-2.0-or-later).
 
 **Short description:** Je gamecontroller als beeldmixer voor OBS Studio: een echte T-bar op de rechtertrigger, scènes op de D-pad, muziek op de linkertrigger.
 
@@ -386,7 +386,7 @@ Tem um TourBox? O mesmo Companion também o opera: o Dial é o seu T-bar, o Scro
 
 Ele continua funcionando com o OBS na frente, conversa apenas com o OBS e com o VJster no seu próprio computador e não envia nada para a internet.
 
-Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket). O T-bar precisa do Modo estúdio e do OBS Studio 33 ou do Midi Fadester 1.7.0 no OBS. Gratuito e de código aberto (GPL-2.0-or-later).
+Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket). O T-bar precisa do Modo estúdio e do OBS Studio 33 ou do Midi Fadester 1.7.0 ou posterior no OBS. Gratuito e de código aberto (GPL-2.0-or-later).
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
 
@@ -423,7 +423,7 @@ TourBox'ınız mı var? Aynı Companion onu da çalıştırır: Dial sizin T-bar
 
 OBS öndeyken de çalışmaya devam eder, yalnızca kendi bilgisayarınızdaki OBS ve VJster ile konuşur ve internete hiçbir şey göndermez.
 
-WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Ayarları). T-bar için Stüdyo Modu ile birlikte OBS Studio 33 veya OBS'te Midi Fadester 1.7.0 gerekir. Ücretsiz ve açık kaynak (GPL-2.0-or-later).
+WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Ayarları). T-bar için Stüdyo Modu ile birlikte OBS Studio 33 veya OBS'te Midi Fadester 1.7.0 veya daha yenisi gerekir. Ücretsiz ve açık kaynak (GPL-2.0-or-later).
 
 **Short description:** Oyun kumandanız artık OBS Studio için bir görüntü mikseri: sağ tetikte gerçek bir T-bar, D-pad'de sahneler, sol tetikte müzik.
 

@@ -12,7 +12,7 @@ Got a TourBox? The same companion runs it too: the Dial is your T-bar, Scroll pu
 
 It keeps working while OBS is in front, talks only to OBS and VJster on your own computer, and sends nothing to the internet.
 
-Needs OBS Studio with its WebSocket server turned on (Tools → WebSocket Server Settings). The T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 in OBS. Free and open source (GPL-2.0-or-later).
+Needs OBS Studio with its WebSocket server turned on (Tools → WebSocket Server Settings). The T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 or later in OBS. Free and open source (GPL-2.0-or-later).
 
 ## Short description
 
@@ -45,7 +45,7 @@ OBS · VJ · vision mixer · game controller · Xbox controller · TourBox · li
 
 ## Additional system requirements
 
-OBS Studio with its WebSocket server on (the T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 in OBS). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
+OBS Studio with its WebSocket server on (the T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 or later in OBS). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
 
 ## Copyright and trademark info
 
@@ -53,11 +53,11 @@ OBS Studio with its WebSocket server on (the T-bar needs Studio Mode and either 
 
 ## Support
 
-- Website: https://github.com/jbrick2070/streamdeck-fadester
-- Support: https://jbrick2070.github.io/streamdeck-fadester/help/ (the root of Fadester Help; it opens in the reader's language)
+- Website: https://jbrick2070.github.io/streamdeck-fadester/help/ (the root of Fadester Help; it opens in the reader's language)
+- Support: https://jbrick2070.github.io/streamdeck-fadester/help/ (same localized Fadester Help root)
 - Privacy policy: https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/PRIVACY.md
 
-**Owner's hand step (1.7.0):** the Support address moved from the issue tracker to Fadester Help. Changing it in Partner Center is done by the owner: open the Fadester Companion app in Partner Center, start a new submission, then in **Store listings** → **English**, put the address above in **Support contact info**, and do the same in each of the other twelve languages' listings (the address is the same in every language). Nothing here changes Partner Center by itself.
+**Owner's hand step when updating Partner Center:** confirm both **Website** and **Support contact info** point to `https://jbrick2070.github.io/streamdeck-fadester/help/` across English and all twelve additional store listing languages (the same address serves every language). Nothing here changes Partner Center by itself.
 
 ## Notes for certification (Submission options)
 

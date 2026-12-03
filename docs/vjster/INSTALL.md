@@ -4,11 +4,15 @@ VJster lets Chrome's Side Panel or your Stream Deck, OpenDeck, TourBox, game con
 
 ## Install
 
-<img src="install-steps.svg" alt="VJster in three steps: 1, get the keys (Fadester for OBS in Stream Deck, or Fadester Companion); 2, add the VJster extension from the Chrome Web Store; 3, play a YouTube video and turn the dial: the speed follows." width="900">
+<img src="install-steps.svg" alt="VJster in three steps: 1, add the VJster extension from the Chrome Web Store; 2, click VJster's toolbar icon to open the Side Panel; 3, play a YouTube video and control speed or Loop clip in the Side Panel, or optionally pair a controller." width="900">
 
-1. **Get the keys.** Install [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: its action list already has the eight **VJster** actions. (Using a TourBox or a game controller instead? Install [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) and start its controls.)
-2. **Add the Chrome extension.** Add [VJster from the Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 or later).
-3. **Try it.** Put **VJster Speed** on a key or dial and play a YouTube video in Chrome. Within a few seconds the key shows the video playing; turn the dial and the video follows. A tab that was already open: reload it once.
+1. **Add the Chrome extension.** Add [VJster from the Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 or later).
+2. **Open the Side Panel.** Click VJster's icon in Chrome's toolbar to open its Side Panel beside the video. It works standalone with no controller app or OBS needed.
+3. **Play a video and try it.** Play a YouTube video in Chrome (a tab that was already open: reload it once), then click a speed preset or **Loop clip** in the Side Panel.
+
+**Optional: pair a hardware controller.**
+- **Stream Deck or OpenDeck:** install [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) — its action list already includes the **VJster** actions (put **VJster Speed** on a dial or **VJster Loop** on a key).
+- **TourBox or Xbox / XInput controller:** install **Fadester Companion** and start its controls — on Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) (or the Windows ZIP), and on macOS (TourBox) from the [Fadester Suite releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`Fadester-Companion-macOS-arm64-…zip` for Apple Silicon or `Fadester-Companion-macOS-x64-…zip` for Intel).
 
 That's it. OBS does not need to be open.
 
@@ -43,7 +47,7 @@ Keep the address private (it holds this computer's page key). Stream Deck must b
 
 ## No Fadester for OBS? The separate VJster plugin
 
-For a deck without Fadester for OBS there is the standalone VJster plugin, `com.jbrick2070.vjster` (Stream Deck 7.1 or later; Windows 10 or later, macOS 13.5 or later). It is not attached to the releases: build it with the commands under [For developers](#for-developers), then double-click `com.jbrick2070.vjster.streamDeckPlugin` and Stream Deck installs it with eight VJster actions and four profiles: **VJster Live +** and **VJster Dual +** (Stream Deck +), **VJster Live** (15 keys), **VJster Mini** (Mini). A profile may appear only once a deck of its kind is connected. It has no Elgato Marketplace listing.
+For a deck without Fadester for OBS there is the standalone VJster plugin, `com.jbrick2070.vjster` (Stream Deck 7.1 or later; Windows 10 or later, macOS 13.5 or later). It is not attached to the releases: build it with the commands under [For developers](#for-developers), then double-click `com.jbrick2070.vjster.streamDeckPlugin` and Stream Deck installs it with the VJster actions and four profiles: **VJster Live +** and **VJster Dual +** (Stream Deck +), **VJster Live** (15 keys), **VJster Mini** (Mini). A profile may appear only once a deck of its kind is connected. It has no Elgato Marketplace listing.
 
 With a TourBox and VJster's `/obs` page, Fadester Companion makes the page key itself, on Windows and on the Mac: in the VJster section of its **Setup** tab, choose the **Target** and click **Copy OBS Browser Source URL**, then paste that address into an OBS Browser Source (on Windows, a key made while the controls run works after **Stop** and **Start**). See `tourbox/README.md`.
 

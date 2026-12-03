@@ -54,7 +54,7 @@ Stream Deck +, 15키 Stream Deck, Stream Deck Mini용 레이아웃 14개입니�
 
 <img src="../../docs/images/opendeck-steps.svg" alt="OpenDeck에서 Fadester for OBS를 세 단계로: 1, 덱을 연결하고 Stream Deck 소프트웨어를 닫은 뒤 OpenDeck 시작; 2, 플러그인 관리자에서 Fadester for OBS 설치; 3, 덱 이름 아래 프로필 목록에서 레이아웃 고르기." width="900">
 
-1. **OpenDeck을 시작하세요.** 덱을 연결하고 Stream Deck 소프트웨어를 닫은 뒤 [OpenDeck](https://github.com/nekename/OpenDeck/releases)을 시작하세요. 이 플러그인에는 [Node.js](https://nodejs.org/) 24 이상이 필요합니다.
+1. **OpenDeck을 시작하세요.** 덱을 연결하고 Stream Deck 소프트웨어를 닫은 뒤 [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest)을 시작하세요. 이 플러그인에는 [Node.js](https://nodejs.org/) 24 이상이 필요합니다.
 2. **Fadester를 설치하세요.** OpenDeck의 플러그인 관리자에 **Fadester for OBS**가 있으면 설치하고, 없으면 파일에서 설치하는 버튼으로 [Fadester 다운로드](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin)를 고르세요.
 3. 덱 이름 아래 프로필 목록에서 **레이아웃을 고르세요**: Plus는 **Fadester Starter +**, 15키는 **Fadester Starter 15 Keys**, Mini는 **Fadester Starter Mini**. 다른 모델에서는 **장면**을 키로 끌어다 놓으세요.
 
@@ -65,7 +65,7 @@ OBS의 WebSocket 서버(**도구 → WebSocket 서버 설정**)가 켜져 있으
 <a id="suite"></a>
 ## 하나의 플러그인에 담긴 Fadester for OBS와 VJster
 
-Fadester for OBS는 동작 19개가 들어 있는 플러그인 하나입니다. Fadester의 12개와 VJster의 7개입니다.
+Fadester for OBS는 Fadester의 OBS 동작과 VJster의 YouTube 동작을 모두 담은 플러그인 하나입니다.
 
 1. **Fadester for OBS를 한 번 설치하세요.** Stream Deck이나 OpenDeck에 설치합니다(위 참고).
 2. **VJster 동작은 같은 목록에 있습니다.** *Fadester for OBS* 범주의 **VJster 속도**, **VJster 화질** 등입니다.

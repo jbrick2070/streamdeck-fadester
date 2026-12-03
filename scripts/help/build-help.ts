@@ -14,6 +14,7 @@
  *   {{pi:key}}         the Stream Deck settings pages (Localization.pi of the plugin's <language>.json)
  *   {{plugin:key}}     the plugin's other texts (Localization of the plugin's <language>.json)
  *   {{action:id}}      an action's name in Stream Deck's list (io.github.jbrick2070.fadester-for-obs.<id>)
+ *   {{build:key}}      shared build/release values (e.g. suiteInstaller matching installer/build-suite.ps1)
  * **bold**, [text](ext:name) for an address in pages.json "external", [text](page:id) for another help page, and
  * [text](page:id#anchor) for a step, topic or note on one (the check holds the anchor to the page).
  * The Stream Deck pages' layout lists come from profiles/layouts.json (src/types/layouts.ts, the generated layout guide).
@@ -30,6 +31,11 @@ export const ROOT = resolve(import.meta.dirname, "..", "..");
 export const SOURCE = join(ROOT, "docs", "help-src");
 const PLUGIN_DIR = join(ROOT, "io.github.jbrick2070.fadester-for-obs.sdPlugin");
 const PLUGIN_ID = "io.github.jbrick2070.fadester-for-obs";
+/** Shared release filename pattern matching installer/build-suite.ps1 (checked in tests/help-home.test.ts). */
+export const SUITE_INSTALLER_FILENAME = "Fadester-Suite-Setup-<version>-Windows-x64.exe";
+const BUILD_VALUES: Readonly<Record<string, string>> = {
+  suiteInstaller: SUITE_INSTALLER_FILENAME
+};
 
 export type Platform = "web" | "windows" | "mac";
 type Json = Record<string, unknown>;
@@ -142,6 +148,11 @@ class Words {
 
   /** A placeholder's value in this language. */
   label(kind: string, key: string): string {
+    if (kind === "build") {
+      const value = BUILD_VALUES[key];
+      if (!value) throw new Error(`${this.language}: no build value ${key}`);
+      return value;
+    }
     const all = labels();
     let value: unknown;
     if (kind === "ui") value = deep(this.table, `ui.${key}`) ?? deep(this.english, `ui.${key}`);
@@ -162,7 +173,7 @@ class Words {
   /** Placeholders and {params} filled in; still plain text. */
   resolve(text: string, params: Record<string, string | number> = {}): string {
     return text
-      .replace(/\{\{(ui|companion|pi|plugin|action):([A-Za-z0-9_.-]+)\}\}/g, (_whole, kind: string, key: string) => this.label(kind, key))
+      .replace(/\{\{(ui|companion|pi|plugin|action|build):([A-Za-z0-9_.-]+)\}\}/g, (_whole, kind: string, key: string) => this.label(kind, key))
       .replace(/\{([a-z]+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole));
   }
 

@@ -84,9 +84,11 @@ done
 "$runtime/Fadester Companion T-bar.app/Contents/MacOS/FadesterNativeSlider" --self-test
 "$runtime/Fadester Companion Shortcuts.app/Contents/MacOS/FadesterMacShortcuts" --self-test --map "$shipped/Contents/Resources/presets/map.json"
 if command -v node >/dev/null; then
+  node "$repo/scripts/help/check-archive.mjs" "$check/Fadester Companion" mac
+  node "$repo/scripts/help/check-archive.mjs" "$shipped/Contents/Resources" mac
   node "$repo/tourbox/macos/panel/tests/discovery-server.mjs" "$shipped/Contents/MacOS/Fadester Companion"
 else
-  echo 'node not found: skipped the discovery-server check' >&2
+  echo 'node not found: skipped offline help archive and discovery-server checks' >&2
 fi
 echo "Packed $zip ($(/usr/bin/stat -f %z "$zip") bytes); $(cat "$zip.sha256")"
 echo 'Ad-hoc signed, not notarized. No live OBS, shortcuts, Accessibility, Keychain or GUI used by these checks.'

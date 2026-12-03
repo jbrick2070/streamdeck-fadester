@@ -400,8 +400,8 @@
         "controls": {
           "title": "准备控件",
           "text": {
-            "windows": "点击 Chrome 工具栏中的 VJster 图标即可打开**侧边栏**（速度、**循环当前视频**、**A–B 循环**、画质、**固定标签页**和设置）。在 Stream Deck 中，Fadester for OBS 自带八个 VJster 控件：旋钮用 **{{action:vjster-speed}}**，按键用 **{{action:vjster-speed-step}}**、**{{action:vjster-speed-preset}}** 和 **{{action:vjster-loop}}**。Fadester Companion 运行时，还可以用 TourBox 的 **{{ui:tbKnob}}**（**Side + 按下**切换循环）、Xbox 手柄的右摇杆与 **Menu**（循环），以及 Fadester Desk 的 **{{ui:deskSpeed}}** 一行（在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**）。",
-            "mac": "点击 Chrome 工具栏中的 VJster 图标即可打开**侧边栏**（速度、**循环当前视频**、**A–B 循环**、画质、**固定标签页**和设置）。在 Stream Deck 中，Fadester for OBS 自带八个 VJster 控件：旋钮用 **{{action:vjster-speed}}**，按键用 **{{action:vjster-speed-step}}**、**{{action:vjster-speed-preset}}** 和 **{{action:vjster-loop}}**。Fadester Companion 运行时，还可以用 TourBox 的 **{{ui:tbKnob}}**（**Side + 按下**切换循环），以及 Fadester Desk 的 **{{ui:deskSpeed}}** 一行（在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**）。"
+            "windows": "点击 Chrome 工具栏中的 VJster 图标即可打开**侧边栏**（速度、**循环当前视频**、**A–B 循环**、画质、**固定标签页**和设置）。在 Stream Deck 中，Fadester for OBS 自带 VJster 控件：旋钮用 **{{action:vjster-speed}}**，按键用 **{{action:vjster-speed-step}}**、**{{action:vjster-speed-preset}}** 和 **{{action:vjster-loop}}**。Fadester Companion 运行时，还可以用 TourBox 的 **{{ui:tbKnob}}**（**Side + 按下**切换循环）、Xbox 手柄的右摇杆与 **Menu**（循环），以及 Fadester Desk 的 **{{ui:deskSpeed}}** 一行（在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**）。",
+            "mac": "点击 Chrome 工具栏中的 VJster 图标即可打开**侧边栏**（速度、**循环当前视频**、**A–B 循环**、画质、**固定标签页**和设置）。在 Stream Deck 中，Fadester for OBS 自带 VJster 控件：旋钮用 **{{action:vjster-speed}}**，按键用 **{{action:vjster-speed-step}}**、**{{action:vjster-speed-preset}}** 和 **{{action:vjster-loop}}**。Fadester Companion 运行时，还可以用 TourBox 的 **{{ui:tbKnob}}**（**Side + 按下**切换循环），以及 Fadester Desk 的 **{{ui:deskSpeed}}** 一行（在 **{{ui:obsTools}} → Midi Fadester** 的 **{{ui:mfAdvanced}}** 标签页上勾选 **{{ui:deskShowSpeed}}**）。"
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "调整速度",
           "text": {
-            "windows": "转动 Stream Deck 上的 **{{action:vjster-speed}}**，或按 **{{action:vjster-speed-step}}**。也可以转动 TourBox 的 **{{ui:tbKnob}}**，向左或向右推 Xbox 手柄的右摇杆，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 一行点按一个速度。",
-            "mac": "转动 Stream Deck 上的 **{{action:vjster-speed}}**，或按 **{{action:vjster-speed-step}}**。也可以转动 TourBox 的 **{{ui:tbKnob}}**，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 一行点按一个速度。"
+            "windows": "在**侧边栏**中点击一个速度预设或**循环当前视频**，或转动 Stream Deck 上的 **{{action:vjster-speed}}**、按 **{{action:vjster-speed-step}}**。也可以转动 TourBox 的 **{{ui:tbKnob}}**，向左或向右推 Xbox 手柄的右摇杆，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 一行点按一个速度。",
+            "mac": "在**侧边栏**中点击一个速度预设或**循环当前视频**，或转动 Stream Deck 上的 **{{action:vjster-speed}}**、按 **{{action:vjster-speed-step}}**。也可以转动 TourBox 的 **{{ui:tbKnob}}**，或在 Fadester Desk 的 **{{ui:deskSpeed}}** 一行点按一个速度。"
           },
           "see": "视频播放变快或变慢。在 Stream Deck 上，新的速度显示在按键上或旋钮上方。",
           "callout": "转动以调整速度"
@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "OpenDeck 中的 VJster",
-          "text": "Fadester for OBS 在 OpenDeck 中照常运行，包括 VJster。在 OpenDeck 的动作列表中，同样的 VJster 动作位于 **Fadester for OBS** 下：把 **{{action:vjster-speed}}** 拖到旋钮上，或把 **{{action:vjster-speed-step}}** 拖到按键上。设置 OpenDeck 请参阅 [OpenDeck](page:opendeck)。"
+          "text": "Fadester for OBS 在 OpenDeck 中照常运行，包括 VJster。打开 **VJster Starter**（第 5 个按键已放好 **{{action:vjster-loop}}**），或从 OpenDeck 动作列表的 **Fadester for OBS** 下把 **{{action:vjster-speed}}** 拖到旋钮、把 **{{action:vjster-speed-step}}** 拖到按键。设置 OpenDeck 请参阅 [OpenDeck](page:opendeck)。"
         },
         "safe-browsing": {
           "title": "Chrome 说增强型保护不信任 VJster",
@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "下载 Fadester Suite Setup",
-          "text": "从 [Fadester Suite 下载页面](ext:suiteReleases) 下载 **FadesterSuite-<version>-Setup.exe** 并打开。一个安装程序就能安装你勾选的所有组件：OBS 版 Midi Fadester、Stream Deck 与 OpenDeck 版 Fadester for OBS、Fadester Companion，以及 VJster 的 Chrome 应用商店链接。"
+          "text": "从 [Fadester Suite 下载页面](ext:suiteReleases) 下载 **{{build:suiteInstaller}}** 并打开。一个安装程序就能安装你勾选的所有组件：OBS 版 Midi Fadester、Stream Deck 与 OpenDeck 版 Fadester for OBS、Fadester Companion，以及 VJster 的 Chrome 应用商店链接。"
         },
         "choose": {
           "title": "选择要安装的内容",

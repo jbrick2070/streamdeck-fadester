@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
-import { buildHelp, checkBounds, flagValue, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
+import { buildHelp, checkBounds, flagValue, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, SUITE_INSTALLER_FILENAME, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
 
 // These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
 // over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
@@ -925,5 +925,118 @@ describe("build-help's command line", () => {
     // a value flag given twice is refused (which one counts would be a guess)
     expect(() => flagValue(["--site", "a", "--site", "b"], "--site")).toThrow("--site is given more than once");
     expect(() => flagValue(["--site", "a", "--site"], "--site")).toThrow("--site is given more than once");
+  });
+});
+
+describe("pre-publish doc, installer-filename, standalone Side Panel and link-walker guards", () => {
+  const pkgVersion = (JSON.parse(read("package.json")) as { version: string }).version;
+  const web = buildHelp("web", pkgVersion), windows = buildHelp("windows", pkgVersion), mac = buildHelp("mac", pkgVersion);
+
+  it("derives the Windows Suite Setup filename from installer/build-suite.ps1 across all 13 Help locales", () => {
+    const buildPs1 = read("installer/build-suite.ps1");
+    const match = /else\s*\{\s*"([^"]+\$suiteVersion[^"]+)"\s*\}/.exec(buildPs1);
+    expect(match, "production installer filename in installer/build-suite.ps1").not.toBeNull();
+    const expectedFilename = `${match![1]!.replace("$suiteVersion", "<version>")}.exe`;
+    expect(SUITE_INSTALLER_FILENAME).toBe(expectedFilename);
+    const escapedFilename = expectedFilename.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    for (const language of LANGUAGES) {
+      for (const [variant, files] of [["web", web], ["windows", windows]] as const) {
+        const html = files.get(`help/${language}/setup.html`)!;
+        expect(html, `${variant} ${language} setup.html`).toContain(escapedFilename);
+        expect(html, `${variant} ${language} setup.html`).not.toContain("FadesterSuite-");
+      }
+    }
+  });
+
+  it("walks every relative link and #fragment across web, Windows offline, and Mac offline builds", () => {
+    const normalize = (dir: string, href: string): string => {
+      const parts = (dir === "." ? href : `${dir}/${href}`).split("/");
+      const out: string[] = [];
+      for (const part of parts) {
+        if (!part || part === ".") continue;
+        if (part === "..") out.pop();
+        else out.push(part);
+      }
+      return out.join("/");
+    };
+    for (const [variant, files] of [["web", web], ["windows", windows], ["mac", mac]] as const) {
+      const idsByPath = new Map<string, Set<string>>();
+      for (const [path, content] of files) {
+        if (!path.endsWith(".html")) continue;
+        const ids = new Set<string>();
+        for (const m of content.matchAll(/\bid="([^"]+)"/g)) ids.add(m[1]!);
+        idsByPath.set(path, ids);
+      }
+      if (variant !== "web") {
+        expect(files.get("START-HERE.html"), `${variant} START-HERE.html`).toContain("help/en/index.html");
+      }
+      for (const [path, content] of files) {
+        if (!path.endsWith(".html")) continue;
+        const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ".";
+        for (const m of content.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+          const href = m[1]!;
+          if (/^(https?:|mailto:|javascript:)/i.test(href)) continue;
+          const [rawTarget, fragment] = href.split("#");
+          const target = rawTarget ? normalize(dir, rawTarget) : path;
+          expect(idsByPath.has(target), `${variant} ${path} -> ${href} (${target})`).toBe(true);
+          if (variant === "mac") {
+            expect(target.endsWith("/setup.html") || target.endsWith("/xbox.html"), `mac ${path} -> ${href}`).toBe(false);
+          }
+          if (fragment) {
+            expect(idsByPath.get(target)!.has(fragment), `${variant} ${path} -> ${href} missing #${fragment}`).toBe(true);
+          }
+        }
+      }
+      if (variant === "mac") {
+        for (const language of LANGUAGES) {
+          expect(idsByPath.has(`help/${language}/tourbox.html`), `mac ${language} tourbox.html`).toBe(true);
+          expect(idsByPath.has(`help/${language}/setup.html`), `mac ${language} no setup.html`).toBe(false);
+          expect(idsByPath.has(`help/${language}/xbox.html`), `mac ${language} no xbox.html`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("gives standalone VJster users a Side Panel first action on both platforms, names VJster Starter in OpenDeck, and guides Mac TourBox ZIPs", () => {
+    for (const language of LANGUAGES) {
+      const locale = loadLocale(language) as any;
+      const controlsWin = locale.pages.vjster.steps.controls.text.windows as string;
+      const tryStep = locale.pages.vjster.steps.try.text as { windows: string; mac: string };
+      // Standalone Side Panel action comes before Stream Deck hardware action on both platforms.
+      for (const plat of ["windows", "mac"] as const) {
+        const idxSpeedAction = tryStep[plat].indexOf("{{action:vjster-speed}}");
+        expect(idxSpeedAction, `${language} try.${plat}`).toBeGreaterThan(15);
+        // Side panel or loop clip bold label precedes hardware action
+        expect(tryStep[plat].slice(0, idxSpeedAction), `${language} try.${plat}`).toMatch(/\*\*[^*]+\*\*/);
+      }
+      // Evergreen operating instructions: no hardcoded action count in controls step.
+      expect(controlsWin, `${language} controls`).not.toMatch(/\b(eight|acht|ocho|huit|otto|oito|sekiz|8)\b/i);
+      // OpenDeck note names VJster Starter and the Loop action.
+      const opendeckNote = locale.pages.vjster.notes.opendeck.text as string;
+      expect(opendeckNote, `${language} opendeck note`).toContain("VJster Starter");
+      expect(opendeckNote, `${language} opendeck note`).toContain("{{action:vjster-loop}}");
+    }
+    for (const docPath of ["docs/vjster/README.md", "docs/vjster/INSTALL.md"]) {
+      const doc = read(docPath);
+      expect(doc.indexOf("Add the Chrome extension"), docPath).toBeGreaterThan(0);
+      expect(doc.indexOf("Open the Side Panel"), docPath).toBeGreaterThan(doc.indexOf("Add the Chrome extension"));
+      expect(doc.indexOf("Optional: pair a"), docPath).toBeGreaterThan(doc.indexOf("Open the Side Panel"));
+      expect(doc, docPath).toContain("arm64");
+      expect(doc, docPath).toContain("x64");
+    }
+  });
+
+  it("keeps START-HERE.md and SUITE.md free of stale VJster action counts and includes Loop", () => {
+    const standaloneActions = (JSON.parse(read("com.jbrick2070.vjster.sdPlugin/manifest.json")) as { Actions: unknown[] }).Actions.length;
+    const suiteActions = (JSON.parse(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/manifest.json")) as { Actions: unknown[] }).Actions.length;
+    expect(standaloneActions).toBeGreaterThanOrEqual(8);
+    expect(suiteActions).toBeGreaterThanOrEqual(20);
+    for (const docPath of ["docs/START-HERE.md", "docs/SUITE.md", "docs/OPENDECK.md"]) {
+      const doc = read(docPath);
+      expect(doc, docPath).not.toMatch(/\b(7|seven)\s+VJster\b/i);
+      expect(doc, docPath).not.toMatch(/\bseven manifest entries\b/i);
+      expect(doc, docPath).not.toMatch(/\bnineteen actions\b/i);
+    }
+    expect(read("docs/SUITE.md")).toContain("Loop");
   });
 });

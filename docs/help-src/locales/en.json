@@ -400,8 +400,8 @@
         "controls": {
           "title": "Get the controls",
           "text": {
-            "windows": "Click VJster's icon in Chrome's toolbar to open its **Side Panel** (speed, **Loop clip**, **A–B loop**, quality, **Pin tab** and settings). In Stream Deck, Fadester for OBS has VJster's eight controls: **{{action:vjster-speed}}** for a dial, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** and **{{action:vjster-loop}}** for keys. With Fadester Companion running: the **{{ui:tbKnob}}** on a TourBox (**Side + press** loops), the right stick and **Menu** (loop) on an Xbox controller, and the **{{ui:deskSpeed}}** row of the Fadester Desk (tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**).",
-            "mac": "Click VJster's icon in Chrome's toolbar to open its **Side Panel** (speed, **Loop clip**, **A–B loop**, quality, **Pin tab** and settings). In Stream Deck, Fadester for OBS has VJster's eight controls: **{{action:vjster-speed}}** for a dial, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** and **{{action:vjster-loop}}** for keys. With Fadester Companion running: the **{{ui:tbKnob}}** on a TourBox (**Side + press** loops) and the **{{ui:deskSpeed}}** row of the Fadester Desk (tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**)."
+            "windows": "Click VJster's icon in Chrome's toolbar to open its **Side Panel** (speed, **Loop clip**, **A–B loop**, quality, **Pin tab** and settings). In Stream Deck, Fadester for OBS has VJster's controls: **{{action:vjster-speed}}** for a dial, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** and **{{action:vjster-loop}}** for keys. With Fadester Companion running: the **{{ui:tbKnob}}** on a TourBox (**Side + press** loops), the right stick and **Menu** (loop) on an Xbox controller, and the **{{ui:deskSpeed}}** row of the Fadester Desk (tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**).",
+            "mac": "Click VJster's icon in Chrome's toolbar to open its **Side Panel** (speed, **Loop clip**, **A–B loop**, quality, **Pin tab** and settings). In Stream Deck, Fadester for OBS has VJster's controls: **{{action:vjster-speed}}** for a dial, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** and **{{action:vjster-loop}}** for keys. With Fadester Companion running: the **{{ui:tbKnob}}** on a TourBox (**Side + press** loops) and the **{{ui:deskSpeed}}** row of the Fadester Desk (tick **{{ui:deskShowSpeed}}** on the **{{ui:mfAdvanced}}** tab of **{{ui:obsTools}} → Midi Fadester**)."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "Change the speed",
           "text": {
-            "windows": "Turn **{{action:vjster-speed}}** on your Stream Deck, or press **{{action:vjster-speed-step}}**. Or turn the **{{ui:tbKnob}}** on a TourBox, push the right stick of an Xbox controller left or right, or click a speed in the Fadester Desk's **{{ui:deskSpeed}}** row.",
-            "mac": "Turn **{{action:vjster-speed}}** on your Stream Deck, or press **{{action:vjster-speed-step}}**. Or turn the **{{ui:tbKnob}}** on a TourBox, or click a speed in the Fadester Desk's **{{ui:deskSpeed}}** row."
+            "windows": "Click a speed preset or **Loop clip** in the **Side Panel**, turn **{{action:vjster-speed}}** or press **{{action:vjster-speed-step}}** on your Stream Deck, turn the **{{ui:tbKnob}}** on a TourBox, push the right stick of an Xbox controller left or right, or click a speed in the Fadester Desk's **{{ui:deskSpeed}}** row.",
+            "mac": "Click a speed preset or **Loop clip** in the **Side Panel**, turn **{{action:vjster-speed}}** or press **{{action:vjster-speed-step}}** on your Stream Deck, turn the **{{ui:tbKnob}}** on a TourBox, or click a speed in the Fadester Desk's **{{ui:deskSpeed}}** row."
           },
           "see": "The video plays faster or slower. On a Stream Deck, the new speed shows on the key or above the dial.",
           "callout": "Turn to change speed"
@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "VJster in OpenDeck",
-          "text": "Fadester for OBS works in OpenDeck as it is, VJster included. In OpenDeck's action list, the same VJster actions are under **Fadester for OBS**: drag **{{action:vjster-speed}}** onto a dial, or **{{action:vjster-speed-step}}** onto a key. To set OpenDeck up, see [OpenDeck](page:opendeck)."
+          "text": "Fadester for OBS works in OpenDeck as it is, VJster included. Open **VJster Starter** (which puts **{{action:vjster-loop}}** on key 5), or drag **{{action:vjster-speed}}** onto a dial and **{{action:vjster-speed-step}}** onto a key from **Fadester for OBS** in OpenDeck's action list. To set OpenDeck up, see [OpenDeck](page:opendeck)."
         },
         "safe-browsing": {
           "title": "Chrome says Enhanced Safe Browsing does not trust VJster",
@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Get Fadester Suite Setup",
-          "text": "Download **FadesterSuite-<version>-Setup.exe** from the [Fadester Suite download page](ext:suiteReleases) and open it. One installer sets up whichever parts you tick: Midi Fadester for OBS, Fadester for OBS for Stream Deck and OpenDeck, Fadester Companion, and the Chrome Web Store link for VJster."
+          "text": "Download **{{build:suiteInstaller}}** from the [Fadester Suite download page](ext:suiteReleases) and open it. One installer sets up whichever parts you tick: Midi Fadester for OBS, Fadester for OBS for Stream Deck and OpenDeck, Fadester Companion, and the Chrome Web Store link for VJster."
         },
         "choose": {
           "title": "Choose what to install",

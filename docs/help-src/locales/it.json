@@ -400,8 +400,8 @@
         "controls": {
           "title": "Ottieni i comandi",
           "text": {
-            "windows": "Fai clic sull'icona di VJster nella barra degli strumenti di Chrome per aprire il **pannello laterale** (velocità, **Ripeti video**, **Loop A–B**, qualità, **Fissa scheda** e impostazioni). In Stream Deck, Fadester for OBS include gli otto controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** e **{{action:vjster-loop}}** per i tasti. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox (**Side + pressione** ripete il video), la levetta destra e **Menu** (loop) di un controller Xbox, e la riga **{{ui:deskSpeed}}** del Fadester Desk (seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**).",
-            "mac": "Fai clic sull'icona di VJster nella barra degli strumenti di Chrome per aprire il **pannello laterale** (velocità, **Ripeti video**, **Loop A–B**, qualità, **Fissa scheda** e impostazioni). In Stream Deck, Fadester for OBS include gli otto controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** e **{{action:vjster-loop}}** per i tasti. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox (**Side + pressione** ripete il video) e la riga **{{ui:deskSpeed}}** del Fadester Desk (seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**)."
+            "windows": "Fai clic sull'icona di VJster nella barra degli strumenti di Chrome per aprire il **pannello laterale** (velocità, **Ripeti video**, **Loop A–B**, qualità, **Fissa scheda** e impostazioni). In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** e **{{action:vjster-loop}}** per i tasti. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox (**Side + pressione** ripete il video), la levetta destra e **Menu** (loop) di un controller Xbox, e la riga **{{ui:deskSpeed}}** del Fadester Desk (seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**).",
+            "mac": "Fai clic sull'icona di VJster nella barra degli strumenti di Chrome per aprire il **pannello laterale** (velocità, **Ripeti video**, **Loop A–B**, qualità, **Fissa scheda** e impostazioni). In Stream Deck, Fadester for OBS include i controlli di VJster: **{{action:vjster-speed}}** per una manopola, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** e **{{action:vjster-loop}}** per i tasti. Con Fadester Companion in esecuzione: la **{{ui:tbKnob}}** di un TourBox (**Side + pressione** ripete il video) e la riga **{{ui:deskSpeed}}** del Fadester Desk (seleziona **{{ui:deskShowSpeed}}** nella scheda **{{ui:mfAdvanced}}** di **{{ui:obsTools}} → Midi Fadester**)."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "Cambia la velocità",
           "text": {
-            "windows": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota la **{{ui:tbKnob}}** di un TourBox, spingi la levetta destra di un controller Xbox a sinistra o a destra, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk.",
-            "mac": "Ruota **{{action:vjster-speed}}** sul tuo Stream Deck o premi **{{action:vjster-speed-step}}**. Oppure ruota la **{{ui:tbKnob}}** di un TourBox, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk."
+            "windows": "Fai clic su una velocità o su **Ripeti video** nel **pannello laterale**, ruota **{{action:vjster-speed}}** o premi **{{action:vjster-speed-step}}** sul tuo Stream Deck, ruota la **{{ui:tbKnob}}** di un TourBox, spingi la levetta destra di un controller Xbox a sinistra o a destra, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk.",
+            "mac": "Fai clic su una velocità o su **Ripeti video** nel **pannello laterale**, ruota **{{action:vjster-speed}}** o premi **{{action:vjster-speed-step}}** sul tuo Stream Deck, ruota la **{{ui:tbKnob}}** di un TourBox, o fai clic su una velocità nella riga **{{ui:deskSpeed}}** del Fadester Desk."
           },
           "see": "Il video va più veloce o più lento. Su uno Stream Deck, la nuova velocità appare sul tasto o sopra la manopola.",
           "callout": "Ruota per cambiare la velocità"
@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "VJster in OpenDeck",
-          "text": "Fadester for OBS funziona in OpenDeck così com'è, VJster compreso. Nell'elenco delle azioni di OpenDeck, le stesse azioni di VJster sono sotto **Fadester for OBS**: trascina **{{action:vjster-speed}}** su una manopola, oppure **{{action:vjster-speed-step}}** su un tasto. Per configurare OpenDeck, vedi [OpenDeck](page:opendeck)."
+          "text": "Fadester for OBS funziona in OpenDeck così com'è, VJster compreso. Apri **VJster Starter** (che mette **{{action:vjster-loop}}** sul tasto 5), oppure trascina **{{action:vjster-speed}}** su una manopola e **{{action:vjster-speed-step}}** su un tasto da **Fadester for OBS** nell'elenco delle azioni di OpenDeck. Per configurare OpenDeck, vedi [OpenDeck](page:opendeck)."
         },
         "safe-browsing": {
           "title": "Chrome dice che la navigazione sicura avanzata non si fida di VJster",
@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Scarica Fadester Suite Setup",
-          "text": "Scarica **FadesterSuite-<version>-Setup.exe** dalla [pagina di download di Fadester Suite](ext:suiteReleases) e aprilo. Un solo programma di installazione configura i componenti selezionati: Midi Fadester per OBS, Fadester for OBS per Stream Deck e OpenDeck, Fadester Companion e il collegamento al Chrome Web Store per VJster."
+          "text": "Scarica **{{build:suiteInstaller}}** dalla [pagina di download di Fadester Suite](ext:suiteReleases) e aprilo. Un solo programma di installazione configura i componenti selezionati: Midi Fadester per OBS, Fadester for OBS per Stream Deck e OpenDeck, Fadester Companion e il collegamento al Chrome Web Store per VJster."
         },
         "choose": {
           "title": "Scegli cosa installare",

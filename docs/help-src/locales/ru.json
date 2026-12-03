@@ -400,8 +400,8 @@
         "controls": {
           "title": "Где управление",
           "text": {
-            "windows": "Нажмите значок VJster на панели инструментов Chrome, чтобы открыть **боковую панель** (скорость, **Повтор видео**, **Повтор A–B**, качество, **Закрепить вкладку** и настройки). В Stream Deck восемь элементов VJster входят в Fadester for OBS: **{{action:vjster-speed}}** для регулятора, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** и **{{action:vjster-loop}}** для клавиш. Когда запущен Fadester Companion: **{{ui:tbKnob}}** на TourBox (**Side + нажатие** включает повтор), правый стик и **Menu** (повтор) на геймпаде Xbox, а также строка **{{ui:deskSpeed}}** в Fadester Desk (отметьте **{{ui:deskShowSpeed}}** на вкладке **{{ui:mfAdvanced}}** в окне **{{ui:obsTools}} → Midi Fadester**).",
-            "mac": "Нажмите значок VJster на панели инструментов Chrome, чтобы открыть **боковую панель** (скорость, **Повтор видео**, **Повтор A–B**, качество, **Закрепить вкладку** и настройки). В Stream Deck восемь элементов VJster входят в Fadester for OBS: **{{action:vjster-speed}}** для регулятора, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** и **{{action:vjster-loop}}** для клавиш. Когда запущен Fadester Companion: **{{ui:tbKnob}}** на TourBox (**Side + нажатие** включает повтор) и строка **{{ui:deskSpeed}}** в Fadester Desk (отметьте **{{ui:deskShowSpeed}}** на вкладке **{{ui:mfAdvanced}}** в окне **{{ui:obsTools}} → Midi Fadester**)."
+            "windows": "Нажмите значок VJster на панели инструментов Chrome, чтобы открыть **боковую панель** (скорость, **Повтор видео**, **Повтор A–B**, качество, **Закрепить вкладку** и настройки). В Stream Deck элементы VJster входят в Fadester for OBS: **{{action:vjster-speed}}** для регулятора, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** и **{{action:vjster-loop}}** для клавиш. Когда запущен Fadester Companion: **{{ui:tbKnob}}** на TourBox (**Side + нажатие** включает повтор), правый стик и **Menu** (повтор) на геймпаде Xbox, а также строка **{{ui:deskSpeed}}** в Fadester Desk (отметьте **{{ui:deskShowSpeed}}** на вкладке **{{ui:mfAdvanced}}** в окне **{{ui:obsTools}} → Midi Fadester**).",
+            "mac": "Нажмите значок VJster на панели инструментов Chrome, чтобы открыть **боковую панель** (скорость, **Повтор видео**, **Повтор A–B**, качество, **Закрепить вкладку** и настройки). В Stream Deck элементы VJster входят в Fadester for OBS: **{{action:vjster-speed}}** для регулятора, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** и **{{action:vjster-loop}}** для клавиш. Когда запущен Fadester Companion: **{{ui:tbKnob}}** на TourBox (**Side + нажатие** включает повтор) и строка **{{ui:deskSpeed}}** в Fadester Desk (отметьте **{{ui:deskShowSpeed}}** на вкладке **{{ui:mfAdvanced}}** в окне **{{ui:obsTools}} → Midi Fadester**)."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "Измените скорость",
           "text": {
-            "windows": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните элемент **{{ui:tbKnob}}** на TourBox, отклоните правый стик контроллера Xbox влево или вправо, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk.",
-            "mac": "Поверните **{{action:vjster-speed}}** на Stream Deck или нажмите **{{action:vjster-speed-step}}**. Или поверните элемент **{{ui:tbKnob}}** на TourBox, или нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk."
+            "windows": "Нажмите пресет скорости или **Повтор видео** на **боковой панели**, поверните **{{action:vjster-speed}}** или нажмите **{{action:vjster-speed-step}}** на Stream Deck, поверните элемент **{{ui:tbKnob}}** на TourBox, отклоните правый стик контроллера Xbox влево или вправо, либо нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk.",
+            "mac": "Нажмите пресет скорости или **Повтор видео** на **боковой панели**, поверните **{{action:vjster-speed}}** или нажмите **{{action:vjster-speed-step}}** на Stream Deck, поверните элемент **{{ui:tbKnob}}** на TourBox, либо нажмите скорость в строке **{{ui:deskSpeed}}** в Fadester Desk."
           },
           "see": "Видео идёт быстрее или медленнее. На Stream Deck новая скорость видна на клавише или над регулятором.",
           "callout": "Поверните, чтобы изменить скорость"
@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "VJster в OpenDeck",
-          "text": "Fadester for OBS работает в OpenDeck как есть, вместе с VJster. В списке действий OpenDeck те же действия VJster находятся в разделе **Fadester for OBS**: перетащите **{{action:vjster-speed}}** на ручку или **{{action:vjster-speed-step}}** на клавишу. Как настроить OpenDeck, смотрите в разделе [OpenDeck](page:opendeck)."
+          "text": "Fadester for OBS работает в OpenDeck как есть, вместе с VJster. Откройте **VJster Starter** (где на клавише 5 стоит **{{action:vjster-loop}}**), или перетащите **{{action:vjster-speed}}** на ручку и **{{action:vjster-speed-step}}** на клавишу из раздела **Fadester for OBS** в списке действий OpenDeck. Как настроить OpenDeck, смотрите в разделе [OpenDeck](page:opendeck)."
         },
         "safe-browsing": {
           "title": "Chrome пишет, что улучшенная защита не доверяет VJster",
@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Скачайте Fadester Suite Setup",
-          "text": "Скачайте **FadesterSuite-<version>-Setup.exe** со [страницы загрузки Fadester Suite](ext:suiteReleases) и откройте файл. Один установщик настраивает все отмеченные компоненты: Midi Fadester для OBS, Fadester for OBS для Stream Deck и OpenDeck, Fadester Companion и ссылку на Интернет-магазин Chrome для VJster."
+          "text": "Скачайте **{{build:suiteInstaller}}** со [страницы загрузки Fadester Suite](ext:suiteReleases) и откройте файл. Один установщик настраивает все отмеченные компоненты: Midi Fadester для OBS, Fadester for OBS для Stream Deck и OpenDeck, Fadester Companion и ссылку на Интернет-магазин Chrome для VJster."
         },
         "choose": {
           "title": "Выберите, что установить",

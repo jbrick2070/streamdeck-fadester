@@ -54,7 +54,7 @@ Das war's. Läuft OBS auf demselben Computer mit eingeschaltetem WebSocket-Serve
 
 <img src="../../docs/images/opendeck-steps.svg" alt="Fadester for OBS in OpenDeck in drei Schritten: 1, OpenDeck starten, Deck angeschlossen, Stream-Deck-Software geschlossen; 2, Fadester for OBS im Plugin-Manager installieren; 3, das Layout in der Profilliste unter dem Namen des Decks wählen." width="900">
 
-1. **OpenDeck starten.** Deck anschließen, die Stream-Deck-Software schließen und [OpenDeck](https://github.com/nekename/OpenDeck/releases) starten. Für dieses Plugin braucht es [Node.js](https://nodejs.org/) 24 oder neuer.
+1. **OpenDeck starten.** Deck anschließen, die Stream-Deck-Software schließen und [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest) starten. Für dieses Plugin braucht es [Node.js](https://nodejs.org/) 24 oder neuer.
 2. **Fadester installieren.** Im Plugin-Manager von OpenDeck **Fadester for OBS** installieren, falls aufgeführt, oder die Schaltfläche zum Installieren aus einer Datei mit dem [Fadester-Download](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin) verwenden.
 3. **Layout wählen** in der Profilliste unter dem Namen des Decks: **Fadester Starter +** für das Plus, **Fadester Starter 15 Keys** für 15 Tasten, **Fadester Starter Mini** für das Mini. Bei anderen Modellen **Szene** auf eine Taste ziehen.
 
@@ -65,7 +65,7 @@ Das war's, sobald der WebSocket-Server von OBS läuft (**Werkzeuge → WebSocket
 <a id="suite"></a>
 ## Fadester for OBS und VJster in einem Plugin
 
-Fadester for OBS ist ein Plugin mit neunzehn Aktionen: zwölf von Fadester und sieben von VJster.
+Fadester for OBS ist ein Plugin mit allen Aktionen von Fadester für OBS und VJster für YouTube.
 
 1. **Fadester for OBS einmal installieren**, in Stream Deck oder in OpenDeck (siehe oben).
 2. **Die VJster-Aktionen stehen in derselben Liste**, Kategorie *Fadester for OBS*: **VJster Tempo**, **VJster Qualität** und so weiter.

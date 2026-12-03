@@ -1,12 +1,12 @@
 # Using Fadester for OBS and VJster with OpenDeck
 
-[OpenDeck](https://github.com/nekename/OpenDeck) is a free, open-source program that runs Stream Deck plugins without Elgato's Stream Deck software. Fadester for OBS runs in it as it is, with VJster in the same plugin ([SUITE.md](SUITE.md)): one install gives you all nineteen actions.
+[OpenDeck](https://github.com/nekename/OpenDeck) is a free, open-source program that runs Stream Deck plugins without Elgato's Stream Deck software. Fadester for OBS runs in it as it is, with VJster in the same plugin ([SUITE.md](SUITE.md)): one install gives you all Fadester and VJster actions.
 
 ## First five minutes
 
 <img src="images/opendeck-steps.svg" alt="Fadester for OBS in OpenDeck in three steps: 1, start OpenDeck with the deck connected and the Stream Deck software closed; 2, install Fadester for OBS from OpenDeck's plugin manager or its local-file install button; 3, pick the Fadester layout in the profile list under the deck's name." width="900">
 
-1. **Start OpenDeck.** Connect the deck, close Elgato's Stream Deck software and start [OpenDeck](https://github.com/nekename/OpenDeck/releases). It needs [Node.js](https://nodejs.org/) 24 or later to run this plugin.
+1. **Start OpenDeck.** Connect the deck, close Elgato's Stream Deck software and start [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest). It needs [Node.js](https://nodejs.org/) 24 or later to run this plugin.
 2. **Install Fadester.** In OpenDeck's plugin manager, install **Fadester for OBS** if it is listed, or use its local-file install button with the [Fadester download](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin). No terminal or source build is needed.
 3. **Pick your layout** in the profile list beneath the deck's name: **Fadester Starter +** for the Plus, **Fadester Starter 15 Keys** for a 15-key deck, or **Fadester Starter Mini** for a Mini. On other models, drag **Scene** onto one key.
 
@@ -37,7 +37,7 @@ npm run opendeck:install -- --fadester-layouts fit
 - `--fadester-layouts fit` writes the ready-made layouts made for your deck (a Stream Deck + gets the "+" layouts, a 15-key deck the "15 Keys" ones, a Mini the Mini one) as OpenDeck profiles; pick one from the profile list under the deck's name.
 - `--fadester-layouts plus-scene-desk,plus-vj-rig` writes just the ones you name (the names are the `slug` values in [profiles/layouts.json](../profiles/layouts.json)).
 - A profile that is already there is left as it is, so your edits stay; delete it in OpenDeck to build it again. On a fresh deck with only an empty Default profile, the installer also selects the recommended profile so it appears on next launch; existing selections and edited profiles are kept.
-- Add `--layout` to put VJster's four keys and two dials on free slots of the current profile as well. To use VJster with Chrome, follow the [extension instructions](vjster/INSTALL.md).
+- Add `--layout` to put VJster's starter keys (including Loop) and dials on free slots of the current profile as well. To use VJster with Chrome, follow the [extension instructions](vjster/INSTALL.md).
 - Or drag Fadester's actions from OpenDeck's action list (under **Fadester for OBS**) onto keys and dials yourself.
 
 ## When something is off

@@ -400,8 +400,8 @@
         "controls": {
           "title": "컨트롤 준비하기",
           "text": {
-            "windows": "Chrome 도구 모음에서 VJster 아이콘을 클릭해 **측면 패널**을 여세요(속도, **동영상 반복**, **A–B 반복**, 화질, **탭 고정**, 설정). Stream Deck에서는 Fadester for OBS에 여덟 가지 VJster 컨트롤이 들어 있어요. 다이얼에는 **{{action:vjster-speed}}**, 키에는 **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}**, **{{action:vjster-loop}}**을 쓰세요. Fadester Companion이 실행 중이면 TourBox의 **{{ui:tbKnob}}**(**Side + 누르기**로 반복), Xbox 컨트롤러의 오른쪽 스틱과 **Menu**(반복), Fadester Desk의 **{{ui:deskSpeed}}** 줄도 쓸 수 있어요(**{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**를 체크하세요).",
-            "mac": "Chrome 도구 모음에서 VJster 아이콘을 클릭해 **측면 패널**을 여세요(속도, **동영상 반복**, **A–B 반복**, 화질, **탭 고정**, 설정). Stream Deck에서는 Fadester for OBS에 여덟 가지 VJster 컨트롤이 들어 있어요. 다이얼에는 **{{action:vjster-speed}}**, 키에는 **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}**, **{{action:vjster-loop}}**을 쓰세요. Fadester Companion이 실행 중이면 TourBox의 **{{ui:tbKnob}}**(**Side + 누르기**로 반복), Fadester Desk의 **{{ui:deskSpeed}}** 줄도 쓸 수 있어요(**{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**를 체크하세요)."
+            "windows": "Chrome 도구 모음에서 VJster 아이콘을 클릭해 **측면 패널**을 여세요(속도, **동영상 반복**, **A–B 반복**, 화질, **탭 고정**, 설정). Stream Deck에서는 Fadester for OBS에 VJster 컨트롤이 들어 있어요. 다이얼에는 **{{action:vjster-speed}}**, 키에는 **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}**, **{{action:vjster-loop}}**을 쓰세요. Fadester Companion이 실행 중이면 TourBox의 **{{ui:tbKnob}}**(**Side + 누르기**로 반복), Xbox 컨트롤러의 오른쪽 스틱과 **Menu**(반복), Fadester Desk의 **{{ui:deskSpeed}}** 줄도 쓸 수 있어요(**{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**를 체크하세요).",
+            "mac": "Chrome 도구 모음에서 VJster 아이콘을 클릭해 **측면 패널**을 여세요(속도, **동영상 반복**, **A–B 반복**, 화질, **탭 고정**, 설정). Stream Deck에서는 Fadester for OBS에 VJster 컨트롤이 들어 있어요. 다이얼에는 **{{action:vjster-speed}}**, 키에는 **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}**, **{{action:vjster-loop}}**을 쓰세요. Fadester Companion이 실행 중이면 TourBox의 **{{ui:tbKnob}}**(**Side + 누르기**로 반복), Fadester Desk의 **{{ui:deskSpeed}}** 줄도 쓸 수 있어요(**{{ui:obsTools}} → Midi Fadester**의 **{{ui:mfAdvanced}}** 탭에서 **{{ui:deskShowSpeed}}**를 체크하세요)."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "속도 바꾸기",
           "text": {
-            "windows": "Stream Deck에서 **{{action:vjster-speed}}**를 돌리거나 **{{action:vjster-speed-step}}**를 누르세요. 또는 TourBox의 **{{ui:tbKnob}}**를 돌리거나, Xbox 컨트롤러의 오른쪽 스틱을 왼쪽이나 오른쪽으로 밀거나, Fadester Desk의 **{{ui:deskSpeed}}** 줄에서 속도를 클릭하세요.",
-            "mac": "Stream Deck에서 **{{action:vjster-speed}}**를 돌리거나 **{{action:vjster-speed-step}}**를 누르세요. 또는 TourBox의 **{{ui:tbKnob}}**를 돌리거나, Fadester Desk의 **{{ui:deskSpeed}}** 줄에서 속도를 클릭하세요."
+            "windows": "**측면 패널**에서 속도 프리셋이나 **동영상 반복**을 클릭하거나, Stream Deck에서 **{{action:vjster-speed}}**를 돌리거나 **{{action:vjster-speed-step}}**를 누르세요. 또는 TourBox의 **{{ui:tbKnob}}**를 돌리거나, Xbox 컨트롤러의 오른쪽 스틱을 왼쪽이나 오른쪽으로 밀거나, Fadester Desk의 **{{ui:deskSpeed}}** 줄에서 속도를 클릭하세요.",
+            "mac": "**측면 패널**에서 속도 프리셋이나 **동영상 반복**을 클릭하거나, Stream Deck에서 **{{action:vjster-speed}}**를 돌리거나 **{{action:vjster-speed-step}}**를 누르세요. 또는 TourBox의 **{{ui:tbKnob}}**를 돌리거나, Fadester Desk의 **{{ui:deskSpeed}}** 줄에서 속도를 클릭하세요."
           },
           "see": "동영상이 더 빠르거나 느리게 재생돼요. Stream Deck에서는 새 속도가 키나 다이얼 위에 표시돼요.",
           "callout": "돌려서 속도 변경"
@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "OpenDeck의 VJster",
-          "text": "Fadester for OBS는 VJster를 포함해 OpenDeck에서 그대로 작동해요. OpenDeck의 동작 목록에서 같은 VJster 동작이 **Fadester for OBS** 아래에 있어요. **{{action:vjster-speed}}**를 다이얼에, 또는 **{{action:vjster-speed-step}}**를 버튼에 끌어다 놓으세요. OpenDeck 설정은 [OpenDeck](page:opendeck)을 보세요."
+          "text": "Fadester for OBS는 VJster를 포함해 OpenDeck에서 그대로 작동해요. **VJster Starter**(5번 키에 **{{action:vjster-loop}}** 배치)를 열거나 OpenDeck 동작 목록의 **Fadester for OBS** 아래에서 **{{action:vjster-speed}}**를 다이얼에, **{{action:vjster-speed-step}}**를 버튼에 끌어다 놓으세요. OpenDeck 설정은 [OpenDeck](page:opendeck)을 보세요."
         },
         "safe-browsing": {
           "title": "Chrome이 향상된 보호에서 VJster를 신뢰하지 않는다고 할 때",
@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Fadester Suite Setup 받기",
-          "text": "[Fadester Suite 다운로드 페이지](ext:suiteReleases)에서 **FadesterSuite-<version>-Setup.exe**를 내려받아 여세요. 설치 프로그램 하나로 체크한 구성 요소를 한꺼번에 설치해요: OBS용 Midi Fadester, Stream Deck 및 OpenDeck용 Fadester for OBS, Fadester Companion, VJster의 Chrome 웹 스토어 링크."
+          "text": "[Fadester Suite 다운로드 페이지](ext:suiteReleases)에서 **{{build:suiteInstaller}}**를 내려받아 여세요. 설치 프로그램 하나로 체크한 구성 요소를 한꺼번에 설치해요: OBS용 Midi Fadester, Stream Deck 및 OpenDeck용 Fadester for OBS, Fadester Companion, VJster의 Chrome 웹 스토어 링크."
         },
         "choose": {
           "title": "설치할 것 고르기",

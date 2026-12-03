@@ -74,6 +74,8 @@ foreach($locale in 'en','de','es','fr','it','ja','ko','nl','pt-BR','ru','tr','zh
     if (!(Test-Path -LiteralPath (Join-Path $bundle "help\$locale\$page.html") -PathType Leaf)) {throw "Missing offline help for $locale ($page.html)"}
   }
 }
+& node (Join-Path $repoRoot 'scripts\help\check-archive.mjs') $bundle windows
+if($LASTEXITCODE){throw 'Packaged Windows offline help link/fragment check failed.'}
 # The help's source (docs/help-src, scripts/help and what they read from the rest of the repository) is not copied
 # into source\: it cannot be rebuilt from a part of it, and the Mac bundle does not carry it either. The repository
 # and each release's source archive hold all of it.

@@ -41,7 +41,7 @@ The Marketplace product's ID is `io.github.jbrick2070.fadester-for-obs`, the sam
 
 Before every upload, open the product's page in Maker Console and read its ID and current version: the ID must be `io.github.jbrick2070.fadester-for-obs`, and the version the one before the release being uploaded. Then choose **Create version** on that product, upload the release's own `io.github.jbrick2070.fadester-for-obs.streamDeckPlugin` (the file attached to the GitHub release), and write the release notes from `CHANGELOG.md`. The listing's pictures and video need changing only when the window they show has changed, not for a new version number. Publishing there is the owner's word, as every release is.
 
-Support link (owner's hand step with the 1.7.0 version, help everywhere and tidy, design v2, F): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
+Support link (owner's hand step when updating listings): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
 
 ### Release notes for 1.8.0 (Maker Console)
 
@@ -52,7 +52,7 @@ Written on 3 December 2026 from `CHANGELOG.md`, for **Create version** in Maker 
 > - VJster Loop: loop or unloop the current clip with one press, or set an A–B loop (**Set A** → **Set B** → **Clear**), in Chrome and in VJster's OBS Browser Source. Included on every VJster Stream Deck and OpenDeck Starter layout.
 > - VJster's Chrome extension now opens a persistent Side Panel beside the video (speed, Play/Pause, Loop Clip, A–B Loop, Pin Tab and all connection settings in one place), working even when no controller app is open, plus the `;` loop hotkey.
 > - Built-in Loop Clip defaults across Fadester Companion (Xbox Menu button, TourBox Side + Knob press and Tour menu) and Midi Fadester 1.8.0 (APC40 mkII Shift + Play and Fadester Desk Loop).
-> - Fadester Help and store/setup links updated across all 13 languages, including direct Microsoft Store and Mac Apple Silicon / Intel download links.
+> - Fadester Help and store/setup links updated across all 13 languages, including a direct Microsoft Store link and Mac download guidance for Apple Silicon and Intel.
 >
 > Full list: https://github.com/jbrick2070/streamdeck-fadester/blob/main/CHANGELOG.md
 
@@ -103,3 +103,11 @@ What the three pins are, until step 8 has run: the labels and hashes of the last
 Version numbers that are floors, not the current version, stay as they are unless the requirement itself changes: "VJster 0.2.1 or later", "Fadester for OBS 0.11.0", "Visual Sidechain 0.6.0" and "Stream Deck 7.6" in `demo-kit/README.md` (the phrases `demo-kit/kit_docs.py` `README_MUSTS` requires there, so change both together), "Fadester for OBS 0.12.14 (or later) and VJster 0.2.1" in `demo-kit/TESTING.md`, "Midi Fadester 0.9.0 or newer" in the plugin's texts, "Fadester for OBS 0.9.0 or later" in VJster's guides, "Playlister 0.5 or later" for the Playlister keys, and the tag in the example of `.github/workflows/suite-installer.yml`. A floor is raised only where a feature needs it, and then for that feature alone: the names of the playing and the next item on the Playlister keys need Playlister 1.5.0 or newer (its `get_now_next` request), and `README.md` and `DECK-LAYOUTS.md` say so beside the 0.5 floor, with what an older Playlister shows. The version numbers inside `tests/release-component-versions.test.ts` are a pretend history and never change.
 
 To see what a tag would say before pushing it: `node scripts/release-component-versions.mjs` (it needs the whole history and the release tags, see step 7, and it reads the last commit, so commit first; `node scripts/release-component-versions.mjs <commit>` checks another commit).
+
+## Live publication checklist (after publishing a tag)
+
+Automated tests stay offline and deterministic; check these public URLs and store fields once the release and GitHub Pages deployment are live:
+
+1. **GitHub `/releases/latest` redirects and assets:** confirm `midi-fadester/releases/latest` and `streamdeck-fadester/releases/latest` resolve to the newly published version and attach the exact release filenames (`Fadester-Suite-Setup-<version>-Windows-x64.exe`, `io.github.jbrick2070.fadester-for-obs.streamDeckPlugin`, `Fadester-Companion-Windows-x64-<version>.zip`, `Fadester-Companion-macOS-arm64-<version>.zip`, `Fadester-Companion-macOS-x64-<version>.zip`, `vjster-chrome-extension-<version>.zip`).
+2. **Deployed Fadester Help fragments:** confirm `https://jbrick2070.github.io/streamdeck-fadester/help/` redirects by browser language and key `#` fragments resolve (`setup.html#get`, `vjster.html#not-connected`, `vjster.html#opendeck`, `tourbox.html`, `obs-filters.html#tubester`).
+3. **Store & Gallery plain-text fields:** confirm the Chrome Web Store, Microsoft Partner Center, Elgato Maker Console and TourBox Preset Square listings carry the exact clickable Support/Help, Privacy and Microsoft Store (`https://apps.microsoft.com/detail/9PN7D3P2X7F4`) URLs, and that `tourbox/REHEARSAL.md` records physical verification of the release `.tb` preset before submitting to Preset Square.

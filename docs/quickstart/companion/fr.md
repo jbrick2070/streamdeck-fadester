@@ -38,15 +38,17 @@ C’est tout. Les voyants en haut affichent *Manette : connectée* et *Commandes
 
 ## VJster
 
-**VJster 1.8.0** règle la vitesse et la boucle d’une vidéo YouTube depuis votre Stream Deck ou le panneau latéral de Chrome : tournez une molette et la vidéo accélère ou ralentit pendant la lecture ; les touches mettent 0.5x, 1x, 2x ou bouclent la vidéo. Cela fonctionne dans un onglet Chrome, dans une source Navigateur web d’OBS, ou les deux ; rien ne quitte cet ordinateur.
+**VJster 1.8.0** contrôle la vitesse et la boucle d'une vidéo YouTube directement depuis le panneau latéral de Chrome — ou depuis votre Stream Deck, OpenDeck, TourBox, manette Xbox ou Fadester Desk. Il fonctionne dans un onglet Chrome, dans une source Navigateur web d'OBS ou les deux ; rien ne quitte cet ordinateur.
 
-<img src="../../vjster/install-steps.svg" alt="VJster en trois étapes : 1, obtenir les touches (Fadester for OBS dans Stream Deck, ou Fadester Companion) ; 2, ajouter l’extension VJster depuis le Chrome Web Store ; 3, lire une vidéo YouTube et tourner la molette : la vitesse suit." width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster en trois étapes : 1, ajouter l'extension VJster depuis le Chrome Web Store ; 2, cliquer sur l'icône VJster pour ouvrir le panneau latéral ; 3, lancer une vidéo YouTube et régler vitesse ou boucle dans le panneau latéral (ou associer un contrôleur)." width="900">
 
-1. **Obtenez les touches.** Installez **Fadester for OBS** depuis la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) ; il contient les huit actions VJster. Vous avez déjà 0.9.0 ou plus récent ? Passez cette étape. Le plugin VJster séparé n’est pas sur cette page : il se compile depuis le code source ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Ajoutez l’extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Un clic sur son icône ouvre le panneau latéral.
-3. **Essayez.** Glissez **VJster Vitesse** sur une molette ou **VJster Vitesse fixe** sur une touche (dans le plugin VJster : **Vitesse** et **Vitesse fixe**, ou passez à un profil VJster). Lisez une vidéo YouTube dans Chrome. En quelques secondes, la bande VITESSE (ou la touche 1x) montre la lecture. Tournez la molette.
+1. **Ajoutez l'extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 ou ultérieur).
+2. **Ouvrez le panneau latéral.** Cliquez sur l'icône de VJster dans la barre d'outils de Chrome. Il fonctionne seul, sans application matérielle ni OBS.
+3. **Lancez une vidéo et essayez.** Lancez une vidéo YouTube dans Chrome (rechargez une fois un onglet déjà ouvert), puis cliquez sur une vitesse ou sur **Boucler la vidéo** dans le panneau latéral.
 
-C’est tout. Si la bande affiche **EXTENSION INACTIVE**, voyez *When something is off* dans [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (en anglais).
+**Optionnel : associez un contrôleur.** Pour Stream Deck ou OpenDeck, installez **Fadester for OBS** depuis la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (il inclut déjà les actions VJster). Pour TourBox ou manette Xbox, installez **Fadester Companion** : sous Windows depuis le [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), sous macOS (TourBox) depuis la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`arm64` pour Apple Silicon, `x64` pour Intel).
+
+C'est tout. Si une touche affiche **EXTENSION ARRÊTÉE**, voyez *When something is off* dans [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (en anglais).
 
 [Guide complet (en anglais)](../../vjster/README.md)
 
@@ -54,15 +56,15 @@ C’est tout. Si la bande affiche **EXTENSION INACTIVE**, voyez *When something 
 
 ## VJster : installation
 
-VJster permet à votre Stream Deck, votre TourBox ou votre manette de jeu de changer la vitesse et la qualité d’une vidéo YouTube dans Chrome.
+Avec VJster, modifiez la vitesse, la boucle et la qualité d'une vidéo YouTube depuis le panneau latéral de Chrome, ou avec votre Stream Deck, OpenDeck, TourBox ou manette de jeu.
 
-<img src="../../vjster/install-steps.svg" alt="VJster en trois étapes : 1, obtenir les touches (Fadester for OBS dans Stream Deck, ou Fadester Companion) ; 2, ajouter l’extension VJster depuis le Chrome Web Store ; 3, lire une vidéo YouTube et tourner la molette : la vitesse suit." width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster en trois étapes : 1, ajouter l'extension VJster depuis le Chrome Web Store ; 2, cliquer sur l'icône VJster pour ouvrir le panneau latéral ; 3, lancer une vidéo YouTube et régler vitesse ou boucle dans le panneau latéral (ou associer un contrôleur)." width="900">
 
-1. **Obtenez les touches.** Installez [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) dans Stream Deck : sa liste d’actions contient déjà les huit actions **VJster**. (Une TourBox ou une manette ? Installez [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) et démarrez ses commandes.)
-2. **Ajoutez l’extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 ou plus récent).
-3. **Essayez.** Placez **VJster Vitesse** sur une touche ou une molette et lisez une vidéo YouTube dans Chrome. En quelques secondes, la touche montre la vidéo en lecture ; tournez la molette et la vidéo suit. Un onglet déjà ouvert : rechargez-le une fois.
+1. **Ajoutez l'extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 ou ultérieur).
+2. **Ouvrez le panneau latéral.** Cliquez sur l'icône de VJster dans la barre d'outils de Chrome.
+3. **Lancez une vidéo et essayez.** Lancez une vidéo YouTube dans Chrome (rechargez une fois un onglet déjà ouvert) et cliquez sur une vitesse ou **Boucler la vidéo** dans le panneau latéral. Optionnel : [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) pour Stream Deck/OpenDeck, ou Fadester Companion pour TourBox/manette (Windows : [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) ; Mac TourBox : [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), `arm64` pour Apple Silicon, `x64` pour Intel).
 
-C’est tout. OBS n’a pas besoin d’être ouvert.
+C'est tout. OBS n'a pas besoin d'être ouvert.
 
 [Guide complet (en anglais)](../../vjster/INSTALL.md)
 

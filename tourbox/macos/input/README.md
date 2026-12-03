@@ -12,8 +12,7 @@ Command modifier. The semantic map keeps the `Ctrl+Alt+Shift`, `Ctrl+Shift` and
 `Alt+Shift` spelling. This component translates each shortcut's own modifiers to
 native Carbon flags (Ctrl to Control, Alt to Option, Shift to Shift, at least two,
 never Command) and its key to a known ANSI/F1..F12 key code, and keeps chords apart
-by key and modifiers, so the current `map.json` registers 65 chords (18 of them
-Control+Shift or Option+Shift). Use the generated Mac preset, not an unchanged
+by key and modifiers, registering every unique shortcut chord defined in `tourbox/presets/map.json` (currently 67 mapped chords covering 68 physical shortcut assignments in the preset, with `Control+Shift` or `Option+Shift` for the video and layer actions; `FadesterMacShortcuts --self-test --map ../../presets/map.json` verifies the live count directly from `map.json`). Use the generated Mac preset, not an unchanged
 Windows binary preset. Non-US keyboard layouts and actual Console delivery remain
 live validation tasks.
 

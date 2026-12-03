@@ -38,15 +38,17 @@ Xbox 컨트롤러(또는 XInput 호환 패드)로 OBS를 조작하세요. 오른
 
 ## VJster
 
-**VJster 1.8.0**은 Stream Deck이나 Chrome 측면 패널로 YouTube 동영상의 속도와 반복을 조절합니다. 다이얼을 돌리면 재생 중인 동영상이 빨라지거나 느려지고, 키로 0.5x, 1x, 2x 또는 반복을 고를 수 있습니다. Chrome 탭, OBS 브라우저 소스, 또는 둘 다에서 동작하며, 이 컴퓨터 밖으로는 아무것도 나가지 않습니다.
+**VJster 1.8.0**은 Chrome 측면 패널에서 바로, 또는 Stream Deck·OpenDeck·TourBox·Xbox 컨트롤러·Fadester Desk에서 YouTube 동영상의 속도와 반복을 제어합니다. Chrome 탭, OBS 브라우저 소스, 또는 둘 다에서 작동하며 이 컴퓨터 밖으로 아무것도 보내지 않습니다.
 
-<img src="../../vjster/install-steps.svg" alt="VJster 3단계: 1, 키 준비(Stream Deck의 Fadester for OBS 또는 Fadester Companion). 2, Chrome Web Store에서 VJster 확장 프로그램 추가. 3, YouTube 동영상을 재생하고 다이얼을 돌리면 속도가 따라옵니다." width="900">
+<img src="../../vjster/install-steps.svg" alt="3단계로 시작하는 VJster: 1, Chrome 웹 스토어에서 VJster 확장 프로그램 추가; 2, VJster 아이콘을 클릭해 측면 패널 열기; 3, YouTube 동영상을 재생하고 측면 패널에서 속도나 반복 제어(선택적으로 컨트롤러 연결)." width="900">
 
-1. **키를 준비합니다.** [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)에서 **Fadester for OBS**를 설치하세요. VJster 동작 여덟 개가 들어 있습니다. 이미 0.9.0 이상이 있으면 이 단계는 건너뛰세요. 별도의 VJster 플러그인은 릴리스 페이지에 없으며 소스에서 빌드합니다([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Chrome 확장 프로그램을 추가합니다.** [Chrome Web Store에서 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)를 추가하세요. 아이콘을 클릭하면 측면 패널이 열립니다.
-3. **사용해 봅니다.** **VJster 속도**를 다이얼에, 또는 **VJster 속도 프리셋**을 키에 끌어 놓으세요(VJster 플러그인에서는 **속도**와 **속도 프리셋**이며, VJster 프로필로 바꿔도 됩니다). Chrome에서 YouTube 동영상을 재생하세요. 몇 초 안에 속도 스트립(또는 1x 키)에 재생 중으로 표시됩니다. 다이얼을 돌리세요.
+1. **Chrome 확장 프로그램 추가.** [Chrome 웹 스토어에서 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)를 추가하세요(Chrome 116 이상).
+2. **측면 패널 열기.** Chrome 도구 모음에서 VJster 아이콘을 클릭하세요. 컨트롤러 앱이나 OBS 없이도 단독으로 작동합니다.
+3. **재생하고 시험해 보기.** Chrome에서 YouTube 동영상을 재생하고(이미 열려 있던 탭은 한 번 새로 고침), 측면 패널에서 속도 프리셋이나 **동영상 반복**을 클릭하세요.
 
-이게 전부입니다. 스트립에 **확장 꺼짐**이 표시되면 [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off)의 *When something is off*(영어)를 보세요.
+**선택 사항: 컨트롤러 연결.** Stream Deck이나 OpenDeck은 [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)에서 **Fadester for OBS**를 설치하세요(VJster 동작이 이미 들어 있습니다). TourBox나 Xbox 컨트롤러는 **Fadester Companion**을 설치하세요: Windows는 [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), macOS(TourBox)는 [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)(Apple Silicon은 `arm64`, Intel은 `x64`).
+
+이게 전부입니다. 키에 **확장 프로그램 꺼짐**이 표시되면 [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off)의 *When something is off*(영어)를 확인하세요.
 
 [전체 가이드(영어)](../../vjster/README.md)
 
@@ -54,15 +56,15 @@ Xbox 컨트롤러(또는 XInput 호환 패드)로 OBS를 조작하세요. 오른
 
 ## VJster: 설치
 
-VJster를 쓰면 Stream Deck, TourBox, 게임 컨트롤러로 Chrome의 YouTube 동영상 속도와 화질을 바꿀 수 있습니다.
+VJster로 Chrome 측면 패널이나 Stream Deck, OpenDeck, TourBox, 게임 컨트롤러에서 YouTube 동영상의 속도, 반복 및 화질을 바꿀 수 있습니다.
 
-<img src="../../vjster/install-steps.svg" alt="VJster 3단계: 1, 키 준비(Stream Deck의 Fadester for OBS 또는 Fadester Companion). 2, Chrome Web Store에서 VJster 확장 프로그램 추가. 3, YouTube 동영상을 재생하고 다이얼을 돌리면 속도가 따라옵니다." width="900">
+<img src="../../vjster/install-steps.svg" alt="3단계로 시작하는 VJster: 1, Chrome 웹 스토어에서 VJster 확장 프로그램 추가; 2, VJster 아이콘을 클릭해 측면 패널 열기; 3, YouTube 동영상을 재생하고 측면 패널에서 속도나 반복 제어(선택적으로 컨트롤러 연결)." width="900">
 
-1. **키를 준비합니다.** Stream Deck에 [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)를 설치하세요. 동작 목록에 **VJster** 동작 여덟 개가 이미 있습니다. (TourBox나 게임 컨트롤러를 쓰나요? [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4)을 설치하고 컨트롤을 시작하세요.)
-2. **Chrome 확장 프로그램을 추가합니다.** [Chrome Web Store에서 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)를 추가하세요(Chrome 116 이상).
-3. **사용해 봅니다.** **VJster 속도**를 키나 다이얼에 놓고 Chrome에서 YouTube 동영상을 재생하세요. 몇 초 안에 키에 재생 중인 동영상이 표시되고, 다이얼을 돌리면 동영상이 따라옵니다. 이미 열려 있던 탭은 한 번 새로 고치세요.
+1. **Chrome 확장 프로그램 추가.** [Chrome 웹 스토어에서 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)를 추가하세요(Chrome 116 이상).
+2. **측면 패널 열기.** Chrome 도구 모음에서 VJster 아이콘을 클릭하세요.
+3. **재생하고 시험해 보기.** Chrome에서 YouTube 동영상을 재생하고(이미 열린 탭은 한 번 새로 고침) 측면 패널에서 속도나 **동영상 반복**을 클릭하세요. 선택 사항: Stream Deck/OpenDeck은 [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), TourBox/게임 컨트롤러는 Fadester Companion(Windows: [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), Mac TourBox: [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)에서 Apple Silicon용 `arm64` 또는 Intel용 `x64`).
 
-이게 전부입니다. OBS는 열려 있지 않아도 됩니다.
+이게 전부입니다. OBS를 열어 둘 필요는 없습니다.
 
 [전체 가이드(영어)](../../vjster/INSTALL.md)
 

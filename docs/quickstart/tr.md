@@ -56,7 +56,7 @@ Bu kadar. OBS aynı bilgisayarda ve WebSocket sunucusu açıksa eklenti kendili�
 
 <img src="../../docs/images/opendeck-steps.svg" alt="Üç adımda OpenDeck'te Fadester for OBS: 1, deck bağlıyken ve Stream Deck yazılımı kapalıyken OpenDeck'i başlatın; 2, Fadester for OBS'i eklenti yöneticisinden kurun; 3, düzeni deck adının altındaki profil listesinden seçin." width="900">
 
-1. **OpenDeck'i başlatın.** Deck'i bağlayın, Stream Deck yazılımını kapatın ve [OpenDeck](https://github.com/nekename/OpenDeck/releases)'i başlatın. Bu eklenti için [Node.js](https://nodejs.org/) 24 veya üstü gerekir.
+1. **OpenDeck'i başlatın.** Deck'i bağlayın, Stream Deck yazılımını kapatın ve [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest)'i başlatın. Bu eklenti için [Node.js](https://nodejs.org/) 24 veya üstü gerekir.
 2. **Fadester'i kurun.** OpenDeck'in eklenti yöneticisinde **Fadester for OBS** listedeyse kurun, değilse dosyadan kurma düğmesiyle [Fadester indirmesini](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin) seçin.
 3. Deck adının altındaki profil listesinden **düzeninizi seçin**: Plus için **Fadester Starter +**, 15 tuş için **Fadester Starter 15 Keys**, Mini için **Fadester Starter Mini**. Diğer modellerde **Scene**'i bir tuşa sürükleyin.
 
@@ -67,7 +67,7 @@ OBS'in WebSocket sunucusu açıksa (**Araçlar → WebSocket Suncusu Ayarları**
 <a id="suite"></a>
 ## Tek eklentide Fadester for OBS ve VJster
 
-Fadester for OBS, on dokuz eylemli tek bir eklentidir: on ikisi Fadester'in, yedisi VJster'in.
+Fadester for OBS, OBS için Fadester eylemlerinin ve YouTube için VJster eylemlerinin tamamını içeren tek bir eklentidir.
 
 1. **Fadester for OBS'i Stream Deck'e ya da OpenDeck'e bir kez kurun** (yukarıya bakın).
 2. **VJster eylemleri aynı listede**, *Fadester for OBS* kategorisindedir: **VJster Speed**, **VJster Quality** ve diğerleri.

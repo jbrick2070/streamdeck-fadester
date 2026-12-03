@@ -38,31 +38,33 @@ Xbox コントローラー（または XInput 対応のパッド）で OBS を�
 
 ## VJster
 
-**VJster 1.8.0** は、Stream Deck や Chrome のサイドパネルから YouTube 動画の速度とループを操作します。ダイヤルを回すと再生中の動画が速くも遅くもなり、キーで 0.5x、1x、2x やループ切り替えができます。Chrome のタブ、OBS のブラウザソース、またはその両方で使えます。このコンピューターの外には何も送られません。
+**VJster 1.8.0** は、Chrome のサイドパネルから直接、または Stream Deck・OpenDeck・TourBox・Xbox コントローラー・Fadester Desk から YouTube 動画の速度とループを操作します。Chrome タブ、OBS ブラウザソース、またはその両方で動作し、このパソコンの外には何も送信しません。
 
-<img src="../../vjster/install-steps.svg" alt="VJster の 3 ステップ: 1、キーを用意する（Stream Deck の Fadester for OBS、または Fadester Companion）。2、Chrome Web Store から VJster 拡張機能を追加する。3、YouTube 動画を再生してダイヤルを回すと、速度が追従する。" width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster の 3 ステップ: 1、Chrome ウェブストアから VJster 拡張機能を追加; 2、ツールバーの VJster アイコンをクリックしてサイドパネルを開く; 3、YouTube 動画を再生してサイドパネルで速度やループを操作（必要に応じてコントローラーを連携）。" width="900">
 
-1. **キーを用意する。** [リリースページ](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)から **Fadester for OBS** をインストールします。8 つの VJster アクションが入っています。0.9.0 以降をお持ちなら、この手順は不要です。単体の VJster プラグインはリリースページにはなく、ソースからビルドします（[For developers](../../vjster/INSTALL.md#for-developers)）。
-2. **Chrome 拡張機能を追加する。** [Chrome Web Store から VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) を追加します。アイコンをクリックするとサイドパネルが開きます。
-3. **試す。** **VJster 速度** をダイヤルに、または **VJster 速度プリセット** をキーにドラッグします（VJster プラグインでは **速度** と **速度プリセット**。VJster プロファイルに切り替えても構いません）。Chrome で YouTube 動画を再生します。数秒で 速度 のストリップ（または 1x のキー）に再生中と表示されます。ダイヤルを回します。
+1. **Chrome 拡張機能を追加。** [Chrome ウェブストアから VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) を追加します（Chrome 116 以降）。
+2. **サイドパネルを開く。** Chrome のツールバーで VJster のアイコンをクリックします。コントローラーアプリや OBS がなくても単独で動きます。
+3. **動画を再生して試す。** Chrome で YouTube 動画を再生し（すでに開いていたタブは一度再読み込み）、サイドパネルで速度プリセットまたは **動画をループ** をクリックします。
 
-これで完了です。ストリップに **拡張機能オフ** と表示される場合は、[INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) の *When something is off*（英語）を参照してください。
+**任意：コントローラーを連携する。** Stream Deck や OpenDeck では [リリースページ](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) から **Fadester for OBS** をインストールします（VJster のアクションが含まれています）。TourBox や Xbox コントローラーでは **Fadester Companion** をインストールします：Windows は [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4)、macOS（TourBox）は [リリースページ](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)（Apple Silicon は `arm64`、Intel は `x64`）。
+
+以上です。キーに **拡張機能オフ** と表示された場合は、[INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) の *When something is off*（英語）を参照してください。
 
 [完全なガイド（英語）](../../vjster/README.md)
 
 <a id="vjster-install"></a>
 
-## VJster: インストール
+## VJster：インストール
 
-VJster を使うと、Stream Deck、TourBox、またはゲームコントローラーで Chrome の YouTube 動画の速度と画質を変えられます。
+VJster を使うと、Chrome のサイドパネル、または Stream Deck・OpenDeck・TourBox・ゲームコントローラーから YouTube 動画の速度・ループ・画質を操作できます。
 
-<img src="../../vjster/install-steps.svg" alt="VJster の 3 ステップ: 1、キーを用意する（Stream Deck の Fadester for OBS、または Fadester Companion）。2、Chrome Web Store から VJster 拡張機能を追加する。3、YouTube 動画を再生してダイヤルを回すと、速度が追従する。" width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster の 3 ステップ: 1、Chrome ウェブストアから VJster 拡張機能を追加; 2、ツールバーの VJster アイコンをクリックしてサイドパネルを開く; 3、YouTube 動画を再生してサイドパネルで速度やループを操作（必要に応じてコントローラーを連携）。" width="900">
 
-1. **キーを用意する。** Stream Deck に [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) をインストールします。そのアクション一覧に 8 つの **VJster** アクションがすでにあります。（TourBox やゲームコントローラーを使う場合は、[Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) をインストールしてコントロールを開始します。）
-2. **Chrome 拡張機能を追加する。** [Chrome Web Store から VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) を追加します（Chrome 116 以降）。
-3. **試す。** **VJster 速度** をキーまたはダイヤルに置き、Chrome で YouTube 動画を再生します。数秒でキーに再生中の動画が表示され、ダイヤルを回すと動画が追従します。すでに開いていたタブは一度再読み込みしてください。
+1. **Chrome 拡張機能を追加。** [Chrome ウェブストアから VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) を追加します（Chrome 116 以降）。
+2. **サイドパネルを開く。** Chrome のツールバーで VJster のアイコンをクリックします。
+3. **動画を再生して試す。** Chrome で YouTube 動画を再生し（すでに開いていたタブは一度再読み込み）、サイドパネルで速度や **動画をループ** をクリックします。任意で Stream Deck / OpenDeck 用の [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)、または TourBox / ゲームコントローラー用の Fadester Companion（Windows: [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4)、Mac TourBox: [リリースページ](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) の Apple Silicon 用 `arm64` または Intel 用 `x64`）を追加できます。
 
-これで完了です。OBS を開いておく必要はありません。
+以上です。OBS を開いておく必要はありません。
 
 [完全なガイド（英語）](../../vjster/INSTALL.md)
 

@@ -21,7 +21,7 @@ describe("the extension says it needs the VJster plugin", () => {
     expect(links.map((m) => m[2])).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
     for (const [, attributes, name] of links) {
       const href = /href="([^"]+)"/.exec(attributes)?.[1] ?? "";
-      expect(href.startsWith(name === "linkHelpSite" ? `${HELP}en/` : `${REPO}/`), href).toBe(true);
+      expect(href.startsWith(name === "linkHelpSite" || name === "linkGet" ? `${HELP}en/` : `${REPO}/`), href).toBe(true);
       expect(attributes).toContain('target="_blank"');
       expect(attributes).toContain("noopener");
     }

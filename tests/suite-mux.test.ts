@@ -26,11 +26,13 @@ function rig() {
 }
 
 describe("the action ids", () => {
-  it("pair each of VJster's seven actions with the suite's name for it", () => {
-    expect(Object.keys(VJSTER_ACTIONS)).toHaveLength(7);
+  it("pair each of VJster's eight actions with the suite's name for it", () => {
+    expect(Object.keys(VJSTER_ACTIONS)).toHaveLength(8);
     for (const kind of VJSTER_KINDS) expect(VJSTER_ACTIONS[suiteActionId(kind)]).toBe(vjsterActionId(kind));
     expect(suiteActionId("speed")).toBe("io.github.jbrick2070.fadester-for-obs.vjster-speed");
     expect(vjsterActionId("speed")).toBe("com.jbrick2070.vjster.speed");
+    expect(suiteActionId("loop")).toBe("io.github.jbrick2070.fadester-for-obs.vjster-loop");
+    expect(vjsterActionId("loop")).toBe("com.jbrick2070.vjster.loop");
   });
 });
 

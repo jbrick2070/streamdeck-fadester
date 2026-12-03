@@ -43,6 +43,19 @@ Before every upload, open the product's page in Maker Console and read its ID an
 
 Support link (owner's hand step with the 1.7.0 version, help everywhere and tidy, design v2, F): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
 
+### Release notes for 1.8.0 (Maker Console)
+
+Written on 3 December 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.
+
+> Version 1.8.0:
+>
+> - VJster Loop: loop or unloop the current clip with one press, or set an A–B loop (**Set A** → **Set B** → **Clear**), in Chrome and in VJster's OBS Browser Source. Included on every VJster Stream Deck and OpenDeck Starter layout.
+> - VJster's Chrome extension now opens a persistent Side Panel beside the video (speed, Play/Pause, Loop Clip, A–B Loop, Pin Tab and all connection settings in one place), working even when no controller app is open, plus the `;` loop hotkey.
+> - Built-in Loop Clip defaults across Fadester Companion (Xbox Menu button, TourBox Side + Knob press and Tour menu) and Midi Fadester 1.8.0 (APC40 mkII Shift + Play and Fadester Desk Loop).
+> - Fadester Help and store/setup links updated across all 13 languages, including direct Microsoft Store and Mac Apple Silicon / Intel download links.
+>
+> Full list: https://github.com/jbrick2070/streamdeck-fadester/blob/main/CHANGELOG.md
+
 ### Release notes for 1.7.0 (Maker Console)
 
 Written on 2 December 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.

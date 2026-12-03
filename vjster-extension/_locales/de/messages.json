@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Tempo und Qualität des Chrome-Videos per Stream Deck, OpenDeck, TourBox oder Xbox-Controller steuern. Spricht nur mit diesem PC."
+    "message": "YouTube-Tempo, Schleife und Qualität in Chromes Seitenleiste oder per Stream Deck, OpenDeck, TourBox und Xbox steuern."
   },
   "htmlLang": {
     "message": "de"
@@ -9,10 +9,10 @@
     "message": "VJster-Optionen"
   },
   "companionNote": {
-    "message": "VJster braucht ein kostenloses Programm auf diesem Computer: Fadester for OBS (für Stream Deck oder OpenDeck) oder Fadester Companion. Das ältere VJster-Plugin geht auch. Ohne eines funktionieren nur die Tastaturkürzel weiter unten."
+    "message": "Steuern Sie das Video direkt in VJsters Seitenleiste oder verbinden Sie Fadester for OBS (Stream Deck/OpenDeck) bzw. Fadester Companion (TourBox/Xbox, oder das ältere VJster-Plugin) auf diesem Computer."
   },
   "linkGet": {
-    "message": "Downloads"
+    "message": "Einrichtung"
   },
   "linkHelpSite": {
     "message": "Fadester-Hilfe"
@@ -39,13 +39,13 @@
     "message": "Videos auf allen Websites steuern, nicht nur auf YouTube"
   },
   "allSitesNote": {
-    "message": "Nur Geschwindigkeit: Die Qualität braucht den YouTube-Player. Entfernen Sie das Häkchen, damit VJster nur auf YouTube bleibt."
+    "message": "Tempo und Schleife: Die Qualität erfordert den YouTube-Player. Deaktivieren, um VJster auf YouTube zu beschränken."
   },
   "hotkeys": {
     "message": "Tastaturkürzel"
   },
   "hotkeysNote": {
-    "message": "[ langsamer, ] schneller, \\ zurück auf 1×. Aus, bis Sie es einschalten. Wird beim Tippen in ein Textfeld ignoriert. Funktioniert ohne Stream Deck oder ein anderes Programm."
+    "message": "[ langsamer, ] schneller, \\ zurück auf 1×, ; Clip wiederholen. Aus, bis Sie es einschalten. In Textfeldern ignoriert."
   },
   "statusLinkUp": {
     "message": "Mit VJster auf Port $PORT$ verbunden.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "Noch kein Tab mit einem Video. Öffnen Sie ein YouTube-Video."
   },
-  "popupOptions": {
-    "message": "Optionen"
+  "panelPlay": {
+    "message": "Wiedergabe"
+  },
+  "panelPause": {
+    "message": "Pause"
+  },
+  "panelLoopClip": {
+    "message": "Clip-Schleife"
+  },
+  "panelLoopClipOn": {
+    "message": "Schleife an"
+  },
+  "panelPin": {
+    "message": "Tab anheften"
+  },
+  "panelPinned": {
+    "message": "Angeheftet"
+  },
+  "panelSetA": {
+    "message": "A setzen"
+  },
+  "panelSetB": {
+    "message": "B setzen (ab $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Löschen"
+  },
+  "panelSpeedLabel": {
+    "message": "Tempo"
+  },
+  "panelQualityLabel": {
+    "message": "Qualität"
+  },
+  "panelQualityAuto": {
+    "message": "Auto"
+  },
+  "panelSettingsHeading": {
+    "message": "Einstellungen & Verbindung"
   }
 }

@@ -44,6 +44,10 @@
     "Name": "播放 / 暫停",
     "Tooltip": "播放或暫停影片。"
   },
+  "com.jbrick2070.vjster.loop": {
+    "Name": "循環",
+    "Tooltip": "循環播放目前的影片，或標記並循環播放 A–B 片段。"
+  },
   "Localization": {
     "statusPortInUse": "連接埠使用中",
     "statusExtensionOff": "擴充功能未開啟",
@@ -67,6 +71,11 @@
     "pinTab": "固定分頁",
     "playing": "播放中",
     "paused": "已暫停",
+    "loop": "循環",
+    "looping": "循環中",
+    "setA": "設為 A",
+    "setB": "設為 B",
+    "clearAb": "清除 A–B",
     "captionObs": "OBS {word}",
     "captionSync": "同步 {word}",
     "pi": {
@@ -88,6 +97,10 @@
       "fieldExtendedShort": "擴充範圍",
       "fieldLevel": "畫質",
       "levelAuto": "自動",
+      "fieldLoopMode": "模式",
+      "loopModeVideo": "循環目前影片",
+      "loopModeAb": "A–B 循環",
+      "loopModeClear": "清除 A–B",
       "targetBrowser": "Chrome 分頁",
       "targetObs": "OBS 頁面",
       "targetBoth": "兩者",

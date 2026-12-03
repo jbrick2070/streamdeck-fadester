@@ -30,6 +30,18 @@ internal static class VjsterSelfTests
         var longLine = VjsterDesk.Describe(S(new string('A', 80) + "  tail", "www.youtube.com"), false);
         Check(longLine.StartsWith(new string('A', VjsterDesk.LineTitleChars - 1) + "… · Video 1x", StringComparison.Ordinal), "a long title is shortened: " + longLine);
         Check(VjsterDesk.Describe(S("  two\n  lines  ", "www.youtube.com"), false).StartsWith("two lines · ", StringComparison.Ordinal), "whitespace in a title is folded");
+        var loopClipOn = S("Clip", "www.youtube.com") with { LoopVideo = true };
+        var loopClipOff = S("Clip", "www.youtube.com") with { LoopVideo = false };
+        var loopAOnly = S("Clip", "www.youtube.com") with { LoopA = 72.4 };
+        var loopAb = S("Clip", "www.youtube.com") with { LoopA = 72.4, LoopB = 80.9 };
+        var loopHour = S("Clip", "www.youtube.com") with { LoopA = 3723, LoopB = 3909 };
+        Check(VjsterDesk.Describe(loopClipOn, false, actionId: "vjster.loop.video") == "Clip · Video 1x · Auto (720p) · playing · Loop clip on", "loop clip on line");
+        Check(VjsterDesk.Describe(loopClipOff, false, actionId: "vjster.loop.video") == "Clip · Video 1x · Auto (720p) · playing · Loop clip off", "loop clip off line");
+        Check(VjsterDesk.Describe(loopAOnly, false, actionId: "vjster.loop.ab") == "Clip · Video 1x · Auto (720p) · playing · Loop A 1:12", "loop A line");
+        Check(VjsterDesk.Describe(loopAb, false, actionId: "vjster.loop.ab") == "Clip · Video 1x · Auto (720p) · playing · Loop 1:12–1:20", "loop A-B line");
+        Check(VjsterDesk.Describe(loopHour, false) == "Clip · Video 1x · Auto (720p) · playing · Loop 1:02:03–1:05:09", "loop range over an hour");
+        Check(VjsterDesk.Describe(loopClipOff, false, actionId: "vjster.loop.ab") == "Clip · Video 1x · Auto (720p) · playing · Loop off", "loop off line");
+        Check(VjsterDesk.Describe(loopClipOn, false) == "Clip · Video 1x · Auto (720p) · playing · Loop clip on", "spontaneous report shows active clip loop");
     }
 
     public static async Task RunAsync()
@@ -124,9 +136,26 @@ internal static class VjsterSelfTests
 
     static void Parser()
     {
-        const string state = """{"v":1,"id":"e1","target":"browser","type":"state","inReplyTo":"t1","rate":1.25,"rateDirect":false,"availableRates":[0.25,1,2],"quality":"hd1080","availableQualities":["hd1080","hd720"],"qualityAuto":true,"title":"Clip","host":"www.youtube.com","playing":true,"adPlaying":false,"capabilities":["speed","quality","transport","future"],"pinned":false}""";
+        const string state = """{"v":1,"id":"e1","target":"browser","type":"state","inReplyTo":"t1","rate":1.25,"rateDirect":false,"availableRates":[0.25,1,2],"quality":"hd1080","availableQualities":["hd1080","hd720"],"qualityAuto":true,"title":"Clip","host":"www.youtube.com","playing":true,"adPlaying":false,"capabilities":["speed","quality","transport","loop","future"],"pinned":false}""";
         var s = VjsterLink.ParseReport(state);
-        Check(s.Ok && s.Type == "state" && s.State!.Rate == 1.25 && s.State.Quality == "hd1080" && s.State.QualityAuto == true && s.State.InReplyTo == "t1" && s.State.Capabilities.Length == 3, "a full state report parses; unknown capabilities are dropped");
+        Check(s.Ok && s.Type == "state" && s.State!.Rate == 1.25 && s.State.Quality == "hd1080" && s.State.QualityAuto == true && s.State.InReplyTo == "t1" &&
+              s.State.Capabilities.SequenceEqual(new[] { "speed", "quality", "transport", "loop" }) &&
+              !s.State.LoopVideo && s.State.LoopA == null && s.State.LoopB == null,
+            "a full state report parses loop capability, defaults omitted loop fields for old peers, and drops unknown capabilities");
+        var looped = VjsterLink.ParseReport(state.Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":true,\"loopA\":72.5,\"loopB\":80.25"));
+        Check(looped.Ok && looped.State!.LoopVideo && looped.State.LoopA == 72.5 && looped.State.LoopB == 80.25, "loopVideo, loopA and loopB parse");
+        var maxLoop = VjsterLink.ParseReport(state.Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":false,\"loopA\":0,\"loopB\":31536000"));
+        Check(maxLoop.Ok && maxLoop.State!.LoopA == 0 && maxLoop.State.LoopB == 31536000, "loopA=0 and loopB=365*86400 parse");
+        var nullLoop = VjsterLink.ParseReport(state.Replace("\"pinned\":false", "\"pinned\":false,\"loopA\":12,\"loopB\":null"));
+        Check(nullLoop.Ok && nullLoop.State!.LoopA == 12 && nullLoop.State.LoopB == null, "loopA without loopB parses");
+        foreach (var badLoop in new[]
+        {
+            "\"loopVideo\":null", "\"loopVideo\":1", "\"loopA\":-0.01", "\"loopA\":31536001", "\"loopA\":\"12\"",
+            "\"loopB\":10", "\"loopA\":null,\"loopB\":10", "\"loopA\":10,\"loopB\":10", "\"loopA\":10,\"loopB\":5"
+        })
+            Check(VjsterLink.ParseReport(state.Replace("\"pinned\":false", "\"pinned\":false," + badLoop)).Code == "bad-message", "invalid loop state refused: " + badLoop);
+        foreach (var loopIntent in new[] { "loop.video", "loop.ab", "loop.clear" })
+            Check(VjsterLink.ParseReport($$"""{"v":1,"id":"a","target":"browser","type":"{{loopIntent}}"}""").Code == "unexpected-type", "loop intent is unexpected-type from peer: " + loopIntent);
         Check(VjsterLink.ParseReport(state.Replace("\"rate\":1.25", "\"rate\":null")).State!.Rate == null, "rate may be null");
         Check(VjsterLink.ParseReport(state.Replace("\"rate\":1.25", "\"rate\":99")).Code == "bad-message", "a rate above the range is refused");
         Check(VjsterLink.ParseReport(state.Replace("\"title\":\"Clip\"", "\"title\":\"" + new string('x', 301) + "\"")).Code == "bad-message", "a long title is refused");
@@ -316,14 +345,29 @@ internal static class VjsterSelfTests
         Check(Math.Abs((await Answer(1.25))["rate"]!.GetValue<double>() - 1.25) < 1e-9, "then the last step");
         Send(Act("vjster.playPause"));
         held = JsonNode.Parse(await Receive(ext))!.AsObject();
-        Send(Step(5)); Send(Act("vjster.speed.reset"));
-        Check(remote.QueuedCount == 1, "Tap Tempo drops the steps queued before it");
+        Send(Step(5)); Send(Act("vjster.loop.video")); Send(Act("vjster.loop.ab")); Send(Act("vjster.speed.reset")); Send(Set(1.25));
+        Check(remote.QueuedCount == 3, "speed reset and speed set keep queued loop actions intact: " + remote.QueuedCount);
+        int warnsBefore; lock (remoteLines) warnsBefore = remoteLines.Count(l => l.Contains("queue full"));
         for (int i = 0; i < 20; i++) Send(Act("vjster.playPause"));
         Check(remote.QueuedCount == 16, "at most 16 wait: " + remote.QueuedCount);
+        lock (remoteLines) Check(remoteLines.Count(l => l.Contains("queue full")) == warnsBefore + 1, "queue overflow logs a single rate-limited warning line");
         await SendText(ext, StateJson(held["id"]!.GetValue<string>(), 1.25));
-        Check((await Answer(1))["type"]!.GetValue<string>() == "speed.reset", "the reset follows");
-        for (int i = 0; i < 15; i++) await Answer(1);
+        Check((await Answer(1.25))["type"]!.GetValue<string>() == "loop.video", "queued loop.video survives speed changes");
+        Check((await Answer(1.25))["type"]!.GetValue<string>() == "loop.ab", "queued loop.ab survives speed changes");
+        Check((await Answer(1.25))["type"]!.GetValue<string>() == "speed.set", "the speed preset follows");
+        for (int i = 0; i < 13; i++) await Answer(1);
         for (int i = 0; i < 50 && remote.QueuedCount > 0; i++) await Task.Delay(20);
+        // Direct vjster.loop.video and vjster.loop.ab dispatch never falls through to state.get.
+        var loopToggle = desk.Dispatch("vjster.loop.video");
+        intent = JsonNode.Parse(await Receive(ext))!.AsObject();
+        Check(intent["type"]!.GetValue<string>() == "loop.video" && !intent.ContainsKey("enabled"), "single-target loop.video toggles without explicit enabled");
+        await SendText(ext, StateJson(intent["id"]!.GetValue<string>(), 1, caps: "\"speed\",\"quality\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":true"));
+        Check(await loopToggle == "Clip · Video 1x · 1080p · playing · Loop clip on", "loop.video reply");
+        var loopAbStep = desk.Dispatch("vjster.loop.ab");
+        intent = JsonNode.Parse(await Receive(ext))!.AsObject();
+        Check(intent["type"]!.GetValue<string>() == "loop.ab", "loop.ab intent");
+        await SendText(ext, StateJson(intent["id"]!.GetValue<string>(), 1, caps: "\"speed\",\"quality\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopA\":72,\"loopB\":80"));
+        Check(await loopAbStep == "Clip · Video 1x · 1080p · playing · Loop 1:12–1:20", "loop.ab reply");
         // Midi Fadester's dock presets (vjster.speed.set): one speed.set at the rate; a dial step right after starts from
         // it; a preset overtakes the steps still waiting; a rate outside 0.25x..4x is refused.
         JsonObject Set(double r) => new() { ["action"] = VjsterRemote.SetAction, ["rate"] = r };
@@ -517,7 +561,41 @@ internal static class VjsterSelfTests
             Check(await refused == "VJster: quality control needs the YouTube player", "with no target able to take it, the target's own answer is shown");
             // A target connected but not reported yet (the moment after it connects) is never left out for that.
             Check(VjsterDesk.CanTake(null, "quality") && VjsterDesk.CanTake(clip, "quality") && !VjsterDesk.CanTake(noVideo, "speed") &&
-                  !VjsterDesk.CanTake(clip with { Capabilities = ["speed", "transport"] }, "quality"), "a target that has not reported yet can take a command");
+                  !VjsterDesk.CanTake(clip with { Capabilities = ["speed", "transport"] }, "quality") &&
+                  !VjsterDesk.CanTake(clip, "loop") && VjsterDesk.CanTake(clip with { Capabilities = ["speed", "loop"] }, "loop"),
+                "a target that has not reported yet can take a command, and loop requires capability loop");
+
+            // Both: loop actions gate each target by "loop" capability and synchronize explicit enabled across loop-capable targets.
+            await SendText(browser, StateJson("", 1.0, target: "browser", caps: "\"speed\",\"quality\",\"transport\",\"loop\""));
+            await SendText(obs, StateJson("", 1.0, target: "obs", caps: "\"speed\",\"transport\""));
+            for (int i = 0; i < 50 && !(link.GetLastState("browser")?.Capabilities.Contains("loop") == true && link.GetLastState("obs")?.Capabilities.Contains("loop") == false); i++) await Task.Delay(20);
+            var gatedLoop = bothDesk.Dispatch("vjster.loop.ab");
+            bIntent = JsonNode.Parse(await Receive(browser))!.AsObject();
+            Check(bIntent["type"]!.GetValue<string>() == "loop.ab", "Both: loop.ab reaches loop-capable Chrome and skips old OBS page");
+            await SendText(browser, StateJson(bIntent["id"]!.GetValue<string>(), 1.0, target: "browser", caps: "\"speed\",\"quality\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopA\":72"));
+            Check(await gatedLoop == "Clip · Video 1x · 1080p · playing · Loop A 1:12", "Both: single loop-capable target reply");
+
+            // Both loop-capable with mixed loopVideo (Chrome on, OBS off) -> explicit enabled=true synchronizes both on; then enabled=false turns both off.
+            await SendText(browser, StateJson("", 1.0, target: "browser", caps: "\"speed\",\"quality\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":true"));
+            await SendText(obs, StateJson("", 1.0, target: "obs", caps: "\"speed\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":false"));
+            for (int i = 0; i < 50 && !(link.GetLastState("browser")?.LoopVideo == true && link.GetLastState("obs")?.Capabilities.Contains("loop") == true); i++) await Task.Delay(20);
+            var syncOn = bothDesk.Dispatch("vjster.loop.video");
+            bIntent = JsonNode.Parse(await Receive(browser))!.AsObject();
+            oIntent = JsonNode.Parse(await Receive(obs))!.AsObject();
+            Check(bIntent["type"]!.GetValue<string>() == "loop.video" && bIntent["enabled"]!.GetValue<bool>() &&
+                  oIntent["type"]!.GetValue<string>() == "loop.video" && oIntent["enabled"]!.GetValue<bool>(),
+                "Both: mixed loopVideo sends explicit enabled=true to both targets");
+            await SendText(browser, StateJson(bIntent["id"]!.GetValue<string>(), 1.0, target: "browser", caps: "\"speed\",\"quality\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":true"));
+            await SendText(obs, StateJson(oIntent["id"]!.GetValue<string>(), 1.0, target: "obs", caps: "\"speed\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":true"));
+            Check(await syncOn == "Chrome: Clip · Video 1x · 1080p · playing · Loop clip on | OBS: Clip · Video 1x · playing · Loop clip on", "Both: synchronized loop clip on reply");
+
+            var syncOff = bothDesk.Dispatch("vjster.loop.video");
+            bIntent = JsonNode.Parse(await Receive(browser))!.AsObject();
+            oIntent = JsonNode.Parse(await Receive(obs))!.AsObject();
+            Check(!bIntent["enabled"]!.GetValue<bool>() && !oIntent["enabled"]!.GetValue<bool>(), "Both: when all loop-capable targets already loop, sends explicit enabled=false");
+            await SendText(browser, StateJson(bIntent["id"]!.GetValue<string>(), 1.0, target: "browser", caps: "\"speed\",\"quality\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":false"));
+            await SendText(obs, StateJson(oIntent["id"]!.GetValue<string>(), 1.0, target: "obs", caps: "\"speed\",\"transport\",\"loop\"").Replace("\"pinned\":false", "\"pinned\":false,\"loopVideo\":false"));
+            Check(await syncOff == "Chrome: Clip · Video 1x · 1080p · playing · Loop clip off | OBS: Clip · Video 1x · playing · Loop clip off", "Both: synchronized loop clip off reply");
         }
         finally { Directory.Delete(dir, true); }
     }

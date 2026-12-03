@@ -20,9 +20,18 @@ declare namespace chrome {
     function openOptionsPage(): Promise<void>;
     const onMessage: {
       addListener(cb: (message: unknown, sender: MessageSender, sendResponse: (response?: unknown) => void) => boolean | void): void;
+      removeListener?(cb: (message: unknown, sender: MessageSender, sendResponse: (response?: unknown) => void) => boolean | void): void;
     };
     const onInstalled: { addListener(cb: (details: { reason: string }) => void): void };
     const onStartup: { addListener(cb: () => void): void };
+  }
+
+  namespace action {
+    const onClicked: { addListener(cb: () => void): void };
+  }
+
+  namespace sidePanel {
+    function setPanelBehavior(behavior: { openPanelOnActionClick: boolean }): Promise<void>;
   }
 
   namespace tabs {

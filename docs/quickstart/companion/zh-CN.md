@@ -24,7 +24,7 @@ Fadester Companion 让你在 Windows 上用 Xbox 或其他 XInput 游戏手柄�
 
 用 Xbox 手柄（或任何兼容 XInput 的手柄）控制 OBS：右扳机就是真正的 T-bar，按钮可以把场景放入预览，并把预览切换到输出。它在 Windows 上的 Fadester Companion 中运行。
 
-<img src="../../gamepad/controller-map.svg" alt="XInput 手柄的默认按键：右扳机是 T-bar，A 把预览切换到输出，B 直接切换，方向键上下把上一个或下一个场景放入预览，左右调节音乐，左扳机压低音乐，View 取消手动淡变，Menu 把输出场景设为预览。" width="900">
+<img src="../../gamepad/controller-map.svg" alt="XInput 手柄的默认按键：右扳机是 T-bar，A 把预览切换到输出，B 直接切换，方向键上下把上一个或下一个场景放入预览，左右调节音乐，左扳机压低音乐，View 取消手动淡变，Menu 切换 VJster 视频循环。" width="900">
 
 1. **接上手柄并开启 OBS 的连接。** 接上手柄（USB 或 Xbox 无线；Windows 不需要额外驱动）。在 OBS 中打开 **工具 → WebSocket 服务器设置**，勾选 **开启 WebSocket 服务器** 和 **开启身份认证**，然后点击 **确定**。
 2. **打开 Fadester Companion**（从 [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 获取，然后从开始菜单打开；[设置指南（英文）](../../../tourbox/README.md)）。顶部的 **OBS** 指示灯会变绿（琥珀色：点击旁边的 **演示给我看**）。如果 **手柄** 指示灯显示已插入但未启用，请点击 **启用**。否则在 **设置** 选项卡的 **2 选择控制器** 下勾选 **使用 Xbox 或 XInput 游戏手柄**，保持勾选 **简易模式**，如果 **控制** 指示灯不是绿色，就点击 **启动**。
@@ -38,12 +38,12 @@ Fadester Companion 让你在 Windows 上用 Xbox 或其他 XInput 游戏手柄�
 
 ## VJster
 
-**VJster 1.7.0** 让你用 Stream Deck 控制 YouTube 视频的速度：转动旋钮，视频在播放中加快或放慢；按一个键即可设为 0.5x、1x 或 2x。它可用于 Chrome 标签页、OBS 浏览器源或两者；任何数据都不会离开这台电脑。
+**VJster 1.8.0** 让你用 Stream Deck 或 Chrome 侧边栏控制 YouTube 视频的速度和循环：转动旋钮，视频在播放中加快或放慢；按键可设为 0.5x、1x、2x 或循环当前视频。它可用于 Chrome 标签页、OBS 浏览器源或两者；任何数据都不会离开这台电脑。
 
 <img src="../../vjster/install-steps.svg" alt="VJster 三步上手：1，获取按键（Stream Deck 中的 Fadester for OBS，或 Fadester Companion）；2，从 Chrome Web Store 添加 VJster 扩展；3，播放 YouTube 视频并转动旋钮：速度随之变化。" width="900">
 
-1. **获取按键。** 从[发布页面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)安装 **Fadester for OBS**，其中包含七个 VJster 操作。已有 0.9.0 或更高版本？跳过这一步。独立的 VJster 插件不在发布页面上，需要从源代码构建（[For developers](../../vjster/INSTALL.md#for-developers)）。
-2. **添加 Chrome 扩展。** 添加 [Chrome Web Store 中的 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)。它的选项页面会打开一次。
+1. **获取按键。** 从[发布页面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)安装 **Fadester for OBS**，其中包含八个 VJster 操作。已有 0.9.0 或更高版本？跳过这一步。独立的 VJster 插件不在发布页面上，需要从源代码构建（[For developers](../../vjster/INSTALL.md#for-developers)）。
+2. **添加 Chrome 扩展。** 添加 [Chrome Web Store 中的 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)。点击工具栏图标即可打开侧边栏。
 3. **试一试。** 把 **VJster 速度** 拖到旋钮上，或把 **VJster 速度预设** 拖到按键上（在 VJster 插件中名为 **速度** 和 **速度预设**，也可以切换到某个 VJster 配置文件）。在 Chrome 中播放一个 YouTube 视频。几秒内，速度 触控条（或 1x 键）会显示正在播放。转动旋钮。
 
 就这样。如果触控条上显示 **扩展未开启**，请参阅 [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) 中的 *When something is off*（英文）。
@@ -58,7 +58,7 @@ Fadester Companion 让你在 Windows 上用 Xbox 或其他 XInput 游戏手柄�
 
 <img src="../../vjster/install-steps.svg" alt="VJster 三步上手：1，获取按键（Stream Deck 中的 Fadester for OBS，或 Fadester Companion）；2，从 Chrome Web Store 添加 VJster 扩展；3，播放 YouTube 视频并转动旋钮：速度随之变化。" width="900">
 
-1. **获取按键。** 在 Stream Deck 中安装 [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)：它的操作列表中已经有七个 **VJster** 操作。（使用 TourBox 或游戏手柄？请安装 [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 并启动其控制。）
+1. **获取按键。** 在 Stream Deck 中安装 [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)：它的操作列表中已经有八个 **VJster** 操作。（使用 TourBox 或游戏手柄？请安装 [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 并启动其控制。）
 2. **添加 Chrome 扩展。** 添加 [Chrome Web Store 中的 VJster](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb)（Chrome 116 或更高版本）。
 3. **试一试。** 把 **VJster 速度** 放到按键或旋钮上，然后在 Chrome 中播放一个 YouTube 视频。几秒内按键会显示正在播放的视频；转动旋钮，视频随之变化。已经打开的标签页请刷新一次。
 

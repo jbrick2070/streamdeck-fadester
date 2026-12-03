@@ -24,7 +24,7 @@ Das war's.
 
 Steuern Sie OBS mit einem Xbox-Controller (oder jedem XInput-kompatiblen Pad): Der rechte Trigger ist ein echter T-Bar, die Tasten holen eine Szene in die Vorschau und schicken die Vorschau ins Programm. Das läuft in Fadester Companion unter Windows.
 
-<img src="../../gamepad/controller-map.svg" alt="Die Standardbelegung eines XInput-Controllers: rechter Trigger ist der T-Bar, A schickt die Vorschau ins Programm, B schneidet hart, Steuerkreuz hoch und runter holt die Szene darüber oder darunter in die Vorschau, Steuerkreuz links und rechts regelt die Musik, der linke Trigger senkt die Musik ab, View bricht eine manuelle Überblendung ab und Menu setzt die Vorschau auf die Programmszene." width="900">
+<img src="../../gamepad/controller-map.svg" alt="Die Standardbelegung eines XInput-Controllers: rechter Trigger ist der T-Bar, A schickt die Vorschau ins Programm, B schneidet hart, Steuerkreuz hoch und runter holt die Szene darüber oder darunter in die Vorschau, Steuerkreuz links und rechts regelt die Musik, der linke Trigger senkt die Musik ab, View bricht eine manuelle Überblendung ab und Menu schaltet die VJster-Videoschleife um." width="900">
 
 1. **Anschließen und OBS freigeben.** Schließen Sie den Controller an (USB oder Xbox Wireless; Windows braucht keinen weiteren Treiber). Öffnen Sie in OBS **Werkzeuge → WebSocket-Servereinstellungen**, setzen Sie ein Häkchen bei **WebSocket-Server aktivieren**, lassen Sie **Authentifizierung aktivieren** an und klicken Sie auf **OK**.
 2. **Fadester Companion öffnen** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), dann Startmenü; [Einrichtungsanleitung (Englisch)](../../../tourbox/README.md)). Die Lampe **OBS** oben wird grün (gelb: daneben auf **So geht’s** klicken). Meldet die Lampe **Controller**, dass er angeschlossen, aber nicht aktiv ist, klicken Sie auf **Verwenden**. Sonst aktivieren Sie auf der Registerkarte **Einrichtung** unter **2 Controller wählen** die Option **Einen Xbox- oder XInput-Controller verwenden**, lassen **Einfacher Modus** an und klicken auf **Starten**, wenn die Lampe **Steuerung** nicht grün ist.
@@ -38,12 +38,12 @@ Das war's. Die Lampen oben zeigen *Controller: verbunden* und *Steuerung: ein*.
 
 ## VJster
 
-**VJster 1.7.0** regelt das Tempo eines YouTube-Videos von Ihrem Stream Deck aus: Drehen Sie einen Drehregler, und das Video wird schneller oder langsamer, während es läuft; eine Taste setzt 0.5x, 1x oder 2x. Es funktioniert in einem Chrome-Tab, in einer OBS-Browserquelle oder in beiden; nichts verlässt diesen Computer.
+**VJster 1.8.0** regelt Tempo und Schleife eines YouTube-Videos von Ihrem Stream Deck oder aus der Chrome-Seitenleiste: Drehen Sie einen Drehregler, und das Video wird schneller oder langsamer, während es läuft; Tasten setzen 0.5x, 1x, 2x oder wiederholen das Video. Es funktioniert in einem Chrome-Tab, in einer OBS-Browserquelle oder in beiden; nichts verlässt diesen Computer.
 
 <img src="../../vjster/install-steps.svg" alt="VJster in drei Schritten: 1, die Tasten holen (Fadester for OBS in Stream Deck oder Fadester Companion); 2, die VJster-Erweiterung aus dem Chrome Web Store hinzufügen; 3, ein YouTube-Video abspielen und den Drehregler drehen: das Tempo folgt." width="900">
 
-1. **Die Tasten holen.** Installieren Sie **Fadester for OBS** von der [Releases-Seite](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); es enthält die sieben VJster-Aktionen. Schon 0.9.0 oder neuer? Überspringen Sie diesen Schritt. Das separate VJster-Plugin ist nicht auf der Releases-Seite: Es wird aus dem Quellcode gebaut ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Die Chrome-Erweiterung hinzufügen.** Fügen Sie [VJster aus dem Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) hinzu. Ihre Optionsseite öffnet sich einmal.
+1. **Die Tasten holen.** Installieren Sie **Fadester for OBS** von der [Releases-Seite](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); es enthält die acht VJster-Aktionen. Schon 0.9.0 oder neuer? Überspringen Sie diesen Schritt. Das separate VJster-Plugin ist nicht auf der Releases-Seite: Es wird aus dem Quellcode gebaut ([For developers](../../vjster/INSTALL.md#for-developers)).
+2. **Die Chrome-Erweiterung hinzufügen.** Fügen Sie [VJster aus dem Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) hinzu. Ein Klick auf das Symbol öffnet die Seitenleiste.
 3. **Ausprobieren.** Ziehen Sie **VJster Tempo** auf einen Drehregler oder **VJster Tempo-Vorgabe** auf eine Taste (im VJster-Plugin heißen sie **Tempo** und **Tempo-Vorgabe**, oder wechseln Sie zu einem VJster-Profil). Spielen Sie ein YouTube-Video in Chrome ab. Nach wenigen Sekunden zeigt der Streifen TEMPO (oder die Taste 1x), dass es läuft. Drehen Sie den Drehregler.
 
 Das war's. Steht auf dem Streifen **ERWEITERUNG AUS**, lesen Sie *When something is off* in [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (Englisch).
@@ -58,7 +58,7 @@ Mit VJster ändert Ihr Stream Deck, Ihre TourBox oder Ihr Gamecontroller Tempo u
 
 <img src="../../vjster/install-steps.svg" alt="VJster in drei Schritten: 1, die Tasten holen (Fadester for OBS in Stream Deck oder Fadester Companion); 2, die VJster-Erweiterung aus dem Chrome Web Store hinzufügen; 3, ein YouTube-Video abspielen und den Drehregler drehen: das Tempo folgt." width="900">
 
-1. **Die Tasten holen.** Installieren Sie [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: Seine Aktionsliste enthält bereits die sieben **VJster**-Aktionen. (Mit TourBox oder Gamecontroller? Installieren Sie [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) und starten Sie die Steuerung.)
+1. **Die Tasten holen.** Installieren Sie [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: Seine Aktionsliste enthält bereits die acht **VJster**-Aktionen. (Mit TourBox oder Gamecontroller? Installieren Sie [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) und starten Sie die Steuerung.)
 2. **Die Chrome-Erweiterung hinzufügen.** Fügen Sie [VJster aus dem Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) hinzu (Chrome 116 oder neuer).
 3. **Ausprobieren.** Legen Sie **VJster Tempo** auf eine Taste oder einen Drehregler und spielen Sie ein YouTube-Video in Chrome ab. Nach wenigen Sekunden zeigt die Taste das laufende Video; drehen Sie den Drehregler, und das Video folgt. Einen bereits offenen Tab laden Sie einmal neu.
 

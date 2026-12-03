@@ -44,6 +44,10 @@
     "Name": "재생 / 일시중지",
     "Tooltip": "동영상을 재생하거나 일시중지합니다."
   },
+  "com.jbrick2070.vjster.loop": {
+    "Name": "반복",
+    "Tooltip": "현재 동영상을 반복하거나 A–B 구간을 지정해 반복합니다."
+  },
   "Localization": {
     "statusPortInUse": "포트 사용 중",
     "statusExtensionOff": "확장 꺼짐",
@@ -67,6 +71,11 @@
     "pinTab": "탭 고정",
     "playing": "재생 중",
     "paused": "일시중지",
+    "loop": "반복",
+    "looping": "반복 중",
+    "setA": "A 지정",
+    "setB": "B 지정",
+    "clearAb": "A–B 해제",
     "captionObs": "OBS {word}",
     "captionSync": "동기화 {word}",
     "pi": {
@@ -88,6 +97,10 @@
       "fieldExtendedShort": "확장 범위",
       "fieldLevel": "화질",
       "levelAuto": "자동",
+      "fieldLoopMode": "모드",
+      "loopModeVideo": "동영상 반복",
+      "loopModeAb": "A–B 반복",
+      "loopModeClear": "A–B 해제",
       "targetBrowser": "Chrome 탭",
       "targetObs": "OBS 페이지",
       "targetBoth": "둘 다",

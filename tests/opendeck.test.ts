@@ -30,6 +30,7 @@ const manifest: PluginManifest = {
     { Name: "Speed Step", UUID: `${UUID}.step`, PropertyInspectorPath: "ui/page.html", States: [{ Image: "imgs/step" }] },
     { Name: "Play / Pause", UUID: `${UUID}.play`, States: [{ Image: "imgs/none" }] },
     { Name: "Pin Tab", UUID: `${UUID}.pin`, States: [{ Image: "imgs/none" }] },
+    { Name: "Loop", UUID: `${UUID}.loop`, States: [{ Image: "imgs/none" }] },
     { Name: "Speed", UUID: `${UUID}.speed`, Controllers: ["Encoder"], Encoder: { layout: "layouts/strip.json" }, States: [{ Image: "imgs/none" }] },
     { Name: "Quality", UUID: `${UUID}.quality`, Controllers: ["Encoder"], States: [{ Image: "imgs/none" }] }
   ]
@@ -148,9 +149,9 @@ describe("placeLayout", () => {
   it("fills the free keys and dials the layout names", () => {
     const profile = emptyProfile();
     const result = placeLayout(profile, manifest, source, VJSTER_LAYOUT, "sd-ABC", "Live");
-    expect(result.placed).toHaveLength(6);
-    expect(profile.keys.slice(0, 4).map((k) => k?.action.Name)).toEqual(["Speed Preset", "Speed Step", "Play / Pause", "Pin Tab"]);
-    expect(profile.keys.slice(4).every((k) => k === null)).toBe(true);
+    expect(result.placed).toHaveLength(7);
+    expect(profile.keys.slice(0, 5).map((k) => k?.action.Name)).toEqual(["Speed Preset", "Speed Step", "Play / Pause", "Pin Tab", "Loop"]);
+    expect(profile.keys.slice(5).every((k) => k === null)).toBe(true);
     expect(profile.sliders.slice(0, 2).map((s) => s?.action.Name)).toEqual(["Speed", "Quality"]);
     expect(profile.sliders[1]?.context).toBe("sd-ABC.Live.Encoder.1.0");
   });
@@ -161,7 +162,7 @@ describe("placeLayout", () => {
     const result = placeLayout(profile, manifest, source, VJSTER_LAYOUT, "sd-ABC", "Live");
     expect(profile.keys[0]).toBe(other);
     expect(result.skipped).toEqual(["Speed Preset (key 1): the slot is in use"]);
-    expect(result.placed).toHaveLength(5);
+    expect(result.placed).toHaveLength(6);
   });
   it("builds its own earlier entry again, keeping its settings, and says it refreshed it", () => {
     const profile = emptyProfile();
@@ -171,7 +172,7 @@ describe("placeLayout", () => {
     const result = placeLayout(profile, manifest, source, VJSTER_LAYOUT, "sd-ABC", "Live");
     expect(result.placed).toEqual([]);
     expect(result.skipped).toEqual([]);
-    expect(result.refreshed).toHaveLength(6);
+    expect(result.refreshed).toHaveLength(7);
     expect(profile.keys[1]?.settings).toEqual({ step: 0.5 });
     expect(profile.keys[1]?.action.property_inspector).toBe(join(source, "ui", "page.html"));
   });
@@ -186,7 +187,7 @@ describe("placeLayout", () => {
   it("skips dials on a deck without them and names that it did", () => {
     const profile = emptyProfile(6, 0);
     const result = placeLayout(profile, manifest, source, VJSTER_LAYOUT, "sd-ABC", "Live");
-    expect(result.placed).toHaveLength(4);
+    expect(result.placed).toHaveLength(5);
     expect(result.skipped).toEqual(["Speed (dial 1): not available here", "Quality (dial 2): not available here"]);
   });
   it("skips a name the plugin does not have", () => {
@@ -231,7 +232,7 @@ describe("applyLayout", () => {
     applyLayout(config, "sd-ABC", manifest, pluginDir, VJSTER_LAYOUT);
     const again = applyLayout(config, "sd-ABC", manifest, pluginDir, VJSTER_LAYOUT);
     expect(again.placed).toEqual([]);
-    expect(again.refreshed).toHaveLength(6);
+    expect(again.refreshed).toHaveLength(7);
     const backup = join(config, "backups", UUID, "sd-ABC-Live.json");
     expect((JSON.parse(readFileSync(backup, "utf8")) as Profile).keys[0]).toBeNull();
   });
@@ -244,7 +245,7 @@ describe("applyLayout", () => {
     writeFileSync(file, JSON.stringify(full));
     const before = readFileSync(file, "utf8");
     const result = applyLayout(config, "sd-ABC", manifest, pluginDir, VJSTER_LAYOUT);
-    expect(result.skipped).toHaveLength(6);
+    expect(result.skipped).toHaveLength(7);
     expect(readFileSync(file, "utf8")).toBe(before);
     expect(existsSync(join(config, "backups"))).toBe(false);
   });

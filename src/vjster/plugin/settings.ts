@@ -10,11 +10,13 @@ import { ALLOWED_STEPS, DEFAULT_FINE_STEP, DEFAULT_STEP, EXTENDED_RANGE, rangeBo
 import { normalizeChoice, type LanguageChoice } from "./language.js";
 
 export type TargetChoice = "browser" | "obs" | "both";
+export type LoopMode = "video" | "ab" | "clear";
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const step = (v: unknown, fallback: RateStep): RateStep => ((ALLOWED_STEPS as readonly unknown[]).includes(v) ? (v as RateStep) : fallback);
 const bool = (v: unknown, fallback: boolean): boolean => (typeof v === "boolean" ? v : fallback);
 const target = (v: unknown): TargetChoice => (v === "obs" || v === "both" ? v : "browser");
+const loopMode = (v: unknown): LoopMode => (v === "ab" || v === "clear" ? v : "video");
 const label = (v: unknown, fallback: string): string => (typeof v === "string" && v.trim().length > 0 ? v.trim().slice(0, 16) : fallback);
 
 export interface SpeedDialSettings {
@@ -93,6 +95,16 @@ export interface TransportSettings {
 
 export function transportSettings(raw: unknown): TransportSettings {
   return { target: target(isRecord(raw) ? raw.target : undefined) };
+}
+
+export interface LoopSettings {
+  readonly mode: LoopMode;
+  readonly target: TargetChoice;
+}
+
+export function loopSettings(raw: unknown): LoopSettings {
+  const r = isRecord(raw) ? raw : {};
+  return { mode: loopMode(r.mode), target: target(r.target) };
 }
 
 /** Plugin-wide settings (R-LNK-1, R-LNK-2). */

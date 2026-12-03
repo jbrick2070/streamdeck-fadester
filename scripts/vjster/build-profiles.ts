@@ -31,7 +31,7 @@ const manifest = JSON.parse(readFileSync(join(pluginDir, "manifest.json"), "utf8
   Profiles: { Name: string; DeviceType: number }[];
 };
 
-type Kind = "speed" | "quality" | "speed-preset" | "speed-step" | "quality-preset" | "pin" | "transport";
+type Kind = "speed" | "quality" | "speed-preset" | "speed-step" | "quality-preset" | "pin" | "transport" | "loop";
 
 interface Slot {
   kind: Kind;
@@ -81,7 +81,7 @@ export const LAYOUTS: Layout[] = [
       { kind: "speed-preset", at: [3, 0], settings: preset(2) },
       { kind: "transport", at: [0, 1] },
       { kind: "pin", at: [1, 1] },
-      { kind: "quality-preset", at: [2, 1], settings: { level: "auto", hold: true } },
+      { kind: "loop", at: [2, 1], settings: { mode: "video" } },
       { kind: "speed-preset", at: [3, 1], settings: fx(8) }
     ],
     encoders: [
@@ -105,7 +105,7 @@ export const LAYOUTS: Layout[] = [
       { kind: "speed-preset", at: [2, 0], settings: on("obs", preset(1)) },
       { kind: "transport", at: [3, 0], settings: { target: "obs" } },
       { kind: "speed-preset", at: [0, 1], settings: on("both", preset(0.5)) },
-      { kind: "speed-preset", at: [1, 1], settings: on("both", preset(1)) },
+      { kind: "loop", at: [1, 1], settings: on("both", { mode: "video" }) },
       { kind: "speed-preset", at: [2, 1], settings: on("both", preset(2)) },
       { kind: "pin", at: [3, 1] }
     ],
@@ -139,7 +139,7 @@ export const LAYOUTS: Layout[] = [
       { kind: "speed-step", at: [1, 2], settings: { direction: 1, step: 0.05, extended: false } },
       { kind: "transport", at: [2, 2] },
       { kind: "pin", at: [3, 2] },
-      { kind: "quality-preset", at: [4, 2], settings: { level: "auto", hold: true } }
+      { kind: "loop", at: [4, 2], settings: { mode: "video" } }
     ],
     encoders: []
   },
@@ -156,7 +156,7 @@ export const LAYOUTS: Layout[] = [
       { kind: "speed-preset", at: [1, 0], settings: preset(1) },
       { kind: "speed-step", at: [2, 0], settings: { direction: 1, step: 0.25, extended: false } },
       { kind: "transport", at: [0, 1] },
-      { kind: "speed-preset", at: [1, 1], settings: preset(2) },
+      { kind: "loop", at: [1, 1], settings: { mode: "video" } },
       { kind: "pin", at: [2, 1] }
     ],
     encoders: []

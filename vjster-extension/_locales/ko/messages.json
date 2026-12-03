@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Chrome 동영상의 속도와 화질을 Stream Deck, OpenDeck, TourBox, Xbox 컨트롤러로 조절합니다. 이 컴퓨터 안에서만 통신합니다."
+    "message": "Chrome 사이드 패널이나 Stream Deck, OpenDeck, TourBox, Xbox 패드로 YouTube 속도·반복·화질을 제어합니다(로컬 전용)."
   },
   "htmlLang": {
     "message": "ko"
@@ -9,10 +9,10 @@
     "message": "VJster 옵션"
   },
   "companionNote": {
-    "message": "VJster를 사용하려면 이 컴퓨터에 무료 프로그램 하나가 필요합니다. Fadester for OBS(Stream Deck 또는 OpenDeck용) 또는 Fadester Companion입니다. 이전 VJster 플러그인도 작동합니다. 프로그램이 없으면 아래의 키보드 단축키만 작동합니다."
+    "message": "VJster 사이드 패널에서 바로 제어하거나, 이 컴퓨터의 Fadester for OBS(Stream Deck/OpenDeck) 또는 Fadester Companion(TourBox/Xbox 패드, 또는 이전 VJster 플러그인)과 연결하세요."
   },
   "linkGet": {
-    "message": "다운로드"
+    "message": "설정 안내"
   },
   "linkHelpSite": {
     "message": "Fadester 도움말"
@@ -39,13 +39,13 @@
     "message": "YouTube뿐 아니라 모든 사이트의 동영상 조절"
   },
   "allSitesNote": {
-    "message": "속도만: 화질은 YouTube 플레이어가 필요합니다. YouTube에서만 쓰려면 체크를 해제하세요."
+    "message": "속도와 반복만 지원(화질은 YouTube 플레이어 필요). 해제하면 YouTube에서만 작동합니다."
   },
   "hotkeys": {
     "message": "키보드 단축키"
   },
   "hotkeysNote": {
-    "message": "[ 느리게, ] 빠르게, \\ 1×로 되돌리기. 켜기 전에는 꺼져 있습니다. 텍스트 상자에 입력하는 동안에는 무시됩니다. Stream Deck이나 다른 프로그램 없이도 작동합니다."
+    "message": "[ 느리게, ] 빠르게, \\ 1× 복귀, ; 클립 반복. 켜기 전에는 꺼져 있으며 입력창에서는 무시됩니다. 단독으로 작동합니다."
   },
   "statusLinkUp": {
     "message": "포트 $PORT$에서 VJster에 연결되었습니다.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "아직 동영상이 있는 탭이 없습니다. YouTube 동영상을 여세요."
   },
-  "popupOptions": {
-    "message": "옵션"
+  "panelPlay": {
+    "message": "재생"
+  },
+  "panelPause": {
+    "message": "일시중지"
+  },
+  "panelLoopClip": {
+    "message": "클립 반복"
+  },
+  "panelLoopClipOn": {
+    "message": "반복 중"
+  },
+  "panelPin": {
+    "message": "탭 고정"
+  },
+  "panelPinned": {
+    "message": "고정됨"
+  },
+  "panelSetA": {
+    "message": "A 지정"
+  },
+  "panelSetB": {
+    "message": "B 지정 ($START$부터)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "해제"
+  },
+  "panelSpeedLabel": {
+    "message": "속도"
+  },
+  "panelQualityLabel": {
+    "message": "화질"
+  },
+  "panelQualityAuto": {
+    "message": "자동"
+  },
+  "panelSettingsHeading": {
+    "message": "설정 및 컨트롤러 연결"
   }
 }

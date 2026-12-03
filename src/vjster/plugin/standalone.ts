@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import streamDeck from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 import { DEFAULT_LINK_PORT } from "../shared/protocol.js";
-import { PinAction, QualityDialAction, QualityPresetAction, SpeedDialAction, SpeedPresetAction, SpeedStepAction, TransportAction } from "./actions.js";
+import { LoopAction, PinAction, QualityDialAction, QualityPresetAction, SpeedDialAction, SpeedPresetAction, SpeedStepAction, TransportAction } from "./actions.js";
 import { GlobalSaver, repairPageWrite } from "./global-sync.js";
 import { Hub } from "./hub.js";
 import { DeckLanguage, normalizeChoice } from "./language.js";
@@ -191,7 +191,7 @@ streamDeck.ui.onSendToPlugin<JsonObject>((ev) => {
   }
 });
 
-for (const a of [SpeedDialAction, QualityDialAction, SpeedPresetAction, SpeedStepAction, QualityPresetAction, PinAction, TransportAction]) {
+for (const a of [SpeedDialAction, QualityDialAction, SpeedPresetAction, SpeedStepAction, QualityPresetAction, PinAction, TransportAction, LoopAction]) {
   streamDeck.actions.registerAction(new a(hub, deck.strings, deck));
 }
 

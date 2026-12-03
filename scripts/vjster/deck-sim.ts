@@ -38,10 +38,14 @@ export interface Placed {
 
 /** A fake YouTube player with the probe's lists (docs/vjster/PROBE-LOG.md). */
 export function fakePlayer(title = "Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film") {
-  const s = { rate: 1, preferred: "auto", playingLevel: "hd1080", playing: true, ad: false, title };
+  const s = { rate: 1, preferred: "auto", playingLevel: "hd1080", playing: true, ad: false, title, time: 12, duration: 600, nativeLoop: false };
   const control: MediaControl = {
     kind: "youtube",
     canQuality: true,
+    get canLoop() {
+      return !s.ad && Number.isFinite(s.duration) && s.duration > 0;
+    },
+    mediaIdentity: () => (s.ad ? { status: "unknown" } : { status: "known", key: "bbb" }),
     elementRate: () => s.rate,
     availableRates: () => [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4],
     quality: () => (s.preferred === "auto" ? s.playingLevel : s.preferred),
@@ -50,6 +54,15 @@ export function fakePlayer(title = "Big Buck Bunny 60fps 4K - Official Blender F
     title: () => s.title,
     playing: () => s.playing,
     adShowing: () => s.ad,
+    currentTime: () => s.time,
+    duration: () => s.duration,
+    seekTo: (seconds) => {
+      s.time = seconds;
+    },
+    getNativeLoop: () => s.nativeLoop,
+    setNativeLoop: (enabled) => {
+      s.nativeLoop = enabled;
+    },
     setRate: (r) => {
       s.rate = r;
     },
@@ -339,7 +352,7 @@ export function livePlusLayout(): Placed[] {
     k(3, 0, "speed-preset", { rate: 2, extended: false, hold: true }),
     k(0, 1, "transport"),
     k(1, 1, "pin"),
-    k(2, 1, "quality-preset", { level: "auto", hold: true }),
+    k(2, 1, "loop", { mode: "video" }),
     k(3, 1, "speed-preset", { rate: 8, extended: true, hold: true })
   ];
 }

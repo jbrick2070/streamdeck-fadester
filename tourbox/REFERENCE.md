@@ -36,7 +36,7 @@ Side, Tall, Short and Top use Console’s **UP** mode: their own action happens 
 | Side + Dial press (or Side + Tall) | Cancel a manual mix |
 | Side + Scroll press (or Side + Short) | Set Preview to the current Program scene |
 | Side + D-pad Up / Down / Left / Right | Read the video (title, speed, quality) / restart media / previous / next media |
-| Side + Knob press | Video back to 1x (like a tap on Side) |
+| Side + Knob press | Loop or unloop the video |
 | Side + Top | Save a screenshot |
 | Top + Tall / Top + Short | Add a recording chapter / save the running replay buffer |
 | Tall + Short | Read the audio levels |
@@ -79,7 +79,8 @@ Add the free **VJster** extension to Chrome from the [Chrome Web Store](https://
 | --- | --- |
 | Speed | Turn the **raised Knob**; press and turn for 0.05 steps |
 | Play / pause | Tap the Knob |
-| Back to 1x | Tap **Side** (or hold Side and press the Knob) |
+| Back to 1x | Tap **Side** |
+| Loop clip / A–B loop | **Side + Knob press** loops or unloops the clip; **Tour** also has **Video loop A-B (set or clear)** |
 | Quality | Press and turn **Scroll**; **Tour** has quality back to Auto |
 | Read the video | **Side + D-pad Up** |
 

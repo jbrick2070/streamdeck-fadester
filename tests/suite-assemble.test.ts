@@ -95,13 +95,13 @@ describe("the assembly", () => {
     // vitest's 5 s default. A timing limit, not a check: given room.
   }, 60_000);
 
-  it("owns exactly forty-eight files, all inside the suite plugin's folder", () => {
+  it("owns exactly fifty files, all inside the suite plugin's folder", () => {
     const files = wanted(ROOT);
     expect([...files.keys()].every((path) => !path.startsWith("../"))).toBe(true);
     expect(files.has("manifest.json")).toBe(true);
-    // The manifest, VJster's manifest, two language files for each of thirteen languages, fourteen images, the layout, and five page files.
+    // The manifest, VJster's manifest, two language files for each of thirteen languages, sixteen images, the layout, and five page files.
     expect(LANGUAGES).toHaveLength(13);
-    expect(files.size).toBe(48);
+    expect(files.size).toBe(50);
   });
 
   it("words the Language box of VJster's page for the whole plugin, in every language (one Language setting, U2-19)", () => {

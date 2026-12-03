@@ -5,12 +5,14 @@
 // they are tested with a fake hub and a fake sink; actions.ts wires them.
 
 import { createCoalescer, realClock, type CoalesceClock, type Coalescer } from "../shared/coalesce.js";
+import { formatLoopRange, formatLoopTime } from "../shared/loop-format.js";
 import type { StateReport, Target } from "../shared/protocol.js";
 import { AUTO, normalizeLevels, stepQuality } from "../shared/quality.js";
 import { nextRate, rangeBounds, rangeFor, type RateStep } from "../shared/speed.js";
 import { AD, fit, formatRate, KEY_SUB_WIDTH, keyImage, levelText, qualityStrip, speedStrip, statusWord, type TargetView } from "./display.js";
 import type { IntentBody } from "./link-server.js";
 import type {
+  LoopSettings,
   QualityDialSettings,
   QualityPresetSettings,
   SpeedDialSettings,
@@ -35,6 +37,8 @@ export interface Sink {
 
 /** How long a request may stay unanswered before the deck shows the reported value again. */
 export const PENDING_MS = 1500;
+/** Optimistic latch window for rapid Loop Clip toggles before state reports round-trip. */
+export const LOOP_PENDING_MS = 600;
 
 /** The pinned title on the pin key is shortened to fit at this caption size (PLAN.md 8.2). */
 export const PIN_TITLE_SIZE = 13;
@@ -43,8 +47,10 @@ export const PIN_TITLE_SIZE = 13;
 const shownTarget = (t: TargetChoice): Target => (t === "obs" ? "obs" : "browser");
 const sendTargets = (t: TargetChoice): Target[] => (t === "both" ? ["browser", "obs"] : [shownTarget(t)]);
 
+type NeededCapability = "speed" | "quality" | "transport" | "loop";
+
 /** Whether the target's state stops a control: any status but the ad, since the page holds changes made during an ad (R-BEH-1). */
-function blocked(view: TargetView, need: "speed" | "quality" | "transport"): boolean {
+function blocked(view: TargetView, need: NeededCapability): boolean {
   const w = statusWord(view, need);
   return w !== null && w.code !== AD;
 }
@@ -88,7 +94,7 @@ abstract class Base {
   }
 
   /** The chosen targets that can take an intent needing `need` now (R-OBS-3: Both sends to both); `accepts` adds a key's own test. */
-  protected readyTargets(need: "speed" | "quality" | "transport", accepts: (view: TargetView) => boolean = () => true): Target[] {
+  protected readyTargets(need: NeededCapability, accepts: (view: TargetView) => boolean = () => true): Target[] {
     return sendTargets(this.targetChoice).filter((t) => {
       const view = this.hub.view(t);
       return !blocked(view, need) && accepts(view);
@@ -96,7 +102,7 @@ abstract class Base {
   }
 
   /** The view a turn counts from: the first chosen target that can take it (Chrome first), else the shown one. */
-  protected countFrom(need: "speed" | "quality" | "transport"): TargetView {
+  protected countFrom(need: NeededCapability): TargetView {
     const ready = this.readyTargets(need);
     return ready.length > 0 ? this.hub.view(ready[0]) : this.view();
   }
@@ -475,5 +481,132 @@ export class TransportController extends Base {
     const playing = view.state?.playing === true;
     const dim = blocked(view, "transport");
     this.sink.draw(keyImage({ main: "", sub: this.caption(playing ? this.strings.playing : this.strings.paused), active: playing, dim, glyph: playing ? "pause" : "play" }));
+  }
+}
+
+export class LoopController extends Base {
+  private latch: { enabled: boolean; ids: Set<string>; at: number; timer: unknown } | null = null;
+
+  constructor(hub: HubLike, sink: Sink, private settings: LoopSettings, clock: CoalesceClock = realClock, strings: Strings = EN) {
+    super(hub, sink, clock, strings);
+  }
+
+  protected get targetChoice(): TargetChoice {
+    return this.settings.target;
+  }
+
+  update(settings: LoopSettings): void {
+    this.settings = settings;
+    this.clearLatch();
+    this.render();
+  }
+
+  private clearLatch(): void {
+    if (this.latch?.timer !== null && this.latch?.timer !== undefined) this.clock.clearTimeout(this.latch.timer);
+    this.latch = null;
+  }
+
+  private currentLatch(): boolean | null {
+    if (!this.latch) return null;
+    if (this.clock.now() - this.latch.at > LOOP_PENDING_MS) {
+      this.clearLatch();
+      return null;
+    }
+    for (const t of sendTargets(this.settings.target)) {
+      const reply = this.hub.view(t).state?.inReplyTo;
+      if (reply !== null && reply !== undefined) this.latch.ids.delete(reply);
+    }
+    if (this.latch.ids.size === 0) {
+      this.clearLatch();
+      return null;
+    }
+    return this.latch.enabled;
+  }
+
+  press(): void {
+    if (this.settings.mode === "ab") {
+      const targets = this.readyTargets("loop", (view) => view.state?.adPlaying !== true);
+      if (targets.length === 0) return this.sink.alert();
+      this.sendNow({ type: "loop.ab" }, targets);
+      return;
+    }
+    if (this.settings.mode === "clear") {
+      const targets = this.readyTargets("loop");
+      if (targets.length === 0) return this.sink.alert();
+      this.sendNow({ type: "loop.clear" }, targets);
+      return;
+    }
+    const targets = this.readyTargets("loop");
+    if (targets.length === 0) {
+      this.clearLatch();
+      this.render();
+      return this.sink.alert();
+    }
+    const latched = this.currentLatch();
+    const nextEnabled = latched !== null ? !latched : !targets.every((t) => this.hub.view(t).state?.loopVideo === true);
+    this.clearLatch();
+    const ids = new Set<string>();
+    for (const t of targets) {
+      const id = this.hub.send(t, { type: "loop.video", enabled: nextEnabled });
+      if (id !== null) {
+        this.sent.add(id);
+        if (this.sent.size > 64) this.sent.delete(this.sent.values().next().value as string);
+        ids.add(id);
+      }
+    }
+    if (ids.size > 0) {
+      const timer = this.clock.setTimeout(() => {
+        this.latch = null;
+        this.render();
+      }, LOOP_PENDING_MS + 1);
+      this.latch = { enabled: nextEnabled, ids, at: this.clock.now(), timer };
+    }
+    this.render();
+  }
+
+  render(): void {
+    const view = this.view();
+    const s = view.state;
+    if (this.settings.mode === "ab") {
+      const dim = blocked(view, "loop") || s?.adPlaying === true;
+      if (s && s.loopA !== null && s.loopB !== null) {
+        this.sink.draw(keyImage({ main: "A–B", sub: this.caption(formatLoopRange(s.loopA, s.loopB)), active: true, dim }));
+      } else if (s && s.loopA !== null) {
+        this.sink.draw(keyImage({ main: formatLoopTime(s.loopA), sub: this.caption(this.strings.setB), active: false, dim }));
+      } else {
+        this.sink.draw(keyImage({ main: "A–B", sub: this.caption(this.strings.setA), active: false, dim }));
+      }
+      return;
+    }
+    if (this.settings.mode === "clear") {
+      const dim = blocked(view, "loop");
+      const active = s !== null && s.loopA !== null;
+      this.sink.draw(keyImage({ main: "A–B", sub: this.caption(this.strings.clearAb), active, dim }));
+      return;
+    }
+    const shownReady = !blocked(view, "loop");
+    const latched = this.currentLatch();
+    const looping = shownReady ? (latched ?? (s?.loopVideo === true)) : false;
+    this.sink.draw(
+      keyImage({
+        main: "",
+        sub: this.caption(looping ? this.strings.looping : this.strings.loop),
+        active: looping,
+        dim: !shownReady,
+        glyph: "loop"
+      })
+    );
+  }
+
+  override error(inReplyTo: string | null): void {
+    super.error(inReplyTo);
+    if (inReplyTo !== null && this.latch?.ids.has(inReplyTo)) {
+      this.clearLatch();
+      this.render();
+    }
+  }
+
+  dispose(): void {
+    this.clearLatch();
   }
 }

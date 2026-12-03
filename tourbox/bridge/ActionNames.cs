@@ -34,6 +34,8 @@ internal static class ActionNames
     {
         "vjster.speed.fast" => "Video speed: fast preset",
         "vjster.speed.slow" => "Video speed: slow preset",
+        "vjster.loop.video" => "Loop or unloop the video",
+        "vjster.loop.ab" => "Video loop A-B (set or clear)",
         // The controller's own queue ids for its take: name them as the take they run.
         "pad.take" or "take.now" => Of("take"),
         _ => id,

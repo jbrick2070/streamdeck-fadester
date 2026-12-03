@@ -10,6 +10,11 @@ import type { MediaControl } from "./adapter-core.js";
 /** The part of a video element the YouTube control reads and writes. */
 export interface RateElement {
   playbackRate: number;
+  currentTime?: number;
+  readonly duration?: number;
+  readonly ended?: boolean;
+  loop?: boolean;
+  readonly seekable?: { readonly length: number; end(index: number): number };
 }
 
 /** The part of YouTube's player element the adapter uses. */
@@ -24,9 +29,12 @@ export interface YouTubePlayerElement {
   getPreferredQuality(): string;
   setPlaybackQualityRange(min: string, max?: string): void;
   getPlayerState(): number;
-  getVideoData(): { title?: unknown; video_id?: unknown };
+  getVideoData(): { title?: unknown; video_id?: unknown; isLive?: unknown };
   playVideo(): void;
   pauseVideo(): void;
+  getCurrentTime?(): number;
+  getDuration?(): number;
+  seekTo?(seconds: number, allowSeekAhead?: boolean): void;
 }
 
 /** Without these the page has no usable YouTube player. */
@@ -53,17 +61,44 @@ export function hasQualityApi(player: YouTubePlayerElement): boolean {
   return hasAll(player as unknown as Record<string, unknown>, QUALITY_METHODS);
 }
 
-/** YouTube's states: 1 playing, 3 buffering (still meant to play). */
+/** YouTube's states: 0 ended, 1 playing, 3 buffering (still meant to play). */
+const ENDED_STATE = 0;
 const PLAYING_STATES = new Set([1, 3]);
+
+function hasSeekableRange(el: RateElement | null): boolean {
+  if (!el || el.seekable === undefined) return true;
+  return el.seekable.length > 0 && el.seekable.end(el.seekable.length - 1) > 0;
+}
 
 export function youTubeControl(player: YouTubePlayerElement, doc: { querySelector(selector: string): unknown }): MediaControl {
   const video = (): RateElement | null => player.querySelector("video");
   // Asked each time: YouTube may attach the quality methods after the core ones.
   const canQuality = (): boolean => hasQualityApi(player);
+  const isAd = (): boolean =>
+    player.classList.contains("ad-showing") ||
+    player.classList.contains("ad-interrupting") ||
+    doc.querySelector(".ytp-ad-player-overlay, .ytp-ad-player-overlay-layout") !== null;
+  const duration = (): number | null => {
+    const v = video();
+    if (v && typeof v.duration === "number" && Number.isFinite(v.duration) && v.duration > 0) return v.duration;
+    const d = player.getDuration?.();
+    return typeof d === "number" && Number.isFinite(d) && d > 0 ? d : null;
+  };
   return {
     kind: "youtube",
     get canQuality() {
       return canQuality();
+    },
+    get canLoop() {
+      if (isAd() || player.getVideoData()?.isLive === true) return false;
+      const v = video();
+      const canSeek = (v !== null && typeof v.currentTime === "number") || typeof player.seekTo === "function";
+      return canSeek && duration() !== null && hasSeekableRange(v);
+    },
+    mediaIdentity: () => {
+      if (isAd()) return { status: "unknown" };
+      const vid = player.getVideoData()?.video_id;
+      return typeof vid === "string" && vid.length > 0 ? { status: "known", key: vid } : { status: "unknown" };
     },
     elementRate: () => video()?.playbackRate ?? player.getPlaybackRate(),
     availableRates: () => player.getAvailablePlaybackRates(),
@@ -75,10 +110,32 @@ export function youTubeControl(player: YouTubePlayerElement, doc: { querySelecto
       return typeof title === "string" ? title : null;
     },
     playing: () => PLAYING_STATES.has(player.getPlayerState()),
-    adShowing: () =>
-      player.classList.contains("ad-showing") ||
-      player.classList.contains("ad-interrupting") ||
-      doc.querySelector(".ytp-ad-player-overlay, .ytp-ad-player-overlay-layout") !== null,
+    ended: () => video()?.ended === true || player.getPlayerState() === ENDED_STATE,
+    adShowing: isAd,
+    currentTime: () => {
+      const v = video();
+      if (v && typeof v.currentTime === "number" && Number.isFinite(v.currentTime) && v.currentTime >= 0) return v.currentTime;
+      const t = player.getCurrentTime?.();
+      return typeof t === "number" && Number.isFinite(t) && t >= 0 ? t : null;
+    },
+    duration,
+    seekTo: (seconds) => {
+      const v = video();
+      if (v && typeof v.currentTime === "number") {
+        v.currentTime = seconds;
+        return;
+      }
+      if (typeof player.seekTo === "function") {
+        player.seekTo(seconds, true);
+        return;
+      }
+      throw new Error("no seek support");
+    },
+    getNativeLoop: () => video()?.loop === true,
+    setNativeLoop: (enabled) => {
+      const v = video();
+      if (v && typeof v.loop === "boolean") v.loop = enabled;
+    },
     setRate: (rate) => player.setPlaybackRate(rate),
     setElementRate: (rate) => {
       const v = video();

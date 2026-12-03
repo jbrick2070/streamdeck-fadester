@@ -130,6 +130,10 @@
     "Name": "VJster Reproducir / Pausar",
     "Tooltip": "Reproduce o pausa el vídeo."
   },
+  "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
+    "Name": "VJster Bucle",
+    "Tooltip": "Repite el vídeo actual o marca y repite un tramo A–B."
+  },
   "Localization": {
     "statusUnreachable": "OBS no está abierto o su servidor WebSocket está apagado. En OBS: Herramientas > Ajustes del servidor WebSocket > Habilitar servidor WebSocket.",
     "statusUnreachableShort": "OBS no conectado",

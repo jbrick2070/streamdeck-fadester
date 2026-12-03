@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>VJster</title>
+    <style>
+      :root { color-scheme: light dark; font: 13px/1.45 system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 0.75rem 0.85rem 1rem; }
+      h1 { font-size: 1.05rem; margin: 0 0 0.55rem; display: flex; align-items: baseline; justify-content: space-between; }
+      h1 .version { font-size: 0.75rem; font-weight: 500; opacity: 0.6; margin-left: 0.35rem; }
+      section.card { padding: 0.65rem 0.7rem; border-radius: 8px; background: rgba(127, 127, 127, 0.1); margin-bottom: 0.75rem; }
+      #tab-status { margin: 0 0 0.25rem; font-size: 0.92em; opacity: 0.85; }
+      #video-title { margin: 0 0 0.55rem; font-weight: 600; word-break: break-word; }
+      #video-title:empty { display: none; }
+      .row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.45rem; }
+      .row.first { margin-top: 0; }
+      button { font: inherit; padding: 0.32rem 0.6rem; border-radius: 6px; border: 1px solid rgba(127, 127, 127, 0.38); background: rgba(127, 127, 127, 0.12); color: inherit; cursor: pointer; }
+      button:hover:not(:disabled) { background: rgba(127, 127, 127, 0.22); }
+      button:disabled { opacity: 0.45; cursor: default; }
+      button.active { background: #1a7f37; border-color: #1a7f37; color: #fff; font-weight: 600; }
+      button.armed { background: #9a6700; border-color: #9a6700; color: #fff; font-weight: 600; }
+      .grow { flex: 1 1 auto; }
+      .section-label { font-size: 0.85em; font-weight: 600; opacity: 0.8; margin-right: 0.25rem; }
+      #rate-readout { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.4rem; text-align: center; }
+      .presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.25rem; margin-top: 0.35rem; }
+      .presets button { padding: 0.24rem 0.15rem; font-size: 0.88em; font-variant-numeric: tabular-nums; }
+      select, input[type="number"] { font: inherit; padding: 0.26rem 0.4rem; border-radius: 6px; border: 1px solid rgba(127, 127, 127, 0.38); background: transparent; color: inherit; }
+      input[type="number"] { width: 6.5rem; }
+      #panel-error { margin: 0.4rem 0 0; font-size: 0.9em; color: #c62828; }
+      #panel-error:empty { display: none; }
+      details { border-radius: 8px; padding: 0.55rem 0.7rem; background: rgba(127, 127, 127, 0.08); }
+      summary { font-weight: 600; cursor: pointer; }
+      label { display: block; margin: 0.75rem 0 0.2rem; font-weight: 600; }
+      code { font-size: 0.92em; padding: 0.1rem 0.3rem; border-radius: 4px; background: rgba(127, 127, 127, 0.15); user-select: all; word-break: break-all; }
+      p.note { opacity: 0.75; margin: 0.2rem 0 0; font-size: 0.92em; }
+      p.callout { margin: 0.6rem 0; padding: 0.5rem 0.65rem; border-radius: 6px; background: rgba(127, 127, 127, 0.1); font-size: 0.93em; }
+      p.callout a { margin-right: 0.75rem; }
+      #link-status { margin: 0.55rem 0 0.35rem; font-weight: 600; }
+      #link-status:empty { display: none; }
+      #link-help { margin: 0 0 0.5rem; padding-left: 1.15rem; font-size: 0.92em; }
+      #link-help li { margin: 0.2rem 0; }
+      #status { margin-top: 0.65rem; min-height: 1.3em; font-weight: 600; font-size: 0.92em; }
+      #link-status.up { color: #1a7f37; }
+      #link-status.down { color: #c62828; }
+      @media (prefers-color-scheme: dark) {
+        button.active { background: #238636; border-color: #2ea043; }
+        button.armed { background: #9e6a03; border-color: #bb8009; }
+        #link-status.up { color: #3fb950; }
+        #link-status.down { color: #ff7b72; }
+        #panel-error { color: #ff7b72; }
+      }
+    </style>
+  </head>
+  <body>
+    <h1><span>VJster <span id="version" class="version"></span></span></h1>
+
+    <section id="video-card" class="card">
+      <p id="tab-status" role="status"></p>
+      <p id="video-title"></p>
+
+      <div class="row first">
+        <button id="play-pause" class="grow" data-i18n="panelPlay">Play</button>
+        <button id="loop-video" class="grow" data-i18n="panelLoopClip">Loop clip</button>
+        <button id="pin-tab" data-i18n="panelPin">Pin tab</button>
+      </div>
+
+      <div class="row">
+        <button id="loop-ab" class="grow" data-i18n="panelSetA">Set A</button>
+        <button id="loop-clear" hidden data-i18n="panelClearAb">Clear</button>
+      </div>
+
+      <div class="row">
+        <span class="section-label" data-i18n="panelSpeedLabel">Speed</span>
+        <button id="speed-down" aria-label="-">−</button>
+        <span id="rate-readout">1×</span>
+        <button id="speed-up" aria-label="+">+</button>
+        <button id="speed-reset">1×</button>
+      </div>
+
+      <div id="speed-presets" class="presets">
+        <button data-rate="0.5">0.5×</button>
+        <button data-rate="0.75">0.75×</button>
+        <button data-rate="1">1×</button>
+        <button data-rate="1.25">1.25×</button>
+        <button data-rate="1.5">1.5×</button>
+        <button data-rate="2">2×</button>
+      </div>
+
+      <div id="quality-row" class="row" hidden>
+        <label for="quality-select" class="section-label" style="margin: 0" data-i18n="panelQualityLabel">Quality</label>
+        <select id="quality-select" class="grow"></select>
+      </div>
+
+      <p id="panel-error" role="status"></p>
+    </section>
+
+    <details id="settings-drawer" open>
+      <summary data-i18n="panelSettingsHeading">Settings &amp; controller link</summary>
+
+      <p id="link-status" role="status"></p>
+      <ul id="link-help" hidden>
+        <li data-i18n="linkDownCompanion">Fadester Companion: open it on this computer and check that its controls are on.</li>
+        <li data-i18n="linkDownDeck">Stream Deck or OpenDeck: show a page with a VJster key or dial, or tick “Keep the link on” in the VJster settings.</li>
+        <li data-i18n="linkDownPort">The port here must be the same as in that program’s VJster settings.</li>
+        <li><span data-i18n="linkMoreHelp">More help:</span> <a id="help-link-more" href="https://jbrick2070.github.io/streamdeck-fadester/help/en/vjster.html#not-connected" data-help="vjster.html#not-connected" target="_blank" rel="noopener noreferrer" data-i18n="linkHelpSite">Fadester Help</a></li>
+      </ul>
+
+      <p id="reload-note" class="note" hidden data-i18n="reloadTabsNote">Video tabs that were open before VJster was installed or updated: reload them once.</p>
+
+      <div id="hotkeys-row">
+        <label><input id="hotkeys" type="checkbox" /> <span data-i18n="hotkeys">Keyboard hotkeys</span></label>
+        <p class="note" data-i18n="hotkeysNote">[ slower, ] faster, \ back to 1×, ; loop clip. Off until you turn it on. Ignored while you type in a text box. Works without any other program.</p>
+      </div>
+
+      <div id="all-sites-row">
+        <label><input id="all-sites" type="checkbox" /> <span data-i18n="allSites">Control videos on every site, not only YouTube</span></label>
+        <p class="note" data-i18n="allSitesNote">Speed and loop: quality needs YouTube's player. Untick to keep VJster on YouTube only.</p>
+      </div>
+
+      <label for="port" data-i18n="portLabel">Link port</label>
+      <div class="row" style="margin-top: 0.2rem">
+        <input id="port" type="number" min="1024" max="65535" />
+        <button id="save" data-i18n="save">Save</button>
+      </div>
+      <p class="note" data-i18n="portNote">The port VJster uses in Fadester for OBS or Fadester Companion (or in the older VJster plugin), on this computer only. Change it only if you changed it there.</p>
+
+      <label data-i18n="idLabel">This extension's id</label>
+      <code id="ext-id"></code>
+      <p class="note" data-i18n="idNote">To let only this extension connect, paste the id into the VJster settings of Fadester for OBS or Fadester Companion (or of the older VJster plugin).</p>
+
+      <p class="callout">
+        <span data-i18n="companionNote">Control the video right in VJster's side panel, or connect Fadester for OBS (Stream Deck or OpenDeck) or Fadester Companion (TourBox or Xbox controller, or the older VJster plugin) on this computer.</span><br />
+        <a id="help-link" href="https://jbrick2070.github.io/streamdeck-fadester/help/en/vjster.html" data-help="vjster.html" target="_blank" rel="noopener noreferrer" data-i18n="linkHelpSite">Fadester Help</a>
+        <a id="setup-link" href="https://jbrick2070.github.io/streamdeck-fadester/help/en/index.html" data-help="index.html" target="_blank" rel="noopener noreferrer" data-i18n="linkGet">Setup guide</a>
+        <a href="https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/vjster/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="linkPrivacy">Privacy policy</a>
+      </p>
+
+      <div id="status" role="status"></div>
+    </details>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

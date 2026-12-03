@@ -24,7 +24,7 @@ Hepsi bu kadar.
 
 OBS'i bir Xbox kumandasıyla (veya XInput uyumlu herhangi bir kumandayla) yönetin: sağ tetik gerçek bir T-bar'dır, düğmeler bir sahneyi Önizleme'ye alır ve Önizleme'yi Program'a gönderir. Windows'ta Fadester Companion içinde çalışır.
 
-<img src="../../gamepad/controller-map.svg" alt="XInput kumandasının varsayılan atamaları: sağ tetik T-bar'dır, A Önizleme'yi Program'a gönderir, B keser, yön tuşu yukarı ve aşağı üstteki veya alttaki sahneyi Önizleme'ye alır, sol ve sağ müziği ayarlar, sol tetik müziği kısar, View elle yapılan geçişi iptal eder, Menu Program sahnesini Önizleme'ye alır." width="900">
+<img src="../../gamepad/controller-map.svg" alt="XInput kumandasının varsayılan atamaları: sağ tetik T-bar'dır, A Önizleme'yi Program'a gönderir, B keser, yön tuşu yukarı ve aşağı üstteki veya alttaki sahneyi Önizleme'ye alır, sol ve sağ müziği ayarlar, sol tetik müziği kısar, View elle yapılan geçişi iptal eder, Menu VJster video döngüsünü açar veya kapatır." width="900">
 
 1. **Takın ve OBS'in bağlantısını açın.** Kumandayı takın (USB veya Xbox Wireless; Windows'un başka bir sürücüye ihtiyacı yoktur). OBS'te **Araçlar → WebSocket Suncusu Ayarları**'nı açın, **WebSocket sunucuyu etkinleştir** kutusunu işaretleyin, **Kimlik Doğrulamasını Etkinleştir** kutusunu işaretli bırakın ve **Tamam**'a tıklayın.
 2. **Fadester Companion'ı açın** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), sonra Başlat menüsü; [kurulum kılavuzu (İngilizce)](../../../tourbox/README.md)). Üstteki **OBS** ışığı yeşile döner (turuncuysa yanındaki **Göster**'e tıklayın). **Kumanda** ışığı kumandanın takılı olduğunu ama kullanılmadığını söylüyorsa **Kullan**'a tıklayın. Aksi hâlde **Kurulum** sekmesinde, **2 Kumandanızı seçin** altında **Xbox veya XInput oyun kumandası kullan** kutusunu işaretleyin, **Kolay mod**'u işaretli bırakın ve **Kontroller** ışığı yeşil değilse **Başlat**'a tıklayın.
@@ -38,12 +38,12 @@ Hepsi bu kadar. Üstteki ışıklar *Kumanda: bağlı* ve *Kontroller: açık* g
 
 ## VJster
 
-**VJster 1.7.0**, Stream Deck'inizden bir YouTube videosunun hızını yönetir: bir kadranı çevirin, video oynarken hızlanır veya yavaşlar; bir tuş 0.5x, 1x ya da 2x yapar. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
+**VJster 1.8.0**, Stream Deck'inizden veya Chrome yan panelinden bir YouTube videosunun hızını ve döngüsünü yönetir: bir kadranı çevirin, video oynarken hızlanır veya yavaşlar; tuşlar 0.5x, 1x, 2x yapar ya da klibi döngüler. Bir Chrome sekmesinde, bir OBS tarayıcı kaynağında veya ikisinde birden çalışır; bu bilgisayardan dışarı hiçbir şey çıkmaz.
 
 <img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, tuşları edinin (Stream Deck'te Fadester for OBS ya da Fadester Companion); 2, VJster uzantısını Chrome Web Store'dan ekleyin; 3, bir YouTube videosu oynatın ve kadranı çevirin: hız onu izler." width="900">
 
-1. **Tuşları edinin.** **Fadester for OBS**'i [sürümler sayfasından](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) kurun; yedi VJster eylemi içindedir. Zaten 0.9.0 veya daha yenisi var mı? Bu adımı atlayın. Ayrı VJster eklentisi sürümler sayfasında yoktur: kaynak koddan derlenir ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin. Seçenekler sayfası bir kez açılır.
+1. **Tuşları edinin.** **Fadester for OBS**'i [sürümler sayfasından](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) kurun; sekiz VJster eylemi içindedir. Zaten 0.9.0 veya daha yenisi var mı? Bu adımı atlayın. Ayrı VJster eklentisi sürümler sayfasında yoktur: kaynak koddan derlenir ([For developers](../../vjster/INSTALL.md#for-developers)).
+2. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin. Simgesine tıkladığınızda yan panel açılır.
 3. **Deneyin.** **VJster Speed**'i bir kadrana veya **VJster Speed Preset**'i bir tuşa sürükleyin (Stream Deck eylem adlarını İngilizce gösterir; VJster eklentisinde adları **Speed** ve **Speed Preset**'tir, ya da bir VJster profiline geçin). Chrome'da bir YouTube videosu oynatın. Birkaç saniye içinde HIZ şeridi (İngilizcesi SPEED) veya 1x tuşu oynadığını gösterir. Kadranı çevirin.
 
 Hepsi bu kadar. Şeritte **UZANTI KAPALI** (İngilizcesi EXTENSION OFF) yazıyorsa [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) içindeki *When something is off* (İngilizce) bölümüne bakın.
@@ -58,7 +58,7 @@ VJster ile Stream Deck'iniz, TourBox'ınız veya oyun kumandanız Chrome'daki bi
 
 <img src="../../vjster/install-steps.svg" alt="Üç adımda VJster: 1, tuşları edinin (Stream Deck'te Fadester for OBS ya da Fadester Companion); 2, VJster uzantısını Chrome Web Store'dan ekleyin; 3, bir YouTube videosu oynatın ve kadranı çevirin: hız onu izler." width="900">
 
-1. **Tuşları edinin.** [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)'i Stream Deck'e kurun: eylem listesinde yedi **VJster** eylemi zaten vardır. (TourBox veya oyun kumandası mı kullanıyorsunuz? [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4)'ı kurun ve kontrollerini başlatın.)
+1. **Tuşları edinin.** [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)'i Stream Deck'e kurun: eylem listesinde sekiz **VJster** eylemi zaten vardır. (TourBox veya oyun kumandası mı kullanıyorsunuz? [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4)'ı kurun ve kontrollerini başlatın.)
 2. **Chrome uzantısını ekleyin.** [VJster'i Chrome Web Store'dan](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) ekleyin (Chrome 116 veya daha yenisi).
 3. **Deneyin.** **VJster Speed**'i bir tuşa veya kadrana koyun ve Chrome'da bir YouTube videosu oynatın. Birkaç saniye içinde tuş oynayan videoyu gösterir; kadranı çevirin, video onu izler. Zaten açık olan bir sekmeyi bir kez yenileyin.
 

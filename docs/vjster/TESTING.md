@@ -59,7 +59,7 @@ or a video, never stale data from the previous page.
 
 1.8 **All sites (D-4).** "Control videos on every site" starts ticked, with no
 Chrome prompt. Reload a page with a plain HTML video (for example a news site).
-Expected: its video reports `capabilities: ["speed", "transport"]`. Untick the
+Expected: its video reports `capabilities: ["speed", "transport", "loop"]`. Untick the
 box: at once, without a reload, the worker ignores its reports and the `state`
 events leave it. Reopen the options page: the box is unticked. Tick it again,
 reload the extension on `chrome://extensions`, then reload the news page: it
@@ -88,11 +88,11 @@ every second. Use one profile for a show.
 deck, so they are checked with the plugin in section 2.
 
 1.14 **Keyboard hotkeys (R-KEY-1..4).** Needs no deck and no stub server. On a
-fresh install, play a YouTube video, click the page and press `]`, `[` and `\`.
-Expected: nothing changes, and the keys reach the page. Open the options page:
+fresh install, play a YouTube video, click the page and press `]`, `[`, `\` and `;`.
+Expected: nothing changes, and the keys reach the page. Open the Side Panel or options page:
 "Keyboard hotkeys" is unticked. Tick it, go back to the tab that was already open,
-and press `]` twice, `[` once, then `\`. Expected: 1.25x, 1.5x, 1.25x, then 1x,
-and YouTube's own speed menu shows the same value. Click the
+and press `]` twice, `[` once, `\`, then `;` twice. Expected: 1.25x, 1.5x, 1.25x, then 1x,
+loop on, loop off, and YouTube's own speed menu shows the same value. Click the
 comment box and type `] [ \`. Expected: the characters appear and the speed does
 not change. Hold Ctrl and press `]`: nothing. On a page with no video: nothing, and
 the page gets the key. On a plain video site (with 1.8 on) hold `]`: the speed
@@ -143,7 +143,7 @@ from the plugin", as the L.6 device check found.)
 2.1 **Link the plugin (changes the Stream Deck app).** Run
 `npx streamdeck link com.jbrick2070.vjster.sdPlugin`, then
 `npx streamdeck restart com.jbrick2070.vjster`. Expected: a VJster category
-in the action list with seven actions and their icons; four profiles,
+in the action list with eight actions and their icons; four profiles,
 VJster Live +, VJster Dual +, VJster Live and VJster Mini, in the profile
 list, not switched to. Undo with `npx streamdeck unlink com.jbrick2070.vjster`.
 
@@ -268,7 +268,7 @@ Build them as INSTALL.md says, in a clean worktree of the release commit.
 
 4.1 **The plugin file.** Double-click `release/com.jbrick2070.vjster.streamDeckPlugin`
 (after 2.1's `npx streamdeck unlink com.jbrick2070.vjster` if it was linked).
-Expected: Stream Deck installs VJster at the version in `com.jbrick2070.vjster.sdPlugin/manifest.json` (1.7.0.0 today) with seven actions; it may ask
+Expected: Stream Deck installs VJster at the version in `com.jbrick2070.vjster.sdPlugin/manifest.json` (1.8.0.0 today) with eight actions; it may ask
 to install the bundled profiles; an action's settings page shows the OBS page
 section.
 

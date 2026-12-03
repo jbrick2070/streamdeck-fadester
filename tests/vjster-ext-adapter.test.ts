@@ -637,3 +637,180 @@ describe("Adapter: fixes after the step 4 review", () => {
     expect(reports).toHaveLength(2);
   });
 });
+
+function fakeLoopMedia() {
+  const state = {
+    rate: 1,
+    time: 10,
+    duration: 60,
+    playing: true,
+    ended: false,
+    ad: false,
+    canLoop: true,
+    videoId: "vid-1",
+    nativeLoop: false,
+    seeks: [] as number[],
+    plays: 0
+  };
+  const control: MediaControl = {
+    kind: "youtube",
+    canQuality: true,
+    get canLoop() {
+      return !state.ad && state.canLoop && Number.isFinite(state.duration) && state.duration > 0;
+    },
+    mediaIdentity: () => (state.ad ? { status: "unknown" } : { status: "known", key: state.videoId }),
+    elementRate: () => state.rate,
+    availableRates: () => YT_RATES,
+    quality: () => "hd1080",
+    preferredQuality: () => "auto",
+    availableQualities: () => YT_LEVELS,
+    title: () => "Loop Clip",
+    playing: () => state.playing,
+    ended: () => state.ended,
+    adShowing: () => state.ad,
+    currentTime: () => state.time,
+    duration: () => state.duration,
+    seekTo: (seconds) => {
+      state.seeks.push(seconds);
+      state.time = seconds;
+      state.ended = false;
+    },
+    getNativeLoop: () => state.nativeLoop,
+    setNativeLoop: (enabled) => {
+      state.nativeLoop = enabled;
+    },
+    setRate: (r) => {
+      state.rate = r;
+    },
+    setElementRate: (r) => {
+      state.rate = r;
+    },
+    setQuality: () => undefined,
+    setQualityAuto: () => undefined,
+    play: () => {
+      state.plays++;
+      state.playing = true;
+      state.ended = false;
+    },
+    pause: () => {
+      state.playing = false;
+    }
+  };
+  const clock = fakeClock();
+  const reports: Report[] = [];
+  let seq = 0;
+  const adapter = new Adapter(() => control, (r) => reports.push(r), { clock });
+  const send = (body: Record<string, unknown>) =>
+    adapter.handle({ v: 1, id: `l-${++seq}`, target: "browser", ...body } as unknown as Intent);
+  return { state, control, clock, reports, adapter, send };
+}
+
+describe("looping: Loop Clip and A–B loop", () => {
+  it("toggles Loop Clip per loaded clip, wraps before playlist ENDED rollover, and resets on new video ID", () => {
+    const t = fakeLoopMedia();
+    expect(t.adapter.snapshot().capabilities).toContain("loop");
+    t.send({ type: "loop.video" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopVideo: true, loopA: null, loopB: null });
+    expect(t.state.nativeLoop).toBe(true);
+
+    // Near end of clip (59.8 s of 60 s): wraps back to 0 before ENDED fires so playlists do not advance.
+    t.state.time = 59.8;
+    t.adapter.tick();
+    expect(t.state.seeks).toEqual([0]);
+    expect(t.state.time).toBe(0);
+
+    // Navigating to a new video ID resets Loop Clip ("one per loaded clip") and restores native loop.
+    t.state.videoId = "vid-2";
+    t.adapter.navigated();
+    expect(t.adapter.snapshot()).toMatchObject({ loopVideo: false, loopA: null, loopB: null });
+    expect(t.state.nativeLoop).toBe(false);
+  });
+
+  it("handles A–B loop 3-state cycle, A=0, rewind before A, double-tap cancel, 16x min-span, and mutual exclusion", () => {
+    const t = fakeLoopMedia();
+    t.send({ type: "loop.video", enabled: true });
+    expect(t.adapter.snapshot().loopVideo).toBe(true);
+
+    // Mark A at 0.0 s; paused clip stays paused.
+    t.state.playing = false;
+    t.state.time = 0;
+    t.send({ type: "loop.ab" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: 0, loopB: null, loopVideo: true });
+    expect(t.state.playing).toBe(false);
+
+    // Double-tap within 0.25 s cancels A.
+    t.state.time = 0.1;
+    t.send({ type: "loop.ab" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: null, loopB: null });
+
+    // Set A at 12 s, rewind to 8 s -> moves A to 8 s; mark B at 16 s -> activates A–B and turns off loopVideo.
+    t.state.playing = true;
+    t.state.time = 12;
+    t.send({ type: "loop.ab" });
+    t.state.time = 8;
+    t.send({ type: "loop.ab" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: 8, loopB: null });
+    t.state.time = 16;
+    t.send({ type: "loop.ab" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: 8, loopB: 16, loopVideo: false });
+    expect(t.state.nativeLoop).toBe(false);
+
+    // Reaching B seeks back to A on timer.
+    t.state.time = 15.99;
+    t.clock.advance(50);
+    expect(t.state.seeks).toContain(8);
+
+    // At 16x speed, minSpan scales to 0.64 s so a 0.3 s span cancels instead of thrashing.
+    t.send({ type: "loop.ab" }); // 3rd press clears A–B
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: null, loopB: null });
+    t.state.rate = 16;
+    t.state.time = 20;
+    t.send({ type: "loop.ab" });
+    t.state.time = 20.3;
+    t.send({ type: "loop.ab" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: null, loopB: null });
+  });
+
+  it("refuses A–B during ads, keeps Loop Clip toggle parity & identity across mid-roll ads, and refuses unloopable live streams", () => {
+    const t = fakeLoopMedia();
+    t.state.time = 5;
+    t.send({ type: "loop.ab" });
+    t.state.time = 10;
+    t.send({ type: "loop.ab" });
+    // Marking B at 10 s immediately wraps back to A (5 s) on the beat.
+    expect(t.state.seeks).toEqual([5]);
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: 5, loopB: 10 });
+
+    // Mid-roll ad starts: mediaIdentity becomes unknown, active A–B is NOT wiped, and wrap seeks suspend.
+    t.state.ad = true;
+    t.state.time = 12;
+    t.adapter.changed();
+    t.clock.advance(500);
+    expect(t.state.seeks).toEqual([5]);
+    expect(t.adapter.snapshot()).toMatchObject({ adPlaying: true, loopA: 5, loopB: 10 });
+
+    // Punching A–B during ad is refused immediately (even if canLoop were still true on the element); held transport toggle is unaffected by Loop Clip toggles.
+    t.send({ type: "transport.toggle" });
+    t.send({ type: "loop.ab" });
+    expect(t.reports.at(-1)).toMatchObject({ kind: "error", code: "unsupported", message: "loop points cannot be set during an ad" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopA: 5, loopB: 10 });
+
+    // Two Loop Clip presses during ad toggle true -> false cleanly (exact parity), clearing A–B on the first true, while keeping loop capability advertised across the ad.
+    t.send({ type: "loop.video" });
+    expect(t.adapter.snapshot().loopVideo).toBe(true);
+    t.send({ type: "loop.video" });
+    expect(t.adapter.snapshot()).toMatchObject({ loopVideo: false, capabilities: expect.arrayContaining(["loop"]) });
+
+    // Ad ends on same content video: held transport toggle still fires once.
+    t.state.ad = false;
+    t.state.playing = true;
+    t.adapter.changed();
+    expect(t.state.playing).toBe(false);
+
+    // Live / unloopable stream withholds capability and refuses loop.video.
+    t.state.canLoop = false;
+    expect(t.adapter.snapshot().capabilities).not.toContain("loop");
+    t.send({ type: "loop.video" });
+    expect(t.reports.at(-1)).toMatchObject({ kind: "error", code: "unsupported" });
+  });
+});

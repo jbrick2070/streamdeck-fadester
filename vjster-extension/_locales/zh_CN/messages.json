@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "用 Stream Deck、OpenDeck、TourBox 或 Xbox 手柄控制 Chrome 中视频的速度和画质。只与这台电脑通信。"
+    "message": "在 Chrome 侧边栏或通过 Stream Deck、OpenDeck、TourBox、Xbox 手柄控制 YouTube 速度、循环与画质（仅限本机）。"
   },
   "htmlLang": {
     "message": "zh-CN"
@@ -9,10 +9,10 @@
     "message": "VJster 选项"
   },
   "companionNote": {
-    "message": "VJster 需要这台电脑上有一个免费程序：Fadester for OBS（适用于 Stream Deck 或 OpenDeck）或 Fadester Companion。旧版 VJster 插件也可以。没有这类程序时，只有下方的键盘快捷键可用。"
+    "message": "可直接在 VJster 侧边栏中控制视频，或连接本机上的 Fadester for OBS（Stream Deck / OpenDeck）或 Fadester Companion（TourBox / Xbox 手柄，或旧版 VJster 插件）。"
   },
   "linkGet": {
-    "message": "下载"
+    "message": "设置指南"
   },
   "linkHelpSite": {
     "message": "Fadester 帮助"
@@ -39,13 +39,13 @@
     "message": "控制所有网站上的视频，而不仅仅是 YouTube"
   },
   "allSitesNote": {
-    "message": "仅限速度：画质需要 YouTube 播放器。取消勾选可让 VJster 只用于 YouTube。"
+    "message": "支持速度与循环：画质需要 YouTube 播放器。取消勾选则仅在 YouTube 上使用 VJster。"
   },
   "hotkeys": {
     "message": "键盘快捷键"
   },
   "hotkeysNote": {
-    "message": "[ 减速，] 加速，\\ 恢复 1×。开启前保持关闭。在文本框中输入时会被忽略。无需 Stream Deck 或其他程序即可使用。"
+    "message": "[ 减速，] 加速，\\ 回到 1×，; 循环当前视频。勾选前处于关闭状态，在输入框打字时自动忽略，无需其他程序即可使用。"
   },
   "statusLinkUp": {
     "message": "已通过端口 $PORT$ 连接到 VJster。",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "还没有带视频的标签页。请打开一个 YouTube 视频。"
   },
-  "popupOptions": {
-    "message": "选项"
+  "panelPlay": {
+    "message": "播放"
+  },
+  "panelPause": {
+    "message": "暂停"
+  },
+  "panelLoopClip": {
+    "message": "循环视频"
+  },
+  "panelLoopClipOn": {
+    "message": "正在循环"
+  },
+  "panelPin": {
+    "message": "固定标签页"
+  },
+  "panelPinned": {
+    "message": "已固定"
+  },
+  "panelSetA": {
+    "message": "设 A 点"
+  },
+  "panelSetB": {
+    "message": "设 B 点 (自 $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "清除"
+  },
+  "panelSpeedLabel": {
+    "message": "速度"
+  },
+  "panelQualityLabel": {
+    "message": "画质"
+  },
+  "panelQualityAuto": {
+    "message": "自动"
+  },
+  "panelSettingsHeading": {
+    "message": "设置与控制器连接"
   }
 }

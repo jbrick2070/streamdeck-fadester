@@ -9,8 +9,8 @@
 // The worst a page can do is misreport its own video, or claim to play so
 // that it becomes the target.
 
-import { parse, serialize, type Intent } from "../../src/vjster/shared/protocol.js";
-import { cleanMessage, cleanPageState, type PageState } from "./page-state.js";
+import { ERROR_CODES, parse, serialize, type ErrorCode, type Intent } from "../../src/vjster/shared/protocol.js";
+import { NO_VIDEO, cleanMessage, cleanPageState, type PageState } from "./page-state.js";
 
 export const FROM_PAGE = "vjster-page";
 export const FROM_BRIDGE = "vjster-bridge";
@@ -49,6 +49,10 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const replyId = (v: unknown): string | null => (typeof v === "string" && ID.test(v) ? v : null);
 const errorCode = (v: unknown): "no-video" | "unsupported" | null => (v === "no-video" || v === "unsupported" ? v : null);
+function cleanHost(data: Record<string, unknown>): string | null {
+  const host = typeof data.host === "string" && /^[A-Za-z0-9.-]{1,253}$/.test(data.host) ? data.host : null;
+  return host;
+}
 
 /**
  * The target origin for posting to this same window. A file page's origin is
@@ -99,8 +103,7 @@ export function readBridgeMessage(data: unknown): BridgeToPage | null {
 export function readBridgeToWorker(data: unknown): BridgeToWorker | null {
   if (!isRecord(data)) return null;
   if (data.kind === "page-state" && isRecord(data.state)) {
-    const host = typeof data.host === "string" && /^[A-Za-z0-9.-]{1,253}$/.test(data.host) ? data.host : null;
-    return { kind: "page-state", state: cleanPageState(data.state), host, inReplyTo: replyId(data.inReplyTo), played: data.played === true };
+    return { kind: "page-state", state: cleanPageState(data.state), host: cleanHost(data), inReplyTo: replyId(data.inReplyTo), played: data.played === true };
   }
   const code = errorCode(data.code);
   if (data.kind === "page-error" && code) {
@@ -196,4 +199,78 @@ export function linkLine(answer: LinkStatus | null, lineEmpty: boolean): LinkLin
 /** Plain-object copy of an intent for postMessage (structured clone drops nothing, but keeps it explicit). */
 export function plainIntent(intent: Intent): Intent {
   return JSON.parse(serialize(intent)) as Intent;
+}
+
+/** Side Panel messages to and from the service worker (standalone, works with the WebSocket link down). */
+export const PANEL_STATUS_KIND = "panel-status" as const;
+export const PANEL_INTENT_KIND = "panel-intent" as const;
+export const PANEL_PUSH = { kind: "panel-push" } as const;
+
+export type PanelStatusRequest = { readonly kind: typeof PANEL_STATUS_KIND; readonly activeTabId: number | null };
+export type PanelIntentRequest = {
+  readonly kind: typeof PANEL_INTENT_KIND;
+  readonly intent: Intent;
+  readonly activeTabId: number | null;
+  readonly expectedTarget: number | null;
+};
+
+export type PanelStatus = {
+  readonly link: LinkStatus;
+  readonly target: number | null;
+  readonly pinned: boolean;
+  readonly activeEligible: boolean;
+  readonly host: string | null;
+  readonly state: PageState;
+};
+
+export type PanelIntentReply =
+  | { readonly ok: true; readonly status: PanelStatus }
+  | { readonly ok: false; readonly code: ErrorCode; readonly message: string; readonly status: PanelStatus };
+
+const nullableTabId = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+
+export function isPanelPush(data: unknown): boolean {
+  return isRecord(data) && data.kind === PANEL_PUSH.kind;
+}
+
+export function readPanelStatusRequest(data: unknown): PanelStatusRequest | null {
+  if (!isRecord(data) || data.kind !== PANEL_STATUS_KIND) return null;
+  return { kind: PANEL_STATUS_KIND, activeTabId: nullableTabId(data.activeTabId) };
+}
+
+export function readPanelIntentRequest(data: unknown): PanelIntentRequest | null {
+  if (!isRecord(data) || data.kind !== PANEL_INTENT_KIND) return null;
+  const intent = readIntent(data.intent);
+  if (!intent || intent.target !== "browser") return null;
+  return {
+    kind: PANEL_INTENT_KIND,
+    intent,
+    activeTabId: nullableTabId(data.activeTabId),
+    expectedTarget: nullableTabId(data.expectedTarget)
+  };
+}
+
+export function readPanelStatus(data: unknown): PanelStatus | null {
+  if (!isRecord(data)) return null;
+  const link = readLinkStatus(data.link);
+  if (!link || !isRecord(data.state)) return null;
+  const target = data.target === null ? null : nullableTabId(data.target);
+  if (data.target !== null && target === null) return null;
+  return {
+    link,
+    target,
+    pinned: data.pinned === true,
+    activeEligible: data.activeEligible === true,
+    host: cleanHost(data),
+    state: data.state.rate === null ? NO_VIDEO : cleanPageState(data.state)
+  };
+}
+
+export function readPanelIntentReply(data: unknown): PanelIntentReply | null {
+  if (!isRecord(data) || typeof data.ok !== "boolean") return null;
+  const status = readPanelStatus(data.status);
+  if (!status) return null;
+  if (data.ok) return { ok: true, status };
+  const code = (ERROR_CODES as readonly unknown[]).includes(data.code) ? (data.code as ErrorCode) : "unsupported";
+  return { ok: false, code, message: cleanMessage(data.message), status };
 }

@@ -1,13 +1,13 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "VJster",
-  "Version": "1.7.0.0",
+  "Version": "1.8.0.0",
   "Author": "Jeffrey A. Brick",
   "Description": "Ride the speed and quality of the video in Chrome, or the speed of a YouTube video in an OBS Browser Source, from your Stream Deck or OpenDeck: dials for speed, fine nudge and FX speed, keys for presets, play/pause and tab pinning. Works with the VJster Chrome extension and VJster's OBS page; nothing leaves this computer.",
   "Category": "VJster",
   "CategoryIcon": "imgs/plugin/category-icon",
   "Icon": "imgs/plugin/plugin-icon",
-  "URL": "https://github.com/jbrick2070/streamdeck-fadester/tree/main/docs/vjster",
+  "URL": "https://jbrick2070.github.io/streamdeck-fadester/help/",
   "UUID": "com.jbrick2070.vjster",
   "CodePath": "bin/plugin.js",
   "SDKVersion": 3,
@@ -160,6 +160,23 @@
       "States": [
         {
           "Image": "imgs/actions/transport/key"
+        }
+      ]
+    },
+    {
+      "Name": "Loop",
+      "UUID": "com.jbrick2070.vjster.loop",
+      "Icon": "imgs/actions/loop/icon",
+      "Tooltip": "Repeat the current video, or mark and repeat an A–B section.",
+      "PropertyInspectorPath": "ui/vjster.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/actions/loop/key"
         }
       ]
     }

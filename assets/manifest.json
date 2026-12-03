@@ -1,13 +1,13 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Fadester for OBS",
-  "Version": "1.7.0.0",
+  "Version": "1.8.0.0",
   "Author": "Jeffrey A. Brick",
   "Description": "Direct OBS source browsing, show/hide, scenes, transitions, mixer fades, and optional creative layer controls. Midi Fadester integration is optional.",
   "Category": "Fadester for OBS",
   "CategoryIcon": "imgs/plugin/category-icon",
   "Icon": "imgs/plugin/plugin-icon",
-  "URL": "https://github.com/jbrick2070/streamdeck-fadester",
+  "URL": "https://jbrick2070.github.io/streamdeck-fadester/help/",
   "UUID": "io.github.jbrick2070.fadester-for-obs",
   "CodePath": "bin/plugin.js",
   "SDKVersion": 3,
@@ -513,6 +513,23 @@
       "States": [
         {
           "Image": "imgs/actions/vjster-transport/key"
+        }
+      ]
+    },
+    {
+      "Name": "VJster Loop",
+      "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-loop",
+      "Icon": "imgs/actions/vjster-loop/icon",
+      "Tooltip": "Repeat the current video, or mark and repeat an A–B section.",
+      "PropertyInspectorPath": "ui/vjster/vjster.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/actions/vjster-loop/key"
         }
       ]
     }

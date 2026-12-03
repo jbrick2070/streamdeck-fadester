@@ -24,7 +24,7 @@ C’est tout.
 
 Pilotez OBS avec une manette Xbox (ou toute manette compatible XInput) : la gâchette droite est un vrai T-bar, les boutons préparent une scène dans l’aperçu et envoient l’aperçu au programme. Cela fonctionne dans Fadester Companion sous Windows.
 
-<img src="../../gamepad/controller-map.svg" alt="Les commandes par défaut d’une manette XInput : la gâchette droite est le T-bar, A envoie l’aperçu au programme, B coupe, haut et bas du pavé directionnel mettent la scène précédente ou suivante dans l’aperçu, gauche et droite règlent la musique, la gâchette gauche baisse la musique, View annule un fondu manuel et Menu met la scène du programme dans l’aperçu." width="900">
+<img src="../../gamepad/controller-map.svg" alt="Les commandes par défaut d’une manette XInput : la gâchette droite est le T-bar, A envoie l’aperçu au programme, B coupe, haut et bas du pavé directionnel mettent la scène précédente ou suivante dans l’aperçu, gauche et droite règlent la musique, la gâchette gauche baisse la musique, View annule un fondu manuel et Menu active ou coupe la boucle vidéo VJster." width="900">
 
 1. **Branchez la manette et autorisez la connexion d’OBS.** Branchez la manette (USB ou Xbox Wireless ; Windows n’a besoin d’aucun autre pilote). Dans OBS, ouvrez **Outils → Paramètres du serveur WebSocket**, cochez **Activer le serveur WebSocket**, laissez **Utiliser l’authentification** coché et cliquez sur **OK**.
 2. **Ouvrez Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), puis le menu Démarrer ; [guide de configuration (en anglais)](../../../tourbox/README.md)). Le voyant **OBS** en haut passe au vert (orange : cliquez sur **Montrez-moi** à côté). Si le voyant **Manette** indique qu’elle est branchée mais non utilisée, cliquez sur **L’utiliser**. Sinon, dans l’onglet **Configuration**, sous **2 Choisir un contrôleur**, cochez **Utiliser une manette Xbox ou XInput**, laissez **Mode facile** coché et cliquez sur **Démarrer** si le voyant **Commandes** n’est pas vert.
@@ -38,12 +38,12 @@ C’est tout. Les voyants en haut affichent *Manette : connectée* et *Commandes
 
 ## VJster
 
-**VJster 1.7.0** règle la vitesse d’une vidéo YouTube depuis votre Stream Deck : tournez une molette et la vidéo accélère ou ralentit pendant la lecture ; une touche met 0.5x, 1x ou 2x. Cela fonctionne dans un onglet Chrome, dans une source Navigateur web d’OBS, ou les deux ; rien ne quitte cet ordinateur.
+**VJster 1.8.0** règle la vitesse et la boucle d’une vidéo YouTube depuis votre Stream Deck ou le panneau latéral de Chrome : tournez une molette et la vidéo accélère ou ralentit pendant la lecture ; les touches mettent 0.5x, 1x, 2x ou bouclent la vidéo. Cela fonctionne dans un onglet Chrome, dans une source Navigateur web d’OBS, ou les deux ; rien ne quitte cet ordinateur.
 
 <img src="../../vjster/install-steps.svg" alt="VJster en trois étapes : 1, obtenir les touches (Fadester for OBS dans Stream Deck, ou Fadester Companion) ; 2, ajouter l’extension VJster depuis le Chrome Web Store ; 3, lire une vidéo YouTube et tourner la molette : la vitesse suit." width="900">
 
-1. **Obtenez les touches.** Installez **Fadester for OBS** depuis la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) ; il contient les sept actions VJster. Vous avez déjà 0.9.0 ou plus récent ? Passez cette étape. Le plugin VJster séparé n’est pas sur cette page : il se compile depuis le code source ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Ajoutez l’extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Sa page d’options s’ouvre une fois.
+1. **Obtenez les touches.** Installez **Fadester for OBS** depuis la [page des versions](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) ; il contient les huit actions VJster. Vous avez déjà 0.9.0 ou plus récent ? Passez cette étape. Le plugin VJster séparé n’est pas sur cette page : il se compile depuis le code source ([For developers](../../vjster/INSTALL.md#for-developers)).
+2. **Ajoutez l’extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Un clic sur son icône ouvre le panneau latéral.
 3. **Essayez.** Glissez **VJster Vitesse** sur une molette ou **VJster Vitesse fixe** sur une touche (dans le plugin VJster : **Vitesse** et **Vitesse fixe**, ou passez à un profil VJster). Lisez une vidéo YouTube dans Chrome. En quelques secondes, la bande VITESSE (ou la touche 1x) montre la lecture. Tournez la molette.
 
 C’est tout. Si la bande affiche **EXTENSION INACTIVE**, voyez *When something is off* dans [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (en anglais).
@@ -58,7 +58,7 @@ VJster permet à votre Stream Deck, votre TourBox ou votre manette de jeu de cha
 
 <img src="../../vjster/install-steps.svg" alt="VJster en trois étapes : 1, obtenir les touches (Fadester for OBS dans Stream Deck, ou Fadester Companion) ; 2, ajouter l’extension VJster depuis le Chrome Web Store ; 3, lire une vidéo YouTube et tourner la molette : la vitesse suit." width="900">
 
-1. **Obtenez les touches.** Installez [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) dans Stream Deck : sa liste d’actions contient déjà les sept actions **VJster**. (Une TourBox ou une manette ? Installez [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) et démarrez ses commandes.)
+1. **Obtenez les touches.** Installez [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) dans Stream Deck : sa liste d’actions contient déjà les huit actions **VJster**. (Une TourBox ou une manette ? Installez [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) et démarrez ses commandes.)
 2. **Ajoutez l’extension Chrome.** Ajoutez [VJster depuis le Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 ou plus récent).
 3. **Essayez.** Placez **VJster Vitesse** sur une touche ou une molette et lisez une vidéo YouTube dans Chrome. En quelques secondes, la touche montre la vidéo en lecture ; tournez la molette et la vidéo suit. Un onglet déjà ouvert : rechargez-le une fois.
 

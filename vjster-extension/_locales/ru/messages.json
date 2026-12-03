@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Скорость и качество видео в Chrome со Stream Deck, OpenDeck, TourBox или геймпадом Xbox. Связь только с этим компьютером."
+    "message": "Скорость, повтор и качество YouTube в боковой панели Chrome или со Stream Deck, OpenDeck, TourBox и геймпада Xbox."
   },
   "htmlLang": {
     "message": "ru"
@@ -9,10 +9,10 @@
     "message": "Параметры VJster"
   },
   "companionNote": {
-    "message": "Для работы VJster нужна одна бесплатная программа на этом компьютере: Fadester for OBS (для Stream Deck или OpenDeck) или Fadester Companion. Подойдёт и старый плагин VJster. Без неё работают только горячие клавиши ниже."
+    "message": "Управляйте видео прямо в боковой панели VJster или подключите Fadester for OBS (Stream Deck / OpenDeck) либо Fadester Companion (TourBox / геймпад Xbox или старый плагин VJster) на этом компьютере."
   },
   "linkGet": {
-    "message": "Загрузки"
+    "message": "Руководство"
   },
   "linkHelpSite": {
     "message": "Справка Fadester"
@@ -39,13 +39,13 @@
     "message": "Управлять видео на всех сайтах, а не только на YouTube"
   },
   "allSitesNote": {
-    "message": "Только скорость: для качества нужен плеер YouTube. Снимите флажок, чтобы VJster работал только на YouTube."
+    "message": "Скорость и повтор: для качества нужен плеер YouTube. Снимите флажок, чтобы оставить VJster только на YouTube."
   },
   "hotkeys": {
     "message": "Горячие клавиши"
   },
   "hotkeysNote": {
-    "message": "[ медленнее, ] быстрее, \\ вернуть 1×. Выключено, пока вы не включите. Не действуют, пока вы печатаете в текстовом поле. Работают без Stream Deck и любой другой программы."
+    "message": "[ медленнее, ] быстрее, \\ возврат к 1×, ; повтор ролика. Выключено по умолчанию. Не мешает вводу текста."
   },
   "statusLinkUp": {
     "message": "Подключено к VJster на порту $PORT$.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "Пока нет вкладки с видео. Откройте видео на YouTube."
   },
-  "popupOptions": {
-    "message": "Параметры"
+  "panelPlay": {
+    "message": "Пуск"
+  },
+  "panelPause": {
+    "message": "Пауза"
+  },
+  "panelLoopClip": {
+    "message": "Повтор ролика"
+  },
+  "panelLoopClipOn": {
+    "message": "Повтор включён"
+  },
+  "panelPin": {
+    "message": "Закрепить"
+  },
+  "panelPinned": {
+    "message": "Закреплено"
+  },
+  "panelSetA": {
+    "message": "Точка A"
+  },
+  "panelSetB": {
+    "message": "Точка B (с $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Сброс"
+  },
+  "panelSpeedLabel": {
+    "message": "Скорость"
+  },
+  "panelQualityLabel": {
+    "message": "Качество"
+  },
+  "panelQualityAuto": {
+    "message": "Авто"
+  },
+  "panelSettingsHeading": {
+    "message": "Настройки и связь"
   }
 }

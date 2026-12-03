@@ -37,7 +37,8 @@ namespace Fadester.TourBox;
 /** What the extension reports about the current video (protocol v1 `state`). */
 internal sealed record VjsterState(
     double? Rate, bool RateDirect, double[] AvailableRates, string? Quality, string[] AvailableQualities, bool? QualityAuto,
-    string? Title, string? Host, bool Playing, bool AdPlaying, string[] Capabilities, bool Pinned, string? InReplyTo);
+    string? Title, string? Host, bool Playing, bool AdPlaying, string[] Capabilities, bool Pinned, string? InReplyTo,
+    bool LoopVideo = false, double? LoopA = null, double? LoopB = null);
 
 internal sealed record VjsterError(string Code, string Message, string? InReplyTo);
 
@@ -87,10 +88,11 @@ internal sealed class VjsterLink : IAsyncDisposable
     static readonly Regex IdPattern = new(@"^[A-Za-z0-9_-]{1,64}\z", RegexOptions.Compiled);
     static readonly Regex LevelId = new(@"^[a-z0-9]{1,16}\z", RegexOptions.Compiled);
     static readonly Regex HostPattern = new(@"^[A-Za-z0-9.-]{1,253}\z", RegexOptions.Compiled);
-    static readonly string[] IntentTypes = ["speed.set", "speed.step", "speed.reset", "quality.set", "quality.step", "quality.reset", "transport.toggle", "state.get", "pin.set"];
+    static readonly string[] IntentTypes = ["speed.set", "speed.step", "speed.reset", "quality.set", "quality.step", "quality.reset", "transport.toggle", "loop.video", "loop.ab", "loop.clear", "state.get", "pin.set"];
     static readonly string[] ErrorCodes = ["too-long", "bad-json", "bad-version", "bad-message", "unknown-type", "unexpected-type", "no-video", "unsupported", "internal"];
-    static readonly string[] KnownCapabilities = ["speed", "quality", "transport"];
+    static readonly string[] KnownCapabilities = ["speed", "quality", "transport", "loop"];
     const double MaxRate = 16; // the extended range's top (src/vjster/shared/speed.ts)
+    const double MaxTimeSeconds = 365d * 86400d; // protocol.ts MAX_TIME_S
     const int MaxTitleChars = 300, MaxList = 64;
 
     sealed class Peer(TcpClient client, WebSocket socket, string target)
@@ -901,6 +903,17 @@ internal sealed class VjsterLink : IAsyncDisposable
         return s;
     }
 
+    static double? OptionalSeconds(JsonObject o, string key)
+    {
+        if (!o.ContainsKey(key) || o[key] == null) return null;
+        double d;
+        if (o[key] is JsonValue v &&
+            (v.TryGetValue(out d) || (v.TryGetValue<long>(out var l) && double.IsFinite(d = l)) || (v.TryGetValue<int>(out var i) && double.IsFinite(d = i))) &&
+            double.IsFinite(d) && d >= 0 && d <= MaxTimeSeconds)
+            return d == 0 ? 0d : d;
+        throw new Invalid($"{key} must be a non-negative number at most {MaxTimeSeconds} or null");
+    }
+
     static VjsterState ReadState(JsonObject o)
     {
         var caps = new List<string>();
@@ -927,8 +940,13 @@ internal sealed class VjsterLink : IAsyncDisposable
             if (n is JsonValue lv && lv.TryGetValue<string>(out var l) && LevelId.IsMatch(l)) return l;
             throw new Invalid("availableQualities items must be level ids");
         }).ToArray();
+        bool loopVideo = Bool(o, "loopVideo", false);
+        double? loopA = OptionalSeconds(o, "loopA");
+        double? loopB = OptionalSeconds(o, "loopB");
+        if (loopB != null && (loopA == null || loopB <= loopA))
+            throw new Invalid("loopB must be greater than loopA");
         return new VjsterState(rate, Bool(o, "rateDirect", false), rates, quality, levels, qualityAuto,
             NullableText(o, "title", MaxTitleChars), NullableText(o, "host", 253, HostPattern), Bool(o, "playing"), Bool(o, "adPlaying"),
-            caps.ToArray(), Bool(o, "pinned", false), OptionalId(o, "inReplyTo"));
+            caps.ToArray(), Bool(o, "pinned", false), OptionalId(o, "inReplyTo"), loopVideo, loopA, loopB);
     }
 }

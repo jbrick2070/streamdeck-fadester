@@ -230,7 +230,7 @@
 
       '<h3><span data-i18n="connHeading">OBS connection</span> <span class="scope" data-i18n="scopeAllControls">all Fadester for OBS controls</span></h3>',
       '<div id="conn-status" class="status-banner status-err" data-i18n="connWaitingPlugin">Waiting for the plugin…</div>',
-      '<a id="conn-link" class="release-link" href="https://github.com/jbrick2070/midi-fadester/releases" target="_blank" data-i18n="downloadMf">Download Midi Fadester for OBS Studio 33</a>',
+      '<a id="conn-link" class="release-link" href="https://github.com/jbrick2070/midi-fadester/releases/latest" target="_blank" data-i18n="downloadMf">Download Midi Fadester for OBS Studio 33</a>',
       '<p class="muted" data-i18n="connIntroMf">Connect once for every Fadester for OBS button and dial, including the direct OBS actions.</p>',
       // Press a key to open OBS when it isn't running: the same one switch as on the other Fadester for OBS pages.
       '<div class="row"><label class="check"><input id="conn-open-obs" type="checkbox" checked /> <span data-i18n="openObsLabel">Press a key to open OBS when it isn\'t running</span></label></div>',

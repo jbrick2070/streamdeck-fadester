@@ -45,6 +45,11 @@ const BOX: Readonly<Record<DeckKey, "status" | "tag" | "value" | "label" | "capt
   pinTab: "glyph caption",
   playing: "glyph caption",
   paused: "glyph caption",
+  loop: "glyph caption",
+  looping: "glyph caption",
+  setA: "caption",
+  setB: "caption",
+  clearAb: "caption",
   captionObs: "template",
   captionSync: "template"
 };
@@ -69,10 +74,10 @@ function misfits(s: Strings): string[] {
   const labels = [s.speed, s.fxSpeed, s.quality, s.nudge, s.sync, ...KEPT_LABELS];
   const tags = [s.tagWeb, s.tagObs, s.tagAd, s.tagExt, s.tagAuto, s.tagFixed];
   for (const label of labels) for (const tag of tags) if (headerLabel(label, tag) !== label) out.push(`header "${label}" beside "${tag}" is cut`);
-  for (const word of [s.speed, s.fxSpeed, s.quality, ...RATES]) {
+  for (const word of [s.speed, s.fxSpeed, s.quality, s.setA, s.setB, s.clearAb, ...RATES]) {
     for (const c of captions(s, word)) if (captionSize(c, CAPTION_MAX.main) === null) out.push(`key caption "${c}" does not fit`);
   }
-  for (const word of [s.pinned, s.pinTab, s.playing, s.paused]) {
+  for (const word of [s.pinned, s.pinTab, s.playing, s.paused, s.loop, s.looping]) {
     for (const c of captions(s, word)) if (captionSize(c, CAPTION_MAX.glyph) === null) out.push(`glyph key caption "${c}" does not fit`);
   }
   return out;

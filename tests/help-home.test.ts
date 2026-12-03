@@ -584,9 +584,30 @@ describe("the picture check's own coordinates", () => {
     expect(named("It fades with your transition.", { obsTransition: "Transition" })).toBe(0);
   });
 
-  it("links every external address from some text", () => {
+  it("links every external address from some text, including Microsoft Store, and keeps release & manifest URLs on /latest and Help", () => {
     const english = JSON.stringify(loadLocale("en"));
     for (const name of Object.keys(config.external)) expect(english, name).toContain(`](ext:${name})`);
+    expect(config.external.msStore).toBe("https://apps.microsoft.com/detail/9PN7D3P2X7F4");
+    expect(config.external.mfReleases).toBe("https://github.com/jbrick2070/midi-fadester/releases/latest");
+    expect(config.external.suiteReleases).toBe("https://github.com/jbrick2070/streamdeck-fadester/releases/latest");
+    for (const language of LANGUAGES) {
+      const loc = loadLocale(language) as any;
+      expect(loc.shared.companionInstall.text.windows, language).toContain("](ext:msStore)");
+      expect(loc.shared.companionInstall.text.windows, language).toContain("](page:setup)");
+      expect(loc.shared.companionInstall.text.mac, language).toContain("arm64");
+      expect(loc.shared.companionInstall.text.mac, language).toContain("x64");
+      expect(loc.shared.deckInstall.text.windows, language).toContain("](page:setup)");
+      expect(loc.pages.midi.steps.install.text.windows, language).toContain("](page:setup)");
+      expect(loc.pages.opendeck.steps.install.text.windows, language).toContain("](page:setup)");
+      expect(loc.pages.setup.topics.get.text, language).toContain("](ext:suiteReleases)");
+    }
+    for (const manifestPath of ["io.github.jbrick2070.fadester-for-obs.sdPlugin/manifest.json", "com.jbrick2070.vjster.sdPlugin/manifest.json"]) {
+      expect(JSON.parse(read(manifestPath)).URL, manifestPath).toBe("https://jbrick2070.github.io/streamdeck-fadester/help/");
+    }
+    for (const file of ["src/types/contract.ts", "io.github.jbrick2070.fadester-for-obs.sdPlugin/ui/pi-common.js", "packages/streamdeck-fadester-shared/src/obs/obs-vendor-client.ts"]) {
+      expect(read(file), file).toContain("https://github.com/jbrick2070/midi-fadester/releases/latest");
+      expect(read(file), file).not.toMatch(/midi-fadester\/releases(?![/])/);
+    }
   });
 
   it("counts a highlight ring's stroke and pulse, and keeps every shape inside the picture", () => {
@@ -617,7 +638,7 @@ describe("help everywhere: each surface's page and anchor", () => {
   const SURFACES: Array<{ surface: string; page: string; anchor: string; windowsOnly?: boolean }> = [
     { surface: "VJster extension, options page", page: "vjster", anchor: "" },
     { surface: "VJster extension, options troubleshooting line", page: "vjster", anchor: "not-connected" },
-    { surface: "VJster extension, popup", page: "vjster", anchor: "" },
+    { surface: "VJster extension, sidepanel", page: "vjster", anchor: "" },
     { surface: "Fadester for OBS settings pages", page: "stream-deck", anchor: "" },
     { surface: "Fadester for OBS settings pages, Stream Deck +", page: "stream-deck-plus", anchor: "" },
     { surface: "VJster settings page", page: "vjster", anchor: "" },
@@ -626,6 +647,7 @@ describe("help everywhere: each surface's page and anchor", () => {
     { surface: "Companion, game controller tab", page: "xbox", anchor: "", windowsOnly: true },
     { surface: "Companion, Control map tab", page: "tourbox", anchor: "" },
     { surface: "Companion, otherwise", page: "index", anchor: "" },
+    { surface: "Suite Setup, download topic", page: "setup", anchor: "get", windowsOnly: true },
     { surface: "Suite Setup, choose page", page: "setup", anchor: "choose", windowsOnly: true },
     { surface: "Suite Setup, progress page", page: "setup", anchor: "install", windowsOnly: true },
     { surface: "Suite Setup, last page", page: "setup", anchor: "finish", windowsOnly: true },

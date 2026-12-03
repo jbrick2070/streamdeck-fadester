@@ -15,6 +15,8 @@ export interface ObsPageDeps {
   readonly params: PageParams;
   openSocket(url: string): SocketLike;
   readonly timers: SettleTimers;
+  /** Monotonic ms clock for adapter coalescing and loop-wrap scheduling; defaults to Date.now. */
+  now?: () => number;
   newId(): string;
   /** Jitter for the link's backoff; tests pass a constant. */
   random?: () => number;
@@ -51,12 +53,22 @@ export class ObsPage {
 
   constructor(private readonly deps: ObsPageDeps) {
     this.settled = new SettledAnswers((id) => this.adapter.answer(id), deps.timers);
+    const singleVideo = !deps.params.playlistId;
     this.adapter = new Adapter(
       () => (this.player ? embedControl(this.player, this.asked) : null),
       (report) => {
         if (this.settled.passes(report)) this.toLink(report);
       },
-      { dedupe: true }
+      {
+        dedupe: true,
+        initialLoopVideo: singleVideo && deps.params.loop,
+        wrapStart: singleVideo ? deps.params.start : 0,
+        clock: {
+          now: () => (deps.now ? deps.now() : Date.now()),
+          setTimeout: (fn, ms) => deps.timers.setTimeout(fn, ms),
+          clearTimeout: (h) => deps.timers.clearTimeout(h)
+        }
+      }
     );
     this.link = new LinkClient({
       url: () => linkUrl(deps.params),
@@ -170,11 +182,8 @@ export function playerVars(params: PageParams, origin: string): Record<string, s
   if (params.playlistId) {
     vars.listType = "playlist";
     vars.list = params.playlistId;
-  }
-  if (params.loop) {
-    vars.loop = 1;
-    // A single video loops only as a one-video playlist.
-    if (!params.playlistId && params.videoId) vars.playlist = params.videoId;
+    // Playlist repeat stays with YouTube's playlist player; single-video repeat is owned by VJster's adapter so Loop Clip can turn it off or on live.
+    if (params.loop) vars.loop = 1;
   }
   return vars;
 }

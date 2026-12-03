@@ -48,14 +48,24 @@ internal sealed class VjsterRemote(VjsterDesk desk, Action<string> log)
     public const string SetAction = "vjster.speed.set";
     string lastLine = "";
     long lastLineAt;
+    long? lastOverflowAt;
 
     internal int QueuedCount { get { lock (gate) return queued.Count; } }
+
+    bool NoteOverflow()
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (lastOverflowAt is long prev && Stopwatch.GetElapsedTime(prev, now) < TimeSpan.FromSeconds(3)) return false;
+        lastOverflowAt = now;
+        return true;
+    }
 
     public void OnVendorEvent(string vendorName, string eventType, JsonObject data)
     {
         if (vendorName != Vendor || eventType != EventType) return;
         string? action = data["action"] is JsonValue a && a.TryGetValue<string>(out var text) ? text : null;
         long steps = data["steps"] is JsonValue n ? Math.Clamp(n.TryGetValue<long>(out var l) ? l : n.TryGetValue<int>(out var i) ? i : n.TryGetValue<double>(out var f) && double.IsFinite(f) ? (long)Math.Clamp(f, -80, 80) : 0, -80, 80) : 0;
+        bool dropped = false, warnOverflow = false;
         lock (gate)
         {
             if (action == "vjster.speed.step")
@@ -64,26 +74,34 @@ internal sealed class VjsterRemote(VjsterDesk desk, Action<string> log)
                 if (queued.Count > 0 && queued[^1].Action is null)
                     queued[^1] = (null, (int)Math.Clamp(queued[^1].Steps + steps, -80, 80), 0);
                 else if (queued.Count < MaxQueued) queued.Add((null, (int)steps, 0));
-                else return;
+                else { dropped = true; warnOverflow = NoteOverflow(); }
             }
             else if (action == SetAction)
             {
                 double rate = data["rate"] is JsonValue r && r.TryGetValue<double>(out var x) && double.IsFinite(x) ? x : 0;
                 if (rate < VjsterDesk.MinRemoteRate || rate > VjsterDesk.MaxRemoteRate) return;
-                // A preset says where the video should be: speed requests still waiting are overtaken; play / pause stays.
+                // A preset says where the video should be: speed requests still waiting are overtaken; transport and loop stay.
                 queued.RemoveAll(q => q.Action is null || q.Action == SetAction || q.Action == "vjster.speed.reset");
-                if (queued.Count >= MaxQueued) return;
-                queued.Add((SetAction, 0, rate));
+                if (queued.Count >= MaxQueued) { dropped = true; warnOverflow = NoteOverflow(); }
+                else queued.Add((SetAction, 0, rate));
             }
             else if (action is not null && VjsterDesk.Actions.Contains(action))
             {
                 if (action == "vjster.speed.reset") queued.RemoveAll(q => q.Action is null || q.Action == SetAction); // overtaken by 1x
-                if (queued.Count >= MaxQueued) return;
-                queued.Add((action, 0, 0));
+                if (queued.Count >= MaxQueued) { dropped = true; warnOverflow = NoteOverflow(); }
+                else queued.Add((action, 0, 0));
             }
             else return;
-            if (busy) return;
-            busy = true;
+            if (!dropped)
+            {
+                if (busy) return;
+                busy = true;
+            }
+        }
+        if (dropped)
+        {
+            if (warnOverflow) log($"APC40: VJster queue full ({MaxQueued} waiting); dropped newest request.");
+            return;
         }
         _ = Task.Run(Drain);
     }
@@ -127,7 +145,7 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
     readonly string targetChoice = targetChoice is "obs" or "both" ? targetChoice : "browser";
     // vjster.speed.fast and vjster.speed.slow are game-controller presets: not on the TourBox, so not in DeskActions.Supported.
     public static readonly HashSet<string> Actions = new(("vjster.speed.down vjster.speed.up vjster.speed.fineDown vjster.speed.fineUp vjster.speed.reset vjster.speed.fast vjster.speed.slow " +
-        "vjster.quality.down vjster.quality.up vjster.quality.reset vjster.playPause vjster.status").Split(' '));
+        "vjster.quality.down vjster.quality.up vjster.quality.reset vjster.playPause vjster.loop.video vjster.loop.ab vjster.status").Split(' '));
     /** Turn actions: a detent that arrives late is dropped rather than applied (Program.Listen's sweep rule). */
     public static readonly HashSet<string> Ticks = new(["vjster.speed.down", "vjster.speed.up", "vjster.speed.fineDown", "vjster.speed.fineUp", "vjster.quality.down", "vjster.quality.up"]);
     public static readonly TimeSpan ReplyTimeout = TimeSpan.FromMilliseconds(600);
@@ -173,6 +191,7 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
                 _ => $"VJster: no Chrome extension is connected on port {link.Port}. Open YouTube in Chrome with the VJster extension."
             };
         }
+        open = Ready(open, NeedOf(id));
         string type;
         Action<JsonObject>? fill = null;
         switch (id)
@@ -188,9 +207,18 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
             case "vjster.quality.up": type = "quality.step"; fill = o => { o["direction"] = 1; o["hold"] = false; }; break;
             case "vjster.quality.reset": type = "quality.reset"; break;
             case "vjster.playPause": type = "transport.toggle"; break;
-            default: type = "state.get"; break;
+            case "vjster.loop.video":
+                type = "loop.video";
+                if (this.targetChoice == "both" && open.Any(t => link.GetLastState(t) is { Rate: not null } s && s.Capabilities.Contains("loop")))
+                {
+                    bool enabled = !open.All(t => link.GetLastState(t)?.LoopVideo == true);
+                    fill = o => o["enabled"] = enabled;
+                }
+                break;
+            case "vjster.loop.ab": type = "loop.ab"; break;
+            case "vjster.status": type = "state.get"; break;
+            default: throw new ArgumentException("Unknown VJster action: " + id);
         }
-        open = Ready(open, NeedOf(id));
         if (open.Length == 1)
             return FormatReply(id, open[0], await link.Request(type, fill, ReplyTimeout, open[0]));
         var replies = await Task.WhenAll(open.Select(t => link.Request(type, fill, ReplyTimeout, t)));
@@ -201,6 +229,7 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
     static string? NeedOf(string id) =>
         id.StartsWith("vjster.speed.", StringComparison.Ordinal) ? "speed"
         : id.StartsWith("vjster.quality.", StringComparison.Ordinal) ? "quality"
+        : id.StartsWith("vjster.loop.", StringComparison.Ordinal) ? "loop"
         : id == "vjster.playPause" ? "transport" : null;
 
     /**
@@ -227,7 +256,7 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
         // A peer's own words, on one line: a line break in them would start a line the panel reads as the bridge's.
         if (error != null) return "VJster: " + error.Message.Replace('\r', ' ').Replace('\n', ' ');
         if (state == null) return $"VJster: sent {id["vjster.".Length..]}; no reply from the {peer} yet.";
-        return Describe(state, id == "vjster.status", target);
+        return Describe(state, id == "vjster.status", target, id);
     }
 
     static Action<JsonObject> Rate(double rate) => o => { o["rate"] = rate; o["direct"] = false; o["hold"] = false; };
@@ -332,12 +361,13 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
      * the video, so the operator can tell which tab VJster follows (hand test 2026-11-17, FIX-6); withTitle is kept for
      * the callers and the tests, and only a status read without a title says nothing more.
      */
-    public static string Describe(VjsterState s, bool withTitle, string target = "browser")
+    public static string Describe(VjsterState s, bool withTitle, string target = "browser", string? actionId = null)
     {
         if (s.Rate == null && s.Title == null) return target == "obs" ? "VJster: no video is loaded in the OBS page." : "VJster: no video is playing in Chrome.";
         var parts = new List<string> { "Video " + Rate(s.Rate) };
         if (s.Capabilities.Contains("quality")) parts.Add(s.QualityAuto == true ? $"Auto ({Quality(s.Quality)})" : Quality(s.Quality));
         parts.Add(s.Playing ? "playing" : "paused");
+        if (LoopPhrase(s, actionId) is string loop) parts.Add(loop);
         if (s.AdPlaying) parts.Add("ad playing");
         if (s.Pinned) parts.Add("pinned tab");
         var named = new List<string>();
@@ -346,6 +376,26 @@ internal sealed class VjsterDesk(VjsterLink link, double fastSpeed = 2.0, double
         parts.InsertRange(0, named);
         return string.Join(" · ", parts);
     }
+
+    static string? LoopPhrase(VjsterState s, string? actionId)
+    {
+        if (actionId == "vjster.loop.video") return s.LoopVideo ? "Loop clip on" : "Loop clip off";
+        if (s.LoopA is double a && s.LoopB is double b && b > a) return "Loop " + FormatLoopRange(a, b);
+        if (s.LoopA is double aOnly) return "Loop A " + FormatLoopTime(aOnly);
+        if (actionId == "vjster.loop.ab") return "Loop off";
+        return s.LoopVideo ? "Loop clip on" : null;
+    }
+
+    internal static string FormatLoopTime(double seconds)
+    {
+        long whole = Math.Max(0L, (long)Math.Floor(double.IsFinite(seconds) ? seconds : 0d));
+        long h = whole / 3600L, m = (whole % 3600L) / 60L, sec = whole % 60L;
+        return h > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"{h}:{m:00}:{sec:00}")
+            : string.Create(CultureInfo.InvariantCulture, $"{m}:{sec:00}");
+    }
+
+    internal static string FormatLoopRange(double a, double b) => $"{FormatLoopTime(a)}\u2013{FormatLoopTime(b)}";
 
     /**
      * The Activity line for a target's own report (a new video, play, pause): Chrome's as it always read, the OBS page's

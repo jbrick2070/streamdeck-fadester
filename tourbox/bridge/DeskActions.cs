@@ -55,7 +55,7 @@ internal sealed class DeskActions(BridgeConfig cfg, Func<string, JsonObject?, Ta
         "transition.shorter transition.longer capture.screenshot recording.chapter replay.save recording.status bridge.reconnect soundcheck " +
         "mix.up mix.down mix.fadeOut mix.restore mix.status " +
         "layer2.opacity.down layer2.opacity.up layer1.blend.previous layer1.blend.next layer1.blend.reset layer2.blend.previous layer2.blend.next layer2.blend.reset " +
-        "vjster.speed.down vjster.speed.up vjster.speed.fineDown vjster.speed.fineUp vjster.speed.reset vjster.quality.down vjster.quality.up vjster.quality.reset vjster.playPause vjster.status").Split(' '));
+        "vjster.speed.down vjster.speed.up vjster.speed.fineDown vjster.speed.fineUp vjster.speed.reset vjster.quality.down vjster.quality.up vjster.quality.reset vjster.playPause vjster.loop.video vjster.loop.ab vjster.status").Split(' '));
     /** OBS scene-item blend modes in the order the Layer rotaries cycle them (obs-websocket SetSceneItemBlendMode). */
     public static readonly string[] BlendModes = ["OBS_BLEND_NORMAL", "OBS_BLEND_ADDITIVE", "OBS_BLEND_SUBTRACT", "OBS_BLEND_SCREEN", "OBS_BLEND_MULTIPLY", "OBS_BLEND_LIGHTEN", "OBS_BLEND_DARKEN"];
     public const string OpacityFilterName = "Fadester opacity";

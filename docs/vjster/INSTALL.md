@@ -1,12 +1,12 @@
 # VJster: install
 
-VJster lets your Stream Deck, OpenDeck, TourBox or game controller change the speed and quality of a YouTube video in Chrome or in an OBS Browser Source. What each control does: [README.md](README.md).
+VJster lets Chrome's Side Panel or your Stream Deck, OpenDeck, TourBox, game controller or Fadester Desk change the speed, looping and quality of a YouTube video in Chrome or in an OBS Browser Source. What each control does: [README.md](README.md).
 
 ## Install
 
 <img src="install-steps.svg" alt="VJster in three steps: 1, get the keys (Fadester for OBS in Stream Deck, or Fadester Companion); 2, add the VJster extension from the Chrome Web Store; 3, play a YouTube video and turn the dial: the speed follows." width="900">
 
-1. **Get the keys.** Install [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: its action list already has the seven **VJster** actions. (Using a TourBox or a game controller instead? Install [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) and start its controls.)
+1. **Get the keys.** Install [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: its action list already has the eight **VJster** actions. (Using a TourBox or a game controller instead? Install [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) and start its controls.)
 2. **Add the Chrome extension.** Add [VJster from the Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 or later).
 3. **Try it.** Put **VJster Speed** on a key or dial and play a YouTube video in Chrome. Within a few seconds the key shows the video playing; turn the dial and the video follows. A tab that was already open: reload it once.
 
@@ -18,7 +18,8 @@ Quick start in other languages: [Deutsch](../quickstart/companion/de.md#vjster-i
 
 - **Install the extension only once.** Fadester for OBS and Fadester Companion already contain VJster's link. Do not also install the separate VJster plugin: both would want the same port (48150).
 - **Everything stays on your computer.** The extension talks only to your own computer; nothing goes to the internet except what YouTube's player loads.
-- **Keyboard hotkeys (optional, off until you turn them on).** Tick **Keyboard hotkeys** on the extension's options page and `[` slows the video, `]` speeds it up and `\` takes it back to 1x, on the page you are looking at, with or without a deck. They are ignored while you type in a text box, and with Ctrl, Alt or Command held (on a Mac, a layout that types `[`, `]` or `\` with Option still works). On a layout whose `[`, `]` and `\` keys type a letter of another script (Russian or Ukrainian, for example), the same three physical keys work without switching to English. Untick the box to give the keys back.
+- **Side Panel in Chrome.** Click VJster's icon in Chrome's toolbar to open its Side Panel: speed presets and nudges, **Loop clip**, **A–B loop**, YouTube quality, **Pin tab**, and **Settings & connection**—outside the video frame, working even when no hardware app is connected.
+- **Keyboard hotkeys (optional, off until you turn them on).** Tick **Keyboard hotkeys** in **Settings & connection** (Side Panel or options page) and `[` slows the video, `]` speeds it up, `\` takes it back to 1x and `;` toggles **Loop clip**, on the page you are looking at, with or without a deck. They are ignored while you type in a text box, and with Ctrl, Alt or Command held (on a Mac, a layout that types `[`, `]` or `\` with Option still works). On a layout whose `[`, `]`, `\` and `;` keys type a letter of another script (Russian or Ukrainian, for example), the same four physical keys work without switching to English. Untick the box to give the keys back.
 - **Lock it to this extension (optional):** the extension's options page shows its id (`daohboebokfmamkblejcpbblfnaijgnb`); paste it into **Only this extension** on VJster's settings page.
 
 ## Optional: play the video inside OBS
@@ -42,7 +43,7 @@ Keep the address private (it holds this computer's page key). Stream Deck must b
 
 ## No Fadester for OBS? The separate VJster plugin
 
-For a deck without Fadester for OBS there is the standalone VJster plugin, `com.jbrick2070.vjster` (Stream Deck 7.1 or later; Windows 10 or later, macOS 13.5 or later). It is not attached to the releases: build it with the commands under [For developers](#for-developers), then double-click `com.jbrick2070.vjster.streamDeckPlugin` and Stream Deck installs it with seven VJster actions and four profiles: **VJster Live +** and **VJster Dual +** (Stream Deck +), **VJster Live** (15 keys), **VJster Mini** (Mini). A profile may appear only once a deck of its kind is connected. It has no Elgato Marketplace listing.
+For a deck without Fadester for OBS there is the standalone VJster plugin, `com.jbrick2070.vjster` (Stream Deck 7.1 or later; Windows 10 or later, macOS 13.5 or later). It is not attached to the releases: build it with the commands under [For developers](#for-developers), then double-click `com.jbrick2070.vjster.streamDeckPlugin` and Stream Deck installs it with eight VJster actions and four profiles: **VJster Live +** and **VJster Dual +** (Stream Deck +), **VJster Live** (15 keys), **VJster Mini** (Mini). A profile may appear only once a deck of its kind is connected. It has no Elgato Marketplace listing.
 
 With a TourBox and VJster's `/obs` page, Fadester Companion makes the page key itself, on Windows and on the Mac: in the VJster section of its **Setup** tab, choose the **Target** and click **Copy OBS Browser Source URL**, then paste that address into an OBS Browser Source (on Windows, a key made while the controls run works after **Stop** and **Start**). See `tourbox/README.md`.
 

@@ -20,13 +20,12 @@ Your game controller, now a vision mixer for OBS Studio: a real T-bar on the rig
 
 ## What's new in this version
 
-Version 1.7.0:
+Version 1.8.0:
 
-- With Midi Fadester 1.7.0 installed in OBS, the right trigger and the TourBox Dial move OBS's T-bar through Midi Fadester, also with OBS minimized or run as administrator.
-- Switches to Program wait while a scene's own transition is running.
-- The line at the top of the window says what is true about your controllers and OBS, and Help is one click away at the top right.
-- While VJster isn't connected, its section shows "Add VJster to Chrome", which opens VJster's Chrome Web Store page.
-- Activity messages are clearer and use the words OBS shows in your language.
+- VJster video looping on every controller: press Menu on an Xbox or XInput game controller, or hold Side and press the raised Knob on a TourBox, to loop or unloop the current YouTube clip in Chrome or in VJster's OBS Browser Source.
+- A–B loop (Set A, Set B, Clear) is available in the Game controller button list and in the TourBox Tour menu.
+- Works alongside VJster 1.8.0's new Chrome Side Panel and Midi Fadester 1.8.0's Loop controls (APC40 mkII Shift + Play and the Fadester Desk dock).
+- Updated Fadester Help links across all 13 languages.
 
 ## Product features
 

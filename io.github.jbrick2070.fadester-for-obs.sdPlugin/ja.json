@@ -130,6 +130,10 @@
     "Name": "VJster 再生 / 一時停止",
     "Tooltip": "動画を再生または一時停止します。"
   },
+  "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
+    "Name": "VJster ループ",
+    "Tooltip": "現在の動画を繰り返すか、A–B 区間を指定して繰り返します。"
+  },
   "Localization": {
     "statusUnreachable": "OBS が起動していないか、WebSocket サーバーがオフです。OBS で：ツール > WebSocket サーバー設定 > WebSocketサーバーを有効にする。",
     "statusUnreachableShort": "OBS 未接続",

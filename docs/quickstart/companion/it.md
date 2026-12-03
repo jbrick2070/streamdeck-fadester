@@ -24,7 +24,7 @@ Tutto qui.
 
 Comanda OBS con un controller Xbox (o qualsiasi pad compatibile XInput): il grilletto destro è un vero T-bar, i pulsanti mettono una scena in anteprima e mandano l’anteprima al Programma. Funziona dentro Fadester Companion su Windows.
 
-<img src="../../gamepad/controller-map.svg" alt="I comandi predefiniti di un controller XInput: il grilletto destro è il T-bar, A manda l’anteprima al Programma, B taglia, su e giù sul D-pad mettono in anteprima la scena sopra o sotto, sinistra e destra regolano la musica, il grilletto sinistro abbassa la musica, View annulla una dissolvenza manuale e Menu mette in anteprima la scena del Programma." width="900">
+<img src="../../gamepad/controller-map.svg" alt="I comandi predefiniti di un controller XInput: il grilletto destro è il T-bar, A manda l’anteprima al Programma, B taglia, su e giù sul D-pad mettono in anteprima la scena sopra o sotto, sinistra e destra regolano la musica, il grilletto sinistro abbassa la musica, View annulla una dissolvenza manuale e Menu attiva o disattiva la ripetizione video di VJster." width="900">
 
 1. **Collega il controller e attiva la connessione di OBS.** Collega il controller (USB o Xbox Wireless; a Windows non serve un altro driver). In OBS apri **Strumenti → Impostazioni server WebSocket**, seleziona **Abilita il server WebSocket**, lascia selezionato **Abilita autenticazione** e fai clic su **OK**.
 2. **Apri Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), poi il menu Start; [guida alla configurazione (in inglese)](../../../tourbox/README.md)). La spia **OBS** in alto diventa verde (arancione: fai clic su **Mostrami** accanto). Se la spia **Controller** dice che è collegato ma non in uso, fai clic su **Usalo**. Altrimenti, nella scheda **Configurazione**, sotto **2 Scegli il controller**, seleziona **Usa un controller Xbox o XInput**, lascia attiva la **Modalità facile** e fai clic su **Avvia** se la spia **Controlli** non è verde.
@@ -38,12 +38,12 @@ Tutto qui. Le spie in alto mostrano *Controller: connesso* e *Controlli: attivi*
 
 ## VJster
 
-**VJster 1.7.0** regola la velocità di un video di YouTube dal tuo Stream Deck: gira una manopola e il video accelera o rallenta mentre è in riproduzione; un tasto imposta 0.5x, 1x o 2x. Funziona in una scheda di Chrome, in una sorgente browser di OBS o in entrambe; nulla esce da questo computer.
+**VJster 1.8.0** regola la velocità e la ripetizione di un video di YouTube dal tuo Stream Deck o dal pannello laterale di Chrome: gira una manopola e il video accelera o rallenta mentre è in riproduzione; i tasti impostano 0.5x, 1x, 2x o ripetono il video. Funziona in una scheda di Chrome, in una sorgente browser di OBS o in entrambe; nulla esce da questo computer.
 
 <img src="../../vjster/install-steps.svg" alt="VJster in tre passi: 1, procurati i tasti (Fadester for OBS in Stream Deck, o Fadester Companion); 2, aggiungi l’estensione VJster dal Chrome Web Store; 3, riproduci un video di YouTube e gira la manopola: la velocità segue." width="900">
 
-1. **Procurati i tasti.** Installa **Fadester for OBS** dalla [pagina delle versioni](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); contiene le sette azioni di VJster. Hai già 0.9.0 o successivo? Salta questo passo. Il plugin VJster separato non è in quella pagina: si compila dal codice sorgente ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Aggiungi l’estensione di Chrome.** Aggiungi [VJster dal Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). La sua pagina delle opzioni si apre una volta.
+1. **Procurati i tasti.** Installa **Fadester for OBS** dalla [pagina delle versioni](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); contiene le otto azioni di VJster. Hai già 0.9.0 o successivo? Salta questo passo. Il plugin VJster separato non è in quella pagina: si compila dal codice sorgente ([For developers](../../vjster/INSTALL.md#for-developers)).
+2. **Aggiungi l’estensione di Chrome.** Aggiungi [VJster dal Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Un clic sulla sua icona apre il pannello laterale.
 3. **Provalo.** Trascina **VJster Speed** su una manopola o **VJster Speed Preset** su un tasto (Stream Deck mostra i nomi delle azioni in inglese; nel plugin VJster sono **Speed** e **Speed Preset**, oppure passa a un profilo VJster). Riproduci un video di YouTube in Chrome. In pochi secondi la striscia VELOCITÀ (SPEED in inglese) o il tasto 1x mostra che è in riproduzione. Gira la manopola.
 
 Tutto qui. Se la striscia dice **ESTENSIONE SPENTA** (EXTENSION OFF in inglese), vedi *When something is off* in [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (in inglese).
@@ -58,7 +58,7 @@ VJster permette al tuo Stream Deck, al tuo TourBox o al tuo controller di gioco 
 
 <img src="../../vjster/install-steps.svg" alt="VJster in tre passi: 1, procurati i tasti (Fadester for OBS in Stream Deck, o Fadester Companion); 2, aggiungi l’estensione VJster dal Chrome Web Store; 3, riproduci un video di YouTube e gira la manopola: la velocità segue." width="900">
 
-1. **Procurati i tasti.** Installa [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: il suo elenco di azioni ha già le sette azioni **VJster**. (Usi un TourBox o un controller di gioco? Installa [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) e avvia i suoi controlli.)
+1. **Procurati i tasti.** Installa [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: il suo elenco di azioni ha già le otto azioni **VJster**. (Usi un TourBox o un controller di gioco? Installa [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) e avvia i suoi controlli.)
 2. **Aggiungi l’estensione di Chrome.** Aggiungi [VJster dal Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 o successivo).
 3. **Provalo.** Metti **VJster Speed** su un tasto o una manopola e riproduci un video di YouTube in Chrome. In pochi secondi il tasto mostra il video in riproduzione; gira la manopola e il video segue. Una scheda già aperta: ricaricala una volta.
 

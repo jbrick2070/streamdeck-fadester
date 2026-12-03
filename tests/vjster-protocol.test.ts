@@ -47,8 +47,11 @@ const fullState: StateReport = {
   host: "www.youtube.com",
   playing: true,
   adPlaying: false,
-  capabilities: ["speed", "quality", "transport"],
-  pinned: false
+  capabilities: ["speed", "quality", "transport", "loop"],
+  pinned: false,
+  loopVideo: false,
+  loopA: null,
+  loopB: null
 };
 
 describe("VJster protocol constants", () => {
@@ -80,7 +83,7 @@ describe("VJster protocol constants", () => {
       "unsupported",
       "internal"
     ]);
-    expect([...CAPABILITIES]).toEqual(["speed", "quality", "transport"]);
+    expect([...CAPABILITIES]).toEqual(["speed", "quality", "transport", "loop"]);
   });
 });
 
@@ -93,6 +96,9 @@ describe("intents (R-INT-1)", () => {
     { ...env, type: "quality.step", direction: -1, hold: false },
     { ...env, type: "quality.reset" },
     { ...env, type: "transport.toggle" },
+    { ...env, type: "loop.video", enabled: true },
+    { ...env, type: "loop.ab" },
+    { ...env, type: "loop.clear" },
     { ...env, type: "state.get" },
     { ...env, target: "obs", type: "pin.set", pinned: true }
   ];
@@ -100,6 +106,8 @@ describe("intents (R-INT-1)", () => {
   it("round-trips every intent type", () => {
     expect(samples.map((s) => s.type).sort()).toEqual([...INTENT_TYPES].sort());
     for (const s of samples) expect(ok(serialize(s), "intents")).toEqual(s);
+    expect(ok(text({ ...env, type: "loop.video" }), "intents")).toEqual({ ...env, type: "loop.video" });
+    expect(ok(text({ ...env, type: "loop.video", enabled: false }), "intents")).toEqual({ ...env, type: "loop.video", enabled: false });
   });
 
   it("defaults the optional direct and hold flags to false", () => {
@@ -133,7 +141,9 @@ describe("intents (R-INT-1)", () => {
       { ...env, type: "quality.set", level: "" },
       { ...env, type: "quality.step", direction: 2 },
       { ...env, type: "quality.step", direction: "1" },
-      { ...env, type: "pin.set" }
+      { ...env, type: "pin.set" },
+      { ...env, type: "loop.video", enabled: "yes" },
+      { ...env, type: "loop.video", enabled: 1 }
     ];
     for (const b of bad) {
       const r = failure(text(b), "intents");
@@ -207,9 +217,26 @@ describe("state reports (R-INT-2, R-LNK-5)", () => {
       playing: false,
       adPlaying: false,
       capabilities: [],
-      pinned: false
+      pinned: false,
+      loopVideo: false,
+      loopA: null,
+      loopB: null
     };
     expect(ok(text(none), "reports")).toEqual(none);
+  });
+
+  it("defaults loop fields from an older peer and validates loopA / loopB ordering", () => {
+    const { loopVideo: _lv, loopA: _la, loopB: _lb, ...older } = fullState;
+    void _lv;
+    void _la;
+    void _lb;
+    expect(ok(text(older), "reports")).toMatchObject({ loopVideo: false, loopA: null, loopB: null });
+    expect(ok(text({ ...fullState, loopA: 0, loopB: 4.5 }), "reports")).toMatchObject({ loopA: 0, loopB: 4.5 });
+    expect(failure(text({ ...fullState, loopA: -0.1 }), "reports").code).toBe("bad-message");
+    expect(failure(text({ ...fullState, loopA: null, loopB: 5 }), "reports").code).toBe("bad-message");
+    expect(failure(text({ ...fullState, loopA: 5, loopB: 5 }), "reports").code).toBe("bad-message");
+    expect(failure(text({ ...fullState, loopA: 5, loopB: 4 }), "reports").code).toBe("bad-message");
+    expect(failure(text({ ...fullState, loopVideo: "yes" }), "reports").code).toBe("bad-message");
   });
 
   it("defaults pinned to false and refuses a pinned that is not true or false", () => {

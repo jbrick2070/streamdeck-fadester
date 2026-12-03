@@ -25,9 +25,13 @@ export interface RouterDeps {
   sendToLink(message: Message): void;
   /** Remember the pinned tab across service worker restarts. */
   savePin(tabId: number | null): void;
+  /** Notify open extension pages (the Side Panel) that target or video state may have changed. */
+  onStateChange?(): void;
   now(): number;
   newId(): string;
 }
+
+export type PanelOutcome = { readonly ok: true } | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
 
 /** How many sent intent ids are remembered while their answers are awaited. */
 export const MAX_AWAITED = 256;
@@ -37,6 +41,8 @@ export class Router {
   private readonly activeByWindow = new Map<number, number>();
   /** Intent id to the tab it was delivered to; an answer counts only from that tab. */
   private readonly awaited = new Map<string, number>();
+  /** Panel-originated intent ids awaiting a tab reply, independent of the WebSocket link. */
+  private readonly panelAwaited = new Map<string, { readonly tabId: number; readonly resolve: (outcome: PanelOutcome) => void }>();
   private focusedWindowId: number | null = null;
   private pinnedTabId: number | null = null;
   private lastTarget: number | null = null;
@@ -61,6 +67,23 @@ export class Router {
   /** Restore a pin after a service worker restart. */
   restorePin(tabId: number | null): void {
     this.pinnedTabId = tabId;
+  }
+
+  /** Whether `tabId` currently holds a video that has played (eligible to pin). */
+  hasPlayedTab(tabId: number | null): boolean {
+    return tabId !== null && this.tabs.has(tabId);
+  }
+
+  /** Current target snapshot for the extension's own Side Panel (works with the WebSocket link down). */
+  snapshot(): { readonly target: number | null; readonly pinned: boolean; readonly host: string | null; readonly state: PageState } {
+    const target = this.target();
+    const record = target === null ? undefined : this.tabs.get(target);
+    return {
+      target,
+      pinned: target !== null && this.pinnedTabId === target,
+      host: record?.host ?? null,
+      state: record?.state ?? NO_VIDEO
+    };
   }
 
   /**
@@ -88,6 +111,14 @@ export class Router {
     }
 
     const target = this.target();
+    if (inReplyTo !== null && this.panelAwaited.get(inReplyTo)?.tabId === tabId) {
+      const entry = this.panelAwaited.get(inReplyTo)!;
+      this.panelAwaited.delete(inReplyTo);
+      if (target === tabId || target !== this.lastTarget) this.pushTarget(null);
+      this.deps.onStateChange?.();
+      entry.resolve({ ok: true });
+      return;
+    }
     if (inReplyTo !== null && this.claim(inReplyTo, tabId)) {
       // An answer goes back whatever the target is now; it is what the intent did.
       const answer = this.report(state, host, inReplyTo);
@@ -99,13 +130,21 @@ export class Router {
       // left, the answer itself says there is no video.
       if (target !== null && target !== tabId) this.pushTarget(null);
       else this.lastTarget = target;
+      this.deps.onStateChange?.();
       return;
     }
     if (target === tabId || target !== this.lastTarget) this.pushTarget(null);
+    this.deps.onStateChange?.();
   }
 
   /** A page answered an intent with an error; only an answer from the tab the intent went to counts. */
   pageError(tabId: number, code: "no-video" | "unsupported", message: string, inReplyTo: string | null): void {
+    if (inReplyTo !== null && this.panelAwaited.get(inReplyTo)?.tabId === tabId) {
+      const entry = this.panelAwaited.get(inReplyTo)!;
+      this.panelAwaited.delete(inReplyTo);
+      entry.resolve({ ok: false, code, message: cleanMessage(message) });
+      return;
+    }
     if (inReplyTo === null || !this.claim(inReplyTo, tabId)) return;
     this.deps.sendToLink(this.error(code, cleanMessage(message), inReplyTo));
   }
@@ -114,8 +153,15 @@ export class Router {
     this.tabs.delete(tabId);
     for (const [w, t] of this.activeByWindow) if (t === tabId) this.activeByWindow.delete(w);
     for (const [id, t] of this.awaited) if (t === tabId) this.awaited.delete(id);
+    for (const [id, entry] of this.panelAwaited) {
+      if (entry.tabId === tabId) {
+        this.panelAwaited.delete(id);
+        entry.resolve({ ok: false, code: "no-video", message: "the video's tab closed" });
+      }
+    }
     if (this.pinnedTabId === tabId) this.setPin(null);
     this.pushIfTargetChanged();
+    this.deps.onStateChange?.();
   }
 
   /** Forget every tab whose host `drop` names (the all-sites option was turned off, D-4); push the target if it changed. */
@@ -126,6 +172,7 @@ export class Router {
       if (this.pinnedTabId === tabId) this.setPin(null);
     }
     this.pushIfTargetChanged();
+    this.deps.onStateChange?.();
   }
 
   /** A tab moved to another window. */
@@ -133,16 +180,19 @@ export class Router {
     const record = this.tabs.get(tabId);
     if (record) this.tabs.set(tabId, { ...record, windowId });
     this.pushIfTargetChanged();
+    this.deps.onStateChange?.();
   }
 
   tabActivated(tabId: number, windowId: number): void {
     this.activeByWindow.set(windowId, tabId);
     this.pushIfTargetChanged();
+    this.deps.onStateChange?.();
   }
 
   focusChanged(windowId: number | null): void {
     this.focusedWindowId = windowId;
     this.pushIfTargetChanged();
+    this.deps.onStateChange?.();
   }
 
   /** The link (re)opened: ask the tabs for fresh state and tell the plugin what is current (R-LNK-4). */
@@ -178,6 +228,68 @@ export class Router {
       this.pushIfTargetChanged();
       // It may only have been busy: a page that still plays answers the refresh and rejoins.
       this.deps.refreshTabs();
+    }
+  }
+
+  /**
+   * An intent arrived from the extension's own Side Panel. Works with the WebSocket link down, keeps hardware
+   * replies separate, and updates any connected hardware link when target state changes.
+   */
+  async panelIntent(intent: Intent, opts?: { activeTabId?: number | null; expectedTarget?: number | null }): Promise<PanelOutcome> {
+    if (intent.target !== "browser") return { ok: false, code: "bad-message", message: "this extension is the browser target" };
+    if (intent.type === "state.get") return { ok: true };
+    if (intent.type === "pin.set") {
+      if (!intent.pinned) {
+        this.setPin(null);
+      } else {
+        const active =
+          opts?.activeTabId !== undefined && opts.activeTabId !== null
+            ? opts.activeTabId
+            : this.focusedWindowId === null
+              ? undefined
+              : this.activeByWindow.get(this.focusedWindowId);
+        if (active === undefined) return { ok: false, code: "no-video", message: "no active tab to pin" };
+        if (!this.tabs.has(active)) return { ok: false, code: "no-video", message: "the active tab has no video that has played" };
+        this.setPin(active);
+      }
+      this.pushTarget(null);
+      this.deps.onStateChange?.();
+      return { ok: true };
+    }
+    const tabId = this.target();
+    if (tabId === null) return { ok: false, code: "no-video", message: "no tab with a video that has played" };
+    if (opts?.expectedTarget !== undefined && opts.expectedTarget !== null && tabId !== opts.expectedTarget) {
+      return { ok: false, code: "no-video", message: "the controlled tab changed" };
+    }
+    const id = `p-${this.deps.newId()}`;
+    const stamped: Intent = { ...intent, id };
+    return new Promise<PanelOutcome>((resolve) => {
+      this.panelAwaited.set(id, { tabId, resolve });
+      while (this.panelAwaited.size > MAX_AWAITED) {
+        const oldest = this.panelAwaited.keys().next().value as string;
+        const dropped = this.panelAwaited.get(oldest);
+        this.panelAwaited.delete(oldest);
+        dropped?.resolve({ ok: false, code: "internal", message: "request overtaken" });
+      }
+      void this.deps.sendToTab(tabId, stamped).then((delivered) => {
+        if (delivered) return;
+        const entry = this.panelAwaited.get(id);
+        this.panelAwaited.delete(id);
+        this.tabs.delete(tabId);
+        this.pushIfTargetChanged();
+        this.deps.onStateChange?.();
+        this.deps.refreshTabs();
+        entry?.resolve({ ok: false, code: "no-video", message: "the video's tab did not answer" });
+      });
+    });
+  }
+
+  /** Cancel a timed-out panel request so its entry does not linger. */
+  cancelPanelAwaited(predicate?: (tabId: number) => boolean): void {
+    for (const [id, entry] of this.panelAwaited) {
+      if (predicate && !predicate(entry.tabId)) continue;
+      this.panelAwaited.delete(id);
+      entry.resolve({ ok: false, code: "no-video", message: "the video's tab did not answer in time" });
     }
   }
 

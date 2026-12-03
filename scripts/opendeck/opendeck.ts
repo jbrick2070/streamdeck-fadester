@@ -17,10 +17,10 @@ export interface LayoutSpec {
   sliders: Record<number, string>;
 }
 
-/** The VJster starter layout: the four keys and the two dials the demo uses (the other slots stay free). `prefix` is how the plugin names the actions. */
+/** The VJster starter layout: the five keys and the two dials the demo uses (the other slots stay free). `prefix` is how the plugin names the actions. */
 export function vjsterLayout(prefix = ""): LayoutSpec {
   return {
-    keys: { 0: `${prefix}Speed Preset`, 1: `${prefix}Speed Step`, 2: `${prefix}Play / Pause`, 3: `${prefix}Pin Tab` },
+    keys: { 0: `${prefix}Speed Preset`, 1: `${prefix}Speed Step`, 2: `${prefix}Play / Pause`, 3: `${prefix}Pin Tab`, 4: `${prefix}Loop` },
     sliders: { 0: `${prefix}Speed`, 1: `${prefix}Quality` }
   };
 }

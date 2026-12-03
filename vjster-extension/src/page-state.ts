@@ -9,6 +9,7 @@ import { CAPABILITIES, type Capability } from "../../src/vjster/shared/protocol.
 const MAX_TITLE = 300;
 const MAX_RATE = 16;
 const MAX_LIST = 64;
+const MAX_TIME_S = 365 * 86400;
 const HOST = /^[A-Za-z0-9.-]{1,253}$/;
 /** C0 and C1 controls, plus line and paragraph separators and bidirectional overrides. */
 const CONTROL_RANGES: readonly (readonly [number, number])[] = [
@@ -33,6 +34,9 @@ export interface PageState {
   readonly playing: boolean;
   readonly adPlaying: boolean;
   readonly capabilities: readonly Capability[];
+  readonly loopVideo: boolean;
+  readonly loopA: number | null;
+  readonly loopB: number | null;
 }
 
 /** A page with no usable video. */
@@ -46,7 +50,10 @@ export const NO_VIDEO: PageState = {
   title: null,
   playing: false,
   adPlaying: false,
-  capabilities: []
+  capabilities: [],
+  loopVideo: false,
+  loopA: null,
+  loopB: null
 };
 
 /** A title the plugin will accept: controls removed, whitespace collapsed, at most 300 characters, null if empty. */
@@ -103,11 +110,22 @@ export function cleanCapabilities(raw: readonly unknown[]): Capability[] {
   return out;
 }
 
+const isTime = (t: unknown): t is number => typeof t === "number" && Number.isFinite(t) && t >= 0 && t <= MAX_TIME_S;
+
+/** A usable loop timestamp in seconds, else null. */
+export function cleanTime(raw: unknown): number | null {
+  return isTime(raw) ? raw : null;
+}
+
 /** Apply every sender rule to a raw page state. */
 export function cleanPageState(raw: Partial<Record<keyof PageState, unknown>>): PageState {
   const rate = cleanRate(raw.rate);
   if (rate === null) return NO_VIDEO;
   const qualityAuto = raw.qualityAuto === true ? true : raw.qualityAuto === false ? false : null;
+  const loopA = cleanTime(raw.loopA);
+  const rawB = cleanTime(raw.loopB);
+  const loopB = loopA !== null && rawB !== null && rawB > loopA ? rawB : null;
+  const loopVideo = raw.loopVideo === true && loopB === null;
   return {
     rate,
     rateDirect: raw.rateDirect === true,
@@ -118,6 +136,9 @@ export function cleanPageState(raw: Partial<Record<keyof PageState, unknown>>): 
     title: cleanTitle(raw.title),
     playing: raw.playing === true,
     adPlaying: raw.adPlaying === true,
-    capabilities: cleanCapabilities(Array.isArray(raw.capabilities) ? raw.capabilities : [])
+    capabilities: cleanCapabilities(Array.isArray(raw.capabilities) ? raw.capabilities : []),
+    loopVideo,
+    loopA,
+    loopB
   };
 }

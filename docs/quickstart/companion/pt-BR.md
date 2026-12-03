@@ -24,7 +24,7 @@ Pronto.
 
 Controle o OBS com um controle Xbox (ou qualquer controle compatível com XInput): o gatilho direito é um T-bar de verdade, e os botões colocam uma cena na Pré-visualização e mandam a Pré-visualização para o Programa. Funciona dentro do Fadester Companion no Windows.
 
-<img src="../../gamepad/controller-map.svg" alt="Os comandos padrão de um controle XInput: o gatilho direito é o T-bar, A manda a Pré-visualização para o Programa, B corta, o direcional para cima e para baixo coloca a cena acima ou abaixo na Pré-visualização, esquerda e direita ajustam a música, o gatilho esquerdo abaixa a música, View cancela um fade manual e Menu coloca a cena do Programa na Pré-visualização." width="900">
+<img src="../../gamepad/controller-map.svg" alt="Os comandos padrão de um controle XInput: o gatilho direito é o T-bar, A manda a Pré-visualização para o Programa, B corta, o direcional para cima e para baixo coloca a cena acima ou abaixo na Pré-visualização, esquerda e direita ajustam a música, o gatilho esquerdo abaixa a música, View cancela um fade manual e Menu liga ou desliga o loop de vídeo do VJster." width="900">
 
 1. **Conecte o controle e ative a conexão do OBS.** Conecte o controle (USB ou Xbox Wireless; o Windows não precisa de outro driver). No OBS, abra **Ferramentas → Configurações do servidor WebSocket**, marque **Ativar servidor WebSocket**, deixe **Habilitar autenticação** marcado e clique em **OK**.
 2. **Abra o Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), depois o menu Iniciar; [guia de configuração (em inglês)](../../../tourbox/README.md)). A luz **OBS** no alto fica verde (âmbar: clique em **Mostre-me** ao lado). Se a luz **Controle** disser que ele está conectado, sem uso, clique em **Usar**. Senão, na aba **Configuração**, em **2 Escolha seu controle**, marque **Usar um controle de jogo Xbox ou XInput**, deixe o **Modo fácil** marcado e clique em **Iniciar** se a luz **Controles** não estiver verde.
@@ -38,12 +38,12 @@ Pronto. As luzes no alto mostram *Controle: conectado* e *Controles: ligados*.
 
 ## VJster
 
-O **VJster 1.7.0** controla a velocidade de um vídeo do YouTube pelo seu Stream Deck: gire um dial e o vídeo acelera ou desacelera enquanto toca; uma tecla põe 0.5x, 1x ou 2x. Funciona numa aba do Chrome, numa fonte de navegador do OBS ou nas duas; nada sai deste computador.
+O **VJster 1.8.0** controla a velocidade e a repetição de um vídeo do YouTube pelo seu Stream Deck ou pelo painel lateral do Chrome: gire um dial e o vídeo acelera ou desacelera enquanto toca; as teclas põem 0.5x, 1x, 2x ou repetem o vídeo. Funciona numa aba do Chrome, numa fonte de navegador do OBS ou nas duas; nada sai deste computador.
 
 <img src="../../vjster/install-steps.svg" alt="VJster em três passos: 1, pegue as teclas (Fadester for OBS no Stream Deck, ou Fadester Companion); 2, adicione a extensão VJster pela Chrome Web Store; 3, reproduza um vídeo do YouTube e gire o dial: a velocidade acompanha." width="900">
 
-1. **Pegue as teclas.** Instale o **Fadester for OBS** pela [página de versões](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); ele tem as sete ações do VJster. Já tem 0.9.0 ou mais recente? Pule este passo. O plugin VJster separado não está nessa página: ele é compilado a partir do código-fonte ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Adicione a extensão do Chrome.** Adicione o [VJster pela Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). A página de opções dele abre uma vez.
+1. **Pegue as teclas.** Instale o **Fadester for OBS** pela [página de versões](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); ele tem as oito ações do VJster. Já tem 0.9.0 ou mais recente? Pule este passo. O plugin VJster separado não está nessa página: ele é compilado a partir do código-fonte ([For developers](../../vjster/INSTALL.md#for-developers)).
+2. **Adicione a extensão do Chrome.** Adicione o [VJster pela Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Um clique no ícone abre o painel lateral.
 3. **Experimente.** Arraste **VJster Speed** para um dial ou **VJster Speed Preset** para uma tecla (o Stream Deck mostra os nomes das ações em inglês; no plugin VJster eles se chamam **Speed** e **Speed Preset**, ou mude para um perfil do VJster). Reproduza um vídeo do YouTube no Chrome. Em poucos segundos a faixa VELOCIDADE (SPEED em inglês) ou a tecla 1x mostra que ele está tocando. Gire o dial.
 
 Pronto. Se a faixa disser **SEM EXTENSÃO** (EXTENSION OFF em inglês), veja *When something is off* no [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (em inglês).
@@ -58,7 +58,7 @@ O VJster permite que seu Stream Deck, seu TourBox ou seu controle de jogo mudem 
 
 <img src="../../vjster/install-steps.svg" alt="VJster em três passos: 1, pegue as teclas (Fadester for OBS no Stream Deck, ou Fadester Companion); 2, adicione a extensão VJster pela Chrome Web Store; 3, reproduza um vídeo do YouTube e gire o dial: a velocidade acompanha." width="900">
 
-1. **Pegue as teclas.** Instale o [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) no Stream Deck: a lista de ações dele já tem as sete ações do **VJster**. (Usa um TourBox ou um controle de jogo? Instale o [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) e inicie os controles dele.)
+1. **Pegue as teclas.** Instale o [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) no Stream Deck: a lista de ações dele já tem as oito ações do **VJster**. (Usa um TourBox ou um controle de jogo? Instale o [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) e inicie os controles dele.)
 2. **Adicione a extensão do Chrome.** Adicione o [VJster pela Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 ou mais recente).
 3. **Experimente.** Coloque **VJster Speed** numa tecla ou num dial e reproduza um vídeo do YouTube no Chrome. Em poucos segundos a tecla mostra o vídeo tocando; gire o dial e o vídeo acompanha. Uma aba que já estava aberta: recarregue-a uma vez.
 

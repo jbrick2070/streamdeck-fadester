@@ -12,7 +12,8 @@
     "suiteReleases": "https://github.com/jbrick2070/streamdeck-fadester/releases/latest",
     "opendeck": "https://github.com/nekename/OpenDeck/releases",
     "vjsterStore": "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb",
-    "tourboxConsole": "https://www.tourboxtech.com/en/downloads/"
+    "tourboxConsole": "https://www.tourboxtech.com/en/downloads/",
+    "msStore": "https://apps.microsoft.com/detail/9PN7D3P2X7F4"
   },
   "tiles": [
     { "page": "midi", "icon": "tile-midi" },
@@ -150,6 +151,7 @@
     "setup": {
       "kind": "topics", "platforms": ["windows"],
       "topics": [
+        { "id": "get" },
         { "id": "choose", "picture": "setup-choose" },
         { "id": "install", "picture": "setup-install" },
         { "id": "finish", "picture": "setup-finish" },

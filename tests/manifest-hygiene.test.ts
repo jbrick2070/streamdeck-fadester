@@ -56,13 +56,13 @@ describe("Step 1.1 — Manifest, Layout, Icons & Repository Hygiene", () => {
 
     const actions = manifest.Actions as Array<Record<string, unknown>>;
     expect(Array.isArray(actions)).toBe(true);
-    // Fadester's twelve (the last two optional), then VJster's seven, which the suite assembly adds (scripts/suite/assemble.ts).
-    expect(actions).toHaveLength(19);
+    // Fadester's twelve (the last two optional), then VJster's eight, which the suite assembly adds (scripts/suite/assemble.ts).
+    expect(actions).toHaveLength(20);
     const byId = (id: string) => actions.find((entry) => entry.UUID === `io.github.jbrick2070.fadester-for-obs.${id}`)!;
     expect(actions.slice(0, 10).every((entry) => !String(entry.Name).includes("optional"))).toBe(true);
     expect(actions.slice(10, 12).every((entry) => String(entry.Name).includes("optional"))).toBe(true);
     expect(actions.slice(12).map((entry) => entry.UUID)).toEqual(
-      ["speed", "quality", "speed-preset", "speed-step", "quality-preset", "pin", "transport"].map((kind) => `io.github.jbrick2070.fadester-for-obs.vjster-${kind}`)
+      ["speed", "quality", "speed-preset", "speed-step", "quality-preset", "pin", "transport", "loop"].map((kind) => `io.github.jbrick2070.fadester-for-obs.vjster-${kind}`)
     );
     expect(actions.slice(12).every((entry) => String(entry.Name).startsWith("VJster "))).toBe(true);
     // The VJ rig's actions (PLAN.md 10.4, P1-3, P1-6), before the two optional ones.

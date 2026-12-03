@@ -6,7 +6,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { textWidth } from "../packages/streamdeck-fadester-shared/src/text-fit.js";
 import { storeManifest } from "../scripts/vjster/pack-extension.js";
 import { HELP_LANGS, HELP_SITE, helpHref, helpLang, translatePage, type GetMessage } from "../vjster-extension/src/i18n.js";
 import { documentFromPage, type MiniDocument, type MiniElement } from "./helpers/mini-dom.js";
@@ -17,7 +16,7 @@ const LOCALES = join(EXT, "_locales");
 type Messages = Record<string, { message: string }>;
 const langs = readdirSync(LOCALES).sort();
 const messages: Record<string, Messages> = Object.fromEntries(langs.map((lang) => [lang, JSON.parse(readFileSync(join(LOCALES, lang, "messages.json"), "utf8")) as Messages]));
-const pages = { options: readFileSync(join(EXT, "options.html"), "utf8"), popup: readFileSync(join(EXT, "popup.html"), "utf8") };
+const pages = { options: readFileSync(join(EXT, "options.html"), "utf8"), sidepanel: readFileSync(join(EXT, "sidepanel.html"), "utf8") };
 const manifest = JSON.parse(readFileSync(join(EXT, "manifest.json"), "utf8")) as Record<string, unknown>;
 
 /** The VJster page of Fadester Help in English: the href the HTML carries before the script runs. */
@@ -52,15 +51,15 @@ describe("the extension's Help links (design v2, A2)", () => {
     });
   }
 
-  it("options: Help comes first in the box, then Downloads, then Privacy policy", () => {
-    const box = documentFromPage(pages.options).querySelectorAll("p").find((p) => p.className === "callout");
-    expect(box?.querySelectorAll("a").map((a) => a.getAttribute("data-i18n"))).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
-  });
-
-  it("popup: the bottom row is Options · Help and nothing else", () => {
-    const row = byId(documentFromPage(pages.popup), "bottom-row");
-    expect(row.querySelectorAll("a").map((a) => a.id)).toEqual(["open-options", "help-link"]);
-    expect(row.textContent).toBe("Options · Fadester Help");
+  it("options & sidepanel: Help comes first in the callout, then Setup guide (Fadester Help home), then Privacy policy", () => {
+    for (const [name, html] of Object.entries(pages)) {
+      const doc = documentFromPage(html);
+      const box = doc.querySelectorAll("p").find((p) => p.className === "callout");
+      expect(box?.querySelectorAll("a").map((a) => a.getAttribute("data-i18n")), name).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
+      const setupLink = byId(doc, "setup-link");
+      expect(setupLink.getAttribute("data-help"), name).toBe("index.html");
+      expect(setupLink.getAttribute("href"), name).toBe("https://jbrick2070.github.io/streamdeck-fadester/help/en/index.html");
+    }
   });
 
   for (const state of ["down", "up"] as const) {
@@ -111,48 +110,32 @@ describe("the extension's Help links (design v2, A2)", () => {
       expect(helpHref(other, "vjster.html#not-connected")).toBe(`${ENGLISH}#not-connected`);
     }
     // translatePage with no htmlLang at all (an empty getMessage) keeps the English page.
-    const doc = documentFromPage(pages.popup);
+    const doc = documentFromPage(pages.sidepanel);
     translatePage(doc, () => "");
     expect(byId(doc, "help-link").getAttribute("href")).toBe(ENGLISH);
   });
 
-  it("no link to INSTALL.md and no linkHelp message are left", () => {
+  it("no link to INSTALL.md, no bare /releases download link, and no linkHelp message are left", () => {
     for (const [name, html] of Object.entries(pages)) {
       expect(html, name).not.toContain("INSTALL.md");
+      expect(html, name).not.toContain("github.com/jbrick2070/streamdeck-fadester/releases");
       expect(html, name).not.toMatch(/data-i18n="linkHelp"/);
     }
     for (const lang of langs) expect(Object.keys(messages[lang]), lang).not.toContain("linkHelp");
     for (const file of readdirSync(join(EXT, "src"))) expect(readFileSync(join(EXT, "src", file), "utf8"), file).not.toMatch(/["']linkHelp["']/);
   });
 
-  it("asks for exactly the 1.5.2 permissions, in the source manifest and in the store build", () => {
-    // Read from the published 1.5.2 zips (vjster-chrome-extension-1.5.2.zip and its -store.zip).
-    expect(manifest.permissions).toEqual(["storage", "alarms", "scripting"]);
+  it("asks for the silent sidePanel permission alongside storage and alarms, in both source and store manifests", () => {
+    expect(manifest.permissions).toEqual(["storage", "alarms", "scripting", "sidePanel"]);
     expect(manifest.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*", "<all_urls>"]);
     expect(manifest.optional_host_permissions).toBeUndefined();
+    expect(manifest.side_panel).toEqual({ default_path: "sidepanel.html" });
+    expect((manifest.action as { default_popup?: unknown } | undefined)?.default_popup).toBeUndefined();
     const store = storeManifest(manifest);
-    expect(store.permissions).toEqual(["storage", "alarms"]);
+    expect(store.permissions).toEqual(["storage", "alarms", "sidePanel"]);
     expect(store.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*"]);
     expect(store.optional_host_permissions).toBeUndefined();
+    expect(store.side_panel).toEqual({ default_path: "sidepanel.html" });
     expect(manifest.homepage_url).toBe(HELP_SITE);
-  });
-
-  it("the popup's bottom row fits its width in every language", () => {
-    // popup.html: the root font is 13px, the body 19rem wide with 0.9rem padding each side; links are 0.95em.
-    const root = Number(/:root \{[^}]*font: (\d+)px/.exec(pages.popup)?.[1]);
-    expect(root).toBe(13);
-    const body = /body \{([^}]*)\}/.exec(pages.popup)?.[1] ?? "";
-    expect(body).toContain("width: 19rem");
-    expect(body).toContain("padding: 0.7rem 0.9rem 0.8rem");
-    expect(pages.popup).toContain("a { font-size: 0.95em; }");
-    const width = (19 - 2 * 0.9) * root;
-    const linkSize = 0.95 * root;
-    let widest = { lang: "", px: 0 };
-    for (const lang of langs) {
-      const px = textWidth(messages[lang].popupOptions.message, linkSize) + textWidth(" · ", root) + textWidth(messages[lang].linkHelpSite.message, linkSize);
-      if (px > widest.px) widest = { lang, px };
-      expect(px, lang).toBeLessThanOrEqual(width);
-    }
-    expect(widest.px).toBeGreaterThan(0);
   });
 });

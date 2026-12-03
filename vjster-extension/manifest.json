@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "VJster",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "homepage_url": "https://jbrick2070.github.io/streamdeck-fadester/help/",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
@@ -39,7 +39,8 @@
   "permissions": [
     "storage",
     "alarms",
-    "scripting"
+    "scripting",
+    "sidePanel"
   ],
   "host_permissions": [
     "*://*.youtube.com/*",
@@ -47,8 +48,15 @@
     "<all_urls>"
   ],
   "options_page": "options.html",
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
   "action": {
     "default_title": "VJster",
-    "default_popup": "popup.html"
+    "default_icon": {
+      "16": "icons/icon16-dim.png",
+      "48": "icons/icon48-dim.png",
+      "128": "icons/icon128-dim.png"
+    }
   }
 }

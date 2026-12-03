@@ -44,6 +44,10 @@
     "Name": "Reproducir / Pausar",
     "Tooltip": "Reproduce o pausa el vídeo."
   },
+  "com.jbrick2070.vjster.loop": {
+    "Name": "Bucle",
+    "Tooltip": "Repite el vídeo actual o marca y repite un tramo A–B."
+  },
   "Localization": {
     "statusPortInUse": "PUERTO EN USO",
     "statusExtensionOff": "SIN EXTENSIÓN",
@@ -67,6 +71,11 @@
     "pinTab": "FIJAR",
     "playing": "EN CURSO",
     "paused": "PAUSA",
+    "loop": "BUCLE",
+    "looping": "EN BUCLE",
+    "setA": "FIJAR A",
+    "setB": "FIJAR B",
+    "clearAb": "BORRAR A–B",
     "captionObs": "OBS {word}",
     "captionSync": "SYNC {word}",
     "pi": {
@@ -88,6 +97,10 @@
       "fieldExtendedShort": "Rango ampliado",
       "fieldLevel": "Nivel",
       "levelAuto": "Auto",
+      "fieldLoopMode": "Modo",
+      "loopModeVideo": "Repetir vídeo",
+      "loopModeAb": "Bucle A–B",
+      "loopModeClear": "Borrar A–B",
       "targetBrowser": "Pestaña de Chrome",
       "targetObs": "Página de OBS",
       "targetBoth": "Ambas",

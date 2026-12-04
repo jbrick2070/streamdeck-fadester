@@ -25,22 +25,26 @@ function escapeRegExp(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Extract the markdown body under `## <version>` or `## [<version>]` in CHANGELOG.md. */
+/** Extract the markdown body under `## <version>` or `## [<version>]` in CHANGELOG.md without consuming body lines. */
 export function extractChangelogSection(changelog, version) {
-  const headerRe = new RegExp(`^## \\[?${escapeRegExp(version)}\\]?(?:\\s|-|$)[^\\r\\n]*\\r?\\n`, "m");
+  const headerRe = new RegExp(`^##[ \\t]+\\[?${escapeRegExp(version)}\\]?(?:[ \\t]|-|$)[^\\r\\n]*(?:\\r?\\n|$)`, "m");
   const m = headerRe.exec(changelog);
   if (!m) return null;
   const start = m.index + m[0].length;
   const rest = changelog.slice(start);
-  const nextHeader = /^## (?!#)/m.exec(rest);
+  const nextHeader = /^##[ \t]+/m.exec(rest);
   return nextHeader ? rest.slice(0, nextHeader.index) : rest;
 }
 
 /** Highest advertised version of `label` in a changelog section, ignoring floor phrases ("X.Y.Z or later/newer"). */
 function highestAdvertisedVersion(section, label) {
-  const re = new RegExp(`\\b${escapeRegExp(label)}\\s+(\\d+\\.\\d+\\.\\d+)(?!\\s+or\\s+(?:later|newer)\\b)`, "g");
+  const normalized = section.replace(/[*_~`]+/g, "").replace(/\s+/g, " ");
+  const re = new RegExp(
+    `\\b${escapeRegExp(label)} (\\d+\\.\\d+\\.\\d+)(?![0-9]|\\.[0-9])(?!,? or (?:later|newer)\\b)`,
+    "g"
+  );
   let best = null;
-  for (const m of section.matchAll(re)) {
+  for (const m of normalized.matchAll(re)) {
     const v = m[1];
     if (!best || compareSemver(v, best) > 0) best = v;
   }

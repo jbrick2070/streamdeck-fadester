@@ -1094,6 +1094,15 @@ describe("pre-publish doc, installer-filename, standalone Side Panel and link-wa
     const updatedComponents = { components: { midiFadester: { version: "1.8.0" }, playlister: { version: "1.7.0" } } };
     const cleanCheck = checkReleasePins({ tag: "v1.8.0", changelog: realChangelog, components: updatedComponents });
     expect(cleanCheck.problems).toEqual([]);
+
+    // Heading with no trailing date/blank line must not swallow the first body line.
+    const tightHeading = "## 1.8.0\nMidi Fadester 1.8.0\n## 1.7.0\nEarlier\n";
+    expect(checkReleasePins({ tag: "v1.8.0", changelog: tightHeading, components: staleComponents }).problems).toHaveLength(1);
+
+    // Multi-digit floor ("1.7.10 or later" / "1.7.10, or newer") must never backtrack to "1.7.1".
+    const multiDigitFloor = "## 1.8.0 - 2026-12-03\nNeeds Midi Fadester 1.7.10 or later and Playlister 1.7.12, or newer.\n";
+    const oldPins = { components: { midiFadester: { version: "1.7.0" }, playlister: { version: "1.7.0" } } };
+    expect(checkReleasePins({ tag: "v1.8.0", changelog: multiDigitFloor, components: oldPins }).problems).toEqual([]);
   });
 
   it("keeps START-HERE.md and SUITE.md free of stale VJster action counts and includes Loop", () => {

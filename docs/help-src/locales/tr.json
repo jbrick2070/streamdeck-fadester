@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "OpenDeck'te VJster",
-          "text": "Fadester for OBS, VJster dahil, OpenDeck'te olduğu gibi çalışır. **VJster Starter** profilini açın (5. tuşta **{{action:vjster-loop}}** bulunur) ya da OpenDeck'in eylem listesinde **Fadester for OBS** altından **{{action:vjster-speed}}** eylemini bir kadrana, **{{action:vjster-speed-step}}** eylemini bir tuşa sürükleyin. OpenDeck'i kurmak için [OpenDeck](page:opendeck) sayfasına bakın."
+          "text": "Fadester for OBS, VJster dahil, OpenDeck'te olduğu gibi çalışır. OpenDeck'in eylem listesinde **Fadester for OBS** altından **{{action:vjster-speed}}** eylemini bir kadrana, **{{action:vjster-speed-step}}** ya da **{{action:vjster-loop}}** eylemini bir tuşa sürükleyin. OpenDeck'i kurmak için [OpenDeck](page:opendeck) sayfasına bakın."
         },
         "safe-browsing": {
           "title": "Chrome, Gelişmiş korumanın VJster'a güvenmediğini söylüyor",

@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "VJster in OpenDeck",
-          "text": "Fadester for OBS werkt zoals het is in OpenDeck, VJster inbegrepen. Open **VJster Starter** (met **{{action:vjster-loop}}** op toets 5), of sleep uit **Fadester for OBS** in de actielijst van OpenDeck **{{action:vjster-speed}}** naar een draaiknop en **{{action:vjster-speed-step}}** naar een toets. Hoe je OpenDeck instelt, lees je bij [OpenDeck](page:opendeck)."
+          "text": "Fadester for OBS werkt zoals het is in OpenDeck, VJster inbegrepen. Sleep uit **Fadester for OBS** in de actielijst van OpenDeck **{{action:vjster-speed}}** naar een draaiknop en **{{action:vjster-speed-step}}** of **{{action:vjster-loop}}** naar een toets. Hoe je OpenDeck instelt, lees je bij [OpenDeck](page:opendeck)."
         },
         "safe-browsing": {
           "title": "Chrome zegt dat geoptimaliseerde bescherming VJster niet vertrouwt",

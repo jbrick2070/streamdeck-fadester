@@ -43,9 +43,10 @@ Version 1.8.0:
 
 OBS · VJ · vision mixer · game controller · Xbox controller · TourBox · live streaming
 
-## Additional system requirements
+## Additional system requirements (one per box, 200 characters at most each)
 
-OBS Studio with its WebSocket server on (the T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 or later in OBS). Optional: an Xbox or XInput game controller, a TourBox, or both (not needed to use Fadester Companion with Stream Deck, OpenDeck or MIDI only, or for VJster).
+- Minimum: OBS Studio with its WebSocket server on (the T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 or later in OBS).
+- Recommended: Xbox or XInput game controller, TourBox, or both (optional when using Fadester Companion only with Stream Deck, OpenDeck, MIDI or VJster).
 
 ## Copyright and trademark info
 

@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "OpenDeck での VJster",
-          "text": "Fadester for OBS は VJster も含めてそのまま OpenDeck で動きます。**VJster Starter**（5 番目のキーに **{{action:vjster-loop}}** を配置）を開くか、OpenDeck のアクション一覧の **Fadester for OBS** から **{{action:vjster-speed}}** をダイヤルに、**{{action:vjster-speed-step}}** をボタンにドラッグします。OpenDeck の準備は [OpenDeck](page:opendeck) を見てください。"
+          "text": "Fadester for OBS は VJster も含めてそのまま OpenDeck で動きます。OpenDeck のアクション一覧の **Fadester for OBS** から **{{action:vjster-speed}}** をダイヤルに、**{{action:vjster-speed-step}}** や **{{action:vjster-loop}}** をボタンにドラッグします。OpenDeck の準備は [OpenDeck](page:opendeck) を見てください。"
         },
         "safe-browsing": {
           "title": "Chrome が「保護強化機能で信頼されていない」と表示する",

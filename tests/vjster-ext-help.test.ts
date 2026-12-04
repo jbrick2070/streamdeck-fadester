@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { storeManifest } from "../scripts/vjster/pack-extension.js";
+import { buildHelp } from "../scripts/help/build-help.js";
 import { HELP_LANGS, HELP_SITE, helpHref, helpLang, translatePage, type GetMessage } from "../vjster-extension/src/i18n.js";
 import { documentFromPage, type MiniDocument, type MiniElement } from "./helpers/mini-dom.js";
 import { ROOT } from "./vjster-languages.js";
@@ -62,40 +63,74 @@ describe("the extension's Help links (design v2, A2)", () => {
     }
   });
 
-  for (const state of ["down", "up"] as const) {
-    it(`options, link ${state}: the troubleshooting list ends with More help and #help-link-more, which translating keeps in every language`, () => {
-      for (const lang of langs) {
-        const doc = documentFromPage(pages.options);
-        const list = byId(doc, "link-help");
-        translatePage(doc, chromeLike(lang));
-        // What showLink (options.ts) then writes: the status line's text and class. It never writes into the list.
-        const line = byId(doc, "link-status");
-        line.textContent = chromeLike(lang)(state === "up" ? "statusLinkUp" : "statusLinkDown").replace("$PORT$", "48150");
-        line.className = state;
-        const more = byId(doc, "help-link-more");
-        expect(more.tag, lang).toBe("a");
-        // Last item of #link-help; no ancestor with data-i18n, so no translated text can replace it.
-        const item = more.parent!;
-        expect(item.tag).toBe("li");
-        expect(item.parent).toBe(list);
-        expect(list.children.at(-1)).toBe(item);
-        for (let node = more.parent; node; node = node.parent) expect(node.hasAttribute("data-i18n"), `${lang} ${node.tag}`).toBe(false);
-        // The item is "More help:" (its own span) and the link, in Chrome's language.
-        expect(item.querySelector("span")?.getAttribute("data-i18n")).toBe("linkMoreHelp");
-        expect(item.textContent, lang).toBe(`${messages[lang].linkMoreHelp.message} ${messages[lang].linkHelpSite.message}`);
-        const code = lang.replace("_", "-");
-        expect(more.getAttribute("href"), lang).toBe(`${HELP_SITE}${code}/vjster.html#not-connected`);
-        // Same page as #help-link, with the topic.
-        expect(more.getAttribute("href")).toBe(`${byId(doc, "help-link").getAttribute("href")}#not-connected`);
-        expect(more.getAttribute("target")).toBe("_blank");
-      }
-    });
+  for (const [pageName, pageHtml] of Object.entries(pages)) {
+    for (const state of ["down", "up"] as const) {
+      it(`${pageName}, link ${state}: the troubleshooting list ends with More help and #help-link-more, which translating keeps in every language`, () => {
+        for (const lang of langs) {
+          const doc = documentFromPage(pageHtml);
+          const list = byId(doc, "link-help");
+          translatePage(doc, chromeLike(lang));
+          // What showLink (options.ts / sidepanel.ts) then writes: the status line's text and class. It never writes into the list.
+          const line = byId(doc, "link-status");
+          line.textContent = chromeLike(lang)(state === "up" ? "statusLinkUp" : "statusLinkDown").replace("$PORT$", "48150");
+          line.className = state;
+          const more = byId(doc, "help-link-more");
+          expect(more.tag, `${pageName} ${lang}`).toBe("a");
+          // Last item of #link-help; no ancestor with data-i18n, so no translated text can replace it.
+          const item = more.parent!;
+          expect(item.tag).toBe("li");
+          expect(item.parent).toBe(list);
+          expect(list.children.at(-1)).toBe(item);
+          for (let node = more.parent; node; node = node.parent) expect(node.hasAttribute("data-i18n"), `${pageName} ${lang} ${node.tag}`).toBe(false);
+          // The item is "More help:" (its own span) and the link, in Chrome's language.
+          expect(item.querySelector("span")?.getAttribute("data-i18n")).toBe("linkMoreHelp");
+          expect(item.textContent, `${pageName} ${lang}`).toBe(`${messages[lang].linkMoreHelp.message} ${messages[lang].linkHelpSite.message}`);
+          const code = lang.replace("_", "-");
+          expect(more.getAttribute("href"), `${pageName} ${lang}`).toBe(`${HELP_SITE}${code}/vjster.html#not-connected`);
+          // Same page as #help-link, with the topic.
+          expect(more.getAttribute("href")).toBe(`${byId(doc, "help-link").getAttribute("href")}#not-connected`);
+          expect(more.getAttribute("target")).toBe("_blank");
+        }
+      });
+    }
   }
 
-  it("the HTML's own More help link is the English page's not-connected topic", () => {
-    const more = byId(documentFromPage(pages.options), "help-link-more");
-    expect(more.getAttribute("href")).toBe(`${ENGLISH}#not-connected`);
-    expect(more.getAttribute("data-help")).toBe("vjster.html#not-connected");
+  it("options & sidepanel: every [data-help] link (including More help) resolves to a real generated Help page and #fragment in all 13 languages", () => {
+    const builtWeb = buildHelp("web", "1.8.0");
+    const verifyPage = (name: string, html: string): string[] => {
+      const problems: string[] = [];
+      const doc = documentFromPage(html);
+      const more = doc.getElementById("help-link-more");
+      if (!more) {
+        problems.push(`${name}: missing #help-link-more`);
+      } else {
+        if (more.getAttribute("href") !== `${ENGLISH}#not-connected`) problems.push(`${name}: bad initial href ${more.getAttribute("href")}`);
+        if (more.getAttribute("data-help") !== "vjster.html#not-connected") problems.push(`${name}: bad data-help ${more.getAttribute("data-help")}`);
+      }
+      for (const link of doc.querySelectorAll("a")) {
+        const spec = link.getAttribute("data-help");
+        if (!spec) continue;
+        const [pageFile, fragment] = spec.split("#");
+        for (const lang of HELP_LANGS) {
+          const targetHtml = builtWeb.get(`help/${lang}/${pageFile}`);
+          if (!targetHtml) {
+            problems.push(`${name}: missing help/${lang}/${pageFile}`);
+            continue;
+          }
+          if (fragment !== undefined && (!fragment || !new RegExp(`\\bid="${fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(targetHtml))) {
+            problems.push(`${name}: missing #${fragment} in help/${lang}/${pageFile}`);
+          }
+        }
+      }
+      return problems;
+    };
+
+    for (const [name, html] of Object.entries(pages)) {
+      expect(verifyPage(name, html), name).toEqual([]);
+    }
+    // Broken More help fragment on sidepanel.html must fail verification.
+    const brokenSidepanel = pages.sidepanel.replace('vjster.html#not-connected"', 'vjster.html#missing-topic"');
+    expect(verifyPage("sidepanel-broken", brokenSidepanel).length).toBeGreaterThan(0);
   });
 
   it("htmlLang gives a valid help page in all 13 languages, and English for anything else", () => {

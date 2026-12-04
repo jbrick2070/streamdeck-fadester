@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "OpenDeck 中的 VJster",
-          "text": "Fadester for OBS 在 OpenDeck 中照常运行，包括 VJster。打开 **VJster Starter**（第 5 个按键已放好 **{{action:vjster-loop}}**），或从 OpenDeck 动作列表的 **Fadester for OBS** 下把 **{{action:vjster-speed}}** 拖到旋钮、把 **{{action:vjster-speed-step}}** 拖到按键。设置 OpenDeck 请参阅 [OpenDeck](page:opendeck)。"
+          "text": "Fadester for OBS 在 OpenDeck 中照常运行，包括 VJster。从 OpenDeck 动作列表的 **Fadester for OBS** 下把 **{{action:vjster-speed}}** 拖到旋钮，把 **{{action:vjster-speed-step}}** 或 **{{action:vjster-loop}}** 拖到按键。设置 OpenDeck 请参阅 [OpenDeck](page:opendeck)。"
         },
         "safe-browsing": {
           "title": "Chrome 说增强型保护不信任 VJster",

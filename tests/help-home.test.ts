@@ -2,11 +2,14 @@
 // The Fadester help home (onboarding design v2, decision 3): one source (docs/help-src), built by
 // scripts/help/build-help.ts into the GitHub Pages site and Fadester Companion's offline copy, and the Help links of the
 // Stream Deck settings pages that open it.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 import { buildHelp, checkBounds, flagValue, checkCallout, checkContrast, checkCovered, checkFramed, checkHelp, checkHighlights, checkStacked, contrast, contrastUntested, koreanParticles, literalObsLabels, mfLabelDrift, mfShownWords, SUITE_INSTALLER_FILENAME, textWidth, deckPicture, loadConfig, loadLocale, pageIds, pickLanguage, pictureProblems, untransformed } from "../scripts/help/build-help.js";
+import { checkHelpTree } from "../scripts/help/check-archive.mjs";
+import { checkReleasePins } from "../scripts/suite/check-release-pins.mjs";
 
 // These tests build or check the whole help (13 languages, every picture and its checks): seconds on a CI runner,
 // over vitest's 5 s default. One generous limit for the file, sized for the slowest runner.
@@ -997,7 +1000,7 @@ describe("pre-publish doc, installer-filename, standalone Side Panel and link-wa
     }
   });
 
-  it("gives standalone VJster users a Side Panel first action on both platforms, names VJster Starter in OpenDeck, and guides Mac TourBox ZIPs", () => {
+  it("gives standalone VJster users a Side Panel first action on both platforms, describes OpenDeck drag-and-drop without nonexistent profiles, and guides Mac TourBox ZIPs", () => {
     for (const language of LANGUAGES) {
       const locale = loadLocale(language) as any;
       const controlsWin = locale.pages.vjster.steps.controls.text.windows as string;
@@ -1011,19 +1014,86 @@ describe("pre-publish doc, installer-filename, standalone Side Panel and link-wa
       }
       // Evergreen operating instructions: no hardcoded action count in controls step.
       expect(controlsWin, `${language} controls`).not.toMatch(/\b(eight|acht|ocho|huit|otto|oito|sekiz|8)\b/i);
-      // OpenDeck note names VJster Starter and the Loop action.
+      // OpenDeck has no selectable "VJster Starter" profile; the note directs users to drag VJster actions onto keys/dials.
       const opendeckNote = locale.pages.vjster.notes.opendeck.text as string;
-      expect(opendeckNote, `${language} opendeck note`).toContain("VJster Starter");
+      expect(opendeckNote, `${language} opendeck note`).not.toContain("VJster Starter");
+      expect(opendeckNote, `${language} opendeck note`).toContain("{{action:vjster-speed}}");
       expect(opendeckNote, `${language} opendeck note`).toContain("{{action:vjster-loop}}");
+      expect(opendeckNote, `${language} opendeck note`).toContain("](page:opendeck)");
     }
     for (const docPath of ["docs/vjster/README.md", "docs/vjster/INSTALL.md"]) {
       const doc = read(docPath);
+      expect(doc, docPath).not.toContain("VJster Starter");
       expect(doc.indexOf("Add the Chrome extension"), docPath).toBeGreaterThan(0);
       expect(doc.indexOf("Open the Side Panel"), docPath).toBeGreaterThan(doc.indexOf("Add the Chrome extension"));
       expect(doc.indexOf("Optional: pair a"), docPath).toBeGreaterThan(doc.indexOf("Open the Side Panel"));
       expect(doc, docPath).toContain("arm64");
       expect(doc, docPath).toContain("x64");
     }
+    expect(read("CHANGELOG.md")).not.toContain("VJster Starter");
+  });
+
+  it("keeps Partner Center system requirement items within the 200-character per-item limit and full-trust justification <= 500", () => {
+    const listing = read("tourbox/store/LISTING.md");
+    const reqMatch = /## Additional system requirements[^\r\n]*\r?\n\r?\n([\s\S]*?)\r?\n\r?\n## /.exec(listing);
+    expect(reqMatch, "Additional system requirements section in tourbox/store/LISTING.md").not.toBeNull();
+    const lines = reqMatch![1]!.trim().split(/\r?\n/).filter((l) => l.trim().length > 0);
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    for (const line of lines) {
+      expect(line.startsWith("- "), `requirement item must be a bullet: ${line}`).toBe(true);
+      const itemText = line.slice(2).trim();
+      expect(itemText.length, `requirement item exceeds 200 chars (${itemText.length}): ${itemText}`).toBeLessThanOrEqual(200);
+    }
+    const trustMatch = /## Restricted capability: runFullTrust[^\r\n]*\r?\n\r?\n([\s\S]*?)$/.exec(listing);
+    expect(trustMatch).not.toBeNull();
+    expect(trustMatch![1]!.trim().length).toBeLessThanOrEqual(500);
+  });
+
+  it("rejects missing stylesheets, scripts, single-quoted broken links/fragments, and Mac Windows-only pages in check-archive.mjs", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "help-archive-guard-"));
+    try {
+      for (const [rel, content] of mac) {
+        const dest = join(tmp, rel);
+        mkdirSync(join(dest, ".."), { recursive: true });
+        writeFileSync(dest, content, "utf8");
+      }
+      // Valid Mac offline tree passes with local CSS + JS assets counted.
+      const cleanRes = checkHelpTree(tmp, "mac");
+      expect(cleanRes.problems).toEqual([]);
+      expect(cleanRes.assets).toBeGreaterThan(200);
+
+      // Inject broken single-quoted link, broken unquoted link, and missing stylesheet into en/index.html.
+      const enIndex = join(tmp, "help", "en", "index.html");
+      const origIndex = readFileSync(enIndex, "utf8");
+      writeFileSync(
+        enIndex,
+        origIndex.replace(
+          "</main>",
+          `<link rel="stylesheet" href="../assets/missing.css"><script src='../assets/missing.js'></script><a href='tourbox.html#no-such-anchor'>Bad1</a><a href=missing.html>Bad2</a></main>`
+        ),
+        "utf8"
+      );
+      const brokenRes = checkHelpTree(tmp, "mac");
+      expect(brokenRes.problems.some((p: string) => p.includes("missing.css"))).toBe(true);
+      expect(brokenRes.problems.some((p: string) => p.includes("missing.js"))).toBe(true);
+      expect(brokenRes.problems.some((p: string) => p.includes("#no-such-anchor"))).toBe(true);
+      expect(brokenRes.problems.some((p: string) => p.includes("missing.html"))).toBe(true);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("blocks tagging a suite release when CHANGELOG.md advertises a newer Midi Fadester or Playlister than installer/components.json pins", () => {
+    const realChangelog = read("CHANGELOG.md");
+    const staleComponents = { components: { midiFadester: { version: "1.7.0" }, playlister: { version: "1.7.0" } } };
+    const staleCheck = checkReleasePins({ tag: "v1.8.0", changelog: realChangelog, components: staleComponents });
+    expect(staleCheck.problems).toHaveLength(1);
+    expect(staleCheck.problems[0]).toContain("Hold tag v1.8.0");
+    expect(staleCheck.problems[0]).toContain("Midi Fadester 1.8.0");
+
+    const updatedComponents = { components: { midiFadester: { version: "1.8.0" }, playlister: { version: "1.7.0" } } };
+    const cleanCheck = checkReleasePins({ tag: "v1.8.0", changelog: realChangelog, components: updatedComponents });
+    expect(cleanCheck.problems).toEqual([]);
   });
 
   it("keeps START-HERE.md and SUITE.md free of stale VJster action counts and includes Loop", () => {

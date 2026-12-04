@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "VJster in OpenDeck",
-          "text": "Fadester for OBS funziona in OpenDeck così com'è, VJster compreso. Apri **VJster Starter** (che mette **{{action:vjster-loop}}** sul tasto 5), oppure trascina **{{action:vjster-speed}}** su una manopola e **{{action:vjster-speed-step}}** su un tasto da **Fadester for OBS** nell'elenco delle azioni di OpenDeck. Per configurare OpenDeck, vedi [OpenDeck](page:opendeck)."
+          "text": "Fadester for OBS funziona in OpenDeck così com'è, VJster compreso. Trascina **{{action:vjster-speed}}** su una manopola e **{{action:vjster-speed-step}}** o **{{action:vjster-loop}}** su un tasto da **Fadester for OBS** nell'elenco delle azioni di OpenDeck. Per configurare OpenDeck, vedi [OpenDeck](page:opendeck)."
         },
         "safe-browsing": {
           "title": "Chrome dice che la navigazione sicura avanzata non si fida di VJster",

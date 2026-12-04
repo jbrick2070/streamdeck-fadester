@@ -428,7 +428,7 @@
         },
         "opendeck": {
           "title": "OpenDeck의 VJster",
-          "text": "Fadester for OBS는 VJster를 포함해 OpenDeck에서 그대로 작동해요. **VJster Starter**(5번 키에 **{{action:vjster-loop}}** 배치)를 열거나 OpenDeck 동작 목록의 **Fadester for OBS** 아래에서 **{{action:vjster-speed}}**를 다이얼에, **{{action:vjster-speed-step}}**를 버튼에 끌어다 놓으세요. OpenDeck 설정은 [OpenDeck](page:opendeck)을 보세요."
+          "text": "Fadester for OBS는 VJster를 포함해 OpenDeck에서 그대로 작동해요. OpenDeck 동작 목록의 **Fadester for OBS** 아래에서 **{{action:vjster-speed}}**를 다이얼에, **{{action:vjster-speed-step}}**나 **{{action:vjster-loop}}**을 버튼에 끌어다 놓으세요. OpenDeck 설정은 [OpenDeck](page:opendeck)을 보세요."
         },
         "safe-browsing": {
           "title": "Chrome이 향상된 보호에서 VJster를 신뢰하지 않는다고 할 때",

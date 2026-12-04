@@ -31,17 +31,19 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 
 **Detailed description:**
 
-> VJster lets your own controls change the speed and picture quality of a YouTube video in Chrome: slow it for a beat-match, speed it up, nudge it in small steps, set the quality, play or pause. Use the dials and keys of a Stream Deck or OpenDeck, the knobs of a TourBox, or the sticks of an Xbox controller. A Stream Deck shows the video's title and speed.
+> VJster gives you a clean Chrome Side Panel and hardware controls for the speed, looping and picture quality of a YouTube video in Chrome—while keeping the video frame clean for OBS Window Capture:
 >
-> VJster needs one free program on this computer: Fadester for OBS (the Stream Deck and OpenDeck plugin, with VJster included) or Fadester Companion (for an Xbox controller or a TourBox). Both are at github.com/jbrick2070/streamdeck-fadester. Without one, the extension does only one thing: the optional keyboard hotkeys, which are off until you turn them on in the extension's options (`[` slower, `]` faster, `\` back to 1x, on the page you are watching).
+> • **Chrome Side Panel (works standalone or with hardware):** click the VJster toolbar icon to play/pause, ride speed presets and fine nudges (`0.1x`–`16x`), toggle **Loop clip**, punch **A–B loop** (`Set A → Set B → Clear`), switch YouTube quality, **Pin tab** so background browsing never hijacks your live visual tab, and check connection settings in one place.
+> • **Stream Deck, OpenDeck, TourBox, Xbox & APC40 / Fadester Desk:** pair with the free **Fadester for OBS** Stream Deck / OpenDeck plugin or **Fadester Companion** (Microsoft Store `https://apps.microsoft.com/detail/9PN7D3P2X7F4` on Windows, or macOS app) at `https://jbrick2070.github.io/streamdeck-fadester/help/` so you can keep Chrome in the background while mixing in OBS.
+> • **Optional keyboard hotkeys** (off until you turn them on): `[` slower, `]` faster, `\` back to `1x`, `;` toggle **Loop clip** on the page you are watching.
 >
-> It talks only to your own computer. No account, no tracking, nothing sent to any server.
+> Everything stays on `127.0.0.1` on your own computer. No account, no tracking, nothing sent to any server.
 >
-> The code is open source (GPL-2.0-or-later).
+> Open source (`GPL-2.0-or-later`).
 
 **Category:** Productivity. **Language:** English (the listing; the extension itself has 13).
 
-**Single purpose:** Let the user change the speed and quality of the YouTube video in a tab from their Stream Deck, OpenDeck, TourBox or Xbox controller (through Fadester for OBS or Fadester Companion on the same computer), or, if they turn the option on, from the keyboard.
+**Single purpose:** Let the user control the speed, looping and quality of the YouTube video in a tab from Chrome's Side Panel, from their Stream Deck, OpenDeck, TourBox, Xbox controller or MIDI controller (through Fadester for OBS or Fadester Companion on the same computer), or, if they turn the option on, from four keyboard hotkeys.
 
 **Privacy policy URL:** https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/vjster/PRIVACY.md
 
@@ -53,20 +55,21 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 |---|---|
 | `storage` | Keeps the port number, whether the user turned on the keyboard hotkeys, and the pinned tab until the browser closes. |
 | `alarms` | Checks once a minute that the link to the companion is open, because Chrome stops an idle extension worker after 30 seconds. |
-| Host `*://*.youtube.com/*` | The content scripts that read the player's state and change its speed and quality run on YouTube pages. |
+| `sidePanel` | Opens VJster's Side Panel (`sidepanel.html`) beside the YouTube tab when the user clicks the extension's toolbar icon, keeping speed, loop, quality and settings controls outside the video frame. |
+| Host `*://*.youtube.com/*` | The content scripts that read the player's state and change its speed, loop state and quality run on YouTube pages. |
 | Host `ws://127.0.0.1/*` | The connection to the VJster companion on this computer. |
 | Remote code | None. All code is in the package. |
 
-**Data use form:** it collects no user data for transmission anywhere. Tick none of the collected data types; certify that data is not sold, not used for unrelated purposes and not used for creditworthiness. The keyboard hotkeys (version 1.5.1) are off until the user turns them on, look at a key only to act on `[`, `]` or `\`, and keep and send no key; `PRIVACY.md` says so.
+**Data use form:** it collects no user data for transmission anywhere. Tick none of the collected data types; certify that data is not sold, not used for unrelated purposes and not used for creditworthiness. The keyboard hotkeys are off until the user turns them on, look at a key only to act on `[`, `]`, `\` or `;`, and keep and send no key; `PRIVACY.md` says so.
 
-**Screenshots** (1280x800): the options page; a YouTube tab with the deck simulator beside it. To add before the next store submission.
+**Screenshots** (1280x800): the Chrome Side Panel beside a YouTube tab; a YouTube tab with the deck simulator beside it. To add before the next store submission.
 
-**What changed in 1.7.0** (written on 2 December 2026; the dashboard has no release-notes field, so this is for the description or the reviewer if wanted; English only, as the listing is):
+**What changed in 1.8.0** (the dashboard has no release-notes field, so this is for the description or the reviewer if wanted; English only, as the listing is):
 
-> VJster moves to version 1.7.0 with the rest of the Fadester suite. The options page and the toolbar popup now have a **Fadester Help** link that opens VJster's help page in your language (13 languages), and the options page's "not connected" list ends with a link to the help for that case. The notes on the options page name Fadester for OBS and Fadester Companion first. No new permission; nothing else changes in how the extension works. Fadester Suite Setup and Fadester Companion link to this store page with "Add VJster to Chrome".
+> VJster moves to version 1.8.0 with the rest of the Fadester suite. Clicking the toolbar icon now opens a Chrome **Side Panel** (`sidePanel` permission) that works standalone even without a hardware companion: play/pause, speed presets and nudges, **Loop clip** (per loaded clip), **A–B loop** (`Set A → Set B → Clear`), YouTube quality, **Pin tab**, and all link & hotkey settings in one place—outside the video DOM so OBS captures stay clean. Optional keyboard hotkeys add `;` for **Loop clip** alongside `[`, `]` and `\`, and the toolbar icon dims when waiting for a local companion link and lights up when connected.
 
 ## 4. After it is listed
 
 The extension's id (`daohboebokfmamkblejcpbblfnaijgnb`) and the store link are in [INSTALL.md](INSTALL.md).
 
-1. Each new version: first check the store's live version (the dashboard's item page, or the public store page's **Version** line), and any version still waiting for review there. The store refuses an upload whose version is not higher than the published one, so if `version` in `vjster-extension/manifest.json` is not higher than both, raise it (for 1.7.0: 1.5.2 was live on 29 November 2026; if the store already shows 1.7.0 or later, go to 1.7.1). Then build, pack with `--store`, then in the dashboard open the item, choose **Package**, **Upload new package**, check that the description and the privacy answers above still hold, and submit for review. A version that adds a feature the listing does not mention needs its description updated too (1.5.1: the keyboard hotkeys paragraph in section 3).
+1. Each new version: first check the store's live version (the dashboard's item page, or the public store page's **Version** line), and any version still waiting for review there. The store refuses an upload whose version is not higher than both, so if `version` in `vjster-extension/manifest.json` is not higher than both, raise it. Then build, pack with `--store`, open the item in the dashboard, choose **Package** → **Upload new package**, check that the description, support link and privacy answers above still hold, and submit for review. Any release that adds a feature the listing does not mention needs its description updated too.

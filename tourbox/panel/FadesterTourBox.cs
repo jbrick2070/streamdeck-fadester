@@ -400,6 +400,14 @@ namespace Fadester.TourBox {
         using (var w = new PanelWindow(new PanelText(locale), true)) {
           w.ShowStatus(); w.ShowStartButton();
           if (w.start.Text.Length == 0 || w.tray != null || w.obsLight == null || w.signIn.Checked || w.signIn.Text.Length == 0) throw new Exception("window " + locale);
+          if (w.padChoices != null && w.padChoices.Count > 1) {
+            var menuRow = w.PadRow("Menu");
+            if (menuRow == null || Convert.ToString(menuRow.Cells[1].Value) != "vjster.loop.video") throw new Exception("pad Menu default " + locale);
+            foreach (var id in new[] { "preview.sync", "vjster.loop.video", "vjster.loop.ab" }) {
+              var found = w.padChoices.FirstOrDefault(x => x.Id == id);
+              if (found == null || String.IsNullOrWhiteSpace(found.Label) || found.Label == id) throw new Exception("pad choice " + id + " in " + locale);
+            }
+          }
         }
       }
       // Help's page from the real window (PanelText.HelpPage): the selected tab, then what is in use.
@@ -1565,7 +1573,11 @@ namespace Fadester.TourBox {
       foreach(var c in new[]{fastSpeed,slowSpeed}){c.Items.Clear(); foreach(var r in padSpeeds) c.Items.Add(r.ToString("0.##",CultureInfo.CurrentCulture)+"x");}
       fastSpeed.SelectedIndex=SpeedIndex("gamepadFastSpeed",2.0); slowSpeed.SelectedIndex=SpeedIndex("gamepadSlowSpeed",0.5);
       padChoices=new List<Choice>{new Choice{Id="",Label=text.Get("padFree")}};
-      foreach(var kv in actionLabels) if(kv.Key!="bridge.reconnect") padChoices.Add(new Choice{Id=kv.Key,Label=kv.Value});
+      bool fallbackEnglish=text.Locale!="en" && text.MapPath(folder)==Path.Combine(folder,"presets","map.json");
+      foreach(var kv in actionLabels) if(kv.Key!="bridge.reconnect") {
+        string label=fallbackEnglish && kv.Key=="vjster.loop.video"?text.Get("loopVideo"):fallbackEnglish && kv.Key=="vjster.loop.ab"?text.Get("loopAb"):kv.Value;
+        padChoices.Add(new Choice{Id=kv.Key,Label=label});
+      }
       foreach(var id in padOnly) padChoices.Add(new Choice{Id=id,Label=id=="vjster.speed.fast"?text.Get("speedFast"):id=="vjster.speed.slow"?text.Get("speedSlow"):id});
       object saved; FillPadGrid(config.TryGetValue("gamepadMap",out saved)?saved as Dictionary<string,object>:null);
     }

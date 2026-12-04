@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Controle velocidade e qualidade do vídeo no Chrome com Stream Deck, OpenDeck, TourBox ou controle Xbox. Fala só com este computador."
+    "message": "Controle velocidade, loop e qualidade do YouTube no painel lateral ou via Stream Deck, OpenDeck, TourBox ou controle Xbox."
   },
   "htmlLang": {
     "message": "pt-BR"
@@ -9,10 +9,10 @@
     "message": "Opções do VJster"
   },
   "companionNote": {
-    "message": "O VJster precisa de um programa gratuito neste computador: o Fadester for OBS (para Stream Deck ou OpenDeck) ou o Fadester Companion. O plugin do VJster mais antigo também funciona. Sem um deles, só funcionam os atalhos de teclado abaixo."
+    "message": "Controle o vídeo direto no painel lateral do VJster ou conecte o Fadester for OBS (Stream Deck ou OpenDeck) ou o Fadester Companion (TourBox ou controle Xbox, ou o plugin do VJster mais antigo) neste computador."
   },
   "linkGet": {
-    "message": "Downloads"
+    "message": "Guia de instalação"
   },
   "linkHelpSite": {
     "message": "Ajuda do Fadester"
@@ -39,13 +39,13 @@
     "message": "Controlar vídeos em todos os sites, não só no YouTube"
   },
   "allSitesNote": {
-    "message": "Só velocidade: a qualidade precisa do player do YouTube. Desmarque para deixar o VJster só no YouTube."
+    "message": "Velocidade e loop: a qualidade exige o player do YouTube. Desmarque para manter o VJster apenas no YouTube."
   },
   "hotkeys": {
     "message": "Atalhos de teclado"
   },
   "hotkeysNote": {
-    "message": "[ mais lento, ] mais rápido, \\ voltar a 1×. Desativado até você ativar. Ignorados enquanto você digita em uma caixa de texto. Funciona sem Stream Deck nem qualquer outro programa."
+    "message": "[ mais devagar, ] mais rápido, \\ volta a 1×, ; repetir clipe. Desativado até você ativar. Ignorado em caixas de texto."
   },
   "statusLinkUp": {
     "message": "Conectado ao VJster na porta $PORT$.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "Ainda não há nenhuma guia com vídeo. Abra um vídeo do YouTube."
   },
-  "popupOptions": {
-    "message": "Opções"
+  "panelPlay": {
+    "message": "Reproduzir"
+  },
+  "panelPause": {
+    "message": "Pausar"
+  },
+  "panelLoopClip": {
+    "message": "Repetir clipe"
+  },
+  "panelLoopClipOn": {
+    "message": "Repetindo clipe"
+  },
+  "panelPin": {
+    "message": "Fixar guia"
+  },
+  "panelPinned": {
+    "message": "Fixada"
+  },
+  "panelSetA": {
+    "message": "Marcar A"
+  },
+  "panelSetB": {
+    "message": "Marcar B (de $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Limpar"
+  },
+  "panelSpeedLabel": {
+    "message": "Velocidade"
+  },
+  "panelQualityLabel": {
+    "message": "Qualidade"
+  },
+  "panelQualityAuto": {
+    "message": "Auto"
+  },
+  "panelSettingsHeading": {
+    "message": "Ajustes e conexão"
   }
 }

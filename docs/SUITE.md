@@ -1,6 +1,6 @@
 # The suite: Fadester for OBS and VJster in one plugin
 
-**Fadester for OBS 0.9.0 and later is one plugin with nineteen actions**: Fadester's twelve (Scene, Volume & T-bar, Audio Fade, Source & Layer, Filter, Playlister, Tape Deck, Visual Panic, Visual Sidechain Meter, Scene Info Bar and the two optional Midi Fadester actions) and VJster's seven (speed and quality dials, speed presets and steps, Play / Pause, Pin Tab).
+**Fadester for OBS 0.9.0 and later is one plugin combining Fadester and VJster**: Fadester's OBS actions (Scene, Volume & T-bar, Audio Fade, Source & Layer, Filter, Playlister, Tape Deck, Visual Panic, Visual Sidechain Meter, Scene Info Bar and the two optional Midi Fadester actions) and VJster's actions (speed and quality dials, speed presets and steps, quality presets, Loop, Play / Pause, Pin Tab).
 
 ## Quick start
 
@@ -56,7 +56,7 @@ Neither plugin's code was changed to fit. The routing lives in `src/suite/mux.ts
 
 ### Keeping the pieces in step
 
-VJster's own folder, `com.jbrick2070.vjster.sdPlugin`, stays the source of its images, strip layout, settings page, language files and manifest. `npm run suite:assemble` copies what the suite needs into the Fadester folder: the seven manifest entries, the language entries in every language, the images, `layouts/vjster-strip.json`, `ui/vjster/`, and `vjster/` (the folder the VJster child starts in, which holds VJster's own manifest and language files because the SDK reads both from there). `tests/suite-assemble.test.ts` fails when those copies are out of date; `npm run build` runs the assembly.
+VJster's own folder, `com.jbrick2070.vjster.sdPlugin`, stays the source of its images, strip layout, settings page, language files and manifest. `npm run suite:assemble` copies what the suite needs into the Fadester folder: the VJster manifest entries, the language entries in every language, the images, `layouts/vjster-strip.json`, `ui/vjster/`, and `vjster/` (the folder the VJster child starts in, which holds VJster's own manifest and language files because the SDK reads both from there). `tests/suite-assemble.test.ts` fails when those copies are out of date; `npm run build` runs the assembly.
 
 ```powershell
 npm run build            # Fadester, VJster and the suite launcher, then copies VJster into bin/vjster

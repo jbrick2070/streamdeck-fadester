@@ -24,7 +24,7 @@ Dat is alles.
 
 Bedien OBS met een Xbox-controller (of elke XInput-compatibele pad): de rechtertrigger is een echte T-bar, de knoppen zetten een scène in Voorvertoning en sturen Voorvertoning naar Programma. Het draait in Fadester Companion op Windows.
 
-<img src="../../gamepad/controller-map.svg" alt="De standaardbediening van een XInput-controller: de rechtertrigger is de T-bar, A stuurt Voorvertoning naar Programma, B maakt een cut, D-pad omhoog en omlaag zet de scène erboven of eronder in Voorvertoning, links en rechts regelen de muziek, de linkertrigger dempt de muziek, View breekt een handmatige fade af en Menu zet de Programma-scène in Voorvertoning." width="900">
+<img src="../../gamepad/controller-map.svg" alt="De standaardbediening van een XInput-controller: de rechtertrigger is de T-bar, A stuurt Voorvertoning naar Programma, B maakt een cut, D-pad omhoog en omlaag zet de scène erboven of eronder in Voorvertoning, links en rechts regelen de muziek, de linkertrigger dempt de muziek, View breekt een handmatige fade af en Menu schakelt de VJster-videolus aan of uit." width="900">
 
 1. **Aansluiten en de OBS-verbinding aanzetten.** Sluit de controller aan (USB of Xbox Wireless; Windows heeft geen extra driver nodig). Open in OBS **Tools → WebSocket Server Instellingen**, vink **WebSocket server inschakelen** aan, laat **Authenticatie inschakelen** aangevinkt en klik op **OK**.
 2. **Open Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), daarna het Startmenu; [installatiegids (Engels)](../../../tourbox/README.md)). Het lampje **OBS** bovenaan wordt groen (oranje: klik op **Laat zien** ernaast). Zegt het lampje **Controller** dat hij aangesloten maar niet in gebruik is, klik dan op **Gebruiken**. Anders vink je op het tabblad **Instellen** onder **2 Kies je controller** de optie **Een Xbox- of XInput-gamecontroller gebruiken** aan, laat je **Eenvoudige modus** aangevinkt en klik je op **Starten** als het lampje **Bediening** niet groen is.
@@ -38,31 +38,33 @@ Dat is alles. De lampjes bovenaan tonen *Controller: verbonden* en *Bediening: a
 
 ## VJster
 
-**VJster 1.7.0** regelt het tempo van een YouTube-video vanaf je Stream Deck: draai aan een draaiknop en de video gaat sneller of langzamer terwijl hij speelt; een toets zet 0.5x, 1x of 2x. Het werkt in een Chrome-tabblad, in een OBS-browserbron of in allebei; er gaat niets van deze computer af.
+**VJster 1.8.0** regelt de snelheid en het herhalen van een YouTube-video rechtstreeks vanuit het zijpaneel van Chrome — of vanaf je Stream Deck, OpenDeck, TourBox, Xbox-controller of Fadester Desk. Het werkt op een Chrome-tabblad, in een OBS-browserbron of allebei; niets verlaat deze computer.
 
-<img src="../../vjster/install-steps.svg" alt="VJster in drie stappen: 1, zorg voor de toetsen (Fadester for OBS in Stream Deck, of Fadester Companion); 2, voeg de VJster-extensie toe uit de Chrome Web Store; 3, speel een YouTube-video af en draai aan de draaiknop: het tempo volgt." width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster in drie stappen: 1, voeg de VJster-extensie toe uit de Chrome Web Store; 2, klik op het VJster-pictogram om het zijpaneel te openen; 3, speel een YouTube-video af en regel snelheid of herhalen in het zijpaneel (of koppel optioneel een controller)." width="900">
 
-1. **Zorg voor de toetsen.** Installeer **Fadester for OBS** van de [releasepagina](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); daarin zitten de zeven VJster-acties. Heb je al 0.9.0 of nieuwer? Sla deze stap over. De losse VJster-plugin staat niet op de releasepagina: die bouw je uit de broncode ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Voeg de Chrome-extensie toe.** Voeg [VJster uit de Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) toe. De optiepagina gaat één keer open.
-3. **Probeer het.** Sleep **VJster Speed** op een draaiknop of **VJster Speed Preset** op een toets (Stream Deck toont de actienamen in het Engels; in de VJster-plugin heten ze **Speed** en **Speed Preset**, of schakel over naar een VJster-profiel). Speel een YouTube-video af in Chrome. Binnen een paar seconden laat de strook TEMPO (SPEED in het Engels) of de toets 1x zien dat hij speelt. Draai aan de draaiknop.
+1. **Voeg de Chrome-extensie toe.** Voeg [VJster uit de Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) toe (Chrome 116 of nieuwer).
+2. **Open het zijpaneel.** Klik op het VJster-pictogram in de werkbalk van Chrome. Het werkt zelfstandig, zonder controller-app of OBS.
+3. **Speel af en probeer het.** Speel een YouTube-video af in Chrome (vernieuw een al geopend tabblad eenmaal) en klik in het zijpaneel op een snelheid of **Video herhalen**.
 
-Dat is alles. Staat er **EXTENSIE UIT** (EXTENSION OFF in het Engels) op de strook, zie dan *When something is off* in [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (Engels).
+**Optioneel: koppel een controller.** Voor Stream Deck of OpenDeck installeer je **Fadester for OBS** van de [releasespagina](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (de VJster-acties zitten er al in). Voor TourBox of Xbox-controller installeer je **Fadester Companion**: op Windows uit de [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), op macOS (TourBox) van de [releasespagina](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`arm64` voor Apple Silicon, `x64` voor Intel).
+
+Dat is alles. Staat er **EXTENSIE UIT** op een toets, zie dan *When something is off* in [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (Engels).
 
 [Volledige handleiding (Engels)](../../vjster/README.md)
 
 <a id="vjster-install"></a>
 
-## VJster: installatie
+## VJster: installeren
 
-Met VJster verandert je Stream Deck, TourBox of gamecontroller het tempo en de kwaliteit van een YouTube-video in Chrome.
+Met VJster regel je de snelheid, het herhalen en de kwaliteit van een YouTube-video vanuit het zijpaneel van Chrome, of vanaf je Stream Deck, OpenDeck, TourBox of gamecontroller.
 
-<img src="../../vjster/install-steps.svg" alt="VJster in drie stappen: 1, zorg voor de toetsen (Fadester for OBS in Stream Deck, of Fadester Companion); 2, voeg de VJster-extensie toe uit de Chrome Web Store; 3, speel een YouTube-video af en draai aan de draaiknop: het tempo volgt." width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster in drie stappen: 1, voeg de VJster-extensie toe uit de Chrome Web Store; 2, klik op het VJster-pictogram om het zijpaneel te openen; 3, speel een YouTube-video af en regel snelheid of herhalen in het zijpaneel (of koppel optioneel een controller)." width="900">
 
-1. **Zorg voor de toetsen.** Installeer [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) in Stream Deck: de actielijst heeft de zeven **VJster**-acties al. (Gebruik je een TourBox of een gamecontroller? Installeer [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) en start de bediening.)
-2. **Voeg de Chrome-extensie toe.** Voeg [VJster uit de Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) toe (Chrome 116 of nieuwer).
-3. **Probeer het.** Zet **VJster Speed** op een toets of draaiknop en speel een YouTube-video af in Chrome. Binnen een paar seconden toont de toets de spelende video; draai aan de draaiknop en de video volgt. Een tabblad dat al open was: één keer herladen.
+1. **Voeg de Chrome-extensie toe.** Voeg [VJster uit de Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) toe (Chrome 116 of nieuwer).
+2. **Open het zijpaneel.** Klik op het VJster-pictogram in de werkbalk van Chrome.
+3. **Speel af en probeer het.** Speel een YouTube-video af in Chrome (vernieuw een al geopend tabblad eenmaal) en klik in het zijpaneel op een snelheid of **Video herhalen**. Optioneel: [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) voor Stream Deck/OpenDeck, of Fadester Companion voor TourBox/gamecontroller (Windows: [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4); Mac TourBox: [releasespagina](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), `arm64` voor Apple Silicon, `x64` voor Intel).
 
-Dat is alles. OBS hoeft niet open te zijn.
+Dat is alles. OBS hoeft niet open te staan.
 
 [Volledige handleiding (Engels)](../../vjster/INSTALL.md)
 

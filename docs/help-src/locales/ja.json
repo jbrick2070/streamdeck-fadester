@@ -115,15 +115,15 @@
     "companionInstall": {
       "title": "Fadester Companion をインストールする",
       "text": {
-        "windows": "Microsoft Store から **Fadester Companion** を入手するか、[Fadester Suite Setup](ext:suiteReleases) でチェックを入れます。スタート メニューから開きます。ウィンドウ右上の **{{companion:help}}** ボタンを押すと、いつでもこのページに戻れます。",
-        "mac": "Mac 版 [**Fadester Companion**](ext:suiteReleases) を解凍して、アプリケーションフォルダに移動します。初回は macOS に止められるので、**システム設定 → プライバシーとセキュリティ** を開いて **このまま開く** をクリックします。ウインドウ右上の **{{companion:help}}** ボタンを押すと、いつでもこのページに戻れます。"
+        "windows": "[Microsoft Store](ext:msStore) から **Fadester Companion** を入手するか、[Fadester Suite Setup](page:setup) でチェックを入れます。スタート メニューから開きます。ウィンドウ右上の **{{companion:help}}** ボタンを押すと、いつでもこのページに戻れます。",
+        "mac": "Mac 版 [**Fadester Companion**](ext:suiteReleases)（Apple シリコンは **arm64**、Intel は **x64**）をダウンロードして解凍し、**Fadester Companion.app** をアプリケーションフォルダに移動します。初回は macOS に止められるので、**システム設定 → プライバシーとセキュリティ** を開いて **このまま開く** をクリックします。ウインドウ右上の **{{companion:help}}** ボタンを押すと、いつでもこのページに戻れます。"
       },
       "callout": "{{companion:help}}はここ"
     },
     "deckInstall": {
       "title": "Fadester for OBS をインストールする",
       "text": {
-        "windows": "[Fadester Suite Setup](ext:suiteReleases) で **Fadester for OBS** にチェックを入れるか、Stream Deck アプリの Elgato Marketplace から入手します。無料です。",
+        "windows": "[Fadester Suite Setup](page:setup) で **Fadester for OBS** にチェックを入れるか、Stream Deck アプリの Elgato Marketplace から入手します。無料です。",
         "mac": "Stream Deck アプリで Elgato Marketplace を開き、**Fadester for OBS** を入手します。無料です。"
       },
       "callout": "Fadester for OBS"
@@ -173,7 +173,7 @@
         "install": {
           "title": "Midi Fadester をインストールする",
           "text": {
-            "windows": "[Fadester Suite Setup](ext:suiteReleases) で **Midi Fadester** にチェックを入れるか、[Midi Fadester のダウンロードページ](ext:mfReleases) から専用のインストーラーを実行します。そのあと OBS を開きます。",
+            "windows": "[Fadester Suite Setup](page:setup) で **Midi Fadester** にチェックを入れるか、[Midi Fadester のダウンロードページ](ext:mfReleases) から専用のインストーラーを実行します。そのあと OBS を開きます。",
             "mac": "[Midi Fadester のダウンロードページ](ext:mfReleases) から Mac 用インストーラー（ファイル名が **.pkg** で終わるもの）をダウンロードして開き、表示される手順に従います。そのあと OBS を開きます。"
           },
           "callout": {
@@ -279,7 +279,7 @@
         "install": {
           "title": "Fadester for OBS をインストールする",
           "text": {
-            "windows": "OpenDeck で **Plugins** をクリックし、一覧から **Fadester for OBS** をインストールします。または先に OpenDeck を終了し、[Fadester Suite Setup](ext:suiteReleases) で一覧の Fadester for OBS のすぐ下にある **Fadester for OBS を OpenDeck に追加する** にチェックを入れます。",
+            "windows": "OpenDeck で **Plugins** をクリックし、一覧から **Fadester for OBS** をインストールします。または先に OpenDeck を終了し、[Fadester Suite Setup](page:setup) で一覧の Fadester for OBS のすぐ下にある **Fadester for OBS を OpenDeck に追加する** にチェックを入れます。",
             "mac": "OpenDeck で **Plugins** をクリックし、一覧から **Fadester for OBS** をインストールします。"
           },
           "callout": "Fadester for OBS"
@@ -387,7 +387,7 @@
       "tile": "VJster",
       "tileNote": "YouTube の速度をコントローラーで",
       "title": "VJster",
-      "lead": "VJster は無料の Chrome 拡張機能です。Stream Deck、TourBox、Fadester Desk から YouTube 動画の速度と画質を変えられます。コントローラーがなければマウスで操作できます。",
+      "lead": "VJster は YouTube 用のサイドパネルを備えた無料の Chrome 拡張機能です。Stream Deck、TourBox、Fadester Desk、またはサイドパネル自体から、動画の速度、ループ再生、A–B ループ、画質を操作できます。",
       "steps": {
         "add": {
           "title": "VJster を Chrome に追加する",
@@ -400,8 +400,8 @@
         "controls": {
           "title": "操作用のキーやダイヤルを用意する",
           "text": {
-            "windows": "Stream Deck では、Fadester for OBS に VJster のコントロールが入っています。ダイヤルには **{{action:vjster-speed}}**、15 キーのデッキや Mini のキーには **{{action:vjster-speed-step}}** と **{{action:vjster-speed-preset}}** を使います。Fadester Companion を起動していれば、TourBox の **{{ui:tbKnob}}**、Xbox コントローラーの右スティック、Fadester Desk の **{{ui:deskSpeed}}** の行も使えます。この行は最初は非表示です。**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れてください。",
-            "mac": "Stream Deck では、Fadester for OBS に VJster のコントロールが入っています。ダイヤルには **{{action:vjster-speed}}**、15 キーのデッキや Mini のキーには **{{action:vjster-speed-step}}** と **{{action:vjster-speed-preset}}** を使います。Fadester Companion を起動していれば、TourBox の **{{ui:tbKnob}}**、Fadester Desk の **{{ui:deskSpeed}}** の行も使えます。この行は最初は非表示です。**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れてください。"
+            "windows": "Chrome のツールバーで VJster のアイコンをクリックすると **サイドパネル** が開きます（速度、**動画をループ**、**A–B ループ**、画質、**タブを固定**、設定）。Stream Deck では、Fadester for OBS に VJster コントロールが入っています。ダイヤルには **{{action:vjster-speed}}**、キーには **{{action:vjster-speed-step}}**、**{{action:vjster-speed-preset}}**、**{{action:vjster-loop}}** を使います。Fadester Companion を起動していれば、TourBox の **{{ui:tbKnob}}**（**Side + 押す** でループ）、Xbox コントローラーの右スティックと **Menu**（ループ）、Fadester Desk の **{{ui:deskSpeed}}** の行も使えます（**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れてください）。",
+            "mac": "Chrome のツールバーで VJster のアイコンをクリックすると **サイドパネル** が開きます（速度、**動画をループ**、**A–B ループ**、画質、**タブを固定**、設定）。Stream Deck では、Fadester for OBS に VJster コントロールが入っています。ダイヤルには **{{action:vjster-speed}}**、キーには **{{action:vjster-speed-step}}**、**{{action:vjster-speed-preset}}**、**{{action:vjster-loop}}** を使います。Fadester Companion を起動していれば、TourBox の **{{ui:tbKnob}}**（**Side + 押す** でループ）、Fadester Desk の **{{ui:deskSpeed}}** の行も使えます（**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れてください）。"
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "速度を変える",
           "text": {
-            "windows": "Stream Deck の **{{action:vjster-speed}}** を回すか、**{{action:vjster-speed-step}}** を押します。または TourBox の **{{ui:tbKnob}}** を回す、Xbox コントローラーの右スティックを左右に倒す、Fadester Desk の **{{ui:deskSpeed}}** の行で速度をクリックします。",
-            "mac": "Stream Deck の **{{action:vjster-speed}}** を回すか、**{{action:vjster-speed-step}}** を押します。または TourBox の **{{ui:tbKnob}}** を回す、Fadester Desk の **{{ui:deskSpeed}}** の行で速度をクリックします。"
+            "windows": "**サイドパネル** で速度プリセットまたは **動画をループ** をクリックするか、Stream Deck の **{{action:vjster-speed}}** を回すか **{{action:vjster-speed-step}}** を押します。または TourBox の **{{ui:tbKnob}}** を回す、Xbox コントローラーの右スティックを左右に倒す、Fadester Desk の **{{ui:deskSpeed}}** の行で速度をクリックします。",
+            "mac": "**サイドパネル** で速度プリセットまたは **動画をループ** をクリックするか、Stream Deck の **{{action:vjster-speed}}** を回すか **{{action:vjster-speed-step}}** を押します。または TourBox の **{{ui:tbKnob}}** を回す、Fadester Desk の **{{ui:deskSpeed}}** の行で速度をクリックします。"
           },
           "see": "動画が速く、または遅く再生されます。Stream Deck では、新しい速度がキーまたはダイヤルの上に表示されます。",
           "callout": "回して速度を変更"
@@ -424,11 +424,11 @@
       "notes": {
         "not-connected": {
           "title": "VJster が接続されていないと表示する",
-          "text": "Chrome のツールバーにある VJster のアイコン（なければパズルのピースのアイコンの中）をクリックし、下の **オプション** をクリックします。一番上の行に VJster が接続されているかどうかが表示されます。\n**接続されていません。** は、このコンピューターで VJster を持つプログラムが応答していないという意味です。Fadester Companion を起動してコントロールがオンになっているか確かめるか、Fadester for OBS の入った Stream Deck か OpenDeck を開き、VJster のボタンかダイヤルがあるページを表示してください。\nオプションページの **接続ポート** は、そのプログラムの VJster 設定と同じでなければなりません。変えていなければ 48150 です。"
+          "text": "Chrome のツールバーにある VJster のアイコン（なければパズルのピースのアイコンの中）をクリックすると **サイドパネル** が開きます。サイドパネルの速度・ループ・画質ボタンは、コントローラー用アプリが接続されていない間もそのまま Chrome で使えます。ハードウェア接続を確認するには、下の **設定と接続** を開きます。\n**接続されていません。** は、このコンピューターで VJster を持つプログラムが応答していないという意味です。Fadester Companion を起動してコントロールがオンになっているか確かめるか、Fadester for OBS の入った Stream Deck か OpenDeck を開き、VJster のボタンかダイヤルがあるページを表示してください。\n**設定と接続** にある **接続ポート** は、そのプログラムの VJster 設定と同じでなければなりません。変えていなければ 48150 です。"
         },
         "opendeck": {
           "title": "OpenDeck での VJster",
-          "text": "Fadester for OBS は VJster も含めてそのまま OpenDeck で動きます。OpenDeck のアクション一覧では、同じ VJster のアクションが **Fadester for OBS** の下にあります。**{{action:vjster-speed}}** をダイヤルに、または **{{action:vjster-speed-step}}** をボタンにドラッグします。OpenDeck の準備は [OpenDeck](page:opendeck) を見てください。"
+          "text": "Fadester for OBS は VJster も含めてそのまま OpenDeck で動きます。OpenDeck のアクション一覧の **Fadester for OBS** から **{{action:vjster-speed}}** をダイヤルに、**{{action:vjster-speed-step}}** や **{{action:vjster-loop}}** をボタンにドラッグします。OpenDeck の準備は [OpenDeck](page:opendeck) を見てください。"
         },
         "safe-browsing": {
           "title": "Chrome が「保護強化機能で信頼されていない」と表示する",
@@ -462,7 +462,7 @@
             "fade": "**{{ui:deskFade}}**: 設定したトランジションで、**{{ui:obsPreview}}** を **{{ui:obsProgram}}** にフェードします。",
             "blackout": "**{{ui:deskBlackout}}**: 視聴者の画面が黒になります。**{{ui:deskEndBlackout}}** をクリックすると映像が戻ります。",
             "bpm": "**BPM**、**{{ui:deskTap}}**、**{{ui:deskHoldBpm}}**: ビートに合わせるエフェクトが従うテンポです。",
-            "speed": "**{{ui:deskSpeed}}**（オプション）: VJster 動画の速度です。表示するには、**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れます。"
+            "speed": "**{{ui:deskSpeed}}**（オプション）: VJster 動画の速度とループです。表示するには、**{{ui:obsTools}} → Midi Fadester** の **{{ui:mfAdvanced}}** タブで **{{ui:deskShowSpeed}}** にチェックを入れます。"
           }
         },
         "studio": {
@@ -545,6 +545,10 @@
       "title": "Fadester Suite Setup",
       "lead": "セットアップの各画面、古いプラグインの置き換え、スイートの削除をまとめて案内します。",
       "topics": {
+        "get": {
+          "title": "Fadester Suite Setup を入手する",
+          "text": "[Fadester Suite のダウンロードページ](ext:suiteReleases) から **{{build:suiteInstaller}}** をダウンロードして開きます。1 つのインストーラーで、チェックを入れた項目をまとめてセットアップできます（OBS 用 Midi Fadester、Stream Deck・OpenDeck 用 Fadester for OBS、Fadester Companion、VJster の Chrome ウェブストアへのリンク）。"
+        },
         "choose": {
           "title": "インストールするものを選ぶ",
           "text": "この PC に必要な項目に自動でチェックが入ります。必要に応じて変更し、右下の**インストール**をクリックします。**Fadester for OBS を OpenDeck に追加する**は Fadester for OBS のすぐ下にあり、先に OpenDeck を終了しておきます。\n古いコピーの置き換えはインストール時に自動で行われます（追加チェックは不要。Fadester for OBS または**Fadester for OBS を OpenDeck に追加する**を選ぶと下の欄に詳細が出ます）。OpenDeck ではバックアップ後にキーを残して移行し（[OpenDeck の古いプラグインを置き換える](page:setup#opendeck-upgrade)）、Stream Deck では未使用の単独 VJster フォルダーを日付付きバックアップへ移します（[元に戻す](page:setup#put-back)）。\nこのために Stream Deck や OpenDeck を閉じるよう求めることはありません。開いていれば変更せず、最後の画面で終了して再実行するよう案内します。",

@@ -17,7 +17,8 @@ That's it. Keep Auto Switch on only if you want to: then link the preset to OBS,
 | Flat Dial | The Studio Mode fader; press and turn for finer movement |
 | Scroll | Select Preview scenes; press and turn for the video's quality |
 | Raised Knob | The video's speed (VJster); press and turn for 0.05 steps (or Short + Dial); tap to play or pause |
-| Side tap (or Side + Knob press) | Video speed back to 1x |
+| Side tap | Video speed back to 1x |
+| Side + Knob press | Loop or unloop the video |
 | Side + D-pad Up | Read the video |
 | Side + Dial / Tall + Knob | Music / Content |
 | Top + Knob / Top + Scroll / Top + Dial | Layer 1's blend mode / Layer 2's blend mode / Layer 2's opacity |
@@ -58,12 +59,14 @@ The menu, in display order:
 24. Read the video
 25. Video speed back to 1x
 26. Video quality to Auto
-27. Layer 1 blend mode Normal
-28. Layer 2 blend mode Normal
+27. Loop or unloop the video
+28. Video loop A-B (set or clear)
+29. Layer 1 blend mode Normal
+30. Layer 2 blend mode Normal
 
 - **Whole mix.** With **All OBS mixer inputs** enabled in the companion, **Side + raised Knob turn** adjusts the group level and **Read whole mix level** in the menu reads it. The whole-mix fade and restore are deliberate menu choices. Source discovery, manual moves and restore: see the companion guide.
-- **Side + Knob press**, like a tap on Side, returns the video speed to 1x. The native Console registry assigns slot 8 to KNOB+SIDE and slot 126 to its separate press.
-- **General HUD** starts hidden. Open it from the top right of TourBox Console for the regular and fine fader, Preview scroll, video speed and fine speed, video quality, Music (Side + Dial), whole mix (Side + Knob), Layer 2 opacity and the two layer blend turns, Preview to Program (Tall), recording status (Short), 1x (Side and Side + Knob press), Read the video, play/pause, Duck and Restore music, and Tour. Click **Select Items** on the HUD to customize that list. [TourBox HUD guide](https://www.tourboxtech.com/en/news/how-to-use-hud-in-tourbox.html)
+- **Side + Knob press** loops or unloops the video (bare Side tap returns the video speed to 1x). The native Console registry assigns slot 8 to KNOB+SIDE and slot 126 to its separate press.
+- **General HUD** starts hidden. Open it from the top right of TourBox Console for the regular and fine fader, Preview scroll, video speed and fine speed, video quality, Music (Side + Dial), whole mix (Side + Knob), Layer 2 opacity and the two layer blend turns, Preview to Program (Tall), recording status (Short), 1x (Side), loop clip (Side + Knob press), Read the video, play/pause, Duck and Restore music, and Tour. Click **Select Items** on the HUD to customize that list. [TourBox HUD guide](https://www.tourboxtech.com/en/news/how-to-use-hud-in-tourbox.html)
 
 ## For developers
 

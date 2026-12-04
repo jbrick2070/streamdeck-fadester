@@ -8,7 +8,7 @@
         {"control":"tour","gesture":"press","function":"tourMenu","label":"Open OBS Fadester for TourBox"},
         {"control":"side+tour","gesture":"press","function":"tourMenu","label":"Open OBS Fadester for TourBox"}
       ],
-      "tourMenu": {"name":"OBS Fadester for TourBox","actions":["preview.status","fader.status","soundcheck","preview.sync","music.duck","music.restore","undo","mix.status","mix.fadeOut","mix.restore","recording.status","capture.screenshot","recording.chapter","replay.save","media.play","bridge.reconnect","transition.previous","transition.next","transition.shorter","transition.longer","overlay.show","overlay.hide","mic.mute","vjster.status","vjster.speed.reset","vjster.quality.reset","layer1.blend.reset","layer2.blend.reset"]},
+      "tourMenu": {"name":"OBS Fadester for TourBox","actions":["preview.status","fader.status","soundcheck","preview.sync","music.duck","music.restore","undo","mix.status","mix.fadeOut","mix.restore","recording.status","capture.screenshot","recording.chapter","replay.save","media.play","bridge.reconnect","transition.previous","transition.next","transition.shorter","transition.longer","overlay.show","overlay.hide","mic.mute","vjster.status","vjster.speed.reset","vjster.quality.reset","vjster.loop.video","vjster.loop.ab","layer1.blend.reset","layer2.blend.reset"]},
       "menuBindings": [
         {"control":"Tour menu","gesture":"select","action":"mix.fadeOut","label":"Fade whole mix to silence","hotkey":"Ctrl+Alt+Shift+Y"},
         {"control":"Tour menu","gesture":"select","action":"mix.restore","label":"Restore whole mix","hotkey":"Ctrl+Alt+Shift+Z"},
@@ -28,12 +28,13 @@
         {"control":"Tour menu","gesture":"select","action":"media.play","label":"Play or pause media","hotkey":"Ctrl+Alt+Shift+I"},
         {"control":"Tour menu","gesture":"select","action":"mix.status","label":"Read whole mix level","hotkey":"Ctrl+Alt+Shift+9"},
         {"control":"Tour menu","gesture":"select","action":"vjster.quality.reset","label":"Video quality to Auto","hotkey":"Alt+Shift+F7"},
+        {"control":"Tour menu","gesture":"select","action":"vjster.loop.ab","label":"Video loop A-B (set or clear)","hotkey":"Alt+Shift+F9"},
         {"control":"Tour menu","gesture":"select","action":"layer1.blend.reset","label":"Layer 1 blend mode Normal","hotkey":"Alt+Shift+F5"},
         {"control":"Tour menu","gesture":"select","action":"layer2.blend.reset","label":"Layer 2 blend mode Normal","hotkey":"Alt+Shift+F6"}
       ],
       "hud": {"turn":["dial","dial+press","scroll","knob","knob+press","scroll+press","side+dial","side+knob","top+dial","top+scroll","top+knob"],"press":["tall","short","side","knob","side+knob","side+up","c1","c2","tour"]},
       "bindings": [
-        {"control":"side+knob","gesture":"press","action":"vjster.speed.reset","label":"Video speed back to 1x","hotkey":"Ctrl+Shift+F6"},
+        {"control":"side+knob","gesture":"press","action":"vjster.loop.video","label":"Loop or unloop the video","hotkey":"Alt+Shift+F8"},
         {"control":"side+knob","gesture":"ccw","action":"mix.down","label":"Whole mix down","hotkey":"Ctrl+Alt+Shift+7"},
         {"control":"side+knob","gesture":"cw","action":"mix.up","label":"Whole mix up","hotkey":"Ctrl+Alt+Shift+8"},
         {"control":"knob","gesture":"ccw","action":"vjster.speed.down","label":"Video speed down","hotkey":"Ctrl+Shift+F1"},

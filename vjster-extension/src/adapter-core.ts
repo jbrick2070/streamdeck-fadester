@@ -10,11 +10,18 @@ import { AUTO, normalizeLevels, resolveHeldLevel, stepQuality } from "../../src/
 import { clampRate, isRateStep, nextRate, rangeFor, RESET_RATE } from "../../src/vjster/shared/speed.js";
 import { NO_VIDEO, cleanPageState, type PageState } from "./page-state.js";
 
+/** Identity of the currently loaded content item; `"unknown"` during an ad or before metadata is ready. */
+export type MediaIdentity = { readonly status: "known"; readonly key: unknown } | { readonly status: "unknown" };
+
 /** One page's video, as the adapter sees it. */
 export interface MediaControl {
   readonly kind: "youtube" | "video";
   /** The player offers quality control (YouTube's quality methods are all there, R-QLT-2). */
   readonly canQuality: boolean;
+  /** The player can seek and loop this item (seekable non-live VOD with finite duration > 0). */
+  readonly canLoop?: boolean;
+  /** Identity of the loaded content item, so loop state belongs to one clip and survives mid-roll ads. */
+  mediaIdentity?(): MediaIdentity;
   /** The rate the element is playing at. */
   elementRate(): number | null;
   /** Where a relative step starts when the rate getter lags behind the last change (the OBS embed); null or absent: elementRate. */
@@ -29,7 +36,13 @@ export interface MediaControl {
   availableQualities(): string[];
   title(): string | null;
   playing(): boolean;
+  ended?(): boolean;
   adShowing(): boolean;
+  currentTime?(): number | null;
+  duration?(): number | null;
+  seekTo?(seconds: number): void;
+  getNativeLoop?(): boolean;
+  setNativeLoop?(enabled: boolean): void;
   /** Through the player's API where there is one (the site's menu follows), else the element. */
   setRate(rate: number): void;
   /** Straight to the element (extended range, R-SPD-2). May throw NotSupportedError. */
@@ -57,6 +70,10 @@ export interface AdapterOptions {
   qualityPollForMs?: number;
   /** Skip an unsolicited report that says the same as the last one sent. */
   dedupe?: boolean;
+  /** Initial whole-clip repeat state for the first loaded clip (single-video `/obs?v=ID&loop=1`). */
+  initialLoopVideo?: boolean;
+  /** Start offset in seconds when whole-clip repeat wraps (`0` unless `/obs` sets `start=`). */
+  wrapStart?: number;
   clock?: CoalesceClock;
 }
 
@@ -67,6 +84,10 @@ export interface AdapterOptions {
  * when it started (Auto).
  */
 type QualityWait = { readonly level: string } | { readonly held: string } | { readonly from: string | null };
+
+const MIN_AB_SPAN_S = 0.25;
+const REWIND_A_THRESHOLD_S = 0.25;
+const WRAP_RECOVERY_MS = 400;
 
 export class Adapter {
   private readonly coalescedReport: Coalescer<null>;
@@ -81,6 +102,16 @@ export class Adapter {
   private played = false;
   private lastSent: string | null = null;
   private pollTimer: unknown = null;
+  private loopTimer: unknown = null;
+  private loopVideo: boolean;
+  private loopA: number | null = null;
+  private loopB: number | null = null;
+  private lastConfirmedKey: unknown = undefined;
+  private lastConfirmedLoopable: boolean | undefined = undefined;
+  private seekingWrap: { readonly key: unknown; readonly threshold: number; readonly until: number } | null = null;
+  private ownedLoopControl: MediaControl | null = null;
+  private priorNativeLoop: boolean | null = null;
+  private readonly wrapStart: number;
   private readonly qualityPollMs: number;
   private readonly qualityPollForMs: number;
   private readonly dedupe: boolean;
@@ -95,6 +126,8 @@ export class Adapter {
     this.qualityPollMs = options.qualityPollMs ?? 500;
     this.qualityPollForMs = options.qualityPollForMs ?? 5000;
     this.dedupe = options.dedupe ?? false;
+    this.loopVideo = options.initialLoopVideo === true;
+    this.wrapStart = typeof options.wrapStart === "number" && Number.isFinite(options.wrapStart) && options.wrapStart > 0 ? options.wrapStart : 0;
     // Unsolicited reports from bursts of media events coalesce (R-BEH-3).
     this.coalescedReport = createCoalescer<null>(() => this.report(null), 50, this.clock);
   }
@@ -102,11 +135,26 @@ export class Adapter {
   /** The page state now, cleaned to the sender rules; no video when the player throws. */
   snapshot(): PageState {
     const c = this.control();
-    if (!c) return NO_VIDEO;
+    if (!c) {
+      this.resetLoopState(null);
+      this.lastConfirmedKey = undefined;
+      this.lastConfirmedLoopable = undefined;
+      return NO_VIDEO;
+    }
     try {
+      this.syncMediaIdentity(c);
       const elementRate = c.elementRate();
       const quality = c.kind === "youtube" && c.canQuality;
-      const capabilities: Capability[] = quality ? ["speed", "quality", "transport"] : ["speed", "transport"];
+      const ad = c.adShowing();
+      if (!ad) {
+        this.lastConfirmedLoopable = c.canLoop === true;
+        if (!this.lastConfirmedLoopable && (this.loopVideo || this.loopA !== null)) this.resetLoopState(c);
+      }
+      const loopable = c.canLoop === true || (ad && this.lastConfirmedLoopable !== false);
+      const capabilities: Capability[] = ["speed"];
+      if (quality) capabilities.push("quality");
+      capabilities.push("transport");
+      if (loopable) capabilities.push("loop");
       const preferred = quality ? c.preferredQuality() : null;
       const direct = this.directRate !== null && elementRate !== null && Math.abs(elementRate - this.directRate) < 1e-9;
       const state = cleanPageState({
@@ -119,7 +167,10 @@ export class Adapter {
         title: c.title(),
         playing: c.playing(),
         adPlaying: c.adShowing(),
-        capabilities
+        capabilities,
+        loopVideo: this.loopVideo,
+        loopA: this.loopA,
+        loopB: this.loopB
       });
       if (state.playing) this.played = true;
       return state;
@@ -128,8 +179,10 @@ export class Adapter {
     }
   }
 
-  /** Something about the video changed (play, pause, rate, metadata): report it, coalesced. */
+  /** Something about the video changed (play, pause, rate, seeked, ended, metadata): report it, coalesced. */
   changed(): void {
+    const c = this.control();
+    this.syncMediaIdentity(c);
     const ad = this.adShowing();
     if (this.wasAd && !ad) {
       this.releaseHeld();
@@ -137,11 +190,22 @@ export class Adapter {
       this.reapplyHeldLevelAfterAd();
     }
     this.wasAd = ad;
+    this.syncLoopEffects(c);
     this.coalescedReport.push(null);
+  }
+
+  /** Fast playhead tick (`timeupdate`): no-op unless a loop is active, so unlooped playback incurs zero work. */
+  tick(): void {
+    if (!this.loopVideo && this.loopB === null) return;
+    const c = this.control();
+    if (!c) return;
+    this.syncMediaIdentity(c);
+    this.syncLoopEffects(c);
   }
 
   /** Report now, even if nothing changed (the worker restarted or the link reopened). */
   refresh(): void {
+    this.syncLoopEffects(this.control());
     this.report(null, true);
   }
 
@@ -150,9 +214,15 @@ export class Adapter {
     this.report(id);
   }
 
-  /** The page navigated in place (yt-navigate-finish): re-apply a held level (R-QLT-7), then report. */
+  /** The page navigated in place (yt-navigate-finish): clear loop state when moving to another video, re-apply a held level (R-QLT-7), then report. */
   navigated(): void {
     const c = this.control();
+    const id = c ? this.safelyGet(() => c.mediaIdentity?.() ?? null) : null;
+    if (!id || id.status === "unknown" || !Object.is(id.key, this.lastConfirmedKey)) {
+      this.lastConfirmedKey = id?.status === "known" ? id.key : undefined;
+      this.lastConfirmedLoopable = id?.status === "known" && c ? c.canLoop === true : undefined;
+      this.resetLoopState(c);
+    }
     if (c && c.kind === "youtube" && c.canQuality && this.heldLevel !== null && !this.adShowing()) {
       const held = this.heldLevel;
       const level = this.safelyGet(() => resolveHeldLevel(held, normalizeLevels(c.availableQualities())));
@@ -164,9 +234,14 @@ export class Adapter {
     this.elementReplaced();
   }
 
-  /** The element was replaced or reloaded its metadata: re-apply a held element rate (R-SPD-4). */
+  /** The element was replaced or reloaded its metadata: re-apply a held element rate (R-SPD-4) and sync media identity. */
   elementReplaced(): void {
-    if (!this.adShowing()) this.reapplyHeldRate(true);
+    const c = this.control();
+    this.syncMediaIdentity(c);
+    if (!this.adShowing()) {
+      this.reapplyHeldRate(true);
+      this.syncLoopEffects(c);
+    }
     this.changed();
   }
 
@@ -179,11 +254,13 @@ export class Adapter {
     }
   }
 
-  /** Stop timers; the adapter is being thrown away. */
+  /** Stop timers and restore any native loop flag VJster owned; the adapter is being thrown away. */
   dispose(): void {
     this.coalescedReport.cancel();
     if (this.pollTimer !== null) this.clock.clearTimeout(this.pollTimer);
     this.pollTimer = null;
+    this.clearLoopTimer();
+    this.restoreNativeLoop();
   }
 
   private handleUnsafe(intent: Intent): void {
@@ -191,6 +268,69 @@ export class Adapter {
     if (intent.type === "state.get") return this.report(intent.id);
     if (intent.type === "pin.set") return this.report(intent.id); // the service worker owns pins
     if (!c) return this.send({ kind: "error", code: "no-video", message: "no video on this page", inReplyTo: intent.id });
+
+    this.syncMediaIdentity(c);
+
+    if (intent.type === "loop.clear") {
+      this.loopA = null;
+      this.loopB = null;
+      this.seekingWrap = null;
+      this.syncLoopEffects(c);
+      return this.report(intent.id);
+    }
+
+    if (intent.type === "loop.video") {
+      if (c.adShowing() ? this.lastConfirmedLoopable === false : c.canLoop !== true) {
+        return this.send({ kind: "error", code: "unsupported", message: "this video cannot be looped", inReplyTo: intent.id });
+      }
+      if (c.adShowing()) this.wasAd = true;
+      this.loopVideo = intent.enabled !== undefined ? intent.enabled : !this.loopVideo;
+      if (this.loopVideo) {
+        this.loopA = null;
+        this.loopB = null;
+      }
+      this.seekingWrap = null;
+      this.syncLoopEffects(c);
+      return this.report(intent.id);
+    }
+
+    if (intent.type === "loop.ab") {
+      const ad = c.adShowing();
+      if (ad) {
+        this.wasAd = true;
+        return this.send({ kind: "error", code: "unsupported", message: "loop points cannot be set during an ad", inReplyTo: intent.id });
+      }
+      if (c.canLoop !== true) {
+        return this.send({ kind: "error", code: "unsupported", message: "this video cannot be looped", inReplyTo: intent.id });
+      }
+      const t = this.safelyGet(() => c.currentTime?.() ?? null);
+      if (t === null || !Number.isFinite(t) || t < 0) {
+        return this.send({ kind: "error", code: "unsupported", message: "video position is unavailable", inReplyTo: intent.id });
+      }
+      if (this.loopA !== null && this.loopB !== null) {
+        this.loopA = null;
+        this.loopB = null;
+        this.seekingWrap = null;
+      } else if (this.loopA === null) {
+        this.loopA = t;
+        this.loopB = null;
+      } else {
+        const rate = this.safelyGet(() => c.elementRate()) ?? RESET_RATE;
+        const minSpan = Math.max(MIN_AB_SPAN_S, 0.04 * rate);
+        if (t >= this.loopA + minSpan) {
+          this.loopB = t;
+          this.loopVideo = false;
+          this.seekingWrap = null;
+        } else if (t <= this.loopA - REWIND_A_THRESHOLD_S) {
+          this.loopA = t;
+        } else {
+          this.loopA = null;
+          this.loopB = null;
+        }
+      }
+      this.syncLoopEffects(c);
+      return this.report(intent.id);
+    }
 
     const kind = kindOf(intent);
     if (kind === "quality" && !(c.kind === "youtube" && c.canQuality)) {
@@ -206,6 +346,7 @@ export class Adapter {
     }
     const ok = this.apply(c, intent);
     if (!ok) return this.send({ kind: "error", code: "unsupported", message: "the page refused the change", inReplyTo: intent.id });
+    this.syncLoopEffects(c);
     this.report(intent.id);
   }
 
@@ -247,9 +388,135 @@ export class Adapter {
         return this.qualityAuto(c);
       case "transport.toggle":
         return this.safely(() => (c.playing() ? c.pause() : c.play()));
+      case "loop.video":
+      case "loop.ab":
+      case "loop.clear":
       case "state.get":
       case "pin.set":
         return true;
+    }
+  }
+
+  private syncMediaIdentity(c: MediaControl | null): void {
+    if (!c) return;
+    const id = this.safelyGet(() => c.mediaIdentity?.() ?? { status: "known" as const, key: c });
+    if (!id || id.status === "unknown") return;
+    if (this.lastConfirmedKey === undefined) {
+      this.lastConfirmedKey = id.key;
+      return;
+    }
+    if (!Object.is(this.lastConfirmedKey, id.key)) {
+      this.lastConfirmedKey = id.key;
+      this.resetLoopState(c);
+    }
+  }
+
+  private resetLoopState(nextControl: MediaControl | null): void {
+    this.loopVideo = false;
+    this.loopA = null;
+    this.loopB = null;
+    this.seekingWrap = null;
+    this.clearLoopTimer();
+    this.restoreNativeLoop();
+    if (nextControl) this.applyNativeLoop(nextControl, false);
+  }
+
+  private applyNativeLoop(c: MediaControl, wanted: boolean): void {
+    if (!c.setNativeLoop) {
+      if (this.ownedLoopControl && this.ownedLoopControl !== c) this.restoreNativeLoop();
+      return;
+    }
+    if (this.ownedLoopControl && this.ownedLoopControl !== c) this.restoreNativeLoop();
+    if (!wanted) {
+      this.restoreNativeLoop();
+      return;
+    }
+    if (this.ownedLoopControl !== c) {
+      this.priorNativeLoop = this.safelyGet(() => c.getNativeLoop?.() ?? false) ?? false;
+      this.ownedLoopControl = c;
+    }
+    this.safely(() => c.setNativeLoop?.(true));
+  }
+
+  private restoreNativeLoop(): void {
+    const prev = this.ownedLoopControl;
+    const flag = this.priorNativeLoop;
+    this.ownedLoopControl = null;
+    this.priorNativeLoop = null;
+    if (prev && flag !== null) this.safely(() => prev.setNativeLoop?.(flag));
+  }
+
+  private clearLoopTimer(): void {
+    if (this.loopTimer !== null) this.clock.clearTimeout(this.loopTimer);
+    this.loopTimer = null;
+  }
+
+  private syncLoopEffects(c: MediaControl | null): void {
+    this.clearLoopTimer();
+    if (!c || this.adShowing() || c.canLoop !== true) {
+      this.seekingWrap = null;
+      this.restoreNativeLoop();
+      return;
+    }
+
+    const activeAb = this.loopA !== null && this.loopB !== null && this.loopB > this.loopA;
+    const nativeWanted = !activeAb && this.loopVideo && this.wrapStart === 0;
+    this.applyNativeLoop(c, nativeWanted);
+
+    if (!activeAb && !this.loopVideo) {
+      this.seekingWrap = null;
+      return;
+    }
+
+    const now = this.clock.now();
+    const t = this.safelyGet(() => c.currentTime?.() ?? null);
+    const d = this.safelyGet(() => c.duration?.() ?? null);
+    const rate = Math.max(0.1, this.safelyGet(() => c.elementRate()) ?? RESET_RATE);
+    const playing = this.safelyGet(() => c.playing()) === true;
+    const ended = this.safelyGet(() => c.ended?.() ?? false) === true;
+
+    if (activeAb && this.loopA !== null && this.loopB !== null) {
+      const targetA = d !== null && this.loopA >= d ? 0 : this.loopA;
+      const targetB = d !== null ? Math.min(this.loopB, d) : this.loopB;
+      if (this.seekingWrap && (!Object.is(this.seekingWrap.key, this.lastConfirmedKey) || now >= this.seekingWrap.until || (t !== null && t < this.seekingWrap.threshold - 0.05))) {
+        this.seekingWrap = null;
+      }
+      if (!this.seekingWrap && (ended || (t !== null && t >= targetB - 0.02))) {
+        this.seekingWrap = { key: this.lastConfirmedKey, threshold: targetB, until: now + WRAP_RECOVERY_MS };
+        this.safely(() => {
+          c.seekTo?.(targetA);
+          if ((playing || ended) && !c.playing()) c.play();
+        });
+      }
+      if (playing || ended) {
+        const remainS = t !== null && t < targetB ? (targetB - t) / rate : 0.05;
+        const delayMs = Math.max(12, Math.min(250, Math.floor(remainS * 1000) - 10));
+        this.loopTimer = this.clock.setTimeout(() => this.tick(), delayMs);
+      }
+      return;
+    }
+
+    // Whole-clip repeat (`loopVideo`): wrap slightly before duration so playlists do not advance to the next video on ENDED,
+    // and also catch ENDED directly when a clip reaches the end anyway.
+    if (this.loopVideo) {
+      const lead = d !== null ? Math.min(d * 0.4, Math.max(0.25, 0.12 * rate)) : 0.25;
+      const threshold = d !== null && d > 0.6 ? d - lead : null;
+      const targetStart = d !== null && this.wrapStart < d - lead ? this.wrapStart : 0;
+      if (this.seekingWrap && (!Object.is(this.seekingWrap.key, this.lastConfirmedKey) || now >= this.seekingWrap.until || (threshold !== null && t !== null && t < threshold - 0.1))) {
+        this.seekingWrap = null;
+      }
+      if (!this.seekingWrap && (ended || (threshold !== null && t !== null && t >= threshold))) {
+        this.seekingWrap = { key: this.lastConfirmedKey, threshold: threshold ?? 0.5, until: now + WRAP_RECOVERY_MS };
+        this.safely(() => {
+          c.seekTo?.(targetStart);
+          if (!c.playing()) c.play();
+        });
+      }
+      if (playing || ended) {
+        const remainS = threshold !== null && t !== null && t < threshold ? (threshold - t) / rate : 0.25;
+        const delayMs = remainS > 1.5 ? Math.min(1000, Math.floor(remainS * 1000) - 250) : Math.max(15, Math.min(250, Math.floor(remainS * 1000) - 10));
+        this.loopTimer = this.clock.setTimeout(() => this.tick(), delayMs);
+      }
     }
   }
 

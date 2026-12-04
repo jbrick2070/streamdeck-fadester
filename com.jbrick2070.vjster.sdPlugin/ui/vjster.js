@@ -24,6 +24,11 @@
     ["obs", "@targetObs"],
     ["both", "@targetBoth"]
   ];
+  var LOOP_MODES = [
+    ["video", "@loopModeVideo"],
+    ["ab", "@loopModeAb"],
+    ["clear", "@loopModeClear"]
+  ];
   var LEVELS = [
     ["auto", "@levelAuto"],
     ["hd2160", "2160p"],
@@ -73,7 +78,11 @@
       ["hold", "fieldHoldLevel", "check", true]
     ],
     pin: [],
-    transport: [["target", "fieldControl", "select", TARGETS, "browser"]]
+    transport: [["target", "fieldControl", "select", TARGETS, "browser"]],
+    loop: [
+      ["target", "fieldControl", "select", TARGETS, "browser"],
+      ["mode", "fieldLoopMode", "select", LOOP_MODES, "video"]
+    ]
   };
 
   /** The VJster extension's page in the Chrome Web Store. */

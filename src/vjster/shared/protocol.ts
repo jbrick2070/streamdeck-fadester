@@ -28,13 +28,14 @@ export const TARGETS = ["browser", "obs"] as const;
 export type Target = (typeof TARGETS)[number];
 
 /** What a target can do (R-INT-2). */
-export const CAPABILITIES = ["speed", "quality", "transport"] as const;
+export const CAPABILITIES = ["speed", "quality", "transport", "loop"] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
 /** Longest message accepted, in UTF-16 code units; longer text is refused unread. */
 export const MAX_MESSAGE_CHARS = 16384;
 const MAX_TITLE_CHARS = 300;
 const MAX_LIST = 64;
+const MAX_TIME_S = 365 * 86400;
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const HOST_PATTERN = /^[A-Za-z0-9.-]{1,253}$/;
 const MAX_RATE = rangeBounds(EXTENDED_RANGE).max;
@@ -47,6 +48,9 @@ export const INTENT_TYPES = [
   "quality.step",
   "quality.reset",
   "transport.toggle",
+  "loop.video",
+  "loop.ab",
+  "loop.clear",
   "state.get",
   "pin.set"
 ] as const;
@@ -81,6 +85,9 @@ export type QualitySet = Envelope & { readonly type: "quality.set"; readonly lev
 export type QualityStep = Envelope & { readonly type: "quality.step"; readonly direction: 1 | -1; readonly hold: boolean };
 export type QualityReset = Envelope & { readonly type: "quality.reset" };
 export type TransportToggle = Envelope & { readonly type: "transport.toggle" };
+export type LoopVideo = Envelope & { readonly type: "loop.video"; readonly enabled?: boolean };
+export type LoopAb = Envelope & { readonly type: "loop.ab" };
+export type LoopClear = Envelope & { readonly type: "loop.clear" };
 export type StateGet = Envelope & { readonly type: "state.get" };
 export type PinSet = Envelope & { readonly type: "pin.set"; readonly pinned: boolean };
 
@@ -92,6 +99,9 @@ export type Intent =
   | QualityStep
   | QualityReset
   | TransportToggle
+  | LoopVideo
+  | LoopAb
+  | LoopClear
   | StateGet
   | PinSet;
 
@@ -115,6 +125,12 @@ export type StateReport = Envelope & {
   readonly capabilities: readonly Capability[];
   /** The current video's tab is pinned (R-TGT-2), so the Pin key can show it; false when absent. */
   readonly pinned: boolean;
+  /** Whole-clip repeat is on for the current loaded clip; false when absent. */
+  readonly loopVideo: boolean;
+  /** Start of an A–B loop (seconds >= 0), or null when none is set. */
+  readonly loopA: number | null;
+  /** End of an active A–B loop (seconds > loopA), or null when not active. */
+  readonly loopB: number | null;
 };
 
 export type ErrorReport = Envelope & {
@@ -195,6 +211,13 @@ function list<T>(raw: Raw, key: string, item: (value: unknown) => T): T[] {
   return (value as unknown[]).map(item);
 }
 
+function nonNegSeconds(value: unknown, what: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > MAX_TIME_S) {
+    fail(`${what} must be a number from 0 to ${MAX_TIME_S}`);
+  }
+  return value as number;
+}
+
 function readIntent(raw: Raw, env: Envelope, type: IntentType): Intent {
   switch (type) {
     case "speed.set":
@@ -218,6 +241,14 @@ function readIntent(raw: Raw, env: Envelope, type: IntentType): Intent {
     }
     case "pin.set":
       return { ...env, type, pinned: bool(raw, "pinned") };
+    case "loop.video": {
+      const enabled = raw.enabled;
+      if (enabled === undefined) return { ...env, type };
+      if (typeof enabled !== "boolean") fail("enabled must be true or false");
+      return { ...env, type, enabled: enabled as boolean };
+    }
+    case "loop.ab":
+    case "loop.clear":
     case "speed.reset":
     case "quality.reset":
     case "transport.toggle":
@@ -235,6 +266,10 @@ function readState(raw: Raw, env: Envelope): StateReport {
   }
   const qualityAuto = raw.qualityAuto;
   if (qualityAuto !== null && typeof qualityAuto !== "boolean") fail("qualityAuto must be true, false or null");
+  const loopVideo = bool(raw, "loopVideo", false);
+  const loopA = raw.loopA === undefined || raw.loopA === null ? null : nonNegSeconds(raw.loopA, "loopA");
+  const loopB = raw.loopB === undefined || raw.loopB === null ? null : nonNegSeconds(raw.loopB, "loopB");
+  if (loopB !== null && (loopA === null || loopB <= loopA)) fail("loopB must be greater than loopA");
   return {
     ...env,
     type: "state",
@@ -253,7 +288,10 @@ function readState(raw: Raw, env: Envelope): StateReport {
     playing: bool(raw, "playing"),
     adPlaying: bool(raw, "adPlaying"),
     capabilities,
-    pinned: bool(raw, "pinned", false)
+    pinned: bool(raw, "pinned", false),
+    loopVideo,
+    loopA,
+    loopB
   };
 }
 

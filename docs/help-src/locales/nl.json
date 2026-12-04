@@ -115,15 +115,15 @@
     "companionInstall": {
       "title": "Installeer Fadester Companion",
       "text": {
-        "windows": "Download **Fadester Companion** uit de Microsoft Store, of vink het aan in [Fadester Suite Setup](ext:suiteReleases). Open het via het Startmenu. Met de knop **{{companion:help}}** rechtsboven in het venster kom je altijd weer hier.",
-        "mac": "Pak [**Fadester Companion**](ext:suiteReleases) voor Mac uit en zet het in Apps. De eerste keer houdt macOS het tegen: open **Systeeminstellingen → Privacy en beveiliging** en klik op **Toch openen**. Met de knop **{{companion:help}}** rechtsboven in het venster kom je altijd weer hier."
+        "windows": "Download **Fadester Companion** uit de [Microsoft Store](ext:msStore), of vink het aan in [Fadester Suite Setup](page:setup). Open het via het Startmenu. Met de knop **{{companion:help}}** rechtsboven in het venster kom je altijd weer hier.",
+        "mac": "Download [**Fadester Companion** voor Mac](ext:suiteReleases) (**arm64** voor Apple silicon, **x64** voor Intel), pak het uit en zet **Fadester Companion.app** in Apps. De eerste keer houdt macOS het tegen: open **Systeeminstellingen → Privacy en beveiliging** en klik op **Toch openen**. Met de knop **{{companion:help}}** rechtsboven in het venster kom je altijd weer hier."
       },
       "callout": "{{companion:help}} zit hier"
     },
     "deckInstall": {
       "title": "Installeer Fadester for OBS",
       "text": {
-        "windows": "Vink **Fadester for OBS** aan in [Fadester Suite Setup](ext:suiteReleases), of download het via de Elgato Marketplace in de Stream Deck-app. Het is gratis.",
+        "windows": "Vink **Fadester for OBS** aan in [Fadester Suite Setup](page:setup), of download het via de Elgato Marketplace in de Stream Deck-app. Het is gratis.",
         "mac": "Open in de Stream Deck-app de Elgato Marketplace en download **Fadester for OBS**. Het is gratis."
       },
       "callout": "Fadester for OBS"
@@ -173,7 +173,7 @@
         "install": {
           "title": "Installeer Midi Fadester",
           "text": {
-            "windows": "Vink **Midi Fadester** aan in [Fadester Suite Setup](ext:suiteReleases), of start het eigen installatieprogramma van de [downloadpagina van Midi Fadester](ext:mfReleases). Open daarna OBS.",
+            "windows": "Vink **Midi Fadester** aan in [Fadester Suite Setup](page:setup), of start het eigen installatieprogramma van de [downloadpagina van Midi Fadester](ext:mfReleases). Open daarna OBS.",
             "mac": "Download het Mac-installatieprogramma (het bestand dat eindigt op **.pkg**) van de [downloadpagina van Midi Fadester](ext:mfReleases), open het en volg de stappen. Open daarna OBS."
           },
           "callout": {
@@ -279,7 +279,7 @@
         "install": {
           "title": "Installeer Fadester for OBS",
           "text": {
-            "windows": "Klik in OpenDeck op **Plugins** en installeer **Fadester for OBS** uit de lijst. Of sluit eerst OpenDeck af en vink dan in [Fadester Suite Setup](ext:suiteReleases) in de lijst, direct onder Fadester for OBS, **Fadester for OBS aan OpenDeck toevoegen** aan.",
+            "windows": "Klik in OpenDeck op **Plugins** en installeer **Fadester for OBS** uit de lijst. Of sluit eerst OpenDeck af en vink dan in [Fadester Suite Setup](page:setup) in de lijst, direct onder Fadester for OBS, **Fadester for OBS aan OpenDeck toevoegen** aan.",
             "mac": "Klik in OpenDeck op **Plugins** en installeer **Fadester for OBS** uit de lijst."
           },
           "callout": "Fadester for OBS"
@@ -387,7 +387,7 @@
       "tile": "VJster",
       "tileNote": "YouTube-snelheid vanaf je bediening",
       "title": "VJster",
-      "lead": "VJster is een gratis Chrome-extensie: verander de snelheid en kwaliteit van een YouTube-video vanaf een Stream Deck, een TourBox of de Fadester Desk, met de muis als je geen controller hebt.",
+      "lead": "VJster is een gratis Chrome-extensie met een zijpaneel voor YouTube: verander de snelheid, herhaal een video of A–B-stuk en stel de kwaliteit in vanaf een Stream Deck, een TourBox, de Fadester Desk of het zijpaneel zelf.",
       "steps": {
         "add": {
           "title": "Voeg VJster toe aan Chrome",
@@ -400,8 +400,8 @@
         "controls": {
           "title": "De bediening",
           "text": {
-            "windows": "In Stream Deck heeft Fadester for OBS de bediening van VJster: **{{action:vjster-speed}}** voor een draaiknop, **{{action:vjster-speed-step}}** en **{{action:vjster-speed-preset}}** voor toetsen op een deck met 15 toetsen of een Mini. Met Fadester Companion actief: de **{{ui:tbKnob}}** op een TourBox, de rechterstick op een Xbox-controller en de rij **{{ui:deskSpeed}}** van de Fadester Desk, die eerst verborgen is: vink **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**.",
-            "mac": "In Stream Deck heeft Fadester for OBS de bediening van VJster: **{{action:vjster-speed}}** voor een draaiknop, **{{action:vjster-speed-step}}** en **{{action:vjster-speed-preset}}** voor toetsen op een deck met 15 toetsen of een Mini. Met Fadester Companion actief: de **{{ui:tbKnob}}** op een TourBox en de rij **{{ui:deskSpeed}}** van de Fadester Desk, die eerst verborgen is: vink **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**."
+            "windows": "Klik op het pictogram van VJster in de werkbalk van Chrome om het **zijpaneel** te openen (snelheid, **Video herhalen**, **A–B-lus**, kwaliteit, **Tabblad vastzetten** en instellingen). In Stream Deck heeft Fadester for OBS de bedieningen van VJster: **{{action:vjster-speed}}** voor een draaiknop, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** en **{{action:vjster-loop}}** voor toetsen. Met Fadester Companion actief: de **{{ui:tbKnob}}** op een TourBox (**Side + indrukken** herhaalt), de rechterstick en **Menu** (herhalen) op een Xbox-controller en de rij **{{ui:deskSpeed}}** van de Fadester Desk (vink **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**).",
+            "mac": "Klik op het pictogram van VJster in de werkbalk van Chrome om het **zijpaneel** te openen (snelheid, **Video herhalen**, **A–B-lus**, kwaliteit, **Tabblad vastzetten** en instellingen). In Stream Deck heeft Fadester for OBS de bedieningen van VJster: **{{action:vjster-speed}}** voor een draaiknop, **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** en **{{action:vjster-loop}}** voor toetsen. Met Fadester Companion actief: de **{{ui:tbKnob}}** op een TourBox (**Side + indrukken** herhaalt) en de rij **{{ui:deskSpeed}}** van de Fadester Desk (vink **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**)."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "Verander de snelheid",
           "text": {
-            "windows": "Draai **{{action:vjster-speed}}** op je Stream Deck of druk op **{{action:vjster-speed-step}}**. Of draai de **{{ui:tbKnob}}** op een TourBox, duw de rechterstick van een Xbox-controller naar links of rechts, of klik op een snelheid in de rij **{{ui:deskSpeed}}** van de Fadester Desk.",
-            "mac": "Draai **{{action:vjster-speed}}** op je Stream Deck of druk op **{{action:vjster-speed-step}}**. Of draai de **{{ui:tbKnob}}** op een TourBox, of klik op een snelheid in de rij **{{ui:deskSpeed}}** van de Fadester Desk."
+            "windows": "Klik in het **zijpaneel** op een snelheid of op **Video herhalen**, draai **{{action:vjster-speed}}** of druk op **{{action:vjster-speed-step}}** op je Stream Deck, draai de **{{ui:tbKnob}}** op een TourBox, duw de rechterstick van een Xbox-controller naar links of rechts, of klik op een snelheid in de rij **{{ui:deskSpeed}}** van de Fadester Desk.",
+            "mac": "Klik in het **zijpaneel** op een snelheid of op **Video herhalen**, draai **{{action:vjster-speed}}** of druk op **{{action:vjster-speed-step}}** op je Stream Deck, draai de **{{ui:tbKnob}}** op een TourBox, of klik op een snelheid in de rij **{{ui:deskSpeed}}** van de Fadester Desk."
           },
           "see": "De video speelt sneller of langzamer. Op een Stream Deck staat de nieuwe snelheid op de toets of boven de draaiknop.",
           "callout": "Draai om de snelheid te veranderen"
@@ -424,11 +424,11 @@
       "notes": {
         "not-connected": {
           "title": "VJster zegt dat het niet verbonden is",
-          "text": "Klik op het pictogram van VJster in de werkbalk van Chrome (staat het er niet, dan onder het puzzelstukje) en daarna onderaan op **Opties**. De bovenste regel zegt of VJster verbonden is.\n**Niet verbonden.** betekent dat geen programma met VJster antwoordt op deze computer. Start Fadester Companion en controleer of de bediening aan staat, of open Stream Deck of OpenDeck met Fadester for OBS en toon een pagina met een VJster-toets of -draaiknop.\n**Verbindingspoort** op de optiepagina moet dezelfde zijn als in de VJster-instellingen van dat programma: 48150, tenzij je die hebt gewijzigd."
+          "text": "Klik op het pictogram van VJster in de werkbalk van Chrome (staat het er niet, dan onder het puzzelstukje) om het **zijpaneel** te openen. De knoppen voor snelheid, herhalen en kwaliteit in het zijpaneel werken in Chrome ook zonder verbonden bedieningsprogramma; open onderaan **Instellingen en verbinding** om de hardwareverbinding te controleren.\n**Niet verbonden.** betekent dat geen programma met VJster antwoordt op deze computer. Start Fadester Companion en controleer of de bediening aan staat, of open Stream Deck of OpenDeck met Fadester for OBS en toon een pagina met een VJster-toets of -draaiknop.\n**Verbindingspoort** onder **Instellingen en verbinding** moet dezelfde zijn als in de VJster-instellingen van dat programma: 48150, tenzij je die hebt gewijzigd."
         },
         "opendeck": {
           "title": "VJster in OpenDeck",
-          "text": "Fadester for OBS werkt zoals het is in OpenDeck, VJster inbegrepen. In de actielijst van OpenDeck staan dezelfde VJster-acties onder **Fadester for OBS**: sleep **{{action:vjster-speed}}** naar een draaiknop, of **{{action:vjster-speed-step}}** naar een toets. Hoe je OpenDeck instelt, lees je bij [OpenDeck](page:opendeck)."
+          "text": "Fadester for OBS werkt zoals het is in OpenDeck, VJster inbegrepen. Sleep uit **Fadester for OBS** in de actielijst van OpenDeck **{{action:vjster-speed}}** naar een draaiknop en **{{action:vjster-speed-step}}** of **{{action:vjster-loop}}** naar een toets. Hoe je OpenDeck instelt, lees je bij [OpenDeck](page:opendeck)."
         },
         "safe-browsing": {
           "title": "Chrome zegt dat geoptimaliseerde bescherming VJster niet vertrouwt",
@@ -462,7 +462,7 @@
             "fade": "**{{ui:deskFade}}**: laat de **{{ui:obsPreview}}** met je overgang overgaan in het **{{ui:obsProgram}}**.",
             "blackout": "**{{ui:deskBlackout}}**: het publiek ziet zwart. Klik op **{{ui:deskEndBlackout}}** om het beeld terug te halen.",
             "bpm": "**BPM**, **{{ui:deskTap}}** en **{{ui:deskHoldBpm}}**: het tempo dat beat-effecten volgen.",
-            "speed": "**{{ui:deskSpeed}}** (optioneel): de snelheid van een VJster-video. Om dit te tonen, vink je **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**."
+            "speed": "**{{ui:deskSpeed}}** (optioneel): de snelheid en het herhalen van een VJster-video. Om dit te tonen, vink je **{{ui:deskShowSpeed}}** aan op het tabblad **{{ui:mfAdvanced}}** van **{{ui:obsTools}} → Midi Fadester**."
           }
         },
         "studio": {
@@ -545,6 +545,10 @@
       "title": "Fadester Suite Setup",
       "lead": "Korte uitleg bij elke pagina van de setup, het vervangen van oude plug-ins en het verwijderen van de suite.",
       "topics": {
+        "get": {
+          "title": "Download Fadester Suite Setup",
+          "text": "Download **{{build:suiteInstaller}}** van de [downloadpagina van Fadester Suite](ext:suiteReleases) en open het bestand. Eén installatieprogramma installeert de onderdelen die je aanvinkt: Midi Fadester voor OBS, Fadester for OBS voor Stream Deck en OpenDeck, Fadester Companion en de koppeling naar de Chrome Web Store voor VJster."
+        },
         "choose": {
           "title": "Kies wat er geïnstalleerd wordt",
           "text": "Setup vinkt vooraf aan wat deze pc nodig heeft. Pas gerust aan en klik rechtsonder op **Installeren**. **Fadester for OBS aan OpenDeck toevoegen** staat direct onder Fadester for OBS — sluit OpenDeck eerst af.\nOudere kopieën vervangt setup vanzelf tijdens Installeren (geen extra vakje; klik op Fadester for OBS of **Fadester for OBS aan OpenDeck toevoegen** om onderin te zien wat er gebeurt). In OpenDeck maakt setup eerst een back-up en blijven je knoppen behouden ([Oudere plug-ins in OpenDeck vervangen](page:setup#opendeck-upgrade)); in Stream Deck gaat een ongebruikte losse VJster-map naar een gedateerde back-up ([terugzetten](page:setup#put-back)).\nSetup vraagt hiervoor nooit om Stream Deck of OpenDeck te sluiten — staat er een open, dan verandert daar niets en geeft de laatste pagina aan dat je die moet sluiten en setup opnieuw moet draaien.",

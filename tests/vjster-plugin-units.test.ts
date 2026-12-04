@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { CoalesceClock } from "../src/vjster/shared/coalesce.js";
 import type { StateReport, Target } from "../src/vjster/shared/protocol.js";
 import {
+  LOOP_PENDING_MS,
+  LoopController,
   PENDING_MS,
   PinController,
   QualityDialController,
@@ -20,6 +22,7 @@ import { Hub, type ServerLike } from "../src/vjster/plugin/hub.js";
 import { LinkPortInUseError, type IntentBody, type LinkEvent, type LinkServerOptions } from "../src/vjster/plugin/link-server.js";
 import {
   globalSettings,
+  loopSettings,
   qualityDialSettings,
   qualityPresetSettings,
   speedDialSettings,
@@ -45,8 +48,11 @@ const state = (extra: Partial<StateReport> = {}): StateReport => ({
   host: "www.youtube.com",
   playing: true,
   adPlaying: false,
-  capabilities: ["speed", "quality", "transport"],
+  capabilities: ["speed", "quality", "transport", "loop"],
   pinned: false,
+  loopVideo: false,
+  loopA: null,
+  loopB: null,
   ...extra
 });
 const connected = (s: StateReport | null = state()): TargetView => ({ status: "connected", state: s });
@@ -198,6 +204,10 @@ describe("settings (D-7, R-LNK-1)", () => {
     expect(speedStepSettings({ direction: 7 }).direction).toBe(1);
     expect(qualityPresetSettings({ level: "HD720" }).level).toBe("auto");
     expect(transportSettings({ target: "both" }).target).toBe("both");
+    expect(loopSettings({})).toEqual({ mode: "video", target: "browser" });
+    expect(loopSettings({ mode: "ab", target: "both" })).toEqual({ mode: "ab", target: "both" });
+    expect(loopSettings({ mode: "clear", target: "obs" })).toEqual({ mode: "clear", target: "obs" });
+    expect(loopSettings({ mode: "bogus", target: "tv" })).toEqual({ mode: "video", target: "browser" });
   });
 
   it("reads plugin-wide settings safely", () => {
@@ -905,5 +915,88 @@ describe("measured widths (PLAN.md 8.2, R-I18N-4)", () => {
     expect(svg).toMatch(/font-family="Segoe UI, Yu Gothic UI,[^"]*"[^>]*>ページなし</);
     expect(svg).not.toMatch(/letter-spacing="[^"]*">ページなし</);
     expect(svg).toMatch(/letter-spacing="1">OBS</);
+  });
+});
+
+describe("LoopController (Loop Clip, A–B Loop, Clear A–B, Both latch & ad rules)", () => {
+  it("toggles Loop Clip with deterministic Both latch on rapid presses and syncs mismatched targets", () => {
+    const { hub, sent } = fakeHub({
+      browser: connected(state({ loopVideo: true })),
+      obs: connected(state({ target: "obs", loopVideo: false }))
+    });
+    const s = sink();
+    const clock = fakeClock();
+    const c = new LoopController(hub, s, loopSettings({ mode: "video", target: "both" }), clock);
+    c.render();
+    expect(words(s.last())).toContain("SYNC LOOPING");
+
+    // Out-of-sync targets (browser=true, obs=false): first press drives BOTH to true.
+    c.press();
+    expect(sent.map((m) => [m.target, m.body])).toEqual([
+      ["browser", { type: "loop.video", enabled: true }],
+      ["obs", { type: "loop.video", enabled: true }]
+    ]);
+
+    // Rapid second press BEFORE any state report arrives inverts the optimistic latch -> drives BOTH to false.
+    c.press();
+    expect(sent.slice(2).map((m) => [m.target, m.body])).toEqual([
+      ["browser", { type: "loop.video", enabled: false }],
+      ["obs", { type: "loop.video", enabled: false }]
+    ]);
+    expect(words(s.last())).toContain("SYNC LOOP");
+
+    // Latch expires cleanly after LOOP_PENDING_MS when unanswered.
+    clock.advance(LOOP_PENDING_MS + 5);
+    expect(words(s.last())).toContain("SYNC LOOPING");
+  });
+
+  it("allows Loop Clip during ads with immediate answer clearing latch, refuses A–B during ads, and renders A–B & Clear states", () => {
+    const { hub, sent } = fakeHub({ browser: connected(state({ adPlaying: true, loopVideo: false })) });
+    const s = sink();
+    const clock = fakeClock();
+    const videoKey = new LoopController(hub, s, loopSettings({ mode: "video" }), clock);
+    videoKey.press();
+    expect(sent.at(-1)?.body).toEqual({ type: "loop.video", enabled: true });
+    hub.views.browser = connected(state({ adPlaying: true, loopVideo: true, inReplyTo: sent.at(-1)!.id }));
+    videoKey.render();
+    expect(words(s.last())).toContain("LOOPING");
+
+    // A–B mode dims and alerts during an ad without sending loop.ab.
+    const abKey = new LoopController(hub, s, loopSettings({ mode: "ab" }), clock);
+    abKey.render();
+    expect(s.last()).toContain('fill="#8a8aa0"');
+    const before = sent.length;
+    abKey.press();
+    expect(s.alerts).toBe(1);
+    expect(sent).toHaveLength(before);
+
+    // Once ad ends, A–B key shows SET A -> A timestamp + SET B -> A–B range, and Clear key lights when A is set.
+    hub.views.browser = connected(state({ adPlaying: false, loopA: null, loopB: null }));
+    abKey.render();
+    expect(words(s.last())).toEqual(["A–B", "SET A"]);
+    abKey.press();
+    expect(sent.at(-1)?.body).toEqual({ type: "loop.ab" });
+
+    hub.views.browser = connected(state({ loopA: 72, loopB: null }));
+    abKey.render();
+    expect(words(s.last())).toEqual(["1:12", "SET B"]);
+
+    const clearKey = new LoopController(hub, s, loopSettings({ mode: "clear" }), clock);
+    clearKey.render();
+    expect(s.last()).toContain('stroke-width="6"');
+    expect(words(s.last())).toEqual(["A–B", "CLEAR A–B"]);
+    clearKey.press();
+    expect(sent.at(-1)?.body).toEqual({ type: "loop.clear" });
+
+    hub.views.browser = connected(state({ loopA: 12, loopB: 24 }));
+    abKey.render();
+    expect(words(s.last())).toEqual(["A–B", "0:12–0:24"]);
+    expect(s.last()).toContain('stroke-width="6"');
+
+    // Live / unloopable stream (no "loop" capability) dims and alerts.
+    hub.views.browser = connected(state({ capabilities: ["speed", "transport"] }));
+    videoKey.render();
+    videoKey.press();
+    expect(s.alerts).toBe(2);
   });
 });

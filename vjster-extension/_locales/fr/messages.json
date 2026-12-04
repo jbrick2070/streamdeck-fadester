@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Pilotez vitesse et qualité des vidéos Chrome avec Stream Deck, OpenDeck, TourBox ou une manette Xbox. Ne parle qu'à cet ordinateur."
+    "message": "Réglez vitesse, boucle et qualité YouTube dans le panneau latéral ou depuis Stream Deck, OpenDeck, TourBox ou Xbox."
   },
   "htmlLang": {
     "message": "fr"
@@ -9,10 +9,10 @@
     "message": "Options de VJster"
   },
   "companionNote": {
-    "message": "VJster a besoin d'un programme gratuit sur cet ordinateur : Fadester for OBS (pour Stream Deck ou OpenDeck) ou Fadester Companion. L'ancien plugin VJster fonctionne aussi. Sans lui, seuls les raccourcis clavier ci-dessous fonctionnent."
+    "message": "Contrôlez la vidéo dans le panneau latéral de VJster, ou connectez Fadester for OBS (Stream Deck ou OpenDeck) ou Fadester Companion (TourBox ou manette Xbox, ou l'ancien plugin VJster) sur cet ordinateur."
   },
   "linkGet": {
-    "message": "Téléchargements"
+    "message": "Guide d’installation"
   },
   "linkHelpSite": {
     "message": "Aide Fadester"
@@ -39,13 +39,13 @@
     "message": "Piloter les vidéos sur tous les sites, pas seulement YouTube"
   },
   "allSitesNote": {
-    "message": "Vitesse seulement : la qualité nécessite le lecteur YouTube. Décochez pour garder VJster sur YouTube uniquement."
+    "message": "Vitesse et boucle : la qualité nécessite le lecteur YouTube. Décochez pour limiter VJster à YouTube."
   },
   "hotkeys": {
     "message": "Raccourcis clavier"
   },
   "hotkeysNote": {
-    "message": "[ plus lent, ] plus rapide, \\ retour à 1×. Désactivé tant que vous ne l’activez pas. Ignoré pendant que vous saisissez du texte dans un champ. Fonctionne sans Stream Deck ni autre programme."
+    "message": "[ moins vite, ] plus vite, \\ retour à 1×, ; boucler le clip. Désactivé par défaut. Ignoré dans les champs de texte."
   },
   "statusLinkUp": {
     "message": "Connecté à VJster sur le port $PORT$.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "Aucun onglet avec une vidéo pour l’instant. Ouvrez une vidéo YouTube."
   },
-  "popupOptions": {
-    "message": "Options"
+  "panelPlay": {
+    "message": "Lecture"
+  },
+  "panelPause": {
+    "message": "Pause"
+  },
+  "panelLoopClip": {
+    "message": "Boucler le clip"
+  },
+  "panelLoopClipOn": {
+    "message": "Clip en boucle"
+  },
+  "panelPin": {
+    "message": "Épingler"
+  },
+  "panelPinned": {
+    "message": "Épinglé"
+  },
+  "panelSetA": {
+    "message": "Point A"
+  },
+  "panelSetB": {
+    "message": "Point B (dès $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Effacer"
+  },
+  "panelSpeedLabel": {
+    "message": "Vitesse"
+  },
+  "panelQualityLabel": {
+    "message": "Qualité"
+  },
+  "panelQualityAuto": {
+    "message": "Auto"
+  },
+  "panelSettingsHeading": {
+    "message": "Réglages et liaison"
   }
 }

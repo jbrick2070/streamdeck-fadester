@@ -1,6 +1,6 @@
 # Fadester for OBS
 
-**Fadester for OBS 1.7.0** puts OBS Studio on your Stream Deck: scenes, transitions, sources, filters and audio on keys and dials. It talks to OBS's built-in WebSocket server, so the main controls need no MIDI desk and no extra OBS plugin. Fourteen ready-made layouts. Thirteen languages.
+**Fadester for OBS 1.8.0** puts OBS Studio on your Stream Deck: scenes, transitions, sources, filters and audio on keys and dials. It talks to OBS's built-in WebSocket server, so the main controls need no MIDI desk and no extra OBS plugin. Fourteen ready-made layouts. Thirteen languages.
 
 > **Setting up the whole Fadester Suite?** Start with **[docs/START-HERE.md](docs/START-HERE.md)**: what to install for your controller and the first-run OBS settings.
 
@@ -27,7 +27,7 @@ Quick start in other languages: [Deutsch](docs/quickstart/de.md#fadester-for-obs
 ## Good to know
 
 - **Needs** Stream Deck 7.6 or later (6.x is not supported) on Windows 10 or later or macOS 13.5 or later, and OBS Studio with its WebSocket server on (tested with OBS 33). Works on a Stream Deck, Stream Deck +, Stream Deck Mini and Stream Deck Neo.
-- **One plugin, two products.** From 0.9.0 this plugin also carries [VJster](docs/vjster/README.md): speed and quality controls for the video playing in Chrome or in an OBS browser source, named **VJster Speed** and so on in the same action list ([docs/SUITE.md](docs/SUITE.md)). VJster is still released on its own for decks with no OBS.
+- **One plugin, two products.** From 0.9.0 this plugin also carries [VJster](docs/vjster/README.md): speed, quality and loop controls for the video playing in Chrome or in an OBS browser source, named **VJster Speed**, **VJster Loop** and so on in the same action list ([docs/SUITE.md](docs/SUITE.md)). VJster is still released on its own for decks with no OBS.
 - **Only Fadester Starter offers itself.** When the plugin installs, Stream Deck offers to add **Fadester Starter** for your deck (Stream Deck +, 15 keys or Mini); it does not switch to it by itself, and if you say no nothing is added. Every other layout arrives the first time you open it, so your profile list stays yours.
 - **Upgrading from 0.9.x or earlier?** Up to 0.9.x the plugin had another ID (`com.jbrick2070.fadester-for-obs`), and Stream Deck holds the old and the new one as two plugins, so uninstall the old one first, then install this one. In Stream Deck, click the gear icon (top right of the window) to open **Preferences**. Back up your profiles first (**Profiles** tab, **Create Backup…**) and note any settings you changed on the old keys; then choose the **Plugins** tab, select the older **Fadester for OBS** in the list (the lower version number) and click the minus button (**−**) at the bottom left of the list. (The **Plugins** tab in the main window's right-hand panel only lists Marketplace plugins and cannot uninstall.) Then install the `.streamDeckPlugin` from this page (Fadester Suite Setup adds no second copy while the old one is still there). The new plugin has settings of its own: let it sign in to OBS again. Keys and dials placed from the old plugin show a question mark and need placing again, or open a ready-made layout. The standalone VJster ID has not changed.
 

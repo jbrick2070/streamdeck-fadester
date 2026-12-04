@@ -44,6 +44,10 @@
     "Name": "Play / Pause",
     "Tooltip": "Play or pause the video."
   },
+  "com.jbrick2070.vjster.loop": {
+    "Name": "Loop",
+    "Tooltip": "Repeat the current video, or mark and repeat an A–B section."
+  },
   "Localization": {
     "statusPortInUse": "PORT IN USE",
     "statusExtensionOff": "EXTENSION OFF",
@@ -67,6 +71,11 @@
     "pinTab": "PIN TAB",
     "playing": "PLAYING",
     "paused": "PAUSED",
+    "loop": "LOOP",
+    "looping": "LOOPING",
+    "setA": "SET A",
+    "setB": "SET B",
+    "clearAb": "CLEAR A–B",
     "captionObs": "OBS {word}",
     "captionSync": "SYNC {word}",
     "pi": {
@@ -88,6 +97,10 @@
       "fieldExtendedShort": "Extended range",
       "fieldLevel": "Level",
       "levelAuto": "Auto",
+      "fieldLoopMode": "Mode",
+      "loopModeVideo": "Loop clip",
+      "loopModeAb": "A–B loop",
+      "loopModeClear": "Clear A–B",
       "targetBrowser": "Chrome tab",
       "targetObs": "OBS page",
       "targetBoth": "Both",

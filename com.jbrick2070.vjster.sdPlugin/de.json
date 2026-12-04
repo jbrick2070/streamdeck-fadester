@@ -44,6 +44,10 @@
     "Name": "Wiedergabe / Pause",
     "Tooltip": "Das Video abspielen oder anhalten."
   },
+  "com.jbrick2070.vjster.loop": {
+    "Name": "Schleife",
+    "Tooltip": "Wiederholt das aktuelle Video oder markiert und wiederholt einen A–B-Abschnitt."
+  },
   "Localization": {
     "statusPortInUse": "PORT BELEGT",
     "statusExtensionOff": "ERWEITERUNG AUS",
@@ -67,6 +71,11 @@
     "pinTab": "ANHEFTEN",
     "playing": "LÄUFT",
     "paused": "PAUSE",
+    "loop": "SCHLEIFE",
+    "looping": "SCHLEIFE AN",
+    "setA": "A SETZEN",
+    "setB": "B SETZEN",
+    "clearAb": "A–B LÖSCHEN",
     "captionObs": "OBS {word}",
     "captionSync": "SYNC {word}",
     "pi": {
@@ -88,6 +97,10 @@
       "fieldExtendedShort": "Erweiterter Bereich",
       "fieldLevel": "Stufe",
       "levelAuto": "Auto",
+      "fieldLoopMode": "Modus",
+      "loopModeVideo": "Video wiederholen",
+      "loopModeAb": "A–B-Schleife",
+      "loopModeClear": "A–B löschen",
       "targetBrowser": "Chrome-Tab",
       "targetObs": "OBS-Seite",
       "targetBoth": "Beide",

@@ -69,9 +69,11 @@ describe("page address (R-OBS-2)", () => {
     expect(setupProblem(readParams(`?v=${VIDEO}`, `#token=${TOKEN}`, ""))).toBeNull();
   });
 
-  it("asks the embed to autoplay without controls, and loops a single video as a playlist of one", () => {
+  it("asks the embed to autoplay without controls, keeps playlist loop on YT.Player, and lets VJster own single-video loop", () => {
     const vars = playerVars(readParams(`?v=${VIDEO}&loop=1&mute=1&start=5`, "", ""), "http://127.0.0.1:48150");
-    expect(vars).toMatchObject({ autoplay: 1, controls: 0, mute: 1, start: 5, loop: 1, playlist: VIDEO, origin: "http://127.0.0.1:48150" });
+    expect(vars).toMatchObject({ autoplay: 1, controls: 0, mute: 1, start: 5, origin: "http://127.0.0.1:48150" });
+    expect(vars.loop).toBeUndefined();
+    expect(vars.playlist).toBeUndefined();
     const list = playerVars(readParams("?list=PLabcdefghij&loop=1", "", ""), "o");
     expect(list).toMatchObject({ listType: "playlist", list: "PLabcdefghij", loop: 1 });
     expect(list.playlist).toBeUndefined();
@@ -856,5 +858,64 @@ describe("the page's start-up (R-OBS-2)", () => {
     y.ready();
     expect(y.shown[y.shown.length - 1]).toMatch(/did not load/);
     page2?.stop();
+  });
+
+  it("lets VJster control single-video ?loop=1&start=5 on and off at runtime, and wraps playlist items before rollover", () => {
+    const x = env(`?v=${VIDEO}&loop=1&start=5`, `#token=${TOKEN}`);
+    let time = 40;
+    const seeks: number[] = [];
+    let state = 1;
+    let videoId = VIDEO;
+    let playlistIndex = 0;
+    const player: EmbedPlayer = {
+      getPlaybackRate: () => 1,
+      getAvailablePlaybackRates: () => [0.5, 1, 2],
+      setPlaybackRate: () => undefined,
+      getPlayerState: () => state,
+      getVideoData: () => ({ title: "Clip", video_id: videoId }),
+      getCurrentTime: () => time,
+      getDuration: () => 40.1,
+      getPlaylistIndex: () => playlistIndex,
+      seekTo: (s) => {
+        seeks.push(s);
+        time = s;
+        state = 1;
+      },
+      playVideo: () => {
+        state = 1;
+      },
+      pauseVideo: () => {
+        state = 2;
+      }
+    };
+    x.e.createPlayer = (_id, o) => {
+      setTimeout(() => o.events.onReady({ data: 0 }), 0);
+      return player;
+    };
+    const page = bootPage(x.e)!;
+    x.ready();
+    page.playerReady(player);
+    expect(page.adapter.snapshot()).toMatchObject({ loopVideo: true, capabilities: ["speed", "transport", "loop"] });
+
+    // Near end wraps to start=5.
+    page.adapter.tick();
+    expect(seeks).toEqual([5]);
+
+    // Turning Loop Clip off at runtime genuinely stops repeating at the end.
+    page.adapter.handle({ v: 1, id: "off-1", target: "obs", type: "loop.video", enabled: false });
+    expect(page.adapter.snapshot().loopVideo).toBe(false);
+    time = 40.05;
+    state = 0;
+    page.stateChanged(0);
+    expect(seeks).toEqual([5]);
+
+    // Turn Loop Clip on, then advance playlist index/video: resets to false for the new item.
+    page.adapter.handle({ v: 1, id: "on-1", target: "obs", type: "loop.video", enabled: true });
+    expect(page.adapter.snapshot().loopVideo).toBe(true);
+    playlistIndex = 1;
+    videoId = "dQw4w9WgXcQ";
+    page.stateChanged(-1);
+    expect(page.adapter.snapshot().loopVideo).toBe(false);
+    page.stop();
   });
 });

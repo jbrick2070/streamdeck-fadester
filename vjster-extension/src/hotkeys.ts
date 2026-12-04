@@ -26,10 +26,11 @@ import { readMediaFacts, type BridgeDocument } from "./bridge-core.js";
 import { ALL_SITES_KEY, HOTKEYS_KEY, allSitesWanted, hotkeysWanted } from "./settings.js";
 import { isYouTubeHost } from "./youtube.js";
 
-/** The keys, as `KeyboardEvent.key` names them (the character the layout types, so a layout with [ ] \ elsewhere works). */
+/** The keys, as `KeyboardEvent.key` names them (the character the layout types, so a layout with [ ] \ ; elsewhere works). */
 export const KEY_SLOWER = "[";
 export const KEY_FASTER = "]";
 export const KEY_RESET = "\\";
+export const KEY_LOOP = ";";
 
 /**
  * The intent for a key, or null for any other key. `extended` writes the rate straight to the element, which allows
@@ -46,6 +47,8 @@ export function hotkeyIntent(key: string, id: string, extended: boolean): Intent
       return { ...envelope, type: "speed.step", delta: DEFAULT_STEP, direct: extended, hold: true };
     case KEY_RESET:
       return { ...envelope, type: "speed.reset" };
+    case KEY_LOOP:
+      return { ...envelope, type: "loop.video" };
     default:
       return null;
   }
@@ -75,19 +78,24 @@ export function isEditableTarget(target: unknown): boolean {
   return typeof role === "string" && role.toLowerCase().split(/\s+/).some((token) => EDITABLE_ROLES.has(token));
 }
 
-/** The key each of the three physical keys stands for, used only where the layout types a non-Latin letter there. */
-const KEY_BY_CODE: Readonly<Record<string, string>> = { BracketLeft: KEY_SLOWER, BracketRight: KEY_FASTER, Backslash: KEY_RESET };
+/** The key each of the four physical keys stands for, used only where the layout types a non-Latin letter there. */
+const KEY_BY_CODE: Readonly<Record<string, string>> = {
+  BracketLeft: KEY_SLOWER,
+  BracketRight: KEY_FASTER,
+  Backslash: KEY_RESET,
+  Semicolon: KEY_LOOP
+};
 
 /**
  * The hotkey a keydown stands for, or null. The character the layout types (`key`) decides first, so a layout that
- * types [ ] \ elsewhere works and one that types something else on those keys (German ü + #, French ^ $ *) keeps it.
- * Only when that character is a single letter of a non-Latin script (Russian х ъ, Ukrainian х ї ґ) is the physical key
- * (`code`) read instead: those layouts have no [ ] on the keyboard at all. A capital (Shift) is a shifted character
+ * types [ ] \ ; elsewhere works and one that types something else on those keys (German ü + #, French ^ $ *) keeps it.
+ * Only when that character is a single letter of a non-Latin script (Russian х ъ ж, Ukrainian х ї ґ ж) is the physical key
+ * (`code`) read instead: those layouts have no [ ] ; on the keyboard at all. A capital (Shift) is a shifted character
  * there, as { is on a US layout, and is not taken.
  */
 export function hotkeyOf(event: Pick<KeyLike, "key" | "code" | "shiftKey">): string | null {
   const k = event.key;
-  if (k === KEY_SLOWER || k === KEY_FASTER || k === KEY_RESET) return k;
+  if (k === KEY_SLOWER || k === KEY_FASTER || k === KEY_RESET || k === KEY_LOOP) return k;
   // A keydown made by a script (Chrome's autofill sends one) may have no key at all.
   if (typeof k !== "string") return null;
   // Cheap first: one character (two UTF-16 units at most) above Latin Extended-B, before any regular expression.
@@ -196,8 +204,8 @@ export function installHotkeys(win: HotkeyWindow, storage: HotkeyStorage, deps: 
     // The physical-key fallback (a non-Latin letter on the [ ] \ keys) takes no modifier at all, AltGr included: AltGr
     // and Option are allowed only because some layouts need them to type the character [ ] \ itself.
     if (hotkey !== event.key && (event.ctrlKey || event.altKey || altGraph)) return;
-    // Holding a step key keeps stepping; holding the reset key resets once.
-    if (event.repeat && hotkey === KEY_RESET) return;
+    // Holding a step key keeps stepping; holding the reset or loop key fires once per press.
+    if (event.repeat && (hotkey === KEY_RESET || hotkey === KEY_LOOP)) return;
     if (isEditableTarget(event.composedPath?.()[0] ?? event.target)) return;
     if (!win.document || !readMediaFacts(win.document).video) return;
     const intent = hotkeyIntent(hotkey, deps.newId(), extended);

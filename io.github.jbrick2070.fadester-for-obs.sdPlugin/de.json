@@ -130,6 +130,10 @@
     "Name": "VJster Wiedergabe / Pause",
     "Tooltip": "Das Video abspielen oder anhalten."
   },
+  "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
+    "Name": "VJster Schleife",
+    "Tooltip": "Wiederholt das aktuelle Video oder markiert und wiederholt einen A–B-Abschnitt."
+  },
   "Localization": {
     "statusUnreachable": "OBS läuft nicht oder der WebSocket-Server ist aus. In OBS: Werkzeuge > WebSocket-Servereinstellungen > WebSocket-Server aktivieren.",
     "statusUnreachableShort": "OBS nicht verbunden",

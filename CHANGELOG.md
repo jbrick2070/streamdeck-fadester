@@ -4,6 +4,37 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-03
+Fadester 1.8.0 brings **VJster video looping** to every controller in the suite by default, replaces VJster's tiny toolbar popup with a full **Chrome Side Panel**, and updates setup and store links across all 13 languages.
+
+This release ships Fadester for OBS 1.8.0, Fadester Companion 1.8.0, the VJster Chrome extension 1.8.0 and Fadester Suite Setup 1.8.0 (the standalone VJster plugin, built from source and not attached to the release, is 1.8.0 too): every product of the Fadester suite moves to 1.8.0 together, with Midi Fadester 1.8.0.
+
+### VJster video looping across every controller
+
+#### Added
+- **Loop Clip (`loop.video`) and A–B Loop (`loop.ab`, `loop.clear`)** in Chrome (YouTube watch pages and, in the unpacked build, plain HTML5 `<video>`) and in VJster's `/obs` Browser Source YouTube embed:
+  - **Loop Clip** repeats the current loaded clip and wraps slightly before `ENDED` so YouTube playlists do not advance to the next video; navigating to another clip resets loop state cleanly.
+  - **A–B Loop** cycles **Set A → Set B → Clear** on the clip's timeline (`loop.ab`), with an explicit **Clear** (`loop.clear`) and automatic refusal while an ad is playing so ad timestamps never become clip loop bounds.
+- **Built-in Loop Clip on every controller out of the box:**
+  - **Stream Deck and OpenDeck:** new **VJster Loop** (`Loop`) key action with **Loop clip**, **A–B loop** and **Clear loop** modes, placed on all four bundled VJster Stream Deck profiles (`VJster Live +`, `VJster Dual +`, `VJster Live`, `VJster Mini`) and on key 5 (if free) of OpenDeck's optional `--layout` starter slots.
+  - **Xbox / XInput game controller (Fadester Companion):** **Menu** toggles **VJster: Loop clip** (`0 ms` hold, once per press; **Match Preview to Program** and **VJster: A–B loop** remain in the button list).
+  - **TourBox (Fadester Companion):** **Side + raised Knob press** toggles **Loop clip** (replacing the duplicate `1x` reset; releasing **Side** alone still resets speed to `1x`), and the **Tour** menu adds **Loop clip** and **A–B loop**.
+  - **Midi Fadester 1.8.0:** **Shift + Play** on the APC40 mkII and the new **Loop** button on the Fadester Desk dock toggle **Loop clip** through Fadester Companion (`vjster_action` `"vjster.loop.video"`).
+  - **Keyboard hotkeys in Chrome:** `;` (and Cyrillic `ж` on the physical `Semicolon` key) toggles **Loop clip** once per press alongside `[`, `]` and `\`.
+
+### VJster Chrome Side Panel and toolbar icon
+
+#### Changed
+- **Persistent Chrome Side Panel (`sidePanel`):** clicking VJster's toolbar icon opens a Side Panel outside the page DOM (keeping OBS window/tab captures clean), with live speed presets, `-` / `+` steps, Play / Pause, **Loop Clip**, **A–B Loop** (**Set A** / **Set B** / **Clear**), **Pin Tab**, and all connection settings and port/ID diagnostics from Options in one place (13 languages).
+- **Works standalone without a controller app:** the Side Panel routes commands directly through the extension's service worker to the controlled tab even when no Stream Deck or Fadester Companion link is open.
+- **Toolbar icon state:** VJster's toolbar icon lights in full colour while linked to Stream Deck, OpenDeck or Fadester Companion and dims while waiting for a link.
+
+### Help, TourBox Preset Square and store links
+
+#### Fixed
+- **Fadester Help (13 languages):** added a Step 1 download topic (`setup.html#get`) linking Fadester Suite Setup and direct downloads, added the hyperlinked Microsoft Store listing (`9PN7D3P2X7F4`) for Fadester Companion on Windows, named the Apple Silicon (`arm64`) and Intel (`x64`) Mac Companion ZIPs, and documented the Chrome Side Panel and VJster Loop controls.
+- **Manifest and download links:** pointed both Stream Deck plugin manifests' `URL` fields at `https://jbrick2070.github.io/streamdeck-fadester/help/`, updated Midi Fadester release links to `/midi-fadester/releases/latest`, and updated the TourBox Preset Square submission brief (`tourbox/GALLERY.txt`) for Windows & macOS, VJster Loop Clip, `Side + Dial` music, Auto Switch off, and hyperlinked Help and Microsoft Store URLs.
+
 ## 1.7.0 - 2026-12-02
 Fadester 1.7.0: easier to start, easier to understand. Fadester Suite Setup, Fadester for OBS, Fadester Companion and Fadester Help now walk you from install to your first fade, whatever controller you use — or none — with Help one click away in 13 languages, and every label matching what OBS shows.
 

@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Chrome videosunun hız ve kalitesini Stream Deck, OpenDeck, TourBox veya Xbox kumandasıyla yönetin. Yalnızca bu bilgisayarda kalır."
+    "message": "YouTube hızını, döngüyü ve kaliteyi Chrome yan panelinden veya Stream Deck, OpenDeck, TourBox ve Xbox kolundan yönetin."
   },
   "htmlLang": {
     "message": "tr"
@@ -9,10 +9,10 @@
     "message": "VJster seçenekleri"
   },
   "companionNote": {
-    "message": "VJster, bu bilgisayarda ücretsiz bir programa ihtiyaç duyar: Fadester for OBS (Stream Deck ya da OpenDeck için) ya da Fadester Companion. Eski VJster eklentisi de çalışır. Bunlardan biri olmadan yalnızca aşağıdaki klavye kısayolları çalışır."
+    "message": "Videoyu doğrudan VJster yan panelinden yönetin veya bu bilgisayardaki Fadester for OBS (Stream Deck/OpenDeck) ya da Fadester Companion (TourBox/Xbox kolu veya eski VJster eklentisi) ile bağlayın."
   },
   "linkGet": {
-    "message": "İndirmeler"
+    "message": "Kurulum rehberi"
   },
   "linkHelpSite": {
     "message": "Fadester Yardım"
@@ -39,13 +39,13 @@
     "message": "Yalnızca YouTube'da değil, tüm sitelerde videoları kontrol et"
   },
   "allSitesNote": {
-    "message": "Yalnızca hız: kalite için YouTube oynatıcısı gerekir. VJster'ı yalnızca YouTube'da tutmak için işareti kaldırın."
+    "message": "Hız ve döngü: kalite için YouTube oynatıcısı gerekir. Yalnızca YouTube'da tutmak için işareti kaldırın."
   },
   "hotkeys": {
     "message": "Klavye kısayolları"
   },
   "hotkeysNote": {
-    "message": "[ daha yavaş, ] daha hızlı, \\ 1×'e dön. Siz açana kadar kapalıdır. Bir metin kutusuna yazarken yok sayılır. Stream Deck veya başka bir program olmadan çalışır."
+    "message": "[ daha yavaş, ] daha hızlı, \\ 1×'e dön, ; klibi döngüle. Siz açana kadar kapalıdır. Metin kutularında yok sayılır."
   },
   "statusLinkUp": {
     "message": "VJster'e $PORT$ numaralı bağlantı noktasından bağlanıldı.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "Henüz video içeren bir sekme yok. Bir YouTube videosu açın."
   },
-  "popupOptions": {
-    "message": "Seçenekler"
+  "panelPlay": {
+    "message": "Oynat"
+  },
+  "panelPause": {
+    "message": "Duraklat"
+  },
+  "panelLoopClip": {
+    "message": "Klibi döngüle"
+  },
+  "panelLoopClipOn": {
+    "message": "Döngü açık"
+  },
+  "panelPin": {
+    "message": "Sekmeyi sabitle"
+  },
+  "panelPinned": {
+    "message": "Sabitlendi"
+  },
+  "panelSetA": {
+    "message": "A seç"
+  },
+  "panelSetB": {
+    "message": "B seç ($START$'den)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Temizle"
+  },
+  "panelSpeedLabel": {
+    "message": "Hız"
+  },
+  "panelQualityLabel": {
+    "message": "Kalite"
+  },
+  "panelQualityAuto": {
+    "message": "Otomatik"
+  },
+  "panelSettingsHeading": {
+    "message": "Ayarlar ve kumanda bağlantısı"
   }
 }

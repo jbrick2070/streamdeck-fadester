@@ -5,7 +5,17 @@
 
 import type { Intent } from "../../src/vjster/shared/protocol.js";
 import { LinkClient, type SocketLike } from "./link-client.js";
-import { isLinkStatusRequest, readBridgeToWorker, plainIntent, type LinkStatus } from "./messages.js";
+import {
+  PANEL_PUSH,
+  isLinkStatusRequest,
+  plainIntent,
+  readBridgeToWorker,
+  readPanelIntentRequest,
+  readPanelStatusRequest,
+  type LinkStatus,
+  type PanelIntentReply,
+  type PanelStatus
+} from "./messages.js";
 import { NO_VIDEO } from "./page-state.js";
 import { Router } from "./router.js";
 import {
@@ -14,6 +24,8 @@ import {
 import { isYouTubeHost } from "./youtube.js";
 
 export const ALARM = "vjster-link";
+export const LINKED_ICONS = { 16: "icons/icon16.png", 48: "icons/icon48.png", 128: "icons/icon128.png" } as const;
+export const UNLINKED_ICONS = { 16: "icons/icon16-dim.png", 48: "icons/icon48-dim.png", 128: "icons/icon128-dim.png" } as const;
 
 type Listener<A extends unknown[]> = { addListener(fn: (...args: A) => void): void };
 
@@ -31,6 +43,8 @@ export interface WorkerChrome {
     readonly id: string;
     /** A listener that answers later calls `sendResponse` and returns true (Chrome's rule). */
     onMessage: { addListener(fn: (data: unknown, sender: MessageSender, sendResponse?: (response: unknown) => void) => boolean | void): void };
+    sendMessage?(message: unknown): Promise<unknown> | void;
+    openOptionsPage?(): Promise<void> | void;
   };
   tabs: {
     /** `url` is there only for tabs on a site the extension has access to (no "tabs" permission). */
@@ -59,10 +73,15 @@ export interface WorkerChrome {
     /** Chrome took a permission back (the operator removed site access on chrome://extensions, say). */
     onRemoved: Listener<[{ origins?: string[] }]>;
   };
-  /** The toolbar button: a mark on it says the link is not up (clicking it opens the options, where the reason is). */
+  /** The toolbar button: its icon is full colour while the link is up, dimmed while it is not; never a badge. */
   action?: {
-    setBadgeText(details: { text: string }): Promise<void> | void;
-    setBadgeBackgroundColor?(details: { color: string }): Promise<void> | void;
+    setIcon?(details: { path: Record<number, string> }): Promise<void> | void;
+    setBadgeText?(details: { text: string }): Promise<void> | void;
+    onClicked?: Listener<[]>;
+  };
+  /** Chrome's Side Panel API (116+); falls back to opening the options page when absent. */
+  sidePanel?: {
+    setPanelBehavior?(behavior: { openPanelOnActionClick: boolean }): Promise<void> | void;
   };
   /** Absent in the Chrome Web Store build, which has no `scripting` permission and is YouTube only. */
   scripting?: {
@@ -112,6 +131,14 @@ export function installWorker(env: WorkerEnv): Worker {
   const prefix = Math.floor(env.random() * 36 ** 6).toString(36);
   const newId = (): string => `x${prefix}-${++counter}`;
 
+  const notifyPanels = (): void => {
+    try {
+      void Promise.resolve(c.runtime.sendMessage?.(PANEL_PUSH)).catch(() => undefined);
+    } catch {
+      // no open extension page listening
+    }
+  };
+
   const router = new Router({
     async sendToTab(tabId: number, intent: Intent): Promise<boolean> {
       try {
@@ -129,6 +156,7 @@ export function installWorker(env: WorkerEnv): Worker {
     savePin: (tabId) => {
       void c.storage.session.set({ [PIN_KEY]: tabId }).catch(() => undefined);
     },
+    onStateChange: notifyPanels,
     now: env.now,
     newId
   });
@@ -182,10 +210,10 @@ export function installWorker(env: WorkerEnv): Worker {
         everLinked = true;
         void c.storage.local.set?.({ [EVER_LINKED_KEY]: true }).catch(() => undefined);
       }
-      showBadge();
+      showIcon();
       router.linkOpened();
     },
-    onClose: () => showBadge(),
+    onClose: () => showIcon(),
     // Kept for the session: Chrome stops an idle worker, and the next one must not take the link back as a new client.
     onStandby: (standby) => {
       if (standby) log(STANDBY_NOTE);
@@ -196,14 +224,39 @@ export function installWorker(env: WorkerEnv): Worker {
     random: env.random
   });
 
-  // This extension's own pages (the options page) start with this address; a content script's sender has the web page's.
+  // This extension's own pages (the options page and Side Panel) start with this address; a content script's sender has the web page's.
   const ownPages = `chrome-extension://${c.runtime.id}/`;
+  const isOwnPage = (sender: MessageSender): boolean => sender.id === c.runtime.id && sender.url?.startsWith(ownPages) === true;
 
   c.runtime.onMessage.addListener((data, sender, sendResponse) => {
     // The options page's status line asks how the link is: answered once settings are read and the link has started.
     if (isLinkStatusRequest(data)) {
-      if (sender.id !== c.runtime.id || !sender.url?.startsWith(ownPages) || !sendResponse) return;
+      if (!isOwnPage(sender) || !sendResponse) return;
       void booted.catch(() => undefined).then(() => sendResponse(linkStatus()));
+      return true;
+    }
+    const panelQuery = readPanelStatusRequest(data);
+    if (panelQuery) {
+      if (!isOwnPage(sender) || !sendResponse) return;
+      void booted.catch(() => undefined).then(() => sendResponse(panelStatus(panelQuery.activeTabId)));
+      return true;
+    }
+    const panelAction = readPanelIntentRequest(data);
+    if (panelAction) {
+      if (!isOwnPage(sender) || !sendResponse) return;
+      void booted
+        .catch(() => undefined)
+        .then(() =>
+          router.panelIntent(panelAction.intent, {
+            activeTabId: panelAction.activeTabId,
+            expectedTarget: panelAction.expectedTarget
+          })
+        )
+        .then((outcome): PanelIntentReply => {
+          const status = panelStatus(panelAction.activeTabId);
+          return outcome.ok ? { ok: true, status } : { ok: false, code: outcome.code, message: outcome.message, status };
+        })
+        .then((reply) => sendResponse(reply));
       return true;
     }
     const tabId = sender.tab?.id;
@@ -236,6 +289,7 @@ export function installWorker(env: WorkerEnv): Worker {
     if (changes[PORT_KEY]) {
       port = readPort(changes[PORT_KEY].newValue);
       link.restart();
+      showIcon();
     }
     if (changes[ALL_SITES_KEY]) void applyAllSites(changes[ALL_SITES_KEY].newValue);
   });
@@ -253,7 +307,34 @@ export function installWorker(env: WorkerEnv): Worker {
     if (alarm.name === ALARM) link.ensure();
   });
 
+  let fallbackWired = false;
+  function wireActionFallback(): void {
+    if (fallbackWired) return;
+    fallbackWired = true;
+    try {
+      c.action?.onClicked?.addListener(() => {
+        void Promise.resolve(c.runtime.openOptionsPage?.()).catch(() => undefined);
+      });
+    } catch {
+      // a browser without toolbar click events
+    }
+  }
+
+  function configureSidePanel(): void {
+    const setBehavior = c.sidePanel?.setPanelBehavior?.bind(c.sidePanel);
+    if (!setBehavior) {
+      wireActionFallback();
+      return;
+    }
+    try {
+      void Promise.resolve(setBehavior({ openPanelOnActionClick: true })).catch(() => wireActionFallback());
+    } catch {
+      wireActionFallback();
+    }
+  }
+
   async function boot(): Promise<void> {
+    configureSidePanel();
     const [local, session] = await Promise.all([c.storage.local.get([PORT_KEY, ALL_SITES_KEY, EVER_LINKED_KEY]), c.storage.session.get(PIN_KEY)]);
     port = readPort(local[PORT_KEY]);
     everLinked = everLinked || local[EVER_LINKED_KEY] === true;
@@ -270,18 +351,18 @@ export function installWorker(env: WorkerEnv): Worker {
     const standby = await c.storage.session.get(STANDBY_KEY).then((stored) => stored[STANDBY_KEY] === true, () => false);
     standingBy = standby;
     link.start({ standby });
-    showBadge();
+    void Promise.resolve(c.action?.setBadgeText?.({ text: "" })).catch(() => undefined);
+    showIcon();
   }
 
   /**
-   * The toolbar button says at a glance whether VJster is linked: nothing while it is, "!" while it is not (once it
-   * has been linked at all: before that nothing is wrong yet). Never a failure of the worker's own.
+   * The toolbar button says quietly whether VJster is linked: full colour while it is, dimmed while it is not, with no
+   * badge that would nag while VJster's companion is simply closed. Never a failure of the worker's own.
    */
-  function showBadge(): void {
+  function showIcon(): void {
     try {
-      const text = link.connected || !everLinked ? "" : "!";
-      void Promise.resolve(c.action?.setBadgeBackgroundColor?.({ color: "#c62828" })).catch(() => undefined);
-      void Promise.resolve(c.action?.setBadgeText({ text })).catch(() => undefined);
+      const path = link.connected ? LINKED_ICONS : UNLINKED_ICONS;
+      void Promise.resolve(c.action?.setIcon?.({ path })).catch(() => undefined);
     } catch {
       // a browser without the toolbar API
     }
@@ -338,9 +419,22 @@ export function installWorker(env: WorkerEnv): Worker {
       everLinked,
       ...(standingBy && !link.connected ? { standby: true } : {}),
       ...(reloadTabs ? { reloadTabs: true } : {}),
-      // For the toolbar popup: which tab is controlled, and whether the deck pinned it.
+      // For the toolbar popup and Side Panel: which tab is controlled, and whether it is pinned.
       target: router.target(),
       ...(router.pinned !== null && router.pinned === router.target() ? { pinned: true } : {})
+    };
+  }
+
+  /** Full Side Panel snapshot (link status + target video state + whether the window's active tab can be pinned). */
+  function panelStatus(activeTabId: number | null): PanelStatus {
+    const snap = router.snapshot();
+    return {
+      link: linkStatus(),
+      target: snap.target,
+      pinned: snap.pinned,
+      activeEligible: router.hasPlayedTab(activeTabId),
+      host: snap.host,
+      state: snap.state
     };
   }
 

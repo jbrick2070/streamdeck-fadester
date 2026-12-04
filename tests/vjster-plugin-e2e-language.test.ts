@@ -60,7 +60,7 @@ describe("VJster plugin end to end, in another language", () => {
     expect(words(sim.svg("dial-3"))).toContain("FX-TEMPO");
     expect(words(sim.svg("key-0-1"))).toContain("PAUSE");
     expect(words(sim.svg("key-1-1"))).toContain("ANHEFTEN");
-    expect(words(sim.svg("key-2-1"))).toEqual(expect.arrayContaining(["AUTO", "QUALITÄT"]));
+    expect(words(sim.svg("key-2-1"))).toContain("SCHLEIFE");
     // The OBS page address carries Stream Deck's language (PLAN.md 8.6).
     sim.pageAppeared("dial-0");
     await until(() => sim.toPage.some((m) => m.event === "status"));

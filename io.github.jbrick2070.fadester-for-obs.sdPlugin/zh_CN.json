@@ -130,6 +130,10 @@
     "Name": "VJster 播放 / 暂停",
     "Tooltip": "播放或暂停视频。"
   },
+  "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
+    "Name": "VJster 循环",
+    "Tooltip": "循环播放当前视频，或标记并循环播放 A–B 片段。"
+  },
   "Localization": {
     "statusUnreachable": "OBS 未运行，或其 WebSocket 服务器已关闭。在 OBS 中：工具 > WebSocket 服务器设置 > 开启 WebSocket 服务器。",
     "statusUnreachableShort": "OBS 未连接",

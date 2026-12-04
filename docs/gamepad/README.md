@@ -6,7 +6,7 @@ Drive OBS from an Xbox controller (or any XInput-compatible pad): the right trig
 
 ## First five minutes
 
-<img src="controller-map.svg" alt="The default controls on an XInput controller: right trigger is the T-bar, A is Preview to Program, B is Cut, D-pad up and down put the scene above or below in Preview, D-pad left and right step Music, the left trigger ducks Music, View cancels a manual fade and Menu sets Preview to the Program scene." width="900">
+<img src="controller-map.svg" alt="The default controls on an XInput controller: right trigger is the T-bar, A is Preview to Program, B is Cut, D-pad up and down put the scene above or below in Preview, D-pad left and right step Music, the left trigger ducks Music, View cancels a manual fade and Menu toggles VJster video loop." width="900">
 
 1. **Plug in and turn on OBS's link.** Plug in the controller (USB or Xbox Wireless; Windows needs no extra driver). In OBS, open **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**, keep **Enable Authentication** ticked and click **OK**.
 2. **Open Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), then the Start menu; [setup guide](../../tourbox/README.md)). The **OBS** light at the top turns green (amber: click **Show me** beside it). If the **Controller** light says your controller is plugged in but not in use, click **Use it**. Otherwise, on the **Setup** tab under **2 Choose your controller**, tick **Use an Xbox or XInput game controller**, keep **Easy mode** ticked, and click **Start** if the **Controls** light is not green.
@@ -40,7 +40,7 @@ Quick start in other languages: [Deutsch](../quickstart/companion/de.md#gamepad)
 | Left stick click (LS) | VJster speed back to 1x |
 | Right stick click (RS) | VJster play / pause · hold |
 | View (two squares, sometimes called Back) | Cancel a manual fade, or reset the T-bar after an error |
-| Menu (three lines, sometimes called Start) | Set Preview to the Program scene |
+| Menu (three lines, sometimes called Start) | VJster loop clip on / off (resets on the next clip; **A–B loop** and **Preview = Program** are in the **Game controller** tab's dropdown) |
 
 - **· hold** marks a control that Easy mode guards (below).
 - A stick locks to the axis you push it along first (up/down or left/right) until it is back in the centre, so a diagonal thumb does not do two things.

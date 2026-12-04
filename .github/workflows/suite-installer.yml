@@ -84,6 +84,14 @@ jobs:
           node-version: '24'
           architecture: x64
           package-manager-cache: false
+      - name: Verify release pins match CHANGELOG when building for a release tag
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        shell: pwsh
+        env:
+          TARGET_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && inputs.release_tag || github.ref_name }}
+        run: |
+          node scripts/suite/check-release-pins.mjs $env:TARGET_TAG
+          if ($LASTEXITCODE) { throw 'External Suite Setup pins in installer/components.json are behind CHANGELOG.md.' }
       - name: Install the pinned Inno Setup
         # The setup needs Inno Setup 6.7.0 or later (PNG wizard pictures at 6.6 sizes, CreateCustomForm's 6.6 form);
         # build-suite.ps1 checks that and logs the exact version it compiles with. The runner image's own copy may be
@@ -384,7 +392,7 @@ jobs:
             echo "| A Stream Deck (or OpenDeck) | \`${plugin}\` | The same file |"
             echo "| A TourBox | \`${win}\` | \`${arm}\` (Apple silicon) or \`${intel}\` (Intel) |"
             echo "| An Xbox or other game controller | \`${win}\` | Not on the Mac yet |"
-            echo '| A MIDI controller (any) | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases) | Midi Fadester, from that same page |'
+            echo '| A MIDI controller (any) | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases/latest) | Midi Fadester, from that same page |'
             echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page opens its store page when you click Finish, ticked by default, and Fadester Companion links to it while VJster is not connected), or \`${extension}\` for all sites (Load unpacked) | The same |"
             echo
             echo 'The suite setup installs each part with its own installer, so each keeps its own entry in Windows **Installed apps**. It is not code-signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**). The `.msix` is the Microsoft Store package and is not needed for a download from this page.'

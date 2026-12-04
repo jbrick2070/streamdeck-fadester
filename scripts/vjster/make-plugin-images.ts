@@ -44,7 +44,8 @@ export const GLYPHS: Readonly<Record<string, string>> = {
   "speed-step": '<path d="M5 10 H15 M10 5 V15"/>',
   "quality-preset": '<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M7 10 L9 12 L13 8"/>',
   pin: '<path d="M10 2.5 L14.5 7 L12.5 9 L12.5 12.5 L10 15 L7.5 12.5 L7.5 9 L5.5 7 Z"/><path d="M10 15 V18"/>',
-  transport: '<path d="M4 5 L10 10 L4 15 Z"/><path d="M13 5 V15 M16.5 5 V15"/>'
+  transport: '<path d="M4 5 L10 10 L4 15 Z"/><path d="M13 5 V15 M16.5 5 V15"/>',
+  loop: '<path d="M4 9 V7 A2.5 2.5 0 0 1 6.5 4.5 H15.5 M13 2.5 L16 4.5 L13 6.5 M16 11 V13 A2.5 2.5 0 0 1 13.5 15.5 H4.5 M7 13.5 L4 15.5 L7 17.5"/>'
 };
 
 /** The default key images, by action folder: a number or a symbol, and no caption (`sub` stays empty). */
@@ -55,7 +56,8 @@ export const KEYS: Readonly<Record<string, KeyModel>> = {
   "speed-step": { main: "+0.25", sub: "", active: false, dim: false },
   "quality-preset": { main: "1080p", sub: "", active: false, dim: false },
   pin: { main: "", sub: "", active: false, dim: false, glyph: "pin" },
-  transport: { main: "", sub: "", active: false, dim: false, glyph: "play" }
+  transport: { main: "", sub: "", active: false, dim: false, glyph: "play" },
+  loop: { main: "", sub: "", active: false, dim: false, glyph: "loop" }
 };
 
 /** Every image file the script writes, by path relative to the image folder (forward slashes). */

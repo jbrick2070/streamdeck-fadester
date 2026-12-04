@@ -10,7 +10,7 @@ import { FROM_BRIDGE, FROM_PAGE } from "../vjster-extension/src/messages.js";
 import { NO_VIDEO } from "../vjster-extension/src/page-state.js";
 import { claimPage, listenToBridge, postReport, type PageWindow } from "../vjster-extension/src/page-wiring.js";
 import { ALL_SITES_IDS, ALL_SITES_SCRIPTS, allSitesChecked, linkUrl, readPort } from "../vjster-extension/src/settings.js";
-import { ALARM, NO_QUALITY_NOTE, STANDBY_NOTE, installWorker, type WorkerChrome } from "../vjster-extension/src/worker-core.js";
+import { ALARM, LINKED_ICONS, NO_QUALITY_NOTE, STANDBY_NOTE, UNLINKED_ICONS, installWorker, type WorkerChrome } from "../vjster-extension/src/worker-core.js";
 import { videoControl } from "../vjster-extension/src/generic-video.js";
 import { CORE_METHODS, QUALITY_METHODS, findYouTubePlayer, hasQualityApi, isYouTubeHost, youTubeControl, type YouTubePlayerElement } from "../vjster-extension/src/youtube.js";
 
@@ -453,19 +453,29 @@ describe("service worker wiring (R-LNK-3, R-TGT-1..4)", () => {
     expect(answers.at(-1)).toMatchObject({ reloadTabs: true });
   });
 
-  it("marks the toolbar button while the link is down, once it has been up, and clears the mark when it is back", async () => {
+  it("dims the toolbar button while the link is down, lights it when the link is up, and never puts an alert badge on it", async () => {
     const fake = fakeChrome();
+    const icons: Record<number, string>[] = [];
     const badges: string[] = [];
-    (fake.c as unknown as { action: unknown }).action = { setBadgeText: (details: { text: string }) => void badges.push(details.text) };
+    (fake.c as unknown as { action: unknown }).action = {
+      setIcon: (details: { path: Record<number, string> }) => void icons.push(details.path),
+      setBadgeText: (details: { text: string }) => void badges.push(details.text)
+    };
     const sockets = fakeSocketFactory();
     const worker = installWorker({ chrome: fake.c as unknown as WorkerChrome, openSocket: sockets.openSocket, now: () => 0, random: () => 0.5 });
     await worker.booted;
-    // Never linked yet: nothing is wrong, no mark.
-    expect(badges.at(-1)).toBe("");
+    expect(badges).toEqual([""]);
+    expect(icons.at(-1)).toEqual(UNLINKED_ICONS);
     sockets.opened[0].socket.open();
-    expect(badges.at(-1)).toBe("");
+    expect(icons.at(-1)).toEqual(LINKED_ICONS);
     sockets.opened[0].socket.drop();
-    expect(badges.at(-1)).toBe("!");
+    expect(icons.at(-1)).toEqual(UNLINKED_ICONS);
+    expect(badges).toEqual([""]);
+    worker.link.restart();
+    sockets.opened[1].socket.open();
+    expect(icons.at(-1)).toEqual(LINKED_ICONS);
+    fake.c.storage.onChanged.fire({ "vjster.port": { newValue: 48155 } }, "local");
+    expect(icons.at(-1)).toEqual(UNLINKED_ICONS);
     worker.link.stop();
   });
 
@@ -487,10 +497,10 @@ describe("service worker wiring (R-LNK-3, R-TGT-1..4)", () => {
     ask(options);
     await flush();
     expect(answers.at(-1)).toEqual({ state: "down", port: 48151, everLinked: true, target: null });
-    // The toolbar popup is one of the extension's own pages too, and is told which tab is controlled (U2-14).
+    // The Side Panel is one of the extension's own pages too, and is told which tab is controlled.
     c.runtime.onMessage.fire({ kind: "page-state", state: { rate: 1, quality: null, qualities: [], capabilities: ["rate"], playing: true, title: "t" }, host: "www.youtube.com" },
       { id: c.runtime.id, url: "https://www.youtube.com/watch?v=x", tab: { id: 5, windowId: 1 }, frameId: 0 }, () => undefined);
-    ask({ id: c.runtime.id, url: `chrome-extension://${c.runtime.id}/popup.html` });
+    ask({ id: c.runtime.id, url: `chrome-extension://${c.runtime.id}/sidepanel.html` });
     await flush();
     expect(answers.at(-1)).toMatchObject({ state: "down", port: 48151, target: 5 });
     expect(answers.at(-1)).not.toHaveProperty("pinned");
@@ -828,5 +838,118 @@ describe("plain video control (R-SPD-4, R-QLT-4)", () => {
     expect(c.elementRate()).toBeNull();
     expect(c.playing()).toBe(false);
     expect(() => c.setRate(2)).toThrow();
+  });
+});
+
+describe("Side Panel standalone channel & toolbar fallback", () => {
+  it("commands and observes a tab from the Side Panel with the WebSocket link completely down, and guards stale A–B target clicks", async () => {
+    const { c, toTabs, worker } = await bootWorker();
+    const panelSender = { id: c.runtime.id, url: `chrome-extension://${c.runtime.id}/sidepanel.html` };
+
+    // Tab 7 reports a playing YouTube video with loop capability; WebSocket link is NOT open.
+    c.runtime.onMessage.fire(
+      {
+        kind: "page-state",
+        state: { ...playingState, capabilities: ["speed", "quality", "transport", "loop"] },
+        host: "www.youtube.com",
+        inReplyTo: null,
+        played: true
+      },
+      { id: c.runtime.id, tab: { id: 7, windowId: 1 }, frameId: 0 }
+    );
+
+    const statusReplies: unknown[] = [];
+    c.runtime.onMessage.fire({ kind: "panel-status", activeTabId: 7 }, panelSender, (r) => statusReplies.push(r));
+    await flush();
+    expect(statusReplies[0]).toMatchObject({
+      target: 7,
+      pinned: false,
+      activeEligible: true,
+      host: "www.youtube.com",
+      link: { state: "connecting" }
+    });
+
+    // Dispatch Loop Clip from the Side Panel while socket is down; tab answers with loopVideo: true.
+    const cmdReplies: unknown[] = [];
+    c.runtime.onMessage.fire(
+      {
+        kind: "panel-intent",
+        intent: { v: 1, id: "ui-1", target: "browser", type: "loop.video" },
+        activeTabId: 7,
+        expectedTarget: 7
+      },
+      panelSender,
+      (r) => cmdReplies.push(r)
+    );
+    await flush();
+    const forwarded = toTabs.at(-1)!;
+    expect(forwarded.tabId).toBe(7);
+    const forwardedId = ((forwarded.message as { intent: { id: string } }).intent).id;
+    expect(forwardedId.startsWith("p-")).toBe(true);
+
+    c.runtime.onMessage.fire(
+      {
+        kind: "page-state",
+        state: { ...playingState, capabilities: ["speed", "quality", "transport", "loop"], loopVideo: true },
+        host: "www.youtube.com",
+        inReplyTo: forwardedId,
+        played: true
+      },
+      { id: c.runtime.id, tab: { id: 7, windowId: 1 }, frameId: 0 }
+    );
+    await flush();
+    expect(cmdReplies[0]).toMatchObject({ ok: true, status: { target: 7, state: { loopVideo: true } } });
+
+    // Stale expectedTarget on A–B click is rejected without touching the tab.
+    const staleReplies: unknown[] = [];
+    c.runtime.onMessage.fire(
+      {
+        kind: "panel-intent",
+        intent: { v: 1, id: "ui-2", target: "browser", type: "loop.ab" },
+        activeTabId: 7,
+        expectedTarget: 99
+      },
+      panelSender,
+      (r) => staleReplies.push(r)
+    );
+    await flush();
+    expect(staleReplies[0]).toMatchObject({ ok: false, code: "no-video" });
+    worker.link.stop();
+  });
+
+  it("configures openPanelOnActionClick when sidePanel is present, and falls back to openOptionsPage when absent or rejected", async () => {
+    const behaviors: unknown[] = [];
+    const fake1 = fakeChrome();
+    (fake1.c as Record<string, unknown>).sidePanel = {
+      setPanelBehavior: (b: unknown) => {
+        behaviors.push(b);
+        return Promise.resolve();
+      }
+    };
+    const w1 = installWorker({ chrome: fake1.c as unknown as WorkerChrome, openSocket: fakeSocketFactory().openSocket, now: () => 0, random: () => 0.5 });
+    await w1.booted;
+    expect(behaviors).toEqual([{ openPanelOnActionClick: true }]);
+    w1.link.stop();
+
+    // Rejecting sidePanel falls back to opening Options on toolbar click.
+    let openedOptions = 0;
+    const clickListeners: (() => void)[] = [];
+    const fake2 = fakeChrome();
+    (fake2.c.runtime as Record<string, unknown>).openOptionsPage = () => {
+      openedOptions++;
+    };
+    (fake2.c as Record<string, unknown>).action = {
+      onClicked: { addListener: (fn: () => void) => clickListeners.push(fn) }
+    };
+    (fake2.c as Record<string, unknown>).sidePanel = {
+      setPanelBehavior: () => Promise.reject(new Error("unsupported"))
+    };
+    const w2 = installWorker({ chrome: fake2.c as unknown as WorkerChrome, openSocket: fakeSocketFactory().openSocket, now: () => 0, random: () => 0.5 });
+    await w2.booted;
+    await flush();
+    expect(clickListeners).toHaveLength(1);
+    clickListeners[0]();
+    expect(openedOptions).toBe(1);
+    w2.link.stop();
   });
 });

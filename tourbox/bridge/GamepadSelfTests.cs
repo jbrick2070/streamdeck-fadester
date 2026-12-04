@@ -242,7 +242,18 @@ internal static class GamepadSelfTests
         (acts, _) = reader.Step(Pad(ly: 0.9), 1600); Check(acts.Count == 0, "a take on a held stick never repeats");
         Check(PadControls.Repeats("music.up") && PadControls.Repeats("layer2.blend.next") && PadControls.Repeats("fader.forward") &&
             !PadControls.Repeats("take") && !PadControls.Repeats("media.play") && !PadControls.Repeats("vjster.playPause") &&
+            !PadControls.Repeats("vjster.loop.video") && !PadControls.Repeats("vjster.loop.ab") &&
             !PadControls.Repeats("anchor.1") && !PadControls.Repeats("vjster.speed.fast") && !PadControls.Repeats("undo"), "which actions repeat on a stick");
+        Check(PadControls.Defaults["Menu"] == "vjster.loop.video" &&
+            PadControls.HoldMs("vjster.loop.video") == 0 && PadControls.HoldMs("vjster.loop.ab") == 0 &&
+            PadControls.Known("preview.sync") && PadControls.Known("vjster.loop.video") && PadControls.Known("vjster.loop.ab"),
+            "Menu defaults to vjster.loop.video with 0 ms hold, and preview.sync and vjster.loop.ab remain selectable");
+        var loopPad = new PadReader(PadControls.Build(new Dictionary<string, string> { ["LeftUp"] = "vjster.loop.ab" }), easy: true);
+        loopPad.Step(Pad(), 0);
+        (acts, _) = loopPad.Step(Pad(buttons: Mask("Menu"), ly: 0.9), 100);
+        Check(acts.SequenceEqual(["vjster.loop.video", "vjster.loop.ab"]), "Menu and mapped vjster.loop.ab fire at once in easy mode");
+        (acts, _) = loopPad.Step(Pad(buttons: Mask("Menu"), ly: 0.9), 500);
+        Check(acts.Count == 0, "neither loop action repeats while held");
         reader.Step(Pad(), 900);
         (acts, _) = reader.Step(Pad(lx: -0.9), 1000); Check(acts.Count == 0, "the blend mode on the left stick waits in easy mode too");
         (acts, _) = reader.Step(Pad(lx: -0.9), 1400); Check(acts.SequenceEqual(["layer2.blend.previous"]), "and changes after 0.4 s");

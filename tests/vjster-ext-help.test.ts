@@ -6,8 +6,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { textWidth } from "../packages/streamdeck-fadester-shared/src/text-fit.js";
 import { storeManifest } from "../scripts/vjster/pack-extension.js";
+import { buildHelp } from "../scripts/help/build-help.js";
 import { HELP_LANGS, HELP_SITE, helpHref, helpLang, translatePage, type GetMessage } from "../vjster-extension/src/i18n.js";
 import { documentFromPage, type MiniDocument, type MiniElement } from "./helpers/mini-dom.js";
 import { ROOT } from "./vjster-languages.js";
@@ -17,7 +17,7 @@ const LOCALES = join(EXT, "_locales");
 type Messages = Record<string, { message: string }>;
 const langs = readdirSync(LOCALES).sort();
 const messages: Record<string, Messages> = Object.fromEntries(langs.map((lang) => [lang, JSON.parse(readFileSync(join(LOCALES, lang, "messages.json"), "utf8")) as Messages]));
-const pages = { options: readFileSync(join(EXT, "options.html"), "utf8"), popup: readFileSync(join(EXT, "popup.html"), "utf8") };
+const pages = { options: readFileSync(join(EXT, "options.html"), "utf8"), sidepanel: readFileSync(join(EXT, "sidepanel.html"), "utf8") };
 const manifest = JSON.parse(readFileSync(join(EXT, "manifest.json"), "utf8")) as Record<string, unknown>;
 
 /** The VJster page of Fadester Help in English: the href the HTML carries before the script runs. */
@@ -52,51 +52,85 @@ describe("the extension's Help links (design v2, A2)", () => {
     });
   }
 
-  it("options: Help comes first in the box, then Downloads, then Privacy policy", () => {
-    const box = documentFromPage(pages.options).querySelectorAll("p").find((p) => p.className === "callout");
-    expect(box?.querySelectorAll("a").map((a) => a.getAttribute("data-i18n"))).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
+  it("options & sidepanel: Help comes first in the callout, then Setup guide (Fadester Help home), then Privacy policy", () => {
+    for (const [name, html] of Object.entries(pages)) {
+      const doc = documentFromPage(html);
+      const box = doc.querySelectorAll("p").find((p) => p.className === "callout");
+      expect(box?.querySelectorAll("a").map((a) => a.getAttribute("data-i18n")), name).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
+      const setupLink = byId(doc, "setup-link");
+      expect(setupLink.getAttribute("data-help"), name).toBe("index.html");
+      expect(setupLink.getAttribute("href"), name).toBe("https://jbrick2070.github.io/streamdeck-fadester/help/en/index.html");
+    }
   });
 
-  it("popup: the bottom row is Options · Help and nothing else", () => {
-    const row = byId(documentFromPage(pages.popup), "bottom-row");
-    expect(row.querySelectorAll("a").map((a) => a.id)).toEqual(["open-options", "help-link"]);
-    expect(row.textContent).toBe("Options · Fadester Help");
-  });
-
-  for (const state of ["down", "up"] as const) {
-    it(`options, link ${state}: the troubleshooting list ends with More help and #help-link-more, which translating keeps in every language`, () => {
-      for (const lang of langs) {
-        const doc = documentFromPage(pages.options);
-        const list = byId(doc, "link-help");
-        translatePage(doc, chromeLike(lang));
-        // What showLink (options.ts) then writes: the status line's text and class. It never writes into the list.
-        const line = byId(doc, "link-status");
-        line.textContent = chromeLike(lang)(state === "up" ? "statusLinkUp" : "statusLinkDown").replace("$PORT$", "48150");
-        line.className = state;
-        const more = byId(doc, "help-link-more");
-        expect(more.tag, lang).toBe("a");
-        // Last item of #link-help; no ancestor with data-i18n, so no translated text can replace it.
-        const item = more.parent!;
-        expect(item.tag).toBe("li");
-        expect(item.parent).toBe(list);
-        expect(list.children.at(-1)).toBe(item);
-        for (let node = more.parent; node; node = node.parent) expect(node.hasAttribute("data-i18n"), `${lang} ${node.tag}`).toBe(false);
-        // The item is "More help:" (its own span) and the link, in Chrome's language.
-        expect(item.querySelector("span")?.getAttribute("data-i18n")).toBe("linkMoreHelp");
-        expect(item.textContent, lang).toBe(`${messages[lang].linkMoreHelp.message} ${messages[lang].linkHelpSite.message}`);
-        const code = lang.replace("_", "-");
-        expect(more.getAttribute("href"), lang).toBe(`${HELP_SITE}${code}/vjster.html#not-connected`);
-        // Same page as #help-link, with the topic.
-        expect(more.getAttribute("href")).toBe(`${byId(doc, "help-link").getAttribute("href")}#not-connected`);
-        expect(more.getAttribute("target")).toBe("_blank");
-      }
-    });
+  for (const [pageName, pageHtml] of Object.entries(pages)) {
+    for (const state of ["down", "up"] as const) {
+      it(`${pageName}, link ${state}: the troubleshooting list ends with More help and #help-link-more, which translating keeps in every language`, () => {
+        for (const lang of langs) {
+          const doc = documentFromPage(pageHtml);
+          const list = byId(doc, "link-help");
+          translatePage(doc, chromeLike(lang));
+          // What showLink (options.ts / sidepanel.ts) then writes: the status line's text and class. It never writes into the list.
+          const line = byId(doc, "link-status");
+          line.textContent = chromeLike(lang)(state === "up" ? "statusLinkUp" : "statusLinkDown").replace("$PORT$", "48150");
+          line.className = state;
+          const more = byId(doc, "help-link-more");
+          expect(more.tag, `${pageName} ${lang}`).toBe("a");
+          // Last item of #link-help; no ancestor with data-i18n, so no translated text can replace it.
+          const item = more.parent!;
+          expect(item.tag).toBe("li");
+          expect(item.parent).toBe(list);
+          expect(list.children.at(-1)).toBe(item);
+          for (let node = more.parent; node; node = node.parent) expect(node.hasAttribute("data-i18n"), `${pageName} ${lang} ${node.tag}`).toBe(false);
+          // The item is "More help:" (its own span) and the link, in Chrome's language.
+          expect(item.querySelector("span")?.getAttribute("data-i18n")).toBe("linkMoreHelp");
+          expect(item.textContent, `${pageName} ${lang}`).toBe(`${messages[lang].linkMoreHelp.message} ${messages[lang].linkHelpSite.message}`);
+          const code = lang.replace("_", "-");
+          expect(more.getAttribute("href"), `${pageName} ${lang}`).toBe(`${HELP_SITE}${code}/vjster.html#not-connected`);
+          // Same page as #help-link, with the topic.
+          expect(more.getAttribute("href")).toBe(`${byId(doc, "help-link").getAttribute("href")}#not-connected`);
+          expect(more.getAttribute("target")).toBe("_blank");
+        }
+      });
+    }
   }
 
-  it("the HTML's own More help link is the English page's not-connected topic", () => {
-    const more = byId(documentFromPage(pages.options), "help-link-more");
-    expect(more.getAttribute("href")).toBe(`${ENGLISH}#not-connected`);
-    expect(more.getAttribute("data-help")).toBe("vjster.html#not-connected");
+  it("options & sidepanel: every [data-help] link (including More help) resolves to a real generated Help page and #fragment in all 13 languages", () => {
+    const builtWeb = buildHelp("web", "1.8.0");
+    const verifyPage = (name: string, html: string): string[] => {
+      const problems: string[] = [];
+      const doc = documentFromPage(html);
+      const more = doc.getElementById("help-link-more");
+      if (!more) {
+        problems.push(`${name}: missing #help-link-more`);
+      } else {
+        if (more.getAttribute("href") !== `${ENGLISH}#not-connected`) problems.push(`${name}: bad initial href ${more.getAttribute("href")}`);
+        if (more.getAttribute("data-help") !== "vjster.html#not-connected") problems.push(`${name}: bad data-help ${more.getAttribute("data-help")}`);
+      }
+      for (const link of doc.querySelectorAll("a")) {
+        const spec = link.getAttribute("data-help");
+        if (!spec) continue;
+        const [pageFile, fragment] = spec.split("#");
+        for (const lang of HELP_LANGS) {
+          const targetHtml = builtWeb.get(`help/${lang}/${pageFile}`);
+          if (!targetHtml) {
+            problems.push(`${name}: missing help/${lang}/${pageFile}`);
+            continue;
+          }
+          if (fragment !== undefined && (!fragment || !new RegExp(`\\bid="${fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(targetHtml))) {
+            problems.push(`${name}: missing #${fragment} in help/${lang}/${pageFile}`);
+          }
+        }
+      }
+      return problems;
+    };
+
+    for (const [name, html] of Object.entries(pages)) {
+      expect(verifyPage(name, html), name).toEqual([]);
+    }
+    // Broken More help fragment on sidepanel.html must fail verification.
+    const brokenSidepanel = pages.sidepanel.replace('vjster.html#not-connected"', 'vjster.html#missing-topic"');
+    expect(verifyPage("sidepanel-broken", brokenSidepanel).length).toBeGreaterThan(0);
   });
 
   it("htmlLang gives a valid help page in all 13 languages, and English for anything else", () => {
@@ -111,48 +145,32 @@ describe("the extension's Help links (design v2, A2)", () => {
       expect(helpHref(other, "vjster.html#not-connected")).toBe(`${ENGLISH}#not-connected`);
     }
     // translatePage with no htmlLang at all (an empty getMessage) keeps the English page.
-    const doc = documentFromPage(pages.popup);
+    const doc = documentFromPage(pages.sidepanel);
     translatePage(doc, () => "");
     expect(byId(doc, "help-link").getAttribute("href")).toBe(ENGLISH);
   });
 
-  it("no link to INSTALL.md and no linkHelp message are left", () => {
+  it("no link to INSTALL.md, no bare /releases download link, and no linkHelp message are left", () => {
     for (const [name, html] of Object.entries(pages)) {
       expect(html, name).not.toContain("INSTALL.md");
+      expect(html, name).not.toContain("github.com/jbrick2070/streamdeck-fadester/releases");
       expect(html, name).not.toMatch(/data-i18n="linkHelp"/);
     }
     for (const lang of langs) expect(Object.keys(messages[lang]), lang).not.toContain("linkHelp");
     for (const file of readdirSync(join(EXT, "src"))) expect(readFileSync(join(EXT, "src", file), "utf8"), file).not.toMatch(/["']linkHelp["']/);
   });
 
-  it("asks for exactly the 1.5.2 permissions, in the source manifest and in the store build", () => {
-    // Read from the published 1.5.2 zips (vjster-chrome-extension-1.5.2.zip and its -store.zip).
-    expect(manifest.permissions).toEqual(["storage", "alarms", "scripting"]);
+  it("asks for the silent sidePanel permission alongside storage and alarms, in both source and store manifests", () => {
+    expect(manifest.permissions).toEqual(["storage", "alarms", "scripting", "sidePanel"]);
     expect(manifest.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*", "<all_urls>"]);
     expect(manifest.optional_host_permissions).toBeUndefined();
+    expect(manifest.side_panel).toEqual({ default_path: "sidepanel.html" });
+    expect((manifest.action as { default_popup?: unknown } | undefined)?.default_popup).toBeUndefined();
     const store = storeManifest(manifest);
-    expect(store.permissions).toEqual(["storage", "alarms"]);
+    expect(store.permissions).toEqual(["storage", "alarms", "sidePanel"]);
     expect(store.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*"]);
     expect(store.optional_host_permissions).toBeUndefined();
+    expect(store.side_panel).toEqual({ default_path: "sidepanel.html" });
     expect(manifest.homepage_url).toBe(HELP_SITE);
-  });
-
-  it("the popup's bottom row fits its width in every language", () => {
-    // popup.html: the root font is 13px, the body 19rem wide with 0.9rem padding each side; links are 0.95em.
-    const root = Number(/:root \{[^}]*font: (\d+)px/.exec(pages.popup)?.[1]);
-    expect(root).toBe(13);
-    const body = /body \{([^}]*)\}/.exec(pages.popup)?.[1] ?? "";
-    expect(body).toContain("width: 19rem");
-    expect(body).toContain("padding: 0.7rem 0.9rem 0.8rem");
-    expect(pages.popup).toContain("a { font-size: 0.95em; }");
-    const width = (19 - 2 * 0.9) * root;
-    const linkSize = 0.95 * root;
-    let widest = { lang: "", px: 0 };
-    for (const lang of langs) {
-      const px = textWidth(messages[lang].popupOptions.message, linkSize) + textWidth(" · ", root) + textWidth(messages[lang].linkHelpSite.message, linkSize);
-      if (px > widest.px) widest = { lang, px };
-      expect(px, lang).toBeLessThanOrEqual(width);
-    }
-    expect(widest.px).toBeGreaterThan(0);
   });
 });

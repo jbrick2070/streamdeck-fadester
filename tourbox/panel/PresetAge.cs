@@ -187,6 +187,11 @@ namespace Fadester.TourBox {
           Judge(shipped, shippedOnly, "AAA", new List<string> { null }) != PresetState.Current ||
           Layout("<TableTransfer><configBytes>QUJD\n  REVG</configBytes>") != "QUJDREVG" || Layout("<Preset/>") != null)
         throw new InvalidOperationException("Preset layout");
+      // 1.8.0 adds Alt+Shift+F8 (loop video) and Alt+Shift+F9 (A-B loop) to 1.7.0's 65 shortcuts: 1.7.0 must be flagged Old.
+      var v170 = new HashSet<string>(Enumerable.Range(1, 65).Select(i => "14:" + i));
+      var v180 = new HashSet<string>(v170) { "6:16777233", "6:16777234" };
+      if (!IsFadester(v180, v170) || Judge(v180, new[] { v170 }) != PresetState.Old || Judge(v180, new[] { v180 }) != PresetState.Current)
+        throw new InvalidOperationException("1.7.0 preset must be flagged Old by 1.8.0");
     }
   }
 }

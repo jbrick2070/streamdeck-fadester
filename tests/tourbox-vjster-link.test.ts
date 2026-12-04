@@ -216,6 +216,20 @@ describe.skipIf(!available)("Fadester Companion hosts the VJster link for the re
     from = dispatch("vjster.status");
     const status = await bridge.waitFor("Big Buck Bunny", from);
     expect(status).toContain("Video 1x");
+    from = dispatch("vjster.loop.video");
+    await bridge.waitFor("Loop clip on", from);
+    expect(player.s.nativeLoop).toBe(true);
+    from = dispatch("vjster.loop.video");
+    await bridge.waitFor("Loop clip off", from);
+    expect(player.s.nativeLoop).toBe(false);
+    player.s.time = 72;
+    from = dispatch("vjster.loop.ab");
+    await bridge.waitFor("Loop A 1:12", from);
+    player.s.time = 80;
+    from = dispatch("vjster.loop.ab");
+    await bridge.waitFor("Loop 1:12\u20131:20", from);
+    from = dispatch("vjster.loop.ab");
+    await bridge.waitFor("Loop off", from);
     // An OBS action while OBS is offline is still refused, as before.
     from = dispatch("music.up");
     await bridge.waitFor("OBS is not connected. Music up was not sent.", from);

@@ -11,7 +11,7 @@ A game controller is easy to bump. Easy mode, on by default, makes sudden switch
 | 0.15 s | **Preview to Program** as a fade that pushes the T-bar (a Fade selected in OBS). It moves only while you hold, so the short wait is enough to ignore a bump. |
 | 0.4 s | **Preview to Program** when OBS plays the transition by itself (Cut or another transition selected), cut, overlay show and hide, media next, previous, restart and play, VJster play / pause, previous or next blend mode, and the T-bar step actions (**T-bar left / right**, **Fine T-bar left / right**). |
 | 0.7 s | Fade out the whole mix and mute the mic (neither is on a control by default). |
-| None | Putting a scene in Preview, Music duck and restore, volume steps, Layer 2 opacity, blend mode back to Normal, video speed and quality, Cancel, and everything else. |
+| None | Putting a scene in Preview, Music duck and restore, volume steps, Layer 2 opacity, blend mode back to Normal, video speed, loop and quality, Cancel, and everything else. |
 
 - The action fires the moment the hold is long enough, not when you let go. On a button or the left trigger it fires once per press; a repeating stick action, such as the Layer 2 blend mode, then repeats every 0.2 s while you hold the stick.
 - A tap on a guarded button does nothing, and the **Activity** tab says *Game controller: A was pressed too briefly. Hold it for 0.15 s for Preview to Program (easy mode).* (at most once every 5 s for each control).

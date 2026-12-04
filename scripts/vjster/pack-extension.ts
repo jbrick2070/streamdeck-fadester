@@ -16,8 +16,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { zip } from "./build-profiles.js";
 
-/** Needed although the manifest does not name them: the options page and the toolbar popup load them. */
-export const ALSO_NEEDED = ["options.js", "popup.js"] as const;
+/** Needed although the manifest does not name them: the options page and the Side Panel load them. */
+export const ALSO_NEEDED = ["options.js", "sidepanel.js"] as const;
 
 interface ExtensionManifest {
   version?: unknown;
@@ -27,7 +27,8 @@ interface ExtensionManifest {
   default_locale?: unknown;
   background?: { service_worker?: unknown };
   options_page?: unknown;
-  action?: { default_popup?: unknown };
+  side_panel?: { default_path?: unknown };
+  action?: { default_popup?: unknown; default_icon?: Record<string, unknown> | string };
   icons?: Record<string, unknown>;
   content_scripts?: { js?: unknown[] }[];
 }
@@ -50,10 +51,15 @@ export function localesIn(dir: string): string[] {
  * refused.
  */
 export function neededFiles(manifest: ExtensionManifest, locales: readonly string[] = []): string[] {
+  const actionIcons = typeof manifest.action?.default_icon === "string"
+    ? [manifest.action.default_icon]
+    : Object.values(manifest.action?.default_icon ?? {});
   const named = [
     manifest.background?.service_worker,
     manifest.options_page,
+    manifest.side_panel?.default_path,
     manifest.action?.default_popup,
+    ...actionIcons,
     ...Object.values(manifest.icons ?? {}),
     ...(manifest.content_scripts ?? []).flatMap((s) => s.js ?? [])
   ].filter((p): p is string => typeof p === "string");

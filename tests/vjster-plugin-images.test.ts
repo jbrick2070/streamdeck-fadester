@@ -43,9 +43,9 @@ describe("the static plugin images are language-neutral (L.6)", () => {
 
   it("covers both plugins' key images, icons and plugin icons", () => {
     const svgs = imageFiles.filter((f) => f.rel.endsWith(".svg"));
-    expect(svgs.filter((f) => f.plugin === VJSTER && f.rel.endsWith("/key.svg"))).toHaveLength(7);
-    // Fadester's ten, and the seven VJster images the suite plugin carries as copies (scripts/suite/assemble.ts).
-    expect(svgs.filter((f) => f.plugin === FADESTER && f.rel.endsWith("/key.svg"))).toHaveLength(17);
+    expect(svgs.filter((f) => f.plugin === VJSTER && f.rel.endsWith("/key.svg"))).toHaveLength(8);
+    // Fadester's ten, and the eight VJster images the suite plugin carries as copies (scripts/suite/assemble.ts).
+    expect(svgs.filter((f) => f.plugin === FADESTER && f.rel.endsWith("/key.svg"))).toHaveLength(18);
     expect(imageFiles.filter((f) => f.rel.endsWith(".png")).map((f) => f.rel)).toEqual(
       expect.arrayContaining(["plugin/plugin-icon.png", "plugin/plugin-icon@2x.png"])
     );
@@ -70,7 +70,9 @@ describe("the static plugin images are language-neutral (L.6)", () => {
     }
     const generator = readFileSync(join(ROOT, "scripts/generate-plugin-icons.ts"), "utf8");
     expect(generator).not.toMatch(/fillText|<text|font/);
-    for (const text of textsIn(readFileSync(join(ROOT, "vjster-extension/icons/icon.svg"), "utf8"))) expect(text).not.toMatch(WORD);
+    for (const svg of ["vjster-extension/icons/icon.svg", "vjster-extension/icons/icon-dim.svg"]) {
+      for (const text of textsIn(readFileSync(join(ROOT, svg), "utf8"))) expect(text).not.toMatch(WORD);
+    }
   });
 
   it("gives every VJster key spec an empty caption and a wordless main text, and every icon a drawing without text", () => {
@@ -95,7 +97,7 @@ describe("the static plugin images are language-neutral (L.6)", () => {
     const quality = readFileSync(join(IMAGES_DIR, "actions", "quality", "key.svg"), "utf8");
     expect(quality).not.toMatch(/<text/);
     expect(quality).toMatch(/<rect x="38"[^>]*stroke="#2bf0ff"/);
-    for (const name of ["pin", "transport"]) {
+    for (const name of ["pin", "transport", "loop"]) {
       expect(readFileSync(join(IMAGES_DIR, "actions", name, "key.svg"), "utf8"), name).not.toMatch(/<text/);
     }
   });

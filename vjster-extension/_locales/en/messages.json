@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Control video speed and quality in Chrome from Stream Deck, OpenDeck, TourBox or an Xbox controller. Talks only to this computer."
+    "message": "Control YouTube speed, loop and quality in Chrome's side panel or from Stream Deck, OpenDeck, TourBox or Xbox. Local only."
   },
   "htmlLang": {
     "message": "en"
@@ -9,10 +9,10 @@
     "message": "VJster options"
   },
   "companionNote": {
-    "message": "VJster needs one free program on this computer: Fadester for OBS (for Stream Deck or OpenDeck) or Fadester Companion. The older VJster plugin works too. Without one, only the keyboard hotkeys below work."
+    "message": "Control the video right in VJster's side panel, or connect Fadester for OBS (Stream Deck or OpenDeck) or Fadester Companion (TourBox or Xbox controller, or the older VJster plugin) on this computer."
   },
   "linkGet": {
-    "message": "Downloads"
+    "message": "Setup guide"
   },
   "linkHelpSite": {
     "message": "Fadester Help"
@@ -39,13 +39,13 @@
     "message": "Control videos on every site, not only YouTube"
   },
   "allSitesNote": {
-    "message": "Speed only: quality needs YouTube's player. Untick to keep VJster on YouTube only."
+    "message": "Speed and loop: quality needs YouTube's player. Untick to keep VJster on YouTube only."
   },
   "hotkeys": {
     "message": "Keyboard hotkeys"
   },
   "hotkeysNote": {
-    "message": "[ slower, ] faster, \\ back to 1×. Off until you turn it on. Ignored while you type in a text box. Works without a Stream Deck or any other program."
+    "message": "[ slower, ] faster, \\ back to 1×, ; loop clip. Off until you turn it on. Ignored while you type in a text box. Works without any other program."
   },
   "statusLinkUp": {
     "message": "Connected to VJster on port $PORT$.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "No tab with a video yet. Open a YouTube video."
   },
-  "popupOptions": {
-    "message": "Options"
+  "panelPlay": {
+    "message": "Play"
+  },
+  "panelPause": {
+    "message": "Pause"
+  },
+  "panelLoopClip": {
+    "message": "Loop clip"
+  },
+  "panelLoopClipOn": {
+    "message": "Looping clip"
+  },
+  "panelPin": {
+    "message": "Pin tab"
+  },
+  "panelPinned": {
+    "message": "Pinned"
+  },
+  "panelSetA": {
+    "message": "Set A"
+  },
+  "panelSetB": {
+    "message": "Set B (from $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Clear"
+  },
+  "panelSpeedLabel": {
+    "message": "Speed"
+  },
+  "panelQualityLabel": {
+    "message": "Quality"
+  },
+  "panelQualityAuto": {
+    "message": "Auto"
+  },
+  "panelSettingsHeading": {
+    "message": "Settings & controller link"
   }
 }

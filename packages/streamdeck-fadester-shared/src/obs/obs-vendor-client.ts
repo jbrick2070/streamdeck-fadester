@@ -164,7 +164,7 @@ export function makeWrongPasswordStatus(retryMs = 0): ConnectionStatusInfo {
 
 export function makeMissingPluginStatus(
   pluginDisplayName = "Midi Fadester",
-  linkUrl = "https://github.com/jbrick2070/midi-fadester/releases"
+  linkUrl = "https://github.com/jbrick2070/midi-fadester/releases/latest"
 ): ConnectionStatusInfo {
   return {
     kind: "missing_plugin",
@@ -236,7 +236,7 @@ export class ObsVendorClient<
     this.pluginDisplayName = options?.pluginDisplayName ?? "Midi Fadester";
     this.pluginReleaseUrl =
       options?.pluginReleaseUrl ??
-      "https://github.com/jbrick2070/midi-fadester/releases";
+      "https://github.com/jbrick2070/midi-fadester/releases/latest";
     this.surfaceDisplayName = options?.surfaceDisplayName ?? "Fadester for OBS";
     this.baseReconnectMs = options?.baseReconnectMs ?? 1000;
     this.maxReconnectMs = options?.maxReconnectMs ?? 10000;

@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Chrome の動画の速度と画質を Stream Deck、OpenDeck、TourBox、Xbox コントローラーから操作します。通信はこのパソコン内だけです。"
+    "message": "ChromeのサイドパネルやStream Deck、OpenDeck、TourBox、XboxコントローラーからYouTubeの速度・ループ・画質を操作（ローカル通信のみ）。"
   },
   "htmlLang": {
     "message": "ja"
@@ -9,10 +9,10 @@
     "message": "VJster のオプション"
   },
   "companionNote": {
-    "message": "VJster を使うには、このパソコンに無料のソフトが 1 つ必要です。Fadester for OBS (Stream Deck または OpenDeck 用) または Fadester Companion です。以前の VJster プラグインでも動作します。どれもない場合は、下のキーボードショートカットだけが動作します。"
+    "message": "VJsterのサイドパネルから直接操作するか、このPC上のFadester for OBS（Stream Deck / OpenDeck用）またはFadester Companion（TourBox / Xbox用、または以前の VJster プラグイン）に接続して使います。"
   },
   "linkGet": {
-    "message": "ダウンロード"
+    "message": "セットアップ案内"
   },
   "linkHelpSite": {
     "message": "Fadester ヘルプ"
@@ -39,13 +39,13 @@
     "message": "YouTube だけでなく、すべてのサイトの動画を操作する"
   },
   "allSitesNote": {
-    "message": "速度のみ：画質には YouTube のプレーヤーが必要です。YouTube だけで使うにはチェックを外してください。"
+    "message": "速度とループのみ（画質はYouTubeプレーヤーが必要です）。チェックを外すとYouTubeのみになります。"
   },
   "hotkeys": {
     "message": "キーボードショートカット"
   },
   "hotkeysNote": {
-    "message": "[ で遅く、] で速く、\\ で 1× に戻します。オンにするまでオフです。テキスト入力中は無視されます。Stream Deck や他のプログラムがなくても動作します。"
+    "message": "[ 遅く、] 速く、\\ 1×に戻す、; クリップをループ。オンにするまで無効。入力欄では無視され、単体で動作します。"
   },
   "statusLinkUp": {
     "message": "ポート $PORT$ で VJster に接続済みです。",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "動画のあるタブがまだありません。YouTube の動画を開いてください。"
   },
-  "popupOptions": {
-    "message": "オプション"
+  "panelPlay": {
+    "message": "再生"
+  },
+  "panelPause": {
+    "message": "一時停止"
+  },
+  "panelLoopClip": {
+    "message": "ループ再生"
+  },
+  "panelLoopClipOn": {
+    "message": "ループ中"
+  },
+  "panelPin": {
+    "message": "タブ固定"
+  },
+  "panelPinned": {
+    "message": "固定中"
+  },
+  "panelSetA": {
+    "message": "A地点"
+  },
+  "panelSetB": {
+    "message": "B地点 ($START$〜)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "解除"
+  },
+  "panelSpeedLabel": {
+    "message": "速度"
+  },
+  "panelQualityLabel": {
+    "message": "画質"
+  },
+  "panelQualityAuto": {
+    "message": "自動"
+  },
+  "panelSettingsHeading": {
+    "message": "設定とコントローラー接続"
   }
 }

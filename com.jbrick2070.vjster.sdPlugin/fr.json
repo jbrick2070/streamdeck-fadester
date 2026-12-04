@@ -44,6 +44,10 @@
     "Name": "Lecture / Pause",
     "Tooltip": "Lire la vidéo ou la mettre en pause."
   },
+  "com.jbrick2070.vjster.loop": {
+    "Name": "Boucle",
+    "Tooltip": "Répéter la vidéo en cours, ou marquer et répéter un passage A–B."
+  },
   "Localization": {
     "statusPortInUse": "PORT UTILISÉ",
     "statusExtensionOff": "EXTENSION INACTIVE",
@@ -67,6 +71,11 @@
     "pinTab": "ÉPINGLER",
     "playing": "LECTURE",
     "paused": "PAUSE",
+    "loop": "BOUCLE",
+    "looping": "EN BOUCLE",
+    "setA": "POINT A",
+    "setB": "POINT B",
+    "clearAb": "EFFACER A–B",
     "captionObs": "OBS {word}",
     "captionSync": "SYNC {word}",
     "pi": {
@@ -88,6 +97,10 @@
       "fieldExtendedShort": "Plage étendue",
       "fieldLevel": "Niveau",
       "levelAuto": "Auto",
+      "fieldLoopMode": "Mode",
+      "loopModeVideo": "Boucler la vidéo",
+      "loopModeAb": "Boucle A–B",
+      "loopModeClear": "Effacer A–B",
       "targetBrowser": "Onglet Chrome",
       "targetObs": "Page OBS",
       "targetBoth": "Les deux",

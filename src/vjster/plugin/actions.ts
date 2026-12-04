@@ -20,6 +20,7 @@ import type { JsonObject } from "@elgato/utils";
 import { createCoalescer } from "../shared/coalesce.js";
 import { svgDataUri, svgStripUri } from "./display.js";
 import {
+  LoopController,
   PinController,
   QualityDialController,
   QualityPresetController,
@@ -31,6 +32,7 @@ import {
 } from "./controllers.js";
 import type { Hub } from "./hub.js";
 import {
+  loopSettings,
   qualityDialSettings,
   qualityPresetSettings,
   speedDialSettings,
@@ -247,6 +249,19 @@ export class TransportAction extends VjsterAction<TransportController> {
   }
   protected settingsChanged(c: TransportController, s: JsonObject): void {
     c.update(transportSettings(s));
+  }
+  override onKeyDown(ev: KeyDownEvent<JsonObject>): void {
+    this.controllerOf(ev.action.id)?.press();
+  }
+}
+
+@action({ UUID: `${UUID_PREFIX}.loop` })
+export class LoopAction extends VjsterAction<LoopController> {
+  protected make(sink: Sink, settings: JsonObject): LoopController {
+    return new LoopController(this.hub, sink, loopSettings(settings), undefined, this.strings);
+  }
+  protected settingsChanged(c: LoopController, s: JsonObject): void {
+    c.update(loopSettings(s));
   }
   override onKeyDown(ev: KeyDownEvent<JsonObject>): void {
     this.controllerOf(ev.action.id)?.press();

@@ -44,6 +44,10 @@
     "Name": "再生 / 一時停止",
     "Tooltip": "動画を再生または一時停止します。"
   },
+  "com.jbrick2070.vjster.loop": {
+    "Name": "ループ",
+    "Tooltip": "現在の動画を繰り返すか、A–B 区間を指定して繰り返します。"
+  },
   "Localization": {
     "statusPortInUse": "ポート使用中",
     "statusExtensionOff": "拡張機能オフ",
@@ -67,6 +71,11 @@
     "pinTab": "タブ固定",
     "playing": "再生中",
     "paused": "一時停止",
+    "loop": "ループ",
+    "looping": "ループ中",
+    "setA": "A を設定",
+    "setB": "B を設定",
+    "clearAb": "A–B 解除",
     "captionObs": "OBS {word}",
     "captionSync": "同期 {word}",
     "pi": {
@@ -88,6 +97,10 @@
       "fieldExtendedShort": "拡張範囲",
       "fieldLevel": "画質",
       "levelAuto": "自動",
+      "fieldLoopMode": "モード",
+      "loopModeVideo": "動画をループ",
+      "loopModeAb": "A–B ループ",
+      "loopModeClear": "A–B を解除",
       "targetBrowser": "Chrome タブ",
       "targetObs": "OBS ページ",
       "targetBoth": "両方",

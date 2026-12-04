@@ -138,7 +138,7 @@ export const STATUS_WORD: Readonly<Record<StatusCode, DeckKey>> = {
 };
 
 /** The state a target is in, or null when it has a video to show (R-BEH-4). */
-export function statusWord(view: TargetView, need: "speed" | "quality" | "transport"): { code: StatusCode; color: string } | null {
+export function statusWord(view: TargetView, need: "speed" | "quality" | "transport" | "loop"): { code: StatusCode; color: string } | null {
   if (view.status === "port-in-use") return { code: "port-in-use", color: C.red };
   if (view.status === "extension-off") return { code: "extension-off", color: C.red };
   if (view.status === "page-off") return { code: "page-off", color: C.red };
@@ -302,7 +302,7 @@ export interface KeyModel {
   /** Dimmed: the key cannot act now (R-QLT-5, R-BEH-4). */
   readonly dim: boolean;
   /** A symbol in place of the main text; `quality` is the language-neutral default image of the Quality dial. */
-  readonly glyph?: "play" | "pause" | "pin" | "up" | "down" | "quality";
+  readonly glyph?: "play" | "pause" | "pin" | "up" | "down" | "quality" | "loop";
 }
 
 function glyph(kind: NonNullable<KeyModel["glyph"]>, color: string): string {
@@ -319,6 +319,8 @@ function glyph(kind: NonNullable<KeyModel["glyph"]>, color: string): string {
       return `<path d="M72 92 L98 60 L46 60 Z" fill="${color}"/>`;
     case "quality":
       return `<rect x="38" y="42" width="68" height="46" rx="7" fill="none" stroke="${color}" stroke-width="6"/><path d="M57 65 L68 76 L88 55" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+    case "loop":
+      return `<path d="M44 58 V52 A12 12 0 0 1 56 40 H94 M84 30 L96 40 L84 50 M100 70 V76 A12 12 0 0 1 88 88 H50 M60 78 L48 88 L60 98" fill="none" stroke="${color}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
 }
 

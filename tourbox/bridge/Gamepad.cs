@@ -73,7 +73,7 @@ internal static class PadControls
         ["LB"] = "layer1.blend.previous", ["RB"] = "layer1.blend.next",
         // Up and down walk OBS's scene list as it is drawn, top to bottom; left and right are a volume slider.
         ["DpadUp"] = "preview.previous", ["DpadDown"] = "preview.next", ["DpadLeft"] = "music.down", ["DpadRight"] = "music.up",
-        ["View"] = "fader.cancel", ["Menu"] = "preview.sync", ["LS"] = "vjster.speed.reset", ["RS"] = "vjster.playPause",
+        ["View"] = "fader.cancel", ["Menu"] = "vjster.loop.video", ["LS"] = "vjster.speed.reset", ["RS"] = "vjster.playPause",
         ["LT"] = "music.duck", ["LTRelease"] = "music.restore",
         ["LeftUp"] = "layer2.opacity.up", ["LeftDown"] = "layer2.opacity.down",
         ["LeftLeft"] = "layer2.blend.previous", ["LeftRight"] = "layer2.blend.next",

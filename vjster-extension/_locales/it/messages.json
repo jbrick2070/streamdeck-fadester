@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Controlla velocità e qualità dei video di Chrome da Stream Deck, OpenDeck, TourBox o pad Xbox. Parla solo con questo computer."
+    "message": "Controlla velocità, loop e qualità di YouTube nel riquadro laterale o da Stream Deck, OpenDeck, TourBox o controller Xbox."
   },
   "htmlLang": {
     "message": "it"
@@ -9,10 +9,10 @@
     "message": "Opzioni di VJster"
   },
   "companionNote": {
-    "message": "VJster ha bisogno di un programma gratuito su questo computer: Fadester for OBS (per Stream Deck o OpenDeck) oppure Fadester Companion. Va bene anche il vecchio plugin VJster. Senza di esso funzionano solo le scorciatoie da tastiera qui sotto."
+    "message": "Controlla il video dal riquadro laterale di VJster o collega Fadester for OBS (Stream Deck o OpenDeck) o Fadester Companion (TourBox o controller Xbox, o il vecchio plugin VJster) su questo computer."
   },
   "linkGet": {
-    "message": "Download"
+    "message": "Guida rapida"
   },
   "linkHelpSite": {
     "message": "Aiuto Fadester"
@@ -39,13 +39,13 @@
     "message": "Controlla i video su tutti i siti, non solo su YouTube"
   },
   "allSitesNote": {
-    "message": "Solo la velocità: la qualità richiede il player di YouTube. Togli la spunta per tenere VJster solo su YouTube."
+    "message": "Velocità e loop: la qualità richiede il lettore di YouTube. Deseleziona per usare VJster solo su YouTube."
   },
   "hotkeys": {
     "message": "Scorciatoie da tastiera"
   },
   "hotkeysNote": {
-    "message": "[ più lento, ] più veloce, \\ torna a 1×. Disattivato finché non lo attivi. Ignorato mentre scrivi in una casella di testo. Funziona senza Stream Deck né altri programmi."
+    "message": "[ più lento, ] più veloce, \\ torna a 1×, ; ripeti clip. Disattivato finché non lo attivi. Ignorato nei campi di testo."
   },
   "statusLinkUp": {
     "message": "Collegato a VJster sulla porta $PORT$.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "Ancora nessuna scheda con un video. Apri un video di YouTube."
   },
-  "popupOptions": {
-    "message": "Opzioni"
+  "panelPlay": {
+    "message": "Riproduci"
+  },
+  "panelPause": {
+    "message": "Pausa"
+  },
+  "panelLoopClip": {
+    "message": "Ripeti clip"
+  },
+  "panelLoopClipOn": {
+    "message": "Loop attivo"
+  },
+  "panelPin": {
+    "message": "Fissa scheda"
+  },
+  "panelPinned": {
+    "message": "Fissata"
+  },
+  "panelSetA": {
+    "message": "Segna A"
+  },
+  "panelSetB": {
+    "message": "Segna B (da $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Cancella"
+  },
+  "panelSpeedLabel": {
+    "message": "Velocità"
+  },
+  "panelQualityLabel": {
+    "message": "Qualità"
+  },
+  "panelQualityAuto": {
+    "message": "Auto"
+  },
+  "panelSettingsHeading": {
+    "message": "Impostazioni e collegamento"
   }
 }

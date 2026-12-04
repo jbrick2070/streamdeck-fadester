@@ -75,13 +75,13 @@ Stream Deck Neo. Shows the connection, the Program scene and, in Studio Mode, th
 
 **Midi Fadester Fader (optional)** and **Midi Fadester Auto-fade (optional)**: a dial and a key for one slot of [Midi Fadester](https://github.com/jbrick2070/midi-fadester), for people who use it with an APC40 or another MIDI controller. Everything else in this plugin works without Midi Fadester.
 
-## VJster's seven actions
+## VJster's eight actions
 
-**VJster Speed**, **VJster Quality** and the other VJster actions are in the same list. What each does: [vjster/README.md](vjster/README.md); setup: [vjster/INSTALL.md](vjster/INSTALL.md).
+**VJster Speed**, **VJster Quality**, **VJster Loop** and the other VJster actions are in the same list. What each does: [vjster/README.md](vjster/README.md); setup: [vjster/INSTALL.md](vjster/INSTALL.md).
 
 ## The plugin's own settings
 
-The line at the foot of every settings page (for example `Fadester for OBS 1.7.0 · Connected to OBS 33.0.1 · Settings`) opens **Language**, **OBS connection**, **Setup checklist** and **Ready-made layouts**. They apply to every Fadester for OBS key and dial.
+The line at the foot of every settings page (for example `Fadester for OBS 1.8.0 · Connected to OBS 33.0.1 · Settings`) opens **Language**, **OBS connection**, **Setup checklist** and **Ready-made layouts**. They apply to every Fadester for OBS key and dial.
 
 **Press a key to open OBS when it isn't running** (under **OBS connection**, on by default; the Midi Fadester pages show the same switch in their **OBS connection** section): when OBS is not running on this computer, every bound Fadester for OBS key, dial and strip says **Press to open OBS**, and a press, a dial's release without a turn, or a strip tap opens OBS. That press only opens OBS: the control's own action does not run, and turning a dial never opens OBS. The keys say **Starting OBS…** until OBS answers (at most a minute), then whatever is true: connected, OBS waiting on a question in its own window, or its WebSocket off. **OBS not found** and **Couldn't open OBS** are explained in [TROUBLESHOOTING.md](TROUBLESHOOTING.md). Windows and macOS only, OBS on this computer only (with OBS on another computer the switch is greyed); Linux keeps **Start OBS** for now. The bundled VJster actions control VJster (in Chrome or VJster's OBS Browser Source), not OBS itself, and are left out. Nothing is written to OBS by that press; when OBS connects, the T-bar's usual reconnect rules apply.
 

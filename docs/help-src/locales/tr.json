@@ -115,15 +115,15 @@
     "companionInstall": {
       "title": "Fadester Companion'ı yükleyin",
       "text": {
-        "windows": "**Fadester Companion**'ı Microsoft Store'dan indirin veya [Fadester Suite Setup](ext:suiteReleases)'ta işaretleyin. Başlat menüsünden açın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir.",
-        "mac": "Mac için [**Fadester Companion**](ext:suiteReleases)'ın zip dosyasını açın ve uygulamayı Uygulamalar klasörüne taşıyın. İlk seferde macOS onu durdurur: **Sistem Ayarları → Gizlilik ve Güvenlik**'i açın ve **Yine de Aç**'a tıklayın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir."
+        "windows": "**Fadester Companion**'ı [Microsoft Store](ext:msStore)'dan indirin veya [Fadester Suite Setup](page:setup)'ta işaretleyin. Başlat menüsünden açın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir.",
+        "mac": "Mac için [**Fadester Companion**](ext:suiteReleases) arşivini (**Apple silicon** için **arm64**, **Intel** için **x64**) indirin, zip dosyasını açın ve **Fadester Companion.app** uygulamasını Uygulamalar klasörüne taşıyın. İlk seferde macOS onu durdurur: **Sistem Ayarları → Gizlilik ve Güvenlik**'i açın ve **Yine de Aç**'a tıklayın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir."
       },
       "callout": "{{companion:help}} burada"
     },
     "deckInstall": {
       "title": "Fadester for OBS'yi yükleyin",
       "text": {
-        "windows": "[Fadester Suite Setup](ext:suiteReleases)'ta **Fadester for OBS**'yi işaretleyin veya Stream Deck uygulamasındaki Elgato Marketplace'ten indirin. Ücretsizdir.",
+        "windows": "[Fadester Suite Setup](page:setup)'ta **Fadester for OBS**'yi işaretleyin veya Stream Deck uygulamasındaki Elgato Marketplace'ten indirin. Ücretsizdir.",
         "mac": "Stream Deck uygulamasında Elgato Marketplace'i açın ve **Fadester for OBS**'yi indirin. Ücretsizdir."
       },
       "callout": "Fadester for OBS"
@@ -173,7 +173,7 @@
         "install": {
           "title": "Midi Fadester'ı yükleyin",
           "text": {
-            "windows": "[Fadester Suite Setup](ext:suiteReleases)'ta **Midi Fadester**'ı işaretleyin veya [Midi Fadester indirme sayfasındaki](ext:mfReleases) kendi yükleyicisini çalıştırın. Ardından OBS'yi açın.",
+            "windows": "[Fadester Suite Setup](page:setup)'ta **Midi Fadester**'ı işaretleyin veya [Midi Fadester indirme sayfasındaki](ext:mfReleases) kendi yükleyicisini çalıştırın. Ardından OBS'yi açın.",
             "mac": "[Midi Fadester indirme sayfasından](ext:mfReleases) Mac yükleyicisini (adı **.pkg** ile biten dosya) indirin, açın ve adımlarını izleyin. Ardından OBS'yi açın."
           },
           "callout": {
@@ -279,7 +279,7 @@
         "install": {
           "title": "Fadester for OBS'yi yükleyin",
           "text": {
-            "windows": "OpenDeck'te **Plugins**'e tıklayın ve listeden **Fadester for OBS**'yi yükleyin. Veya önce OpenDeck'ten çıkın, ardından [Fadester Suite Setup](ext:suiteReleases)'ta listede Fadester for OBS'nin hemen altındaki **Fadester for OBS'yi OpenDeck'e ekle** seçeneğini işaretleyin.",
+            "windows": "OpenDeck'te **Plugins**'e tıklayın ve listeden **Fadester for OBS**'yi yükleyin. Veya önce OpenDeck'ten çıkın, ardından [Fadester Suite Setup](page:setup)'ta listede Fadester for OBS'nin hemen altındaki **Fadester for OBS'yi OpenDeck'e ekle** seçeneğini işaretleyin.",
             "mac": "OpenDeck'te **Plugins**'e tıklayın ve listeden **Fadester for OBS**'yi yükleyin."
           },
           "callout": "Fadester for OBS"
@@ -387,7 +387,7 @@
       "tile": "VJster",
       "tileNote": "Denetimlerinizden YouTube hızı",
       "title": "VJster",
-      "lead": "VJster ücretsiz bir Chrome uzantısıdır: bir YouTube videosunun hızını ve kalitesini Stream Deck, TourBox veya Fadester Desk ile değiştirin; kumandanız yoksa fareyle.",
+      "lead": "VJster, YouTube için yan panele sahip ücretsiz bir Chrome uzantısıdır: bir YouTube videosunun hızını, video veya A–B döngüsünü ve kalitesini Stream Deck, TourBox, Fadester Desk ya da doğrudan yan panelden değiştirin.",
       "steps": {
         "add": {
           "title": "VJster'ı Chrome'a ekleyin",
@@ -400,8 +400,8 @@
         "controls": {
           "title": "Denetimler",
           "text": {
-            "windows": "Stream Deck'te VJster denetimleri Fadester for OBS ile gelir: kadran için **{{action:vjster-speed}}**, 15 tuşlu bir deck'te veya Mini'de tuşlar için **{{action:vjster-speed-step}}** ve **{{action:vjster-speed-preset}}**. Fadester Companion çalışırken: TourBox'ta **{{ui:tbKnob}}**, Xbox kumandasında sağ çubuk ve Fadester Desk'teki **{{ui:deskSpeed}}** satırı; bu satır başta gizlidir: **{{ui:obsTools}} → Midi Fadester** penceresinin **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin.",
-            "mac": "Stream Deck'te VJster denetimleri Fadester for OBS ile gelir: kadran için **{{action:vjster-speed}}**, 15 tuşlu bir deck'te veya Mini'de tuşlar için **{{action:vjster-speed-step}}** ve **{{action:vjster-speed-preset}}**. Fadester Companion çalışırken: TourBox'ta **{{ui:tbKnob}}** ve Fadester Desk'teki **{{ui:deskSpeed}}** satırı; bu satır başta gizlidir: **{{ui:obsTools}} → Midi Fadester** penceresinin **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin."
+            "windows": "Chrome araç çubuğundaki VJster simgesine tıklayarak **yan paneli** açın (hız, **Klibi döngüle**, **A–B döngüsü**, kalite, **Sekmeyi sabitle** ve ayarlar). Stream Deck'te VJster denetimleri Fadester for OBS ile gelir: kadran için **{{action:vjster-speed}}**, tuşlar için **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** ve **{{action:vjster-loop}}**. Fadester Companion çalışırken: TourBox'ta **{{ui:tbKnob}}** (**Side + basma** döngüyü açar), Xbox kumandasında sağ çubuk ve **Menu** (döngü) ile Fadester Desk'teki **{{ui:deskSpeed}}** satırı (**{{ui:obsTools}} → Midi Fadester** penceresinin **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin).",
+            "mac": "Chrome araç çubuğundaki VJster simgesine tıklayarak **yan paneli** açın (hız, **Klibi döngüle**, **A–B döngüsü**, kalite, **Sekmeyi sabitle** ve ayarlar). Stream Deck'te VJster denetimleri Fadester for OBS ile gelir: kadran için **{{action:vjster-speed}}**, tuşlar için **{{action:vjster-speed-step}}**, **{{action:vjster-speed-preset}}** ve **{{action:vjster-loop}}**. Fadester Companion çalışırken: TourBox'ta **{{ui:tbKnob}}** (**Side + basma** döngüyü açar) ile Fadester Desk'teki **{{ui:deskSpeed}}** satırı (**{{ui:obsTools}} → Midi Fadester** penceresinin **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin)."
           },
           "callout": "{{action:vjster-speed}}"
         },
@@ -413,8 +413,8 @@
         "try": {
           "title": "Hızı değiştirin",
           "text": {
-            "windows": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** öğesini çevirin, Xbox kumandasının sağ çubuğunu sola veya sağa itin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın.",
-            "mac": "Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın. Ya da TourBox'ta **{{ui:tbKnob}}** öğesini çevirin veya Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın."
+            "windows": "**Yan panelde** bir hız ön ayarına veya **Klibi döngüle** düğmesine tıklayın, Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın, TourBox'ta **{{ui:tbKnob}}** öğesini çevirin, Xbox kumandasının sağ çubuğunu sola veya sağa itin ya da Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın.",
+            "mac": "**Yan panelde** bir hız ön ayarına veya **Klibi döngüle** düğmesine tıklayın, Stream Deck'inizde **{{action:vjster-speed}}** kadranını çevirin veya **{{action:vjster-speed-step}}** tuşuna basın, TourBox'ta **{{ui:tbKnob}}** öğesini çevirin ya da Fadester Desk'in **{{ui:deskSpeed}}** satırında bir hıza tıklayın."
           },
           "see": "Video daha hızlı veya daha yavaş oynar. Stream Deck'te yeni hız tuşta veya kadranın üstünde görünür.",
           "callout": "Hızı değiştirmek için çevirin"
@@ -424,11 +424,11 @@
       "notes": {
         "not-connected": {
           "title": "VJster bağlı olmadığını söylüyor",
-          "text": "Chrome'un araç çubuğunda VJster simgesine tıklayın (orada değilse yapboz parçası simgesinin altında), sonra en alttaki **Seçenekler** öğesine tıklayın. En üstteki satır VJster'ın bağlı olup olmadığını söyler.\n**Bağlı değil.** bu bilgisayarda VJster'lı hiçbir programın yanıt vermediği anlamına gelir. Fadester Companion'ı başlatıp denetimlerinin açık olduğunu kontrol edin ya da Stream Deck'i veya OpenDeck'i Fadester for OBS ile açıp VJster tuşu ya da kadranı olan bir sayfa gösterin.\nSeçenekler sayfasındaki **Bağlantı noktası**, o programın VJster ayarlarındakiyle aynı olmalıdır: değiştirmediyseniz 48150."
+          "text": "Chrome'un araç çubuğunda VJster simgesine tıklayarak (orada değilse yapboz parçası simgesinin altında) **yan paneli** açın. Yan paneldeki hız, döngü ve kalite düğmeleri hiçbir denetim uygulaması bağlı değilken bile Chrome'da çalışır; donanım bağlantısını kontrol etmek için alttaki **Ayarlar ve bağlantı** bölümünü açın.\n**Bağlı değil.** bu bilgisayarda VJster'lı hiçbir programın yanıt vermediği anlamına gelir. Fadester Companion'ı başlatıp denetimlerinin açık olduğunu kontrol edin ya da Stream Deck'i veya OpenDeck'i Fadester for OBS ile açıp VJster tuşu ya da kadranı olan bir sayfa gösterin.\n**Ayarlar ve bağlantı** altındaki **Bağlantı noktası**, o programın VJster ayarlarındakiyle aynı olmalıdır: değiştirmediyseniz 48150."
         },
         "opendeck": {
           "title": "OpenDeck'te VJster",
-          "text": "Fadester for OBS, VJster dahil, OpenDeck'te olduğu gibi çalışır. OpenDeck'in eylem listesinde aynı VJster eylemleri **Fadester for OBS** altındadır: **{{action:vjster-speed}}** eylemini bir kadrana ya da **{{action:vjster-speed-step}}** eylemini bir tuşa sürükleyin. OpenDeck'i kurmak için [OpenDeck](page:opendeck) sayfasına bakın."
+          "text": "Fadester for OBS, VJster dahil, OpenDeck'te olduğu gibi çalışır. OpenDeck'in eylem listesinde **Fadester for OBS** altından **{{action:vjster-speed}}** eylemini bir kadrana, **{{action:vjster-speed-step}}** ya da **{{action:vjster-loop}}** eylemini bir tuşa sürükleyin. OpenDeck'i kurmak için [OpenDeck](page:opendeck) sayfasına bakın."
         },
         "safe-browsing": {
           "title": "Chrome, Gelişmiş korumanın VJster'a güvenmediğini söylüyor",
@@ -462,7 +462,7 @@
             "fade": "**{{ui:deskFade}}**: **{{ui:obsPreview}}**'yi geçişinizle yavaşça **{{ui:obsProgram}}**'a aktarır.",
             "blackout": "**{{ui:deskBlackout}}**: izleyiciler siyah ekran görür. Görüntüyü geri getirmek için **{{ui:deskEndBlackout}}** düğmesine tıklayın.",
             "bpm": "**BPM**, **{{ui:deskTap}}** ve **{{ui:deskHoldBpm}}**: ritim efektlerinin izlediği tempo.",
-            "speed": "**{{ui:deskSpeed}}** (isteğe bağlı): bir VJster videosunun hızı. Göstermek için **{{ui:obsTools}} → Midi Fadester** içindeki **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin."
+            "speed": "**{{ui:deskSpeed}}** (isteğe bağlı): bir VJster videosunun hızı ve döngüsü. Göstermek için **{{ui:obsTools}} → Midi Fadester** içindeki **{{ui:mfAdvanced}}** sekmesinde **{{ui:deskShowSpeed}}** kutusunu işaretleyin."
           }
         },
         "studio": {
@@ -545,6 +545,10 @@
       "title": "Fadester Suite Setup",
       "lead": "Her kurulum sayfası, eski eklentileri değiştirme ve paketi kaldırma için kısa kılavuz.",
       "topics": {
+        "get": {
+          "title": "Fadester Suite Setup'ı indirin",
+          "text": "[Fadester Suite indirme sayfasından](ext:suiteReleases) **{{build:suiteInstaller}}** dosyasını indirin ve açın. Tek bir yükleyici işaretlediğiniz tüm parçaları kurar: OBS için Midi Fadester, Stream Deck ve OpenDeck için Fadester for OBS, Fadester Companion ve VJster için Chrome Web Mağazası bağlantısı."
+        },
         "choose": {
           "title": "Neyin kurulacağını seçin",
           "text": "Kurulum bu bilgisayarın gereksinimlerini baştan işaretler. İşaretleri değiştirip sağ alttan **Kur** düğmesine tıklayın. **Fadester for OBS'yi OpenDeck'e ekle**, Fadester for OBS'nin hemen altındadır — önce OpenDeck'i kapatın.\nEski kopyalar Kur sırasında kendiliğinden değiştirilir (ek kutu yoktur; alttaki kutuda ayrıntı görmek için Fadester for OBS veya **Fadester for OBS'yi OpenDeck'e ekle** satırını seçin). OpenDeck'te kurulum önce yedekler ve tuşlarınızı korur ([OpenDeck'teki eski eklentileri değiştirin](page:setup#opendeck-upgrade)); Stream Deck'te kullanılmayan ayrı VJster klasörünü tarihli yedeğe taşır ([geri koyun](page:setup#put-back)).\nKurulum bunun için Stream Deck veya OpenDeck'i kapatmanızı istemez — biri açıksa orada değişiklik yapmaz ve son sayfada kapatıp yeniden çalıştırmanızı söyler.",

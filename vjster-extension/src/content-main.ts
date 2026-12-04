@@ -32,10 +32,19 @@ function start(): void {
 
   // Open shadow roots found on this page (web-component players keep their <video> there).
   const shadows = new Set<ShadowRoot>();
+  let cachedVideo: HTMLVideoElement | null = null;
+  let cachedUntil = 0;
+  const invalidatePicked = (): void => {
+    cachedUntil = 0;
+  };
   const pickVideo = (): HTMLVideoElement | null => {
+    const now = Date.now();
+    if (now < cachedUntil && (cachedVideo === null || cachedVideo.isConnected)) return cachedVideo;
     const videos: HTMLVideoElement[] = [...document.querySelectorAll("video")];
     for (const shadow of shadows) if (shadow.host.isConnected) videos.push(...shadow.querySelectorAll("video"));
-    return chooseVideo(videos);
+    cachedVideo = chooseVideo(videos);
+    cachedUntil = now + 200;
+    return cachedVideo;
   };
   const genericControl = videoControl(pickVideo);
 
@@ -51,10 +60,12 @@ function start(): void {
   const adapter = new Adapter(control, (report) => postReport(win, report), { dedupe: true });
 
   const onMediaEvent = (event: Event): void => {
-    if (event.type === "loadedmetadata" || event.type === "emptied") adapter.elementReplaced();
+    invalidatePicked();
+    if (event.type === "timeupdate") adapter.tick();
+    else if (event.type === "loadedmetadata" || event.type === "emptied") adapter.elementReplaced();
     else adapter.changed();
   };
-  const MEDIA_EVENTS = ["play", "playing", "pause", "ratechange", "loadedmetadata", "emptied", "ended"];
+  const MEDIA_EVENTS = ["play", "playing", "pause", "ratechange", "loadedmetadata", "emptied", "ended", "seeked", "timeupdate"];
 
   function bindVideo(video: HTMLVideoElement | null): void {
     if (video === boundVideo) return;
@@ -125,6 +136,7 @@ function start(): void {
       (nodes) => rescan(nodes.filter((node) => node.isConnected)), whole, SHADOW_RESCAN_MS, MAX_PENDING_NODES);
     const grown = new MutationObserver((records) => {
       whole.request();
+      invalidatePicked();
       for (const record of records) {
         added.add([...record.addedNodes].filter((node): node is Element => node instanceof Element));
       }
@@ -137,6 +149,7 @@ function start(): void {
       return true;
     };
     const rescan = (roots: ReadonlyArray<Document | Element>): void => {
+      invalidatePicked();
       for (const shadow of shadows) if (!shadow.host.isConnected) shadows.delete(shadow);
       let added = false;
       for (const root of roots) {

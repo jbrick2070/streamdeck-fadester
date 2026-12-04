@@ -125,6 +125,16 @@ describe("VJster plugin end to end", () => {
     await until(() => words(sim.svg("key-1-1")).includes("PIN TAB"));
   });
 
+  it("toggles Loop Clip on and off from the bundled Live + Loop key", async () => {
+    await until(() => words(sim.svg("key-2-1")).includes("LOOP"));
+    sim.key("key-2-1");
+    await until(() => sim.player.s.nativeLoop === true);
+    await until(() => words(sim.svg("key-2-1")).includes("LOOPING"));
+    sim.key("key-2-1");
+    await until(() => sim.player.s.nativeLoop === false);
+    await until(() => words(sim.svg("key-2-1")).includes("LOOP"));
+  });
+
   it("holds every change during an ad and applies it after (R-BEH-1)", async () => {
     sim.player.s.ad = true;
     sim.pageChanged();

@@ -54,7 +54,7 @@ Stream Deck +、15 キーの Stream Deck、Stream Deck Mini 用の 14 のレイ�
 
 <img src="../../docs/images/opendeck-steps.svg" alt="OpenDeck で Fadester for OBS を 3 ステップで：1、デッキを接続し、Stream Deck ソフトウェアを閉じて OpenDeck を起動。2、プラグインマネージャーから Fadester for OBS をインストール。3、デッキ名の下のプロファイル一覧でレイアウトを選ぶ。" width="900">
 
-1. **OpenDeck を起動します。** デッキを接続し、Stream Deck ソフトウェアを閉じて [OpenDeck](https://github.com/nekename/OpenDeck/releases) を起動します。このプラグインには [Node.js](https://nodejs.org/) 24 以降が必要です。
+1. **OpenDeck を起動します。** デッキを接続し、Stream Deck ソフトウェアを閉じて [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest) を起動します。このプラグインには [Node.js](https://nodejs.org/) 24 以降が必要です。
 2. **Fadester をインストールします。** OpenDeck のプラグインマネージャーに **Fadester for OBS** があればインストールします。なければ、ファイルからインストールするボタンで [Fadester のダウンロード](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin) を選びます。
 3. デッキ名の下のプロファイル一覧で **レイアウトを選びます**：Plus は **Fadester Starter +**、15 キーは **Fadester Starter 15 Keys**、Mini は **Fadester Starter Mini**。ほかの機種では **シーン** をキーにドラッグします。
 
@@ -65,7 +65,7 @@ OBS の WebSocket サーバー（**ツール → WebSocket サーバー設定**�
 <a id="suite"></a>
 ## Fadester for OBS と VJster を 1 つのプラグインで
 
-Fadester for OBS は 19 のアクションを持つ 1 つのプラグインです。Fadester の 12 と VJster の 7 です。
+Fadester for OBS は、Fadester の OBS アクションと VJster の YouTube アクションをすべて備えた 1 つのプラグインです。
 
 1. **Fadester for OBS を一度インストールします。** Stream Deck でも OpenDeck でも構いません（上記参照）。
 2. **VJster のアクションは同じ一覧にあります。** カテゴリ *Fadester for OBS* の **VJster 速度**、**VJster 画質** などです。

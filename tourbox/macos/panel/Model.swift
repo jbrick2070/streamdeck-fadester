@@ -1257,5 +1257,8 @@ enum PresetAge {
         try check(parseAutoSwitch("<map><entry><string>switchByProcess</string>\n    <string>false</string></entry></map>") == false &&
                   parseAutoSwitch("<entry><string>switchByProcess</string><string>true</string></entry>") == true && parseAutoSwitch("<map/>") == nil &&
                   isFadester(shipped: shipped, preset: shipped) && !isFadester(shipped: shipped, preset: factory), "Console settings")
+        let v170 = Set((1...65).map { "7:\($0)" })
+        let v180 = v170.union(["6:16777233", "6:16777234"])
+        try check(isFadester(shipped: v180, preset: v170) && judge(shipped: v180, stored: [v170]) == .old && judge(shipped: v180, stored: [v180]) == .current, "1.7.0 preset flagged old by 1.8.0")
     }
 }

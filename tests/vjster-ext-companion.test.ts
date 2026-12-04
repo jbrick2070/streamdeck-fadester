@@ -6,24 +6,31 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const dir = join(__dirname, "..", "vjster-extension");
-const html = readFileSync(join(dir, "options.html"), "utf8");
+const pages = {
+  options: readFileSync(join(dir, "options.html"), "utf8"),
+  sidepanel: readFileSync(join(dir, "sidepanel.html"), "utf8")
+};
 const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as Record<string, unknown>;
 const background = readFileSync(join(dir, "src", "background.ts"), "utf8");
 const REPO = "https://github.com/jbrick2070/streamdeck-fadester";
 /** Fadester Help, the manifest's home page and the target of every Help link (help-everywhere design v2, A2). */
 const HELP = "https://jbrick2070.github.io/streamdeck-fadester/help/";
+const PRIVACY = `${REPO}/blob/main/docs/vjster/PRIVACY.md`;
 
 describe("the extension says it needs the VJster plugin", () => {
   it("has the notice and three links in its box, Help first, each opening in a new tab", () => {
-    expect(html).toContain('data-i18n="companionNote"');
-    const box = /<p class="callout">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "";
-    const links = [...box.matchAll(/<a ([^>]*)data-i18n="(link[A-Za-z]+)"/g)];
-    expect(links.map((m) => m[2])).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
-    for (const [, attributes, name] of links) {
-      const href = /href="([^"]+)"/.exec(attributes)?.[1] ?? "";
-      expect(href.startsWith(name === "linkHelpSite" ? `${HELP}en/` : `${REPO}/`), href).toBe(true);
-      expect(attributes).toContain('target="_blank"');
-      expect(attributes).toContain("noopener");
+    for (const [pageName, html] of Object.entries(pages)) {
+      expect(html, pageName).toContain('data-i18n="companionNote"');
+      const box = /<p class="callout">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "";
+      const links = [...box.matchAll(/<a ([^>]*)data-i18n="(link[A-Za-z]+)"/g)];
+      expect(links.map((m) => m[2]), pageName).toEqual(["linkHelpSite", "linkGet", "linkPrivacy"]);
+      for (const [, attributes, name] of links) {
+        const href = /href="([^"]+)"/.exec(attributes)?.[1] ?? "";
+        if (name === "linkPrivacy") expect(href, `${pageName} ${name}`).toBe(PRIVACY);
+        else expect(href.startsWith(`${HELP}en/`), `${pageName} ${name}: ${href}`).toBe(true);
+        expect(attributes, `${pageName} ${name}`).toContain('target="_blank"');
+        expect(attributes, `${pageName} ${name}`).toContain("noopener");
+      }
     }
   });
 

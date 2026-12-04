@@ -130,6 +130,10 @@
     "Name": "VJster 재생 / 일시중지",
     "Tooltip": "동영상을 재생하거나 일시중지합니다."
   },
+  "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
+    "Name": "VJster 반복",
+    "Tooltip": "현재 동영상을 반복하거나 A–B 구간을 지정해 반복합니다."
+  },
   "Localization": {
     "statusUnreachable": "OBS가 실행 중이 아니거나 WebSocket 서버가 꺼져 있습니다. OBS에서: 도구 > WebSocket 서버 설정 > WebSocket 서버 사용.",
     "statusUnreachableShort": "OBS 연결 안 됨",

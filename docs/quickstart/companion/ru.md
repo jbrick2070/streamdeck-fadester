@@ -24,7 +24,7 @@ Fadester Companion позволяет микшировать сцены OBS Stud
 
 Управляйте OBS геймпадом Xbox (или любым совместимым с XInput): правый триггер — настоящий T-bar, кнопки выводят сцену в предпросмотр и переводят предпросмотр в Передачу. Всё работает внутри Fadester Companion в Windows.
 
-<img src="../../gamepad/controller-map.svg" alt="Назначения геймпада XInput по умолчанию: правый триггер — T-bar, A переводит предпросмотр в Передачу, B делает склейку, крестовина вверх и вниз выводит в предпросмотр сцену выше или ниже, влево и вправо регулирует музыку, левый триггер приглушает музыку, View отменяет ручной переход, Menu ставит в предпросмотр сцену из Передачи." width="900">
+<img src="../../gamepad/controller-map.svg" alt="Назначения геймпада XInput по умолчанию: правый триггер — T-bar, A переводит предпросмотр в Передачу, B делает склейку, крестовина вверх и вниз выводит в предпросмотр сцену выше или ниже, влево и вправо регулирует музыку, левый триггер приглушает музыку, View отменяет ручной переход, Menu включает или выключает повтор видео VJster." width="900">
 
 1. **Подключите геймпад и включите связь с OBS.** Подключите геймпад (USB или Xbox Wireless; другой драйвер Windows не нужен). В OBS откройте **Сервис → Настройки сервера WebSocket**, отметьте **Включить сервер WebSocket**, оставьте **Включить вход в аккаунт** отмеченным и нажмите **OK**.
 2. **Откройте Fadester Companion** ([Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), затем меню «Пуск»; [руководство по настройке (на английском)](../../../tourbox/README.md)). Индикатор **OBS** вверху станет зелёным (жёлтый: нажмите **Показать** рядом). Если индикатор **Геймпад** сообщает, что он подключён, но не используется, нажмите **Использовать**. Иначе на вкладке **Настройка** в разделе **2 Выберите контроллер** включите **Использовать геймпад Xbox или XInput**, оставьте **Простой режим** включённым и нажмите **Запустить**, если индикатор **Управление** не зелёный.
@@ -38,15 +38,17 @@ Fadester Companion позволяет микшировать сцены OBS Stud
 
 ## VJster
 
-**VJster 1.7.0** управляет скоростью видео YouTube со Stream Deck: поверните ручку — и видео ускоряется или замедляется прямо во время воспроизведения; клавиша ставит 0.5x, 1x или 2x. Работает во вкладке Chrome, в источнике «Браузер» OBS или в обоих; ничего не покидает этот компьютер.
+**VJster 1.8.0** управляет скоростью и повтором видео YouTube прямо из боковой панели Chrome — или с вашего Stream Deck, OpenDeck, TourBox, геймпада Xbox или Fadester Desk. Работает во вкладке Chrome, в источнике «Браузер» OBS или сразу в обоих; ничто не покидает этот компьютер.
 
-<img src="../../vjster/install-steps.svg" alt="VJster в три шага: 1 — получите клавиши (Fadester for OBS в Stream Deck или Fadester Companion); 2 — добавьте расширение VJster из Chrome Web Store; 3 — включите видео YouTube и поверните ручку: скорость следует за ней." width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster за три шага: 1, добавьте расширение VJster из Интернет-магазина Chrome; 2, нажмите значок VJster, чтобы открыть боковую панель; 3, запустите видео YouTube и управляйте скоростью или повтором на боковой панели (или подключите контроллер)." width="900">
 
-1. **Получите клавиши.** Установите **Fadester for OBS** со [страницы выпусков](https://github.com/jbrick2070/streamdeck-fadester/releases/latest); в нём есть семь действий VJster. Уже есть 0.9.0 или новее? Пропустите этот шаг. Отдельного плагина VJster на странице выпусков нет: его собирают из исходного кода ([For developers](../../vjster/INSTALL.md#for-developers)).
-2. **Добавьте расширение Chrome.** Добавьте [VJster из Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb). Его страница параметров откроется один раз.
-3. **Попробуйте.** Перетащите **VJster Speed** на ручку или **VJster Speed Preset** на клавишу (Stream Deck показывает названия действий по-английски; в плагине VJster это **Speed** и **Speed Preset**, или переключитесь на профиль VJster). Включите видео YouTube в Chrome. Через несколько секунд полоса СКОРОСТЬ (SPEED по-английски) или клавиша 1x покажет воспроизведение. Поверните ручку.
+1. **Добавьте расширение Chrome.** Установите [VJster из Интернет-магазина Chrome](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 или новее).
+2. **Откройте боковую панель.** Нажмите значок VJster на панели инструментов Chrome. Панель работает самостоятельно, без приложения контроллера и без OBS.
+3. **Запустите видео и попробуйте.** Откройте видео YouTube в Chrome (уже открытую вкладку обновите один раз) и нажмите скорость или **Повтор видео** на боковой панели.
 
-Вот и всё. Если на полосе написано **НЕТ РАСШИРЕНИЯ** (EXTENSION OFF по-английски), см. *When something is off* в [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (на английском).
+**По желанию: подключите контроллер.** Для Stream Deck или OpenDeck установите **Fadester for OBS** со [страницы релизов](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (действия VJster уже внутри). Для TourBox или геймпада Xbox установите **Fadester Companion**: для Windows — из [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4), для macOS (TourBox) — со [страницы релизов](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`arm64` для Apple Silicon, `x64` для Intel).
+
+Вот и всё. Если клавиша показывает **РАСШИРЕНИЕ ВЫКЛ**, откройте *When something is off* в [INSTALL.md](../../vjster/INSTALL.md#when-something-is-off) (на английском).
 
 [Полное руководство (на английском)](../../vjster/README.md)
 
@@ -54,15 +56,15 @@ Fadester Companion позволяет микшировать сцены OBS Stud
 
 ## VJster: установка
 
-С VJster ваш Stream Deck, TourBox или геймпад меняет скорость и качество видео YouTube в Chrome.
+С VJster вы управляете скоростью, повтором и качеством видео YouTube прямо из боковой панели Chrome или с помощью Stream Deck, OpenDeck, TourBox либо геймпада.
 
-<img src="../../vjster/install-steps.svg" alt="VJster в три шага: 1 — получите клавиши (Fadester for OBS в Stream Deck или Fadester Companion); 2 — добавьте расширение VJster из Chrome Web Store; 3 — включите видео YouTube и поверните ручку: скорость следует за ней." width="900">
+<img src="../../vjster/install-steps.svg" alt="VJster за три шага: 1, добавьте расширение VJster из Интернет-магазина Chrome; 2, нажмите значок VJster, чтобы открыть боковую панель; 3, запустите видео YouTube и управляйте скоростью или повтором на боковой панели (или подключите контроллер)." width="900">
 
-1. **Получите клавиши.** Установите [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) в Stream Deck: в его списке действий уже есть семь действий **VJster**. (TourBox или геймпад? Установите [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) и запустите его управление.)
-2. **Добавьте расширение Chrome.** Добавьте [VJster из Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 или новее).
-3. **Попробуйте.** Поставьте **VJster Speed** на клавишу или ручку и включите видео YouTube в Chrome. Через несколько секунд клавиша покажет воспроизведение; поверните ручку — видео следует за ней. Уже открытую вкладку обновите один раз.
+1. **Добавьте расширение Chrome.** Установите [VJster из Интернет-магазина Chrome](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (Chrome 116 или новее).
+2. **Откройте боковую панель.** Нажмите значок VJster на панели инструментов Chrome.
+3. **Запустите видео и попробуйте.** Запустите видео YouTube в Chrome (уже открытую вкладку обновите один раз) и нажмите скорость или **Повтор видео** на боковой панели. По желанию: [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) для Stream Deck/OpenDeck или Fadester Companion для TourBox/геймпада (Windows: [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4); Mac TourBox: [страница релизов](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), `arm64` для Apple Silicon, `x64` для Intel).
 
-Вот и всё. OBS можно не открывать.
+Вот и всё. OBS может быть закрыт.
 
 [Полное руководство (на английском)](../../vjster/INSTALL.md)
 

@@ -23,7 +23,7 @@ Quick start in other languages: [Deutsch](https://github.com/jbrick2070/streamde
 ## Game controller: good to know
 
 - **Why Stop and Start.** The controls start by themselves the first time, before the controller is chosen. **Stop** then **Start** (or **Use it** beside the **Controller** light at the top) starts them again with it. The lights at the top then read *Controller: connected* and *Controls: on*.
-- **OBS needs:** OBS 33 (or Midi Fadester 1.7.0 in OBS: then the T-bar also works with OBS minimised or run as administrator, and needs no Mac Accessibility), **Studio Mode** on and a **Fade** among the scene transitions. Without Midi Fadester, keep the main OBS window open with its T-bar visible.
+- **OBS needs:** OBS 33 (or Midi Fadester 1.7.0 or later in OBS: then the T-bar also works with OBS minimised or run as administrator, and needs no Mac Accessibility), **Studio Mode** on and a **Fade** among the scene transitions. Without Midi Fadester, keep the main OBS window open with its T-bar visible.
 - **Let go early** and the T-bar goes back to Program.
 - **Closing the window does not stop the controls.** Fadester Companion stays in the notification area beside the clock. To stop, right-click that icon and choose **Quit Fadester Companion**.
 
@@ -35,7 +35,7 @@ With a full-size TourBox, Scroll puts the next scene in Preview, the flat Dial d
 2. **Select it.** In Console turn **Auto Switch** off and select **OBS Fadester for TourBox**, so it works whichever application is in front. (Or keep Auto Switch on and link the preset to OBS.)
 3. **Check the lights.** The controls start by themselves; if the **Controls** light says *off*, click **Start** beside it. The **TourBox** light is green once Console holds the preset; amber *preset not imported* has an **Import** button. (With Auto Switch on, bring OBS to the front.)
 
-OBS needs the same as for the controller: the WebSocket server with authentication, **Studio Mode**, a **Fade** among the scene transitions (it need not be the selected one) and, without Midi Fadester 1.7.0 in OBS, the main window with its white T-bar visible; the manual fader targets OBS Studio **33.x**, or any OBS with Midi Fadester 1.7.0. To change languages, select the existing preset and use its own menu’s **Import**.
+OBS needs the same as for the controller: the WebSocket server with authentication, **Studio Mode**, a **Fade** among the scene transitions (it need not be the selected one) and, without Midi Fadester 1.7.0 or later in OBS, the main window with its white T-bar visible; the manual fader targets OBS Studio **33.x**, or any OBS with Midi Fadester 1.7.0 or later. To change languages, select the existing preset and use its own menu’s **Import**.
 
 ### Chrome videos without OBS
 
@@ -88,7 +88,7 @@ On **Assignments**, pick the Music and Content inputs, a mic, a media or Playlis
 | What happens | What to do |
 | --- | --- |
 | A dial changed the wrong thing | Check that **OBS Fadester for TourBox** is the active preset, release any held button, and turn Auto Switch off in Console. |
-| The manual fade will not start | Check OBS 33 (or Midi Fadester 1.7.0 in OBS), two different scenes, Studio Mode, a Fade among OBS's scene transitions and (without Midi Fadester) a visible T-bar. Then press Side + Dial to reset. |
+| The manual fade will not start | Check the OBS requirements under [Game controller: good to know](#game-controller-good-to-know) (OBS 33 or Midi Fadester 1.7.0 or later, two different scenes, Studio Mode, a Fade among OBS's scene transitions and, without Midi Fadester, a visible T-bar). Then press Side + Dial to reset. |
 | Activity says Midi Fadester in OBS did not answer, so the T-bar is off | The T-bar stays off until the next connection; Fade and Cut work. Check Midi Fadester in OBS (**Tools → Midi Fadester**), then press **Stop** and **Start**. |
 | No shortcut responds | Check **Activity** for a connection error or a shortcut another app already uses; stop that app and restart the controls. |
 

@@ -4,7 +4,7 @@ import type { StringKey } from "../i18n/strings.js";
 export const FADESTER_VENDOR_NAME = "midi-fadester" as const;
 export const FADESTER_API_VERSION = 1 as const;
 export const MIDI_FADESTER_RELEASE_URL =
-  "https://github.com/jbrick2070/midi-fadester/releases" as const;
+  "https://github.com/jbrick2070/midi-fadester/releases/latest" as const;
 
 export const CONTROLLER_PROFILES = [
   "apc40mk2",

@@ -5,11 +5,11 @@
   "components": {
     "midiFadester": {
       "name": "Midi Fadester (includes Visual Sidechain)",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "appId": "8F4A92C1-5B3E-4D17-9A62-3C8E71D40F59",
-      "file": "midi-fadester-1.7.0-windows-x64-Installer.exe",
-      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.7.0/midi-fadester-1.7.0-windows-x64-Installer.exe",
-      "sha256": "4a05ad9b47366767e724863a1582f5990f0ee89d96b0b6b8320472406098e7b5"
+      "file": "midi-fadester-1.8.0-windows-x64-Installer.exe",
+      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.8.0/midi-fadester-1.8.0-windows-x64-Installer.exe",
+      "sha256": "fcf0f2aea922b52f1b2de4d1a5bdef6be2de5bb01463d2a04249f02a8147bd1c"
     },
     "playlister": {
       "name": "Playlister",
@@ -28,7 +28,7 @@
     },
     "companion": {
       "name": "Fadester Companion",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "appId": "18EAD777-F9B7-42AB-BB49-482FB1F46695",
       "storePackageFamilyPrefix": "Fluxxuuss.FadesterCompanion_",
       "comment": "Built from this repository by tourbox/build.ps1 (a finished build has build-complete.txt); not downloaded."

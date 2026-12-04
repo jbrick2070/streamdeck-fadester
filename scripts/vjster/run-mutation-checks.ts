@@ -977,6 +977,62 @@ export const MUTATIONS: readonly Mutation[] = [
     from: "    .map((id) => id.slice(0, 64))",
     to: "    .filter((id) => id.length <= 64)",
     tests: ["tests/vjster-plugin-units.test.ts"]
+  },
+  {
+    id: "M-V-109",
+    rule: "the toolbar icon is dimmed while the link is not up and lit while it is",
+    file: "vjster-extension/src/worker-core.ts",
+    from: "const path = link.connected ? LINKED_ICONS : UNLINKED_ICONS;",
+    to: "const path = LINKED_ICONS;",
+    tests: ["tests/vjster-ext-wiring.test.ts"]
+  },
+  {
+    id: "M-V-110",
+    rule: "A-B loop points are refused while an ad plays so ad timestamps never become clip loop bounds",
+    file: "vjster-extension/src/adapter-core.ts",
+    from: "    if (intent.type === \"loop.ab\") {\n      const ad = c.adShowing();\n      if (ad) {",
+    to: "    if (intent.type === \"loop.ab\") {\n      const ad = c.adShowing();\n      if (false) {",
+    tests: ["tests/vjster-ext-adapter.test.ts"]
+  },
+  {
+    id: "M-V-111",
+    rule: "loop.video toggles when enabled is omitted and follows an explicit enabled value",
+    file: "vjster-extension/src/adapter-core.ts",
+    from: "      this.loopVideo = intent.enabled !== undefined ? intent.enabled : !this.loopVideo;",
+    to: "      this.loopVideo = true;",
+    tests: ["tests/vjster-ext-adapter.test.ts"]
+  },
+  {
+    id: "M-V-112",
+    rule: "whole-clip repeat wraps slightly before duration so playlists do not advance on ENDED",
+    file: "vjster-extension/src/adapter-core.ts",
+    from: "      const threshold = d !== null && d > 0.6 ? d - lead : null;",
+    to: "      const threshold: number | null = null;",
+    tests: ["tests/vjster-ext-adapter.test.ts"]
+  },
+  {
+    id: "M-V-113",
+    rule: "holding the semicolon loop hotkey fires once per press, ignoring auto-repeat",
+    file: "vjster-extension/src/hotkeys.ts",
+    from: "    if (event.repeat && (hotkey === KEY_RESET || hotkey === KEY_LOOP)) return;",
+    to: "    if (event.repeat && hotkey === KEY_RESET) return;",
+    tests: ["tests/vjster-ext-hotkeys.test.ts"]
+  },
+  {
+    id: "M-V-114",
+    rule: "the Side Panel routes intents directly to the controlled tab even when the WebSocket link is down",
+    file: "vjster-extension/src/router.ts",
+    from: "      void this.deps.sendToTab(tabId, stamped).then((delivered) => {",
+    to: "      void Promise.resolve(false).then((delivered) => {",
+    tests: ["tests/vjster-ext-wiring.test.ts"]
+  },
+  {
+    id: "M-V-115",
+    rule: "the extension zip refuses a build that lacks sidepanel.js",
+    file: "scripts/vjster/pack-extension.ts",
+    from: "export const ALSO_NEEDED = [\"options.js\", \"sidepanel.js\"] as const;",
+    to: "export const ALSO_NEEDED = [\"options.js\"] as const;",
+    tests: ["tests/vjster-release.test.ts"]
   }
 ];
 
@@ -1048,10 +1104,18 @@ function restoreActive(): void {
 }
 
 function main(): number {
-  const args = new Set(process.argv.slice(2));
+  const rawArgs = process.argv.slice(2);
+  const args = new Set(rawArgs);
+  const onlyArg = rawArgs.find((a) => a.startsWith("--only="));
+  const onlyIds = onlyArg ? new Set(onlyArg.slice("--only=".length).split(",").filter(Boolean)) : null;
+  const selected = onlyIds ? MUTATIONS.filter((m) => onlyIds.has(m.id)) : MUTATIONS;
   if (args.has("--list")) {
-    for (const m of MUTATIONS) console.log(`${m.id}  ${m.rule}  [${m.file}]`);
+    for (const m of selected) console.log(`${m.id}  ${m.rule}  [${m.file}]`);
     return 0;
+  }
+  if (onlyIds && selected.length !== onlyIds.size) {
+    console.error(`Unknown --only mutation id(s): ${[...onlyIds].filter((id) => !selected.some((m) => m.id === id)).join(", ")}`);
+    return 2;
   }
   if (!args.has("--here") && !inLinkedWorktree()) {
     console.error("Refusing to run: this is not a linked git worktree, and the runner rewrites tracked files.");
@@ -1077,7 +1141,7 @@ function main(): number {
   let killed = 0;
   const survivors: string[] = [];
   const errors: string[] = [];
-  for (const m of MUTATIONS) {
+  for (const m of selected) {
     const path = resolve(ROOT, m.file);
     const original = readFileSync(path);
     const text = original.toString("utf8");

@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Controla velocidad y calidad del vídeo en Chrome con Stream Deck, OpenDeck, TourBox o un mando Xbox. Solo habla con este ordenador."
+    "message": "Controla velocidad, bucle y calidad de YouTube en el panel lateral o desde Stream Deck, OpenDeck, TourBox o mando Xbox."
   },
   "htmlLang": {
     "message": "es"
@@ -9,10 +9,10 @@
     "message": "Opciones de VJster"
   },
   "companionNote": {
-    "message": "VJster necesita un programa gratuito en este ordenador: Fadester for OBS (para Stream Deck u OpenDeck) o Fadester Companion. El plugin de VJster antiguo también sirve. Sin uno, solo funcionan los atajos de teclado de más abajo."
+    "message": "Controla el vídeo desde el panel lateral de VJster o conecta Fadester for OBS (Stream Deck u OpenDeck) o Fadester Companion (TourBox o mando Xbox, o el plugin de VJster antiguo) en este equipo."
   },
   "linkGet": {
-    "message": "Descargas"
+    "message": "Guía de inicio"
   },
   "linkHelpSite": {
     "message": "Ayuda de Fadester"
@@ -39,13 +39,13 @@
     "message": "Controlar vídeos en todos los sitios, no solo en YouTube"
   },
   "allSitesNote": {
-    "message": "Solo velocidad: la calidad necesita el reproductor de YouTube. Desmárcalo para que VJster siga solo en YouTube."
+    "message": "Velocidad y bucle: la calidad requiere el reproductor de YouTube. Desmárcalo para usar VJster solo en YouTube."
   },
   "hotkeys": {
     "message": "Atajos de teclado"
   },
   "hotkeysNote": {
-    "message": "[ más lento, ] más rápido, \\ volver a 1×. Desactivado hasta que lo actives. Se ignoran mientras escribes en un cuadro de texto. Funciona sin Stream Deck ni ningún otro programa."
+    "message": "[ más lento, ] más rápido, \\ volver a 1×, ; repetir clip. Desactivado hasta que lo actives. Se ignora al escribir texto."
   },
   "statusLinkUp": {
     "message": "Conectado a VJster en el puerto $PORT$.",
@@ -125,7 +125,56 @@
   "tabNone": {
     "message": "Aún no hay ninguna pestaña con un vídeo. Abre un vídeo de YouTube."
   },
-  "popupOptions": {
-    "message": "Opciones"
+  "panelPlay": {
+    "message": "Reproducir"
+  },
+  "panelPause": {
+    "message": "Pausa"
+  },
+  "panelLoopClip": {
+    "message": "Repetir clip"
+  },
+  "panelLoopClipOn": {
+    "message": "Repitiendo clip"
+  },
+  "panelPin": {
+    "message": "Fijar pestaña"
+  },
+  "panelPinned": {
+    "message": "Fijada"
+  },
+  "panelSetA": {
+    "message": "Marcar A"
+  },
+  "panelSetB": {
+    "message": "Marcar B (desde $START$)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelLoopAbOn": {
+    "message": "A–B $RANGE$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "panelClearAb": {
+    "message": "Borrar"
+  },
+  "panelSpeedLabel": {
+    "message": "Velocidad"
+  },
+  "panelQualityLabel": {
+    "message": "Calidad"
+  },
+  "panelQualityAuto": {
+    "message": "Auto"
+  },
+  "panelSettingsHeading": {
+    "message": "Ajustes y enlace de mando"
   }
 }

@@ -54,7 +54,7 @@ C’est tout. Avec OBS sur le même ordinateur et son serveur WebSocket activé,
 
 <img src="../../docs/images/opendeck-steps.svg" alt="Fadester for OBS dans OpenDeck en trois étapes : 1, lancez OpenDeck, deck branché, logiciel Stream Deck fermé ; 2, installez Fadester for OBS depuis le gestionnaire de plugins ; 3, choisissez la disposition dans la liste des profils sous le nom du deck." width="900">
 
-1. **Lancez OpenDeck.** Branchez le deck, fermez le logiciel Stream Deck et lancez [OpenDeck](https://github.com/nekename/OpenDeck/releases). Ce plugin demande [Node.js](https://nodejs.org/) 24 ou plus récent.
+1. **Lancez OpenDeck.** Branchez le deck, fermez le logiciel Stream Deck et lancez [OpenDeck](https://github.com/nekename/OpenDeck/releases/latest). Ce plugin demande [Node.js](https://nodejs.org/) 24 ou plus récent.
 2. **Installez Fadester.** Dans le gestionnaire de plugins d’OpenDeck, installez **Fadester for OBS** s’il est listé, ou utilisez son bouton d’installation depuis un fichier avec le [téléchargement de Fadester](https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin).
 3. **Choisissez votre disposition** dans la liste des profils sous le nom du deck : **Fadester Starter +** pour le Plus, **Fadester Starter 15 Keys** pour 15 touches, **Fadester Starter Mini** pour le Mini. Sur d’autres modèles, faites glisser **Scène** sur une touche.
 
@@ -65,7 +65,7 @@ C’est tout, une fois le serveur WebSocket d’OBS activé (**Outils → Param�
 <a id="suite"></a>
 ## Fadester for OBS et VJster dans un seul plugin
 
-Fadester for OBS est un plugin à dix-neuf actions : douze de Fadester et sept de VJster.
+Fadester for OBS est un seul plugin qui réunit toutes les actions de Fadester pour OBS et de VJster pour YouTube.
 
 1. **Installez Fadester for OBS une fois**, dans Stream Deck ou dans OpenDeck (voir plus haut).
 2. **Les actions VJster sont dans la même liste**, catégorie *Fadester for OBS* : **VJster Vitesse**, **VJster Qualité**, etc.

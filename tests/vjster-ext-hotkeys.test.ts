@@ -23,7 +23,7 @@ import { Adapter, type Report } from "../vjster-extension/src/adapter-core.js";
 import { installBridge, type BridgeRuntime, type BridgeWindow } from "../vjster-extension/src/bridge-core.js";
 import { videoControl, type PlayableVideo } from "../vjster-extension/src/generic-video.js";
 import {
-  KEY_FASTER, KEY_RESET, KEY_SLOWER, hotkeyIntent, hotkeyOf, installHotkeys, isEditableTarget,
+  KEY_FASTER, KEY_LOOP, KEY_RESET, KEY_SLOWER, hotkeyIntent, hotkeyOf, installHotkeys, isEditableTarget,
   type HotkeyStorage, type HotkeyWindow, type KeyLike
 } from "../vjster-extension/src/hotkeys.js";
 import { FROM_BRIDGE, readBridgeMessage, readIntent } from "../vjster-extension/src/messages.js";
@@ -135,7 +135,7 @@ describe("hotkeys are off until the operator turns them on (R-KEY-1)", () => {
     expect(box).not.toMatch(/\bchecked\b/);
     const manifest = JSON.parse(readFileSync(join(EXT, "manifest.json"), "utf8")) as Record<string, unknown>;
     expect(manifest.commands).toBeUndefined();
-    expect(manifest.permissions).toEqual(["storage", "alarms", "scripting"]);
+    expect(manifest.permissions).toEqual(["storage", "alarms", "scripting", "sidePanel"]);
     // The listener is wired into the page script, not left unused.
     expect(readFileSync(join(EXT, "src", "content-bridge.ts"), "utf8")).toContain("installHotkeys(");
   });
@@ -165,18 +165,19 @@ describe("hotkeys are off until the operator turns them on (R-KEY-1)", () => {
 });
 
 describe("the keys and their intents (R-KEY-2)", () => {
-  it("turns [ ] \\ into a step down, a step up and a reset, and every other key into nothing", () => {
+  it("turns [ ] \\ ; into a step down, a step up, a reset and a clip loop toggle, and every other key into nothing", () => {
     expect(hotkeyIntent(KEY_SLOWER, "hk-1", false)).toMatchObject({ type: "speed.step", delta: -0.25, target: "browser", v: 1, id: "hk-1" });
     expect(hotkeyIntent(KEY_FASTER, "hk-2", false)).toMatchObject({ type: "speed.step", delta: 0.25 });
     expect(hotkeyIntent(KEY_RESET, "hk-3", false)).toMatchObject({ type: "speed.reset" });
-    for (const other of ["{", "}", "|", "a", "A", "1", "<", ">", ",", ".", " ", "Enter", "ArrowUp", "Shift", "Dead", ""]) {
-      expect(hotkeyIntent(other, "hk-4", true), other).toBeNull();
+    expect(hotkeyIntent(KEY_LOOP, "hk-4", false)).toMatchObject({ type: "loop.video" });
+    for (const other of ["{", "}", "|", ":", "'", "a", "A", "1", "<", ">", ",", ".", " ", "Enter", "ArrowUp", "Shift", "Dead", ""]) {
+      expect(hotkeyIntent(other, "hk-5", true), other).toBeNull();
     }
   });
 
   it("makes intents the adapter's own parser accepts, for both ranges", () => {
     for (const extended of [false, true]) {
-      for (const k of [KEY_SLOWER, KEY_FASTER, KEY_RESET]) {
+      for (const k of [KEY_SLOWER, KEY_FASTER, KEY_RESET, KEY_LOOP]) {
         const intent = hotkeyIntent(k, "hk-1", extended);
         expect(intent && readIntent(intent), `${k} ${extended}`).toEqual(intent);
       }
@@ -188,8 +189,9 @@ describe("the keys and their intents (R-KEY-2)", () => {
     expect(t.press(KEY_FASTER)).toEqual({ prevented: 1, stopped: 1 });
     expect(t.press(KEY_SLOWER)).toEqual({ prevented: 1, stopped: 1 });
     expect(t.press(KEY_RESET)).toEqual({ prevented: 1, stopped: 1 });
-    expect(t.posted.map((i) => i.type)).toEqual(["speed.step", "speed.step", "speed.reset"]);
-    expect(t.posted.map((i) => i.id)).toEqual(["hk-1", "hk-2", "hk-3"]);
+    expect(t.press(KEY_LOOP)).toEqual({ prevented: 1, stopped: 1 });
+    expect(t.posted.map((i) => i.type)).toEqual(["speed.step", "speed.step", "speed.reset", "loop.video"]);
+    expect(t.posted.map((i) => i.id)).toEqual(["hk-1", "hk-2", "hk-3", "hk-4"]);
   });
 
   it("leaves every other key to the page", async () => {
@@ -210,11 +212,12 @@ describe("the keys and their intents (R-KEY-2)", () => {
     expect(other.posted[0]).toMatchObject({ type: "speed.step", direct: true, hold: true });
   });
 
-  it("lets a held step key keep stepping, but resets only once per press", async () => {
+  it("lets a held step key keep stepping, but resets and toggles loop only once per press", async () => {
     const t = await setup(true);
     t.press(KEY_FASTER, { repeat: true });
     t.press(KEY_FASTER, { repeat: true });
     t.press(KEY_RESET, { repeat: true });
+    t.press(KEY_LOOP, { repeat: true });
     expect(t.posted.map((i) => i.type)).toEqual(["speed.step", "speed.step"]);
   });
 });
@@ -274,28 +277,29 @@ describe("hotkeys never take a key that is the page's own (R-KEY-3)", () => {
     }
   });
 
-  // Layouts that do not type [ ] \ on those keys (R-KEY-2).
-  it("on Russian and Ukrainian layouts takes the physical [ ] \\ keys, which type Cyrillic letters there", async () => {
+  // Layouts that do not type [ ] \ ; on those keys (R-KEY-2).
+  it("on Russian and Ukrainian layouts takes the physical [ ] \\ ; keys, which type Cyrillic letters there", async () => {
     const t = await setup(true, "www.youtube.com");
-    // Russian: BracketLeft types х, BracketRight ъ; Backslash still types \ (matched by its character).
+    // Russian: BracketLeft types х, BracketRight ъ, Semicolon ж; Backslash still types \ (matched by its character).
     expect(t.press("х", { code: "BracketLeft" })).toEqual({ prevented: 1, stopped: 1 });
     expect(t.press("ъ", { code: "BracketRight" }).prevented).toBe(1);
     expect(t.press(KEY_RESET, { code: "Backslash" }).prevented).toBe(1);
+    expect(t.press("ж", { code: "Semicolon" }).prevented).toBe(1);
     // Ukrainian: BracketRight types ї and Backslash types ґ.
     expect(t.press("х", { code: "BracketLeft" }).prevented).toBe(1);
     expect(t.press("ї", { code: "BracketRight" }).prevented).toBe(1);
     expect(t.press("ґ", { code: "Backslash" }).prevented).toBe(1);
-    expect(t.posted.map((i) => i.type)).toEqual(["speed.step", "speed.step", "speed.reset", "speed.step", "speed.step", "speed.reset"]);
-    expect(t.posted.map((i) => (i.type === "speed.step" ? Math.sign(i.delta) : 0))).toEqual([-1, 1, 0, -1, 1, 0]);
+    expect(t.posted.map((i) => i.type)).toEqual(["speed.step", "speed.step", "speed.reset", "loop.video", "speed.step", "speed.step", "speed.reset"]);
+    expect(t.posted.map((i) => (i.type === "speed.step" ? Math.sign(i.delta) : 0))).toEqual([-1, 1, 0, 0, -1, 1, 0]);
     // Caps Lock gives the capital letter on the same key: still the key.
     expect(t.press("Х", { code: "BracketLeft" }).prevented).toBe(1);
   });
 
   it("leaves Cyrillic typing to the page everywhere else: other keys, Shift, modifiers, text fields", async () => {
     const t = await setup(true, "www.youtube.com");
-    // The same letters on other keys, and other letters.
+    // The same letters on other keys, and other letters (Quote types э on Russian/Ukrainian).
     expect(t.press("х", { code: "KeyQ" }).prevented).toBe(0);
-    expect(t.press("ж", { code: "Semicolon" }).prevented).toBe(0);
+    expect(t.press("э", { code: "Quote" }).prevented).toBe(0);
     expect(t.press("х").prevented).toBe(0); // no code at all
     // Shift on that key types a capital (Х): a shifted character, as { is on a US layout.
     expect(t.press("Х", { code: "BracketLeft", shiftKey: true }).prevented).toBe(0);

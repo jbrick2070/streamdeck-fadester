@@ -25,14 +25,17 @@ const EXPECTED = [
   "background.js",
   "content-bridge.js",
   "content-main.js",
+  "icons/icon128-dim.png",
   "icons/icon128.png",
+  "icons/icon16-dim.png",
   "icons/icon16.png",
+  "icons/icon48-dim.png",
   "icons/icon48.png",
   "manifest.json",
   "options.html",
   "options.js",
-  "popup.html",
-  "popup.js"
+  "sidepanel.html",
+  "sidepanel.js"
 ];
 
 function build(opts: { version?: unknown; skip?: string; reverse?: boolean; touch?: number } = {}): string {
@@ -86,9 +89,10 @@ describe("the extension zip (step 6)", () => {
     expect(neededFiles(MANIFEST)).toEqual(EXPECTED.filter((n) => !n.startsWith("_locales/") || n === "_locales/en/messages.json"));
     expect(MANIFEST.default_locale).toBe("en");
     expect(LOCALES).toEqual(expect.arrayContaining([...REQUIRED.chrome]));
-    expect(ALSO_NEEDED).toEqual(["options.js", "popup.js"]);
-    // The toolbar popup is named by the manifest's action, and is needed like the options page.
-    expect((MANIFEST.action as { default_popup?: unknown } | undefined)?.default_popup).toBe("popup.html");
+    expect(ALSO_NEEDED).toEqual(["options.js", "sidepanel.js"]);
+    // The Side Panel is named by manifest.side_panel, and is needed like the options page.
+    expect((MANIFEST.side_panel as { default_path?: unknown } | undefined)?.default_path).toBe("sidepanel.html");
+    expect((MANIFEST.action as { default_popup?: unknown } | undefined)?.default_popup).toBeUndefined();
   });
 
   it("holds those files at the root with forward slashes, and no source maps", () => {
@@ -132,7 +136,7 @@ describe("the Chrome Web Store zip", () => {
   it("is YouTube only: no all-sites permission, no scripting, and no key", () => {
     const manifest = store();
     expect(manifest.optional_host_permissions).toBeUndefined();
-    expect(manifest.permissions).toEqual(["storage", "alarms"]);
+    expect(manifest.permissions).toEqual(["storage", "alarms", "sidePanel"]);
     expect(manifest.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*"]);
     expect(manifest.key).toBeUndefined();
     expect(JSON.stringify(manifest)).not.toContain("all_urls");

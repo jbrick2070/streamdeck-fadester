@@ -26,12 +26,13 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Tag must match the plugin version
+      - name: Tag must match the plugin version and external Suite Setup pins
         run: |
           pkg=$(node -p "require('./package.json').version")
           man=$(node -p "require('./io.github.jbrick2070.fadester-for-obs.sdPlugin/manifest.json').Version")
           [ "v$pkg" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json $pkg"; exit 1; }
           [ "$man" = "$pkg.0" ] || { echo "manifest.json Version $man does not match package.json $pkg"; exit 1; }
+          node scripts/suite/check-release-pins.mjs "$GITHUB_REF_NAME"
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'

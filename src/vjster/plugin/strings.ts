@@ -31,6 +31,11 @@ export const EN = {
   pinTab: "PIN TAB",
   playing: "PLAYING",
   paused: "PAUSED",
+  loop: "LOOP",
+  looping: "LOOPING",
+  setA: "SET A",
+  setB: "SET B",
+  clearAb: "CLEAR A–B",
   captionObs: "OBS {word}",
   captionSync: "SYNC {word}"
 } as const;

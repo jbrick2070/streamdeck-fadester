@@ -51,6 +51,10 @@ internal static class HostSelfTests
         Check(ingress.SubmitLine($"event {second} {unix} preview.status", out _), "physical helper protocol");
         _ = Pop(ingress);
         Check(MacShortcutInput.TryParseEvent($"event {second} {unix - 150} fader.forward", DeskActions.Supported, out var nativeEvent), "real native transport event parser");
+        Check(CommandIngress.Lifetime("vjster.loop.video") == 1500 && CommandIngress.Lifetime("vjster.loop.ab") == 1500 &&
+              MacShortcutInput.TryParseEvent($"event {second} {unix} vjster.loop.video", DeskActions.Supported, out _) &&
+              MacShortcutInput.TryParseEvent($"event {second} {unix} vjster.loop.ab", DeskActions.Supported, out _),
+              "Mac host accepts vjster.loop.video and vjster.loop.ab with button lifetime");
         Check(ingress.SubmitEvent(nativeEvent!.Action, nativeEvent.Generation, nativeEvent.UnixMs, out _), "native event bridge");
         var nativeCommand = Pop(ingress); time += 31;
         Check(!ingress.Fresh(nativeCommand), "native callback timestamp is never refreshed by host integration");

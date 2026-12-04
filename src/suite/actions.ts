@@ -9,7 +9,7 @@ export const VJSTER_PLUGIN_ID = "com.jbrick2070.vjster";
 export const VJSTER_NAMESPACE = "vjster";
 
 /** VJster's action kinds, as the last part of its action ids. */
-export const VJSTER_KINDS = ["speed", "quality", "speed-preset", "speed-step", "quality-preset", "pin", "transport"] as const;
+export const VJSTER_KINDS = ["speed", "quality", "speed-preset", "speed-step", "quality-preset", "pin", "transport", "loop"] as const;
 
 /** The suite's id for a VJster action kind. */
 export const suiteActionId = (kind: string): string => `${SUITE_PLUGIN_ID}.vjster-${kind}`;

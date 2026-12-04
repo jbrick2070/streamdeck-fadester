@@ -18,7 +18,7 @@ Setup & download links to paste as clickable hyperlinks in the description:
 
 Description copy:
 Turn your TourBox into a hands-on vision mixer for OBS Studio on Windows and macOS:
-- Scroll picks the next scene in Preview; the flat Dial moves OBS's Studio Mode T-bar; Side + Dial rides your music input; Tall fades Preview to Program and Short cuts.
+- Scroll picks the next scene in Preview; the flat Dial moves OBS's Studio Mode T-bar; Side + Dial rides your music input; Tall fades Preview to Program, Top cuts, and Side + Tall cancels mid-fade.
 - Turn the raised Knob for live YouTube video speed through the free VJster Chrome extension or OBS Browser Source, tap Side to return to 1x, and press Side + raised Knob to loop or unloop the current clip.
 - Press Tour to open a 30-item on-screen menu with media transport, Loop clip, A–B loop, overlays, Replay Buffer and screenshots.
 - Requires the free open-source Fadester Companion running locally with OBS WebSocket enabled (Tools → WebSocket Server Settings) and Auto Switch turned off in TourBox Console. Start with the step-by-step setup guide at https://jbrick2070.github.io/streamdeck-fadester/help/en/tourbox.html (Windows users can also install Fadester Companion directly from the Microsoft Store at https://apps.microsoft.com/detail/9PN7D3P2X7F4).

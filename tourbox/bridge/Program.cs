@@ -3071,7 +3071,8 @@ internal static class Program
                     try
                     {
                         (tbar, carried) = await SetUpTbarAsync(cfg, VendorTBar.Over(obs), () => obs.Disconnected.IsCompleted, stop.Token,
-                            () => (helper ??= new NativeTBar(cfg.Port)).Identity(), tbarJournal, leftBehind, memory, obs.Call, Console.WriteLine);
+                            () => (helper ??= new NativeTBar(cfg.Port)).Identity(), tbarJournal, leftBehind, memory, obs.Call, Console.WriteLine,
+                            TbarSignIn.DelayWhileConnected(obs.Disconnected, stop.Token));
                     }
                     catch { helper?.Dispose(); throw; }
                     memory = carried;

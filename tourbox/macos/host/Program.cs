@@ -608,7 +608,7 @@ internal static class MacDevelopmentHost
         var tbar = new TbarGate(native.ReadAsync, native.MoveAsync,
             () => !readOnly && carried is { Fader: { Sweep: not null, Position: > 0 } left } ? MacNativeTBar.Tick(left.Position) : 0, Log);
         var (route, tbarBlocked) = await PrepareTbarAsync(readOnly, readOnly ? null : VendorTBar.Over(obs), () => obs.Disconnected.IsCompleted, stop,
-            config.Host, config.Port, native.IdentityAsync, tbar.LookAsync, Log);
+            config.Host, config.Port, native.IdentityAsync, tbar.LookAsync, Log, TbarSignIn.DelayWhileConnected(obs.Disconnected, stop));
         stop.ThrowIfCancellationRequested();
         await obs.Call("GetVersion"); // The same authenticated socket must survive native PID binding.
         stop.ThrowIfCancellationRequested();

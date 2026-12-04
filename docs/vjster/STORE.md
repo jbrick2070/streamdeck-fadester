@@ -34,7 +34,7 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 > VJster gives you a clean Chrome Side Panel and hardware controls for the speed, looping and picture quality of a YouTube video in Chrome—while keeping the video frame clean for OBS Window Capture:
 >
 > • **Chrome Side Panel (works standalone or with hardware):** click the VJster toolbar icon to play/pause, ride speed presets and fine nudges (`0.1x`–`16x`), toggle **Loop clip**, punch **A–B loop** (`Set A → Set B → Clear`), switch YouTube quality, **Pin tab** so background browsing never hijacks your live visual tab, and check connection settings in one place.
-> • **Stream Deck, OpenDeck, TourBox, Xbox & APC40 / Fadester Desk:** pair with the free **Fadester for OBS** Stream Deck / OpenDeck plugin or **Fadester Companion** (Microsoft Store `https://apps.microsoft.com/detail/9PN7D3P2X7F4` on Windows, or macOS app) at `https://jbrick2070.github.io/streamdeck-fadester/help/` so you can keep Chrome in the background while mixing in OBS.
+> • **Optional hardware companion:** pair with our free Fadester companion software on Windows or macOS (Fadester for OBS or Fadester Companion; Microsoft Store `https://apps.microsoft.com/detail/9PN7D3P2X7F4`, setup guide `https://jbrick2070.github.io/streamdeck-fadester/help/`) to control YouTube speed, looping and quality while Chrome stays in the background during an OBS broadcast.
 > • **Optional keyboard hotkeys** (off until you turn them on): `[` slower, `]` faster, `\` back to `1x`, `;` toggle **Loop clip** on the page you are watching.
 >
 > Everything stays on `127.0.0.1` on your own computer. No account, no tracking, nothing sent to any server.

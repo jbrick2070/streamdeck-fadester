@@ -21,14 +21,14 @@
     },
     "fadesterForObs": {
       "name": "Fadester for OBS (Stream Deck and OpenDeck, includes VJster)",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "file": "io.github.jbrick2070.fadester-for-obs.streamDeckPlugin",
-      "url": "https://github.com/jbrick2070/streamdeck-fadester/releases/download/v1.7.0/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin",
-      "sha256": "0d270ce6aad4f389d0f7a2f5b4464e74f55136908e6415d16dd2645e1640c4fd"
+      "url": "https://github.com/jbrick2070/streamdeck-fadester/releases/download/v1.8.0/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin",
+      "sha256": "b28566b7b48d176e0afec2db9ba1b2dcd900efcaa60afff01e91594b47c081cf"
     },
     "companion": {
       "name": "Fadester Companion",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "appId": "18EAD777-F9B7-42AB-BB49-482FB1F46695",
       "storePackageFamilyPrefix": "Fluxxuuss.FadesterCompanion_",
       "comment": "Built from this repository by tourbox/build.ps1 (a finished build has build-complete.txt); not downloaded."

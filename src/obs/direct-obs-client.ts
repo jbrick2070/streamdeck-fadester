@@ -40,6 +40,7 @@ import {
   TbarVendorRead,
   newThrowName,
   tbarAnsweredFromObsThread,
+  tbarErrorCode,
   tbarReadOpen,
   tbarRouteForHello,
   isTbarNoSuchVendor
@@ -85,6 +86,12 @@ export type DirectSceneOperation = "preview" | "cut" | "transition";
 
 /** With the T-bar off and its sign-in fence unanswered, the fence is asked again this often until it is answered. */
 export const TBAR_OFF_FENCE_RETRY_MS = 1000;
+/**
+ * Backoff waits between sign-in fences when Midi Fadester answered `presence` cleanly (`route === "vendor"`) but
+ * `tbar_read { fence: true }` returns `tbar_timeout` while OBS's Qt UI thread is busy loading scenes/docks at startup
+ * (~6.3 s nominal across 7 attempts; 5.25 s of sleeps, 1.5 s max single sleep).
+ */
+export const TBAR_VENDOR_FENCE_BUSY_WAITS_MS: readonly number[] = [250, 500, 750, 1000, 1250, 1500];
 /**
  * Midi Fadester's own timing at its door: 150 ms for a write to start on OBS's thread (else it is given up,
  * `tbar_timeout`), then a 300 ms answer wait (after which it answers `tbar_unconfirmed`; a started job may still be
@@ -342,6 +349,8 @@ export type DirectObsClientOptions = Pick<
   tbarHelloApp?: () => PresenceApp;
   tbarHelloVersion?: () => string;
   tbarVendorTimeoutsMs?: { read: number; move: number };
+  /** Backoff waits between startup-busy (`tbar_timeout`) sign-in fences (tests shorten them). */
+  tbarFenceBusyWaitsMs?: readonly number[];
   tbarRouteOverride?: string;
 };
 
@@ -543,6 +552,7 @@ export class DirectObsClient extends ObsVendorClient {
   private readonly tbarHelloApp: () => PresenceApp;
   private readonly tbarHelloVersion: () => string;
   private readonly tbarVendorTimeoutsMs: { read: number; move: number };
+  private readonly tbarFenceBusyWaitsMs: readonly number[];
   private readonly tbarRouteOverride: string;
   /** The end the closer last closed a throw at (to tell a take the closer finished from a refused opening move). */
   private lastCloserEnd: TbarEnd | null = null;
@@ -591,6 +601,7 @@ export class DirectObsClient extends ObsVendorClient {
     this.tbarHelloApp = options?.tbarHelloApp ?? (() => "streamdeck");
     this.tbarHelloVersion = options?.tbarHelloVersion ?? (() => "");
     this.tbarVendorTimeoutsMs = options?.tbarVendorTimeoutsMs ?? { read: TBAR_VENDOR_READ_TIMEOUT_MS, move: TBAR_VENDOR_MOVE_TIMEOUT_MS };
+    this.tbarFenceBusyWaitsMs = options?.tbarFenceBusyWaitsMs ?? TBAR_VENDOR_FENCE_BUSY_WAITS_MS;
     this.tbarRouteOverride = options?.tbarRouteOverride ?? process.env.FADESTER_TBAR_ROUTE ?? "";
     // Several controls on a full deck intentionally share this one client.
     this.setMaxListeners(0);
@@ -1571,21 +1582,63 @@ export class DirectObsClient extends ObsVendorClient {
     let backend: NativeTbarVendor | null = null;
     let instance = "";
     let offFenceAgain = false;
-    /** The sign-in fence: a fenced read answered from OBS's thread, up to `tries` times. Its epoch, or null. */
-    const fence = async (tries: number): Promise<number | null> => {
-      for (let attempt = 0; attempt < tries; attempt++) {
+    /** Sleeps up to `ms`, waking immediately if this connection closes, resets, or stops, without pinning the event loop. */
+    const waitWhileConnected = (ms: number): Promise<void> =>
+      new Promise((resolve) => {
+        if (gone() || ms <= 0) {
+          resolve();
+          return;
+        }
+        const finish = (): void => {
+          clearTimeout(timer);
+          this.off("status", onWake);
+          this.off("connectionReset", onWake);
+          resolve();
+        };
+        const onWake = (): void => {
+          if (gone()) finish();
+        };
+        const timer = setTimeout(finish, ms);
+        timer.unref?.();
+        this.on("status", onWake);
+        this.on("connectionReset", onWake);
+        if (gone()) finish();
+      });
+    /**
+     * The sign-in fence: a fenced read answered from OBS's thread. On Midi Fadester's route (`allowBusyBackoff`), when
+     * every failure so far is `tbar_timeout` (OBS's UI thread busy loading at startup), backs off across
+     * `tbarFenceBusyWaitsMs`; once any non-busy failure occurs, backoff stops and attempts drop back to `tries`
+     * (stopping immediately if at least `tries` attempts have already run). Returns its epoch, or null.
+     */
+    const fence = async (tries: number, allowBusyBackoff: boolean): Promise<number | null> => {
+      let allBusy = true;
+      let attempts = 0;
+      while (true) {
+        if (gone()) throw lost();
+        let busy = false;
         try {
           const reply = await call("tbar_read", { fence: true }, this.tbarVendorTimeoutsMs.read);
+          if (gone()) throw lost();
           if (tbarAnsweredFromObsThread(reply)) return reply.epoch as number;
+          busy = tbarErrorCode(reply) === "tbar_timeout";
         } catch (error) {
           if (passUp(error)) throw error;
         }
+        if (gone()) throw lost();
+        attempts++;
+        if (!busy) allBusy = false;
+        const maxAttempts = allowBusyBackoff && allBusy ? Math.max(tries, this.tbarFenceBusyWaitsMs.length + 1) : tries;
+        if (attempts >= maxAttempts) return null;
+        if (allowBusyBackoff && allBusy && this.tbarFenceBusyWaitsMs.length > 0) {
+          const waitMs = this.tbarFenceBusyWaitsMs[Math.min(attempts - 1, this.tbarFenceBusyWaitsMs.length - 1)];
+          await waitWhileConnected(waitMs);
+          if (gone()) throw lost();
+        }
       }
-      return null;
     };
     if (route === "vendor") {
       instance = String((outcome as { data: Record<string, unknown> }).data.instance);
-      const epoch = await fence(TBAR_VENDOR_SIGN_IN_TRIES);
+      const epoch = await fence(TBAR_VENDOR_SIGN_IN_TRIES, true);
       if (gone()) throw lost();
       if (epoch === null) {
         route = "off";
@@ -1598,7 +1651,7 @@ export class DirectObsClient extends ObsVendorClient {
       // Fadester gave no answer at all; up to 3 times when it answered something unclear). Once a fence is answered, a
       // write an earlier connection left on its way that reaches the door after it is refused; until then nothing is
       // promised. Its outcome does not change the route.
-      const fenced = await fence(outcome!.kind === "reply" ? TBAR_VENDOR_SIGN_IN_TRIES : 1);
+      const fenced = await fence(outcome!.kind === "reply" ? TBAR_VENDOR_SIGN_IN_TRIES : 1, false);
       if (gone()) throw lost();
       if (fenced === null) offFenceAgain = true;
     }

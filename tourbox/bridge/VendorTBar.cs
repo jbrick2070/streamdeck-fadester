@@ -159,9 +159,10 @@ internal sealed class VendorTBar
      *  field is missing or odd: never proof of anything (Codex review r1, findings 2 and 3; agy r1, finding 5). */
     static TbarAnswer? Answer(JsonObject r)
     {
-        if (WholeLong(r["epoch"]) is not long e || Text(r["throw"]) is not { Length: <= 64 } name || Flag(r["active"]) is not bool active ||
+        if (WholeLong(r["epoch"]) is not long e || e < 0 || Text(r["throw"]) is not { Length: <= 64 } name || Flag(r["active"]) is not bool active ||
             Number(r["cursor"]) is not double cursor || !double.IsFinite(cursor) || cursor is < 0 or > 1 ||
-            Whole(r["tick"]) is not int tick || tick is < 0 or > StudioFader.SliderMax) return null;
+            Whole(r["tick"]) is not int tick || tick is < 0 or > StudioFader.SliderMax ||
+            (r.ContainsKey("max") && Whole(r["max"]) != StudioFader.SliderMax)) return null;
         return new(e, name, active, cursor, tick);
     }
 
@@ -200,10 +201,11 @@ internal sealed class VendorTBar
      *  release can still act (design 3.2). Under the call lock. */
     async Task<bool> FenceCoreAsync() => await FenceOutcomeCoreAsync() == FenceOutcome.Answered;
 
-    internal enum FenceOutcome { Answered, Unanswered, NoSuchRequest }
+    internal enum FenceOutcome { Answered, Unanswered, Busy, NoSuchRequest }
 
-    /** A fenced read and what came of it: answered from OBS's thread, not (no answer, or an unclear one), or obs-websocket
-     *  says Midi Fadester has no such request (nothing of it can be waiting to act). */
+    /** A fenced read and what came of it: answered from OBS's thread, busy at Midi Fadester's door (tbar_timeout while OBS's
+     *  UI thread is loading), not answered (lost, shutting_down or unclear), or obs-websocket says Midi Fadester has no such
+     *  request (nothing of it can be waiting to act). */
     async Task<FenceOutcome> FenceOutcomeCoreAsync()
     {
         JsonObject r;
@@ -211,8 +213,8 @@ internal sealed class VendorTBar
         catch (Exception e) when (e is not OperationCanceledException) { return NoSuchVendor(e) ? FenceOutcome.NoSuchRequest : FenceOutcome.Unanswered; }
         bool proven;
         if (Flag(r["ok"]) == true) proven = Answer(r) != null;
-        else proven = Text(r["error_code"]) is { } code && FromObsThread.Contains(code) && WholeLong(r["epoch"]) != null;
-        if (!proven) return FenceOutcome.Unanswered;
+        else proven = Text(r["error_code"]) is { } code && FromObsThread.Contains(code) && WholeLong(r["epoch"]) is >= 0;
+        if (!proven) return Flag(r["ok"]) != true && Text(r["error_code"]) == "tbar_timeout" ? FenceOutcome.Busy : FenceOutcome.Unanswered;
         Interlocked.Exchange(ref epoch, WholeLong(r["epoch"])!.Value);
         uncertain = false; stale = false;
         return FenceOutcome.Answered;
@@ -328,6 +330,9 @@ internal static class TbarSignIn
 {
     /** The waits before each hello asked again while OBS answers "still loading" (207): five, then the connection fails. */
     internal static readonly int[] NotReadyWaitsMs = [200, 400, 800, 1600, 2000];
+    /** The waits between sign-in fences when Midi Fadester is loaded (presence answered) but OBS's UI thread is still busy
+     *  loading scenes/docks (tbar_timeout at Midi Fadester's 150 ms door): ~6.3 s nominal across 7 attempts (5.25 s sleeps). */
+    internal static readonly int[] FenceBusyWaitsMs = [250, 500, 750, 1000, 1250, 1500];
     internal const int SilentTries = 3, FenceTries = 3;
     /** Hand tests only (design 4.1): signs in and fences, then takes today's path. */
     internal const string RouteVariable = "FADESTER_TBAR_ROUTE";
@@ -369,30 +374,59 @@ internal static class TbarSignIn
                 // The T-bar off (Codex final review, finding 2; as the Stream Deck plugin): nothing of the T-bar is sent on this
                 // connection except fences. One when Midi Fadester gave no answer at all, up to three when it answered something
                 // unclear; none answered from OBS's thread: asked again in the background (FenceAgain). The route stays off.
-                var fenced = await FenceTimesAsync(vendor, gone, stop, outcome == VendorTBar.Hello.Silent ? 1 : FenceTries);
+                var fenced = await FenceTimesAsync(vendor, gone, stop, outcome == VendorTBar.Hello.Silent ? 1 : FenceTries, delay, allowBusyBackoff: false);
                 return new(TbarRoute.Off, "", fenced != VendorTBar.FenceOutcome.Answered && fenced != VendorTBar.FenceOutcome.NoSuchRequest);
             }
             instance = named;
             break;
         }
-        var signIn = await FenceTimesAsync(vendor, gone, stop, FenceTries);
+        var signIn = await FenceTimesAsync(vendor, gone, stop, FenceTries, delay, allowBusyBackoff: true);
         if (signIn == VendorTBar.FenceOutcome.Answered) return Decided(TbarRoute.MidiFadester, instance, routeOverride);
         return new(TbarRoute.Off, "", signIn != VendorTBar.FenceOutcome.NoSuchRequest);
     }
 
-    /** Up to tries fences, until one is answered from OBS's thread or obs-websocket says there is no such request. Throws when
-     *  the connection is gone or the app stops: no decision. */
-    static async Task<VendorTBar.FenceOutcome> FenceTimesAsync(VendorTBar vendor, Func<bool> gone, CancellationToken stop, int tries)
+    /** Delay helper that wakes immediately on either stop cancellation or OBS socket disconnect. */
+    internal static Func<int, Task> DelayWhileConnected(Task disconnected, CancellationToken stop) => async ms =>
+    {
+        stop.ThrowIfCancellationRequested();
+        if (disconnected.IsCompleted) return;
+        using var wake = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        _ = disconnected.ContinueWith(_ => { try { wake.Cancel(); } catch (ObjectDisposedException) { } },
+            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        try { await Task.Delay(ms, wake.Token); }
+        catch (OperationCanceledException) when (!stop.IsCancellationRequested && disconnected.IsCompleted) { }
+    };
+
+    /** Sign-in fences until one is answered from OBS's thread or obs-websocket says there is no such request. When Midi
+     *  Fadester's hello already succeeded and every failure so far is tbar_timeout (OBS's UI thread busy during startup),
+     *  backs off across FenceBusyWaitsMs before giving up; once any non-busy failure occurs, backoff stops and attempts
+     *  drop back to the tries cap (stopping immediately if at least tries attempts have already run).
+     *  Throws when the connection is gone or the app stops: no decision. */
+    static async Task<VendorTBar.FenceOutcome> FenceTimesAsync(VendorTBar vendor, Func<bool> gone, CancellationToken stop, int tries,
+        Func<int, Task> delay, bool allowBusyBackoff)
     {
         var outcome = VendorTBar.FenceOutcome.Unanswered;
-        for (int fence = 0; fence < tries; fence++)
+        bool allBusy = true;
+        int attempts = 0;
+        while (true)
         {
             stop.ThrowIfCancellationRequested();
-            outcome = await vendor.FenceOutcomeAsync();
-            if (outcome != VendorTBar.FenceOutcome.Unanswered) return outcome;
             if (gone()) throw new IOException("OBS disconnected.");
+            outcome = await vendor.FenceOutcomeAsync();
+            stop.ThrowIfCancellationRequested();
+            if (gone()) throw new IOException("OBS disconnected.");
+            if (outcome is VendorTBar.FenceOutcome.Answered or VendorTBar.FenceOutcome.NoSuchRequest) return outcome;
+            attempts++;
+            if (outcome != VendorTBar.FenceOutcome.Busy) allBusy = false;
+            int maxAttempts = allowBusyBackoff && allBusy ? Math.Max(tries, FenceBusyWaitsMs.Length + 1) : tries;
+            if (attempts >= maxAttempts) return outcome;
+            if (allowBusyBackoff && allBusy)
+            {
+                await delay(FenceBusyWaitsMs[Math.Min(attempts - 1, FenceBusyWaitsMs.Length - 1)]);
+                stop.ThrowIfCancellationRequested();
+                if (gone()) throw new IOException("OBS disconnected.");
+            }
         }
-        return outcome;
     }
 
     /**

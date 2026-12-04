@@ -29,6 +29,8 @@ import {
 
 /** How long Save & test waits for a new connection attempt to end, and how often it looks. */
 export const CONNECTION_TEST_LIMIT_MS = 5000;
+/** Extra patience once OBS has authenticated the socket and is finishing initial sync / T-bar sign-in. */
+export const CONNECTION_TEST_SIGN_IN_LIMIT_MS = 15000;
 const CONNECTION_TEST_POLL_MS = 100;
 
 export interface DirectPiIncomingMessage {
@@ -460,14 +462,18 @@ export class DirectObsPropertyInspectorBridge {
   }
 
   /**
-   * Save & test: a fresh read when connected, else a new connection attempt, waited for until OBS answers or the
-   * socket closes (at most `CONNECTION_TEST_LIMIT_MS`). Then the state, and `directTestDone`, so the page can show
+   * Save & test: a fresh read when connected; when OBS already authenticated a live socket and is finishing initial
+   * sync / T-bar sign-in, joins that attempt instead of tearing it down; else starts a new connection attempt and waits
+   * until OBS answers or the socket closes (`CONNECTION_TEST_LIMIT_MS` while unidentified, up to
+   * `CONNECTION_TEST_SIGN_IN_LIMIT_MS` while identified). Then the state, and `directTestDone`, so the page can show
    * that a test ran even when its result is the sentence it showed before.
    */
   private async testConnection(): Promise<void> {
     try {
       if (this.client.isConnected()) {
         await this.client.refreshCatalog();
+      } else if (this.client.hasLiveSocket() && this.client.isIdentified()) {
+        await this.settleConnectAttempt();
       } else {
         this.client.reconnectNow();
         await this.settleConnectAttempt();
@@ -481,7 +487,9 @@ export class DirectObsPropertyInspectorBridge {
   /** Waits while the attempt's socket is open and OBS has neither connected nor refused it. */
   private async settleConnectAttempt(): Promise<void> {
     const start = Date.now();
-    while (this.client.hasLiveSocket() && !this.client.isConnected() && Date.now() - start < CONNECTION_TEST_LIMIT_MS) {
+    while (this.client.hasLiveSocket() && !this.client.isConnected()) {
+      const limit = this.client.isIdentified() ? CONNECTION_TEST_SIGN_IN_LIMIT_MS : CONNECTION_TEST_LIMIT_MS;
+      if (Date.now() - start >= limit) break;
       await new Promise((resolve) => setTimeout(resolve, CONNECTION_TEST_POLL_MS));
     }
   }

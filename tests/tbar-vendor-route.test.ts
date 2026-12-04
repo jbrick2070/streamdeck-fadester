@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DirectObsClient, NATIVE_NEAR_END, TBAR_ADMISSION_WINDOW_MS } from "../src/obs/direct-obs-client.js";
+import { DirectObsClient, NATIVE_NEAR_END, TBAR_ADMISSION_WINDOW_MS, TBAR_VENDOR_FENCE_BUSY_WAITS_MS } from "../src/obs/direct-obs-client.js";
 import { NativeTbarRefusal, NativeTbarUncertain, nativeTick } from "../src/obs/native-tbar.js";
 import {
   NativeTbarVendor,
@@ -24,6 +24,7 @@ type Hello = FakeObsServer["tbarHello"];
 type Internals = any;
 
 const FAST = { read: 150, move: 150 };
+const FAST_BUSY_WAITS = [10, 10, 10, 10, 10, 10];
 
 interface Harness {
   server: FakeObsServer;
@@ -45,6 +46,7 @@ async function startServer(hello: Hello = "tbar", obsVersion = "33.0.1"): Promis
 async function connectTo(_server: FakeObsServer, port: number, options: {
   platform?: string;
   timeouts?: { read: number; move: number };
+  fenceBusyWaitsMs?: readonly number[];
   app?: () => "streamdeck" | "opendeck";
   nativeOff?: boolean;
   override?: string;
@@ -55,6 +57,7 @@ async function connectTo(_server: FakeObsServer, port: number, options: {
     nativeTbar: options.nativeOff ? false : factory,
     nativePlatform: options.platform ?? "win32",
     tbarVendorTimeoutsMs: options.timeouts ?? FAST,
+    tbarFenceBusyWaitsMs: options.fenceBusyWaitsMs ?? FAST_BUSY_WAITS,
     tbarRouteOverride: options.override ?? "",
     ...(options.app ? { tbarHelloApp: options.app } : {})
   });
@@ -1142,6 +1145,78 @@ describe("code review r1 (agy, Codex) on 4a67b0e", () => {
     studioOff.server.studioMode = false;
     const on = await connectTo(studioOff.server, studioOff.port, { waitPreview: false });
     expect(on.routes).toEqual(["vendor"]);
+  });
+
+  it("S5 startup busy (tbar_timeout while OBS UI finishes loading): backs off across all busy waits and connects on Midi Fadester's route, or falls back to off if exhausted", async () => {
+    expect(TBAR_VENDOR_FENCE_BUSY_WAITS_MS).toEqual([250, 500, 750, 1000, 1250, 1500]);
+    const busyWaits = [20, 20, 20, 20, 20, 20];
+    const okSrv = await startServer("tbar");
+    okSrv.server.tbarAnswerQueue.set("tbar_read", busyWaits.map(() => ({ code: "tbar_timeout" })));
+    const okStart = Date.now();
+    const ok = await connectTo(okSrv.server, okSrv.port, { waitPreview: false, fenceBusyWaitsMs: busyWaits });
+    const okElapsed = Date.now() - okStart;
+    expect(ok.routes).toEqual(["vendor"]);
+    expect(okSrv.server.tbarRequests("tbar_read").filter((r) => r.fence === true)).toHaveLength(busyWaits.length + 1);
+    expect(okElapsed).toBeGreaterThanOrEqual(80); // actually waited between retries
+    ok.client.stop();
+
+    const deadSrv = await startServer("tbar");
+    deadSrv.server.tbarAnswerQueue.set("tbar_read", Array.from({ length: busyWaits.length + 1 }, () => ({ code: "tbar_timeout" })));
+    const dead = await connectTo(deadSrv.server, deadSrv.port, { waitPreview: false, fenceBusyWaitsMs: busyWaits });
+    expect(dead.routes).toEqual(["off"]);
+    expect(deadSrv.server.tbarRequests("tbar_read").filter((r) => r.fence === true).length).toBeGreaterThanOrEqual(busyWaits.length + 1);
+    dead.client.stop();
+
+    // Unanswered -> Busy -> Unanswered: stops at 3 attempts without paying a busy backoff sleep after non-busy failure.
+    const mixedSrv = await startServer("tbar");
+    mixedSrv.server.tbarAnswerQueue.set("tbar_read", ["silent", { code: "tbar_timeout" }, "silent"]);
+    const mixedStart = Date.now();
+    const mixed = await connectTo(mixedSrv.server, mixedSrv.port, { waitPreview: false, fenceBusyWaitsMs: [500, 500] });
+    expect(mixed.routes).toEqual(["off"]);
+    expect(Date.now() - mixedStart).toBeLessThan(400);
+    expect(mixedSrv.server.tbarRequests("tbar_read").filter((r) => r.fence === true)).toHaveLength(3);
+    mixed.client.stop();
+
+    // Late mixed (Busy x3 -> silent): stops immediately on attempt 4 instead of continuing through all 7 attempts.
+    const lateSrv = await startServer("tbar");
+    lateSrv.server.tbarAnswerQueue.set("tbar_read", [{ code: "tbar_timeout" }, { code: "tbar_timeout" }, { code: "tbar_timeout" }, "silent"]);
+    const late = await connectTo(lateSrv.server, lateSrv.port, { waitPreview: false, fenceBusyWaitsMs: busyWaits });
+    expect(late.routes).toEqual(["off"]);
+    expect(lateSrv.server.tbarRequests("tbar_read").filter((r) => r.fence === true)).toHaveLength(4);
+    late.client.stop();
+
+    // Initially off route (unclear hello) receiving tbar_timeout: keeps 3-attempt cap with zero busy backoff.
+    const offBusySrv = await startServer("tbar");
+    offBusySrv.server.tbarHello = "badTbar";
+    offBusySrv.server.tbarAnswerQueue.set("tbar_read", [{ code: "tbar_timeout" }, { code: "tbar_timeout" }, { code: "tbar_timeout" }]);
+    const offStart = Date.now();
+    const offBusy = await connectTo(offBusySrv.server, offBusySrv.port, { waitPreview: false, fenceBusyWaitsMs: [500, 500] });
+    expect(offBusy.routes).toEqual(["off"]);
+    expect(Date.now() - offStart).toBeLessThan(400);
+    expect(offBusySrv.server.tbarRequests("tbar_read").filter((r) => r.fence === true)).toHaveLength(3);
+    offBusy.client.stop();
+
+    // Stopping during a long backoff wait wakes up immediately without sending a retry or holding the timer.
+    const stopSrv = await startServer("tbar");
+    stopSrv.server.tbarAnswerQueue.set("tbar_read", [{ code: "tbar_timeout" }]);
+    const client = new DirectObsClient(
+      { host: "127.0.0.1", port: stopSrv.port, password: "" },
+      {
+        nativeTbar: vi.fn(() => undefined),
+        nativePlatform: "win32",
+        tbarVendorTimeoutsMs: { read: 120, move: 120 },
+        tbarFenceBusyWaitsMs: [5000]
+      }
+    );
+    clients.push(client);
+    client.start();
+    await vi.waitFor(() => expect(stopSrv.server.tbarRequests("tbar_read")).toHaveLength(1), { timeout: 2000 });
+    const stopAt = Date.now();
+    client.stop();
+    await new Promise((r) => setTimeout(r, 80));
+    expect(Date.now() - stopAt).toBeLessThan(500);
+    expect(stopSrv.server.tbarRequests("tbar_read")).toHaveLength(1);
+    expect(client.isConnected()).toBe(false);
   });
 
   it("a fenced read with a negative epoch proves nothing", () => {

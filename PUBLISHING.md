@@ -43,6 +43,18 @@ Before every upload, open the product's page in Maker Console and read its ID an
 
 Support link (owner's hand step when updating listings): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
 
+### Release notes for 1.8.1 (Maker Console)
+
+Written on 3 December 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.
+
+> Version 1.8.1:
+>
+> - Fixed OBS cold-startup T-bar sign-in with Midi Fadester: when Stream Deck or OpenDeck is already running before OBS opens, the sign-in fence now backs off briefly (up to ~6.3 s across 7 attempts) while OBS's UI thread finishes loading scenes and docks instead of locking the T-bar off for that connection.
+> - Save & test in Settings now joins an already-authenticated cold-start sign-in instead of timing out at 5 s.
+> - Includes everything from 1.8.0 (VJster Loop Clip and A–B loop across all four VJster layouts, Chrome Side Panel support, and updated Fadester Help links across 13 languages).
+>
+> Full list: https://github.com/jbrick2070/streamdeck-fadester/blob/main/CHANGELOG.md
+
 ### Release notes for 1.8.0 (Maker Console)
 
 Written on 3 December 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.

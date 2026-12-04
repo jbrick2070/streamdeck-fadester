@@ -429,6 +429,105 @@ internal static class VendorTbarSelfTests
         // The sign-in fence: three not answered from OBS's thread turn the T-bar off.
         Check((await Decide(m => { m.Next("tbar_read", "lost"); m.Next("tbar_read", "tbar_timeout"); m.Next("tbar_read", "shutting_down"); })).Route == TbarRoute.Off,
             "three fences not answered from OBS's thread: T-bar off");
+        // Startup busy (OBS's Qt UI thread still loading scenes/docks after obs-websocket opened): pure tbar_timeout backs
+        // off across FenceBusyWaitsMs before giving up, so a 1-6 s cold startup connects on the Midi Fadester route without
+        // needing Stop/Start. Any non-timeout failure immediately stops backoff and drops back to FenceTries (3).
+        {
+            Check(TbarSignIn.FenceBusyWaitsMs.SequenceEqual([250, 500, 750, 1000, 1250, 1500]), "expected FenceBusyWaitsMs");
+            var busyWaits = new List<int>();
+            var ok = await Decide(m => { for (int i = 0; i < TbarSignIn.FenceBusyWaitsMs.Length; i++) m.Next("tbar_read", "tbar_timeout"); }, busyWaits);
+            Check(ok.Route == TbarRoute.MidiFadester && busyWaits.SequenceEqual(TbarSignIn.FenceBusyWaitsMs),
+                "startup busy tbar_timeout backed off and succeeded on Midi Fadester route: " + string.Join(",", busyWaits));
+
+            var exhaustedWaits = new List<int>();
+            var exhausted = await Decide(m => { for (int i = 0; i <= TbarSignIn.FenceBusyWaitsMs.Length; i++) m.Next("tbar_read", "tbar_timeout"); }, exhaustedWaits);
+            Check(exhausted.Route == TbarRoute.Off && exhausted.FenceAgain && exhaustedWaits.SequenceEqual(TbarSignIn.FenceBusyWaitsMs),
+                "startup busy exhausted: T-bar off, fenced again: " + string.Join(",", exhaustedWaits));
+
+            var mixedRig = new Rig();
+            var mixedWaits = new List<int>();
+            mixedRig.Mf.Next("tbar_read", "tbar_timeout"); mixedRig.Mf.Next("tbar_read", "lost"); mixedRig.Mf.Next("tbar_read", "tbar_timeout");
+            var mixed = await TbarSignIn.DecideAsync(mixedRig.Vendor, () => false, CancellationToken.None, ms => { mixedWaits.Add(ms); return Task.CompletedTask; }, "");
+            Check(mixed.Route == TbarRoute.Off && mixed.FenceAgain &&
+                  mixedRig.Mf.Log.Count(l => l.StartsWith("read+fence", StringComparison.Ordinal)) == 3 &&
+                  mixedWaits.SequenceEqual([TbarSignIn.FenceBusyWaitsMs[0]]),
+                "mixed tbar_timeout + lost keeps 3-attempt cap: " + string.Join(",", mixedRig.Mf.Log));
+
+            // Unanswered -> Busy -> Unanswered: backoff is disabled after the first non-busy failure (zero waits, 3 attempts).
+            var unansFirst = new Rig();
+            var unansFirstWaits = new List<int>();
+            unansFirst.Mf.Next("tbar_read", "lost"); unansFirst.Mf.Next("tbar_read", "tbar_timeout"); unansFirst.Mf.Next("tbar_read", "lost");
+            var uf = await TbarSignIn.DecideAsync(unansFirst.Vendor, () => false, CancellationToken.None, ms => { unansFirstWaits.Add(ms); return Task.CompletedTask; }, "");
+            Check(uf.Route == TbarRoute.Off && uf.FenceAgain && unansFirstWaits.Count == 0 &&
+                  unansFirst.Mf.Log.Count(l => l.StartsWith("read+fence", StringComparison.Ordinal)) == 3,
+                "unanswered then busy incurs zero waits: " + string.Join(",", unansFirstWaits));
+
+            // Late mixed outcome (Busy x3 -> lost): stops immediately on attempt 4 with no extra wait.
+            var lateMixed = new Rig();
+            var lateWaits = new List<int>();
+            for (int i = 0; i < 3; i++) lateMixed.Mf.Next("tbar_read", "tbar_timeout");
+            lateMixed.Mf.Next("tbar_read", "lost");
+            var lm = await TbarSignIn.DecideAsync(lateMixed.Vendor, () => false, CancellationToken.None, ms => { lateWaits.Add(ms); return Task.CompletedTask; }, "");
+            Check(lm.Route == TbarRoute.Off && lm.FenceAgain &&
+                  lateMixed.Mf.Log.Count(l => l.StartsWith("read+fence", StringComparison.Ordinal)) == 4 &&
+                  lateWaits.SequenceEqual(TbarSignIn.FenceBusyWaitsMs.Take(3)),
+                "late mixed stops immediately on non-busy failure: " + string.Join(",", lateWaits));
+
+            // Initially off route (unclear hello) receiving tbar_timeout: keeps 3-attempt foreground cap with zero waits.
+            var offBusy = new Rig();
+            var offBusyWaits = new List<int>();
+            offBusy.Mf.Hello = new JsonObject { ["ok"] = false };
+            for (int i = 0; i < 3; i++) offBusy.Mf.Next("tbar_read", "tbar_timeout");
+            var ob = await TbarSignIn.DecideAsync(offBusy.Vendor, () => false, CancellationToken.None, ms => { offBusyWaits.Add(ms); return Task.CompletedTask; }, "");
+            Check(ob.Route == TbarRoute.Off && ob.FenceAgain && offBusyWaits.Count == 0 &&
+                  offBusy.Mf.Log.Count(l => l.StartsWith("read+fence", StringComparison.Ordinal)) == 3,
+                "off route with tbar_timeout uses no busy backoff: " + string.Join(",", offBusyWaits));
+
+            // Disconnect or Stop during the fence call itself never returns a decision (even if the call answers).
+            bool dropped = false;
+            var dropRig = new Rig();
+            var dropVendor = new VendorTBar(async (type, data, ms) =>
+            {
+                var reply = await dropRig.Mf.Call(type, data, ms);
+                if (type == "tbar_read") dropped = true;
+                return reply;
+            });
+            Check(await Said(() => TbarSignIn.DecideAsync(dropVendor, () => dropped, CancellationToken.None, _ => Task.CompletedTask, "")) == "OBS disconnected.",
+                "disconnect during answered fence throws instead of deciding");
+
+            using var cts = new CancellationTokenSource();
+            var stopRig = new Rig();
+            var stopVendor = new VendorTBar(async (type, data, ms) =>
+            {
+                var reply = await stopRig.Mf.Call(type, data, ms);
+                if (type == "tbar_read") cts.Cancel();
+                return reply;
+            });
+            bool cancelled = false;
+            try { await TbarSignIn.DecideAsync(stopVendor, () => false, cts.Token, _ => Task.CompletedTask, ""); }
+            catch (OperationCanceledException) { cancelled = true; }
+            Check(cancelled, "stop during answered fence throws OperationCanceledException");
+
+            // DelayWhileConnected wakes immediately when OBS disconnects instead of sleeping the full interval.
+            var disc = new TaskCompletionSource();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var sleepTask = TbarSignIn.DelayWhileConnected(disc.Task, CancellationToken.None)(5000);
+            disc.SetResult();
+            await sleepTask;
+            sw.Stop();
+            Check(sw.ElapsedMilliseconds < 1000, "DelayWhileConnected woke immediately on disconnect: " + sw.ElapsedMilliseconds + " ms");
+
+            // Proof validation parity with TypeScript: negative epoch or wrong max is rejected.
+            var badEpoch = new VendorTBar((_, _, _) => Task.FromResult(new JsonObject
+                { ["ok"] = true, ["epoch"] = -1, ["throw"] = "", ["active"] = false, ["cursor"] = 0.0, ["tick"] = 0 }));
+            Check(await badEpoch.FenceOutcomeAsync() == VendorTBar.FenceOutcome.Unanswered, "negative epoch ok reply rejected");
+            var badRefusalEpoch = new VendorTBar((_, _, _) => Task.FromResult(new JsonObject
+                { ["ok"] = false, ["error_code"] = "tbar_no_studio_mode", ["epoch"] = -1 }));
+            Check(await badRefusalEpoch.FenceOutcomeAsync() == VendorTBar.FenceOutcome.Unanswered, "negative epoch refusal reply rejected");
+            var badMax = new VendorTBar((_, _, _) => Task.FromResult(new JsonObject
+                { ["ok"] = true, ["epoch"] = 1, ["throw"] = "", ["active"] = false, ["cursor"] = 0.0, ["tick"] = 0, ["max"] = 100 }));
+            Check(await badMax.FenceOutcomeAsync() == VendorTBar.FenceOutcome.Unanswered, "wrong max reply rejected");
+        }
         // Codex final review, finding 2: the T-bar off still fences (once after no answer, up to three times after an unclear
         // one); with none answered the caller fences again in the background (FenceAgain), and nothing else is sent.
         {

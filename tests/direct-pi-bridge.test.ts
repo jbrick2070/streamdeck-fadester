@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import { describe, expect, it, vi } from "vitest";
 import { DirectObsClient } from "../src/obs/direct-obs-client.js";
-import { DirectObsPropertyInspectorBridge } from "../src/pi/direct-obs-bridge.js";
+import {
+  CONNECTION_TEST_LIMIT_MS,
+  CONNECTION_TEST_SIGN_IN_LIMIT_MS,
+  DirectObsPropertyInspectorBridge
+} from "../src/pi/direct-obs-bridge.js";
 import { FadesterGlobalSettings } from "../src/types/settings.js";
 
 describe("Shared direct OBS connection settings", () => {
@@ -119,6 +123,34 @@ describe("Save & test tells the page when the test is over", () => {
     await expect(bridge.handleMessage({ event: "directTestConnection" })).rejects.toThrow("Request timed out.");
     expect(reconnect).not.toHaveBeenCalled();
     expect(events()).toEqual(["directObsState", "directTestDone"]);
+  });
+
+  it("joins an already-identified live socket finishing cold-start sign-in instead of dropping it or timing out at 5 s", async () => {
+    vi.useFakeTimers();
+    try {
+      const client = new DirectObsClient();
+      const reconnect = vi.spyOn(client, "reconnectNow").mockImplementation(() => {});
+      let connected = false;
+      vi.spyOn(client, "hasLiveSocket").mockReturnValue(true);
+      vi.spyOn(client, "isIdentified").mockReturnValue(true);
+      vi.spyOn(client, "isConnected").mockImplementation(() => connected);
+      const { bridge, events } = bridgeFor(client);
+
+      const pending = bridge.handleMessage({ event: "directTestConnection" });
+      await vi.advanceTimersByTimeAsync(CONNECTION_TEST_LIMIT_MS + 1500);
+      // Still waiting inside CONNECTION_TEST_SIGN_IN_LIMIT_MS (no premature directTestDone at 5 s).
+      expect(events()).toEqual([]);
+      expect(reconnect).not.toHaveBeenCalled();
+
+      connected = true;
+      await vi.advanceTimersByTimeAsync(200);
+      await pending;
+      expect(reconnect).not.toHaveBeenCalled();
+      expect(events()).toEqual(["directObsState", "directTestDone"]);
+      expect(CONNECTION_TEST_SIGN_IN_LIMIT_MS).toBeGreaterThan(CONNECTION_TEST_LIMIT_MS);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ends with a real refused connection: the socket closes, OBS is unreachable, the test is over", async () => {

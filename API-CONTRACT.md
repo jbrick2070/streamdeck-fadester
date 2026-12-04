@@ -115,7 +115,10 @@ How Fadester for OBS (Stream Deck, OpenDeck) uses them:
 
 - **Route, once per connection, before it says "connected":** the `presence` hello (1 s, asked up to 3 times when
   unanswered). `ok` with `tbar` a whole number >= 1 and `instance` 1..64 characters → Midi Fadester's route, after
-  a sign-in fence (`tbar_read { fence: true }` answered from OBS's thread, up to 3 tries). "No such vendor / request",
+  a sign-in fence (`tbar_read { fence: true }` answered from OBS's thread, up to 3 tries; or, while every failure so
+  far is `tbar_timeout` because OBS's UI thread is busy loading scenes/docks at startup, backing off across
+  `[250, 500, 750, 1000, 1250, 1500]` ms for up to 7 attempts, dropping back to no further waits and the 3-attempt cap
+  as soon as any non-`tbar_timeout` failure occurs). "No such vendor / request",
   or `ok` without a `tbar` field → today's path (OBS's slider through Windows UI Automation / macOS Accessibility, or
   obs-websocket). Anything else → the T-bar is off for that connection (the dial's settings page says Midi Fadester
   did not answer); that connection still sends the sign-in fence once while signing in (up to 3 times when the hello

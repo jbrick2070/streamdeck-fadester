@@ -4,6 +4,23 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+## 1.8.1 - 2026-12-03
+Fadester 1.8.1 fixes a cold-startup OBS T-bar sign-in timing issue found during real hardware testing of 1.8.0 on TourBox and Stream Deck when Fadester Companion or Stream Deck is already running before OBS Studio opens.
+
+This release ships Fadester for OBS 1.8.1, Fadester Companion 1.8.1 and Fadester Suite Setup 1.8.1. The VJster Chrome extension stays at 1.8.0, Midi Fadester stays at 1.8.0, and Playlister stays at 1.7.0 (none of their code changed).
+
+### T-bar sign-in during OBS cold startup
+
+#### Fixed
+- **Fadester Companion (Windows & macOS) and Fadester for OBS (Stream Deck & OpenDeck):** when already running before OBS Studio opens, `obs-websocket` starts and Midi Fadester answers `presence` immediately while OBS's UI thread is still loading scenes and docks (~0.8–3 s). Previously, the three sign-in `tbar_read { fence: true }` calls ran back-to-back with no pause (`3 × 150 ms = 450 ms`), timed out with `tbar_timeout`, and locked the T-bar off for the whole connection until Stop → Start or reconnect. When `presence` already confirmed Midi Fadester and every fence failure so far is `tbar_timeout`, sign-in now backs off across `[250, 500, 750, 1000, 1250, 1500] ms` (~6.3 s nominal across 7 attempts, waking immediately if OBS disconnects or controls stop) so the T-bar comes online automatically on OBS cold start. As soon as any non-`tbar_timeout` failure occurs, backoff stops and attempts drop back to the 3-attempt cap (stopping immediately if 3 or more attempts have already run). The T-bar Safety Contract is unchanged: sign-in still requires a proven fenced read from OBS's UI thread before enabling the Midi Fadester T-bar route.
+- **Stream Deck / OpenDeck Save & test:** clicking **Save for all controls & test** while OBS has already authenticated the live socket and is finishing cold-start T-bar sign-in now joins the live attempt and waits up to 15 s (instead of timing out at 5 s or tearing down the live attempt).
+- **VJster Chrome Web Store listing brief (`docs/vjster/STORE.md`):** replaced the brand-stacked bullet in the Detailed description with plain prose matching the approved Chrome Web Store submission guidelines.
+
+#### Developer notes
+- `tourbox/bridge/VendorTBar.cs`: added `FenceOutcome.Busy` for `tbar_timeout`, `TbarSignIn.FenceBusyWaitsMs = [250, 500, 750, 1000, 1250, 1500]`, `TbarSignIn.DelayWhileConnected` (immediate wake on socket loss or stop in `tourbox/bridge/Program.cs` and `tourbox/macos/host/Program.cs`), post-fence disconnect/stop checks, and `epoch >= 0` / `max == 1023` proof validation parity; tests in `tourbox/tests/VendorTbarSelfTests.cs`.
+- `src/obs/direct-obs-client.ts`: exported `TBAR_VENDOR_FENCE_BUSY_WAITS_MS = [250, 500, 750, 1000, 1250, 1500]` and mirrored the same startup-busy backoff with immediate disconnect/stop wakeup (`waitWhileConnected`) in `decideTbarRoute`; `src/pi/direct-obs-bridge.ts`: added `CONNECTION_TEST_SIGN_IN_LIMIT_MS = 15000` and live-identified attempt joining in `testConnection()`; tests in `tests/tbar-vendor-route.test.ts` and `tests/direct-pi-bridge.test.ts`.
+- Updated `API-CONTRACT.md` for the startup-busy sign-in fence backoff and advanced `installer/components.json`'s `fadesterForObs` pin to published `v1.8.0` (`node installer/update-pins.mjs --sd 1.8.0`).
+
 ## 1.8.0 - 2026-12-03
 Fadester 1.8.0 brings **VJster video looping** to every controller in the suite by default, replaces VJster's tiny toolbar popup with a full **Chrome Side Panel**, and updates setup and store links across all 13 languages.
 

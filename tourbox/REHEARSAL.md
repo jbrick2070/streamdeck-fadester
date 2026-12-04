@@ -57,3 +57,17 @@ Use two visually different scenes in Studio Mode, choose Fade and check that no 
 These master modifier tests are pending. TourBox documents UP mode as executing the bare action on release and supporting combination use. That documentation and the native slot registry establish the intended configuration; the new physical gestures still need observation. [TourBox UP mode](https://www.tourboxtech.com/en/news/up-mode-and-rep-mode.html)
 
 For the public entry, use GALLERY.txt, an accessible companion download, and the verified **OBS Fadester for TourBox.tb** file. Before submitting a new TourBox Preset Square entry, decode and rehearse the release preset on the chosen hardware model with **Auto Switch** off, explicitly recording **Side + raised Knob press** (Loop clip), **Side + Dial** (music), and the imported Tour menu entry count (`30` in `tourbox/presets/map.json`). Confirm the model actually rehearsed rather than checking every compatible-looking model in the form.
+
+## Physical rehearsal — December 4, 2026 (`1.8.0` / `1.8.1` release preset on TourBox Neo)
+
+Rehearsed on Windows 11 with **TourBox Neo**, **TourBox Console 5.12.1** (**Auto Switch** off), **OBS Studio 33.0.1** (Studio Mode on), **Midi Fadester 1.8.0**, **Fadester Companion 1.8.1** (`v1.8.1`), and **VJster 1.8.0** in Google Chrome:
+
+| Check | Observed result |
+|---|---|
+| Hardware model & Console setup | **TourBox Neo** with **TourBox Console 5.12.1**, **Auto Switch** off, preset **OBS Fadester for TourBox** active. |
+| OBS cold-start T-bar (`1.8.1`) | With Fadester Companion 1.8.1 and Stream Deck 1.8.1 already running before OBS opened, OBS connected cleanly with all 5 lights green (`OBS`, `TourBox`, `VJster`, `Controller`, `Controls`) and flat **Dial** moved OBS's own T-bar smoothly on the first try without Stop/Start. |
+| Scene Preview & T-bar fade | **Scroll** stepped Preview cleanly without touching Program; flat **Dial** clockwise threw partial and full fades smoothly (`5%`–`100%`). |
+| Mid-fade Cancel | **Side + Tall** snapped a partial fade (`~45%`) cleanly back to `0%` without switching Program (`Cancel manual fade · 0%`). *(Note: holding **Side** while pressing the flat **Dial** rotated the Dial on Neo and triggered `Side + Dial` Music down instead of a straight Dial click; **Side + Tall** worked reliably.)* |
+| `Side + Dial` (Music) | Holding **Side** and turning the flat **Dial** triggered `Music up` / `Music down` cleanly (and prompted to pick Music / bed on Assignments when unassigned). |
+| `Side + raised Knob press` (VJster Loop clip) | With YouTube playing in Chrome (`VJster 1.8.0` Side Panel open), holding **Side** and pressing the raised **Knob** toggled **Loop clip** on and off (`Loop clip on` / `off` in Companion Activity, `Looping clip` green in Side Panel, YouTube player right-click menu `Loop ✓` synced); navigating to another video automatically cleared loop state. Raised **Knob** turn stepped speed (`0.75x`, `1x`, etc.), and **Side + Knob** turn reached Whole mix. |
+| **Tour** menu (30 entries) | Pressing **Tour** opened the **OBS Fadester for TourBox** TourMenu showing all **30** entries in order, including **Loop or unloop the video** and **Video loop A-B (set or clear)**. |

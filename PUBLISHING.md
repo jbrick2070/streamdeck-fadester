@@ -49,7 +49,7 @@ Written on 3 December 2026 from `CHANGELOG.md`, for **Create version** in Maker 
 
 > Version 1.8.0:
 >
-> - VJster Loop: loop or unloop the current clip with one press, or set an A–B loop (**Set A** → **Set B** → **Clear**), in Chrome and in VJster's OBS Browser Source. Included on every VJster Stream Deck and OpenDeck Starter layout.
+> - VJster Loop: loop or unloop the current clip with one press, or set an A–B loop (**Set A** → **Set B** → **Clear**), in Chrome and in VJster's OBS Browser Source. Included on all four VJster Stream Deck layouts (and OpenDeck's optional `--layout` starter slots).
 > - VJster's Chrome extension now opens a persistent Side Panel beside the video (speed, Play/Pause, Loop Clip, A–B Loop, Pin Tab and all connection settings in one place), working even when no controller app is open, plus the `;` loop hotkey.
 > - Built-in Loop Clip defaults across Fadester Companion (Xbox Menu button, TourBox Side + Knob press and Tour menu) and Midi Fadester 1.8.0 (APC40 mkII Shift + Play and Fadester Desk Loop).
 > - Fadester Help and store/setup links updated across all 13 languages, including a direct Microsoft Store link and Mac download guidance for Apple Silicon and Intel.

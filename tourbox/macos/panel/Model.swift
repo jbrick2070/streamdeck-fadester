@@ -2,6 +2,7 @@
 import Foundation
 import CoreFoundation
 import CryptoKit
+import zlib
 
 enum PanelFailure: Error, CustomStringConvertible {
     case message(String)
@@ -937,6 +938,11 @@ enum ModelTests {
         try check(Readiness.obs(connected: false, running: false, problem: nil, studioOff: false, controlsOn: false) == LightState(.red, "OBS: not running", button: "Open OBS", action: "openObs"), "OBS closed light")
         try check(Readiness.obs(connected: false, running: true, problem: "obs-bad-password", studioOff: false, controlsOn: false).action == "password", "OBS bad password light")
         try check(Readiness.obs(connected: false, running: true, problem: nil, studioOff: false, controlsOn: false) == LightState(.grey, "OBS: connecting…"), "OBS connecting light")
+        let gzOne = Data(base64Encoded: "H4sIAAAAAAACA8tIzcnJV0hLTEktLkkt4gIApLBtmg8AAAA=")!
+        let gzTwo = Data(base64Encoded: "H4sIAAAAAAAAAytILCpRyM9LVQAA2miGIgkAAAAfiwgAAAAAAAADK0gsKlEoKc8HACcfsuAIAAAA")!
+        try check(PresetAge.gunzip(gzOne) == Data("hello fadester\n".utf8) && PresetAge.gunzip(gzTwo) == Data("part one part two".utf8)
+            && PresetAge.gunzip(gzOne.dropLast(4)) == nil && PresetAge.gunzip(Data("not gzip at all, really".utf8)) == nil
+            && PresetAge.gunzip(gzOne, limit: 4) == nil, "presets unpack in-process: one and two gzip members; cut, foreign and oversized input refused")
         try check(Readiness.tourBox(consoleRunning: true) == LightState(.green, "TourBox: ready") && Readiness.tourBox(consoleRunning: false).action == "openConsole" && Readiness.tourBox(consoleRunning: false, consoleInstalled: false).action == "downloadConsole", "TourBox Console light")
         try check(Readiness.vjster(enabled: true, controlsOn: false, connectedPeers: 0) == LightState(.green, "VJster: ready"), "VJster ready before start")
         try check(Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 1) == LightState(.green, "VJster: connected") && Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 0).action == "vjsterWait", "VJster readiness light")
@@ -1153,29 +1159,52 @@ enum PresetAge {
         return (true, found)
     }
     /// The gzip of Console's XML (a shipped .tb, or Console's import copy), as text; nil when it cannot be read.
+    /// Unpacked in-process (zlib), not with /usr/bin/gzip: no child process, so it also works in the App Sandbox.
     static func unzip(_ url: URL) -> String? {
-        let gzip = Process(), out = Pipe()
-        gzip.executableURL = URL(fileURLWithPath: "/usr/bin/gzip")
-        gzip.arguments = ["-dc", url.path]
-        gzip.standardOutput = out; gzip.standardError = FileHandle.nullDevice
-        do { try gzip.run() } catch { return nil }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        gzip.waitUntilExit()
-        guard gzip.terminationStatus == 0 else { return nil }
+        guard let packed = try? Data(contentsOf: url), let data = gunzip(packed) else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
     /// The preset this Companion ships (a gzip of Console's XML), or an empty set when it cannot be read.
     static func shipped(_ url: URL) -> Set<String> {
-        let gzip = Process(), out = Pipe()
-        gzip.executableURL = URL(fileURLWithPath: "/usr/bin/gzip")
-        gzip.arguments = ["-dc", url.path]
-        gzip.standardOutput = out; gzip.standardError = FileHandle.nullDevice
-        do { try gzip.run() } catch { return [] }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        gzip.waitUntilExit()
-        guard gzip.terminationStatus == 0, let xml = String(data: data, encoding: .utf8) else { return [] }
+        guard let xml = unzip(url) else { return [] }
         return shortcuts(xml)
+    }
+
+    /// gzip (one member or several, as `gzip -dc` reads them) to bytes; nil for anything that is not complete gzip,
+    /// or that would unpack to more than `limit` bytes (a preset is a few kilobytes).
+    static func gunzip(_ packed: Data, limit: Int = 16 << 20) -> Data? {
+        guard packed.count >= 18, packed[packed.startIndex] == 0x1f, packed[packed.startIndex + 1] == 0x8b else { return nil }
+        var stream = z_stream()
+        // 15 window bits + 16: gzip only (no zlib or raw deflate).
+        guard inflateInit2_(&stream, 15 + 16, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
+        defer { inflateEnd(&stream) }
+        var output = Data(), chunk = [UInt8](repeating: 0, count: 64 << 10)
+        let ok: Bool = packed.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> Bool in
+            guard let base = input.bindMemory(to: Bytef.self).baseAddress else { return false }
+            stream.next_in = UnsafeMutablePointer(mutating: base)
+            stream.avail_in = uInt(input.count)
+            while true {
+                let status: Int32 = chunk.withUnsafeMutableBufferPointer { buffer in
+                    stream.next_out = buffer.baseAddress
+                    stream.avail_out = uInt(buffer.count)
+                    let result = inflate(&stream, Z_NO_FLUSH)
+                    output.append(buffer.baseAddress!, count: buffer.count - Int(stream.avail_out))
+                    return result
+                }
+                if output.count > limit { return false }
+                switch status {
+                case Z_STREAM_END:
+                    if stream.avail_in == 0 { return true }
+                    guard inflateReset(&stream) == Z_OK else { return false }   // the next gzip member
+                case Z_OK:
+                    if stream.avail_in == 0 && stream.avail_out != 0 { return false }   // cut short
+                default:
+                    return false
+                }
+            }
+        }
+        return ok ? output : nil
     }
 
     /// Console's stored presets: ~/Library/Application Support/TourBox Console/presets/<number> (.bak files are its backups).

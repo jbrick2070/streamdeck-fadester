@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "comment": "Pinned Mac inputs for the Fadester Suite installer (installer/macos/build-suite.sh). Every download is verified against its SHA-256 before anything is built; a mismatch stops the build. Fadester for OBS is pinned in ../components.json (the same .streamDeckPlugin serves Windows and Mac). Fadester Companion comes from this repository's own release ZIPs.",
+  "components": {
+    "midiFadester": {
+      "name": "Midi Fadester (includes Visual Sidechain)",
+      "version": "1.8.0",
+      "identifier": "com.jbrick2070.midi-fadester",
+      "innerPackage": "midi-fadester.pkg",
+      "file": "midi-fadester-1.8.0-macos-universal.pkg",
+      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.8.0/midi-fadester-1.8.0-macos-universal.pkg",
+      "sha256": "7a919aa9e60209efdb16f757003103164be3729e396c715a034436c2a17b2955"
+    },
+    "playlister": {
+      "name": "Playlister",
+      "version": "1.7.0",
+      "identifier": "com.jbrick2070.obs-playlister",
+      "innerPackage": "obs-playlister.pkg",
+      "file": "obs-playlister-1.7.0-macos-universal.pkg",
+      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.7.0/obs-playlister-1.7.0-macos-universal.pkg",
+      "sha256": "23230ce744656cb7c95023d2baeca41deb29409c18ffc5cde2fbb4113e3c1dc1"
+    }
+  }
+}

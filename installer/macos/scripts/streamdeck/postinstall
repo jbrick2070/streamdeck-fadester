@@ -1,0 +1,19 @@
+#!/bin/bash
+# Hands Fadester for OBS to Stream Deck, as the Windows Suite Setup does: the package is opened and
+# Stream Deck imports it itself. Never fails the install: the package stays in the folder below, and
+# the installer's last page says how to open it by hand.
+home="${2:-$HOME}"
+package="$home/Library/Application Support/Fadester Suite/io.github.jbrick2070.fadester-for-obs.streamDeckPlugin"
+[ -f "$package" ] || exit 0
+found=''
+for app in '/Applications/Elgato Stream Deck.app' "$home/Applications/Elgato Stream Deck.app"; do
+  [ -d "$app" ] && found="$app" && break
+done
+[ -n "$found" ] || { echo 'Fadester Suite: Stream Deck app not found; package left for a later import.'; exit 0; }
+if [ "$(/usr/bin/id -u)" = 0 ]; then
+  uid="$(/usr/bin/stat -f %u /dev/console)"
+  [ "$uid" != 0 ] && /bin/launchctl asuser "$uid" /usr/bin/sudo -u "#$uid" /usr/bin/open -a "$found" "$package"
+else
+  /usr/bin/open -a "$found" "$package"
+fi
+exit 0

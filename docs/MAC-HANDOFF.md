@@ -58,7 +58,8 @@ Follow `docs/MAC-APP-STORE.md` → "The plan":
    - Leave out the native T-bar helper and every Accessibility prompt, light and "Grant…" button.
    - Entitlements as in the sandbox test. Children get `app-sandbox` + `inherit`.
 2. **OBS password.** The app may no longer read OBS's `config.json`. Add a "Connect to OBS" step: a password field, plus "Choose OBS settings folder…", which opens an NSOpenPanel and stores a security-scoped bookmark. Keep the password in the Keychain.
-3. **Preset reading.** Replace the two `/usr/bin/gzip` `Process` calls in `tourbox/macos/panel/Model.swift` (around lines 1157 and 1170) with in-process zlib. The TourBox light can only use "Console running / not running" unless I pick Console's folder.
+3. **Preset reading.** Already done on the branch (commit f5e2781): presets unpack in-process with zlib. The TourBox light can only use "Console running / not running" unless I pick Console's folder.
+3a. **The host without the native T-bar.** `FadesterMacHost` always starts the native T-bar helper (`tourbox/macos/host/Program.cs:259, 265, 602`). Before changing this, show me a design for a store mode with no native T-bar that keeps the "no write under a hand" safety rules; don't code it until I agree.
 4. **Plugins link.** Add "Get the OBS plugins" on the Setup tab, linking to the suite download page.
 5. Keep the download edition unchanged, and keep all 13 languages for any new strings: see `tourbox/macos/panel/mac-strings.json` and `make-strings.cjs`, and run the repo's tests (`npm test`).
 6. **Store signing.** It needs a **Mac App Distribution** (or Apple Distribution) and a **Mac Installer Distribution** certificate, plus a Mac App Store provisioning profile for the new bundle ID. Ask me before creating any of them or registering the bundle ID.

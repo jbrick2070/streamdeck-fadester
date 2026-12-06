@@ -51,7 +51,13 @@ harmless.
    `app-sandbox` + `inherit` (+ `cs.allow-jit` for the host).
 2. **OBS password without reading OBS's files**: a "Connect to OBS" step (password field plus "Choose OBS settings
    folder…" as a shortcut), stored in the Keychain.
-3. **Presets in-process**: replace the two `gzip` calls with zlib.
+3. **Presets in-process**: done (commit f5e2781): `PresetAge.unzip`/`shipped` use zlib, identical to `gzip -dc` on
+   all 26 shipped presets.
+3a. **The host without the native T-bar** (design decision for the owner): `FadesterMacHost --run` requires
+   `--native-app` unless `--mix-only` (`tourbox/macos/host/Program.cs:259, 265`), and `RunSession` always creates
+   `MacNativeTBar` (`Program.cs:602`). The store edition needs a mode with no native T-bar that keeps every other control
+   (shortcuts, VJster, whole mix) and lets the T-bar go through OBS's own transition and Midi Fadester, without weakening
+   the "no write under a hand" rules the fuzz tests check. Decide this with the owner before coding it.
 4. **"Get the OBS plugins" link** on the Setup tab, opening the Suite download page in the browser (allowed: it is a
    link, not an install).
 5. **Signing for the store**: an **Apple Distribution** (or Mac App Distribution) certificate and a **Mac Installer

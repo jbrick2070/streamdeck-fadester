@@ -3,6 +3,7 @@ import Foundation
 import CoreFoundation
 import CryptoKit
 import zlib
+import Security
 
 enum PanelFailure: Error, CustomStringConvertible {
     case message(String)
@@ -320,8 +321,7 @@ enum LocalFiles {
     }
     static func password(port: Int, override: String) throws -> String {
         if !override.isEmpty { return override }
-        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json")
-        return try password(port: port, settings: (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        return try password(port: port, settings: ObsAccess.configData().flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
     }
     /// OBS's saved password from its obs-websocket settings, when they are for this port with authentication on.
     static func password(port: Int, settings json: [String: Any]?) throws -> String {
@@ -337,10 +337,7 @@ enum LocalFiles {
         return value
     }
     /// OBS's own WebSocket port, from the settings file OBS keeps on this Mac (the one its password is read from); nil when unknown.
-    static func obsPort() -> Int? {
-        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json")
-        return obsPort(from: try? Data(contentsOf: file))
-    }
+    static func obsPort() -> Int? { obsPort(from: ObsAccess.configData()) }
     static func obsPort(from data: Data?) -> Int? {
         guard let data = data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let number = json["server_port"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
@@ -353,6 +350,139 @@ enum LocalFiles {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions:0o700])
         try settings.encoded().write(to: url, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions:0o600], ofItemAtPath: url.path)
+    }
+}
+
+/// OBS's WebSocket settings file (its port and password). The download edition reads it where OBS keeps it, as always.
+/// The store edition runs in the App Sandbox, where that file is out of reach (docs/MAC-APP-STORE.md, plan item 2): it
+/// reads the file only through the folder the person chose once in an open panel ("Choose OBS settings folder…"),
+/// remembered as a security-scoped bookmark; otherwise the person types the password, which ObsKeychain keeps.
+enum ObsAccess {
+    static let configPath = "Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json"
+    /// The person's own home folder, also in the sandbox (where the home folder Foundation gives is the app's container).
+    static var realHome: URL {
+        if let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir {
+            return URL(fileURLWithPath: String(cString: directory), isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+    }
+    /// OBS's settings folder, where the open panel starts.
+    static var obsFolder: URL { realHome.appendingPathComponent("Library/Application Support/obs-studio", isDirectory: true) }
+    static let bookmarkFile = LocalFiles.support.appendingPathComponent("obs-settings-folder.bookmark")
+    /// obs-websocket's config.json in a chosen folder: obs-studio itself, or its plugin_config or obs-websocket folder.
+    static func configFile(in folder: URL) -> URL? {
+        for relative in ["plugin_config/obs-websocket/config.json", "obs-websocket/config.json", "config.json"] {
+            let file = folder.appendingPathComponent(relative)
+            if FileManager.default.isReadableFile(atPath: file.path) { return file }
+        }
+        return nil
+    }
+    /// Remembers the chosen folder for the next launches (the open panel's permission lasts only until Quit).
+    static func rememberFolder(_ folder: URL, at file: URL = ObsAccess.bookmarkFile) throws {
+        let bookmark = try folder.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess], includingResourceValuesForKeys: nil, relativeTo: nil)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try bookmark.write(to: file, options: .atomic)
+    }
+    /// The folder chosen earlier, or nil. A bookmark macOS calls stale (the folder moved) is written again.
+    static func chosenFolder(at file: URL = ObsAccess.bookmarkFile) -> URL? {
+        guard let bookmark = try? Data(contentsOf: file) else { return nil }
+        var stale = false
+        guard let folder = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+        if stale {
+            let scoped = folder.startAccessingSecurityScopedResource()
+            defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+            try? rememberFolder(folder, at: file)
+        }
+        return folder
+    }
+    static func forgetFolder(at file: URL = ObsAccess.bookmarkFile) { try? FileManager.default.removeItem(at: file) }
+    /// The settings file's bytes, or nil when this edition cannot reach them.
+    static func configData(edition: Edition = .current, bookmark: URL = ObsAccess.bookmarkFile) -> Data? {
+        if edition.readsObsFiles {
+            return try? Data(contentsOf: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(configPath))
+        }
+        guard let folder = chosenFolder(at: bookmark) else { return nil }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        return configFile(in: folder).flatMap { try? Data(contentsOf: $0) }
+    }
+    /// Offline check in a folder of its own: the three folders a person may choose, a folder without the file, and the
+    /// bookmark that remembers the choice. Never the Keychain, and never OBS's real settings.
+    static func selfTest() throws {
+        func check(_ okay: Bool, _ label: String) throws { if !okay { throw PanelFailure.message("Self-test: " + label) } }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fadester-obs-folder-\(UUID().uuidString)", isDirectory: true)
+        let websocket = root.appendingPathComponent("obs-studio/plugin_config/obs-websocket", isDirectory: true)
+        try FileManager.default.createDirectory(at: websocket, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let json = Data("{\"server_enabled\":true,\"auth_required\":true,\"server_port\":4466,\"server_password\":\"pw\"}".utf8)
+        try json.write(to: websocket.appendingPathComponent("config.json"))
+        let studio = root.appendingPathComponent("obs-studio", isDirectory: true)
+        for folder in [studio, studio.appendingPathComponent("plugin_config"), websocket] {
+            try check(configFile(in: folder)?.resolvingSymlinksInPath() == websocket.appendingPathComponent("config.json").resolvingSymlinksInPath(), "OBS's settings file in \(folder.lastPathComponent)")
+        }
+        try check(configFile(in: root) == nil, "a folder without OBS's settings is refused")
+        let bookmark = root.appendingPathComponent("support/obs-settings-folder.bookmark")
+        try check(configData(edition: .store, bookmark: bookmark) == nil, "the store edition reads nothing before a folder is chosen")
+        try rememberFolder(studio, at: bookmark)
+        try check(chosenFolder(at: bookmark)?.standardizedFileURL.resolvingSymlinksInPath() == studio.standardizedFileURL.resolvingSymlinksInPath(), "the chosen folder is remembered")
+        let read = configData(edition: .store, bookmark: bookmark)
+        try check(read == json, "the store edition reads OBS's settings through the chosen folder")
+        try check(LocalFiles.obsPort(from: read) == 4466 && (try? LocalFiles.password(port: 4466, settings: read.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })) == "pw",
+                  "the port and password come from the chosen folder")
+        forgetFolder(at: bookmark)
+        try check(chosenFolder(at: bookmark) == nil, "a forgotten folder is not read")
+        try check(Edition.download.readsObsFiles && !Edition.download.keepsPassword && !Edition.store.readsObsFiles && Edition.store.keepsPassword,
+                  "only the store edition keeps the password and reads OBS's settings through a chosen folder")
+        print("PASS: the store edition reads OBS's settings only through the folder chosen once (obs-studio, plugin_config or obs-websocket), remembered by a bookmark.")
+    }
+}
+
+/// The store edition keeps the OBS password typed into the panel in the Keychain, never in the settings file. The
+/// data-protection keychain needs the signed app's application identifier (the store profile gives it); an ad-hoc
+/// test build has none, and falls back to the login keychain.
+enum ObsKeychain {
+    static let service = "Fadester Companion: OBS WebSocket password"
+    static let account = "obs-websocket"
+    private static func base(_ dataProtection: Bool) -> [String: Any] {
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
+        if dataProtection { query[kSecUseDataProtectionKeychain as String] = true }
+        return query
+    }
+    private static func either(_ body: (Bool) -> OSStatus) -> OSStatus {
+        let status = body(true)
+        return status == errSecMissingEntitlement ? body(false) : status
+    }
+    /// The kept password, or "" when there is none.
+    static func read() -> String {
+        var found: String?
+        _ = either { dataProtection in
+            var query = base(dataProtection)
+            query[kSecReturnData as String] = true
+            query[kSecMatchLimit as String] = kSecMatchLimitOne
+            var item: CFTypeRef?
+            let status = SecItemCopyMatching(query as CFDictionary, &item)
+            if status == errSecSuccess, let data = item as? Data { found = String(data: data, encoding: .utf8) }
+            return status
+        }
+        return found ?? ""
+    }
+    /// Keeps this password; an empty one removes the kept password. True when the Keychain took it.
+    @discardableResult
+    static func write(_ password: String) -> Bool {
+        if password.isEmpty {
+            let status = either { SecItemDelete(base($0) as CFDictionary) }
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        let data = Data(password.utf8)
+        let status = either { dataProtection in
+            let updated = SecItemUpdate(base(dataProtection) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+            guard updated == errSecItemNotFound else { return updated }
+            var add = base(dataProtection)
+            add[kSecValueData as String] = data
+            add[kSecAttrLabel as String] = service
+            return SecItemAdd(add as CFDictionary, nil)
+        }
+        return status == errSecSuccess
     }
 }
 

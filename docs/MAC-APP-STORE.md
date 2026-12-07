@@ -1,8 +1,8 @@
 # Fadester Companion in the Mac App Store: what it takes
 
-Status, 2026-12-06: the store build exists (`tourbox/macos/panel/build.sh --store`, ad-hoc signed and tested); not yet
-signed for the store, and no App Store Connect record. Still to do: the OBS password step (2), store signing (5) and App
-Store Connect (6).
+Status, 2026-12-06: the store build exists (`tourbox/macos/panel/build.sh --store`, ad-hoc signed and tested), with
+its "Connect to OBS" step (2). The owner has the store certificates and is registering the bundle identifier, the
+provisioning profile and the App Store Connect record. Still to do: store signing (5) and App Store Connect (6).
 
 ## The short answer
 
@@ -19,7 +19,7 @@ store edition does without it: its T-bar goes through Midi Fadester.
 | TourBox shortcuts | `input/Main.swift`: `RegisterEventHotKey` | **Works.** Carbon hot keys need no Accessibility and are allowed in the sandbox. |
 | Talks to OBS (obs-websocket, `127.0.0.1:4455`) | the .NET host | **Works** with `com.apple.security.network.client`. |
 | VJster link and the whole-mix port (listens on 127.0.0.1) | `bridge/VjsterLink.cs`, `MixProtocolServer.cs` | **Works** with `com.apple.security.network.server`. |
-| Reads OBS's WebSocket port and password | `panel/Model.swift:322, 340` (`~/Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json`) | **Blocked.** Outside the container. Replace with: the person types the password (OBS shows it under Tools > WebSocket Server Settings > Show Connect Info), or picks the `obs-studio` folder once in an open panel (security-scoped bookmark). |
+| Reads OBS's WebSocket port and password | `ObsAccess` in `panel/Model.swift` (`~/Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json`) | **Blocked**, outside the container. **Done:** the store edition takes a typed password (kept in the Keychain) or reads the file through the `obs-studio` folder picked once in an open panel (security-scoped bookmark). Plan item 2. |
 | Reads TourBox Console's presets to light "preset imported" | `panel/Model.swift:1185-1238` | **Blocked.** The TourBox light can only say "Console running" / "not running", or ask once for the folder (bookmark). |
 | Saves the `.tb` preset to Downloads | `panel/Panel.swift:1942` | **Works** with `com.apple.security.files.downloads.read-write`. |
 | Runs `/usr/bin/gzip` to read a preset | `panel/Model.swift:1157, 1170` | **Replace** with `Compression`/zlib in-process (a sandboxed child process inherits the sandbox; simpler to not spawn). |
@@ -60,8 +60,21 @@ harmless.
    build number from `FADESTER_BUILD_NUMBER`. The self-tests run before the sandbox is applied; the build checks
    each part's entitlements and that the helper is absent. `--sign "Apple Distribution: …" --profile <file>` signs
    for upload: it embeds the profile and adds its application and team identifiers to the panel's entitlements.
-2. **OBS password without reading OBS's files**: a "Connect to OBS" step (password field plus "Choose OBS settings
-   folder…" as a shortcut), stored in the Keychain.
+2. **OBS password without reading OBS's files**: done. Only in the store edition (`Edition.keepsPassword`,
+   `readsObsFiles`), the Setup tab's OBS fold says "Type the password OBS shows under Tools → WebSocket Server Settings
+   → Show Connect Info. Fadester Companion keeps it in your Keychain. Or choose OBS's settings folder once…"
+   (`macPasswordHintStore`, 13 languages):
+   - The password field is filled from the Keychain at launch and written to it on Save, Start and a scan that signed
+     in; an empty field at Save or Start removes it (`ObsKeychain`: generic password, data-protection keychain, the login
+     keychain for an ad-hoc test build that has no application identifier). Never in `panel-config.json`.
+   - **Choose OBS settings folder…** opens an open panel in `~/Library/Application Support/obs-studio`. The chosen folder
+     (`obs-studio`, `plugin_config` or `obs-websocket`) must hold obs-websocket's `config.json`. It is remembered as a
+     read-only security-scoped bookmark (`obs-settings-folder.bookmark` in the container;
+     `com.apple.security.files.bookmarks.app-scope`), and from then on the port and the password come from it as in
+     the download edition (`ObsAccess.configData`). The fold then names the folder (`macObsFolderChosen`).
+   - The download edition is unchanged: it reads OBS's file directly and never saves a typed password. Panel
+     self-test: `ObsAccess.selfTest` (the three folders, a wrong folder, the bookmark), never the real Keychain or OBS.
+   - Not yet tried by hand in the signed, sandboxed app (the open panel and the Keychain prompt need a person).
 3. **Presets in-process**: done (commit f5e2781): `PresetAge.unzip`/`shipped` use zlib, identical to `gzip -dc` on
    all 26 shipped presets.
 3a. **The host without the native T-bar**: done (owner: the T-bar belongs in the store version; design reviewed by

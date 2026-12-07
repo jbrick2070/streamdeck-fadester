@@ -11,6 +11,10 @@ enum Edition: String {
     case download, store
     static let current = Edition(rawValue: Bundle.main.object(forInfoDictionaryKey: "FadesterEdition") as? String ?? "") ?? .download
     var usesAccessibility: Bool { self == .download }
+    /// The download edition reads OBS's WebSocket settings file itself; the sandboxed store edition reads it only through
+    /// the folder the person chose (ObsAccess), and keeps a typed password in the Keychain (ObsKeychain).
+    var readsObsFiles: Bool { self == .download }
+    var keepsPassword: Bool { self == .store }
     /// Accessibility is granted, or this edition does not use it: what every "Accessibility ready?" question asks.
     func accessibilityGranted() -> Bool { !usesAccessibility || AXIsProcessTrusted() }
 }

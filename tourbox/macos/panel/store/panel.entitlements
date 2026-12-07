@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Fadester Companion, Mac App Store edition (docs/MAC-APP-STORE.md): the App Sandbox with what the sandbox test
-     showed the panel needs. OBS (obs-websocket) and VJster are on 127.0.0.1; the preset is saved to Downloads; the
-     OBS settings folder may be picked once in an open panel. -->
+     showed the panel needs. OBS (obs-websocket) and VJster are on 127.0.0.1; the preset is saved to Downloads; OBS's
+     settings folder may be picked once in an open panel and is remembered by a security-scoped bookmark (ObsAccess). -->
 <plist version="1.0"><dict>
   <key>com.apple.security.app-sandbox</key><true/>
   <key>com.apple.security.network.client</key><true/>
   <key>com.apple.security.network.server</key><true/>
   <key>com.apple.security.files.downloads.read-write</key><true/>
   <key>com.apple.security.files.user-selected.read-only</key><true/>
+  <key>com.apple.security.files.bookmarks.app-scope</key><true/>
 </dict></plist>

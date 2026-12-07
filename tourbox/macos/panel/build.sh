@@ -90,7 +90,7 @@ done
 # The panel's 13 languages come from the Windows panel's catalog; refuse a stale PanelStrings.swift.
 node make-strings.cjs --check
 /usr/bin/swiftc -swift-version 5 -parse-as-library -O -warnings-as-errors \
-  -target "$architecture-apple-macosx12.0" -framework AppKit -framework ApplicationServices -framework CryptoKit \
+  -target "$architecture-apple-macosx12.0" -framework AppKit -framework ApplicationServices -framework CryptoKit -framework Security \
   PanelStrings.swift PanelText.swift Model.swift ObsDiscovery.swift HostController.swift ShowMe.swift Panel.swift Main.swift \
   -o "$app/Contents/MacOS/Fadester Companion"
 if [[ "$mode" != --ui-only ]]; then
@@ -164,7 +164,8 @@ entitled() {
   /usr/libexec/PlistBuddy -c "Print :$2" "$held" 2>/dev/null || true
   rm -f "$held"
 }
-for key in com.apple.security.app-sandbox com.apple.security.network.client com.apple.security.network.server com.apple.security.files.downloads.read-write; do
+for key in com.apple.security.app-sandbox com.apple.security.network.client com.apple.security.network.server com.apple.security.files.downloads.read-write \
+  com.apple.security.files.user-selected.read-only com.apple.security.files.bookmarks.app-scope; do
   test "$(entitled "$app" "$key")" = true || { echo "The store panel lacks $key" >&2; exit 1; }
 done
 for child in "$resources/runtime/FadesterMacHost" "$resources/runtime/Fadester Companion Shortcuts.app"; do

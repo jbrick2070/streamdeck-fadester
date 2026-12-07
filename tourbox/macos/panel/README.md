@@ -15,7 +15,11 @@ Use **Import into TourBox Console** to save the embedded `OBS Fadester for TourB
 
 The panel uses authenticated loopback OBS only. A blank password field reads the
 matching local OBS settings; a typed password stays in process memory and the
-owned host's environment, never the saved settings or log. Settings use the
+owned host's environment, never the saved settings or log. The Mac App Store
+edition cannot read OBS's settings in the sandbox: it keeps the typed password in
+the Keychain, or reads OBS's settings through the `obs-studio` folder chosen once
+with **Choose OBS settings folder…** (a security-scoped bookmark;
+docs/MAC-APP-STORE.md, plan item 2). Settings use the
 separate `~/Library/Application Support/FadesterTourBox/panel-config.json`
 (including VJster port, optional Chrome extension pin, `/obs` Browser Source
 token, target selection, and Layer 1/2 scene-item assignments; the OBS page

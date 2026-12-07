@@ -4,6 +4,8 @@
 >
 > **UPDATE (2026-11-20):** from release 1.5.0 the setup carries the release's version in place of the date stamp of section 3, rule 1 (`Fadester-Suite-Setup-1.5.0-Windows-x64.exe`). Each part it installs still shows a version of its own, and the setup holds what its inputs are: Fadester for OBS, the VJster extension and Fadester Companion as built from the release's commit (1.5.0 each in that release, by the suite-wide step to 1.5, not by a shared version), and the Midi Fadester and Playlister its pins name, which are the last published ones (1.5.0 each in release 1.5.0: both were published first and their pins moved before the tag).
 >
+> **UPDATE (2026-12-06), owner's decision: one installer per platform.** Fadester Suite Setup is the one download on Windows, and its Mac counterpart (`installer/macos/`, a `.dmg`) on the Mac; the Companion ZIPs are no longer release files (they are built as the setups' inputs). The plugins' own standalone installers still ship from their own repositories (section 2, rule 3, below). Neither app store gets the suite: the Mac App Store gets Fadester Companion alone (`docs/MAC-APP-STORE.md`), and Suite Setup is not listed in the Microsoft Store.
+>
 > **STATUS (2026-11-15): Option B is built.**
 >
 > - **Where:** [`installer/`](../installer/README.md) holds the build, and `.github/workflows/suite-installer.yml` runs the tests (manual only).

@@ -10,7 +10,7 @@ Fadester Companion을 쓰면 Windows에서 Xbox 또는 기타 XInput 게임 컨�
 
 <img src="../../../tourbox/companion-steps.svg" alt="Fadester Companion 3단계: 1, 설치하고 엽니다. 2, OBS에서 WebSocket 서버를 켜면 Fadester Companion의 OBS 표시등이 초록색이 됩니다. 3, 다음 장면을 미리보기에 올리고 오른쪽 트리거를 당기거나 TourBox의 Dial을 돌리면 OBS의 T바가 따라 움직입니다." width="900">
 
-1. **설치하고 엽니다.** [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4)에서 **Fadester Companion**을 받아 시작 메뉴에서 여세요. (ZIP을 쓰는 경우: 계속 둘 폴더에 전부 압축을 풀고 **Fadester Companion.exe**를 여세요.)
+1. **설치하고 엽니다.** [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4)에서 **Fadester Companion**을 받아 시작 메뉴에서 여세요. (또는 [릴리스 페이지](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)에서 **Fadester Suite Setup**을 실행하세요. Fadester Companion을 OBS 플러그인, Stream Deck 플러그인과 함께 설치합니다.)
 2. **OBS와 연결합니다.** OBS에서 **도구 → WebSocket 서버 설정**을 열고 **WebSocket 서버 사용**을 켜고, **인증 기능 사용**은 켠 채로 두고 **확인**을 클릭하세요. Fadester Companion 위쪽의 **OBS** 표시등이 초록색이 됩니다. 주황색이면 옆의 버튼을 클릭하세요. **켜기**는 스튜디오 모드를 켜고, **방법 보기**는 OBS에서 클릭할 곳을 보여 줍니다.
 3. **컨트롤러를 고르고 전환합니다.** **설정** 탭의 **2 컨트롤러 선택**에서 **Xbox 또는 XInput 컨트롤러 사용**을 켜고(**쉬운 모드**는 그대로), 왼쪽 아래의 **중지**를 클릭한 다음 **시작**을 클릭하세요. TourBox를 쓴다면 대신 [TourBox 연결](../../../tourbox/README.md#connect-a-tourbox)(영어)을 따르세요. 십자키 아래(TourBox: **Scroll** 돌리기)로 다음 장면을 미리보기에 올린 뒤 오른쪽 트리거를 당기세요(TourBox: 납작한 **Dial** 돌리기). OBS의 T바가 따라 움직이고, 끝까지 당기면 미리보기가 프로그램으로 전환됩니다.
 

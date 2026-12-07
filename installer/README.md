@@ -1,6 +1,10 @@
 # Fadester Suite Setup (Windows x64)
 
-One guided installer for any mix of the Fadester suite on Windows. It is built per
+One guided installer for any mix of the Fadester suite on Windows: **the one Windows installer** (owner's decision,
+2026-12-06; the Mac's is [`macos/`](macos/README.md)). The Companion ZIP is no longer a release file: a Companion
+unpacked from an older ZIP is pointed out on the choose page (its "Open when I sign in" value names a Fadester
+Companion.exe outside the installed folder; log marker `ZIP-COMPANION`), and a running copy stops setup as before.
+It is built per
 [docs/COMBINED-INSTALLER-DESIGN.md](../docs/COMBINED-INSTALLER-DESIGN.md) **Option B**: it runs each plugin's own standalone installer, so nothing is merged.
 
 | Component | How it is installed | Uninstall |

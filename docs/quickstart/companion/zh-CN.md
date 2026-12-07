@@ -10,7 +10,7 @@ Fadester Companion 让你在 Windows 上用 Xbox 或其他 XInput 游戏手柄�
 
 <img src="../../../tourbox/companion-steps.svg" alt="Fadester Companion 三步上手：1，安装并打开；2，在 OBS 中开启 WebSocket 服务器，Fadester Companion 中的 OBS 指示灯变绿；3，把下一个场景放入预览，然后扣右扳机或转动 TourBox 的 Dial：OBS 的 T-bar 随之移动。" width="900">
 
-1. **安装并打开。** 从 [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 获取 **Fadester Companion**，然后从开始菜单打开。（使用 ZIP：把全部内容解压到一个会长期保留的文件夹，然后打开 **Fadester Companion.exe**。）
+1. **安装并打开。** 从 [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) 获取 **Fadester Companion**，然后从开始菜单打开。（或者运行[发布页面](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)上的 **Fadester Suite Setup**：它会把 Fadester Companion 与 OBS 插件和 Stream Deck 插件一起安装。）
 2. **连接 OBS。** 在 OBS 中打开 **工具 → WebSocket 服务器设置**，勾选 **开启 WebSocket 服务器** 和 **开启身份认证**，然后点击 **确定**。Fadester Companion 顶部的 **OBS** 指示灯会变绿。是琥珀色？点击旁边的按钮：**开启** 会打开工作室模式，**演示给我看** 会演示在 OBS 中要点哪里。
 3. **选择控制器并转场。** 在 **设置** 选项卡的 **2 选择控制器** 下，勾选 **使用 Xbox 或 XInput 游戏手柄**（保持 **简易模式**），然后点击左下角的 **停止**，再点击 **启动**。使用 TourBox 时，请改为按照 [连接 TourBox](../../../tourbox/README.md#connect-a-tourbox)（英文）操作。按方向键下（TourBox：转动 **Scroll**）把下一个场景放入预览，然后扣右扳机（TourBox：转动平面 **Dial**）：OBS 的 T-bar 随之移动，扣到底时预览切换到输出。
 

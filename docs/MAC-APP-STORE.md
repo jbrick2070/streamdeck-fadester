@@ -1,13 +1,16 @@
 # Fadester Companion in the Mac App Store: what it takes
 
-Status: assessment and sandbox test, 2026-12-06. No store build exists yet.
+Status, 2026-12-06: the store build exists (`tourbox/macos/panel/build.sh --store`, ad-hoc signed and tested); not yet
+signed for the store, and no App Store Connect record. Still to do: the OBS password step (2), the plugins link (4),
+store signing (5) and App Store Connect (6).
 
 ## The short answer
 
 **Fadester Companion can go in the Mac App Store as an edition of its own; the Suite cannot.** Every Mac App Store app
 runs in the App Sandbox (App Review Guidelines 2.4.5). A sandboxed app cannot install into other apps' folders, so the
 OBS plugins and the Stream Deck plugin keep coming from the notarized Fadester Suite download
-(`installer/macos/README.md`). Companion itself is mostly sandbox-friendly; one feature, the native T-bar, is not.
+(`installer/macos/README.md`). Companion itself is mostly sandbox-friendly; one feature, the native T-bar helper, is not, and the
+store edition does without it: its T-bar goes through Midi Fadester.
 
 ## What Companion does today, checked against the sandbox
 
@@ -21,7 +24,7 @@ OBS plugins and the Stream Deck plugin keep coming from the notarized Fadester S
 | Saves the `.tb` preset to Downloads | `panel/Panel.swift:1942` | **Works** with `com.apple.security.files.downloads.read-write`. |
 | Runs `/usr/bin/gzip` to read a preset | `panel/Model.swift:1157, 1170` | **Replace** with `Compression`/zlib in-process (a sandboxed child process inherits the sandbox; simpler to not spawn). |
 | Starts the .NET host and two helper apps | `panel/HostController.swift:160` | **Works** if each is signed with `com.apple.security.app-sandbox` + `com.apple.security.inherit`. The host also needs `com.apple.security.cs.allow-jit`. |
-| Native T-bar: reads and moves OBS's T-bar | `native/Main.swift`, `AXSlider.swift` (Accessibility, `AXIsProcessTrusted`) | **Not possible.** A sandboxed app cannot control another app through Accessibility. The store edition leaves it out; the T-bar keeps working through OBS itself (obs-websocket) and Midi Fadester. |
+| Native T-bar: reads and moves OBS's T-bar | `native/Main.swift`, `AXSlider.swift` (Accessibility, `AXIsProcessTrusted`) | **Not possible.** A sandboxed app cannot control another app through Accessibility. The store edition leaves the helper out; its T-bar works through Midi Fadester's T-bar requests over obs-websocket (`FadesterMacHost --no-native-tbar`), the same route the Stream Deck plugin uses. |
 | Open at Login | `SMAppService.mainApp` | **Works.** |
 | Opens OBS, TourBox Console, help pages | `NSWorkspace` | **Works.** |
 | Looks for running apps | `NSRunningApplication` | **Works.** |
@@ -38,26 +41,36 @@ OBS plugins and the Stream Deck plugin keep coming from the notarized Fadester S
 | Shortcuts helper with `app-sandbox` + `inherit`, launched by a sandboxed parent | **PASS** |
 | Reading `~/Library/Application Support/obs-studio` from the sandbox | **Not readable** (home is the container), as expected |
 
-So the store edition signs every child with `app-sandbox` + `inherit` (the host also with the three `cs.*` keys), and
-only the panel carries the real entitlements. The test left three empty, macOS-protected containers in
+| The store build's host (`app-sandbox` + `inherit` + `cs.allow-jit` **only**), hardened runtime, launched by a sandboxed parent | **PASS**: all host self-tests, including the T-bar Midi Fadester route fuzz |
+| The store build's Shortcuts helper (`app-sandbox` + `inherit`), launched by a sandboxed parent | **PASS** |
+
+So the store edition signs every child with `app-sandbox` + `inherit` (the host also with `cs.allow-jit`, which is
+enough), and only the panel carries the real entitlements (`tourbox/macos/panel/store/*.entitlements`). The test left three empty, macOS-protected containers in
 `~/Library/Containers` (`io.github.jbrick2070.fadester-tourbox.panel`, `.shortcuts`, `.sandbox-probe`); they are
 harmless.
 
 ## The plan
 
-1. **A `--store` build of Companion** (`tourbox/macos/panel/build.sh --store`): no T-bar helper app, no Accessibility
-   prompt, the Accessibility light and "Grant…" removed; entitlements file with `app-sandbox`, `network.client`,
-   `network.server`, `files.downloads.read-write`, `files.user-selected.read-only`; child entitlements
-   `app-sandbox` + `inherit` (+ `cs.allow-jit` for the host).
+1. **A `--store` build of Companion**: done. `tourbox/macos/panel/build.sh --store` builds `build/store/Fadester
+   Companion.app`: no T-bar helper app; Info.plist `FadesterEdition=store`, which the panel reads in one place
+   (`Edition` in `HostController.swift`): no Accessibility prompt, light, "Grant…" button or Setup step, the controls
+   start without Accessibility, and the cue hint drops the Accessibility clause (`macCueHintStore`, 13 languages);
+   bundle identifier `io.github.jbrick2070.fadester-companion` (override with `FADESTER_STORE_BUNDLE_ID`; **not yet
+   registered**), its Shortcuts helper `<id>.shortcuts`, the host `<id>.host`; `LSApplicationCategoryType` Utilities;
+   build number from `FADESTER_BUILD_NUMBER`. The self-tests run before the sandbox is applied; the build checks
+   each part's entitlements and that the helper is absent. `--sign "Apple Distribution: …" --profile <file>` signs
+   for upload: it embeds the profile and adds its application and team identifiers to the panel's entitlements.
 2. **OBS password without reading OBS's files**: a "Connect to OBS" step (password field plus "Choose OBS settings
    folder…" as a shortcut), stored in the Keychain.
 3. **Presets in-process**: done (commit f5e2781): `PresetAge.unzip`/`shipped` use zlib, identical to `gzip -dc` on
    all 26 shipped presets.
-3a. **The host without the native T-bar** (design decision for the owner): `FadesterMacHost --run` requires
-   `--native-app` unless `--mix-only` (`tourbox/macos/host/Program.cs:259, 265`), and `RunSession` always creates
-   `MacNativeTBar` (`Program.cs:602`). The store edition needs a mode with no native T-bar that keeps every other control
-   (shortcuts, VJster, whole mix) and lets the T-bar go through OBS's own transition and Midi Fadester, without weakening
-   the "no write under a hand" rules the fuzz tests check. Decide this with the owner before coding it.
+3a. **The host without the native T-bar**: done (owner: the T-bar belongs in the store version; design reviewed by
+   Fable). `FadesterMacHost --run --no-native-tbar` (exclusive with `--native-app` and `--mix-only`) makes no
+   `MacNativeTBar` or `TbarGate`. One rule, `TbarSignIn.WithoutHelper`: where today's helper path would be chosen, the
+   T-bar is off (nothing fenced again, nothing written) and the panel says "This Fadester Companion moves the T-bar
+   only through Midi Fadester in OBS: install or update it from the Fadester Suite. Fade and Cut work."
+   (`tbTbarNoHelper`, 13 languages). With Midi Fadester in OBS the T-bar works exactly as on its route today
+   (docs/TBAR-SAFETY-CONTRACT.md, "No helper"); every other control is unchanged. Host self-tests X6, X6b, X6c.
 4. **"Get the OBS plugins" link** on the Setup tab, opening the Suite download page in the browser (allowed: it is a
    link, not an install).
 5. **Signing for the store**: an **Apple Distribution** (or Mac App Distribution) certificate and a **Mac Installer

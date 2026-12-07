@@ -31,6 +31,7 @@ I want the Fadester suite on the Mac with **no friction**, and I **really want F
   - every child (the .NET `FadesterMacHost` and the Shortcuts helper) has `app-sandbox` + `inherit`, and the host also has `cs.allow-jit`, `cs.allow-unsigned-executable-memory` and `cs.disable-library-validation`
 
   Its self-tests and the fake-OBS discovery check pass that way. A sandboxed app cannot read `~/Library/Application Support/obs-studio`, and cannot use Accessibility.
+- **The store edition's build and T-bar are done** (Part 2, steps 1 and 3a): `tourbox/macos/panel/build.sh --store` builds `tourbox/macos/panel/build/store/Fadester Companion.app` with no native T-bar helper and no Accessibility step; its T-bar goes through Midi Fadester (`FadesterMacHost --no-native-tbar`). The store host needs only `app-sandbox` + `inherit` + `cs.allow-jit` (tested sandboxed under the hardened runtime). It is ad-hoc signed so far.
 
 ## Part 1: sign and notarize the suite download
 
@@ -53,16 +54,13 @@ I want the Fadester suite on the Mac with **no friction**, and I **really want F
 ## Part 2: App Store edition of Fadester Companion
 
 Follow `docs/MAC-APP-STORE.md` → "The plan":
-1. **Store build** of Companion: `tourbox/macos/panel/build.sh --store`, or a sibling script.
-   - New bundle ID: ask me. Suggest `io.github.jbrick2070.fadester-companion`.
-   - Leave out the native T-bar helper and every Accessibility prompt, light and "Grant…" button.
-   - Entitlements as in the sandbox test. Children get `app-sandbox` + `inherit`.
+1. **Store build** of Companion: **done** (`tourbox/macos/panel/build.sh --store`; see `tourbox/macos/panel/README.md`). Its bundle ID defaults to `io.github.jbrick2070.fadester-companion` (`FADESTER_STORE_BUNDLE_ID` overrides it); ask me before registering it. Rebuild it after steps 2 and 4.
 2. **OBS password.** The app may no longer read OBS's `config.json`. Add a "Connect to OBS" step: a password field, plus "Choose OBS settings folder…", which opens an NSOpenPanel and stores a security-scoped bookmark. Keep the password in the Keychain.
 3. **Preset reading.** Already done on the branch (commit f5e2781): presets unpack in-process with zlib. The TourBox light can only use "Console running / not running" unless I pick Console's folder.
-3a. **The host without the native T-bar.** `FadesterMacHost` always starts the native T-bar helper (`tourbox/macos/host/Program.cs:259, 265, 602`). Before changing this, show me a design for a store mode with no native T-bar that keeps the "no write under a hand" safety rules; don't code it until I agree.
+3a. **The host without the native T-bar**: **done** (`--no-native-tbar`, `TbarSignIn.WithoutHelper`; docs/TBAR-SAFETY-CONTRACT.md, "No helper"). Test it once by hand with OBS and Midi Fadester 1.8.0: the T-bar moves with the Dial; with Midi Fadester removed, the panel says the T-bar works only through Midi Fadester, and Fade and Cut still work.
 4. **Plugins link.** Add "Get the OBS plugins" on the Setup tab, linking to the suite download page.
 5. Keep the download edition unchanged, and keep all 13 languages for any new strings: see `tourbox/macos/panel/mac-strings.json` and `make-strings.cjs`, and run the repo's tests (`npm test`).
-6. **Store signing.** It needs a **Mac App Distribution** (or Apple Distribution) and a **Mac Installer Distribution** certificate, plus a Mac App Store provisioning profile for the new bundle ID. Ask me before creating any of them or registering the bundle ID.
+6. **Store signing.** It needs a **Mac App Distribution** (or Apple Distribution) and a **Mac Installer Distribution** certificate, plus a Mac App Store provisioning profile for the new bundle ID. Ask me before creating any of them or registering the bundle ID. Then: `tourbox/macos/panel/build.sh --store --sign "Apple Distribution: Jeffrey Aaron Brick (C2QJ3SGZST)" --profile <file>.provisionprofile`, and `productbuild --component "<app>" /Applications --sign "3rd Party Mac Developer Installer: …" <out>.pkg` (or the Mac Installer Distribution name your certificate shows). The `--store` build is for this Mac's chip; for the store, build on both chips or make the host and helpers universal (lipo) before upload.
 7. **App Store Connect.** I'm signed in to Chrome. **Ask me before creating the app record** and before submitting anything. Prepare:
    - privacy details (no data collected)
    - screenshots from `--snapshot`-style renders or the real window

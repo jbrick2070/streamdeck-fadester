@@ -1,11 +1,26 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import Foundation
 import Darwin
+import ApplicationServices
+
+/// Which Mac edition this app is, from Info.plist's FadesterEdition (docs/MAC-APP-STORE.md). The download edition
+/// (Developer ID) moves OBS's own T-bar through the native helper, which needs Accessibility. The Mac App Store edition
+/// runs in the App Sandbox, which forbids Accessibility: it ships without the helper, never asks for Accessibility, and
+/// its T-bar goes only through Midi Fadester (the host's --no-native-tbar). This is the one place that decides it.
+enum Edition: String {
+    case download, store
+    static let current = Edition(rawValue: Bundle.main.object(forInfoDictionaryKey: "FadesterEdition") as? String ?? "") ?? .download
+    var usesAccessibility: Bool { self == .download }
+    /// Accessibility is granted, or this edition does not use it: what every "Accessibility ready?" question asks.
+    func accessibilityGranted() -> Bool { !usesAccessibility || AXIsProcessTrusted() }
+}
 
 struct RuntimePaths {
     let resources: URL
+    var edition: Edition = .current
     var host: URL { resources.appendingPathComponent("runtime/FadesterMacHost") }
-    var native: URL { resources.appendingPathComponent("runtime/Fadester Companion T-bar.app") }
+    /// The native T-bar helper; nil in the edition without it (the store edition).
+    var native: URL? { edition.usesAccessibility ? resources.appendingPathComponent("runtime/Fadester Companion T-bar.app") : nil }
     var input: URL { resources.appendingPathComponent("runtime/Fadester Companion Shortcuts.app") }
     var map: URL { resources.appendingPathComponent("presets/map.json") }
     var preset: URL { resources.appendingPathComponent("presets/OBS Fadester for TourBox.tb") }
@@ -86,7 +101,8 @@ struct RuntimePaths {
         }
     }
     func validate() throws {
-        for file in [host, native.appendingPathComponent("Contents/MacOS/FadesterNativeSlider"), input.appendingPathComponent("Contents/MacOS/FadesterMacShortcuts"), map, preset, vjsterObsHtml, vjsterObsScript] {
+        let helper = native.map { [$0.appendingPathComponent("Contents/MacOS/FadesterNativeSlider")] } ?? []
+        for file in [host] + helper + [input.appendingPathComponent("Contents/MacOS/FadesterMacShortcuts"), map, preset, vjsterObsHtml, vjsterObsScript] {
             guard FileManager.default.fileExists(atPath: file.path) else { throw PanelFailure.message(L("macIncomplete")) }
         }
     }
@@ -118,6 +134,8 @@ struct RuntimePaths {
         if text.localizedCaseInsensitiveContains("Accessibility denied") { return L("macTbarAx") }
         if text.localizedCaseInsensitiveContains("not parked at zero") { return L("macTbarZero") }
         if text.localizedCaseInsensitiveContains("expected exactly one native OBS T-bar") { return L("macTbarStudio") }
+        // The store edition without Midi Fadester's T-bar requests (VendorTBar.NoHelperLine).
+        if text.localizedCaseInsensitiveContains("only through Midi Fadester") { return L("tbTbarNoHelper") }
         return nil
     }
 
@@ -142,17 +160,19 @@ struct RuntimePaths {
         return clean.isEmpty ? L("macHostStopped") : L("macHostStoppedReason", clean)
     }
 
+    /// The host's --run arguments for this edition and these choices (the panel's self-test checks them).
+    nonisolated static func runArguments(paths: RuntimePaths, config: URL, mixEnabled: Bool, mixOnly: Bool) -> [String] {
+        // Stream Deck, OpenDeck and MIDI only: no shortcut helper, native T-bar or VJster (the host's --mix-only).
+        if mixOnly { return ["--run", "--config", config.path, "--mix-only"] }
+        // The T-bar helper when this edition has it; otherwise the host's T-bar goes only through Midi Fadester.
+        let tbar = paths.native.map { ["--native-app", $0.path] } ?? ["--no-native-tbar"]
+        return ["--run", "--config", config.path] + tbar + ["--input-app", paths.input.path, "--map", paths.map.path]
+            + (mixEnabled ? [] : ["--no-mix-provider"])
+    }
     func start(paths: RuntimePaths, config: URL, password: String, mixEnabled: Bool, mixOnly: Bool = false, extraSecrets: [String] = []) throws {
         try paths.validate()
         guard process == nil else { throw PanelFailure.message("Stop the current controls first.") }
-        var args: [String]
-        if mixOnly {
-            // Stream Deck, OpenDeck and MIDI only: no shortcut helper, native T-bar or VJster (the host's --mix-only).
-            args = ["--run", "--config", config.path, "--mix-only"]
-        } else {
-            args = ["--run", "--config", config.path, "--native-app", paths.native.path, "--input-app", paths.input.path, "--map", paths.map.path]
-            if !mixEnabled { args.append("--no-mix-provider") }
-        }
+        let args = Self.runArguments(paths: paths, config: config, mixEnabled: mixEnabled, mixOnly: mixOnly)
         try launch(executable: paths.host, arguments: args, password: password, extraSecrets: extraSecrets)
     }
     func launch(executable: URL, arguments: [String], password: String, extraSecrets: [String] = []) throws {

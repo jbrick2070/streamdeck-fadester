@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- FadesterMacHost (.NET 8, self-contained): inherits the panel's sandbox; the .NET JIT needs allow-jit, and that
+     alone is enough: its self-tests pass launched by a sandboxed parent under the hardened runtime (2026-12-06). -->
+<plist version="1.0"><dict>
+  <key>com.apple.security.app-sandbox</key><true/>
+  <key>com.apple.security.inherit</key><true/>
+  <key>com.apple.security.cs.allow-jit</key><true/>
+</dict></plist>

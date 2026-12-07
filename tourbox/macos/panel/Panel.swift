@@ -461,7 +461,7 @@ private final class PillActionButton: NSControl {
             vsStatus = Readiness.vsMeter("VS-METER: active 120 1 2 80 60 40 20") ?? ""
         }
         if !preview {
-            axTrusted = AXIsProcessTrusted()
+            axTrusted = paths.edition.accessibilityGranted()
         }
         if !preview, let presetBytes = try? Data(contentsOf: paths.localizedPreset) {
             bundledPresetHash = LocalFiles.sha256Hex(presetBytes)
@@ -995,17 +995,20 @@ private final class PillActionButton: NSControl {
         let presetSquareBtn = button(L("macPresetSquare"), #selector(openPresetSquare))
         presetPart.content.addArrangedSubview(horizontal([label(L("macTourBoxInfo"), small: true), downloadConsoleBtn, presetSquareBtn]))
 
-        subheading(L("macAxTitle"), in: stack)
-        paragraph(L("macAxHint"), in: stack)
-        grantAxButton = button(L("macAxGrant"), #selector(grantAccessibility))
-        grantAxButton.bezelStyle = .rounded
-        axStatusLabel.font = .systemFont(ofSize: 12, weight: .semibold)
-        stack.addArrangedSubview(horizontal([grantAxButton, button(L("macNativeHelper"), #selector(permission)), axStatusLabel]))
+        // Accessibility: only the edition with the native T-bar helper asks for it (the store edition has neither).
+        if paths.edition.usesAccessibility {
+            subheading(L("macAxTitle"), in: stack)
+            paragraph(L("macAxHint"), in: stack)
+            grantAxButton = button(L("macAxGrant"), #selector(grantAccessibility))
+            grantAxButton.bezelStyle = .rounded
+            axStatusLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+            stack.addArrangedSubview(horizontal([grantAxButton, button(L("macNativeHelper"), #selector(permission)), axStatusLabel]))
+        }
 
         heading(L("cueTitle"), in: stack)
         paragraph(L("macCueShort"), in: stack)
         let cuePart = fold("cue", in: stack)
-        paragraph(L("macCueHint"), in: cuePart.content)
+        paragraph(L(paths.edition.usesAccessibility ? "macCueHint" : "macCueHintStore"), in: cuePart.content)
         // Assign your inputs is one sentence here, with the button that opens its tab.
         paragraph(L("inputsHint"), in: stack)
         let toAssignments = button(L("assignments"), #selector(selectTab(_:)))
@@ -1410,7 +1413,7 @@ private final class PillActionButton: NSControl {
         defer { if !previewMode && Date() >= presetCheckAt { checkPresetAge() } }
         guard !previewMode else { return }
         let wasTrusted = axTrusted
-        axTrusted = AXIsProcessTrusted()
+        axTrusted = paths.edition.accessibilityGranted()
         // Accessibility was just granted: the controls start now, as they would have at launch (never after Stop).
         if axTrusted && !wasTrusted { autoStartIfWanted() }
         let apps = NSWorkspace.shared.runningApplications
@@ -1746,7 +1749,7 @@ private final class PillActionButton: NSControl {
             do { secret = try LocalFiles.password(port: proposed.port, override: password.stringValue) }
             catch where proposed.vjsterEnabled && !proposed.mixOnly { secret = "" }
             try paths.validate(); try LocalFiles.save(proposed); settings = proposed
-            axTrusted = AXIsProcessTrusted()
+            axTrusted = paths.edition.accessibilityGranted()
             if !axTrusted && !proposed.mixOnly {
                 grantAccessibility()
                 updateEnabled()
@@ -1874,7 +1877,7 @@ private final class PillActionButton: NSControl {
     /// Start the controls by themselves if Readiness.autoStart allows it (FIX-5, FIX-8).
     private func autoStartIfWanted() {
         guard !host.running && !scanning && !previewMode else { return }
-        let axReady = AXIsProcessTrusted() || mixOnlyChosen
+        let axReady = paths.edition.accessibilityGranted() || mixOnlyChosen
         if Readiness.autoStart(settingsSaved: FileManager.default.fileExists(atPath: LocalFiles.settings.path), settingsValid: !invalidSettings,
                                remembered: rememberedControls, obsConnected: obsConnected, controlsOn: host.running, axReady: axReady,
                                vjsterOn: vjster.state == .on, mixOnly: mixOnlyChosen) {
@@ -1994,7 +1997,7 @@ private final class PillActionButton: NSControl {
     }
 
     @objc private func grantAccessibility() {
-        guard !previewMode else { return }
+        guard !previewMode && paths.edition.usesAccessibility else { return }
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         axTrusted = AXIsProcessTrustedWithOptions(opts)
         if !axTrusted, let settingsUrl = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
@@ -2010,8 +2013,8 @@ private final class PillActionButton: NSControl {
 
     @objc private func permission() {
         guard !previewMode else { return }
-        guard FileManager.default.fileExists(atPath: paths.native.path) else { failure(PanelFailure.message(L("macNativeMissing"))); return }
-        NSWorkspace.shared.openApplication(at: paths.native, configuration: .init()) { _, error in
+        guard let native = paths.native, FileManager.default.fileExists(atPath: native.path) else { failure(PanelFailure.message(L("macNativeMissing"))); return }
+        NSWorkspace.shared.openApplication(at: native, configuration: .init()) { _, error in
             if error != nil { DispatchQueue.main.async { self.note(L("macNativeOpenFailed")) } }
         }
     }

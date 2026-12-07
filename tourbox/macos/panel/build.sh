@@ -2,12 +2,33 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 repo="$(cd ../../.. && pwd)"
-mode="${1:-}"
-if [[ -n "$mode" && "$mode" != --ui-only ]]; then echo 'Usage: build.sh [--ui-only]' >&2; exit 2; fi
+# --store builds the Mac App Store edition (docs/MAC-APP-STORE.md) in build/store: no native T-bar helper (the App
+# Sandbox forbids Accessibility), Info.plist FadesterEdition=store, its own bundle identifier, and the sandbox
+# entitlements in store/. Ad-hoc signed unless --sign (an Apple Distribution identity) and --profile (the Mac App
+# Store provisioning profile for that bundle identifier) are given together.
+usage='Usage: build.sh [--ui-only | --store [--sign IDENTITY --profile PROFILE]]'
+mode=""; store=0; sign_identity=""; profile=""
+while (($#)); do
+  case "$1" in
+    --ui-only) mode=--ui-only;;
+    --store) store=1;;
+    --sign) sign_identity="${2:?$usage}"; shift;;
+    --profile) profile="${2:?$usage}"; shift;;
+    *) echo "$usage" >&2; exit 2;;
+  esac
+  shift
+done
+if [[ -n "$mode" && "$store" == 1 ]] || { [[ "$store" == 0 ]] && [[ -n "$sign_identity$profile" ]]; } || [[ -n "$sign_identity" && -z "$profile" ]] || [[ -z "$sign_identity" && -n "$profile" ]]; then
+  echo "$usage" >&2; exit 2
+fi
+if [[ -n "$profile" ]]; then profile="$(cd "$(dirname "$profile")" && pwd)/$(basename "$profile")"; test -f "$profile" || { echo "No profile at $profile" >&2; exit 2; }; fi
+# The store edition's bundle identifier: register it in the developer account before signing for the store.
+store_id="${FADESTER_STORE_BUNDLE_ID:-io.github.jbrick2070.fadester-companion}"
 architecture="$(uname -m)"
 case "$architecture" in arm64) rid=osx-arm64;; x86_64) rid=osx-x64;; *) echo 'Unsupported architecture' >&2; exit 2;; esac
 app="$PWD/build/Fadester Companion.app"
 if [[ "$mode" == --ui-only ]]; then app="$PWD/build/Fadester Companion UI Preview.app"; fi
+if [[ "$store" == 1 ]]; then app="$PWD/build/store/Fadester Companion.app"; rm -rf "$app"; fi
 python="${PYTHON:-python3}"
 resources="$app/Contents/Resources"
 mkdir -p "$app/Contents/MacOS" "$resources/presets" "$resources/artwork/icons"
@@ -21,6 +42,11 @@ test "$(ls -d "$resources"/*.lproj | wc -l | tr -d " ")" = 13 || { echo "Expecte
 # The version the app shows is the release's: Fadester Companion's in installer/components.json.
 companion_version="$("$python" -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["components"]["companion"]["version"])' "$repo/installer/components.json")"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $companion_version" "$app/Contents/Info.plist"
+if [[ "$store" == 1 ]]; then
+  # The App Store wants a build number that grows with every upload of the same version.
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $store_id" -c "Set :CFBundleVersion ${FADESTER_BUILD_NUMBER:-1}" \
+    -c "Add :FadesterEdition string store" -c "Add :LSApplicationCategoryType string public.app-category.utilities" "$app/Contents/Info.plist"
+fi
 localized_presets="$PWD/build/localized-presets"
 localized_mac="$PWD/build/localized-mac-presets"
 rm -rf "$localized_presets" "$localized_mac"
@@ -85,19 +111,65 @@ if [[ "$mode" != --ui-only ]]; then
   "$dotnet" publish "$repo/tourbox/macos/host/FadesterMacHost.csproj" -c Release -r "$rid" --self-contained true \
     -p:PublishSingleFile=true -p:DebugType=None "-p:Version=$companion_version" -p:IncludeSourceRevisionInInformationalVersion=false \
     -o "$resources/runtime" --nologo
-  bash "$repo/tourbox/macos/native/build.sh"
   bash "$repo/tourbox/macos/input/build.sh"
-  /usr/bin/ditto "$repo/tourbox/macos/native/build/Fadester Companion T-bar.app" "$resources/runtime/Fadester Companion T-bar.app"
   /usr/bin/ditto "$repo/tourbox/macos/input/build/Fadester Companion Shortcuts.app" "$resources/runtime/Fadester Companion Shortcuts.app"
+  # The native T-bar helper uses Accessibility, which the store edition cannot have.
+  if [[ "$store" == 0 ]]; then
+    bash "$repo/tourbox/macos/native/build.sh"
+    /usr/bin/ditto "$repo/tourbox/macos/native/build/Fadester Companion T-bar.app" "$resources/runtime/Fadester Companion T-bar.app"
+  fi
   /usr/bin/codesign --force --sign - --identifier io.github.jbrick2070.fadester-tourbox.host "$resources/runtime/FadesterMacHost"
   mkdir -p "$resources/runtime-notices"
   sdkroot="${DOTNET_ROOT:-$(dirname "$dotnet")}"
   cp "$sdkroot/LICENSE.txt" "$sdkroot/ThirdPartyNotices.txt" "$resources/runtime-notices/"
   "$resources/runtime/FadesterMacHost" --self-test
-  "$resources/runtime/Fadester Companion T-bar.app/Contents/MacOS/FadesterNativeSlider" --self-test
+  if [[ "$store" == 0 ]]; then "$resources/runtime/Fadester Companion T-bar.app/Contents/MacOS/FadesterNativeSlider" --self-test; fi
   "$resources/runtime/Fadester Companion Shortcuts.app/Contents/MacOS/FadesterMacShortcuts" --self-test --map "$resources/presets/map.json"
 fi
 /usr/bin/codesign --force --sign - --identifier io.github.jbrick2070.fadester-tourbox.panel "$app"
 /usr/bin/codesign --verify --deep --strict "$app"
 "$app/Contents/MacOS/Fadester Companion" --self-test
-echo "Built $app ($architecture). Ad-hoc signature only; not notarized. No live OBS, shortcuts or GUI launched."
+if [[ "$store" == 0 ]]; then
+  echo "Built $app ($architecture). Ad-hoc signature only; not notarized. No live OBS, shortcuts or GUI launched."
+  exit 0
+fi
+
+# The store edition: the self-tests above ran before the sandbox (a sandboxed run would make a container on this
+# Mac). Now sign inside out: each child inherits the panel's sandbox, and only the panel holds real entitlements.
+test ! -e "$resources/runtime/Fadester Companion T-bar.app" || { echo "The store edition must not hold the T-bar helper" >&2; exit 1; }
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $store_id.shortcuts" "$resources/runtime/Fadester Companion Shortcuts.app/Contents/Info.plist"
+panel_entitlements="$PWD/store/panel.entitlements"
+sign=(/usr/bin/codesign --force --sign -)
+if [[ -n "$sign_identity" ]]; then
+  sign=(/usr/bin/codesign --force --sign "$sign_identity" --options runtime --timestamp)
+  profile_plist="$(mktemp)"; panel_entitlements="$(mktemp).entitlements"
+  trap 'rm -f "$profile_plist" "$panel_entitlements"' EXIT
+  /usr/bin/security cms -D -i "$profile" > "$profile_plist"
+  team="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.team-identifier' "$profile_plist")"
+  application="$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$profile_plist")"
+  test "$application" = "$team.$store_id" || { echo "The profile is for $application, not $team.$store_id" >&2; exit 1; }
+  cp "$PWD/store/panel.entitlements" "$panel_entitlements"
+  /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $application" \
+    -c "Add :com.apple.developer.team-identifier string $team" "$panel_entitlements"
+  cp "$profile" "$app/Contents/embedded.provisionprofile"
+fi
+"${sign[@]}" --entitlements "$PWD/store/host.entitlements" --identifier "$store_id.host" "$resources/runtime/FadesterMacHost"
+"${sign[@]}" --entitlements "$PWD/store/child.entitlements" "$resources/runtime/Fadester Companion Shortcuts.app"
+"${sign[@]}" --entitlements "$panel_entitlements" "$app"
+/usr/bin/codesign --verify --deep --strict "$app"
+# What the sandbox test showed each part needs is what each part holds.
+entitled() {
+  local held; held="$(mktemp)"
+  /usr/bin/codesign -d --entitlements - --xml "$1" > "$held" 2>/dev/null
+  /usr/libexec/PlistBuddy -c "Print :$2" "$held" 2>/dev/null || true
+  rm -f "$held"
+}
+for key in com.apple.security.app-sandbox com.apple.security.network.client com.apple.security.network.server com.apple.security.files.downloads.read-write; do
+  test "$(entitled "$app" "$key")" = true || { echo "The store panel lacks $key" >&2; exit 1; }
+done
+for child in "$resources/runtime/FadesterMacHost" "$resources/runtime/Fadester Companion Shortcuts.app"; do
+  test "$(entitled "$child" com.apple.security.inherit)" = true || { echo "$child does not inherit the sandbox" >&2; exit 1; }
+done
+test "$(entitled "$resources/runtime/FadesterMacHost" com.apple.security.cs.allow-jit)" = true || { echo "The host lacks allow-jit" >&2; exit 1; }
+test "$(/usr/libexec/PlistBuddy -c 'Print :FadesterEdition' "$app/Contents/Info.plist")" = store
+echo "Built the Mac App Store edition $app ($architecture, $store_id), $([[ -n "$sign_identity" ]] && echo "signed by $sign_identity" || echo "ad-hoc signed: for testing, not for upload")."

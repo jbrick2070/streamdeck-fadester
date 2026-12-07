@@ -142,6 +142,7 @@ const NOT_LABELS: Record<string, { obs: string[]; why: string }> = {
   "companion:obsConnected": { obs: ["Basic.Main.Scenes"], why: "“Scenes found: 3” counts scenes" },
   "companion:cueHint": { obs: ["Basic.Main.Controls"], why: "the Companion's own Controls light" },
   "companion:macCueHint": { obs: ["Basic.Main.Controls"], why: "the Companion's own Controls light" },
+  "companion:macCueHintStore": { obs: ["Basic.Main.Controls"], why: "the Companion's own Controls light (Mac App Store edition)" },
   "companion:stopped": { obs: ["Basic.Main.Controls"], why: "the Companion's own controls" },
   "companion:autoStarted": { obs: ["Basic.Main.Controls"], why: "the Companion's own controls" },
   "companion:liCtlOn": { obs: ["Basic.Main.Controls"], why: "the Companion's own Controls light" },

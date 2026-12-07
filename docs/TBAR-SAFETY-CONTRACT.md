@@ -179,6 +179,7 @@ With Midi Fadester 1.7.0 in OBS (its `presence` reply carries `tbar` and `instan
 - **The throw's name:** the Companion names each throw; Midi Fadester carries out a move from above 0 or a release only for the throw open under that name, and ends the record when anything else touches the slider. The one routine that closes a remembered throw (the closer) releases only under the name the Companion made, from a tick it put the slider on; anything else is the operator's, with nothing written.
 - **Release at most once, safely:** a release is saved before it is sent; a refused release is undone on the disk; a released entry not marked as sent-and-unanswered is closed back to Program, never to its end.
 - **The same OBS only:** what a connection leaves for the next (a throw, a transition to put back, Studio Mode) is kept only when both connections know the OBS and it is the same run (`host:port/mf:<instance>`, or `host:port/pid@start`).
+- **No helper (the Mac App Store edition):** the App Sandbox forbids Accessibility, so that edition of Fadester Companion has no native helper and runs `FadesterMacHost --no-native-tbar`. This route is then its only T-bar: where the helper's path would have been chosen, the T-bar is off instead (`TbarSignIn.WithoutHelper`), with nothing fenced again and nothing written, and the operator is told to install or update Midi Fadester (`VendorTBar.NoHelperLine`). Fade and Cut keep working. Checked by the macOS host's self-tests X6, X6b and X6c.
 
 ---
 

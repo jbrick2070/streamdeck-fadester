@@ -930,6 +930,21 @@ enum ModelTests {
                   HostController.tbarReason("OFFLINE: OBS's native T-bar is not parked at zero; move it back to its start in OBS.") == L("macTbarZero") &&
                   HostController.tbarReason("T-BAR: OBS's T-bar can be read again; the Dial works.") == nil &&
                   HostController.tbarReason("RESULT music.up: Music up") == nil, "A waiting T-bar says why in the panel's words")
+        try check(HostController.tbarReason("T-BAR: This Fadester Companion moves the T-bar only through Midi Fadester in OBS: install or update it from the Fadester Suite. Fade and Cut work.") == L("tbTbarNoHelper"),
+                  "The store edition without Midi Fadester says why the T-bar is off")
+        // The store edition (App Sandbox): no T-bar helper, never asks for Accessibility, and the host runs --no-native-tbar.
+        let here = URL(fileURLWithPath: "/Fadester"), config = URL(fileURLWithPath: "/settings.json")
+        let store = RuntimePaths(resources: here, edition: .store), download = RuntimePaths(resources: here, edition: .download)
+        let storeArgs = HostController.runArguments(paths: store, config: config, mixEnabled: true, mixOnly: false)
+        let downloadArgs = HostController.runArguments(paths: download, config: config, mixEnabled: false, mixOnly: false)
+        try check(!Edition.store.usesAccessibility && Edition.store.accessibilityGranted() && Edition.download.usesAccessibility &&
+                  store.native == nil && download.native?.lastPathComponent == "Fadester Companion T-bar.app", "Edition: only the download edition has the T-bar helper and Accessibility")
+        try check(storeArgs.contains("--no-native-tbar") && !storeArgs.contains("--native-app") && storeArgs.contains("--input-app") && !storeArgs.contains("--no-mix-provider") &&
+                  downloadArgs.contains("--native-app") && !downloadArgs.contains("--no-native-tbar") && downloadArgs.contains("--no-mix-provider") &&
+                  HostController.runArguments(paths: store, config: config, mixEnabled: true, mixOnly: true) == ["--run", "--config", "/settings.json", "--mix-only"],
+                  "Host arguments for each edition")
+        try check(Readiness.autoStart(settingsSaved: true, settingsValid: true, remembered: nil, obsConnected: true, controlsOn: false, axReady: Edition.store.accessibilityGranted()),
+                  "The store edition starts the controls without Accessibility")
         try check(Readiness.saysStudioOff("REFUSED preview.next: Enable Studio Mode in OBS before using Preview or the T-bar.") && !Readiness.saysStudioOff("RESULT music.up: Music up"), "Studio Mode line")
         try check(LocalFiles.obsPort(from: Data("{\"server_port\":4466,\"server_password\":\"x\"}".utf8)) == 4466 && LocalFiles.obsPort(from: Data("{\"server_port\":0}".utf8)) == nil &&
                   LocalFiles.obsPort(from: Data("{\"server_port\":true}".utf8)) == nil && LocalFiles.obsPort(from: Data("{ half".utf8)) == nil && LocalFiles.obsPort(from: nil) == nil, "OBS's own port")

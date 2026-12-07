@@ -48,6 +48,15 @@ selects the existing SDK, and `PYTHON=/path/to/python3` selects Python.
 `--ui-only` omits the runtime and creates the separate **Fadester Companion
 UI Preview.app** bundle. Its Start guard refuses use; a complete build is preserved.
 
+`--store` builds the Mac App Store edition in `build/store` (docs/MAC-APP-STORE.md):
+no native T-bar helper and no Accessibility step (Info.plist `FadesterEdition=store`,
+read by `Edition` in HostController.swift), the host started with `--no-native-tbar`
+(the T-bar only through Midi Fadester), bundle identifier
+`$FADESTER_STORE_BUNDLE_ID` (default `io.github.jbrick2070.fadester-companion`),
+and the App Sandbox entitlements in `store/` (children inherit the panel's sandbox).
+All self-tests run before the sandbox is applied. Ad-hoc signed unless
+`--sign "Apple Distribution: …" --profile <Mac App Store .provisionprofile>`.
+
 `bash tourbox/macos/package.sh [OUTPUT_DIR]` runs the complete build and packs the
 release ZIP for this Mac's architecture (`Fadester-Companion-macOS-arm64-<version>.zip`
 or `...-x64-...`, plus a `.sha256`). It then extracts the ZIP and runs the panel, host

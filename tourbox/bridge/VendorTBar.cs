@@ -46,10 +46,15 @@ internal sealed record TbarBackend(TbarRoute Route,
     Func<string, int, bool, Task<int>> Release)
 {
     /** Every call a plain refusal, until the next connection (design 4.2, Closed). */
-    internal static TbarBackend Closed { get; } = new(TbarRoute.Off,
-        _ => Task.FromException<TbarAnswer>(new TbarRefusal("closed", VendorTBar.OffLine)),
-        (_, _, _) => Task.FromException<int>(new TbarRefusal("closed", VendorTBar.OffLine)),
-        (_, _, _) => Task.FromException<int>(new TbarRefusal("closed", VendorTBar.OffLine)));
+    internal static TbarBackend Closed { get; } = ClosedWith(VendorTBar.OffLine);
+    /** Closed because this Companion has no T-bar helper and Midi Fadester in OBS cannot move the T-bar (the Mac App Store
+     *  edition: TbarSignIn.WithoutHelper). The same plain refusal, with the sentence that says what to do. */
+    internal static TbarBackend NoHelper { get; } = ClosedWith(VendorTBar.NoHelperLine);
+
+    static TbarBackend ClosedWith(string line) => new(TbarRoute.Off,
+        _ => Task.FromException<TbarAnswer>(new TbarRefusal("closed", line)),
+        (_, _, _) => Task.FromException<int>(new TbarRefusal("closed", line)),
+        (_, _, _) => Task.FromException<int>(new TbarRefusal("closed", line)));
 
     /** The same backend with every read through read and every move and release through write (a gate, a counter). */
     internal TbarBackend Around(Func<Func<Task<TbarAnswer>>, Task<TbarAnswer>> read, Func<Func<Task<int>>, Task<int>> write)
@@ -82,6 +87,8 @@ internal sealed class VendorTBar
     internal const int MoveWaitMs = 700, ReadWaitMs = 1000, HelloWaitMs = 1000;
     /** Said when this connection's T-bar is off (design 7). */
     internal const string OffLine = "Midi Fadester in OBS did not answer, so the T-bar is off until the next connection. Fade and Cut work.";
+    /** Said when this Companion has no T-bar helper (the Mac App Store edition) and Midi Fadester in OBS cannot move the T-bar. */
+    internal const string NoHelperLine = "This Fadester Companion moves the T-bar only through Midi Fadester in OBS: install or update it from the Fadester Suite. Fade and Cut work.";
     /** Said once per connection: which way the T-bar goes (design 7). */
     internal const string ViaMidiFadester = "through Midi Fadester in OBS.";
     internal const string ViaHelper = "through the T-bar helper.";
@@ -342,7 +349,17 @@ internal static class TbarSignIn
 
     /// <param name="FenceAgain">The T-bar is off and no fence of this connection was answered from OBS's thread: an earlier
     /// connection's write may still be on its way, so the caller keeps fencing in the background (FenceUntilAnsweredAsync).</param>
-    internal sealed record Decision(TbarRoute Route, string Instance, bool FenceAgain = false);
+    /// <param name="NoHelper">Off because this Companion has no T-bar helper (WithoutHelper), not because Midi Fadester failed.</param>
+    internal sealed record Decision(TbarRoute Route, string Instance, bool FenceAgain = false, bool NoHelper = false);
+
+    /**
+     * A Companion without the T-bar helper (the Mac App Store edition: no Accessibility in the App Sandbox) cannot take
+     * today's path, so that decision becomes the T-bar off. Today means obs-websocket said Midi Fadester or its T-bar
+     * requests are not there (the same evidence as NoSuchRequest), so no earlier write of Midi Fadester's can still land:
+     * nothing is fenced again. Every other decision stands as it is.
+     */
+    internal static Decision WithoutHelper(Decision decision) =>
+        decision.Route == TbarRoute.Today ? new(TbarRoute.Off, "", FenceAgain: false, NoHelper: true) : decision;
 
     /**
      * Which way this connection's T-bar goes. Throws (no decision, nothing else touched) when the connection is gone, the app

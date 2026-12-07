@@ -12,6 +12,7 @@ NoteNewer=已安装 %1 %2；安装程序自带的是 %3，因此保持原样。
 NoteNewerOpenDeck=OpenDeck 中已有 Fadester for OBS %1；安装程序自带的是 %2，因此保持原样。
 NoteNewerSd=Stream Deck 中已有 Fadester for OBS %1；安装程序自带的是 %2，因此不会让 Stream Deck 替换它。
 NoteOldVs=已安装旧的独立 Visual Sidechain 插件。Visual Sidechain 现在是 Midi Fadester 的一部分：保持勾选 Midi Fadester，它的安装程序会移除旧插件。如果本次不安装 Midi Fadester，请在 Windows 的“已安装的应用”中移除 Visual Sidechain。
+NoteZipCompanion=%1 中有一个从 ZIP 解压的 Fadester Companion 副本，登录时会打开。安装程序会为这台电脑安装 Fadester Companion；之后请删除该文件夹，只保留一个副本，并打开已安装的副本一次：此后登录时将打开它。
 NoteStore=已安装 Microsoft Store 版的 Fadester Companion，因此安装程序不安装独立版：两个副本会争用 OBS 连接和 VJster 端口 48150。Store 版会自动更新。如需改用独立版，请先在 Windows 的“已安装的应用”中卸载 Store 版，然后重新运行安装程序。
 NoteOldIdSd=Stream Deck 中已有 0.10 版之前的旧版 Fadester for OBS%1，因此安装程序不会再添加第二份（安装程序自带的是 %2）。请在 Stream Deck 中点击齿轮图标（窗口右上角）打开“偏好设置”，选择“插件”选项卡，在列表中选中旧版 Fadester for OBS，然后点击列表左下角的减号按钮（−）。之后再次运行此安装程序。从旧版放置的按钮和旋钮之后会显示问号，需要重新放置。
 NoteBothSd=Stream Deck 中有两份 Fadester for OBS：0.10 版之前的一份旧版%1，以及当前的一份。请在 Stream Deck 中点击齿轮图标（窗口右上角）打开“偏好设置”，选择“插件”选项卡，在列表中选中旧版 Fadester for OBS（版本号较低的那一份），然后点击列表左下角的减号按钮（−）。从那一份放置的按钮和旋钮之后会显示问号，需要重新放置。

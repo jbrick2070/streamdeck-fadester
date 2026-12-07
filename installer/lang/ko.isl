@@ -12,6 +12,7 @@ NoteNewer=%1 %2 버전이 이미 설치되어 있습니다. 이 설치 프로그
 NoteNewerOpenDeck=Fadester for OBS %1 버전이 이미 OpenDeck에 있습니다. 이 설치 프로그램에는 %2 버전이 들어 있으므로 그대로 둡니다.
 NoteNewerSd=Fadester for OBS %1 버전이 이미 Stream Deck에 있습니다. 이 설치 프로그램에는 %2 버전이 들어 있으므로 Stream Deck에 교체를 요청하지 않습니다.
 NoteOldVs=예전의 별도 Visual Sidechain 플러그인이 설치되어 있습니다. Visual Sidechain은 이제 Midi Fadester에 포함됩니다. Midi Fadester를 선택한 채로 두면 해당 설치 프로그램이 예전 플러그인을 제거합니다. 이 설치 프로그램으로 Midi Fadester를 설치하지 않는다면 Windows의 ‘설치된 앱’에서 Visual Sidechain을 제거하세요.
+NoteZipCompanion=ZIP에서 압축을 푼 Fadester Companion 사본이 %1에 있으며 로그인할 때 열립니다. 설치 프로그램은 이 PC에 Fadester Companion을 설치합니다. 그런 다음 사본이 하나만 남도록 그 폴더를 삭제하고, 설치된 것을 한 번 여세요. 그 후에는 설치된 것이 로그인할 때 열립니다.
 NoteStore=Microsoft Store 버전의 Fadester Companion이 설치되어 있어 설치 프로그램은 단독 설치본을 설치하지 않습니다. 두 개가 있으면 OBS 연결과 VJster 포트 48150을 두고 서로 충돌합니다. Store 버전은 스스로 업데이트됩니다. 단독 설치본으로 바꾸려면 Windows의 ‘설치된 앱’에서 Store 버전을 제거한 다음 설치 프로그램을 다시 실행하세요.
 NoteOldIdSd=버전 0.10 이전의 오래된 Fadester for OBS%1 사본이 이미 Stream Deck에 있으므로 이 설치 프로그램은 두 번째 사본을 추가하지 않습니다(들어 있는 버전은 %2). Stream Deck에서 톱니바퀴 아이콘(창 오른쪽 위)을 클릭해 ‘환경설정’을 열고, ‘플러그인’ 탭을 선택한 뒤, 목록에서 오래된 Fadester for OBS를 선택하고 목록 왼쪽 아래의 빼기 버튼(−)을 클릭하세요. 그런 다음 이 설치 프로그램을 다시 실행하세요. 오래된 사본에서 배치한 버튼과 다이얼에는 그 후 물음표가 표시되므로 다시 배치해야 합니다.
 NoteBothSd=Fadester for OBS가 Stream Deck에 두 개 있습니다. 버전 0.10 이전의 오래된 사본%1, 그리고 현재 사본입니다. Stream Deck에서 톱니바퀴 아이콘(창 오른쪽 위)을 클릭해 ‘환경설정’을 열고, ‘플러그인’ 탭을 선택한 뒤, 목록에서 오래된 Fadester for OBS(버전 번호가 더 낮은 쪽)를 선택하고 목록 왼쪽 아래의 빼기 버튼(−)을 클릭하세요. 그 사본에서 배치한 버튼과 다이얼에는 그 후 물음표가 표시되므로 다시 배치해야 합니다.

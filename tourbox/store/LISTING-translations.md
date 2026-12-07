@@ -16,6 +16,8 @@ Sie haben eine TourBox? Die steuert derselbe Companion auch: Das Dial ist Ihr T-
 
 Er arbeitet weiter, während OBS im Vordergrund ist, spricht nur mit OBS und VJster auf Ihrem eigenen Computer und sendet nichts ins Internet.
 
+Teil der kostenlosen Fadester Suite mit Midi Fadester und Playlister für OBS sowie Fadester for OBS für Stream Deck und OpenDeck. Solange davon etwas auf Ihrem PC fehlt, beginnt der Tab „Einrichtung“ mit „Fadester Suite Setup herunterladen“: ein Installationsprogramm, das ankreuzt, was Ihr PC braucht.
+
 Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSocket-Servereinstellungen). Der T-Bar benötigt den Studio-Modus und entweder OBS Studio 33 oder Midi Fadester 1.7.0 oder neuer in OBS. Kostenlos und quelloffen (GPL-2.0-or-later).
 
 **Short description:** Ihr Gamecontroller als Bildmischer für OBS Studio: ein echter T-Bar am rechten Trigger, Szenen auf dem Steuerkreuz, Musik am linken Trigger.
@@ -52,6 +54,8 @@ Aprieta el gatillo derecho de un mando de Xbox u otro mando XInput como si fuera
 ¿Tienes una TourBox? El mismo companion también la controla: el Dial es tu T-bar, Scroll pone escenas en Vista previa y el Knob ajusta la velocidad del vídeo.
 
 Sigue funcionando con OBS en primer plano, solo se comunica con OBS y con VJster en tu propio ordenador y no envía nada a internet.
+
+Forma parte de Fadester Suite, gratuita, con Midi Fadester y Playlister para OBS y Fadester for OBS para Stream Deck y OpenDeck. Mientras falte alguno en tu PC, la pestaña Configuración empieza con «Descargar Fadester Suite Setup»: un solo instalador que marca lo que tu PC necesita.
 
 Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes del servidor WebSocket). El T-bar necesita el Modo Estudio y OBS Studio 33 o Midi Fadester 1.7.0 o posterior en OBS. Gratuito y de código abierto (GPL-2.0-or-later).
 
@@ -90,6 +94,8 @@ Vous avez une TourBox ? Le même companion la pilote aussi : le Dial est votre T
 
 Il continue de fonctionner quand OBS est au premier plan, ne communique qu’avec OBS et VJster sur votre propre ordinateur, et n’envoie rien sur Internet.
 
+Fait partie de la Fadester Suite gratuite, avec Midi Fadester et Playlister pour OBS et Fadester for OBS pour Stream Deck et OpenDeck. Tant qu'un de ces éléments manque sur votre PC, l'onglet Configuration commence par « Télécharger Fadester Suite Setup » : un seul programme d'installation, qui coche ce dont votre PC a besoin.
+
 Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres du serveur WebSocket). Le T-bar nécessite le Mode studio et OBS Studio 33 ou Midi Fadester 1.7.0 ou ultérieur dans OBS. Gratuit et open source (GPL-2.0-or-later).
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
@@ -126,6 +132,8 @@ Tira il grilletto destro di un controller Xbox o di un altro controller XInput c
 Hai una TourBox? Lo stesso companion la controlla: il Dial è il tuo T-bar, Scroll mette le scene in Anteprima e il Knob regola la velocità del video.
 
 Continua a funzionare con OBS in primo piano, comunica solo con OBS e con VJster sul tuo computer e non invia nulla su Internet.
+
+Fa parte della Fadester Suite gratuita, con Midi Fadester e Playlister per OBS e Fadester for OBS per Stream Deck e OpenDeck. Finché uno di questi manca sul PC, la scheda Configurazione inizia con «Scarica Fadester Suite Setup»: un solo programma di installazione che seleziona ciò che serve al PC.
 
 Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni server WebSocket). Il T-bar richiede la Modalità studio e OBS Studio 33 oppure Midi Fadester 1.7.0 o successivo in OBS. Gratuito e open source (GPL-2.0-or-later).
 
@@ -164,6 +172,8 @@ TourBox をお持ちですか？同じコンパニオンで操作できます。
 
 OBS が前面にあっても動作し続け、通信するのは同じコンピューター上の OBS と VJster だけで、インターネットには何も送りません。
 
+無料の Fadester Suite の一部です。OBS 用の Midi Fadester と Playlister、Stream Deck・OpenDeck 用の Fadester for OBS がそろっています。PC にまだないものがあるあいだは、「セットアップ」タブの先頭に「Fadester Suite Setup をダウンロード」が表示されます。1 つのインストーラーが、PC に必要なものにチェックを入れます。
+
 WebSocket サーバーを有効にした OBS Studio が必要です（ツール → WebSocket サーバー設定）。T バーにはスタジオモードと、OBS Studio 33 または OBS に入れた Midi Fadester 1.7.0 以降が必要です。無料のオープンソース（GPL-2.0-or-later）です。
 
 **Short description:** ゲームコントローラーが OBS Studio のビデオスイッチャーに。右トリガーは本物の T バー、十字キーでシーン、左トリガーで音楽。
@@ -200,6 +210,8 @@ Xbox나 다른 XInput 게임 컨트롤러의 오른쪽 트리거를 진짜 T바�
 TourBox가 있으십니까? 같은 컴패니언으로 조작할 수 있습니다. Dial은 T바, Scroll은 미리보기 장면 선택, Knob은 동영상 속도 조절입니다.
 
 OBS가 앞에 있어도 계속 작동하며, 같은 컴퓨터의 OBS와 VJster하고만 통신하고 인터넷으로는 아무것도 보내지 않습니다.
+
+무료 Fadester Suite의 일부로, OBS용 Midi Fadester와 Playlister, Stream Deck 및 OpenDeck용 Fadester for OBS가 함께 있습니다. PC에 그중 하나라도 없으면 설정 탭 맨 위에 'Fadester Suite Setup 다운로드'가 표시됩니다. 설치 프로그램 하나가 PC에 필요한 항목을 체크합니다.
 
 WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket 서버 설정). T바를 쓰려면 스튜디오 모드와 함께 OBS Studio 33 또는 OBS에 설치한 Midi Fadester 1.7.0 이상이 필요합니다. 무료 오픈 소스입니다(GPL-2.0-or-later).
 
@@ -238,6 +250,8 @@ Fadester Companion превращает контроллеры, которые �
 
 Он продолжает работать, когда OBS на переднем плане, общается только с OBS и VJster на вашем компьютере и ничего не отправляет в интернет.
 
+Входит в бесплатный набор Fadester Suite вместе с Midi Fadester и Playlister для OBS и Fadester for OBS для Stream Deck и OpenDeck. Пока чего-то из них нет на компьютере, вкладка «Настройка» начинается со ссылки «Скачать Fadester Suite Setup»: один установщик отметит то, что нужно вашему компьютеру.
+
 Нужен OBS Studio с включённым сервером WebSocket (Сервис → Настройки сервера WebSocket). Для T-bar нужен Режим студии и OBS Studio 33 либо Midi Fadester 1.7.0 или новее в OBS. Бесплатно и с открытым исходным кодом (GPL-2.0-or-later).
 
 **Short description:** Ваш геймпад — теперь видеомикшер для OBS Studio: настоящий T-bar на правом триггере, сцены на крестовине, музыка на левом триггере.
@@ -274,6 +288,8 @@ Fadester Companion 把你已有的控制器变成 OBS Studio 的手动视频切�
 有 TourBox？同一个 Companion 也能控制它：Dial 是你的 T-bar，Scroll 将场景放入预览，Knob 调节视频速度。
 
 OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 通信，不向互联网发送任何内容。
+
+它是免费的 Fadester Suite 的一部分，套件还包括 OBS 版 Midi Fadester 和 Playlister，以及 Stream Deck 与 OpenDeck 版 Fadester for OBS。只要电脑上还缺其中任何一个，「设置」选项卡的第一行就会显示「下载 Fadester Suite Setup」：一个安装程序会勾选你的电脑需要的组件。
 
 需要开启 WebSocket 服务器的 OBS Studio（工具 → WebSocket 服务器设置）。T-bar 需要工作室模式，以及 OBS Studio 33 或 OBS 中的 Midi Fadester 1.7.0 或更高版本。免费开源（GPL-2.0-or-later）。
 
@@ -312,6 +328,8 @@ Fadester Companion 把你手上的控制器變成 OBS Studio 的手動視訊切�
 
 OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，不會傳送任何內容到網際網路。
 
+它是免費的 Fadester Suite 的一部分，套件還包括 OBS 版 Midi Fadester 和 Playlister，以及 Stream Deck 與 OpenDeck 版 Fadester for OBS。只要電腦上還缺其中任何一個，「設定」分頁的第一行就會顯示「下載 Fadester Suite Setup」：一個安裝程式會勾選你的電腦需要的組件。
+
 需要開啟 WebSocket 伺服器的 OBS Studio（工具 → WebSocket 伺服器設定）。T-bar 需要工作室模式，以及 OBS Studio 33 或 OBS 中的 Midi Fadester 1.7.0 或更新版本。免費且開放原始碼（GPL-2.0-or-later）。
 
 **Short description:** 你的遊戲控制器，變身 OBS Studio 視訊切換台：右扳機是真正的 T-bar，十字鍵切換場景，左扳機控制音樂。
@@ -348,6 +366,8 @@ Trek aan de rechtertrigger van een Xbox- of andere XInput-gamecontroller zoals a
 Heb je een TourBox? Dezelfde Companion bedient die ook: de Dial is je T-bar, met Scroll zet je scènes in Voorvertoning en de Knob regelt de videosnelheid.
 
 De app blijft werken terwijl OBS op de voorgrond staat, praat alleen met OBS en VJster op je eigen computer en stuurt niets naar internet.
+
+Onderdeel van de gratis Fadester Suite, met Midi Fadester en Playlister voor OBS en Fadester for OBS voor Stream Deck en OpenDeck. Zolang een daarvan niet op je pc staat, begint het tabblad Instellen met 'Fadester Suite Setup downloaden': één installatieprogramma dat aanvinkt wat je pc nodig heeft.
 
 Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Server Instellingen). De T-bar heeft de Studiomodus nodig en OBS Studio 33 of Midi Fadester 1.7.0 of nieuwer in OBS. Gratis en open source (GPL-2.0-or-later).
 
@@ -386,6 +406,8 @@ Tem um TourBox? O mesmo Companion também o opera: o Dial é o seu T-bar, o Scro
 
 Ele continua funcionando com o OBS na frente, conversa apenas com o OBS e com o VJster no seu próprio computador e não envia nada para a internet.
 
+Faz parte da Fadester Suite, gratuita, com Midi Fadester e Playlister para OBS e Fadester for OBS para Stream Deck e OpenDeck. Enquanto faltar algum deles no seu PC, a aba Configuração começa com "Baixar o Fadester Suite Setup": um só instalador, que marca o que o seu PC precisa.
+
 Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configurações do servidor WebSocket). O T-bar precisa do Modo estúdio e do OBS Studio 33 ou do Midi Fadester 1.7.0 ou posterior no OBS. Gratuito e de código aberto (GPL-2.0-or-later).
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
@@ -422,6 +444,8 @@ Bir Xbox veya başka bir XInput oyun kumandasının sağ tetiğini gerçek bir T
 TourBox'ınız mı var? Aynı Companion onu da çalıştırır: Dial sizin T-bar'ınızdır, Scroll sahneleri Önizleme'ye koyar ve Knob video hızını ayarlar.
 
 OBS öndeyken de çalışmaya devam eder, yalnızca kendi bilgisayarınızdaki OBS ve VJster ile konuşur ve internete hiçbir şey göndermez.
+
+Ücretsiz Fadester Suite'in bir parçasıdır: OBS için Midi Fadester ve Playlister, Stream Deck ve OpenDeck için Fadester for OBS da pakette. Bunlardan biri bilgisayarınızda yokken Kurulum sekmesi "Fadester Suite Setup'ı indir" ile başlar: bilgisayarınızın ihtiyaç duyduklarını işaretleyen tek bir yükleyici.
 
 WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Ayarları). T-bar için Stüdyo Modu ile birlikte OBS Studio 33 veya OBS'te Midi Fadester 1.7.0 veya daha yenisi gerekir. Ücretsiz ve açık kaynak (GPL-2.0-or-later).
 

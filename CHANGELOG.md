@@ -4,6 +4,18 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Getting the rest of the suite from Fadester Companion
+
+#### Added
+- **Fadester Companion (Windows, every edition including the Microsoft Store one):** while Fadester Suite Setup has something for this PC (Midi Fadester or Playlister not in OBS, or Stream Deck or OpenDeck without Fadester for OBS), the Setup tab starts with "Midi Fadester, Playlister and Fadester for OBS come free in one setup. **Download Fadester Suite Setup**", in all 13 languages. The link opens the newest Suite Setup in the default browser; the Companion itself downloads and runs nothing, so the Store edition only links out. After the click, a line under it says what to do next, including Windows SmartScreen's **More info** and **Run anyway**. The link goes by itself within 5 s once every part is there, so a PC set up by Suite Setup never sees it. Suite Setup already leaves the Store edition alone ("Microsoft Store edition installed: it updates itself") and installs the rest.
+- **Releases:** Suite Setup is attached a second time as `Fadester-Suite-Setup-Windows-x64.exe` (no version in the name), so `https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/Fadester-Suite-Setup-Windows-x64.exe` always fetches the newest published one. The "Which file do I need?" table still names the file with the version.
+- **Fadester Help, Suite Setup page:** **Get Fadester Suite Setup** links straight to that download, names Playlister among the parts, and says what to click when SmartScreen stops the unsigned setup, in all 13 languages.
+- **Microsoft Store listing (`tourbox/store/LISTING.md`, `LISTING-translations.md`):** the description says the Companion is part of the free Fadester Suite and where its link is, in all 13 languages; the certification notes say the link only opens a download address in the browser.
+
+#### Developer notes
+- `tourbox/panel/ShowMe.cs`: `SuiteParts`, `Readiness.SuiteSetupUrl`, `Readiness.ShowsSuiteLink`, `Readiness.SuiteLine`, and `Desktop.ReadSuiteParts` (the Installed apps entries of Midi Fadester and Playlister by their `installer/components.json` app ids, or a library in `ProgramData\obs-studio\plugins\<name>\bin\64bit`; the Stream Deck app and OpenDeck program, and `io.github.jbrick2070.fadester-for-obs.sdPlugin` in each app's plugins folder, read as Suite Setup reads them). `tourbox/panel/FadesterTourBox.cs`: the link and its next-step line first on the Setup page, read every 5 s in `Watch`, shown in `ShowStatus`, with self-tests in all 13 languages. New strings `suiteLead`, `suiteLink`, `suiteDownloading` (`PanelText.cs`, `PanelExtraText.cs`; `PanelStrings.swift` regenerated, unused on the Mac, where there is no Suite Setup).
+- `.github/workflows/suite-installer.yml`: uploads the unversioned copy after the versioned setup; the release table picks `^Fadester-Suite-Setup-[0-9].*\.exe$`. New `tests/companion-suite-link.test.ts`; `tests/suite-setup-version.test.ts` covers the copy.
+
 ## 1.8.1 - 2026-12-03
 Fadester 1.8.1 fixes a cold-startup OBS T-bar sign-in timing issue found during real hardware testing of 1.8.0 on TourBox and Stream Deck when Fadester Companion or Stream Deck is already running before OBS Studio opens.
 

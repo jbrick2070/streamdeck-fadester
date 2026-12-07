@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Baixe o Fadester Suite Setup",
-          "text": "Baixe **{{build:suiteInstaller}}** na [página de download da Fadester Suite](ext:suiteReleases) e abra o arquivo. Um único instalador configura as partes que você marcar: Midi Fadester para OBS, Fadester for OBS para Stream Deck e OpenDeck, Fadester Companion e o link da Chrome Web Store para o VJster."
+          "text": "Baixe o [**Fadester Suite Setup**](ext:suiteSetup) e abra o arquivo. Um único instalador configura as partes que você marcar: Midi Fadester e Playlister para OBS, Fadester for OBS para Stream Deck e OpenDeck, Fadester Companion e o link da Chrome Web Store para o VJster. Ele ainda não tem assinatura de código, então o Windows pode dizer que protegeu o computador: clique em **Mais informações** e depois em **Executar assim mesmo**. Todas as versões estão na [página de download da Fadester Suite](ext:suiteReleases), onde o instalador se chama **{{build:suiteInstaller}}**."
         },
         "choose": {
           "title": "Escolha o que instalar",

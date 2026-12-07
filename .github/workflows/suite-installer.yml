@@ -371,9 +371,16 @@ jobs:
         run: |
           set -euo pipefail
           gh release upload "$TAG" setup/Fadester-Suite-Setup-*.exe setup/Fadester-Suite-Setup-*.sha256 --clobber
+          # The same setup again under a name with no version, so one address always fetches the newest published one:
+          # https://github.com/<owner>/<repo>/releases/latest/download/Fadester-Suite-Setup-Windows-x64.exe. Fadester
+          # Companion's "Get Fadester Suite" link and the help's Suite Setup page use it (tests/companion-suite-link.test.ts).
+          versioned=$(ls setup/Fadester-Suite-Setup-[0-9]*-Windows-x64.exe | head -n 1)
+          cp "$versioned" Fadester-Suite-Setup-Windows-x64.exe
+          gh release upload "$TAG" Fadester-Suite-Setup-Windows-x64.exe --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name' > names.txt
           pick() { grep -E "$1" names.txt | head -n 1 || true; }
-          suite=$(pick '^Fadester-Suite-Setup-.*\.exe$')
+          # the table names the file with the version (the copy without one is for links that must never go stale)
+          suite=$(pick '^Fadester-Suite-Setup-[0-9].*\.exe$')
           plugin=$(pick '\.streamDeckPlugin$')
           extension=$(pick '^vjster-chrome-extension-.*\.zip$')
           win=$(pick '^Fadester-Companion-Windows-x64-.*\.zip$')

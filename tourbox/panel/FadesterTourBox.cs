@@ -288,6 +288,9 @@ namespace Fadester.TourBox {
     readonly List<Fold> folds = new List<Fold>(); Fold obsFold, mixFold, vjFold;
     // "Don't have VJster yet? Add VJster to Chrome" under the VJster section's title: shown while no VJster peer is connected.
     LinkLabel vjStore;
+    // "Download Fadester Suite Setup", first on the Setup page while Suite Setup has something for this PC, and the line
+    // under it with the next step once it was clicked. What of the suite the PC has is read every few seconds (Watch).
+    LinkLabel suiteLink; Label suiteNote; SuiteParts suiteParts; bool suiteClicked; DateTime suiteCheckAt=DateTime.MinValue;
     readonly Dictionary<string, ComboBox> boxes = new Dictionary<string, ComboBox>();
     readonly Dictionary<string,Image> glyphs=new Dictionary<string,Image>();
     Dictionary<string, object> config = new Dictionary<string, object>(), catalog = new Dictionary<string, object>();
@@ -534,6 +537,32 @@ namespace Fadester.TourBox {
       var storeLeads=new HashSet<string>(PanelText.AllLocales.Select(code=>new PanelText(code).Get("vjsterStoreLead")));
       if (storeWords.Count!=13 || storeLeads.Count!=13 || storeWords.Any(x=>!x.Contains("VJster") || !x.Contains("Chrome")) || storeLeads.Any(x=>!x.Contains("VJster")))
         throw new Exception("Add VJster to Chrome: said in each of the 13 languages");
+      // Download Fadester Suite Setup (owner decision 2026-12-07): first on the Setup page, its next step right under it, in
+      // each language; hidden until the PC is read and once every part is there, shown while one is missing, the next step
+      // only once the link was clicked.
+      foreach (var locale in PanelText.AllLocales) using (var w = new PanelWindow(new PanelText(locale), true)) {
+        var lt=new PanelText(locale); string words=lt.Get("suiteLink");
+        if (w.suiteLink==null || w.body.Controls.IndexOf(w.suiteLink)!=0 || w.body.Controls.IndexOf(w.suiteNote)!=1 ||
+            !w.suiteLink.Text.StartsWith(lt.Get("suiteLead"),StringComparison.Ordinal) || !w.suiteLink.Text.EndsWith(words,StringComparison.Ordinal) ||
+            w.suiteLink.Text.Substring(w.suiteLink.LinkArea.Start,w.suiteLink.LinkArea.Length)!=words || w.suiteNote.Text!=lt.Get("suiteDownloading"))
+          throw new Exception("Download Fadester Suite Setup: the link, "+locale);
+        w.ShowStatus();
+        if (w.SuiteLinkShown() || w.SuiteNoteShown()) throw new Exception("Download Fadester Suite Setup: hidden before the PC is read, "+locale);
+        var parts=new SuiteParts { Known=true, MidiFadester=true, Playlister=true }; w.suiteParts=parts; w.ShowStatus();
+        if (w.SuiteLinkShown()) throw new Exception("Download Fadester Suite Setup: hidden with every part there, "+locale);
+        parts.StreamDeck=true; w.suiteParts=parts; w.ShowStatus();
+        if (!w.SuiteLinkShown() || w.SuiteNoteShown()) throw new Exception("Download Fadester Suite Setup: shown for a Stream Deck without Fadester for OBS, "+locale);
+        w.suiteClicked=true; w.ShowStatus();
+        if (!w.SuiteLinkShown() || !w.SuiteNoteShown()) throw new Exception("Download Fadester Suite Setup: its next step once clicked, "+locale);
+        parts.StreamDeckPlugin=true; w.suiteParts=parts; w.ShowStatus();
+        if (w.SuiteLinkShown() || w.SuiteNoteShown()) throw new Exception("Download Fadester Suite Setup: gone once every part is there, "+locale);
+      }
+      var suiteLinks=new HashSet<string>(PanelText.AllLocales.Select(code=>new PanelText(code).Get("suiteLink")));
+      var suiteLeads=new HashSet<string>(PanelText.AllLocales.Select(code=>new PanelText(code).Get("suiteLead")));
+      var suiteNext=new HashSet<string>(PanelText.AllLocales.Select(code=>new PanelText(code).Get("suiteDownloading")));
+      if (suiteLinks.Count!=13 || suiteLeads.Count!=13 || suiteNext.Count!=13 || suiteLinks.Any(x=>!x.Contains("Fadester Suite Setup")) ||
+          suiteLeads.Any(x=>!x.Contains("Midi Fadester") || !x.Contains("Playlister") || !x.Contains("Fadester for OBS")) || suiteNext.Any(x=>!x.Contains("Fadester Suite Setup")))
+        throw new Exception("Download Fadester Suite Setup: said in each of the 13 languages");
       using (var w = new PanelWindow(new PanelText("en"), true)) {
         w.ShowSignIn(SignInState.OnByPolicy);
         if (!w.signIn.Checked || w.signIn.Enabled || w.signIn.Text!="Open when I sign in" || w.signInNote.Text!=enText.Get("signInManaged") ||
@@ -968,6 +997,17 @@ namespace Fadester.TourBox {
       // sentence and its button; what is rarely needed (the port and password OBS already gave, the long explanations, the
       // two optional sections) is folded away until asked for, or until a light says it is needed (U3-05).
       body=Page(tabs,text.Get("setup"));
+      // Download Fadester Suite Setup, first on the page while a part of the suite is missing (owner decision 2026-12-07: the
+      // Companion does most with the rest of the suite, and the Microsoft Store edition can only link out). The browser
+      // downloads Suite Setup, which ticks what this PC needs; the line under the link says what to do next. Both hide once
+      // every part is there (ShowSuiteLink), so a PC set up by Suite Setup never sees them.
+      string suiteWords=text.Get("suiteLink"), suiteLine=Readiness.SuiteLine(text.Get("suiteLead"),suiteWords);
+      suiteLink=new LinkLabel {Text=suiteLine,AutoSize=true,UseMnemonic=false,LinkColor=accent,ActiveLinkColor=navy,LinkBehavior=LinkBehavior.HoverUnderline,TabStop=true,Visible=false,
+        Margin=new Padding(3,4,3,4),MaximumSize=new Size(650,0),LinkArea=new LinkArea(suiteLine.Length-suiteWords.Length,suiteWords.Length)};
+      suiteLink.LinkClicked+=delegate { GetSuite(); };
+      body.Controls.Add(suiteLink);
+      body.ClientSizeChanged+=delegate { suiteLink.MaximumSize=new Size(Math.Max(235,body.ClientSize.Width-42),0); };
+      suiteNote=Hint(body,text.Get("suiteDownloading")); suiteNote.Visible=false;
       Title(body,text.Get("connectTitle")); Hint(body,text.Get("connectShort"));
       connect=AddButton(body,text.Get("discover"),async delegate { await Connect(); });
       live=Note(body);
@@ -1187,6 +1227,22 @@ namespace Fadester.TourBox {
     void ShowVjsterStore() {
       if(vjStore==null) return;
       vjStoreWanted=Readiness.ShowsVjsterStore(vjPeers); vjStore.Visible=vjStoreWanted;
+    }
+    /** Whether Download Fadester Suite Setup and its next step are asked to show (a window that is not on screen reports every child hidden). */
+    bool suiteWanted, suiteNoteWanted;
+    internal bool SuiteLinkShown() { return suiteWanted; }
+    internal bool SuiteNoteShown() { return suiteNoteWanted; }
+    /** Download Fadester Suite Setup at the top of Setup: while Suite Setup has something for this PC; the next step once it was clicked. */
+    void ShowSuiteLink() {
+      if(suiteLink==null || suiteNote==null) return;
+      suiteWanted=Readiness.ShowsSuiteLink(suiteParts); suiteNoteWanted=suiteWanted && suiteClicked;
+      suiteLink.Visible=suiteWanted; suiteNote.Visible=suiteNoteWanted;
+    }
+    /** The link: the browser downloads Suite Setup (the Companion never downloads or runs it), and the line under it says what to do next. */
+    void GetSuite() {
+      try { using(Process.Start(new ProcessStartInfo(Readiness.SuiteSetupUrl){UseShellExecute=true})) { } }
+      catch(Exception e) { Fail(e.Message); return; }
+      suiteClicked=true; ShowSuiteLink();
     }
     /** Whether the line that says who decides is asked to show (a window that is not on screen reports every child hidden). */
     bool signInNoteWanted;
@@ -2185,6 +2241,7 @@ namespace Fadester.TourBox {
       var vjState=Readiness.Vjster(enableVjster.Checked,mixOnly.Checked,on,vjPeers.Count,vjPortBusy,vjUsed,vjOnDeck);
       vjLight.Display(vjState,text);
       ShowVjsterStore();
+      ShowSuiteLink();
       if(mixFold!=null && vjFold!=null && enableMix!=null && vjsterTarget!=null){
         mixFold.Summary.Text=MixSummary(text,enableMix.Checked,mixOnly.Checked);
         vjFold.Summary.Text=VjsterSummary(text,enableVjster.Checked,Convert.ToString(vjsterTarget.SelectedItem),(int)vjsterPort.Value);
@@ -2236,6 +2293,8 @@ namespace Fadester.TourBox {
         obsHidden=on && running && programs.ObsHidden();
         tourboxConsole=programs.Running("TourBox Console"); // the reminder asks for it only while the controls run
         consoleInstalled=tourboxConsole || Desktop.ConsoleExe()!=null;
+        // What of the suite this PC has, every 5 s: once Suite Setup has put the rest there, the link goes by itself.
+        if(DateTime.Now>=suiteCheckAt){ suiteCheckAt=DateTime.Now.AddSeconds(5); suiteParts=Desktop.ReadSuiteParts(); }
         front=on ? Desktop.Front() : "";
         if(obsConnected || on) autoTries=0;
         if(DateTime.Now>=presetCheckAt) CheckPresetAge();

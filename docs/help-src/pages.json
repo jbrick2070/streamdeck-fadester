@@ -10,6 +10,7 @@
     "obs": "https://obsproject.com/",
     "mfReleases": "https://github.com/jbrick2070/midi-fadester/releases/latest",
     "suiteReleases": "https://github.com/jbrick2070/streamdeck-fadester/releases/latest",
+    "suiteSetup": "https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/Fadester-Suite-Setup-Windows-x64.exe",
     "opendeck": "https://github.com/nekename/OpenDeck/releases/latest",
     "vjsterStore": "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb",
     "tourboxConsole": "https://www.tourboxtech.com/en/downloads/",

@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Fadester Suite Setup'ı indirin",
-          "text": "[Fadester Suite indirme sayfasından](ext:suiteReleases) **{{build:suiteInstaller}}** dosyasını indirin ve açın. Tek bir yükleyici işaretlediğiniz tüm parçaları kurar: OBS için Midi Fadester, Stream Deck ve OpenDeck için Fadester for OBS, Fadester Companion ve VJster için Chrome Web Mağazası bağlantısı."
+          "text": "[**Fadester Suite Setup**](ext:suiteSetup) dosyasını indirin ve açın. Tek bir yükleyici işaretlediğiniz tüm parçaları kurar: OBS için Midi Fadester ve Playlister, Stream Deck ve OpenDeck için Fadester for OBS, Fadester Companion ve VJster için Chrome Web Mağazası bağlantısı. Henüz kod imzası yok, bu yüzden Windows bilgisayarınızı koruduğunu söyleyebilir: **Ek bilgi**'ye, ardından **Yine de çalıştır**'a tıklayın. Tüm sürümler [Fadester Suite indirme sayfasında](ext:suiteReleases); yükleyicinin adı **{{build:suiteInstaller}}**."
         },
         "choose": {
           "title": "Neyin kurulacağını seçin",

@@ -52,7 +52,18 @@ describe("Suite Setup: its version is the release's", () => {
     const workflow = read(".github/workflows/suite-installer.yml");
     expect(workflow).toContain("Get-ChildItem setup -Filter 'Fadester-Suite-Setup-*.exe'");
     expect(workflow).toContain('gh release upload "$TAG" setup/Fadester-Suite-Setup-*.exe setup/Fadester-Suite-Setup-*.sha256 --clobber');
-    expect(workflow).toContain("pick '^Fadester-Suite-Setup-.*\\.exe$'");
+    // the release table names the file with the version, never the copy without one
+    expect(workflow).toContain("pick '^Fadester-Suite-Setup-[0-9].*\\.exe$'");
+  });
+
+  it("is also attached under one name with no version, so releases/latest/download/... never goes stale", () => {
+    const workflow = read(".github/workflows/suite-installer.yml");
+    expect(workflow).toContain("versioned=$(ls setup/Fadester-Suite-Setup-[0-9]*-Windows-x64.exe | head -n 1)");
+    expect(workflow).toContain('cp "$versioned" Fadester-Suite-Setup-Windows-x64.exe');
+    expect(workflow).toContain('gh release upload "$TAG" Fadester-Suite-Setup-Windows-x64.exe --clobber');
+    // attached after the versioned file, in the same step
+    expect(workflow.indexOf('gh release upload "$TAG" Fadester-Suite-Setup-Windows-x64.exe')).toBeGreaterThan(
+      workflow.indexOf('gh release upload "$TAG" setup/Fadester-Suite-Setup-*.exe'));
   });
 
   it("says so where the setup is described", () => {

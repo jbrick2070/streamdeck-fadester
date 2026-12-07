@@ -19,6 +19,11 @@ namespace Fadester.TourBox {
     internal LightState(Lamp lamp, string text, string button, string action) { Lamp = lamp; Text = text; Button = button; Action = action; }
   }
 
+  /** What of Fadester Suite this PC has, read as Fadester Suite Setup reads it (Desktop.ReadSuiteParts). Known: read at all. */
+  internal struct SuiteParts {
+    public bool Known, MidiFadester, Playlister, StreamDeck, StreamDeckPlugin, OpenDeck, OpenDeckPlugin;
+  }
+
   /** Which colour and words each light shows: pure decisions, so the self-test can check every case. */
   internal static class Readiness {
     internal static LightState Obs(bool connected, bool running, string problem, bool studioOff, bool controlsOn) {
@@ -130,6 +135,26 @@ namespace Fadester.TourBox {
     internal static bool ShowsVjsterStore(ICollection<string> peers) { return peers == null || !peers.Contains("browser"); }
     /** The store line: the lead-in, then the link words (a space between, none after a full-width question mark). */
     internal static string VjsterStoreLine(string lead, string link) { return lead + (lead.EndsWith("？", StringComparison.Ordinal) ? "" : " ") + link; }
+    /**
+     * Fadester Suite Setup, the newest published release, at one address for every version: the release attaches the setup
+     * a second time under a name with no version (suite-installer.yml). The browser downloads it; the Companion never
+     * downloads or runs it itself, so the Microsoft Store edition only links out.
+     */
+    internal const string SuiteSetupUrl = "https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/Fadester-Suite-Setup-Windows-x64.exe";
+    /**
+     * Whether the Setup tab shows "Download Fadester Suite Setup": while Suite Setup has something for this PC, read as its
+     * choose page reads it: Midi Fadester or Playlister not in OBS, or Stream Deck or OpenDeck without Fadester for OBS.
+     * Hidden once every part is there, so a PC set up by Suite Setup never sees it; not known yet: hidden (no flash at start).
+     */
+    internal static bool ShowsSuiteLink(SuiteParts parts) {
+      if (!parts.Known) return false;
+      return !parts.MidiFadester || !parts.Playlister || (parts.StreamDeck && !parts.StreamDeckPlugin) || (parts.OpenDeck && !parts.OpenDeckPlugin);
+    }
+    /** The suite line: the lead-in, then the link words (a space between, none after full-width punctuation). */
+    internal static string SuiteLine(string lead, string link) {
+      bool fullWidth = lead.EndsWith("。", StringComparison.Ordinal) || lead.EndsWith("？", StringComparison.Ordinal) || lead.EndsWith("：", StringComparison.Ordinal);
+      return lead + (fullWidth ? "" : " ") + link;
+    }
     /** Which VJster peers are connected after this bridge line (VjsterLink.cs prints these). */
     internal static HashSet<string> VjsterPeers(string line, HashSet<string> now) {
       var next = new HashSet<string>(now);
@@ -310,6 +335,20 @@ namespace Fadester.TourBox {
           VjsterStoreLine("Don't have VJster yet?", "Add VJster to Chrome") != "Don't have VJster yet? Add VJster to Chrome" ||
           VjsterStoreLine("还没有 VJster？", "将 VJster 添加到 Chrome") != "还没有 VJster？将 VJster 添加到 Chrome")
         throw new InvalidOperationException("Add VJster to Chrome");
+      // Download Fadester Suite Setup: hidden until the PC was read and once every part is there; shown while one is missing.
+      var all = new SuiteParts { Known = true, MidiFadester = true, Playlister = true, StreamDeck = true, StreamDeckPlugin = true, OpenDeck = true, OpenDeckPlugin = true };
+      var noDecks = new SuiteParts { Known = true, MidiFadester = true, Playlister = true };
+      var noMf = all; noMf.MidiFadester = false;
+      var noPl = all; noPl.Playlister = false;
+      var sdBare = all; sdBare.StreamDeckPlugin = false;
+      var odBare = all; odBare.OpenDeckPlugin = false;
+      var unread = all; unread.Known = false; unread.MidiFadester = false;
+      if (ShowsSuiteLink(all) || ShowsSuiteLink(noDecks) || !ShowsSuiteLink(noMf) || !ShowsSuiteLink(noPl) || !ShowsSuiteLink(sdBare) ||
+          !ShowsSuiteLink(odBare) || ShowsSuiteLink(unread) || ShowsSuiteLink(new SuiteParts()) || !ShowsSuiteLink(new SuiteParts { Known = true }) ||
+          SuiteSetupUrl != "https://github.com/jbrick2070/streamdeck-fadester/releases/latest/download/Fadester-Suite-Setup-Windows-x64.exe" ||
+          SuiteLine("One free setup.", "Download it") != "One free setup. Download it" || SuiteLine("一个免费安装程序。", "下载") != "一个免费安装程序。下载" ||
+          SuiteLine("無料です：", "ダウンロード") != "無料です：ダウンロード" || SuiteLine("还没有？", "下载") != "还没有？下载")
+        throw new InvalidOperationException("Download Fadester Suite Setup");
       if (!SaysStudioOff("Preview next: Enable Studio Mode in OBS before using Preview or the T-bar.") || SaysStudioOff("Music up") || SaysStudioOff(null))
         throw new InvalidOperationException("Studio Mode line");
       var peers = VjsterPeers("VJster: the Chrome extension connected", new HashSet<string>());
@@ -438,6 +477,50 @@ namespace Fadester.TourBox {
     internal static void StartObs(string exe, Action<string> failed) {
       try { using (Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) })) { } }
       catch (Exception e) { failed(e.Message); }
+    }
+
+    /** Midi Fadester's and Playlister's own installers (installer/components.json appId); their Installed apps entries are {appId}_is1. */
+    internal const string MidiFadesterAppId = "8F4A92C1-5B3E-4D17-9A62-3C8E71D40F59", PlaylisterAppId = "E1214DB1-63FD-4CB4-84CE-825EF8D2C21D";
+    /** Fadester for OBS's folder in Stream Deck's and OpenDeck's plugins folders (Fadester Suite Setup's OwnPluginFolder). */
+    internal const string DeckPluginFolder = "io.github.jbrick2070.fadester-for-obs.sdPlugin";
+    /**
+     * What of Fadester Suite this PC has, read as Fadester Suite Setup's choose page reads it: each OBS plugin by its own
+     * installer's Installed apps entry or its library in OBS's shared plugins folder; the Stream Deck app by its program or
+     * settings folder; the OpenDeck program in its usual folders; Fadester for OBS by its folder in each app's plugins.
+     * Only reads; anything that cannot be read counts as not there. The Store edition reads the same places.
+     */
+    internal static SuiteParts ReadSuiteParts() {
+      string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+      string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+      string programs = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+      var parts = new SuiteParts { Known = true };
+      parts.MidiFadester = ObsPlugin(MidiFadesterAppId, "midi-fadester");
+      parts.Playlister = ObsPlugin(PlaylisterAppId, "obs-playlister");
+      parts.StreamDeck = Found(programs, @"Elgato\StreamDeck\StreamDeck.exe", false) || Found(appData, @"Elgato\StreamDeck", true);
+      parts.StreamDeckPlugin = Found(appData, @"Elgato\StreamDeck\Plugins\" + DeckPluginFolder, true);
+      parts.OpenDeck = Found(local, @"OpenDeck\opendeck.exe", false) || Found(local, @"Programs\OpenDeck\opendeck.exe", false) || Found(programs, @"OpenDeck\opendeck.exe", false);
+      parts.OpenDeckPlugin = Found(appData, @"opendeck\plugins\" + DeckPluginFolder, true);
+      return parts;
+    }
+    /** An OBS plugin of the suite: its installer's entry in Installed apps (per machine or per person), or a library in its bin\64bit folder. */
+    static bool ObsPlugin(string appId, string folder) {
+      try {
+        var bin = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "obs-studio", "plugins", folder, "bin", "64bit");
+        if (Directory.Exists(bin) && Directory.GetFiles(bin, "*.dll").Length > 0) return true;
+      } catch (Exception) { } // no right to read it, or no such folder: the entry is tried next
+      string key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{" + appId + "}_is1";
+      foreach (var view in new[] { Microsoft.Win32.RegistryView.Registry64, Microsoft.Win32.RegistryView.Registry32 }) {
+        try {
+          using (var hive = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, view))
+          using (var entry = hive.OpenSubKey(key)) { if (entry != null) return true; }
+        } catch (Exception) { }
+      }
+      try { using (var entry = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key)) { if (entry != null) return true; } } catch (Exception) { }
+      return false;
+    }
+    static bool Found(string root, string rest, bool folder) {
+      if (String.IsNullOrEmpty(root)) return false;
+      try { string path = Path.Combine(root, rest); return folder ? Directory.Exists(path) : File.Exists(path); } catch (ArgumentException) { return false; }
     }
 
     /** TourBox Console's own program, where its installer puts it; null when it is not installed. */

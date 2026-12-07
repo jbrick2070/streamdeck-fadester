@@ -12,6 +12,8 @@ Got a TourBox? The same companion runs it too: the Dial is your T-bar, Scroll pu
 
 It keeps working while OBS is in front, talks only to OBS and VJster on your own computer, and sends nothing to the internet.
 
+Part of the free Fadester Suite, with Midi Fadester and Playlister for OBS and Fadester for OBS for Stream Deck and OpenDeck. While one of them is not on your PC, the Setup tab starts with Download Fadester Suite Setup: one installer that ticks what your PC needs.
+
 Needs OBS Studio with its WebSocket server turned on (Tools → WebSocket Server Settings). The T-bar needs Studio Mode and either OBS Studio 33 or Midi Fadester 1.7.0 or later in OBS. Free and open source (GPL-2.0-or-later).
 
 ## Short description
@@ -67,6 +69,7 @@ Fadester Companion controls OBS Studio, which must run on the same PC. To test:
 1. Install OBS Studio 33 (free, https://obsproject.com). In OBS open Tools → WebSocket Server Settings, tick Enable WebSocket server, keep authentication on and note the password. Turn on Studio Mode and add two scenes. (OBS's own Fade must still be in its Scene Transitions list, as it is in a new OBS; it does not have to be the selected one.)
 2. Open Fadester Companion. It connects by itself and, the first time, starts the controls: the header says "Connected to OBS. The controls are on." and the OBS light "OBS: connected". If it does not connect, type the WebSocket password in OBS password (filled in from OBS), under Details in step 1 of the Setup tab (it opens by itself when OBS refuses the password), and click Read scenes and inputs from OBS.
 3. On the Setup tab, tick Use an Xbox or XInput game controller, then click Stop and Start at the bottom left of the window (the controls start by themselves the first time, without the controller). With an Xbox controller connected, press D-pad down to put a scene in Preview and pull the right trigger: OBS's T-bar follows; pulled all the way, the scene goes to Program. Holding A also pushes the T-bar.
+4. On a PC without our free OBS plugins, the first line of the Setup tab is Download Fadester Suite Setup. It opens our own installer's download address (github.com/jbrick2070/streamdeck-fadester, the newest release) in the default browser. Fadester Companion itself downloads, installs and starts nothing; the person opens the downloaded installer if they want the rest of the suite.
 
 Without OBS running, the app opens and its header says "OBS isn't running. Click Open OBS below." (the Open OBS button is on the OBS light, just under it); the controls do nothing. No account or sign-in is needed, and the app makes no internet connection.
 

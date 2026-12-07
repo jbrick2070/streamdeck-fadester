@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Fadester Suite Setup 받기",
-          "text": "[Fadester Suite 다운로드 페이지](ext:suiteReleases)에서 **{{build:suiteInstaller}}**를 내려받아 여세요. 설치 프로그램 하나로 체크한 구성 요소를 한꺼번에 설치해요: OBS용 Midi Fadester, Stream Deck 및 OpenDeck용 Fadester for OBS, Fadester Companion, VJster의 Chrome 웹 스토어 링크."
+          "text": "[**Fadester Suite Setup**](ext:suiteSetup)을 내려받아 여세요. 설치 프로그램 하나로 체크한 구성 요소를 한꺼번에 설치해요: OBS용 Midi Fadester와 Playlister, Stream Deck 및 OpenDeck용 Fadester for OBS, Fadester Companion, VJster의 Chrome 웹 스토어 링크. 아직 코드 서명이 없어서 Windows가 PC를 보호했다고 표시할 수 있어요. **추가 정보**를 클릭한 다음 **실행**을 클릭하세요. 모든 릴리스는 [Fadester Suite 다운로드 페이지](ext:suiteReleases)에 있고, 설치 프로그램 이름은 **{{build:suiteInstaller}}**예요."
         },
         "choose": {
           "title": "설치할 것 고르기",

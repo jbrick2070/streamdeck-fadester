@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Fadester Suite Setup を入手する",
-          "text": "[Fadester Suite のダウンロードページ](ext:suiteReleases) から **{{build:suiteInstaller}}** をダウンロードして開きます。1 つのインストーラーで、チェックを入れた項目をまとめてセットアップできます（OBS 用 Midi Fadester、Stream Deck・OpenDeck 用 Fadester for OBS、Fadester Companion、VJster の Chrome ウェブストアへのリンク）。"
+          "text": "[**Fadester Suite Setup**](ext:suiteSetup) をダウンロードして開きます。1 つのインストーラーで、チェックを入れた項目をまとめてセットアップできます（OBS 用 Midi Fadester と Playlister、Stream Deck・OpenDeck 用 Fadester for OBS、Fadester Companion、VJster の Chrome ウェブストアへのリンク）。まだコード署名がないため、「Windows によって PC が保護されました」と表示されることがあります。**詳細情報** をクリックしてから **実行** をクリックしてください。すべてのリリースは [Fadester Suite のダウンロードページ](ext:suiteReleases) にあり、インストーラーのファイル名は **{{build:suiteInstaller}}** です。"
         },
         "choose": {
           "title": "インストールするものを選ぶ",

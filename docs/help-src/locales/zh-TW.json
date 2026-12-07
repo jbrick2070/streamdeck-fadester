@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "下載 Fadester Suite Setup",
-          "text": "從 [Fadester Suite 下載頁面](ext:suiteReleases) 下載 **{{build:suiteInstaller}}** 並開啟。一個安裝程式就能安裝你勾選的所有組件：OBS 版 Midi Fadester、Stream Deck 與 OpenDeck 版 Fadester for OBS、Fadester Companion，以及 VJster 的 Chrome 線上應用程式商店連結。"
+          "text": "下載 [**Fadester Suite Setup**](ext:suiteSetup) 並開啟。一個安裝程式就能安裝你勾選的所有組件：OBS 版 Midi Fadester 和 Playlister、Stream Deck 與 OpenDeck 版 Fadester for OBS、Fadester Companion，以及 VJster 的 Chrome 線上應用程式商店連結。它還沒有程式碼簽章，所以 Windows 可能會顯示已保護你的電腦：請按一下 **其他資訊**，再按一下 **仍要執行**。每個版本都在 [Fadester Suite 下載頁面](ext:suiteReleases) 上，安裝程式名為 **{{build:suiteInstaller}}**。"
         },
         "choose": {
           "title": "選擇要安裝的內容",

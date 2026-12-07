@@ -547,7 +547,7 @@
       "topics": {
         "get": {
           "title": "Télécharger Fadester Suite Setup",
-          "text": "Téléchargez **{{build:suiteInstaller}}** depuis la [page de téléchargement de Fadester Suite](ext:suiteReleases) et ouvrez-le. Un seul programme d'installation installe les éléments cochés : Midi Fadester pour OBS, Fadester for OBS pour Stream Deck et OpenDeck, Fadester Companion et le lien vers le Chrome Web Store pour VJster."
+          "text": "Téléchargez [**Fadester Suite Setup**](ext:suiteSetup) et ouvrez-le. Un seul programme d'installation installe les éléments cochés : Midi Fadester et Playlister pour OBS, Fadester for OBS pour Stream Deck et OpenDeck, Fadester Companion et le lien vers le Chrome Web Store pour VJster. Il n'est pas encore signé, donc Windows peut indiquer avoir protégé votre ordinateur : cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. Chaque version se trouve sur la [page de téléchargement de Fadester Suite](ext:suiteReleases), où le programme d'installation s'appelle **{{build:suiteInstaller}}**."
         },
         "choose": {
           "title": "Choisir ce qu'il faut installer",

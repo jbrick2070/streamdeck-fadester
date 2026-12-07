@@ -10,6 +10,11 @@ import SwiftUI
 
 // MARK: - Rules (pure)
 
+/// Fadester Companion's two Mac editions: this download's (Developer ID) and the Mac App Store's. The store edition's
+/// identifier is also in tourbox/macos/panel/build.sh and ../distribution.xml (tests/mac-store-edition.test.ts).
+let downloadCompanionID = "io.github.jbrick2070.fadester-tourbox.panel"
+let storeCompanionID = "io.github.jbrick2070.fadester-companion"
+
 enum PartID: String, CaseIterable {
     case midiFadester, playlister, fadesterForObs, companion
 }
@@ -32,6 +37,8 @@ struct Facts: Equatable {
     var installed: [PartID: String] = [:]
     var obsRunning = false, companionRunning = false
     var arm = true
+    /// The Mac App Store edition of Fadester Companion is installed (it updates itself through the App Store).
+    var storeCompanion = false
     var cleanMac: Bool { !obsFound && !streamDeckFound && !tourBoxFound && installed.isEmpty }
 }
 
@@ -81,7 +88,11 @@ func row(_ id: PartID, bundled: Versions, facts: Facts) -> Row {
     }
     let version = bundled.of(id)
     var status = found, ticked = true, enabled = true
-    if let have = facts.installed[id].map(threeParts) {
+    if id == .companion && facts.storeCompanion {
+        // Never a second copy beside the App Store edition: the two would fight over the OBS connection and VJster's
+        // port, as on Windows beside the Microsoft Store edition (installer/store-state.iss).
+        status = "App Store edition installed: it updates itself"; ticked = false; enabled = false
+    } else if let have = facts.installed[id].map(threeParts) {
         switch compareVersions(have, version) {
         case -1: status = "Updates your \(have)"
         case 0: status = "Already installed, up to date"; ticked = false
@@ -140,6 +151,9 @@ func doneLines(installed: [Row], facts: Facts) -> [String] {
             }
         }
     }
+    if facts.storeCompanion {
+        lines.append("Fadester Companion: left alone, because the App Store edition is installed (it updates itself).")
+    }
     return lines.isEmpty ? ["Nothing was installed."] : lines
 }
 
@@ -184,14 +198,21 @@ enum ThisMac {
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
             facts.installed[.fadesterForObs] = json["Version"] as? String
         }
+        // Only this download's Companion counts as installed; the App Store edition (same name, own identifier) is
+        // looked for by its identifier.
         for folder in [home.appendingPathComponent("Applications"), URL(fileURLWithPath: "/Applications")] {
-            if let version = plistVersion(folder.appendingPathComponent("Fadester Companion.app/Contents/Info.plist")) {
+            let info = folder.appendingPathComponent("Fadester Companion.app/Contents/Info.plist")
+            if (NSDictionary(contentsOf: info) as? [String: Any])?["CFBundleIdentifier"] as? String == downloadCompanionID,
+               let version = plistVersion(info) {
                 facts.installed[.companion] = version
                 break
             }
         }
+        // The App Store always installs into /Applications (the same rule as distribution.xml's storeCompanion()).
+        facts.storeCompanion = (NSDictionary(contentsOf: URL(fileURLWithPath: "/Applications/Fadester Companion.app/Contents/Info.plist"))
+            as? [String: Any])?["CFBundleIdentifier"] as? String == storeCompanionID
         facts.obsRunning = running("com.obsproject.obs-studio")
-        facts.companionRunning = running("io.github.jbrick2070.fadester-tourbox.panel")
+        facts.companionRunning = running(downloadCompanionID)
         facts.arm = arm
         return facts
     }
@@ -243,7 +264,7 @@ final class SetupModel: ObservableObject {
             Task { @MainActor in
                 guard let self, self.page == .choose else { return }
                 self.facts.obsRunning = ThisMac.running("com.obsproject.obs-studio")
-                self.facts.companionRunning = ThisMac.running("io.github.jbrick2070.fadester-tourbox.panel")
+                self.facts.companionRunning = ThisMac.running(downloadCompanionID)
             }
         }
     }
@@ -508,6 +529,11 @@ func selfTest() -> Int32 {
         && blockedReason(Facts(companionRunning: true))?.contains("Companion") == true
         && blockedReason(Facts()) == nil, "setup waits while OBS or the Companion is open")
     check(doneLines(installed: [], facts: Facts()) == ["Nothing was installed."], "nothing installed says so")
+    var store = Facts(); store.storeCompanion = true; store.installed = [.companion: "1.0.0"]
+    let beside = row(.companion, bundled: v, facts: store)
+    check(!beside.ticked && !beside.enabled && beside.status.contains("App Store") && row(.midiFadester, bundled: v, facts: store).ticked
+        && doneLines(installed: [], facts: store).first?.contains("App Store edition is installed") == true,
+          "never a second Companion beside the App Store edition; the other parts are unaffected")
     let sd = Row(id: .fadesterForObs, title: "", version: "1.8.1", about: "", status: "", symbol: "", ticked: true, enabled: true)
     check(doneLines(installed: [sd], facts: Facts(streamDeckFound: true))[0].contains("click Install in Stream Deck")
         && doneLines(installed: [sd], facts: Facts())[0].contains("Open it once Stream Deck is installed"), "Stream Deck lines")
@@ -517,7 +543,7 @@ func selfTest() -> Int32 {
         check(ThisMac.bundledVersions().map { !$0.suite.isEmpty && !$0.companion.isEmpty } == true, "suite.json is inside the app")
     }
     if failures == 0 {
-        print("PASS: suite setup rules (clean Mac, host found, older, same, newer, four-part versions), the choice file for both architectures, progress lines, the OBS and Companion wait, and the closing lines. Nothing installed; no GUI.")
+        print("PASS: suite setup rules (clean Mac, host found, older, same, newer, four-part versions), the choice file for both architectures, progress lines, the OBS and Companion wait, no second Companion beside the App Store edition, and the closing lines. Nothing installed; no GUI.")
     }
     return failures == 0 ? 0 : 1
 }

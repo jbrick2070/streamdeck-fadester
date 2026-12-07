@@ -1,5 +1,10 @@
 # Fadester Companion on the Mac
 
+**How people get it (owner's decision, 2026-12-06): one installer per platform.** On the Mac that is Fadester Suite
+Setup (`Fadester-Suite-<version>-macOS.dmg`, installer/macos/README.md), which installs this app with the OBS and Stream
+Deck plugins; the Mac App Store edition of Companion alone is planned (docs/MAC-APP-STORE.md). Once the release
+workflow attaches the dmg, the ZIPs below are the dmg's build inputs rather than release downloads.
+
 **Fadester Companion for Mac ships in every release**, next to the Windows Companion ZIP: `Fadester-Companion-macOS-arm64-<version>.zip` for Apple silicon and `Fadester-Companion-macOS-x64-<version>.zip` for Intel Macs. The version is Fadester Companion's in `installer/components.json`, the same as the Windows ZIP and the Store package. Each ZIP holds `Fadester Companion.app` (the AppKit panel, the self-contained .NET 8 `FadesterMacHost` and two helper apps, **Fadester Companion T-bar** for OBS's native T-bar and **Fadester Companion Shortcuts** for the TourBox shortcuts; these names, beside Fadester Companion itself, are what System Settings → Privacy & Security → Accessibility lists), the Mac TourBox preset `OBS Fadester for TourBox.tb` (and `presets/<language>/` with the same preset in the other 12 languages), the offline help home in 13 languages (`help/`, with `START-HERE.html` to open it), the read-me ([macos/panel/USER-README.md](macos/panel/USER-README.md), shipped as `README.md`) and the license. There are two ZIPs rather than one universal app because the .NET single-file host cannot be merged with `lipo`.
 
 The app is ad-hoc signed and **not notarized**. macOS will refuse to open it the first time. Try to open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On macOS 14 and older you can instead Control-click the app and choose **Open**, then **Open** again; newer macOS no longer offers that.)

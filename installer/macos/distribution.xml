@@ -22,6 +22,16 @@
             } catch (e) {}
             return false;
         }
+        // The Mac App Store edition of Fadester Companion. The App Store always installs into /Applications; it is told
+        // from this download's copy (which may have been moved there) by its identifier. (fromIdentifier is no use:
+        // it looks only where this package installs, the home folder.) The suite never installs a second Companion
+        // beside it.
+        function storeCompanion() {
+            try {
+                var app = system.files.bundleAtPath('/Applications/Fadester Companion.app');
+                return !!app && app.CFBundleIdentifier == 'io.github.jbrick2070.fadester-companion';
+            } catch (e) { return false; }
+        }
         function stop(message) {
             my.result.title = 'Fadester Suite @SUITE_VERSION@';
             my.result.message = message;
@@ -61,11 +71,11 @@
             description="For a Stream Deck (includes VJster). Stream Deck asks you to confirm the import; without the Stream Deck app it waits in ~/Library/Application Support/Fadester Suite.">
         <pkg-ref id="io.github.jbrick2070.fadester-suite.streamdeck"/>
     </choice>
-    <choice id="companion-arm64" title="Fadester Companion @COMPANION_VERSION@" visible="isArm()" start_selected="isArm()"
+    <choice id="companion-arm64" title="Fadester Companion @COMPANION_VERSION@" visible="isArm()" start_selected="isArm() &amp;&amp; !storeCompanion()" enabled="!storeCompanion()"
             description="For a TourBox (also whole-mix audio). Goes to the Applications folder in your home folder.">
         <pkg-ref id="io.github.jbrick2070.fadester-suite.companion.arm64"/>
     </choice>
-    <choice id="companion-x64" title="Fadester Companion @COMPANION_VERSION@" visible="!isArm()" start_selected="!isArm()"
+    <choice id="companion-x64" title="Fadester Companion @COMPANION_VERSION@" visible="!isArm()" start_selected="!isArm() &amp;&amp; !storeCompanion()" enabled="!storeCompanion()"
             description="For a TourBox (also whole-mix audio). Goes to the Applications folder in your home folder.">
         <pkg-ref id="io.github.jbrick2070.fadester-suite.companion.x64"/>
     </choice>

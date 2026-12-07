@@ -967,6 +967,12 @@ private final class PillActionButton: NSControl {
         obsPart.content.addArrangedSubview(horizontal([label(L("port")), port, label(L("password")), password]))
         edits += [port, password]
         paragraph(L("macPasswordHint"), in: obsPart.content)
+        // The store edition installs nothing beside itself: one secondary link to the Fadester Suite download, which
+        // has the OBS plugins (Midi Fadester carries its T-bar) and the Stream Deck plugin.
+        if !paths.edition.usesAccessibility {
+            paragraph(L("macGetPluginsInfo"), in: stack)
+            stack.addArrangedSubview(button(L("macGetPlugins"), #selector(getPlugins)))
+        }
 
         heading(L("macControllerTitle"), in: stack)
         subheading(L("macPresetTitle"), in: stack)
@@ -1893,6 +1899,11 @@ private final class PillActionButton: NSControl {
         } else {
             downloadTourBoxConsole()
         }
+    }
+
+    @objc private func getPlugins() {
+        guard !previewMode, let url = URL(string: RuntimePaths.suiteDownload) else { return }
+        NSWorkspace.shared.open(url)
     }
 
     @objc private func downloadTourBoxConsole() {

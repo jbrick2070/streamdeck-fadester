@@ -31,6 +31,9 @@ struct RuntimePaths {
     var localizedPreset: URL { localized("presets/\(PanelText.locale)/OBS Fadester for TourBox.tb", fallback: preset) }
     /// The help home on the web (GitHub Pages, built from docs/help-src): what Help opens when the offline copy is missing.
     static let helpSite = "https://jbrick2070.github.io/streamdeck-fadester/help/"
+    /// Where the Fadester Suite (the OBS plugins, the Stream Deck plugin and this app) is downloaded: the store
+    /// edition's one "Get the OBS plugins" link.
+    static let suiteDownload = "https://github.com/jbrick2070/streamdeck-fadester/releases/latest"
     /// What Help opens (the header's Help button, the menu bar icon's Help and Help → Help): the one place that names it.
     /// The help page `page` (helpPage) from the offline copy in the app (help/<language>/<page>.html, written by
     /// scripts/help/build-help.ts) in the panel's language, else the same page on the web in that language. The build

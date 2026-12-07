@@ -34,7 +34,16 @@ Without `--sign` both are unsigned/ad-hoc (fine for testing on the build Mac; an
 **Open Anyway**). Both scripts check what they built; `"Fadester Suite Setup" --self-test` checks the rules and
 `--snapshot <folder>` draws every page, light and dark, for the hand check.
 
-## Not the Mac App Store (see docs/MAC-APP-STORE.md for a store edition of Companion)
+## The one Mac installer; the App Store has Companion only
 
-The App Store requires the App Sandbox: a store app cannot install into OBS's or Stream Deck's folders, and cannot use
-Accessibility to drive another app (Companion's native T-bar). The suite therefore ships as a notarized download.
+Owner's decision (2026-12-06): **one installer per platform**, and this is the Mac's. The App Store requires the App
+Sandbox, and App Review forbids an app that installs other software (guidelines 2.4.5, 2.5.2): a store app cannot
+install into OBS's or Stream Deck's folders. So the suite ships as this notarized download, and the Mac App Store gets
+Fadester Companion alone (docs/MAC-APP-STORE.md), which installs nothing and has one link, **Get the OBS plugins…**,
+to this download.
+
+**Never two Companions.** When the App Store edition is installed (`/Applications/Fadester Companion.app` with the
+identifier `io.github.jbrick2070.fadester-companion`; the App Store always installs into /Applications), Setup's Fadester Companion row is off and greyed ("App Store edition installed: it updates
+itself"), and the package's own Companion choices are off and locked (`distribution.xml`, `storeCompanion()`): two
+copies would fight over the OBS connection and VJster's port, as on Windows beside the Microsoft Store edition. Only
+a Companion with this download's identifier counts as installed.

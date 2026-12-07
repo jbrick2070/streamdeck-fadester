@@ -1,8 +1,8 @@
 # Fadester Companion in the Mac App Store: what it takes
 
 Status, 2026-12-06: the store build exists (`tourbox/macos/panel/build.sh --store`, ad-hoc signed and tested); not yet
-signed for the store, and no App Store Connect record. Still to do: the OBS password step (2), the plugins link (4),
-store signing (5) and App Store Connect (6).
+signed for the store, and no App Store Connect record. Still to do: the OBS password step (2), store signing (5) and App
+Store Connect (6).
 
 ## The short answer
 
@@ -71,8 +71,12 @@ harmless.
    only through Midi Fadester in OBS: install or update it from the Fadester Suite. Fade and Cut work."
    (`tbTbarNoHelper`, 13 languages). With Midi Fadester in OBS the T-bar works exactly as on its route today
    (docs/TBAR-SAFETY-CONTRACT.md, "No helper"); every other control is unchanged. Host self-tests X6, X6b, X6c.
-4. **"Get the OBS plugins" link** on the Setup tab, opening the Suite download page in the browser (allowed: it is a
-   link, not an install).
+4. **"Get the OBS plugins" link**: done. The store edition's Setup tab has one secondary link, "For the T-bar and the
+   full features, install the free OBS plugins from the Fadester Suite." with **Get the OBS plugins…**, opening
+   `RuntimePaths.suiteDownload` (the latest release) in the browser (a link, not an install; one link only, guideline
+   4.2.2). Fadester Suite Setup never installs a second Companion beside the store edition
+   (installer/macos/README.md, "Never two Companions"); `tests/mac-store-edition.test.ts` keeps the store identifier
+   the same in the build, Setup and the package.
 5. **Signing for the store**: an **Apple Distribution** (or Mac App Distribution) certificate and a **Mac Installer
    Distribution** certificate, a Mac App Store provisioning profile for a new bundle ID, then `productbuild --component`
    and upload with Transporter or `xcrun altool`/`notarytool`'s successor in Xcode.

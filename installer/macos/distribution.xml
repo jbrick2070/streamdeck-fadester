@@ -11,10 +11,6 @@
         function isArm() {
             try { return system.sysctl('hw.optional.arm64') == 1; } catch (e) { return false; }
         }
-        function hasStreamDeck() {
-            return system.files.fileExistsAtPath('/Applications/Elgato Stream Deck.app') ||
-                   system.files.fileExistsAtPath('~/Applications/Elgato Stream Deck.app');
-        }
         // system.applications.fromIdentifier answers for an app that is installed but not open, so the
         // list of running apps is read instead.
         function running(identifier) {
@@ -61,8 +57,8 @@
             description="OBS plugin: playlists for your media sources.">
         <pkg-ref id="com.jbrick2070.obs-playlister"/>
     </choice>
-    <choice id="fadester-for-obs" title="Fadester for OBS @SD_VERSION@" start_selected="hasStreamDeck()"
-            description="For a Stream Deck (includes VJster). Starts ticked when the Stream Deck app is found. Stream Deck asks you to confirm the import.">
+    <choice id="fadester-for-obs" title="Fadester for OBS @SD_VERSION@"
+            description="For a Stream Deck (includes VJster). Stream Deck asks you to confirm the import; without the Stream Deck app it waits in ~/Library/Application Support/Fadester Suite.">
         <pkg-ref id="io.github.jbrick2070.fadester-suite.streamdeck"/>
     </choice>
     <choice id="companion-arm64" title="Fadester Companion @COMPANION_VERSION@" visible="isArm()" start_selected="isArm()"

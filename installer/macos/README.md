@@ -10,9 +10,9 @@ no administrator password.
 | Fadester for OBS (Stream Deck, includes VJster) | The `.streamDeckPlugin` pinned in `../components.json` is put in `~/Library/Application Support/Fadester Suite` and opened, so Stream Deck imports it itself (the person clicks Install there) |
 | Fadester Companion | The release ZIP's app for this Mac's chip, to `~/Applications/Fadester Companion.app` (not relocatable) |
 
-What starts switched on follows the Windows Suite Setup's choose page: a part whose host is found (OBS, the Stream
-Deck app, TourBox Console), an older copy (updated), everything on a clean Mac; the same version starts off (switch on
-to repair) and a newer copy is kept. Setup never closes OBS or Fadester Companion: Install waits until they are quit.
+Every part starts switched on (owner's decision, 2026-12-06: install everything; Midi Fadester carries the T-bar for
+Stream Deck and TourBox alike), also when its host app (OBS, the Stream Deck app, TourBox Console) is not found yet; the
+row then says so. Only the same version starts off (switch on to repair), and a newer copy is kept. Setup never closes OBS or Fadester Companion: Install waits until they are quit.
 
 ## Build
 

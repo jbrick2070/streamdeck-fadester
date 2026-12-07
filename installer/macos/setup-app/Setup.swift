@@ -87,10 +87,12 @@ func row(_ id: PartID, bundled: Versions, facts: Facts) -> Row {
         case 0: status = "Already installed, up to date"; ticked = false
         default: status = "Your newer \(have) is kept"; ticked = false; enabled = false
         }
-    } else if facts.cleanMac {
-        status = "New"
     } else if !hostFound {
-        status = missing; ticked = false
+        // Everything is installed unless the person switches it off (owner's decision, 2026-12-06): the host app may
+        // simply come later, and Midi Fadester carries the T-bar for every controller.
+        status = "New (\(missing) yet)"
+    } else {
+        status = facts.cleanMac ? "New" : found
     }
     return Row(id: id, title: title, version: version, about: about, status: status, symbol: symbol,
                ticked: ticked, enabled: enabled)
@@ -361,7 +363,7 @@ struct SetupView: View {
 
     var choose: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Setup switched on what this Mac needs. Change anything you like, then click Install.")
+            Text("Setup installs the whole Fadester suite. Switch off anything you don't want, then click Install.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 ForEach($model.rows) { $row in
@@ -478,8 +480,9 @@ func selfTest() -> Int32 {
     var facts = Facts()
     check(PartID.allCases.allSatisfy { row($0, bundled: v, facts: facts).ticked }, "a clean Mac starts with everything on")
     facts.obsFound = true
-    check(row(.midiFadester, bundled: v, facts: facts).ticked && !row(.fadesterForObs, bundled: v, facts: facts).ticked
-        && !row(.companion, bundled: v, facts: facts).ticked, "only what its host was found for starts on")
+    let noDeck = row(.fadesterForObs, bundled: v, facts: facts)
+    check(PartID.allCases.allSatisfy { row($0, bundled: v, facts: facts).ticked } && noDeck.status == "New (Stream Deck app not found yet)",
+          "every part starts on, also without its host app")
     facts.installed = [.midiFadester: "1.7.0", .playlister: "1.7.0", .companion: "1.9.0", .fadesterForObs: "1.8.1.0"]
     let older = row(.midiFadester, bundled: v, facts: facts), same = row(.playlister, bundled: v, facts: facts)
     let newer = row(.companion, bundled: v, facts: facts), four = row(.fadesterForObs, bundled: v, facts: facts)

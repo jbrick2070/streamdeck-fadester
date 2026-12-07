@@ -89,10 +89,19 @@ for locale in en de es fr it ja ko nl pt-BR ru tr zh-CN zh-TW; do
 done
 # The panel's 13 languages come from the Windows panel's catalog; refuse a stale PanelStrings.swift.
 node make-strings.cjs --check
-/usr/bin/swiftc -swift-version 5 -parse-as-library -O -warnings-as-errors \
-  -target "$architecture-apple-macosx12.0" -framework AppKit -framework ApplicationServices -framework CryptoKit -framework Security \
-  PanelStrings.swift PanelText.swift Model.swift ObsDiscovery.swift HostController.swift ShowMe.swift Panel.swift Main.swift \
-  -o "$app/Contents/MacOS/Fadester Companion"
+# The store edition is universal (Apple silicon and Intel): the panel and the Shortcuts helper as one program each,
+# the .NET host once per architecture (host-arm64, host-x64; RuntimePaths.host). The download edition is per chip.
+slices=("$architecture"); [[ "$store" == 1 ]] && slices=(arm64 x86_64)
+panel_slices=()
+for slice in "${slices[@]}"; do
+  /usr/bin/swiftc -swift-version 5 -parse-as-library -O -warnings-as-errors \
+    -target "$slice-apple-macosx12.0" -framework AppKit -framework ApplicationServices -framework CryptoKit -framework Security \
+    PanelStrings.swift PanelText.swift Model.swift ObsDiscovery.swift HostController.swift ShowMe.swift Panel.swift Main.swift \
+    -o "$app/Contents/MacOS/Fadester Companion-$slice"
+  panel_slices+=("$app/Contents/MacOS/Fadester Companion-$slice")
+done
+/usr/bin/lipo -create "${panel_slices[@]}" -output "$app/Contents/MacOS/Fadester Companion"
+rm -f "${panel_slices[@]}"
 if [[ "$mode" != --ui-only ]]; then
   dotnet="${DOTNET:-}"
   if [[ -z "$dotnet" ]]; then
@@ -108,21 +117,33 @@ if [[ "$mode" != --ui-only ]]; then
     vjster_obs="$repo/com.jbrick2070.vjster.sdPlugin/bin/obs"
   fi
   cp "$vjster_obs/player.html" "$vjster_obs/player.js" "$resources/vjster/obs/"
-  "$dotnet" publish "$repo/tourbox/macos/host/FadesterMacHost.csproj" -c Release -r "$rid" --self-contained true \
-    -p:PublishSingleFile=true -p:DebugType=None "-p:Version=$companion_version" -p:IncludeSourceRevisionInInformationalVersion=false \
-    -o "$resources/runtime" --nologo
-  bash "$repo/tourbox/macos/input/build.sh"
+  publish_host() { # runtime identifier, folder
+    "$dotnet" publish "$repo/tourbox/macos/host/FadesterMacHost.csproj" -c Release -r "$1" --self-contained true \
+      -p:PublishSingleFile=true -p:DebugType=None "-p:Version=$companion_version" -p:IncludeSourceRevisionInInformationalVersion=false \
+      -o "$2" --nologo
+  }
+  if [[ "$store" == 1 ]]; then
+    publish_host osx-arm64 "$resources/host-arm64"
+    publish_host osx-x64 "$resources/host-x64"
+    hosts=("$resources/host-arm64/FadesterMacHost" "$resources/host-x64/FadesterMacHost")
+    native_host="$resources/host-$([[ "$architecture" == arm64 ]] && echo arm64 || echo x64)/FadesterMacHost"
+  else
+    publish_host "$rid" "$resources/runtime"
+    hosts=("$resources/runtime/FadesterMacHost"); native_host="${hosts[0]}"
+  fi
+  FADESTER_UNIVERSAL="$store" bash "$repo/tourbox/macos/input/build.sh"
   /usr/bin/ditto "$repo/tourbox/macos/input/build/Fadester Companion Shortcuts.app" "$resources/runtime/Fadester Companion Shortcuts.app"
   # The native T-bar helper uses Accessibility, which the store edition cannot have.
   if [[ "$store" == 0 ]]; then
     bash "$repo/tourbox/macos/native/build.sh"
     /usr/bin/ditto "$repo/tourbox/macos/native/build/Fadester Companion T-bar.app" "$resources/runtime/Fadester Companion T-bar.app"
   fi
-  /usr/bin/codesign --force --sign - --identifier io.github.jbrick2070.fadester-tourbox.host "$resources/runtime/FadesterMacHost"
+  for one in "${hosts[@]}"; do /usr/bin/codesign --force --sign - --identifier io.github.jbrick2070.fadester-tourbox.host "$one"; done
   mkdir -p "$resources/runtime-notices"
   sdkroot="${DOTNET_ROOT:-$(dirname "$dotnet")}"
   cp "$sdkroot/LICENSE.txt" "$sdkroot/ThirdPartyNotices.txt" "$resources/runtime-notices/"
-  "$resources/runtime/FadesterMacHost" --self-test
+  # This Mac runs its own architecture's host (the other is checked by its build and its signature).
+  "$native_host" --self-test
   if [[ "$store" == 0 ]]; then "$resources/runtime/Fadester Companion T-bar.app/Contents/MacOS/FadesterNativeSlider" --self-test; fi
   "$resources/runtime/Fadester Companion Shortcuts.app/Contents/MacOS/FadesterMacShortcuts" --self-test --map "$resources/presets/map.json"
 fi
@@ -153,7 +174,7 @@ if [[ -n "$sign_identity" ]]; then
     -c "Add :com.apple.developer.team-identifier string $team" "$panel_entitlements"
   cp "$profile" "$app/Contents/embedded.provisionprofile"
 fi
-"${sign[@]}" --entitlements "$PWD/store/host.entitlements" --identifier "$store_id.host" "$resources/runtime/FadesterMacHost"
+for one in "${hosts[@]}"; do "${sign[@]}" --entitlements "$PWD/store/host.entitlements" --identifier "$store_id.host" "$one"; done
 "${sign[@]}" --entitlements "$PWD/store/child.entitlements" "$resources/runtime/Fadester Companion Shortcuts.app"
 "${sign[@]}" --entitlements "$panel_entitlements" "$app"
 /usr/bin/codesign --verify --deep --strict "$app"
@@ -168,9 +189,15 @@ for key in com.apple.security.app-sandbox com.apple.security.network.client com.
   com.apple.security.files.user-selected.read-only com.apple.security.files.bookmarks.app-scope; do
   test "$(entitled "$app" "$key")" = true || { echo "The store panel lacks $key" >&2; exit 1; }
 done
-for child in "$resources/runtime/FadesterMacHost" "$resources/runtime/Fadester Companion Shortcuts.app"; do
+for child in "${hosts[@]}" "$resources/runtime/Fadester Companion Shortcuts.app"; do
   test "$(entitled "$child" com.apple.security.inherit)" = true || { echo "$child does not inherit the sandbox" >&2; exit 1; }
 done
-test "$(entitled "$resources/runtime/FadesterMacHost" com.apple.security.cs.allow-jit)" = true || { echo "The host lacks allow-jit" >&2; exit 1; }
+for one in "${hosts[@]}"; do test "$(entitled "$one" com.apple.security.cs.allow-jit)" = true || { echo "$one lacks allow-jit" >&2; exit 1; }; done
+# Universal: both chips in the panel and the Shortcuts helper, and each host for its own.
+for program in "$app/Contents/MacOS/Fadester Companion" "$resources/runtime/Fadester Companion Shortcuts.app/Contents/MacOS/FadesterMacShortcuts"; do
+  test "$(/usr/bin/lipo -archs "$program")" = "arm64 x86_64" || test "$(/usr/bin/lipo -archs "$program")" = "x86_64 arm64" || { echo "$program is not universal" >&2; exit 1; }
+done
+test "$(/usr/bin/lipo -archs "$resources/host-arm64/FadesterMacHost")" = arm64 && test "$(/usr/bin/lipo -archs "$resources/host-x64/FadesterMacHost")" = x86_64
+test ! -e "$resources/runtime/FadesterMacHost" || { echo "The universal store build keeps its hosts in host-arm64 and host-x64" >&2; exit 1; }
 test "$(/usr/libexec/PlistBuddy -c 'Print :FadesterEdition' "$app/Contents/Info.plist")" = store
-echo "Built the Mac App Store edition $app ($architecture, $store_id), $([[ -n "$sign_identity" ]] && echo "signed by $sign_identity" || echo "ad-hoc signed: for testing, not for upload")."
+echo "Built the Mac App Store edition $app (universal: arm64 and x86_64, $store_id), $([[ -n "$sign_identity" ]] && echo "signed by $sign_identity" || echo "ad-hoc signed: for testing, not for upload")."

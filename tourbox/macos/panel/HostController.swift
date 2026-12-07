@@ -22,7 +22,18 @@ enum Edition: String {
 struct RuntimePaths {
     let resources: URL
     var edition: Edition = .current
-    var host: URL { resources.appendingPathComponent("runtime/FadesterMacHost") }
+    /// The .NET host. The universal store build carries one per architecture (.NET makes no universal single-file
+    /// program), in host-arm64 and host-x64 beside runtime, so the host's ../vjster/obs still finds the OBS page; the
+    /// download edition, built for one chip, has it in runtime.
+    var host: URL {
+        let perArchitecture = resources.appendingPathComponent("\(RuntimePaths.hostFolder)/FadesterMacHost")
+        return FileManager.default.fileExists(atPath: perArchitecture.path) ? perArchitecture : resources.appendingPathComponent("runtime/FadesterMacHost")
+    }
+    #if arch(arm64)
+    static let hostFolder = "host-arm64"
+    #else
+    static let hostFolder = "host-x64"
+    #endif
     /// The native T-bar helper; nil in the edition without it (the store edition).
     var native: URL? { edition.usesAccessibility ? resources.appendingPathComponent("runtime/Fadester Companion T-bar.app") : nil }
     var input: URL { resources.appendingPathComponent("runtime/Fadester Companion Shortcuts.app") }

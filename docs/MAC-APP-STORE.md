@@ -58,7 +58,9 @@ harmless.
    start without Accessibility, and the cue hint drops the Accessibility clause (`macCueHintStore`, 13 languages);
    bundle identifier `io.github.jbrick2070.fadester-companion` (override with `FADESTER_STORE_BUNDLE_ID`; **not yet
    registered**), its Shortcuts helper `<id>.shortcuts`, the host `<id>.host`; `LSApplicationCategoryType` Utilities;
-   build number from `FADESTER_BUILD_NUMBER`. The self-tests run before the sandbox is applied; the build checks
+   build number from `FADESTER_BUILD_NUMBER`. Universal (2026-12-06): the panel and the Shortcuts helper hold both
+   chips; .NET makes no universal single-file program, so the app carries one host per chip (`host-arm64`,
+   `host-x64`), and `RuntimePaths.host` picks this Mac's. The self-tests run before the sandbox is applied; the build checks
    each part's entitlements and that the helper is absent. `--sign "Apple Distribution: …" --profile <file>` signs
    for upload: it embeds the profile and adds its application and team identifiers to the panel's entitlements.
 2. **OBS password without reading OBS's files**: done. Only in the store edition (`Edition.keepsPassword`,

@@ -14,8 +14,8 @@ uploaded**: the owner reviews it first and approves each upload and the submissi
 - **Age rating:** 4+ (no objectionable content, no web browsing, no user-generated content).
 - **Price:** Free.
 - **Support URL:** https://jbrick2070.github.io/streamdeck-fadester/help/
-- **Privacy policy URL:** needed for every app, even one that collects nothing. Proposed: a short page in the help,
-  "Fadester Companion collects no data" (not written yet: the owner decides where it lives).
+- **Privacy policy URL:** https://github.com/jbrick2070/streamdeck-fadester/blob/main/docs/PRIVACY.md (the same page as
+  the Microsoft Store listing; it covers the Mac App Store edition since 2026-12-06).
 
 ## Description
 
@@ -88,8 +88,8 @@ A demo video of a real TourBox may be asked for (docs/MAC-APP-STORE.md, Risks): 
 
 ## Before submitting (owner)
 
-- Build for both chips, or make the host and helpers universal, before the upload (the build is for this Mac's chip).
-- Version: the record says 1.0; the app's `CFBundleShortVersionString` is the Companion version (1.8.1). Change the
-  record's version to match, or the upload is refused.
+- The store build is universal (`build.sh --store`): the panel and the Shortcuts helper hold both chips, and the app
+  carries a .NET host for each (`host-arm64`, `host-x64`). Only the Apple silicon host was run on the build Mac.
+- Version: the record's version is set to 1.8.1, the app's `CFBundleShortVersionString`.
 - Try the signed store build by hand once: Connect to OBS (password and folder), the T-bar with Midi Fadester, the
   preset save to Downloads.

@@ -1,6 +1,6 @@
 # Paste this into Claude Code on the other Mac
 
-You are continuing work on my repo **jbrick2070/streamdeck-fadester** (Fadester for OBS, Fadester Companion and the Fadester Suite). Clone it and check out the branch **`feat/mac-suite-installer`**. Run `npm ci` in the repo before any of its Node checks. Read `installer/macos/README.md` and `docs/MAC-APP-STORE.md` first; they describe everything below in detail.
+You are continuing work on my repo **jbrick2070/streamdeck-fadester** (Fadester for OBS, Fadester Companion and the Fadester Suite). Clone it and work on **`main`**, the repo's only branch (pull it first if you cloned earlier). Run `npm ci` in the repo before any of its Node checks. Read `installer/macos/README.md` and `docs/MAC-APP-STORE.md` first; they describe everything below in detail.
 
 ## Goal
 
@@ -69,7 +69,7 @@ Follow `docs/MAC-APP-STORE.md` → "The plan":
 
 ## Rules
 
-- Work on the `feat/mac-suite-installer` branch. Commit as you go; push only when I say so.
+- Work directly on `main`; make no other branches. Commit as you go; push only when I say so.
 - Never close OBS, Stream Deck or Fadester Companion yourself; ask me.
 - Never type my passwords or app-specific passwords; I do that.
 - Don't change sharing or settings on my Apple accounts beyond what a step above says, and ask first.

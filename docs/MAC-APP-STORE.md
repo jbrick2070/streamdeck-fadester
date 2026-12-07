@@ -3,6 +3,7 @@
 Status, 2026-12-06: the store build exists (`tourbox/macos/panel/build.sh --store`, ad-hoc signed and tested), with
 its "Connect to OBS" step (2). The owner has the store certificates and is registering the bundle identifier, the
 provisioning profile and the App Store Connect record. Still to do: store signing (5) and App Store Connect (6).
+Listing materials (description, privacy, review notes, screenshots): `tourbox/macos/panel/store/LISTING.md`.
 
 ## The short answer
 

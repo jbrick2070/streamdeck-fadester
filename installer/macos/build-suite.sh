@@ -91,6 +91,20 @@ if [ -z "$sd" ]; then
   fetch "$(json "$win_pins" components.fadesterForObs.url)" "$sd" "$(json "$win_pins" components.fadesterForObs.sha256)"
 fi
 [ -f "$sd" ] || { echo "Not found: $sd" >&2; exit 1; }
+# Notarization looks inside the .streamDeckPlugin (a ZIP): with --sign-app every Mac program in it (koffi's darwin
+# .node files) is signed with Developer ID, the hardened runtime and a timestamp, and the ZIP is made again with the
+# same layout. The pinned download is checked before this; Stream Deck reads the plugin as before.
+if [ -n "$sign_app" ]; then
+  mkdir -p "$work/sd-unzip"
+  /usr/bin/ditto -x -k "$sd" "$work/sd-unzip"
+  while IFS= read -r -d '' file; do
+    /usr/bin/file -b "$file" | /usr/bin/grep -q 'Mach-O' || continue
+    /usr/bin/codesign --force --options runtime --timestamp --sign "$sign_app" "$file"
+    /usr/bin/codesign --verify --strict "$file"
+  done < <(/usr/bin/find "$work/sd-unzip" -type f -print0)
+  (cd "$work/sd-unzip" && /usr/bin/zip -q -r -X -y "$work/sd-signed.zip" .)
+  sd="$work/sd-signed.zip"
+fi
 mkdir -p "$work/sd-root/Library/Application Support/Fadester Suite"
 /bin/cat "$sd" > "$work/sd-root/Library/Application Support/Fadester Suite/$sd_name"
 /usr/bin/pkgbuild --quiet --root "$work/sd-root" --install-location / \

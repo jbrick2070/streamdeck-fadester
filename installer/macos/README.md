@@ -23,7 +23,7 @@ installer/macos/setup-app/build.sh out/Fadester-Suite-<version>-macOS.pkg out \
   --sign "Developer ID Application: NAME (TEAMID)" --notarize <notarytool profile>
 ```
 
-`--sign-app` re-signs every program inside (the OBS plugins, Fadester Companion and its helpers) with the hardened
+`--sign-app` re-signs every program inside (the OBS plugins, Fadester Companion and its helpers, and the Mac `.node` files in the Stream Deck plugin) with the hardened
 runtime and a timestamp (`signing/sign-tree.sh`; the .NET host gets `signing/dotnet-host.entitlements`), because
 notarization refuses ad-hoc code; the plugin components are then rebuilt with their own identifier, version and
 scripts. Notarizing needs a notarytool profile, made once by the owner:

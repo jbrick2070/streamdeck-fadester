@@ -31,7 +31,7 @@ In the Mac App Store edition, a password you type is kept in the Mac's Keychain;
 - **To OBS Studio:** Fadester Companion connects to OBS's WebSocket server on the same computer only. It refuses any other address. It signs in with the password the way OBS requires, then sends OBS the commands you give with your game controller, TourBox or Stream Deck: scenes, transitions, the T-bar, volume, media and filters.
 - **To the VJster extension:** if you turn on VJster, Fadester Companion accepts a connection from the VJster extension in Chrome on this computer only (`127.0.0.1`), to set the speed and quality of the video playing there.
 
-It makes no connection to the internet. Links in the app open in your web browser when you choose them. Microsoft and Apple may collect data about installs and crashes through their operating systems and stores under their own privacy statements; Fadester Companion itself does not.
+The Companion app's connections to OBS and VJster are local. Links in the app open in your web browser when you choose them; OBS, your browser, the VJster extension and video services operate under their own privacy policies. Microsoft and Apple may collect data about installs and crashes through their operating systems and stores under their own privacy statements; Fadester Companion itself does not.
 
 ## Children
 

@@ -4,7 +4,7 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
-### Getting the rest of the suite from Fadester Companion
+### Fadester Companion 1.8.2 for Windows — getting the rest of the suite
 
 #### Added
 - **Fadester Companion (Windows, every edition including the Microsoft Store one):** while Fadester Suite Setup has something for this PC (Midi Fadester or Playlister not in OBS, or Stream Deck or OpenDeck without Fadester for OBS), the Setup tab starts with "Midi Fadester, Playlister and Fadester for OBS come free in one setup. **Download Fadester Suite Setup**", in all 13 languages. The link opens the newest Suite Setup in the default browser; the Companion itself downloads and runs nothing, so the Store edition only links out. After the click, a line under it says what to do next, including Windows SmartScreen's **More info** and **Run anyway**. The link goes by itself within 5 s once every part is there, so a PC set up by Suite Setup never sees it. Suite Setup already leaves the Store edition alone ("Microsoft Store edition installed: it updates itself") and installs the rest.

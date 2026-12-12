@@ -1,8 +1,6 @@
 # Fadester Companion: Store listings in twelve more languages
 
-The same listing as [LISTING.md](LISTING.md), for version 1.8.1. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
-
-The What's new lines for 1.8.1 were written on 3 December 2026, from the changelog and the window's own words (`PanelText.cs`, `PanelExtraText.cs`: OBS cold-start T-bar sign-in fix with Midi Fadester, plus 1.8.0 VJster video loop on Menu and TourBox Side + Knob, A–B loop, Chrome Side Panel, Midi Fadester 1.8.0 Loop, and Fadester Help).
+The same listing as [LISTING.md](LISTING.md), for version 1.8.2. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
 
 ## Deutsch (de)
 
@@ -22,12 +20,9 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 
 **Short description:** Ihr Gamecontroller als Bildmischer für OBS Studio: ein echter T-Bar am rechten Trigger, Szenen auf dem Steuerkreuz, Musik am linken Trigger.
 
-**What's new:** Version 1.8.1:
+**What's new:** Version 1.8.2
 
-- Behebt die T-Bar-Anmeldung mit Midi Fadester beim Kaltstart von OBS: Wenn Fadester Companion bereits läuft, bevor OBS Studio geöffnet wird, wartet es nun kurz, bis OBS Szenen und Docks geladen hat, statt den T-Bar bis Stopp und Start abzuschalten.
-- VJster-Videoschleife auf jedem Controller: Drücken Sie „Menü“ auf einem Xbox- oder XInput-Gamecontroller oder halten Sie am TourBox „Side“ und drücken Sie den erhöhten Knob, um das aktuelle YouTube-Video in Chrome oder in der OBS-Browserquelle von VJster in Schleife zu schalten oder zu beenden.
-- Die A–B-Schleife (A setzen, B setzen, löschen) steht in der Tastenliste des Gamecontrollers und im Tour-Menü des TourBox bereit.
-- Arbeitet mit der Chrome-Seitenleiste von VJster 1.8.0 und der Loop-Steuerung von Midi Fadester 1.8.0 (APC40 mkII Shift + Play und Fadester Desk) zusammen, mit aktualisierten Fadester-Hilfe-Links in allen 13 Sprachen.
+Fehlen Plug-ins für OBS oder Ihren Controller, finden Sie im Tab „Einrichtung“ jetzt einen Link zum Download von Fadester Suite Setup. Der Link öffnet sich im Browser und verschwindet nach der Installation der Plug-ins. Die Anleitung ist in allen 13 Sprachen verfügbar.
 
 **Product features**
 
@@ -61,12 +56,9 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **Short description:** Tu mando de juego, ahora un mezclador de vídeo para OBS Studio: un T-bar de verdad en el gatillo derecho, escenas en la cruceta y música en el gatillo izquierdo.
 
-**What's new:** Versión 1.8.1:
+**What's new:** Versión 1.8.2
 
-- Corrige el inicio de sesión del T-bar con Midi Fadester al abrir OBS en frío: si Fadester Companion ya está abierto antes que OBS Studio, ahora espera brevemente mientras OBS termina de cargar escenas y paneles en lugar de dejar el T-bar desactivado hasta Detener e Iniciar.
-- Bucle de vídeo de VJster en cada mando: pulsa Menú en un mando de Xbox o XInput, o mantén Side y pulsa el Knob elevado de la TourBox, para activar o desactivar el bucle del clip actual de YouTube en Chrome o en la fuente de navegador de OBS de VJster.
-- El bucle A–B (fijar A, fijar B, borrar) está disponible en la lista de botones del mando de juego y en el menú Tour de la TourBox.
-- Funciona junto con el panel lateral de Chrome de VJster 1.8.0 y los controles de bucle de Midi Fadester 1.8.0 (APC40 mkII Shift + Play y el panel Fadester Desk), con enlaces actualizados de la Ayuda de Fadester en los 13 idiomas.
+Si faltan complementos para OBS o tu mando, la pestaña Configuración ahora ofrece un enlace para descargar Fadester Suite Setup en el navegador. El enlace desaparece cuando los complementos están instalados. Las instrucciones están disponibles en los 13 idiomas.
 
 **Product features**
 
@@ -100,12 +92,9 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
 
-**What's new:** Version 1.8.1 :
+**What's new:** Version 1.8.2
 
-- Corrige la connexion du T-bar avec Midi Fadester au démarrage à froid d’OBS : lorsque Fadester Companion est déjà ouvert avant OBS Studio, il attend désormais brièvement qu’OBS finisse de charger ses scènes et ses panneaux au lieu de désactiver le T-bar jusqu’à Arrêter puis Démarrer.
-- Lecture vidéo en boucle VJster sur chaque manette : appuyez sur Menu sur une manette Xbox ou XInput, ou maintenez Side et appuyez sur le bouton surélevé de la TourBox, pour activer ou arrêter la boucle du clip YouTube en cours dans Chrome ou dans la source Navigateur web d’OBS de VJster.
-- La boucle A–B (définir A, définir B, effacer) est disponible dans la liste des boutons de la manette de jeu et dans le menu Tour de la TourBox.
-- Fonctionne avec le panneau latéral Chrome de VJster 1.8.0 et les commandes de boucle de Midi Fadester 1.8.0 (Shift + Play sur l’APC40 mkII et le panneau Fadester Desk), avec les liens de l’Aide Fadester mis à jour dans les 13 langues.
+Si des extensions pour OBS ou votre contrôleur manquent, vous pouvez maintenant télécharger Fadester Suite Setup depuis l’onglet de configuration. Le lien s’ouvre dans votre navigateur et disparaît une fois les extensions installées. Les instructions sont disponibles dans les 13 langues.
 
 **Product features**
 
@@ -139,12 +128,9 @@ Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni s
 
 **Short description:** Il tuo controller di gioco diventa un mixer video per OBS Studio: un vero T-bar sul grilletto destro, le scene sul D-pad, la musica sul grilletto sinistro.
 
-**What's new:** Versione 1.8.1:
+**What's new:** Versione 1.8.2
 
-- Risolve l’accesso del T-bar con Midi Fadester all’avvio a freddo di OBS: quando Fadester Companion è già aperto prima di OBS Studio, ora attende brevemente che OBS finisca di caricare scene e pannelli invece di lasciare il T-bar disattivato fino a Ferma e Avvia.
-- Loop video VJster su ogni controller: premi Menu su un controller Xbox o XInput, oppure tieni Side e premi la manopola rialzata della TourBox, per attivare o disattivare il loop del clip YouTube attuale in Chrome o nella sorgente browser di OBS di VJster.
-- Il loop A–B (imposta A, imposta B, cancella) è disponibile nell’elenco pulsanti del controller di gioco e nel menu Tour della TourBox.
-- Funziona insieme al pannello laterale di Chrome di VJster 1.8.0 e ai controlli di loop di Midi Fadester 1.8.0 (APC40 mkII Shift + Play e il pannello Fadester Desk), con collegamenti della guida di Fadester aggiornati in tutte le 13 lingue.
+Se mancano plug-in per OBS o per il controller, ora puoi scaricare Fadester Suite Setup dalla scheda di configurazione. Il link si apre nel browser e scompare dopo l’installazione dei plug-in. Le istruzioni sono disponibili in tutte e 13 le lingue.
 
 **Product features**
 
@@ -178,12 +164,9 @@ WebSocket サーバーを有効にした OBS Studio が必要です（ツール 
 
 **Short description:** ゲームコントローラーが OBS Studio のビデオスイッチャーに。右トリガーは本物の T バー、十字キーでシーン、左トリガーで音楽。
 
-**What's new:** バージョン 1.8.1：
+**What's new:** バージョン 1.8.2
 
-- OBS のコールドスタート時における Midi Fadester 経由の T バー接続を修正しました：OBS Studio を開く前から Fadester Companion が起動している場合、停止と開始を行うまで T バーがオフになる代わりに、OBS がシーンとドックを読み終えるまで少し待つようになりました。
-- すべてのコントローラーで VJster の動画ループ再生に対応：Xbox または XInput ゲームコントローラーの Menu を押すか、TourBox の Side を押しながら高い Knob を押すと、Chrome または VJster の OBS ブラウザソースで再生中の YouTube クリップのループ再生を切り替えます。
-- A–B ループ（A を設定、B を設定、解除）をゲームコントローラーのボタン一覧と TourBox の Tour メニューから選べます。
-- VJster 1.8.0 の Chrome サイドパネル、Midi Fadester 1.8.0 のループ操作（APC40 mkII の Shift + Play と Fadester Desk ドック）、全 13 言語の更新された Fadester ヘルプと連携します。
+OBS やコントローラー用のプラグインが不足している場合、設定タブに Fadester Suite Setup のダウンロードリンクが表示されるようになりました。リンクはブラウザーで開き、プラグインのインストールが完了するとタブから消えます。手順は全 13 言語で確認できます。
 
 **Product features**
 
@@ -217,12 +200,9 @@ WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket �
 
 **Short description:** 게임 컨트롤러가 OBS Studio용 비디오 스위처로: 오른쪽 트리거는 진짜 T바, 십자키는 장면, 왼쪽 트리거는 음악.
 
-**What's new:** 버전 1.8.1:
+**What's new:** 버전 1.8.2
 
-- OBS 콜드 스타트 시 Midi Fadester를 통한 T바 연결 문제를 수정했습니다: OBS Studio를 열기 전에 Fadester Companion이 이미 실행 중이면, 중지 후 다시 시작할 때까지 T바가 꺼진 채로 남는 대신 OBS가 장면과 독을 모두 불러올 때까지 잠시 기다립니다.
-- 모든 컨트롤러에서 VJster 동영상 반복 재생 지원: Xbox 또는 XInput 게임 컨트롤러의 Menu를 누르거나, TourBox에서 Side를 누른 채 돌출된 노브를 누르면 Chrome 또는 VJster의 OBS 브라우저 소스에서 재생 중인 YouTube 클립의 반복 재생을 켜거나 끕니다.
-- 게임 컨트롤러 버튼 목록과 TourBox의 Tour 메뉴에서 A–B 반복(A 지정, B 지정, 해제)을 고를 수 있습니다.
-- VJster 1.8.0의 Chrome 측면 패널, Midi Fadester 1.8.0의 반복 제어(APC40 mkII Shift + Play와 Fadester Desk 독), 13개 언어의 업데이트된 Fadester 도움말과 함께 작동합니다.
+OBS 또는 컨트롤러용 플러그인이 없으면 이제 설정 탭에 Fadester Suite Setup 다운로드 링크가 표시됩니다. 링크는 브라우저에서 열리며 플러그인을 설치하면 설정 탭에서 사라집니다. 설치 안내는 13개 언어로 제공됩니다.
 
 **Product features**
 
@@ -256,12 +236,9 @@ Fadester Companion превращает контроллеры, которые �
 
 **Short description:** Ваш геймпад — теперь видеомикшер для OBS Studio: настоящий T-bar на правом триггере, сцены на крестовине, музыка на левом триггере.
 
-**What's new:** Версия 1.8.1:
+**What's new:** Версия 1.8.2
 
-- Исправлено подключение T-bar через Midi Fadester при холодном запуске OBS: если Fadester Companion уже запущен до открытия OBS Studio, он теперь коротко ждёт, пока OBS загрузит сцены и панели, вместо того чтобы отключать T-bar до нажатия «Остановить» и «Запустить».
-- Повтор видео VJster на каждом контроллере: нажмите Menu на геймпаде Xbox или XInput либо удерживайте Side и нажмите выступающую ручку на TourBox, чтобы включить или выключить повтор текущего ролика YouTube в Chrome или в источнике «Браузер» OBS от VJster.
-- Повтор отрезка A–B (задать A, задать B, сбросить) доступен в списке действий кнопок геймпада и в меню Tour на TourBox.
-- Работает вместе с боковой панелью VJster 1.8.0 в Chrome, управлением повтором в Midi Fadester 1.8.0 (Shift + Play на APC40 mkII и панель Fadester Desk) и обновлёнными ссылками Справки Fadester на всех 13 языках.
+Если для OBS или контроллера не хватает плагинов, на вкладке настройки теперь появляется ссылка для скачивания Fadester Suite Setup. Ссылка открывается в браузере и исчезает после установки плагинов. Инструкции доступны на всех 13 языках.
 
 **Product features**
 
@@ -295,12 +272,9 @@ OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 通信，
 
 **Short description:** 你的游戏手柄，变身 OBS Studio 视频切换台：右扳机是真正的 T-bar，方向键切换场景，左扳机控制音乐。
 
-**What's new:** 版本 1.8.1：
+**What's new:** 版本 1.8.2
 
-- 修复 OBS 冷启动时通过 Midi Fadester 连接 T-bar 的问题：当 Fadester Companion 在打开 OBS Studio 之前就已运行时，现在会短暂等待 OBS 完成加载场景和停靠窗口，而不再将 T-bar 锁定为关闭直到点击“停止”再“启动”。
-- 每个控制器均可控制 VJster 视频循环：按 Xbox 或 XInput 游戏手柄上的 Menu，或在 TourBox 上按住 Side 再按凸起旋钮，即可在 Chrome 或 VJster 的 OBS 浏览器源中开启或关闭当前 YouTube 视频的循环播放。
-- 游戏手柄按钮列表和 TourBox 的 Tour 菜单中提供 A–B 循环（设 A、设 B、清除）。
-- 与 VJster 1.8.0 的 Chrome 侧边栏、Midi Fadester 1.8.0 的循环控制（APC40 mkII 的 Shift + Play 与 Fadester Desk 停靠窗口）以及全部 13 种语言的更新版 Fadester 帮助协同工作。
+如果缺少 OBS 或控制器插件，设置选项卡现在会显示 Fadester Suite Setup 下载链接。点击链接即可在浏览器中下载，插件安装完成后链接会自动消失。安装说明支持全部 13 种语言。
 
 **Product features**
 
@@ -334,12 +308,9 @@ OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，
 
 **Short description:** 你的遊戲控制器，變身 OBS Studio 視訊切換台：右扳機是真正的 T-bar，十字鍵切換場景，左扳機控制音樂。
 
-**What's new:** 版本 1.8.1：
+**What's new:** 版本 1.8.2
 
-- 修正 OBS 冷啟動時透過 Midi Fadester 連線 T-bar 的問題：當 Fadester Companion 在開啟 OBS Studio 之前就已執行時，現在會短暫等待 OBS 完成載入場景與停駐面板，而不再將 T-bar 鎖定為關閉直到按下「停止」再「啟動」。
-- 每個控制器皆可控制 VJster 影片循環：按 Xbox 或 XInput 遊戲控制器上的 Menu，或在 TourBox 上按住 Side 再按凸起旋鈕，即可在 Chrome 或 VJster 的 OBS 瀏覽器來源中開啟或關閉目前 YouTube 影片的循環播放。
-- 遊戲控制器按鈕清單與 TourBox 的 Tour 選單中提供 A–B 循環（設 A、設 B、清除）。
-- 與 VJster 1.8.0 的 Chrome 側邊欄、Midi Fadester 1.8.0 的循環控制（APC40 mkII 的 Shift + Play 與 Fadester Desk 停駐面板）以及全部 13 種語言的更新版 Fadester 說明協同運作。
+如果缺少 OBS 或控制器外掛程式，設定分頁現在會顯示 Fadester Suite Setup 下載連結。按一下連結即可透過瀏覽器下載，安裝完外掛程式後連結會自動消失。安裝說明提供全部 13 種語言版本。
 
 **Product features**
 
@@ -373,12 +344,9 @@ Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Ser
 
 **Short description:** Je gamecontroller als beeldmixer voor OBS Studio: een echte T-bar op de rechtertrigger, scènes op de D-pad, muziek op de linkertrigger.
 
-**What's new:** Versie 1.8.1:
+**What's new:** Versie 1.8.2
 
-- Opgelost: T-bar-aanmelding via Midi Fadester bij een koude start van OBS: als Fadester Companion al draait voordat OBS Studio wordt geopend, wacht de app nu even tot OBS scènes en docks heeft geladen in plaats van de T-bar uit te schakelen tot Stoppen en Starten.
-- VJster-video herhalen op elke controller: druk op Menu op een Xbox- of XInput-gamecontroller, of houd op de TourBox Side vast en druk op de verhoogde Knob, om het herhalen van de huidige YouTube-clip in Chrome of in de OBS-browserbron van VJster aan of uit te zetten.
-- De A–B-lus (A instellen, B instellen, wissen) staat in de knoppenlijst van de gamecontroller en in het Tour-menu van de TourBox.
-- Werkt samen met het Chrome-zijpaneel van VJster 1.8.0, de lusknoppen van Midi Fadester 1.8.0 (APC40 mkII Shift + Play en het Fadester Desk-paneel) en bijgewerkte Fadester Help-koppelingen in alle 13 talen.
+Ontbreken er plug-ins voor OBS of je controller? Dan vind je op het tabblad voor de installatie nu een downloadlink voor Fadester Suite Setup. De link opent in je browser en verdwijnt zodra de plug-ins zijn geïnstalleerd. De instructies zijn beschikbaar in alle 13 talen.
 
 **Product features**
 
@@ -412,12 +380,9 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
 
-**What's new:** Versão 1.8.1:
+**What's new:** Versão 1.8.2
 
-- Corrigido o início de sessão do T-bar com o Midi Fadester ao abrir o OBS do zero: quando o Fadester Companion já está aberto antes do OBS Studio, ele agora aguarda brevemente enquanto o OBS termina de carregar cenas e painéis, em vez de deixar o T-bar desligado até clicar em Parar e Iniciar.
-- Loop de vídeo do VJster em todos os controles: pressione Menu em um controle Xbox ou XInput, ou segure Side e pressione o Knob elevado do TourBox, para ativar ou desativar o loop do clipe atual do YouTube no Chrome ou na Fonte de navegador do OBS do VJster.
-- O loop A–B (definir A, definir B, limpar) está disponível na lista de botões do controle de jogo e no menu Tour do TourBox.
-- Funciona em conjunto com o painel lateral do Chrome do VJster 1.8.0, os controles de loop do Midi Fadester 1.8.0 (Shift + Play no APC40 mkII e o painel Fadester Desk) e os links atualizados da Ajuda do Fadester nos 13 idiomas.
+Se faltarem plugins para o OBS ou para o controle, a aba de configuração agora mostra um link para baixar o Fadester Suite Setup. O link abre no navegador e desaparece após a instalação dos plugins. As instruções estão disponíveis nos 13 idiomas.
 
 **Product features**
 
@@ -451,12 +416,9 @@ WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Aya
 
 **Short description:** Oyun kumandanız artık OBS Studio için bir görüntü mikseri: sağ tetikte gerçek bir T-bar, D-pad'de sahneler, sol tetikte müzik.
 
-**What's new:** Sürüm 1.8.1:
+**What's new:** Sürüm 1.8.2
 
-- OBS soğuk başlatılırken Midi Fadester üzerinden T-bar bağlantısı düzeltildi: Fadester Companion, OBS Studio açılmadan önce zaten çalışıyorsa, Durdur ve Başlat yapılana kadar T-bar'ı kapalı bırakmak yerine OBS sahneleri ve panelleri yükleyene kadar kısa bir süre bekler.
-- Her kumandada VJster video döngüsü: Chrome'da veya VJster'ın OBS Tarayıcı Kaynağı'nda oynayan YouTube klibinin döngüsünü açmak ya da kapatmak için bir Xbox veya XInput oyun kumandasında Menu düğmesine basın ya da TourBox'ta Side'ı basılı tutup yükseltilmiş Knob'a basın.
-- A–B döngüsü (A seç, B seç, temizle) oyun kumandası düğme listesinde ve TourBox'ın Tour menüsünde bulunur.
-- VJster 1.8.0'ın Chrome yan paneli, Midi Fadester 1.8.0'ın döngü kontrolleri (APC40 mkII Shift + Play ve Fadester Desk paneli) ve 13 dilin tamamında güncellenmiş Fadester Yardım bağlantılarıyla birlikte çalışır.
+OBS veya oyun kumandanız için eksik eklentiler varsa artık ayarlar sekmesinde Fadester Suite Setup indirme bağlantısı görünür. Bağlantı tarayıcınızda açılır ve eklentiler yüklendikten sonra kaybolur. Kurulum yönergeleri 13 dilin tamamında sunulur.
 
 **Product features**
 

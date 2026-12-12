@@ -3,8 +3,10 @@ name: Release (draft)
 # Pushing a version tag such as v0.12.14 builds the release packages from that commit and creates a DRAFT GitHub
 # release with them. Nothing is published: a person tests the draft on real hardware, then publishes it.
 # The tag must match package.json and the Fadester for OBS manifest. The Companion version comes from
-# installer/components.json (companion.version), so the suite setup, the Windows ZIP, the Store package and the
-# two Mac app ZIPs (Apple silicon and Intel, built on GitHub's macOS runners) agree.
+# installer/components.json (companion.version), so the suite setups, the Store package and the Mac apps agree.
+# One installer per platform (owner's decision, 2026-12-06): Fadester Suite Setup for Windows (suite-installer.yml
+# attaches it once its tests pass) and for the Mac (the suite-macos job below, a .dmg). The Companion ZIPs are built
+# and tested here as before, but are the setups' inputs, kept as workflow artifacts, not release files.
 on:
   push:
     tags:
@@ -134,7 +136,7 @@ jobs:
         run: node scripts/release-component-versions.mjs "$GITHUB_SHA"
 
   companion:
-    name: Fadester Companion ZIP and Store package
+    name: Fadester Companion (Windows) and Store package
     needs: [companion-version]
     runs-on: windows-2025
     timeout-minutes: 20
@@ -166,13 +168,22 @@ jobs:
           & .\tourbox\build.ps1 -OutDir $out -Version $v
           $build = (Get-ChildItem -LiteralPath $out -Directory -Filter 'build-*' | Select-Object -First 1).FullName + '\Fadester Companion'
           & .\tourbox\store\make-msix.ps1 -Build $build -OutDir $out -Version "$v.0" -Overwrite
-          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
-          Copy-Item -Path (Join-Path $out 'Fadester-Companion-Windows-x64-*.zip') -Destination artifacts
+          New-Item -ItemType Directory -Force -Path artifacts, zip | Out-Null
           Copy-Item -Path (Join-Path $out 'FadesterCompanion_*.msix') -Destination artifacts
+          Copy-Item -Path (Join-Path $out 'Fadester-Companion-Windows-x64-*.zip') -Destination zip
+      # The Microsoft Store package stays a release file until the owner decides about the Store listing.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-companion
           path: artifacts/*
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      # The ZIP is not a release file (Suite Setup installs the Companion); kept here for a person who needs it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: companion-windows-zip
+          path: zip/*
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
@@ -221,17 +232,60 @@ jobs:
           bash tourbox/macos/package.sh "$RUNNER_TEMP/companion"
           mkdir -p artifacts
           cp "$RUNNER_TEMP"/companion/Fadester-Companion-macOS-*.zip artifacts/
+      # The suite-macos job's input, not a release file.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-companion-macos-${{ matrix.arch }}
+          name: companion-macos-${{ matrix.arch }}
           path: artifacts/*
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+
+  suite-macos:
+    name: Fadester Suite Setup (Mac)
+    # The Mac's one installer: this release's Fadester for OBS and both Companion apps (tested above), with the pinned
+    # Midi Fadester and Playlister packages (SHA-256 checked), in Fadester Suite Setup.app on a .dmg
+    # (installer/macos/README.md). Unsigned until Developer ID signing and notarization are set up for CI.
+    needs: [streamdeck, companion-macos]
+    runs-on: macos-15
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: inputs
+          pattern: companion-macos-*
+          merge-multiple: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-streamdeck
+          path: inputs
+      - name: Build the suite package and Fadester Suite Setup (their self-tests run inside)
+        run: |
+          set -euo pipefail
+          one() { local found=(inputs/$1); [ "${#found[@]}" = 1 ] && [ -f "${found[0]}" ] || { echo "Expected one $1 in inputs" >&2; exit 1; }; echo "${found[0]}"; }
+          installer/macos/build-suite.sh "$RUNNER_TEMP/suite" \
+            --companion-arm64 "$(one 'Fadester-Companion-macOS-arm64-*.zip')" \
+            --companion-x64 "$(one 'Fadester-Companion-macOS-x64-*.zip')" \
+            --streamdeck "$(one '*.streamDeckPlugin')"
+          installer/macos/setup-app/build.sh "$RUNNER_TEMP"/suite/Fadester-Suite-*-macOS.pkg artifacts
+          ls artifacts/Fadester-Suite-*-macOS.dmg artifacts/Fadester-Suite-*-macOS.dmg.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-suite-macos
+          path: artifacts/Fadester-Suite-*-macOS.dmg*
           retention-days: 7
           if-no-files-found: error
           compression-level: 0
 
   draft:
     name: Create the draft release
-    needs: [streamdeck, streamdeck-native, companion, companion-macos]
+    needs: [streamdeck, streamdeck-native, companion, suite-macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -252,15 +306,14 @@ jobs:
             # release (suite-installer.yml, its attach job): one table, in one place. Until it has run, this line
             # stands in its place, between the same two markers, so that job replaces it with the table.
             echo "<!-- which-file -->"
-            echo "Which file is for which hardware: the \`.streamDeckPlugin\` file is for a Stream Deck; the Fadester Companion files below are for a TourBox or a game controller. Fadester Suite Setup and the full table are added here when its tests have passed."
+            echo "One installer per computer: on the Mac, \`$(ls Fadester-Suite-*-macOS.dmg)\`; Fadester Suite Setup for Windows and the full table are added here when its tests have passed."
             echo "<!-- /which-file -->"
             echo
-            echo "### Fadester Companion"
+            echo "### Fadester Suite Setup for the Mac"
             echo
-            echo "- Windows: \`$(ls Fadester-Companion-Windows-x64-*.zip)\` (and the Store package \`$(ls FadesterCompanion_*.msix)\`)."
-            echo "- Mac, Apple silicon: \`$(ls Fadester-Companion-macOS-arm64-*.zip)\`. Mac, Intel: \`$(ls Fadester-Companion-macOS-x64-*.zip)\`."
-            echo "  The Mac app is ad-hoc signed and not notarized. Unzip it and move **Fadester Companion.app** to Applications. macOS refuses to open it the first time: try to open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On macOS 14 and older you can instead Control-click the app and choose **Open**, then **Open** again.)"
-            echo "  Verified in CI on both architectures: the build and the app's self-tests. Not yet verified on a real Mac: the window on screen, physical TourBox control and the Accessibility prompt. Fadester Companion keeps a typed OBS password in memory only; Keychain saving (the Fadester for OBS plugin on macOS failed with -25293 in testing) is still unverified."
+            echo "Open \`$(ls Fadester-Suite-*-macOS.dmg)\` and run **Fadester Suite Setup**: it installs Midi Fadester, Playlister, Fadester for OBS (handed to Stream Deck) and Fadester Companion for this Mac's chip, all in your home folder, with no administrator password. Every part starts switched on; switch off what you don't want."
+            echo "It is not signed or notarized yet. macOS refuses to open it the first time: try to open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**."
+            echo "Verified in CI: the Companion apps' self-tests on both architectures, and Setup's own checks. Fadester Companion keeps a typed OBS password in memory only; Keychain saving is still unverified."
             echo
             echo "### Checksums (SHA-256)"
             for f in *; do echo "    $f: $(sha256sum "$f" | cut -d ' ' -f 1)"; done

@@ -2,6 +2,8 @@
 import Foundation
 import CoreFoundation
 import CryptoKit
+import zlib
+import Security
 
 enum PanelFailure: Error, CustomStringConvertible {
     case message(String)
@@ -319,8 +321,7 @@ enum LocalFiles {
     }
     static func password(port: Int, override: String) throws -> String {
         if !override.isEmpty { return override }
-        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json")
-        return try password(port: port, settings: (try? Data(contentsOf: file)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        return try password(port: port, settings: ObsAccess.configData().flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })
     }
     /// OBS's saved password from its obs-websocket settings, when they are for this port with authentication on.
     static func password(port: Int, settings json: [String: Any]?) throws -> String {
@@ -336,10 +337,7 @@ enum LocalFiles {
         return value
     }
     /// OBS's own WebSocket port, from the settings file OBS keeps on this Mac (the one its password is read from); nil when unknown.
-    static func obsPort() -> Int? {
-        let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json")
-        return obsPort(from: try? Data(contentsOf: file))
-    }
+    static func obsPort() -> Int? { obsPort(from: ObsAccess.configData()) }
     static func obsPort(from data: Data?) -> Int? {
         guard let data = data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let number = json["server_port"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
@@ -352,6 +350,139 @@ enum LocalFiles {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions:0o700])
         try settings.encoded().write(to: url, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions:0o600], ofItemAtPath: url.path)
+    }
+}
+
+/// OBS's WebSocket settings file (its port and password). The download edition reads it where OBS keeps it, as always.
+/// The store edition runs in the App Sandbox, where that file is out of reach (docs/MAC-APP-STORE.md, plan item 2): it
+/// reads the file only through the folder the person chose once in an open panel ("Choose OBS settings folder…"),
+/// remembered as a security-scoped bookmark; otherwise the person types the password, which ObsKeychain keeps.
+enum ObsAccess {
+    static let configPath = "Library/Application Support/obs-studio/plugin_config/obs-websocket/config.json"
+    /// The person's own home folder, also in the sandbox (where the home folder Foundation gives is the app's container).
+    static var realHome: URL {
+        if let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir {
+            return URL(fileURLWithPath: String(cString: directory), isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+    }
+    /// OBS's settings folder, where the open panel starts.
+    static var obsFolder: URL { realHome.appendingPathComponent("Library/Application Support/obs-studio", isDirectory: true) }
+    static let bookmarkFile = LocalFiles.support.appendingPathComponent("obs-settings-folder.bookmark")
+    /// obs-websocket's config.json in a chosen folder: obs-studio itself, or its plugin_config or obs-websocket folder.
+    static func configFile(in folder: URL) -> URL? {
+        for relative in ["plugin_config/obs-websocket/config.json", "obs-websocket/config.json", "config.json"] {
+            let file = folder.appendingPathComponent(relative)
+            if FileManager.default.isReadableFile(atPath: file.path) { return file }
+        }
+        return nil
+    }
+    /// Remembers the chosen folder for the next launches (the open panel's permission lasts only until Quit).
+    static func rememberFolder(_ folder: URL, at file: URL = ObsAccess.bookmarkFile) throws {
+        let bookmark = try folder.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess], includingResourceValuesForKeys: nil, relativeTo: nil)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try bookmark.write(to: file, options: .atomic)
+    }
+    /// The folder chosen earlier, or nil. A bookmark macOS calls stale (the folder moved) is written again.
+    static func chosenFolder(at file: URL = ObsAccess.bookmarkFile) -> URL? {
+        guard let bookmark = try? Data(contentsOf: file) else { return nil }
+        var stale = false
+        guard let folder = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+        if stale {
+            let scoped = folder.startAccessingSecurityScopedResource()
+            defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+            try? rememberFolder(folder, at: file)
+        }
+        return folder
+    }
+    static func forgetFolder(at file: URL = ObsAccess.bookmarkFile) { try? FileManager.default.removeItem(at: file) }
+    /// The settings file's bytes, or nil when this edition cannot reach them.
+    static func configData(edition: Edition = .current, bookmark: URL = ObsAccess.bookmarkFile) -> Data? {
+        if edition.readsObsFiles {
+            return try? Data(contentsOf: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(configPath))
+        }
+        guard let folder = chosenFolder(at: bookmark) else { return nil }
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        return configFile(in: folder).flatMap { try? Data(contentsOf: $0) }
+    }
+    /// Offline check in a folder of its own: the three folders a person may choose, a folder without the file, and the
+    /// bookmark that remembers the choice. Never the Keychain, and never OBS's real settings.
+    static func selfTest() throws {
+        func check(_ okay: Bool, _ label: String) throws { if !okay { throw PanelFailure.message("Self-test: " + label) } }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("fadester-obs-folder-\(UUID().uuidString)", isDirectory: true)
+        let websocket = root.appendingPathComponent("obs-studio/plugin_config/obs-websocket", isDirectory: true)
+        try FileManager.default.createDirectory(at: websocket, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let json = Data("{\"server_enabled\":true,\"auth_required\":true,\"server_port\":4466,\"server_password\":\"pw\"}".utf8)
+        try json.write(to: websocket.appendingPathComponent("config.json"))
+        let studio = root.appendingPathComponent("obs-studio", isDirectory: true)
+        for folder in [studio, studio.appendingPathComponent("plugin_config"), websocket] {
+            try check(configFile(in: folder)?.resolvingSymlinksInPath() == websocket.appendingPathComponent("config.json").resolvingSymlinksInPath(), "OBS's settings file in \(folder.lastPathComponent)")
+        }
+        try check(configFile(in: root) == nil, "a folder without OBS's settings is refused")
+        let bookmark = root.appendingPathComponent("support/obs-settings-folder.bookmark")
+        try check(configData(edition: .store, bookmark: bookmark) == nil, "the store edition reads nothing before a folder is chosen")
+        try rememberFolder(studio, at: bookmark)
+        try check(chosenFolder(at: bookmark)?.standardizedFileURL.resolvingSymlinksInPath() == studio.standardizedFileURL.resolvingSymlinksInPath(), "the chosen folder is remembered")
+        let read = configData(edition: .store, bookmark: bookmark)
+        try check(read == json, "the store edition reads OBS's settings through the chosen folder")
+        try check(LocalFiles.obsPort(from: read) == 4466 && (try? LocalFiles.password(port: 4466, settings: read.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })) == "pw",
+                  "the port and password come from the chosen folder")
+        forgetFolder(at: bookmark)
+        try check(chosenFolder(at: bookmark) == nil, "a forgotten folder is not read")
+        try check(Edition.download.readsObsFiles && !Edition.download.keepsPassword && !Edition.store.readsObsFiles && Edition.store.keepsPassword,
+                  "only the store edition keeps the password and reads OBS's settings through a chosen folder")
+        print("PASS: the store edition reads OBS's settings only through the folder chosen once (obs-studio, plugin_config or obs-websocket), remembered by a bookmark.")
+    }
+}
+
+/// The store edition keeps the OBS password typed into the panel in the Keychain, never in the settings file. The
+/// data-protection keychain needs the signed app's application identifier (the store profile gives it); an ad-hoc
+/// test build has none, and falls back to the login keychain.
+enum ObsKeychain {
+    static let service = "Fadester Companion: OBS WebSocket password"
+    static let account = "obs-websocket"
+    private static func base(_ dataProtection: Bool) -> [String: Any] {
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
+        if dataProtection { query[kSecUseDataProtectionKeychain as String] = true }
+        return query
+    }
+    private static func either(_ body: (Bool) -> OSStatus) -> OSStatus {
+        let status = body(true)
+        return status == errSecMissingEntitlement ? body(false) : status
+    }
+    /// The kept password, or "" when there is none.
+    static func read() -> String {
+        var found: String?
+        _ = either { dataProtection in
+            var query = base(dataProtection)
+            query[kSecReturnData as String] = true
+            query[kSecMatchLimit as String] = kSecMatchLimitOne
+            var item: CFTypeRef?
+            let status = SecItemCopyMatching(query as CFDictionary, &item)
+            if status == errSecSuccess, let data = item as? Data { found = String(data: data, encoding: .utf8) }
+            return status
+        }
+        return found ?? ""
+    }
+    /// Keeps this password; an empty one removes the kept password. True when the Keychain took it.
+    @discardableResult
+    static func write(_ password: String) -> Bool {
+        if password.isEmpty {
+            let status = either { SecItemDelete(base($0) as CFDictionary) }
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        let data = Data(password.utf8)
+        let status = either { dataProtection in
+            let updated = SecItemUpdate(base(dataProtection) as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+            guard updated == errSecItemNotFound else { return updated }
+            var add = base(dataProtection)
+            add[kSecValueData as String] = data
+            add[kSecAttrLabel as String] = service
+            return SecItemAdd(add as CFDictionary, nil)
+        }
+        return status == errSecSuccess
     }
 }
 
@@ -929,6 +1060,21 @@ enum ModelTests {
                   HostController.tbarReason("OFFLINE: OBS's native T-bar is not parked at zero; move it back to its start in OBS.") == L("macTbarZero") &&
                   HostController.tbarReason("T-BAR: OBS's T-bar can be read again; the Dial works.") == nil &&
                   HostController.tbarReason("RESULT music.up: Music up") == nil, "A waiting T-bar says why in the panel's words")
+        try check(HostController.tbarReason("T-BAR: This Fadester Companion moves the T-bar only through Midi Fadester in OBS: install or update it from the Fadester Suite. Fade and Cut work.") == L("tbTbarNoHelper"),
+                  "The store edition without Midi Fadester says why the T-bar is off")
+        // The store edition (App Sandbox): no T-bar helper, never asks for Accessibility, and the host runs --no-native-tbar.
+        let here = URL(fileURLWithPath: "/Fadester"), config = URL(fileURLWithPath: "/settings.json")
+        let store = RuntimePaths(resources: here, edition: .store), download = RuntimePaths(resources: here, edition: .download)
+        let storeArgs = HostController.runArguments(paths: store, config: config, mixEnabled: true, mixOnly: false)
+        let downloadArgs = HostController.runArguments(paths: download, config: config, mixEnabled: false, mixOnly: false)
+        try check(!Edition.store.usesAccessibility && Edition.store.accessibilityGranted() && Edition.download.usesAccessibility &&
+                  store.native == nil && download.native?.lastPathComponent == "Fadester Companion T-bar.app", "Edition: only the download edition has the T-bar helper and Accessibility")
+        try check(storeArgs.contains("--no-native-tbar") && !storeArgs.contains("--native-app") && storeArgs.contains("--input-app") && !storeArgs.contains("--no-mix-provider") &&
+                  downloadArgs.contains("--native-app") && !downloadArgs.contains("--no-native-tbar") && downloadArgs.contains("--no-mix-provider") &&
+                  HostController.runArguments(paths: store, config: config, mixEnabled: true, mixOnly: true) == ["--run", "--config", "/settings.json", "--mix-only"],
+                  "Host arguments for each edition")
+        try check(Readiness.autoStart(settingsSaved: true, settingsValid: true, remembered: nil, obsConnected: true, controlsOn: false, axReady: Edition.store.accessibilityGranted()),
+                  "The store edition starts the controls without Accessibility")
         try check(Readiness.saysStudioOff("REFUSED preview.next: Enable Studio Mode in OBS before using Preview or the T-bar.") && !Readiness.saysStudioOff("RESULT music.up: Music up"), "Studio Mode line")
         try check(LocalFiles.obsPort(from: Data("{\"server_port\":4466,\"server_password\":\"x\"}".utf8)) == 4466 && LocalFiles.obsPort(from: Data("{\"server_port\":0}".utf8)) == nil &&
                   LocalFiles.obsPort(from: Data("{\"server_port\":true}".utf8)) == nil && LocalFiles.obsPort(from: Data("{ half".utf8)) == nil && LocalFiles.obsPort(from: nil) == nil, "OBS's own port")
@@ -937,6 +1083,11 @@ enum ModelTests {
         try check(Readiness.obs(connected: false, running: false, problem: nil, studioOff: false, controlsOn: false) == LightState(.red, "OBS: not running", button: "Open OBS", action: "openObs"), "OBS closed light")
         try check(Readiness.obs(connected: false, running: true, problem: "obs-bad-password", studioOff: false, controlsOn: false).action == "password", "OBS bad password light")
         try check(Readiness.obs(connected: false, running: true, problem: nil, studioOff: false, controlsOn: false) == LightState(.grey, "OBS: connecting…"), "OBS connecting light")
+        let gzOne = Data(base64Encoded: "H4sIAAAAAAACA8tIzcnJV0hLTEktLkkt4gIApLBtmg8AAAA=")!
+        let gzTwo = Data(base64Encoded: "H4sIAAAAAAAAAytILCpRyM9LVQAA2miGIgkAAAAfiwgAAAAAAAADK0gsKlEoKc8HACcfsuAIAAAA")!
+        try check(PresetAge.gunzip(gzOne) == Data("hello fadester\n".utf8) && PresetAge.gunzip(gzTwo) == Data("part one part two".utf8)
+            && PresetAge.gunzip(gzOne.dropLast(4)) == nil && PresetAge.gunzip(Data("not gzip at all, really".utf8)) == nil
+            && PresetAge.gunzip(gzOne, limit: 4) == nil, "presets unpack in-process: one and two gzip members; cut, foreign and oversized input refused")
         try check(Readiness.tourBox(consoleRunning: true) == LightState(.green, "TourBox: ready") && Readiness.tourBox(consoleRunning: false).action == "openConsole" && Readiness.tourBox(consoleRunning: false, consoleInstalled: false).action == "downloadConsole", "TourBox Console light")
         try check(Readiness.vjster(enabled: true, controlsOn: false, connectedPeers: 0) == LightState(.green, "VJster: ready"), "VJster ready before start")
         try check(Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 1) == LightState(.green, "VJster: connected") && Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 0).action == "vjsterWait", "VJster readiness light")
@@ -1153,29 +1304,52 @@ enum PresetAge {
         return (true, found)
     }
     /// The gzip of Console's XML (a shipped .tb, or Console's import copy), as text; nil when it cannot be read.
+    /// Unpacked in-process (zlib), not with /usr/bin/gzip: no child process, so it also works in the App Sandbox.
     static func unzip(_ url: URL) -> String? {
-        let gzip = Process(), out = Pipe()
-        gzip.executableURL = URL(fileURLWithPath: "/usr/bin/gzip")
-        gzip.arguments = ["-dc", url.path]
-        gzip.standardOutput = out; gzip.standardError = FileHandle.nullDevice
-        do { try gzip.run() } catch { return nil }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        gzip.waitUntilExit()
-        guard gzip.terminationStatus == 0 else { return nil }
+        guard let packed = try? Data(contentsOf: url), let data = gunzip(packed) else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
     /// The preset this Companion ships (a gzip of Console's XML), or an empty set when it cannot be read.
     static func shipped(_ url: URL) -> Set<String> {
-        let gzip = Process(), out = Pipe()
-        gzip.executableURL = URL(fileURLWithPath: "/usr/bin/gzip")
-        gzip.arguments = ["-dc", url.path]
-        gzip.standardOutput = out; gzip.standardError = FileHandle.nullDevice
-        do { try gzip.run() } catch { return [] }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        gzip.waitUntilExit()
-        guard gzip.terminationStatus == 0, let xml = String(data: data, encoding: .utf8) else { return [] }
+        guard let xml = unzip(url) else { return [] }
         return shortcuts(xml)
+    }
+
+    /// gzip (one member or several, as `gzip -dc` reads them) to bytes; nil for anything that is not complete gzip,
+    /// or that would unpack to more than `limit` bytes (a preset is a few kilobytes).
+    static func gunzip(_ packed: Data, limit: Int = 16 << 20) -> Data? {
+        guard packed.count >= 18, packed[packed.startIndex] == 0x1f, packed[packed.startIndex + 1] == 0x8b else { return nil }
+        var stream = z_stream()
+        // 15 window bits + 16: gzip only (no zlib or raw deflate).
+        guard inflateInit2_(&stream, 15 + 16, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else { return nil }
+        defer { inflateEnd(&stream) }
+        var output = Data(), chunk = [UInt8](repeating: 0, count: 64 << 10)
+        let ok: Bool = packed.withUnsafeBytes { (input: UnsafeRawBufferPointer) -> Bool in
+            guard let base = input.bindMemory(to: Bytef.self).baseAddress else { return false }
+            stream.next_in = UnsafeMutablePointer(mutating: base)
+            stream.avail_in = uInt(input.count)
+            while true {
+                let status: Int32 = chunk.withUnsafeMutableBufferPointer { buffer in
+                    stream.next_out = buffer.baseAddress
+                    stream.avail_out = uInt(buffer.count)
+                    let result = inflate(&stream, Z_NO_FLUSH)
+                    output.append(buffer.baseAddress!, count: buffer.count - Int(stream.avail_out))
+                    return result
+                }
+                if output.count > limit { return false }
+                switch status {
+                case Z_STREAM_END:
+                    if stream.avail_in == 0 { return true }
+                    guard inflateReset(&stream) == Z_OK else { return false }   // the next gzip member
+                case Z_OK:
+                    if stream.avail_in == 0 && stream.avail_out != 0 { return false }   // cut short
+                default:
+                    return false
+                }
+            }
+        }
+        return ok ? output : nil
     }
 
     /// Console's stored presets: ~/Library/Application Support/TourBox Console/presets/<number> (.bak files are its backups).

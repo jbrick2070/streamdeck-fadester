@@ -427,6 +427,8 @@ private final class PillActionButton: NSControl {
     /// The three import steps on the Setup page; they name the file as it was written this time (QA-R201).
     private lazy var presetSteps: NSTextField = label("")
     private var port = NSTextField(string: "4455"), password = NSSecureTextField(string: "")
+    /// The store edition's OBS settings folder, as chosen once (ObsAccess): which folder the password is read from.
+    private var obsFolderLine = NSTextField(wrappingLabelWithString: "")
     private var mix = NSButton(checkboxWithTitle: L("enableMix"), target: nil, action: nil)
     // Stream Deck, OpenDeck and MIDI only (the host's --mix-only), as on Windows.
     private var mixOnly = NSButton(checkboxWithTitle: L("mixOnly"), target: nil, action: nil)
@@ -461,7 +463,9 @@ private final class PillActionButton: NSControl {
             vsStatus = Readiness.vsMeter("VS-METER: active 120 1 2 80 60 40 20") ?? ""
         }
         if !preview {
-            axTrusted = AXIsProcessTrusted()
+            axTrusted = paths.edition.accessibilityGranted()
+            // The store edition fills the password in from the Keychain, where it kept the one typed last (ObsKeychain).
+            if paths.edition.keepsPassword { password.stringValue = ObsKeychain.read() }
         }
         if !preview, let presetBytes = try? Data(contentsOf: paths.localizedPreset) {
             bundledPresetHash = LocalFiles.sha256Hex(presetBytes)
@@ -963,10 +967,30 @@ private final class PillActionButton: NSControl {
         paragraph(L("connectHint"), in: obsPart.content)
         port.widthAnchor.constraint(equalToConstant: 86).isActive = true
         password.widthAnchor.constraint(equalToConstant: 220).isActive = true
-        password.placeholderString = L("macPasswordPlaceholder")
+        password.placeholderString = L(paths.edition.keepsPassword ? "macPasswordPlaceholderStore" : "macPasswordPlaceholder")
         obsPart.content.addArrangedSubview(horizontal([label(L("port")), port, label(L("password")), password]))
         edits += [port, password]
-        paragraph(L("macPasswordHint"), in: obsPart.content)
+        if paths.edition.readsObsFiles {
+            paragraph(L("macPasswordHint"), in: obsPart.content)
+        } else {
+            // The sandbox keeps OBS's settings file out of reach: the person types the password (kept in the Keychain)
+            // or chooses OBS's settings folder once, and the password and port are read from it (ObsAccess).
+            paragraph(L("macPasswordHintStore"), in: obsPart.content)
+            let choose = button(L("macChooseObsFolder"), #selector(chooseObsFolder))
+            edits.append(choose)
+            obsPart.content.addArrangedSubview(choose)
+            obsFolderLine.font = .systemFont(ofSize: 12)
+            obsFolderLine.textColor = .secondaryLabelColor
+            obsPart.content.addArrangedSubview(obsFolderLine)
+            obsFolderLine.widthAnchor.constraint(equalTo: obsPart.content.widthAnchor).isActive = true
+            showObsFolder()
+        }
+        // The store edition installs nothing beside itself: one secondary link to the Fadester Suite download, which
+        // has the OBS plugins (Midi Fadester carries its T-bar) and the Stream Deck plugin.
+        if !paths.edition.usesAccessibility {
+            paragraph(L("macGetPluginsInfo"), in: stack)
+            stack.addArrangedSubview(button(L("macGetPlugins"), #selector(getPlugins)))
+        }
 
         heading(L("macControllerTitle"), in: stack)
         subheading(L("macPresetTitle"), in: stack)
@@ -995,17 +1019,20 @@ private final class PillActionButton: NSControl {
         let presetSquareBtn = button(L("macPresetSquare"), #selector(openPresetSquare))
         presetPart.content.addArrangedSubview(horizontal([label(L("macTourBoxInfo"), small: true), downloadConsoleBtn, presetSquareBtn]))
 
-        subheading(L("macAxTitle"), in: stack)
-        paragraph(L("macAxHint"), in: stack)
-        grantAxButton = button(L("macAxGrant"), #selector(grantAccessibility))
-        grantAxButton.bezelStyle = .rounded
-        axStatusLabel.font = .systemFont(ofSize: 12, weight: .semibold)
-        stack.addArrangedSubview(horizontal([grantAxButton, button(L("macNativeHelper"), #selector(permission)), axStatusLabel]))
+        // Accessibility: only the edition with the native T-bar helper asks for it (the store edition has neither).
+        if paths.edition.usesAccessibility {
+            subheading(L("macAxTitle"), in: stack)
+            paragraph(L("macAxHint"), in: stack)
+            grantAxButton = button(L("macAxGrant"), #selector(grantAccessibility))
+            grantAxButton.bezelStyle = .rounded
+            axStatusLabel.font = .systemFont(ofSize: 12, weight: .semibold)
+            stack.addArrangedSubview(horizontal([grantAxButton, button(L("macNativeHelper"), #selector(permission)), axStatusLabel]))
+        }
 
         heading(L("cueTitle"), in: stack)
         paragraph(L("macCueShort"), in: stack)
         let cuePart = fold("cue", in: stack)
-        paragraph(L("macCueHint"), in: cuePart.content)
+        paragraph(L(paths.edition.usesAccessibility ? "macCueHint" : "macCueHintStore"), in: cuePart.content)
         // Assign your inputs is one sentence here, with the button that opens its tab.
         paragraph(L("inputsHint"), in: stack)
         let toAssignments = button(L("assignments"), #selector(selectTab(_:)))
@@ -1410,7 +1437,7 @@ private final class PillActionButton: NSControl {
         defer { if !previewMode && Date() >= presetCheckAt { checkPresetAge() } }
         guard !previewMode else { return }
         let wasTrusted = axTrusted
-        axTrusted = AXIsProcessTrusted()
+        axTrusted = paths.edition.accessibilityGranted()
         // Accessibility was just granted: the controls start now, as they would have at launch (never after Stop).
         if axTrusted && !wasTrusted { autoStartIfWanted() }
         let apps = NSWorkspace.shared.runningApplications
@@ -1726,6 +1753,7 @@ private final class PillActionButton: NSControl {
         do {
             let next = try current()
             settings = next; try LocalFiles.save(settings)
+            keepPassword()
             if host.running {
                 host.reload()
                 // Compared with what the running host started with, so a second Save still says a restart is due.
@@ -1746,7 +1774,8 @@ private final class PillActionButton: NSControl {
             do { secret = try LocalFiles.password(port: proposed.port, override: password.stringValue) }
             catch where proposed.vjsterEnabled && !proposed.mixOnly { secret = "" }
             try paths.validate(); try LocalFiles.save(proposed); settings = proposed
-            axTrusted = AXIsProcessTrusted()
+            keepPassword()
+            axTrusted = paths.edition.accessibilityGranted()
             if !axTrusted && !proposed.mixOnly {
                 grantAccessibility()
                 updateEnabled()
@@ -1834,6 +1863,7 @@ private final class PillActionButton: NSControl {
                 self.obsConnected = true
                 self.obsRunning = true
                 self.obsProblem = nil
+                if !self.password.stringValue.isEmpty { self.keepPassword() }
                 if !self.catalog.studio && !self.studioOff { self.studioChecksLeft = 12; self.studioCheckAt = Date().addingTimeInterval(10) }
                 self.studioOff = !self.catalog.studio
                 self.snapshot.stringValue = L("sceneSummary", self.catalog.program, self.catalog.preview, L(self.catalog.studio ? "on" : "off"))
@@ -1874,7 +1904,7 @@ private final class PillActionButton: NSControl {
     /// Start the controls by themselves if Readiness.autoStart allows it (FIX-5, FIX-8).
     private func autoStartIfWanted() {
         guard !host.running && !scanning && !previewMode else { return }
-        let axReady = AXIsProcessTrusted() || mixOnlyChosen
+        let axReady = paths.edition.accessibilityGranted() || mixOnlyChosen
         if Readiness.autoStart(settingsSaved: FileManager.default.fileExists(atPath: LocalFiles.settings.path), settingsValid: !invalidSettings,
                                remembered: rememberedControls, obsConnected: obsConnected, controlsOn: host.running, axReady: axReady,
                                vjsterOn: vjster.state == .on, mixOnly: mixOnlyChosen) {
@@ -1890,6 +1920,46 @@ private final class PillActionButton: NSControl {
         } else {
             downloadTourBoxConsole()
         }
+    }
+
+    /// The store edition's "Choose OBS settings folder…": an open panel that starts in OBS's settings folder. The folder
+    /// is remembered (a security-scoped bookmark), then the port and password are read from it and OBS is read again.
+    @objc private func chooseObsFolder() {
+        guard !paths.edition.readsObsFiles, !previewMode else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = false
+        panel.message = L("macObsFolderPrompt")
+        let start = ObsAccess.obsFolder
+        panel.directoryURL = FileManager.default.fileExists(atPath: start.path) ? start : start.deletingLastPathComponent()
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .OK, let folder = panel.url else { return }
+            let scoped = folder.startAccessingSecurityScopedResource()
+            defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+            guard ObsAccess.configFile(in: folder) != nil else { self.failure(PanelFailure.message(L("macObsFolderWrong"))); return }
+            do { try ObsAccess.rememberFolder(folder) } catch { self.failure(error); return }
+            self.showObsFolder()
+            self.followObsPort()
+            self.scan()
+        }
+    }
+
+    private func showObsFolder() {
+        let folder = ObsAccess.chosenFolder()
+        obsFolderLine.stringValue = folder.map { L("macObsFolderChosen", $0.lastPathComponent) } ?? ""
+        obsFolderLine.isHidden = folder == nil
+    }
+
+    /// The store edition keeps the password field in the Keychain (an empty field removes it): on Save, Start and a scan
+    /// that signed in. The download edition never saves a typed password.
+    private func keepPassword() {
+        guard paths.edition.keepsPassword, !previewMode else { return }
+        ObsKeychain.write(password.stringValue)
+    }
+
+    @objc private func getPlugins() {
+        guard !previewMode, let url = URL(string: RuntimePaths.suiteDownload) else { return }
+        NSWorkspace.shared.open(url)
     }
 
     @objc private func downloadTourBoxConsole() {
@@ -1994,7 +2064,7 @@ private final class PillActionButton: NSControl {
     }
 
     @objc private func grantAccessibility() {
-        guard !previewMode else { return }
+        guard !previewMode && paths.edition.usesAccessibility else { return }
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         axTrusted = AXIsProcessTrustedWithOptions(opts)
         if !axTrusted, let settingsUrl = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
@@ -2010,8 +2080,8 @@ private final class PillActionButton: NSControl {
 
     @objc private func permission() {
         guard !previewMode else { return }
-        guard FileManager.default.fileExists(atPath: paths.native.path) else { failure(PanelFailure.message(L("macNativeMissing"))); return }
-        NSWorkspace.shared.openApplication(at: paths.native, configuration: .init()) { _, error in
+        guard let native = paths.native, FileManager.default.fileExists(atPath: native.path) else { failure(PanelFailure.message(L("macNativeMissing"))); return }
+        NSWorkspace.shared.openApplication(at: native, configuration: .init()) { _, error in
             if error != nil { DispatchQueue.main.async { self.note(L("macNativeOpenFailed")) } }
         }
     }

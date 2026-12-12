@@ -4,13 +4,13 @@ Fadester Companion lets you mix OBS Studio scenes on Windows with an Xbox or oth
 
 <a href="https://apps.microsoft.com/detail/9PN7D3P2X7F4?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get Fadester Companion from Microsoft" width="200"></a>
 
-On a Mac (Apple silicon or Intel), use the `Fadester-Companion-macOS-…` ZIP from the same release, with a TourBox (no game controller on the Mac): [MACOS.md](MACOS.md).
+On a Mac (Apple silicon or Intel), install it with **Fadester Suite Setup** (`Fadester-Suite-<version>-macOS.dmg` on the [Releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest)), with a TourBox (no game controller on the Mac): [MACOS.md](MACOS.md).
 
 ## Quick start
 
 <img src="companion-steps.svg" alt="Fadester Companion in three steps: 1, install it and open it; 2, in OBS turn on the WebSocket server, and the OBS light in Fadester Companion turns green; 3, put the next scene in Preview and pull the right trigger or turn the TourBox Dial: OBS's T-bar follows." width="900">
 
-1. **Install and open.** Get **Fadester Companion** from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) and open it from the Start menu. (From the ZIP: extract all of it into a folder you keep and open **Fadester Companion.exe**.)
+1. **Install and open.** Get **Fadester Companion** from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) and open it from the Start menu. (Or run **Fadester Suite Setup** from the [Releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest), which installs it with the OBS plugins and the Stream Deck plugin.)
 2. **Let it reach OBS.** In OBS, open **Tools → WebSocket Server Settings**, tick **Enable WebSocket server**, keep **Enable Authentication** on and click **OK**. The **OBS** light at the top of Fadester Companion turns green. Amber? Click the button beside it: **Turn on** switches Studio Mode on, **Show me** plays the clicks in OBS.
 3. **Pick your controller and throw.** On the **Setup** tab, under **2 Choose your controller**, tick **Use an Xbox or XInput game controller** (keep **Easy mode**), then click **Stop** and **Start** at the bottom left. With a TourBox, follow [Connect a TourBox](#connect-a-tourbox) instead. Press D-pad down (TourBox: turn **Scroll**) to put the next scene in Preview, then pull the right trigger (TourBox: turn the flat **Dial**): OBS’s T-bar follows, and all the way puts Preview on Program.
 
@@ -106,10 +106,10 @@ The window, the native preset labels and the help come in 13 languages: English,
 ## Stop and uninstall
 
 - **End the session:** click **Stop**, or right-click the Fadester Companion icon in the notification area (beside the clock) and choose **Quit Fadester Companion**, to release the Windows shortcuts. Closing the window alone leaves the controls on. Before you shut Windows down, stop the controls the same way: at shutdown they get only 4 s, which may not be enough to put a part-way T-bar back if OBS is slow.
-- **Uninstall:** remove **OBS Fadester for TourBox** in Console, then uninstall **Fadester Companion** in Windows Settings (Store or the installer) or delete the extracted package (ZIP). The installer's uninstall closes a Companion that is still running from its folder first.
+- **Uninstall:** remove **OBS Fadester for TourBox** in Console, then uninstall **Fadester Companion** in Windows Settings (Store or the installer) or, for a copy unpacked from an older release's ZIP, delete its folder (Fadester Suite Setup points such a copy out). The installer's uninstall closes a Companion that is still running from its folder first.
 - **Open when I sign in:** the installer's uninstall removes it too. If you use the ZIP and delete its folder, untick **Open when I sign in** first; if you forgot, switch **Fadester Companion** off under Windows Settings → Apps → Startup (or Task Manager → Startup apps). Windows skips an entry whose program is gone.
 - Your settings stay in `%LOCALAPPDATA%\FadesterTourBox` either way.
 
 ## For developers
 
-Windows x64 package; the Mac app ships as its own ZIP ([MACOS.md](MACOS.md)). Hardware needs, the source and how to build it with `./build.ps1`: [REFERENCE.md](REFERENCE.md#for-developers).
+Windows x64 package; the Mac app is installed by Fadester Suite Setup for the Mac ([MACOS.md](MACOS.md)). The Companion ZIPs are still built, as the setups' inputs, but are not release files. Hardware needs, the source and how to build it with `./build.ps1`: [REFERENCE.md](REFERENCE.md#for-developers).

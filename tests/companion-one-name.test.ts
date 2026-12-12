@@ -85,7 +85,8 @@ describe("Fadester Companion has one name on every file", () => {
     // One version too: the Mac app says the same as the Windows app.
     const release = (JSON.parse(read("installer/components.json")) as { components: { companion: { version: string } } }).components.companion.version;
     expect(plist).toContain(`<key>CFBundleShortVersionString</key><string>${release}</string>`);
-    expect(read("tourbox/macos/panel/build.sh")).toContain('-o "$app/Contents/MacOS/Fadester Companion"');
+    // The Store build compiles one slice per architecture and combines them into this executable.
+    expect(read("tourbox/macos/panel/build.sh")).toContain('-output "$app/Contents/MacOS/Fadester Companion"');
   });
 
   it("installs under the one name and clears the old-named files of an earlier install", () => {

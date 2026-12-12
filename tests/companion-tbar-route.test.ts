@@ -79,7 +79,13 @@ describe("Companion T-bar route", () => {
     expect(session.indexOf("await PrepareTbarAsync(")).toBeGreaterThan(-1);
     expect(session).not.toContain("await tbar.LookAsync()");
     expect(session.indexOf("new HostSession(")).toBeGreaterThan(session.indexOf("await PrepareTbarAsync("));
-    expect(body(mac, "internal static async Task<(HostTbar Tbar, string? Blocked)> PrepareTbarAsync(")).toContain("decision.Route == TbarRoute.Today ? await look() : null");
+    // Today's path looks at the helper; without one (the Mac App Store edition) today's path is never decided, so
+    // look is only called when it was given.
+    const prepare = body(mac, "internal static async Task<(HostTbar Tbar, string? Blocked)> PrepareTbarAsync(");
+    const look = prepare.indexOf("decision.Route == TbarRoute.Today ? await look!() : null");
+    expect(look).toBeGreaterThan(-1);
+    expect(prepare.indexOf("if (!helper) decision = TbarSignIn.WithoutHelper(decision);")).toBeGreaterThan(-1);
+    expect(prepare.indexOf("if (!helper) decision = TbarSignIn.WithoutHelper(decision);")).toBeLessThan(look);
   });
 
   it("sends SetTBarPosition and Studio Mode off nowhere else in the Companion (K7, agy review r1, 13)", () => {

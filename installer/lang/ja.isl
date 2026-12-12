@@ -12,6 +12,7 @@ NoteNewer=%1 %2 はすでにインストールされています。このセッ�
 NoteNewerOpenDeck=Fadester for OBS %1 はすでに OpenDeck にあります。このセットアップに入っているのは %2 なので、そのままにします。
 NoteNewerSd=Fadester for OBS %1 はすでに Stream Deck にあります。このセットアップに入っているのは %2 なので、Stream Deck に置き換えを求めません。
 NoteOldVs=以前の単体版 Visual Sidechain プラグインがインストールされています。Visual Sidechain は現在 Midi Fadester の一部です。Midi Fadester にチェックを入れたままにすると、そのインストーラーが古いプラグインを削除します。このセットアップで Midi Fadester をインストールしない場合は、Windows の「インストールされているアプリ」で Visual Sidechain を削除してください。
+NoteZipCompanion=ZIP から展開した Fadester Companion のコピーが %1 にあり、サインイン時に開きます。セットアップはこの PC に Fadester Companion をインストールします。その後、コピーが 1 つだけになるようにそのフォルダーを削除し、インストールしたほうを一度開いてください。以後はそちらがサインイン時に開きます。
 NoteStore=Microsoft Store 版の Fadester Companion がインストールされているため、セットアップは単体版をインストールしません。2 つあると OBS への接続と VJster のポート 48150 を取り合います。Store 版は自動で更新されます。単体版に切り替えるには、Windows の「インストールされているアプリ」で Store 版をアンインストールしてから、もう一度セットアップを実行してください。
 NoteOldIdSd=バージョン 0.10 より前の古い Fadester for OBS%1 がすでに Stream Deck にあるため、このセットアップは 2 つ目を追加しません（入っているのは %2）。Stream Deck で歯車アイコン（ウィンドウの右上）をクリックして「環境設定」を開き、「プラグイン」タブを選び、一覧で古い Fadester for OBS を選択して、一覧の左下にあるマイナスボタン（−）をクリックしてください。そのあと、このセットアップをもう一度実行してください。古いコピーから配置したボタンとダイヤルには、その後疑問符が表示されるので、配置し直してください。
 NoteBothSd=Fadester for OBS が Stream Deck に 2 つあります。バージョン 0.10 より前の古いコピー%1、および現在のものです。Stream Deck で歯車アイコン（ウィンドウの右上）をクリックして「環境設定」を開き、「プラグイン」タブを選び、一覧で古い Fadester for OBS（バージョン番号の小さいほう）を選択して、一覧の左下にあるマイナスボタン（−）をクリックしてください。そのコピーから配置したボタンとダイヤルには、その後疑問符が表示されるので、配置し直してください。

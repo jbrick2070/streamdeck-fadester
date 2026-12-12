@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fadester Suite for the Mac. build-suite.sh fills in the versions. Home folder only: no administrator password. -->
+<installer-gui-script minSpecVersion="2">
+    <title>Fadester Suite @SUITE_VERSION@</title>
+    <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64" allow-external-scripts="no"/>
+    <domains enable_currentUserHome="true" enable_anywhere="false" enable_localSystem="false"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <installation-check script="installCheck();"/>
+    <script><![CDATA[
+        function isArm() {
+            try { return system.sysctl('hw.optional.arm64') == 1; } catch (e) { return false; }
+        }
+        // system.applications.fromIdentifier answers for an app that is installed but not open, so the
+        // list of running apps is read instead.
+        function running(identifier) {
+            try {
+                var apps = system.applications.all();
+                for (var i = 0; i < apps.length; i++) {
+                    if (apps[i].bundleIdentifier == identifier) { return true; }
+                }
+            } catch (e) {}
+            return false;
+        }
+        // The Mac App Store edition of Fadester Companion. The App Store always installs into /Applications; it is told
+        // from this download's copy (which may have been moved there) by its identifier. (fromIdentifier is no use:
+        // it looks only where this package installs, the home folder.) The suite never installs a second Companion
+        // beside it.
+        function storeCompanion() {
+            try {
+                var app = system.files.bundleAtPath('/Applications/Fadester Companion.app');
+                return !!app && app.CFBundleIdentifier == 'io.github.jbrick2070.fadester-companion';
+            } catch (e) { return false; }
+        }
+        function stop(message) {
+            my.result.title = 'Fadester Suite @SUITE_VERSION@';
+            my.result.message = message;
+            my.result.type = 'Fatal';
+            return false;
+        }
+        // Setup never closes OBS or Fadester Companion: it asks, as the Windows Suite Setup does.
+        function installCheck() {
+            if (system.compareVersions(system.version.ProductVersion, '13.5') == -1) {
+                return stop('Fadester Suite needs macOS 13.5 or later.');
+            }
+            if (running('com.obsproject.obs-studio')) {
+                return stop('OBS is open. Quit OBS, then open this installer again.');
+            }
+            if (running('io.github.jbrick2070.fadester-tourbox.panel')) {
+                return stop('Fadester Companion is open. Quit it from its menu-bar icon, then open this installer again.');
+            }
+            return true;
+        }
+    ]]></script>
+    <choices-outline>
+        <line choice="midi-fadester"/>
+        <line choice="playlister"/>
+        <line choice="fadester-for-obs"/>
+        <line choice="companion-arm64"/>
+        <line choice="companion-x64"/>
+    </choices-outline>
+    <choice id="midi-fadester" title="Midi Fadester @MIDI_VERSION@"
+            description="OBS plugin: fades and the T-bar from any MIDI controller. Includes Visual Sidechain.">
+        <pkg-ref id="com.jbrick2070.midi-fadester"/>
+    </choice>
+    <choice id="playlister" title="Playlister @PLAYLISTER_VERSION@"
+            description="OBS plugin: playlists for your media sources.">
+        <pkg-ref id="com.jbrick2070.obs-playlister"/>
+    </choice>
+    <choice id="fadester-for-obs" title="Fadester for OBS @SD_VERSION@"
+            description="For a Stream Deck (includes VJster). Stream Deck asks you to confirm the import; without the Stream Deck app it waits in ~/Library/Application Support/Fadester Suite.">
+        <pkg-ref id="io.github.jbrick2070.fadester-suite.streamdeck"/>
+    </choice>
+    <choice id="companion-arm64" title="Fadester Companion @COMPANION_VERSION@" visible="isArm()" start_selected="isArm() &amp;&amp; !storeCompanion()" enabled="!storeCompanion()"
+            description="For a TourBox (also whole-mix audio). Goes to the Applications folder in your home folder.">
+        <pkg-ref id="io.github.jbrick2070.fadester-suite.companion.arm64"/>
+    </choice>
+    <choice id="companion-x64" title="Fadester Companion @COMPANION_VERSION@" visible="!isArm()" start_selected="!isArm() &amp;&amp; !storeCompanion()" enabled="!storeCompanion()"
+            description="For a TourBox (also whole-mix audio). Goes to the Applications folder in your home folder.">
+        <pkg-ref id="io.github.jbrick2070.fadester-suite.companion.x64"/>
+    </choice>
+    <pkg-ref id="com.jbrick2070.midi-fadester" version="@MIDI_VERSION@">midi-fadester.pkg</pkg-ref>
+    <pkg-ref id="com.jbrick2070.obs-playlister" version="@PLAYLISTER_VERSION@">obs-playlister.pkg</pkg-ref>
+    <pkg-ref id="io.github.jbrick2070.fadester-suite.streamdeck" version="@SD_VERSION@">fadester-for-obs.pkg</pkg-ref>
+    <pkg-ref id="io.github.jbrick2070.fadester-suite.companion.arm64" version="@COMPANION_VERSION@">fadester-companion-arm64.pkg</pkg-ref>
+    <pkg-ref id="io.github.jbrick2070.fadester-suite.companion.x64" version="@COMPANION_VERSION@">fadester-companion-x64.pkg</pkg-ref>
+</installer-gui-script>

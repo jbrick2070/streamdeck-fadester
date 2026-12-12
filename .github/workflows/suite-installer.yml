@@ -353,19 +353,19 @@ jobs:
       - name: Wait for the release that release.yml drafts for this tag
         run: |
           case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "Not a version tag: $TAG"; exit 1;; esac
-          # release.yml creates the draft first and uploads its files one by one afterwards: wait for the five files the
-          # table names (the plugin, the extension, the Windows ZIP and both Mac ZIPs), not only for the draft.
+          # release.yml creates the draft first and uploads its files one by one afterwards: wait for the three files the
+          # table names (the Mac's Suite Setup, the plugin and the extension), not only for the draft.
           for attempt in $(seq 1 80); do
             if gh release view "$TAG" --json assets --jq '.assets[].name' > names.txt 2> /dev/null; then
               missing=0
-              for pattern in '\.streamDeckPlugin$' '^vjster-chrome-extension-.*\.zip$' '^Fadester-Companion-Windows-x64-.*\.zip$' '^Fadester-Companion-macOS-arm64-.*\.zip$' '^Fadester-Companion-macOS-x64-.*\.zip$'; do
+              for pattern in '^Fadester-Suite-.*-macOS\.dmg$' '\.streamDeckPlugin$' '^vjster-chrome-extension-.*\.zip$'; do
                 grep -Eq "$pattern" names.txt || missing=1
               done
               if [ "$missing" = 0 ]; then exit 0; fi
             fi
             sleep 30
           done
-          echo "The release for $TAG does not have its five files after 40 minutes. Run this workflow again by hand with release_tag once the draft is complete."
+          echo "The release for $TAG does not have its three files after 40 minutes. Run this workflow again by hand with release_tag once the draft is complete."
           exit 1
       - name: Attach the setup, and say which file is for which hardware
         run: |
@@ -383,26 +383,24 @@ jobs:
           suite=$(pick '^Fadester-Suite-Setup-[0-9].*\.exe$')
           plugin=$(pick '\.streamDeckPlugin$')
           extension=$(pick '^vjster-chrome-extension-.*\.zip$')
-          win=$(pick '^Fadester-Companion-Windows-x64-.*\.zip$')
-          arm=$(pick '^Fadester-Companion-macOS-arm64-.*\.zip$')
-          intel=$(pick '^Fadester-Companion-macOS-x64-.*\.zip$')
-          for name in "$suite" "$plugin" "$extension" "$win" "$arm" "$intel"; do
+          mac=$(pick '^Fadester-Suite-.*-macOS\.dmg$')
+          for name in "$suite" "$mac" "$plugin" "$extension"; do
             if [ -z "$name" ]; then echo 'A file the table names is missing from the release; the release text was not changed.'; exit 1; fi
           done
           {
             echo '<!-- which-file -->'
             echo '## Which file do I need?'
             echo
-            echo '| I have | Windows | Mac |'
-            echo '| --- | --- | --- |'
-            echo "| Any of it, or all of it | **\`${suite}\`**: one setup, you tick what you own | No combined installer yet: use the files in the rows below |"
-            echo "| A Stream Deck (or OpenDeck) | \`${plugin}\` | The same file |"
-            echo "| A TourBox | \`${win}\` | \`${arm}\` (Apple silicon) or \`${intel}\` (Intel) |"
-            echo "| An Xbox or other game controller | \`${win}\` | Not on the Mac yet |"
-            echo '| A MIDI controller (any) | Midi Fadester: in the suite setup, or on its own from [the Midi Fadester releases](https://github.com/jbrick2070/midi-fadester/releases/latest) | Midi Fadester, from that same page |'
-            echo "| YouTube videos to control from the deck or the TourBox | VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the suite setup's last page opens its store page when you click Finish, ticked by default, and Fadester Companion links to it while VJster is not connected), or \`${extension}\` for all sites (Load unpacked) | The same |"
+            echo 'One installer for everything (Midi Fadester, Playlister, Fadester for OBS for a Stream Deck with VJster, and Fadester Companion for a TourBox or, on Windows, a game controller): every part starts switched on, and you switch off what you do not want.'
             echo
-            echo 'The suite setup installs each part with its own installer, so each keeps its own entry in Windows **Installed apps**. It is not code-signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**). The `.msix` is the Microsoft Store package and is not needed for a download from this page.'
+            echo '| My computer | Download |'
+            echo '| --- | --- |'
+            echo "| Windows | **\`${suite}\`** |"
+            echo "| A Mac | **\`${mac}\`** |"
+            echo
+            echo "A MIDI controller works with Midi Fadester, in both setups. YouTube videos: the VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the Windows setup's last page opens it), or \`${extension}\` for all sites (Load unpacked). The other files are for people who need them alone: \`${plugin}\` for Stream Deck or OpenDeck, and the \`.msix\`, the Microsoft Store package of Fadester Companion."
+            echo
+            echo 'On Windows each part keeps its own entry in **Installed apps**. Neither setup is signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**); on the Mac, try to open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.'
             echo '<!-- /which-file -->'
             echo
           } > table.md

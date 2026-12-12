@@ -316,6 +316,65 @@ internal static class HostSelfTests
                     () => Task.FromResult("42@7"), () => { looked = true; return Task.FromResult<string?>(null); }, _ => { });
                 Check(mf.Log.Count == 0 && tbar.Route == TbarRoute.Today && tbar.Backend == null && looked, "X4: read-only: no hello, the native helper's read-only look");
             }
+            // X6 (the Mac App Store edition, --no-native-tbar: no helper identity, no look): today's path becomes the T-bar off with
+            // its own sentence and refusal, nothing is fenced again, the memory filter still runs; Midi Fadester's route is kept,
+            // also with the hand-test override, and a silent hello keeps the ordinary off route with its background fences.
+            foreach (var (why, set, route, noHelper) in new (string, Action<VendorTbarSelfTests.FakeMidiFadester>, TbarRoute, bool)[]
+            {
+                ("no such vendor", m => m.HelloError = new ObsError("CallVendorRequest", 600, "No vendor"), TbarRoute.Off, true),
+                ("Midi Fadester, override accessibility", _ => { }, TbarRoute.MidiFadester, false),
+                ("silent", m => m.HellosSilent = 3, TbarRoute.Off, false)
+            })
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs);
+                set(mf);
+                var order = new List<string>();
+                var vendor = new VendorTBar(async (type, data, ms) => { order.Add(type + ((bool?)data["fence"] == true ? "+fence" : "")); return await mf.Call(type, data, ms); });
+                MacDevelopmentHost.carried = new DeskActions.Memory(new StudioFader.Memory { Held = held, Obs = "127.0.0.1:4455/mf:previous" }, duck);
+                var (tbar, blocked) = await MacDevelopmentHost.PrepareTbarAsync(false, vendor, () => false, CancellationToken.None, "127.0.0.1", 4455,
+                    null, null, line => order.Add("log:" + line), _ => Task.CompletedTask, routeOverride: "accessibility");
+                string filtered = "log:T-bar: " + StudioFader.LeftPartWay;
+                string[] want = (route, noHelper) switch
+                {
+                    (TbarRoute.MidiFadester, _) => ["presence", "tbar_read+fence", "log:T-BAR: " + VendorTBar.ViaMidiFadester, filtered],
+                    (_, true) => ["presence", "log:T-BAR: " + VendorTBar.NoHelperLine, filtered],
+                    _ => ["presence", "presence", "presence", "tbar_read+fence", "log:T-BAR: " + VendorTBar.OffLine, filtered]
+                };
+                Check(tbar.Route == route && blocked == null && order.SequenceEqual(want), $"X6 ({why}): no helper, no identity or look: {string.Join(" | ", order)}");
+                Check(tbar.Identity == (route == TbarRoute.MidiFadester ? "127.0.0.1:4455/mf:" + mf.Instance : "") && tbar.Backend?.Route == route, $"X6 ({why}): the identity and backend");
+                // Here every fence is answered, so nothing is fenced again; without the helper never (X2b covers the unanswered case).
+                Check(tbar.Fencing == null, $"X6 ({why}): nothing fenced again");
+                Check(MacDevelopmentHost.carried is { Fader: { Held: null, LeftToOperator: true } } kept && kept.Duck == duck, $"X6 ({why}): the memory filter ran");
+                if (route == TbarRoute.Off)
+                {
+                    string said = "";
+                    try { await tbar.Backend!.Read(false); } catch (TbarRefusal refusal) { said = refusal.Message; }
+                    Check(said == (noHelper ? VendorTBar.NoHelperLine : VendorTBar.OffLine), $"X6 ({why}): the refusal says why: {said}");
+                }
+            }
+            // X6b: --read-only without the helper: no hello, no look, the T-bar off, nothing said.
+            {
+                var obs = new StudioFaderSelfTests.Obs();
+                var mf = new VendorTbarSelfTests.FakeMidiFadester(obs);
+                var said = new List<string>();
+                MacDevelopmentHost.carried = null;
+                var (tbar, blocked) = await MacDevelopmentHost.PrepareTbarAsync(true, new VendorTBar(mf.Call), () => false, CancellationToken.None, "127.0.0.1", 4455,
+                    null, null, said.Add);
+                Check(mf.Log.Count == 0 && tbar.Route == TbarRoute.Off && tbar.Backend == TbarBackend.NoHelper && blocked == null && said.Count == 0,
+                    "X6b: read-only without the helper: no hello, no look, off");
+            }
+            // X6c: the helper's identity and look come together.
+            {
+                bool refused = false;
+                try { await MacDevelopmentHost.PrepareTbarAsync(true, null, () => false, CancellationToken.None, "127.0.0.1", 4455, () => Task.FromResult(""), null, _ => { }); }
+                catch (ArgumentException) { refused = true; }
+                Check(refused, "X6c: an identity without a look is refused");
+            }
+            Check(TbarSignIn.WithoutHelper(new(TbarRoute.Today, "", FenceAgain: true)) == new TbarSignIn.Decision(TbarRoute.Off, "", false, true)
+                  && TbarSignIn.WithoutHelper(new(TbarRoute.MidiFadester, "i")) == new TbarSignIn.Decision(TbarRoute.MidiFadester, "i")
+                  && TbarSignIn.WithoutHelper(new(TbarRoute.Off, "", true)) == new TbarSignIn.Decision(TbarRoute.Off, "", true),
+                "X6: WithoutHelper changes today's path only");
             // X5: the version flag and the backend's three calls through the session's own checks.
             {
                 var rig = new VendorTbarSelfTests.Rig();

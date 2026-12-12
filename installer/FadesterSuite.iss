@@ -120,7 +120,8 @@
 ; VJSTER-EXT-IGNORED, SD-PENDING, CHROME-ENTRY, VJSTER-STORE, HELP, COMPANION, LEFTOVERS, LEFT-SCAN, LEFT-PATH,
 ; LEFT-MOVED, LEFT-MOVE-FAILED, LEFT-SKIPPED, OD-UPGRADE, INSTALLED, FAILED, OWNER, Summary [ID], UNINSTALL-PLAN,
 ; UNINSTALLED, UNINSTALL-FAILED, UNINSTALL-OBS-RUNNING, UNINSTALL-OPENDECK-RUNNING, UNINSTALL-CANCELLED,
-; UNINSTALL-SETTINGS-ASK, UNINSTALL-SETTINGS, UNINSTALL-SUMMARY, COMPANION-OPEN, COMPANION-SKIPPED-STORE-UNKNOWN.
+; UNINSTALL-SETTINGS-ASK, UNINSTALL-SETTINGS, UNINSTALL-SUMMARY, COMPANION-OPEN, COMPANION-SKIPPED-STORE-UNKNOWN,
+; ZIP-COMPANION.
 
 #ifndef SuiteVersion
   #error Build with installer\build-suite.ps1, which passes the component defines.
@@ -237,6 +238,7 @@ en.NoteNewer=%1 %2 is already installed; setup carries %3, so it is left as it i
 en.NoteNewerOpenDeck=Fadester for OBS %1 is already in OpenDeck; setup carries %2, so it is left as it is.
 en.NoteNewerSd=Fadester for OBS %1 is already in Stream Deck; setup carries %2, so Stream Deck is not asked to replace it.
 en.NoteOldVs=The old separate Visual Sidechain plugin is installed. Visual Sidechain is part of Midi Fadester now: keep Midi Fadester ticked and its installer removes the old plugin. If Midi Fadester is not installed by this setup, remove Visual Sidechain in Windows Installed apps.
+en.NoteZipCompanion=A copy of Fadester Companion unpacked from a ZIP is in %1 and opens when you sign in. Setup installs Fadester Companion for this PC; afterwards, delete that folder so only one copy is left, then open the installed one once: from then on, it is the one that opens when you sign in.
 en.NoteStore=The Microsoft Store edition of Fadester Companion is installed, so setup does not install the standalone copy: two copies would fight over the OBS connection and VJster port 48150. The Store edition updates itself. To switch to the standalone copy, uninstall the Store edition in Windows Installed apps, then run setup again.
 en.NoteOldIdSd=An older Fadester for OBS%1, from before version 0.10, is in Stream Deck, so setup adds no second copy (it carries %2). In Stream Deck, click the gear icon (top right of the window) to open Preferences, choose the Plugins tab, select the older Fadester for OBS in the list and click the minus button (−) at the bottom left of the list. Then run this setup again. Keys and dials placed from it then show a question mark and need placing again.
 en.NoteBothSd=Fadester for OBS is in Stream Deck twice: an older copy%1, from before version 0.10, and the current one. In Stream Deck, click the gear icon (top right of the window) to open Preferences, choose the Plugins tab, select the older Fadester for OBS (the lower version number) in the list and click the minus button (−) at the bottom left of the list. Keys and dials placed from it then show a question mark and need placing again.
@@ -391,6 +393,8 @@ Source: "opendeck-upgrade.ps1"; Flags: dontcopy
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall';
   UninstallRoot = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\';
+  { Where Fadester Companion's "Open when I sign in" lives for its ZIP and installed builds (tourbox/panel/SignIn.cs). }
+  CompanionRunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   PackagesKey = 'Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages';
   ProfileListKey = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\';
   { The ownership record. Under HKLM: only an administrator can change it. }
@@ -2700,6 +2704,34 @@ begin
   Result := AddBackslash(CompanionFolder()) + 'Fadester Companion.exe';
 end;
 
+{ A Fadester Companion unpacked from a ZIP (no longer a release file: Suite Setup is the one installer, owner's
+  decision 2026-12-06), found the one way such a copy leaves a trace: the signed-in person's "Open when I sign in"
+  value naming a Fadester Companion.exe that exists outside the installed Companion's folder. Its folder, or '' when
+  there is none or setup cannot tell. A hint for the choose page only: nothing is changed, and a copy that is running
+  stops setup anyway (COMPANION-RUNNING). The Microsoft Store edition cannot write this value. }
+function ZipCompanionCopy(): String;
+var
+  Value, Exe: String;
+begin
+  Result := '';
+  Value := '';
+  FindSignedInUser();
+  if SignedInSid <> '' then
+  begin
+    if not RegQueryStringValue(HKEY_USERS, SignedInSid + '\' + CompanionRunKey, 'Fadester Companion', Value) then Exit;
+  end
+  else if not RegQueryStringValue(HKCU, CompanionRunKey, 'Fadester Companion', Value) then Exit;
+  Exe := Trim(Value);
+  if (Length(Exe) > 1) and (Exe[1] = '"') then
+  begin
+    Exe := Copy(Exe, 2, Length(Exe) - 1);
+    if Pos('"', Exe) > 0 then Exe := Copy(Exe, 1, Pos('"', Exe) - 1);
+  end;
+  if (CompareText(ExtractFileName(Exe), 'Fadester Companion.exe') <> 0) or not FileExists(Exe) then Exit;
+  if CompareText(RemoveBackslashUnlessRoot(ExtractFileDir(Exe)), RemoveBackslashUnlessRoot(CompanionFolder())) = 0 then Exit;
+  Result := ExtractFileDir(Exe);
+end;
+
 function CompanionJustInstalled(): Boolean;
 begin
   Result := CompanionInstalledNow and FileExists(CompanionExe(''));
@@ -3361,6 +3393,9 @@ begin
   else if NewerInstalled('Fadester Companion', '{#CoAppId}', '{#CoVersion}') then
     Note('SKIP-NEWER', 'Fadester Companion ' + InstalledVersion('{#CoAppId}') + ' is already installed; setup carries {#CoVersion}, so it is left as it is.',
       FmtMessage(CustomMessage('NoteNewer'), ['Fadester Companion', InstalledVersion('{#CoAppId}'), '{#CoVersion}']));
+  if not StoreEditionInstalled() and (ZipCompanionCopy() <> '') then
+    Note('ZIP-COMPANION', 'A Fadester Companion unpacked from a ZIP is in ' + ZipCompanionCopy() + ' and opens when the person signs in.',
+      FmtMessage(CustomMessage('NoteZipCompanion'), [ZipCompanionCopy()]));
   { Said in the log only: Install replaces each where it can (no tick box, F5), or the last page says it stays (B1). }
   if StandaloneVjsterPresent() then
     Log('VJSTER-CLASH: the standalone VJster plugin is installed; Fadester for OBS includes VJster, and only one VJster link works at a time.');

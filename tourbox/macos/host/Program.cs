@@ -171,7 +171,7 @@ internal static class MacDevelopmentHost
             throw new InvalidOperationException("Host control frames or human-text secret redaction failed.");
     }
     static void Help() => Console.WriteLine("""
-        FadesterMacHost --run --config PATH --native-app APP [--enable-mix]
+        FadesterMacHost --run --config PATH (--native-app APP | --no-native-tbar) [--enable-mix]
                         [--input-app APP --map PATH] [--read-only | --no-mix-provider]
         FadesterMacHost --run --config PATH --mix-only [--enable-mix]
         FadesterMacHost --help | --self-test | --self-test-stdio
@@ -181,7 +181,8 @@ internal static class MacDevelopmentHost
         --self-test-stdio exercises the real stdin parser and ingress only; accepted
         commands are echoed, never dispatched. It connects to no service or helper.
         --run requires macOS, an existing config, authenticated loopback OBS, and a
-        separately built native helper with manually granted Accessibility permission.
+        separately built native helper with manually granted Accessibility permission,
+        or --no-native-tbar (the Mac App Store edition: the T-bar only through Midi Fadester).
         It never prompts for permission, changes OBS settings, or falls back to invisible fading.
         Grouped mixing requires config mixEnabled:true or --enable-mix for this run.
         Authentication: FADESTER_OBS_PASSWORD, otherwise matching local OBS config.
@@ -234,7 +235,7 @@ internal static class MacDevelopmentHost
             // From here on the panel may be reading: no free text starts a line with its marker, whoever prints it.
             GuardOutput();
             string? configPath = null, nativeApp = null, inputApp = null, mapPath = null;
-            bool run = false, enableMix = false, readOnly = false, noMixProvider = false, mixOnly = false;
+            bool run = false, enableMix = false, readOnly = false, noMixProvider = false, mixOnly = false, noNativeTbar = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--run" && !run) run = true;
@@ -242,6 +243,7 @@ internal static class MacDevelopmentHost
                 else if (args[i] == "--enable-mix" && !enableMix) enableMix = true;
                 else if (args[i] == "--read-only" && !readOnly) readOnly = true;
                 else if (args[i] == "--no-mix-provider" && !noMixProvider) noMixProvider = true;
+                else if (args[i] == "--no-native-tbar" && !noNativeTbar) noNativeTbar = true;
                 else if (args[i] is "--config" or "--native-app" or "--input-app" or "--map")
                 {
                     string option = args[i];
@@ -256,13 +258,15 @@ internal static class MacDevelopmentHost
             }
             if (mixOnly && (readOnly || noMixProvider || inputApp is not null || mapPath is not null))
                 throw new ArgumentException("--mix-only cannot be combined with --read-only, --no-mix-provider, --input-app or --map.");
-            if (!run || configPath is null || (nativeApp is null && !mixOnly)) throw new ArgumentException("--run requires --config PATH and --native-app APP (or --mix-only).");
+            if (noNativeTbar && (nativeApp is not null || mixOnly)) throw new ArgumentException("--no-native-tbar cannot be combined with --native-app or --mix-only.");
+            if (!run || configPath is null || (nativeApp is null && !noNativeTbar && !mixOnly))
+                throw new ArgumentException("--run requires --config PATH and --native-app APP (or --no-native-tbar, or --mix-only).");
             if ((inputApp is null) != (mapPath is null)) throw new ArgumentException("--input-app and --map must be supplied together.");
             if (readOnly && (enableMix || inputApp is not null)) throw new ArgumentException("--read-only cannot enable mixing or register shortcuts.");
             if (noMixProvider && enableMix) throw new ArgumentException("--no-mix-provider cannot enable grouped mixing.");
             if (!OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException("Live host sessions require macOS. --self-test remains portable.");
             if (!File.Exists(configPath)) throw new FileNotFoundException("Create a development configuration explicitly before running the host.");
-            if (!mixOnly && !File.Exists(Path.Combine(nativeApp!, "Contents", "MacOS", "FadesterNativeSlider"))) throw new FileNotFoundException("The separately built native slider app is missing.");
+            if (nativeApp is not null && !File.Exists(Path.Combine(nativeApp, "Contents", "MacOS", "FadesterNativeSlider"))) throw new FileNotFoundException("The separately built native slider app is missing.");
             if (inputApp is not null && (!File.Exists(Path.Combine(inputApp, "Contents", "MacOS", "FadesterMacShortcuts")) || !File.Exists(mapPath)))
                 throw new FileNotFoundException("The separate shortcut app or canonical map is missing.");
             var config = BridgeConfig.Load(configPath);
@@ -297,9 +301,9 @@ internal static class MacDevelopmentHost
                 if (mixOnly) await RunMixOnlySession(config, ingress, stop.Token);
                 else if (readOnly || vjster is null) do
                 {
-                    if (!await RunSession(config, await Connect(config, stop.Token), nativeApp!, inputApp, mapPath, ingress, stop.Token, readOnly, noMixProvider, vjster?.Desk)) break;
+                    if (!await RunSession(config, await Connect(config, stop.Token), nativeApp, inputApp, mapPath, ingress, stop.Token, readOnly, noMixProvider, vjster?.Desk)) break;
                 } while (!stop.IsCancellationRequested);
-                else await RunWithOrWithoutObs(config, nativeApp!, inputApp, mapPath, ingress, stop.Token, noMixProvider, vjster.Desk);
+                else await RunWithOrWithoutObs(config, nativeApp, inputApp, mapPath, ingress, stop.Token, noMixProvider, vjster.Desk);
             }
             finally
             {
@@ -451,7 +455,7 @@ internal static class MacDevelopmentHost
     /// seconds; a lost OBS drops back to it instead of ending the host. Failures that are not about reaching OBS (the
     /// native T-bar not parked, the shortcut helper gone) still end the host, as before.
     /// </summary>
-    static async Task RunWithOrWithoutObs(BridgeConfig config, string nativeApp, string? inputApp, string? mapPath, CommandIngress ingress, CancellationToken stop, bool noMixProvider, VjsterDesk vjster)
+    static async Task RunWithOrWithoutObs(BridgeConfig config, string? nativeApp, string? inputApp, string? mapPath, CommandIngress ingress, CancellationToken stop, bool noMixProvider, VjsterDesk vjster)
     {
         string? told = null;
         // OBS's port open but the sign-in failing (wrong password, authentication off): wait longer each time, up to a minute.
@@ -572,43 +576,51 @@ internal static class MacDevelopmentHost
 
     /**
      * Before TbarGate and its look (design 6, Mac host): the hello, the sign-in fence, one backend, the identity and the carried
-     * memory's filter, in that order; then the look (look), on today's path only: the bundled helper app is still required
-     * and checked at the start (Main), but on the Midi Fadester route and with the T-bar off it is never started. --read-only
-     * sends no hello and keeps the helper's read-only look.
+     * memory's filter, in that order; then the look (look), on today's path only: the bundled helper app is checked at the
+     * start (Main), but on the Midi Fadester route and with the T-bar off it is never started. --read-only sends no hello and
+     * keeps the helper's read-only look. No helper (--no-native-tbar: processIdentity and look are null) turns today's path
+     * into the T-bar off (TbarSignIn.WithoutHelper) and makes the hand-test override inert, so nothing can turn a working
+     * Midi Fadester route off.
      */
     internal static async Task<(HostTbar Tbar, string? Blocked)> PrepareTbarAsync(bool readOnly, VendorTBar? vendor, Func<bool> gone, CancellationToken stop,
-        string host, int port, Func<Task<string>> processIdentity, Func<Task<string?>> look, Action<string> log, Func<int, Task>? delay = null, string? routeOverride = null)
+        string host, int port, Func<Task<string>>? processIdentity, Func<Task<string?>>? look, Action<string> log, Func<int, Task>? delay = null, string? routeOverride = null)
     {
+        if ((processIdentity is null) != (look is null)) throw new ArgumentException("processIdentity and look are both given or both null.");
+        bool helper = look is not null;
+        if (!helper) routeOverride = "";
         var decision = readOnly || vendor is null ? new TbarSignIn.Decision(TbarRoute.Today, "") : await TbarSignIn.DecideAsync(vendor, gone, stop, delay, routeOverride);
-        if (!readOnly) log("T-BAR: " + TbarSignIn.RouteLine(decision.Route));
+        if (!helper) decision = TbarSignIn.WithoutHelper(decision);
+        if (!readOnly) log("T-BAR: " + (decision.NoHelper ? VendorTBar.NoHelperLine : TbarSignIn.RouteLine(decision.Route)));
         // The T-bar off and no fence answered: fenced again in the background until one is (Codex final review, finding 2).
         var fencing = decision.FenceAgain && vendor is not null ? TbarSignIn.FenceUntilAnsweredAsync(vendor, gone, stop, delay) : null;
         var backend = decision.Route switch
         {
             TbarRoute.MidiFadester => vendor!.Backend(),
-            TbarRoute.Off => TbarBackend.Closed,
+            TbarRoute.Off => decision.NoHelper ? TbarBackend.NoHelper : TbarBackend.Closed,
             _ => null
         };
-        string identity = TbarSignIn.Identity(decision.Route, host, port, decision.Instance, decision.Route == TbarRoute.Today ? await processIdentity() : "");
+        string identity = TbarSignIn.Identity(decision.Route, host, port, decision.Instance, decision.Route == TbarRoute.Today ? await processIdentity!() : "");
         if (!readOnly) carried = TbarSignIn.ForObs(carried, identity, log, $"{host}:{port}");
-        string? blocked = decision.Route == TbarRoute.Today ? await look() : null;
+        string? blocked = decision.Route == TbarRoute.Today ? await look!() : null;
         return (new(decision.Route, identity, backend) { Fencing = fencing }, blocked);
     }
 
-    static async Task<bool> RunSession(BridgeConfig config, ObsConnection connection, string nativeApp, string? inputApp, string? mapPath, CommandIngress ingress, CancellationToken stop, bool readOnly, bool noMixProvider, VjsterDesk? vjster = null)
+    static async Task<bool> RunSession(BridgeConfig config, ObsConnection connection, string? nativeApp, string? inputApp, string? mapPath, CommandIngress ingress, CancellationToken stop, bool readOnly, bool noMixProvider, VjsterDesk? vjster = null)
     {
         ingress.Disarm();
         using var obs = connection;
-        using var native = new MacNativeTBar(config.Port, nativeApp);
+        // No helper (--no-native-tbar): no MacNativeTBar and no TbarGate; PrepareTbarAsync then never takes today's path.
+        using var native = nativeApp is null ? null : new MacNativeTBar(config.Port, nativeApp);
         var running = new RunningTransitions();
         obs.TransitionEvent += running.OnEvent;
         // This is a read-only warmup. Never force an operator-owned handle to zero. A T-bar that cannot be read or is
         // not parked no longer refuses the session: only the T-bar waits (TbarGate). Its look runs on today's path only,
         // after the route, the identity and the carried memory's filter (PrepareTbarAsync).
-        var tbar = new TbarGate(native.ReadAsync, native.MoveAsync,
+        var tbar = native is null ? null : new TbarGate(native.ReadAsync, native.MoveAsync,
             () => !readOnly && carried is { Fader: { Sweep: not null, Position: > 0 } left } ? MacNativeTBar.Tick(left.Position) : 0, Log);
         var (route, tbarBlocked) = await PrepareTbarAsync(readOnly, readOnly ? null : VendorTBar.Over(obs), () => obs.Disconnected.IsCompleted, stop,
-            config.Host, config.Port, native.IdentityAsync, tbar.LookAsync, Log, TbarSignIn.DelayWhileConnected(obs.Disconnected, stop));
+            config.Host, config.Port, native is null ? null : native.IdentityAsync, tbar is null ? null : tbar.LookAsync, Log,
+            TbarSignIn.DelayWhileConnected(obs.Disconnected, stop));
         stop.ThrowIfCancellationRequested();
         await obs.Call("GetVersion"); // The same authenticated socket must survive native PID binding.
         stop.ThrowIfCancellationRequested();
@@ -628,11 +640,11 @@ internal static class MacDevelopmentHost
         if (shortcuts is not null) _ = shortcuts.Done.ContinueWith(_ => ingress.Disarm(generation), TaskScheduler.Default);
         // The desk's requests and slider moves are counted (nothing else changes), so presence waits for quiet.
         var traffic = new ObsTraffic();
-        Func<double, double, Task> slider = route.Route == TbarRoute.Today ? traffic.Wrap(tbar.MoveAsync)
+        Func<double, double, Task> slider = route.Route == TbarRoute.Today ? traffic.Wrap(tbar!.MoveAsync)
             : (_, _) => Task.FromException(new NativeRefusal(StudioFader.SliderUnreachable)); // never called on these routes
         var session = new HostSession(config, ingress, generation, traffic.Wrap(obs.Call), slider,
             () => !obs.Disconnected.IsCompleted && (shortcuts is null || !shortcuts.Done.IsCompleted), stop, readOnly,
-            route.Route == TbarRoute.Today ? native.ReadAsync : null, vjster,
+            route.Route == TbarRoute.Today ? native!.ReadAsync : null, vjster,
             onPick: WritePick, resume: readOnly ? null : carried,
             tbar: route.Backend is { } backend ? traffic.Wrap(backend) : null, obsIdentity: route.Identity, runningTransitions: running,
             obsEndpoint: $"{config.Host}:{config.Port}");

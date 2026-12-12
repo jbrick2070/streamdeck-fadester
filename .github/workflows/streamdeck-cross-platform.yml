@@ -109,7 +109,8 @@ jobs:
           unpacked="$RUNNER_TEMP/fadester-packed"
           rm -rf "$unpacked"
           mkdir -p "$unpacked"
-          unzip -q "$package" -d "$unpacked"
+          # setup-python provides the same extractor on Windows and macOS.
+          python -m zipfile -e "$package" "$unpacked"
           FADESTER_SMOKE_PLUGIN_DIR="$unpacked/io.github.jbrick2070.fadester-for-obs.sdPlugin" npx vitest run tests/suite-launch-smoke.test.ts
       - name: Identify developer artifacts
         run: |

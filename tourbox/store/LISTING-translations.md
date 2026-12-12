@@ -22,7 +22,7 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 
 **What's new:** Version 1.8.2
 
-Fehlen Plug-ins für OBS oder Ihren Controller, finden Sie im Tab „Einrichtung“ jetzt einen Link zum Download von Fadester Suite Setup. Der Link öffnet sich im Browser und verschwindet nach der Installation der Plug-ins. Die Anleitung ist in allen 13 Sprachen verfügbar.
+Fehlen Plug-ins für OBS, Stream Deck oder OpenDeck, finden Sie im Tab „Einrichtung“ jetzt einen Link zum Download von Fadester Suite Setup. Der Link öffnet sich im Browser und verschwindet nach der Installation der Plug-ins. Die Anleitung ist in allen 13 Sprachen verfügbar.
 
 **Product features**
 
@@ -58,7 +58,7 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **What's new:** Versión 1.8.2
 
-Si faltan complementos para OBS o tu mando, la pestaña Configuración ahora ofrece un enlace para descargar Fadester Suite Setup en el navegador. El enlace desaparece cuando los complementos están instalados. Las instrucciones están disponibles en los 13 idiomas.
+Si faltan complementos para OBS, Stream Deck u OpenDeck, la pestaña Configuración ahora ofrece un enlace para descargar Fadester Suite Setup en el navegador. El enlace desaparece cuando los complementos están instalados. Las instrucciones están disponibles en los 13 idiomas.
 
 **Product features**
 
@@ -94,7 +94,7 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **What's new:** Version 1.8.2
 
-Si des extensions pour OBS ou votre contrôleur manquent, vous pouvez maintenant télécharger Fadester Suite Setup depuis l’onglet de configuration. Le lien s’ouvre dans votre navigateur et disparaît une fois les extensions installées. Les instructions sont disponibles dans les 13 langues.
+Si des extensions pour OBS, Stream Deck ou OpenDeck manquent, vous pouvez maintenant télécharger Fadester Suite Setup depuis l’onglet Configuration. Le lien s’ouvre dans votre navigateur et disparaît une fois les extensions installées. Les instructions sont disponibles dans les 13 langues.
 
 **Product features**
 
@@ -130,7 +130,7 @@ Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni s
 
 **What's new:** Versione 1.8.2
 
-Se mancano plug-in per OBS o per il controller, ora puoi scaricare Fadester Suite Setup dalla scheda di configurazione. Il link si apre nel browser e scompare dopo l’installazione dei plug-in. Le istruzioni sono disponibili in tutte e 13 le lingue.
+Se mancano plug-in per OBS, Stream Deck o OpenDeck, ora puoi scaricare Fadester Suite Setup dalla scheda Configurazione. Il link si apre nel browser e scompare dopo l’installazione dei plug-in. Le istruzioni sono disponibili in tutte e 13 le lingue.
 
 **Product features**
 
@@ -166,7 +166,7 @@ WebSocket サーバーを有効にした OBS Studio が必要です（ツール 
 
 **What's new:** バージョン 1.8.2
 
-OBS やコントローラー用のプラグインが不足している場合、設定タブに Fadester Suite Setup のダウンロードリンクが表示されるようになりました。リンクはブラウザーで開き、プラグインのインストールが完了するとタブから消えます。手順は全 13 言語で確認できます。
+OBS、Stream Deck、OpenDeck 用のプラグインが不足している場合、「セットアップ」タブに Fadester Suite Setup のダウンロードリンクが表示されるようになりました。リンクはブラウザーで開き、プラグインのインストールが完了するとタブから消えます。手順は全 13 言語で確認できます。
 
 **Product features**
 
@@ -202,7 +202,7 @@ WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket �
 
 **What's new:** 버전 1.8.2
 
-OBS 또는 컨트롤러용 플러그인이 없으면 이제 설정 탭에 Fadester Suite Setup 다운로드 링크가 표시됩니다. 링크는 브라우저에서 열리며 플러그인을 설치하면 설정 탭에서 사라집니다. 설치 안내는 13개 언어로 제공됩니다.
+OBS, Stream Deck 또는 OpenDeck용 플러그인이 없으면 이제 설정 탭에 Fadester Suite Setup 다운로드 링크가 표시됩니다. 링크는 브라우저에서 열리며 플러그인을 설치하면 설정 탭에서 사라집니다. 설치 안내는 13개 언어로 제공됩니다.
 
 **Product features**
 
@@ -238,7 +238,7 @@ Fadester Companion превращает контроллеры, которые �
 
 **What's new:** Версия 1.8.2
 
-Если для OBS или контроллера не хватает плагинов, на вкладке настройки теперь появляется ссылка для скачивания Fadester Suite Setup. Ссылка открывается в браузере и исчезает после установки плагинов. Инструкции доступны на всех 13 языках.
+Если для OBS, Stream Deck или OpenDeck не хватает плагинов, на вкладке «Настройка» теперь появляется ссылка для скачивания Fadester Suite Setup. Ссылка открывается в браузере и исчезает после установки плагинов. Инструкции доступны на всех 13 языках.
 
 **Product features**
 
@@ -274,7 +274,7 @@ OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 通信，
 
 **What's new:** 版本 1.8.2
 
-如果缺少 OBS 或控制器插件，设置选项卡现在会显示 Fadester Suite Setup 下载链接。点击链接即可在浏览器中下载，插件安装完成后链接会自动消失。安装说明支持全部 13 种语言。
+如果缺少 OBS、Stream Deck 或 OpenDeck 插件，「设置」选项卡现在会显示 Fadester Suite Setup 下载链接。链接会在浏览器中打开，插件安装完成后链接会自动消失。安装说明支持全部 13 种语言。
 
 **Product features**
 
@@ -310,7 +310,7 @@ OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，
 
 **What's new:** 版本 1.8.2
 
-如果缺少 OBS 或控制器外掛程式，設定分頁現在會顯示 Fadester Suite Setup 下載連結。按一下連結即可透過瀏覽器下載，安裝完外掛程式後連結會自動消失。安裝說明提供全部 13 種語言版本。
+如果缺少 OBS、Stream Deck 或 OpenDeck 外掛程式，「設定」分頁現在會顯示 Fadester Suite Setup 下載連結。連結會在瀏覽器中開啟，安裝完外掛程式後連結會自動消失。安裝說明提供全部 13 種語言版本。
 
 **Product features**
 
@@ -346,7 +346,7 @@ Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Ser
 
 **What's new:** Versie 1.8.2
 
-Ontbreken er plug-ins voor OBS of je controller? Dan vind je op het tabblad voor de installatie nu een downloadlink voor Fadester Suite Setup. De link opent in je browser en verdwijnt zodra de plug-ins zijn geïnstalleerd. De instructies zijn beschikbaar in alle 13 talen.
+Ontbreken er plug-ins voor OBS, Stream Deck of OpenDeck? Dan vind je op het tabblad Instellen nu een downloadlink voor Fadester Suite Setup. De link opent in je browser en verdwijnt zodra de plug-ins zijn geïnstalleerd. De instructies zijn beschikbaar in alle 13 talen.
 
 **Product features**
 
@@ -382,7 +382,7 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **What's new:** Versão 1.8.2
 
-Se faltarem plugins para o OBS ou para o controle, a aba de configuração agora mostra um link para baixar o Fadester Suite Setup. O link abre no navegador e desaparece após a instalação dos plugins. As instruções estão disponíveis nos 13 idiomas.
+Se faltarem plugins para OBS, Stream Deck ou OpenDeck, a aba Configuração agora mostra um link para baixar o Fadester Suite Setup. O link abre no navegador e desaparece após a instalação dos plugins. As instruções estão disponíveis nos 13 idiomas.
 
 **Product features**
 
@@ -418,7 +418,7 @@ WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Aya
 
 **What's new:** Sürüm 1.8.2
 
-OBS veya oyun kumandanız için eksik eklentiler varsa artık ayarlar sekmesinde Fadester Suite Setup indirme bağlantısı görünür. Bağlantı tarayıcınızda açılır ve eklentiler yüklendikten sonra kaybolur. Kurulum yönergeleri 13 dilin tamamında sunulur.
+OBS, Stream Deck veya OpenDeck için eksik eklentiler varsa artık Kurulum sekmesinde Fadester Suite Setup indirme bağlantısı görünür. Bağlantı tarayıcınızda açılır ve eklentiler yüklendikten sonra kaybolur. Kurulum yönergeleri 13 dilin tamamında sunulur.
 
 **Product features**
 

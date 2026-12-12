@@ -24,7 +24,7 @@ Your game controller, now a vision mixer for OBS Studio: a real T-bar on the rig
 
 Version 1.8.2
 
-The Setup tab now offers a single download for missing OBS and controller plugins. The link opens Fadester Suite Setup in your browser and disappears once the plugins are installed. Instructions are available in all 13 languages.
+If a plugin for OBS, Stream Deck or OpenDeck is missing, the Setup tab now offers a link to download Fadester Suite Setup in your browser. The link disappears once the plugins are installed. Instructions are available in all 13 languages.
 
 ## Product features
 

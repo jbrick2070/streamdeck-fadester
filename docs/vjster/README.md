@@ -12,7 +12,7 @@
 
 **Optional: pair a controller.**
 - **Stream Deck or OpenDeck:** install **Fadester for OBS** from the [releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) — it already includes the VJster actions (drag **VJster Speed** onto a dial or **VJster Loop** onto a key; from source in OpenDeck, `npm run opendeck:install -- --layout` puts Loop on key 5 if free). The standalone VJster plugin is built from source ([For developers](INSTALL.md#for-developers)).
-- **TourBox or Xbox / XInput controller:** install **Fadester Companion** — on Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) (or the Windows ZIP), and on macOS (TourBox) from the [releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`Fadester-Companion-macOS-arm64-…zip` for Apple Silicon or `Fadester-Companion-macOS-x64-…zip` for Intel).
+- **TourBox or Xbox / XInput controller:** Get **Fadester Companion** for Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) or the Windows ZIP. For macOS, use the [Fadester Suite download](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`Fadester-Suite-<version>-macOS.dmg`).
 
 That's it. If a hardware key says **EXTENSION OFF**, see *When something is off* in [INSTALL.md](INSTALL.md).
 

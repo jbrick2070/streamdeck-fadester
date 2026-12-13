@@ -116,7 +116,7 @@
       "title": "Install Fadester Companion",
       "text": {
         "windows": "Get **Fadester Companion** from the [Microsoft Store](ext:msStore), or tick it in [Fadester Suite Setup](page:setup). Open it from the Start menu. The **{{companion:help}}** button at the top right of its window always brings you back here.",
-        "mac": "Download [**Fadester Companion** for Mac](ext:suiteReleases) (**arm64** for Apple silicon, **x64** for Intel), unzip it and move **Fadester Companion.app** to Applications. The first time, macOS stops it: open **System Settings → Privacy & Security** and click **Open Anyway**. The **{{companion:help}}** button at the top right of its window always brings you back here."
+        "mac": "Download the [Fadester Suite for Mac](ext:suiteReleases) and open the `Fadester-Suite-<version>-macOS.dmg`. The installer chooses the right app for Apple silicon or Intel. The **{{companion:help}}** button in Fadester Companion brings you back here. See [keyboard controls and Mac setup](page:companion-mac) for the App Store edition."
       },
       "callout": "{{companion:help}} is here"
     },
@@ -353,6 +353,22 @@
           "text": "Press **D-pad down** to put the next scene in **{{ui:obsPreview}}**. Then pull the **right trigger** all the way, slowly.",
           "see": "OBS's T-bar follows the trigger, and at the end the new scene is on air.",
           "callout": "Pull slowly"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Keyboard controls on Mac",
+      "tileNote": "Use Fadester Companion without a controller",
+      "title": "Keyboard controls on Mac",
+      "lead": "Use your keyboard with Fadester Companion and check what your edition needs for the OBS T-bar.",
+      "topics": {
+        "keyboard": {
+          "title": "Try {{ui:obsPreview}} from the keyboard",
+          "text": "In OBS, turn on the authenticated WebSocket server and **{{ui:obsStudioMode}}**. Connect Fadester Companion to OBS and click **{{companion:saveStart}}** if the controls are off. Press **Control + Option + Shift + F6** for the next scene in **{{ui:obsPreview}}** or **Control + Option + Shift + F5** for the previous scene. **{{ui:obsProgram}}** stays the same. For F-keys, you may need to hold **Fn** as well.\nWhen you are ready to go on air, **Control + Option + Shift + F7** fades **{{ui:obsPreview}}** to **{{ui:obsProgram}}** and **Control + Option + Shift + C** cuts. If a shortcut is unavailable, use the **{{ui:obsTransition}}** button in OBS."
+        },
+        "t-bar": {
+          "title": "T-bar setup by edition",
+          "text": "In the Mac App Store edition, use **{{companion:macGetPlugins}}** in **{{companion:setup}}** and install Midi Fadester from the Suite. Standard fade and cut work with OBS alone. The downloaded edition can use Midi Fadester or the native T-bar helper. The downloaded edition asks for macOS Accessibility permission when you start controls."
         }
       }
     },

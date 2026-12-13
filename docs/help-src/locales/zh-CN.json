@@ -116,7 +116,7 @@
       "title": "安装 Fadester Companion",
       "text": {
         "windows": "从 [Microsoft Store](ext:msStore) 获取 **Fadester Companion**，或在 [Fadester Suite Setup](page:setup) 中勾选它。然后从开始菜单打开。窗口右上角的 **{{companion:help}}** 按钮随时都能带你回到这里。",
-        "mac": "下载 Mac 版 [**Fadester Companion**](ext:suiteReleases)（Apple 芯片选 **arm64**，Intel 选 **x64**），解压后把 **Fadester Companion.app** 移到“应用程序”文件夹。第一次打开时 macOS 会阻止它：打开 **系统设置 → 隐私与安全性**，点按 **仍要打开**。窗口右上角的 **{{companion:help}}** 按钮随时都能带你回到这里。"
+        "mac": "下载 [Mac 版 Fadester Suite](ext:suiteReleases)，打开 `Fadester-Suite-<version>-macOS.dmg`。安装程序会根据 Mac 使用 Apple 芯片还是 Intel 芯片选择对应的应用。Fadester Companion 的 **{{companion:help}}** 按钮可以带你回到此处。有关 App Store 版的信息，请参阅 [Mac 键盘控制和设置](page:companion-mac)。"
       },
       "callout": "{{companion:help}}在这里"
     },
@@ -353,6 +353,22 @@
           "text": "按 **方向键下**，把下一个场景放到**{{ui:obsPreview}}**中。然后慢慢把 **右扳机** 扣到底。",
           "see": "OBS 的 T 型推杆跟随扳机移动，扣到底时新场景就开始输出。",
           "callout": "慢慢扣动"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Mac 键盘控制",
+      "tileNote": "无需控制器即可使用 Fadester Companion",
+      "title": "Mac 键盘控制",
+      "lead": "用键盘操作 Fadester Companion，并了解你所用的版本需要怎样设置 OBS 的 T-bar。",
+      "topics": {
+        "keyboard": {
+          "title": "用键盘试用 {{ui:obsPreview}}",
+          "text": "在 OBS 中开启带身份验证的 WebSocket 服务器和 **{{ui:obsStudioMode}}**。将 Fadester Companion 连接到 OBS。如果控制功能已关闭，点按 **{{companion:saveStart}}**。按 **Control + Option + Shift + F6** 将下一个场景放入 **{{ui:obsPreview}}**，或按 **Control + Option + Shift + F5** 放入上一个场景。**{{ui:obsProgram}}** 保持不变。使用功能键时可能还需要按住 **Fn**。\n准备好播出时，按 **Control + Option + Shift + F7** 将 **{{ui:obsPreview}}** 渐变到 **{{ui:obsProgram}}**，或按 **Control + Option + Shift + C** 直接切换。快捷键无法使用时，可使用 OBS 的**{{ui:obsTransition}}** 按钮。"
+        },
+        "t-bar": {
+          "title": "各版本的 T-bar 设置",
+          "text": "在 Mac App Store 版的 **{{companion:setup}}** 中点按 **{{companion:macGetPlugins}}**，使用套件安装 Midi Fadester。普通渐变和直接切换只需要 OBS。下载版可以使用 Midi Fadester 或原生 T-bar 助手，启动控制功能时会请求 macOS 的辅助功能权限。"
         }
       }
     },

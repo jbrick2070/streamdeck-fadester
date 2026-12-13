@@ -2,7 +2,7 @@
 
 This page lists what the Fadester Companion window offers on each operating system. Each difference is marked as either **intentional** (the hardware or the OS requires it) or a **gap** (it could match, but does not yet).
 
-Both ship in every release: `Fadester-Companion-Windows-x64-<version>.zip` (and the Store package) and the Mac `Fadester Companion.app` in `Fadester-Companion-macOS-arm64-<version>.zip` (Apple silicon) and `Fadester-Companion-macOS-x64-<version>.zip` (Intel), all at the version in `installer/components.json`. The Mac app is built, packed and self-tested on GitHub's macOS runners for both architectures (panel, host and helper self-tests and the fake-OBS discovery check, run from the extracted ZIP). It is ad-hoc signed and not notarized. Not yet checked on a real Mac: the window on screen, the Accessibility prompt, and physical TourBox control of OBS.
+On Mac, install Fadester Companion from the [signed and notarized Fadester Suite](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) for Apple silicon and Intel. The Mac App Store edition packages Companion alone. Release CI builds and self-tests both Mac architectures. See [Mac setup and keyboard controls](../tourbox/MACOS.md).
 
 Sources: `tourbox/panel/FadesterTourBox.cs` and `ShowMe.cs` (Windows), `tourbox/macos/panel/Panel.swift`, `Model.swift` and `ShowMe.swift` (Mac).
 
@@ -10,9 +10,9 @@ Sources: `tourbox/panel/FadesterTourBox.cs` and `ShowMe.cs` (Windows), `tourbox/
 
 | | Windows | Mac | Status |
 | --- | --- | --- | --- |
-| Release file | `Fadester-Companion-Windows-x64-<version>.zip`, plus the Microsoft Store package, and inside the Fadester Suite Setup | `Fadester-Companion-macOS-arm64-<version>.zip` and `Fadester-Companion-macOS-x64-<version>.zip` | Same release, same version. **Intentional**: one ZIP per Mac architecture (the .NET single-file host cannot be made universal). **Gap**: no combined Mac installer. |
-| Beside the app | TourBox presets (13 languages), game-controller map, the offline help home in 13 languages (`help/`, `START-HERE.html`), read-me, rehearsal notes, license | Mac TourBox preset (13 languages, `presets/<locale>/`), the Mac offline help home in 13 languages (`help/`, `START-HERE.html`), read-me, license | Same. **Intentional**: no game-controller map or Windows rehearsal notes |
-| Signing | The Store package is signed for the Store; the ZIP is not code-signed | Ad-hoc signed, not notarized: open it once, then **Open Anyway** in System Settings → Privacy & Security | **Gap**: no Developer ID notarization yet (the owner's step) |
+| Release file | Fadester Companion ZIP, Microsoft Store package, and Fadester Suite Setup | Fadester Suite DMG. The separate Mac App Store edition contains Companion. | Both suites let you select Companion. |
+| Help and presets | Offline help and TourBox presets in 13 languages, game-controller map, rehearsal notes and license | Offline help and TourBox presets in 13 languages. The downloaded app includes the Mac shortcuts and T-bar helpers. | The Mac app supports global keyboard shortcuts and TourBox. |
+| Signing | The Microsoft Store signs its package. The standalone ZIP is unsigned. | The Suite DMG is signed and notarized. The Mac App Store edition is signed for that channel. | Signing varies by distribution channel. |
 
 ## Window layout
 
@@ -108,7 +108,7 @@ No action is called "take" anywhere: the TourBox label is **Preview to Program**
 
 ## Suggested follow-ups, in priority order
 
-1. **Check the Mac app on a real Mac.** CI builds and self-tests it on both architectures; what is left needs a screen and hardware: open the released ZIP past Gatekeeper, check the lights, the menu-bar icon, Command-V in the password field, the meter line, Stream Deck-only mode and a non-English language (`--language de`, `--language ja`, `--language tr`) on screen, grant Accessibility, and rehearse with a TourBox.
+1. **Check the Mac app on a real Mac.** CI builds and self-tests it on both architectures; what is left needs a screen and hardware: open the installed Companion from the released Suite DMG, check the lights, the menu-bar icon, Command-V in the password field, the meter line, Stream Deck-only mode and a non-English language (`--language de`, `--language ja`, `--language tr`) on screen, grant Accessibility, and rehearse with a TourBox.
 2. **Look at the dark appearance on screen.** Windows: the pictures from `--render FILE.png --theme dark` were checked for every tab; the window itself (title bar, scroll bars, an open drop-down list, the game controller table with its rows) was not. Mac: not built or seen. Still light in dark mode: the Show-me guide windows on both, the Mac setup diagram, and on Windows the spin-box arrows and check-box squares.
 3. **Setup diagram on Windows** (or none on either: the lights say the same in less space; the owner's choice).
 4. **The Mac's Activity lines in words**, as on Windows.

@@ -34,6 +34,9 @@ Without `--sign` both are unsigned/ad-hoc (fine for testing on the build Mac; an
 **Open Anyway**). Both scripts check what they built; `"Fadester Suite Setup" --self-test` checks the rules and
 `--snapshot <folder>` draws every page, light and dark, for the hand check.
 
+For a Mac-only update, pass the same `--version X.Y.Z` to both commands. Pass the two tested
+Companion archives to the first command with `--companion-arm64` and `--companion-x64`.
+
 ## The one Mac installer; the App Store has Companion only
 
 Owner's decision (2026-12-06): **one installer per platform**, and this is the Mac's. The App Store requires the App

@@ -12,16 +12,27 @@ import AppKit
         let host = HostController()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             var finished = false, armed = false, redacted = false
+            var meterRead = false, layerRead = false, privateFrameLogged = false
             func complete(_ result: Result<Void, Error>) {
                 guard !finished else { return }; finished = true; continuation.resume(with: result)
             }
             let original = fastFailure ? "ERROR: synthetic startup failure token-test-only" : "Test token-test-only"
-            host.line = { text in if text == redact(original, secret: password) { redacted = true } }
+            host.line = { text in
+                if text == redact(original, secret: password) { redacted = true }
+                if text.hasPrefix(Readiness.pickedMarker) || text.hasPrefix("VS-METER:") || text == "SETTINGS-RELOADED" {
+                    privateFrameLogged = true
+                }
+            }
+            host.meter = { meterRead = $0.hasPrefix("Visual Sidechain: 120 BPM") }
+            host.pickedLayers = { picks in
+                layerRead = picks.count == 1 && picks[0].layer == 1 && picks[0].scene == "Scene 1" && picks[0].source == "Source 1"
+            }
             host.changed = { text, _ in
-                if text.hasPrefix("Connected") { armed = true; host.stop() }
+                if text.hasPrefix("Connected") { armed = host.launchPassword == password; host.stop() }
             }
             host.exited = {
-                complete((fastFailure ? !armed : armed) && redacted ? .success(()) : .failure(PanelFailure.message("Host lifecycle test lost status or final redacted output.")))
+                let observed = fastFailure ? !armed && !meterRead && !layerRead : armed && meterRead && layerRead
+                complete(observed && host.launchPassword.isEmpty && redacted && !privateFrameLogged ? .success(()) : .failure(PanelFailure.message("Host lifecycle test lost status, control data or final redacted output.")))
             }
             do { try host.launch(executable: executable, arguments: [fastFailure ? "--self-test-host-fail-child" : "--self-test-host-child"], password: password) }
             catch { complete(.failure(error)) }
@@ -38,7 +49,12 @@ import AppKit
         let args = PanelText.choose(from: Array(CommandLine.arguments.dropFirst()))
         if args == ["--self-test-host-fail-child"] { print("ERROR: synthetic startup failure token-test-only"); fflush(stdout); exit(1) }
         if args == ["--self-test-host-child"] {
-            print("Test token-test-only"); print("READY 1"); fflush(stdout)
+            print("Test token-test-only")
+            print("SETTINGS-RELOADED")
+            print("VS-METER: active 120 1 2 100 50 0 25")
+            print(#"LAYER-PICKED {"layer":1,"scene":"Scene 1","source":"Source 1"}"#)
+            print("READY 1")
+            fflush(stdout)
             while let line = readLine() { if line == "quit" { print("STOPPED"); fflush(stdout); return } }
             return
         }

@@ -1,23 +1,31 @@
 # Fadester Companion on the Mac
 
-**How people get it (owner's decision, 2026-12-06): one installer per platform.** On the Mac that is Fadester Suite
-Setup (`Fadester-Suite-<version>-macOS.dmg`, installer/macos/README.md), which installs this app with the OBS and Stream
-Deck plugins; the Mac App Store edition of Companion alone is planned (docs/MAC-APP-STORE.md). Once the release
-workflow attaches the dmg, the ZIPs below are the dmg's build inputs rather than release downloads.
+Download the **signed and notarized Fadester Suite** from the [releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest). Open `Fadester-Suite-<version>-macOS.dmg` on macOS 13.5 or later and select **Fadester Companion** and the plugins you need. Setup picks the build for your Apple silicon or Intel Mac.
 
-**Fadester Companion for Mac ships in every release**, next to the Windows Companion ZIP: `Fadester-Companion-macOS-arm64-<version>.zip` for Apple silicon and `Fadester-Companion-macOS-x64-<version>.zip` for Intel Macs. The version is Fadester Companion's in `installer/components.json`, the same as the Windows ZIP and the Store package. Each ZIP holds `Fadester Companion.app` (the AppKit panel, the self-contained .NET 8 `FadesterMacHost` and two helper apps, **Fadester Companion T-bar** for OBS's native T-bar and **Fadester Companion Shortcuts** for the TourBox shortcuts; these names, beside Fadester Companion itself, are what System Settings → Privacy & Security → Accessibility lists), the Mac TourBox preset `OBS Fadester for TourBox.tb` (and `presets/<language>/` with the same preset in the other 12 languages), the offline help home in 13 languages (`help/`, with `START-HERE.html` to open it), the read-me ([macos/panel/USER-README.md](macos/panel/USER-README.md), shipped as `README.md`) and the license. There are two ZIPs rather than one universal app because the .NET single-file host cannot be merged with `lipo`.
+The Mac App Store edition contains Fadester Companion. Its analog T-bar uses Midi Fadester, available from **Get the OBS plugins…** under **Setup**. Ordinary fades and cuts work with OBS alone. The downloaded edition can use Midi Fadester or its native T-bar helper, and it asks for macOS Accessibility permission when you start the controls. Keep one edition installed on each Mac.
 
-The app is ad-hoc signed and **not notarized**. macOS will refuse to open it the first time. Try to open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. (On macOS 14 and older you can instead Control-click the app and choose **Open**, then **Open** again; newer macOS no longer offers that.)
+## Use a keyboard without a TourBox
+
+In OBS, turn on the WebSocket server with authentication and turn on Studio Mode. In Fadester Companion, connect to OBS and choose **Start** if the controls are off. If you use the Mac App Store edition, enter the OBS password or choose the OBS settings folder under **Setup**. On a keyboard that uses media keys by default, hold **Fn** to send the function keys.
+
+| Keyboard shortcut | What it does |
+| --- | --- |
+| Control + Option + Shift + F6 | Puts the next scene in Preview |
+| Control + Option + Shift + F5 | Puts the previous scene in Preview |
+| Control + Option + Shift + F7 | Fades Preview to Program |
+| Control + Option + Shift + C | Cuts Preview to Program |
+
+Try a Preview shortcut first. It leaves the Program scene as it is. The app's **Keyboard controls and Mac setup…** button opens this guidance in its offline help. TourBox users can import the preset from the **Setup** tab. The preset and Help are available in 13 languages.
 
 ## What is verified, and what still needs a real Mac
 
 **Verified on GitHub's macOS runners, for both architectures, on every change and every release:** `tourbox/macos/package.sh` builds the complete app, packs the ZIP, extracts it again and, from the extracted app, checks the deep strict code signature and the architecture of every binary, then runs the panel's `--self-test`, the host's `--self-test`, both helpers' `--self-test` and the fake-OBS discovery check (`macos/panel/tests/discovery-server.mjs`: 12 authenticated read-only requests). The shared control logic, preset parity, helper protocols and fake-OBS host checks below run in the same job.
 
-**Not yet verified, needs a real Mac:**
-- Opening a downloaded copy past Gatekeeper, and the app window on screen (layout, the 13 languages, the Setup diagram; the app's self-test measures every diagram label in all 13 languages, but only a person can confirm the look), importing a translated preset in Mac TourBox Console, and the offline help pages.
+**Hands-on checks still outstanding:**
+- The installed app window on screen (layout, the 13 languages, the Setup diagram; the app's self-test measures every diagram label in all 13 languages, but only a person can confirm the look), importing a translated preset in Mac TourBox Console, and the offline help pages.
 - The Accessibility prompt and its attribution to the bundled helper (Fadester Companion T-bar) when Fadester Companion starts it, and which of the three names System Settings lists.
 - Physical TourBox control of OBS end to end (every modifier combination, the Tour menu, VJster and Layer 1/2 actions), and full native T-bar throws.
-- Keychain: Fadester Companion keeps a typed OBS password in memory only and does not use the Keychain. The Fadester for OBS plugin's macOS Keychain save failed with `-25293` in the November test ([docs/CROSS-PLATFORM-CANDIDATE.md](../docs/CROSS-PLATFORM-CANDIDATE.md)) and is still unverified.
+- Keychain login and persistence in the sandboxed Store build. Its typed password is stored in the Keychain. The downloaded Companion keeps a typed password in memory when it has no OBS settings file. The Fadester for OBS plugin's macOS Keychain save failed with `-25293` in the November test ([docs/CROSS-PLATFORM-CANDIDATE.md](../docs/CROSS-PLATFORM-CANDIDATE.md)) and is still unverified.
 
 The rest of this page covers the CI checks and the hardware evidence gathered so far.
 
@@ -73,6 +81,5 @@ Use the preset map from the same checkout. In an extracted developer bundle, run
 - Rehearse the released app on a real Mac: Gatekeeper first open, the window, the Accessibility prompt, then VJster video control (Chrome extension and `/obs` Browser Source) and Layer 1/2 scene-item actions from the physical TourBox.
 - Finish validating the Mac shortcut input and Mac preset, including modifier releases, menu actions, conflicts and shutdown behavior on physical hardware. Mac Console's acceptance of the Control+Shift and Option+Shift F-key chords in an imported preset is unproven, as mask 7 was before the 4 November check.
 - Extend native T-bar rehearsal beyond the verified small move/cancel to full endpoints, return throws, operator interference and sustained physical rotary performance. The Windows UI Automation helper is separate.
-- Developer ID signing and notarization, so the app opens without the Open Anyway step.
 
 **Not built or run yet (2026-11-28):** **Stop** and **Quit Fadester Companion** now wait up to 76 s for the controls to stop, then 3 s more, before they end them (as on Windows; up to 1.5.2: 5 s, then 2 s), and the status line wraps to five lines. These changes were written without a Mac and still need a build and a run on one.

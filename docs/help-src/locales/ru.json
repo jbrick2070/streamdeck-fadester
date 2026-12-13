@@ -116,7 +116,7 @@
       "title": "Установите Fadester Companion",
       "text": {
         "windows": "Скачайте **Fadester Companion** в [Microsoft Store](ext:msStore) или отметьте его в [Fadester Suite Setup](page:setup). Откройте его из меню «Пуск». Кнопка **{{companion:help}}** справа вверху окна всегда вернёт вас сюда.",
-        "mac": "Скачайте [**Fadester Companion** для Mac](ext:suiteReleases) (**arm64** для Apple silicon, **x64** для Intel), распакуйте архив и перенесите **Fadester Companion.app** в «Программы». В первый раз macOS его блокирует: откройте **Системные настройки → Конфиденциальность и безопасность** и нажмите **Всё равно открыть**. Кнопка **{{companion:help}}** справа вверху окна всегда вернёт вас сюда."
+        "mac": "Скачайте [Fadester Suite для Mac](ext:suiteReleases) и откройте `Fadester-Suite-<version>-macOS.dmg`. Установщик выберет приложение для вашего Mac с чипом Apple или Intel. Кнопка **{{companion:help}}** в Fadester Companion вернёт вас на эту страницу. Для версии из App Store см. [Управление с клавиатуры и настройка на Mac](page:companion-mac)."
       },
       "callout": "{{companion:help}} здесь"
     },
@@ -353,6 +353,22 @@
           "text": "Нажмите **крестовину вниз**, чтобы поставить следующую сцену в **{{ui:obsPreview}}**. Затем медленно нажмите **правый курок** до упора.",
           "see": "Т-образный фейдер OBS следует за курком, и в конце новая сцена в эфире.",
           "callout": "Нажимайте медленно"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Управление с клавиатуры на Mac",
+      "tileNote": "Fadester Companion без контроллера",
+      "title": "Управление с клавиатуры на Mac",
+      "lead": "Управляйте Fadester Companion с клавиатуры и проверьте, что нужно вашей версии для работы с T‑баром в OBS.",
+      "topics": {
+        "keyboard": {
+          "title": "Проверьте {{ui:obsPreview}} с клавиатуры",
+          "text": "В OBS включите сервер WebSocket с аутентификацией и **{{ui:obsStudioMode}}**. Подключите Fadester Companion к OBS. Если управление выключено, нажмите **{{companion:saveStart}}**. Сочетание **Control + Option + Shift + F6** покажет следующую сцену в **{{ui:obsPreview}}**, а **Control + Option + Shift + F5** — предыдущую. **{{ui:obsProgram}}** не меняется. Для функциональных клавиш может потребоваться также удерживать **Fn**.\nКогда будете готовы выйти в эфир, **Control + Option + Shift + F7** плавно перенесёт **{{ui:obsPreview}}** в **{{ui:obsProgram}}**, а **Control + Option + Shift + C** сменит её мгновенно. Если сочетание недоступно, используйте кнопку **{{ui:obsTransition}}** в OBS."
+        },
+        "t-bar": {
+          "title": "Настройка T-бара для вашей версии",
+          "text": "В версии из Mac App Store нажмите **{{companion:macGetPlugins}}** на вкладке **{{companion:setup}}** и установите Midi Fadester из комплекта. Обычные плавные и мгновенные переходы работают в OBS без плагина. Версия для скачивания поддерживает Midi Fadester и встроенный помощник T-бара. При запуске управления она запрашивает разрешение macOS «Универсальный доступ»."
         }
       }
     },

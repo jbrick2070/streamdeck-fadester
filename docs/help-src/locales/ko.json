@@ -116,7 +116,7 @@
       "title": "Fadester Companion 설치하기",
       "text": {
         "windows": "[Microsoft Store](ext:msStore)에서 **Fadester Companion**을 받거나 [Fadester Suite Setup](page:setup)에서 체크하세요. 시작 메뉴에서 여세요. 창 오른쪽 위의 **{{companion:help}}** 버튼을 누르면 언제든 이 페이지로 돌아올 수 있어요.",
-        "mac": "Mac용 [**Fadester Companion**](ext:suiteReleases)(Apple silicon은 **arm64**, Intel은 **x64**)을 내려받아 압축을 풀고 **Fadester Companion.app**을 응용 프로그램 폴더로 옮기세요. 처음 열 때 macOS가 실행을 막으면 **시스템 설정 → 개인정보 보호 및 보안**을 열고 **그래도 열기**를 클릭하세요. 창 오른쪽 위의 **{{companion:help}}** 버튼을 누르면 언제든 이 페이지로 돌아올 수 있어요."
+        "mac": "[Mac용 Fadester Suite](ext:suiteReleases)를 내려받고 `Fadester-Suite-<version>-macOS.dmg`를 여세요. 설치 프로그램이 Apple silicon 또는 Intel에 맞는 앱을 선택합니다. Fadester Companion의 **{{companion:help}}** 버튼을 누르면 이 페이지로 돌아옵니다. App Store 버전은 [Mac 키보드 조작 및 설정](page:companion-mac)을 참고하세요."
       },
       "callout": "{{companion:help}}은 여기"
     },
@@ -353,6 +353,22 @@
           "text": "**방향 패드 아래**를 눌러 다음 장면을 **{{ui:obsPreview}}**에 넣으세요. 그런 다음 **오른쪽 트리거**를 끝까지 천천히 당기세요.",
           "see": "OBS의 T바가 트리거를 따라 움직이고, 끝까지 당기면 새 장면이 송출돼요.",
           "callout": "천천히 당기기"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Mac에서 키보드로 조작하기",
+      "tileNote": "컨트롤러 없이 Fadester Companion 사용",
+      "title": "Mac에서 키보드로 조작하기",
+      "lead": "키보드로 Fadester Companion을 조작하고, 설치한 버전에서 OBS T바에 필요한 사항을 확인하세요.",
+      "topics": {
+        "keyboard": {
+          "title": "키보드로 {{ui:obsPreview}} 시험하기",
+          "text": "OBS에서 인증을 사용하는 WebSocket 서버와 **{{ui:obsStudioMode}}**를 켜세요. Fadester Companion을 OBS에 연결하고 조작 기능이 꺼져 있다면 **{{companion:saveStart}}** 버튼을 누르세요. **Control + Option + Shift + F6**을 누르면 다음 장면이, **Control + Option + Shift + F5**를 누르면 이전 장면이 **{{ui:obsPreview}}** 영역에 표시됩니다. **{{ui:obsProgram}}** 화면은 바뀌지 않습니다. 기능 키를 누를 때는 **Fn** 키를 함께 눌러야 할 수도 있습니다.\n송출할 준비가 되면 **Control + Option + Shift + F7**로 **{{ui:obsPreview}}**에서 **{{ui:obsProgram}}**으로 페이드하거나 **Control + Option + Shift + C**로 바로 전환하세요. 단축키를 사용할 수 없으면 OBS의 **{{ui:obsTransition}}** 버튼을 사용하세요."
+        },
+        "t-bar": {
+          "title": "버전별 T바 설정",
+          "text": "Mac App Store 버전은 **{{companion:setup}}** 탭의 **{{companion:macGetPlugins}}** 버튼을 열고 Suite의 Midi Fadester를 설치하세요. 일반 페이드와 컷은 OBS만으로 작동합니다. 다운로드 버전에서는 Midi Fadester 또는 기본 T바 도우미를 사용할 수 있습니다. 다운로드 버전에서 조작을 시작하면 macOS 손쉬운 사용 권한을 요청합니다."
         }
       }
     },

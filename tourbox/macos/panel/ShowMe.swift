@@ -14,6 +14,10 @@ import AppKit
 
     var mode: Mode { didSet { needsDisplay = true } }
     private var timer: Timer?
+    private var motionPreferenceObserver: NSObjectProtocol?
+    private var playbackRequested = false
+    private(set) var reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    var motionPreferenceChanged: ((Bool) -> Void)?
     private let startTime = ProcessInfo.processInfo.systemUptime
     var fixedTime: CGFloat? { didSet { needsDisplay = true } }
 
@@ -24,19 +28,58 @@ import AppKit
         self.mode = mode
         super.init(frame: NSRect(x: 0, y: 0, width: 540, height: 264))
         translatesAutoresizingMaskIntoConstraints = false
+        // The surrounding native text describes the steps without requiring the illustration.
+        setAccessibilityElement(false)
+        motionPreferenceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.refreshMotionPreference() }
+        }
     }
     @available(*, unavailable) required init?(coder: NSCoder) { nil }
 
+    deinit {
+        if let motionPreferenceObserver { NSWorkspace.shared.notificationCenter.removeObserver(motionPreferenceObserver) }
+    }
+
     func startAnimation() {
+        playbackRequested = true
+        refreshMotionPreference()
+    }
+
+    func stopAnimation() {
+        playbackRequested = false
+        updateTimer()
+    }
+
+    private func refreshMotionPreference() {
+        let oldValue = reducesMotion
+        reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if oldValue != reducesMotion { motionPreferenceChanged?(reducesMotion) }
+        updateTimer()
+        needsDisplay = true
+    }
+
+    private func updateTimer() {
+        guard playbackRequested, !reducesMotion else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.needsDisplay = true }
         }
     }
 
-    func stopAnimation() {
-        timer?.invalidate()
-        timer = nil
+    private var stillFrame: CGFloat {
+        switch mode {
+        case .tourboxImport: return 2.05
+        case .obsServer: return 4.7
+        case .obsPassword: return 6.2
+        case .obsStudio: return 3.9
+        case .vjsterWait, .vjsterPort: return 4.0
+        }
     }
 
     private var cycleLength: CGFloat {
@@ -204,12 +247,12 @@ import AppKit
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let bg = NSColor(srgbRed: 244 / 255, green: 246 / 255, blue: 251 / 255, alpha: 1)
+        let bg = NSColor.controlBackgroundColor
         fill(bounds, bg, radius: 8)
-        stroke(bounds.insetBy(dx: 0.5, dy: 0.5), NSColor(srgbRed: 214 / 255, green: 220 / 255, blue: 232 / 255, alpha: 1), radius: 8, width: 1)
+        stroke(bounds.insetBy(dx: 0.5, dy: 0.5), .separatorColor, radius: 8, width: 1)
 
         let t: CGFloat
-        if let fixed = fixedTime {
+        if let fixed = fixedTime ?? (reducesMotion ? stillFrame : nil) {
             t = fixed
         } else {
             let elapsed = CGFloat(ProcessInfo.processInfo.systemUptime - startTime)
@@ -237,7 +280,7 @@ import AppKit
         let bar = NSColor(srgbRed: 39 / 255, green: 43 / 255, blue: 56 / 255, alpha: 1)
         let sidebar = NSColor(srgbRed: 34 / 255, green: 38 / 255, blue: 50 / 255, alpha: 1)
         let card = NSColor(srgbRed: 47 / 255, green: 52 / 255, blue: 68 / 255, alpha: 1)
-        let blue = NSColor(srgbRed: 47 / 255, green: 118 / 255, blue: 228 / 255, alpha: 1)
+        let blue = NSColor(srgbRed: 38 / 255, green: 90 / 255, blue: 158 / 255, alpha: 1)
         let green = NSColor(srgbRed: 76 / 255, green: 194 / 255, blue: 110 / 255, alpha: 1)
         let ink = NSColor(srgbRed: 232 / 255, green: 236 / 255, blue: 245 / 255, alpha: 1)
         let muted = NSColor(srgbRed: 148 / 255, green: 156 / 255, blue: 176 / 255, alpha: 1)
@@ -573,7 +616,7 @@ import AppKit
 
 private final class SheetBackground: NSView {
     override var isOpaque: Bool { true }
-    override func draw(_ dirtyRect: NSRect) { NSColor.white.setFill(); dirtyRect.fill() }
+    override func draw(_ dirtyRect: NSRect) { NSColor.windowBackgroundColor.setFill(); dirtyRect.fill() }
 }
 
 @MainActor final class TourBoxImportWindow {
@@ -614,7 +657,6 @@ private final class SheetBackground: NSView {
             backing: .buffered,
             defer: false
         )
-        panel.appearance = NSAppearance(named: .aqua)
         panel.title = titledWithVersion(L("showTbTitle"))
         panel.level = .floating
         panel.hidesOnDeactivate = false
@@ -683,6 +725,11 @@ private final class SheetBackground: NSView {
         stack.addArrangedSubview(actions)
         actions.widthAnchor.constraint(equalToConstant: 540).isActive = true
 
+        canvas.motionPreferenceChanged = { [weak self] reducesMotion in
+            guard let self else { return }
+            self.stepButtons[3].isEnabled = !reducesMotion
+            if reducesMotion && self.stepButtons[3].state == .on { self.selectStep(self.stepButtons[0]) }
+        }
         refreshCopy()
     }
 
@@ -762,9 +809,9 @@ private final class SheetBackground: NSView {
                 panel.center()
             }
         }
-        for (i, b) in stepButtons.enumerated() { b.state = i == 3 ? .on : .off }
-        canvas.fixedTime = nil
-        canvas.startAnimation()
+        let reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        stepButtons[3].isEnabled = !reducesMotion
+        selectStep(stepButtons[reducesMotion ? 0 : 3])
         panel.makeKeyAndOrderFront(nil)
     }
 
@@ -802,7 +849,6 @@ private final class SheetBackground: NSView {
             backing: .buffered,
             defer: false
         )
-        panel.appearance = NSAppearance(named: .aqua)
         panel.title = titledWithVersion(title)
         panel.level = .floating
         panel.hidesOnDeactivate = false
@@ -996,6 +1042,7 @@ private final class SheetBackground: NSView {
     private var pressedId: String?
     /// One DiagramButtonProxy per painted button, kept by the button's id so VoiceOver and the keyboard keep the same object.
     private var proxies: [String: DiagramButtonProxy] = [:]
+    private var accessibleText: [String: NSAccessibilityElement] = [:]
     /// The proxies in the order the diagram paints its buttons (the key-view order).
     private(set) var buttonViews: [DiagramButtonProxy] = []
 
@@ -1018,10 +1065,13 @@ private final class SheetBackground: NSView {
     private static let red = NSColor(srgbRed: 224 / 255, green: 78 / 255, blue: 68 / 255, alpha: 1)
     private static let grey = NSColor(srgbRed: 148 / 255, green: 156 / 255, blue: 172 / 255, alpha: 1)
     private static let slatePill = NSColor(srgbRed: 58 / 255, green: 68 / 255, blue: 92 / 255, alpha: 1)
-    private static let headerInk = NSColor(srgbRed: 76 / 255, green: 88 / 255, blue: 112 / 255, alpha: 1)
+    private static let headerInk = adaptive(light: NSColor(srgbRed: 76 / 255, green: 88 / 255, blue: 112 / 255, alpha: 1), dark: .white)
     private static let lightInk = NSColor(srgbRed: 232 / 255, green: 237 / 255, blue: 247 / 255, alpha: 1)
     private static let mutedLight = NSColor(srgbRed: 172 / 255, green: 182 / 255, blue: 204 / 255, alpha: 1)
-    private static let mutedDark = NSColor(srgbRed: 96 / 255, green: 106 / 255, blue: 126 / 255, alpha: 1)
+    private static let headingInk = adaptive(light: navy, dark: lightInk)
+    private static let secondaryInk = adaptive(light: NSColor(srgbRed: 96 / 255, green: 106 / 255, blue: 126 / 255, alpha: 1), dark: mutedLight)
+    private static let paper = adaptive(light: .white, dark: darkCard)
+    private static let surround = adaptive(light: NSColor(srgbRed: 245 / 255, green: 248 / 255, blue: 253 / 255, alpha: 1), dark: navy)
 
     /// The smallest type any diagram label shrinks to; pills go down to minimumPill.
     private static let minimumPoint: CGFloat = 8
@@ -1256,18 +1306,18 @@ private final class SheetBackground: NSView {
         // Arrow 1 (TourBox + Console → Companion): one line above it, up to two below it.
         let gap1 = NSRect(x: g.box1.maxX + 7, y: 0, width: g.box2.minX - g.box1.maxX - 10, height: 0)
         let shortcutsHeight = Self.lineHeight(9.5, bold: true)
-        blocks.append(TextBlock(id: "dgShortcuts", lines: [TextLine(text: L("dgShortcuts"), size: 9.5, bold: true, color: Self.navy)],
+        blocks.append(TextBlock(id: "dgShortcuts", lines: [TextLine(text: L("dgShortcuts"), size: 9.5, bold: true, color: Self.headingInk)],
                                 rect: NSRect(x: gap1.minX, y: g.box1.midY - 3 - shortcutsHeight, width: gap1.width, height: shortcutsHeight), alignBottom: true))
-        blocks.append(TextBlock(id: "dgObsActive", lines: [TextLine(text: L("dgObsActive"), size: 9.0, bold: false, color: Self.mutedDark)],
+        blocks.append(TextBlock(id: "dgObsActive", lines: [TextLine(text: L("dgObsActive"), size: 9.0, bold: false, color: Self.secondaryInk)],
                                 rect: NSRect(x: gap1.minX, y: g.box1.midY + 5, width: gap1.width, height: Self.lineHeight(9.0) * 2 + Self.lineGap)))
 
         // Arrow 2 (Companion → OBS Studio and VJster video).
         let branchX = g.splitX + 5
         let branchWidth = g.box3a.minX - 4 - branchX
         let wsHeight = Self.lineHeight(9.2, bold: true)
-        blocks.append(TextBlock(id: "dgWsTbar", lines: [TextLine(text: L("dgWsTbar"), size: 9.2, bold: true, color: Self.navy)],
+        blocks.append(TextBlock(id: "dgWsTbar", lines: [TextLine(text: L("dgWsTbar"), size: 9.2, bold: true, color: Self.headingInk)],
                                 rect: NSRect(x: branchX, y: g.box3a.midY - 3 - wsHeight, width: branchWidth, height: wsHeight), alignBottom: true))
-        blocks.append(TextBlock(id: "dgPort", lines: [TextLine(text: L("dgPort", state.vjsterPort), size: 9.2, bold: true, color: Self.mutedDark)],
+        blocks.append(TextBlock(id: "dgPort", lines: [TextLine(text: L("dgPort", state.vjsterPort), size: 9.2, bold: true, color: Self.secondaryInk)],
                                 rect: NSRect(x: branchX, y: g.box3b.midY + 4, width: branchWidth, height: wsHeight)))
 
         // Box 1: TourBox + Console, beside the small TourBox drawing and above its buttons.
@@ -1294,7 +1344,7 @@ private final class SheetBackground: NSView {
 
         // Box 3A: OBS Studio; one line between the title and the button.
         let noteHeight = Self.lineHeight(10.0)
-        blocks.append(TextBlock(id: "dgBox3", lines: [TextLine(text: L("dgBox3"), size: 11.5, bold: true, color: Self.navy)],
+        blocks.append(TextBlock(id: "dgBox3", lines: [TextLine(text: L("dgBox3"), size: 11.5, bold: true, color: Self.headingInk)],
                                 rect: NSRect(x: g.box3a.minX + 24, y: g.box3a.minY + 5, width: g.box3a.width - 32, height: titleHeight)))
         let obsNote: String
         if !state.obsRunning { obsNote = L("dgObsNotRunning") }
@@ -1303,11 +1353,11 @@ private final class SheetBackground: NSView {
         else if state.studioOff { obsNote = L("dgObsStudio") }
         else if state.controlsRunning && !state.frontIsObs { obsNote = L("dgObsFront") }
         else { obsNote = L("dgObsLive") }
-        blocks.append(TextBlock(id: "obsNote", lines: [TextLine(text: obsNote, size: 10.0, bold: false, color: Self.mutedDark)],
+        blocks.append(TextBlock(id: "obsNote", lines: [TextLine(text: obsNote, size: 10.0, bold: false, color: Self.secondaryInk)],
                                 rect: NSRect(x: g.box3a.minX + 10, y: g.box3a.minY + 23, width: g.box3a.width - 20, height: noteHeight)))
 
         // Box 3B: VJster video.
-        blocks.append(TextBlock(id: "dgBox4", lines: [TextLine(text: L("dgBox4"), size: 11.5, bold: true, color: Self.navy)],
+        blocks.append(TextBlock(id: "dgBox4", lines: [TextLine(text: L("dgBox4"), size: 11.5, bold: true, color: Self.headingInk)],
                                 rect: NSRect(x: g.box3b.minX + 24, y: g.box3b.minY + 5, width: g.box3b.width - 32, height: titleHeight)))
         let vjNote: String
         if !state.vjsterEnabled { vjNote = L("dgVjOff") }
@@ -1315,7 +1365,7 @@ private final class SheetBackground: NSView {
         else if state.controlsRunning && !state.vjsterConnected { vjNote = L("dgVjOpen") }
         else if state.controlsRunning { vjNote = L("dgVjConnected") }
         else { vjNote = L("dgVjReady") }
-        blocks.append(TextBlock(id: "vjNote", lines: [TextLine(text: vjNote, size: 10.0, bold: false, color: Self.mutedDark)],
+        blocks.append(TextBlock(id: "vjNote", lines: [TextLine(text: vjNote, size: 10.0, bold: false, color: Self.secondaryInk)],
                                 rect: NSRect(x: g.box3b.minX + 10, y: g.box3b.minY + 23, width: g.box3b.width - 20, height: noteHeight)))
         return blocks
     }
@@ -1326,10 +1376,34 @@ private final class SheetBackground: NSView {
         }
     }
 
-    // The painted buttons for VoiceOver and the keyboard: one DiagramButtonProxy over each, kept in step with the diagram.
-    override func isAccessibilityElement() -> Bool { false }
+    override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
     override func accessibilityLabel() -> String? { L("dgHeader") }
+    override func accessibilityChildren() -> [Any]? {
+        let layout = geometry(for: bounds.width)
+        let blocks = textBlocks(layout)
+        for block in blocks where block.id != "dgHeader" {
+            let item = accessibleText[block.id] ?? NSAccessibilityElement()
+            item.setAccessibilityElement(true)
+            item.setAccessibilityRole(.staticText)
+            item.setAccessibilityParent(self)
+            item.setAccessibilityValue(block.lines.map(\.text).joined(separator: "\n"))
+            item.setAccessibilityFrameInParentSpace(block.rect)
+            accessibleText[block.id] = item
+        }
+
+        // Read each place in the signal path with its state and actions before moving to the next place.
+        func section(_ ids: [String], _ rect: NSRect) -> [Any] {
+            var contents: [Any] = ids.compactMap { accessibleText[$0] }
+            contents.append(contentsOf: buttonViews.filter { rect.contains($0.frame) })
+            return contents
+        }
+        return section(["dgBox1", "box1", "dgShortcuts", "dgObsActive"], layout.box1)
+            + section(["dgBox2", "box2", "dgWsTbar"], layout.box2)
+            + section(["dgBox3", "obsNote", "dgPort"], layout.box3a)
+            + section(["dgBox4", "vjNote"], layout.box3b)
+    }
+
     override func layout() { super.layout(); syncButtons() }
 
     /// Puts one proxy over each painted button (same id: same object), in paint order, and tells VoiceOver when the set of
@@ -1429,10 +1503,8 @@ private final class SheetBackground: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let g = geometry(for: bounds.width)
-        let outerBg = NSColor(srgbRed: 245 / 255, green: 248 / 255, blue: 253 / 255, alpha: 1)
-        let outerBorder = NSColor(srgbRed: 214 / 255, green: 222 / 255, blue: 236 / 255, alpha: 1)
-        fill(bounds, outerBg, radius: 8)
-        stroke(bounds.insetBy(dx: 0.5, dy: 0.5), outerBorder, radius: 8, width: 1)
+        fill(bounds, Self.surround, radius: 8)
+        stroke(bounds.insetBy(dx: 0.5, dy: 0.5), .separatorColor, radius: 8, width: 1)
 
         // --- Arrow 1: TourBox + Console -> Fadester Companion ---
         let a1Active = state.consoleRunning
@@ -1490,10 +1562,10 @@ private final class SheetBackground: NSView {
         drawDot(state.controlsLamp, x: g.box2.minX + 10, y: g.box2.minY + 10)
 
         // --- Box 3A: OBS Studio, Box 3B: VJster Video ---
-        fill(g.box3a, .white, radius: 7)
+        fill(g.box3a, Self.paper, radius: 7)
         stroke(g.box3a, lampColor(state.obsLamp), radius: 7, width: 1.4)
         drawDot(state.obsLamp, x: g.box3a.minX + 10, y: g.box3a.minY + 9)
-        fill(g.box3b, .white, radius: 7)
+        fill(g.box3b, Self.paper, radius: 7)
         stroke(g.box3b, lampColor(state.vjsterLamp), radius: 7, width: 1.4)
         drawDot(state.vjsterLamp, x: g.box3b.minX + 10, y: g.box3b.minY + 9)
 
@@ -1512,9 +1584,10 @@ private final class SheetBackground: NSView {
                 bg = btn.fill
             }
             fill(btn.rect, bg, radius: 5)
+            let usesDarkText = !btn.enabled || btn.fill == Self.amber
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.boldSystemFont(ofSize: btn.fontSize),
-                .foregroundColor: NSColor.white
+                .foregroundColor: usesDarkText ? Self.navy : NSColor.white
             ]
             let sz = (btn.title as NSString).size(withAttributes: attrs)
             let textPt = NSPoint(x: btn.rect.minX + max(0, (btn.rect.width - sz.width) / 2), y: btn.rect.minY + (btn.rect.height - sz.height) / 2)
@@ -1553,6 +1626,11 @@ private final class SheetBackground: NSView {
         var problems: [String] = []
         if buttonViews.map({ ObjectIdentifier($0) }) != before { problems.append("the button objects change when the diagram is laid out again") }
         if buttonViews.count != painted.count { problems.append("\(buttonViews.count) button views for \(painted.count) buttons"); return problems }
+        let children = accessibilityChildren() ?? []
+        let exposedText = children.compactMap { ($0 as? NSAccessibilityElement)?.accessibilityValue() as? String }
+        let requiredText = textBlocks(geometry(for: bounds.width)).dropFirst().map { $0.lines.map(\.text).joined(separator: "\n") }
+        if Set(exposedText) != Set(requiredText) { problems.append("painted instructions and live state are missing from accessibility children") }
+        if children.compactMap({ $0 as? DiagramButtonProxy }).count != painted.count { problems.append("the accessible diagram omits an action") }
         let saved = onAction
         defer { onAction = saved }
         var pressed: String?
@@ -1636,6 +1714,6 @@ private final class SheetBackground: NSView {
             if !missed.isEmpty { problems.append("Tab never reaches \(missed.joined(separator: ", "))") }
         }
         if !problems.isEmpty { throw PanelFailure.message("Self-test: setup diagram text does not fit:\n" + problems.joined(separator: "\n")) }
-        print("PASS: setup diagram labels and buttons fit in all \(PanelStrings.locales.count) panel languages at 700 and 940 points; every button is a VoiceOver button and Tab reaches each one.")
+        print("PASS: setup diagram labels and buttons fit in all \(PanelStrings.locales.count) panel languages at 700 and 940 points; text and actions are exposed to accessibility and Tab reaches every button.")
     }
 }

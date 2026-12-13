@@ -116,7 +116,7 @@
       "title": "Fadester Companion'ı yükleyin",
       "text": {
         "windows": "**Fadester Companion**'ı [Microsoft Store](ext:msStore)'dan indirin veya [Fadester Suite Setup](page:setup)'ta işaretleyin. Başlat menüsünden açın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir.",
-        "mac": "Mac için [**Fadester Companion**](ext:suiteReleases) arşivini (**Apple silicon** için **arm64**, **Intel** için **x64**) indirin, zip dosyasını açın ve **Fadester Companion.app** uygulamasını Uygulamalar klasörüne taşıyın. İlk seferde macOS onu durdurur: **Sistem Ayarları → Gizlilik ve Güvenlik**'i açın ve **Yine de Aç**'a tıklayın. Penceresinin sağ üstündeki **{{companion:help}}** düğmesi sizi her zaman buraya geri getirir."
+        "mac": "[Mac için Fadester Suite](ext:suiteReleases) paketini indirin ve `Fadester-Suite-<version>-macOS.dmg` dosyasını açın. Yükleyici Apple silicon veya Intel için doğru uygulamayı seçer. Fadester Companion’daki **{{companion:help}}** düğmesi sizi buraya getirir. App Store sürümü için [Mac'te klavye denetimleri ve kurulum](page:companion-mac) bölümüne bakın."
       },
       "callout": "{{companion:help}} burada"
     },
@@ -353,6 +353,22 @@
           "text": "Sonraki sahneyi **{{ui:obsPreview}}**'ye koymak için **yön tuşu aşağı**'ya basın. Ardından **sağ tetiği** yavaşça sonuna kadar çekin.",
           "see": "OBS'nin T çubuğu tetiği izler ve sonunda yeni sahne yayındadır.",
           "callout": "Yavaşça çekin"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Mac’te klavye denetimleri",
+      "tileNote": "Fadester Companion’ı kontrol cihazı olmadan kullanın",
+      "title": "Mac’te klavye denetimleri",
+      "lead": "Fadester Companion’ı klavyeyle kullanın ve sürümünüzün OBS T-bar için neler gerektirdiğini öğrenin.",
+      "topics": {
+        "keyboard": {
+          "title": "{{ui:obsPreview}} seçeneğini klavyeyle deneyin",
+          "text": "OBS’de kimlik doğrulamalı WebSocket sunucusunu ve **{{ui:obsStudioMode}}** seçeneğini açın. Fadester Companion’ı OBS’ye bağlayın ve denetimler kapalıysa **{{companion:saveStart}}** düğmesine tıklayın. Bir sonraki sahneyi **{{ui:obsPreview}}** alanına getirmek için **Control + Option + Shift + F6**, önceki sahne için **Control + Option + Shift + F5** tuşlarına basın. **{{ui:obsProgram}}** değişmez. İşlev tuşları için **Fn** tuşunu da basılı tutmanız gerekebilir.\nYayına hazır olduğunuzda **Control + Option + Shift + F7** **{{ui:obsPreview}}** alanından **{{ui:obsProgram}}** alanına yumuşak geçiş, **Control + Option + Shift + C** kesme yapar. Kestirme kullanılamıyorsa OBS’deki **{{ui:obsTransition}}** düğmesini kullanın."
+        },
+        "t-bar": {
+          "title": "Sürüme göre T-bar kurulumu",
+          "text": "Mac App Store sürümünde **{{companion:setup}}** sekmesinden **{{companion:macGetPlugins}}** düğmesini kullanın ve Suite içinden Midi Fadester’ı yükleyin. Standart yumuşak ve kesmeli geçişler yalnızca OBS ile çalışır. İndirilen sürüm Midi Fadester veya yerleşik T-bar yardımcısını kullanabilir. Bu sürüm, denetimleri başlatırken macOS Erişilebilirlik iznini ister."
         }
       }
     },

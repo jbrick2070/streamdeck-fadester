@@ -116,7 +116,7 @@
       "title": "Fadester Companion installieren",
       "text": {
         "windows": "Laden Sie **Fadester Companion** aus dem [Microsoft Store](ext:msStore) herunter oder aktivieren Sie es in [Fadester Suite Setup](page:setup). Öffnen Sie es über das Startmenü. Die Schaltfläche **{{companion:help}}** oben rechts im Fenster bringt Sie jederzeit hierher zurück.",
-        "mac": "Laden Sie [**Fadester Companion** für Mac](ext:suiteReleases) herunter (**arm64** für Apple-Chips, **x64** für Intel), entpacken Sie die Datei und bewegen Sie **Fadester Companion.app** in den Ordner „Programme“. Beim ersten Mal blockiert macOS die App: Öffnen Sie **Systemeinstellungen → Datenschutz & Sicherheit** und klicken Sie auf **Dennoch öffnen**. Die Schaltfläche **{{companion:help}}** oben rechts im Fenster bringt Sie jederzeit hierher zurück."
+        "mac": "Laden Sie die [Fadester Suite für Mac](ext:suiteReleases) herunter und öffnen Sie `Fadester-Suite-<version>-macOS.dmg`. Das Installationsprogramm wählt die passende App für Apple-Chips oder Intel. **{{companion:help}}** in Fadester Companion führt Sie hierher zurück. Hinweise zur App-Store-Version finden Sie unter [Tastatursteuerung und Mac-Einrichtung](page:companion-mac)."
       },
       "callout": "Hier ist {{companion:help}}"
     },
@@ -353,6 +353,22 @@
           "text": "Drücken Sie **Steuerkreuz unten**, um die nächste Szene in die **{{ui:obsPreview}}** zu legen. Ziehen Sie dann den **rechten Trigger** langsam ganz durch.",
           "see": "Der T-Bar von OBS folgt dem Trigger, und am Ende ist die neue Szene auf Sendung.",
           "callout": "Langsam ziehen"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Tastatursteuerung am Mac",
+      "tileNote": "Fadester Companion ohne Controller bedienen",
+      "title": "Tastatursteuerung am Mac",
+      "lead": "Bedienen Sie Fadester Companion mit der Tastatur und erfahren Sie, was Ihre Version für den T-Bar in OBS benötigt.",
+      "topics": {
+        "keyboard": {
+          "title": "{{ui:obsPreview}} mit der Tastatur testen",
+          "text": "Aktivieren Sie in OBS den WebSocket-Server mit Authentifizierung und **{{ui:obsStudioMode}}**. Verbinden Sie Fadester Companion mit OBS und klicken Sie bei ausgeschalteter Steuerung auf **{{companion:saveStart}}**. Drücken Sie **Control + Option + Shift + F6** für die nächste oder **Control + Option + Shift + F5** für die vorherige Szene in **{{ui:obsPreview}}**. **{{ui:obsProgram}}** bleibt unverändert. Für Funktionstasten müssen Sie eventuell zusätzlich **Fn** gedrückt halten.\nWenn Sie senden möchten, blendet **Control + Option + Shift + F7** von **{{ui:obsPreview}}** zu **{{ui:obsProgram}}** über. **Control + Option + Shift + C** schaltet direkt um. Falls ein Kürzel nicht verfügbar ist, verwenden Sie die Schaltfläche **{{ui:obsTransition}}** in OBS."
+        },
+        "t-bar": {
+          "title": "T-Bar je nach Version einrichten",
+          "text": "Klicken Sie in der Version aus dem Mac App Store unter **{{companion:setup}}** auf **{{companion:macGetPlugins}}** und installieren Sie Midi Fadester aus der Suite. Normale Überblendungen und Schnitte funktionieren mit OBS allein. Die Download-Version unterstützt Midi Fadester und den nativen T-Bar-Helfer. Beim Starten der Steuerung fordert die Download-Version die macOS-Berechtigung für Bedienungshilfen an."
         }
       }
     },

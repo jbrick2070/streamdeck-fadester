@@ -130,7 +130,7 @@ struct RuntimePaths {
 @MainActor final class HostController {
     private var process: Process?
     private var input: Pipe?
-    private var secret = ""
+    private(set) var launchPassword = ""
     private var armed = false, obsLive = false
     // READY was seen once for the child this controller owns: a later DISARMED (a reconnect, OBS lost) is not a failed start.
     private var reachedReady = false
@@ -138,6 +138,8 @@ struct RuntimePaths {
     private var lastError: String?
     var changed: ((String, Bool) -> Void)?
     var line: ((String) -> Void)?
+    var meter: ((String) -> Void)?
+    var pickedLayers: (([(layer: Int, scene: String, source: String)]) -> Void)?
     var exited: (() -> Void)?
     var running: Bool { process != nil }
     var isArmed: Bool { armed }
@@ -202,14 +204,14 @@ struct RuntimePaths {
         if !password.isEmpty { environment["FADESTER_OBS_PASSWORD"] = password }
         child.environment = environment; child.executableURL = executable; child.arguments = arguments
         child.standardInput = commands; child.standardOutput = output; child.standardError = output
-        secret = password; armed = false; reachedReady = false; stopping = false; lastError = nil; process = child; input = commands
+        launchPassword = password; armed = false; reachedReady = false; stopping = false; lastError = nil; process = child; input = commands
         child.terminationHandler = { [weak self] owned in
             DispatchQueue.global(qos: .utility).async {
                 _ = drained.wait(timeout: .now() + 2)
                 DispatchQueue.main.async {
                     guard let self, self.process === owned else { return }
                     let reason = self.lastError ?? L("macHostStopped")
-                    self.input = nil; self.process = nil; self.secret = ""; self.armed = false; self.stopping = false; self.lastError = nil
+                    self.input = nil; self.process = nil; self.launchPassword = ""; self.armed = false; self.stopping = false; self.lastError = nil
                     self.changed?(owned.terminationStatus == 0 ? L("stopped") : reason, false)
                     self.exited?()
                 }
@@ -217,7 +219,7 @@ struct RuntimePaths {
         }
         drained.enter()
         do { try child.run() }
-        catch { drained.leave(); process = nil; input = nil; secret = ""; throw PanelFailure.message(L("macHostNoStart")) }
+        catch { drained.leave(); process = nil; input = nil; launchPassword = ""; throw PanelFailure.message(L("macHostNoStart")) }
         changed?(L("macHostConnecting"), true)
         let redactionSecrets = [password] + extraSecrets
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -239,6 +241,16 @@ struct RuntimePaths {
                         pending.removeAll(keepingCapacity: true); truncated = false
                         DispatchQueue.main.async {
                             guard let self, self.process === child else { return }
+                            // Decode the host's control data from the original pipe before redacting Activity text.
+                            if raw == "SETTINGS-RELOADED" { return }
+                            if let meter = Readiness.vsMeter(raw) {
+                                self.meter?(meter)
+                                return
+                            }
+                            if raw.hasPrefix(Readiness.pickedMarker) {
+                                self.pickedLayers?(Readiness.pickedLayers(raw))
+                                return
+                            }
                             if raw.hasPrefix("ERROR:") {
                                 self.lastError = Self.explainHostError(text)
                             }

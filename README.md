@@ -108,7 +108,7 @@ Every surface in the suite drives OBS through the same four doors: plain obs-web
 - [docs/ACTIONS.md](docs/ACTIONS.md): every action and setting. [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): every message on a key.
 - [docs/vjster/README.md](docs/vjster/README.md) and [docs/vjster/INSTALL.md](docs/vjster/INSTALL.md): VJster. [docs/SUITE.md](docs/SUITE.md): the one plugin that carries both.
 - [docs/OPENDECK.md](docs/OPENDECK.md): running the plugin with OpenDeck.
-- [tourbox/README.md](tourbox/README.md): Fadester Companion for TourBox on Windows; [tourbox/MACOS.md](tourbox/MACOS.md) for Mac (ad-hoc signed, not notarized, not yet rehearsed with a TourBox on a real Mac); [docs/gamepad/README.md](docs/gamepad/README.md) for an Xbox controller.
+- [tourbox/README.md](tourbox/README.md): Fadester Companion for TourBox on Windows; [tourbox/MACOS.md](tourbox/MACOS.md) for Mac setup and keyboard controls; [docs/gamepad/README.md](docs/gamepad/README.md) for an Xbox controller.
 - [docs/ADD-YOUR-OWN-CONTROLLER.md](docs/ADD-YOUR-OWN-CONTROLLER.md), [API-CONTRACT.md](API-CONTRACT.md) and [FEATURE-AUDIT.md](FEATURE-AUDIT.md): the doors into Fadester and the optional `midi-fadester` vendor API.
 - [CHANGELOG.md](CHANGELOG.md), [demo-kit/README.md](demo-kit/README.md) (the Suite Demo Kit), [PUBLISHING.md](PUBLISHING.md) (for the maintainer), [LICENSE](LICENSE) (GNU General Public License v2.0).
 

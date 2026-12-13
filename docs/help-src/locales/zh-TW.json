@@ -116,7 +116,7 @@
       "title": "安裝 Fadester Companion",
       "text": {
         "windows": "從 [Microsoft Store](ext:msStore) 取得 **Fadester Companion**，或在 [Fadester Suite Setup](page:setup) 中勾選它。然後從開始功能表開啟。視窗右上角的 **{{companion:help}}** 按鈕隨時都能帶你回到這裡。",
-        "mac": "下載 Mac 版 [**Fadester Companion**](ext:suiteReleases)（Apple 晶片選 **arm64**，Intel 選 **x64**），解壓縮後把 **Fadester Companion.app** 移到「應用程式」檔案夾。第一次開啟時 macOS 會阻擋它：開啟 **系統設定 → 隱私權與安全性**，按一下 **強制打開**。視窗右上角的 **{{companion:help}}** 按鈕隨時都能帶你回到這裡。"
+        "mac": "下載 [Mac 版 Fadester Suite](ext:suiteReleases) 並開啟 `Fadester-Suite-<version>-macOS.dmg`。安裝程式會根據 Mac 使用 Apple 晶片或 Intel 晶片選擇對應的 App。Fadester Companion 的 **{{companion:help}}** 按鈕可帶你回到這裡。App Store 版請參閱 [Mac 鍵盤控制與設定](page:companion-mac)。"
       },
       "callout": "{{companion:help}}在這裡"
     },
@@ -353,6 +353,22 @@
           "text": "按 **方向鍵下**，把下一個場景放到**{{ui:obsPreview}}**中。然後慢慢把 **右扳機** 扣到底。",
           "see": "OBS 的 T 型推桿跟著扳機移動，扣到底時新場景就開始展示。",
           "callout": "慢慢扣下"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Mac 鍵盤控制",
+      "tileNote": "不用控制器也能操作 Fadester Companion",
+      "title": "Mac 鍵盤控制",
+      "lead": "使用鍵盤操作 Fadester Companion，並確認你所用的版本需要如何設定 OBS 的 T-bar。",
+      "topics": {
+        "keyboard": {
+          "title": "用鍵盤試用 {{ui:obsPreview}}",
+          "text": "在 OBS 開啟有驗證的 WebSocket 伺服器及 **{{ui:obsStudioMode}}**。將 Fadester Companion 連接到 OBS。如果控制已關閉，請按 **{{companion:saveStart}}**。按 **Control + Option + Shift + F6** 將下一個場景放到 **{{ui:obsPreview}}**，或按 **Control + Option + Shift + F5** 放入上一個場景。**{{ui:obsProgram}}** 保持不變。使用功能鍵時可能還需要按住 **Fn**。\n準備好播出時，按 **Control + Option + Shift + F7** 將 **{{ui:obsPreview}}** 淡化轉場至 **{{ui:obsProgram}}**，或按 **Control + Option + Shift + C** 直接切換。快捷鍵無法使用時，可以使用 OBS 的**{{ui:obsTransition}}** 按鈕。"
+        },
+        "t-bar": {
+          "title": "各版本的 T-bar 設定",
+          "text": "在 Mac App Store 版的 **{{companion:setup}}** 中按 **{{companion:macGetPlugins}}**，透過套件安裝 Midi Fadester。一般淡化及直接切換只需要 OBS。下載版可使用 Midi Fadester 或原生 T-bar 輔助程式，啟動控制功能時會要求 macOS 輔助使用權限。"
         }
       }
     },

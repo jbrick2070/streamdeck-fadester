@@ -6,7 +6,7 @@ import ApplicationServices
 private func rgb(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat) -> NSColor { NSColor(srgbRed: red / 255, green: green / 255, blue: blue / 255, alpha: 1) }
 /// One colour for the light appearance and one for the dark one: the window follows the Mac's Appearance setting.
 /// The colour is chosen each time it is drawn, so switching the Mac between Light and Dark needs no restart.
-private func adaptive(light: NSColor, dark: NSColor) -> NSColor {
+func adaptive(light: NSColor, dark: NSColor) -> NSColor {
     NSColor(name: nil) { appearance in appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light }
 }
 /// The header, the feedback window and the buttons: the same in both appearances (white text on them).
@@ -110,7 +110,7 @@ private final class PillActionButton: NSControl {
         }
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.boldSystemFont(ofSize: 11.5),
-            .foregroundColor: NSColor.white
+            .foregroundColor: isEnabled ? NSColor.white : navyColor
         ]
         let size = (titleText as NSString).size(withAttributes: attrs)
         let rect = NSRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
@@ -274,6 +274,7 @@ private final class PillActionButton: NSControl {
     let link = NSButton(title: "", target: nil, action: nil)
     let summary = NSTextField(labelWithString: "")
     let content = NSStackView()
+    private let accessibilityTitle: String
     private(set) var open = false
     /// A light asked for this part and it was opened for that: a later Hide by the user then stays.
     var called = false
@@ -282,8 +283,8 @@ private final class PillActionButton: NSControl {
     var byUser = false
     var toggled: (() -> Void)?
 
-    init(id: String, section: Bool) {
-        self.id = id; self.section = section
+    init(id: String, section: Bool, accessibilityTitle: String) {
+        self.id = id; self.section = section; self.accessibilityTitle = accessibilityTitle
         super.init()
         link.isBordered = false
         link.target = self; link.action = #selector(clicked)
@@ -295,8 +296,11 @@ private final class PillActionButton: NSControl {
 
     func set(_ value: Bool) {
         open = value
-        let words = L(value ? "foldHide" : section ? "foldShow" : "foldDetails") + (value ? " ▴" : " ▾")
+        let action = L(value ? "foldHide" : section ? "foldShow" : "foldDetails")
+        let words = action + (value ? " ▴" : " ▾")
         link.attributedTitle = NSAttributedString(string: words, attributes: [.foregroundColor: accentTextColor, .font: NSFont.systemFont(ofSize: 12.5)])
+        link.setAccessibilityLabel("\(action) (\(accessibilityTitle))")
+        link.setAccessibilityExpanded(value)
         content.isHidden = !value
     }
 
@@ -513,6 +517,7 @@ private final class PillActionButton: NSControl {
             item.button?.title = "F"
         }
         item.button?.toolTip = window.title
+        item.button?.setAccessibilityLabel(window.title)
         let menu = NSMenu()
         // Items keep the state updateEnabled gives them (Stop unavailable while a stop or Quit waits); AppKit would
         // otherwise enable every item that has a target (Sonnet QA round 12, finding 7).
@@ -560,9 +565,7 @@ private final class PillActionButton: NSControl {
 
     func build() {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 920, height: 856), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        // Light or dark with the Mac (System Settings → Appearance). The setup diagram and the Show-me windows are
-        // drawn in fixed colours on their own light card, so they stay light.
-        diagramView.appearance = NSAppearance(named: .aqua)
+        // Light or dark with the Mac (System Settings → Appearance).
         window.contentView = PanelBackground(frame: NSRect(x: 0, y: 0, width: 920, height: 856))
         let version = Panel.appVersion()
         window.title = version.isEmpty ? "Fadester Companion" : "Fadester Companion " + version
@@ -608,6 +611,7 @@ private final class PillActionButton: NSControl {
         var headerViews: [NSView] = []
         if let appIcon = NSApplication.shared.applicationIconImage, !previewMode {
             let iconView = NSImageView(image: appIcon)
+            iconView.setAccessibilityElement(false)
             iconView.imageScaling = .scaleProportionallyUpOrDown
             iconView.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([iconView.widthAnchor.constraint(equalToConstant: 42), iconView.heightAnchor.constraint(equalToConstant: 42)])
@@ -740,10 +744,9 @@ private final class PillActionButton: NSControl {
         mixOnly.target = self; mixOnly.action = #selector(mixOnlyToggled)
         loadFields(); fillChoices(); readControlMap()
 
-        host.line = { [weak self] rawLine in
-            guard let self else { return }
-            self.handleHostLine(rawLine)
-        }
+        host.line = { [weak self] text in self?.handleHostLine(text) }
+        host.meter = { [weak self] text in self?.setMeter(text) }
+        host.pickedLayers = { [weak self] picks in self?.takePickedLayers(picks) }
         host.changed = { [weak self] text, _ in
             guard let self else { return }
             // Armed with OBS (READY), or for Chrome's videos only while OBS is away (VIDEO-READY, FIX-8).
@@ -783,9 +786,18 @@ private final class PillActionButton: NSControl {
 
     /// A message for the header. hold: how long it keeps the header before OBS's sentence comes back while OBS is not
     /// connected (a change of OBS's state takes it at once); a click that did not work passes Readiness.failureHoldSeconds.
-    private func setStatus(_ text: String, hold: TimeInterval = Readiness.headlineHoldSeconds) {
+    private func setStatus(_ text: String, hold: TimeInterval = Readiness.headlineHoldSeconds, announce: Bool = false) {
         rule.message(text, hold: hold)
         showHeader(text)
+        if announce { announceStatus(text) }
+    }
+
+    private func announceStatus(_ text: String) {
+        guard let window, window.isKeyWindow else { return }
+        NSAccessibility.post(element: window, notification: .announcementRequested, userInfo: [
+            .announcement: text,
+            .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+        ])
     }
 
     /// The header line itself (and the feedback window and the tooltip).
@@ -873,6 +885,12 @@ private final class PillActionButton: NSControl {
         value.setContentCompressionResistancePriority(.required, for: .vertical)
         return value
     }
+    private func formLabel(_ text: String, for control: NSControl) -> NSTextField {
+        let title = label(text)
+        control.setAccessibilityLabel(text)
+        control.setAccessibilityTitleUIElement(title)
+        return title
+    }
     private func button(_ text: String, _ action: Selector) -> NSButton { NSButton(title: text, target: self, action: action) }
     private func horizontal(_ views: [NSView]) -> NSStackView {
         let row = NSStackView(views: views); row.orientation = .horizontal; row.spacing = 12; row.alignment = .centerY; return row
@@ -913,9 +931,9 @@ private final class PillActionButton: NSControl {
     }
 
     /// Starts a folded part under what was just added: with a title an optional section, without one a step's Details.
-    private func fold(_ id: String, title: String? = nil, in stack: NSStackView) -> SetupFold {
-        let part = SetupFold(id: id, section: title != nil)
-        if let title {
+    private func fold(_ id: String, title: String, showTitle: Bool = false, in stack: NSStackView) -> SetupFold {
+        let part = SetupFold(id: id, section: showTitle, accessibilityTitle: title)
+        if showTitle {
             let text = NSTextField(labelWithString: title)
             text.font = .boldSystemFont(ofSize: 14.5); text.textColor = inkColor
             text.lineBreakMode = .byTruncatingTail
@@ -952,7 +970,7 @@ private final class PillActionButton: NSControl {
         heading(L("connectTitle"), in: stack)
         paragraph(L("connectShort"), in: stack)
         scanButton = button(L("discover"), #selector(scan))
-        stack.addArrangedSubview(scanButton)
+        stack.addArrangedSubview(horizontal([scanButton, button(L("macKeyboardAndSetupHelp"), #selector(openMacSetupHelp))]))
         snapshot.font = .boldSystemFont(ofSize: 12.5)
         snapshot.textColor = inkColor
         stack.addArrangedSubview(snapshot)
@@ -962,13 +980,13 @@ private final class PillActionButton: NSControl {
         vsLine.stringValue = vsStatus
         vsLine.isHidden = vsStatus.isEmpty
         stack.addArrangedSubview(vsLine)
-        let obsPart = fold("obs", in: stack)
+        let obsPart = fold("obs", title: L("connectTitle"), in: stack)
         obsFold = obsPart
         paragraph(L("connectHint"), in: obsPart.content)
         port.widthAnchor.constraint(equalToConstant: 86).isActive = true
         password.widthAnchor.constraint(equalToConstant: 220).isActive = true
         password.placeholderString = L(paths.edition.keepsPassword ? "macPasswordPlaceholderStore" : "macPasswordPlaceholder")
-        obsPart.content.addArrangedSubview(horizontal([label(L("port")), port, label(L("password")), password]))
+        obsPart.content.addArrangedSubview(horizontal([formLabel(L("port"), for: port), port, formLabel(L("password"), for: password), password]))
         edits += [port, password]
         if paths.edition.readsObsFiles {
             paragraph(L("macPasswordHint"), in: obsPart.content)
@@ -1011,7 +1029,7 @@ private final class PillActionButton: NSControl {
         importNote.textColor = accentTextColor
         stack.addArrangedSubview(importNote)
         importNote.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        let presetPart = fold("tourbox", in: stack)
+        let presetPart = fold("tourbox", title: L("macPresetTitle"), in: stack)
         presetSteps.stringValue = Readiness.importSteps(saved: lastSavedPreset)
         presetPart.content.addArrangedSubview(presetSteps)
         presetSteps.widthAnchor.constraint(equalTo: presetPart.content.widthAnchor).isActive = true
@@ -1031,7 +1049,7 @@ private final class PillActionButton: NSControl {
 
         heading(L("cueTitle"), in: stack)
         paragraph(L("macCueShort"), in: stack)
-        let cuePart = fold("cue", in: stack)
+        let cuePart = fold("cue", title: L("cueTitle"), in: stack)
         paragraph(L(paths.edition.usesAccessibility ? "macCueHint" : "macCueHintStore"), in: cuePart.content)
         // Assign your inputs is one sentence here, with the button that opens its tab.
         paragraph(L("inputsHint"), in: stack)
@@ -1040,7 +1058,7 @@ private final class PillActionButton: NSControl {
         stack.addArrangedSubview(toAssignments)
 
         // The optional sections, in the order of the Windows panel: Whole mix, VJster. Each is one line until opened.
-        let mixPart = fold("mix", title: L("mixTitle"), in: stack)
+        let mixPart = fold("mix", title: L("mixTitle"), showTitle: true, in: stack)
         mixFold = mixPart
         mixPart.content.addArrangedSubview(mix); edits.append(mix)
         paragraph(L("mixHint"), in: mixPart.content)
@@ -1048,13 +1066,14 @@ private final class PillActionButton: NSControl {
         number(L("mixStep"), key: "mixStepDb", in: mixPart.content)
         number(L("mixFade"), key: "mixFadeMs", in: mixPart.content)
 
-        let vjPart = fold("vjster", title: L("vjsterTitle"), in: stack)
+        let vjPart = fold("vjster", title: L("vjsterTitle"), showTitle: true, in: stack)
         vjFold = vjPart
         // Add VJster to Chrome, right under the title and outside the fold, so it shows whether the section is open or closed
         // (owner decision 2026-11-30, as on Windows). It opens the Chrome Web Store page; refreshIndicators hides it while VJster is connected.
         let storeLink = NSButton(title: "", target: self, action: #selector(openVjsterStore))
         storeLink.isBordered = false
         storeLink.attributedTitle = NSAttributedString(string: L("vjsterStoreLink"), attributes: [.foregroundColor: accentTextColor, .font: NSFont.systemFont(ofSize: 13), .underlineStyle: NSUnderlineStyle.single.rawValue])
+        storeLink.setAccessibilityLabel(L("vjsterStoreLink"))
         storeLink.toolTip = Readiness.vjsterStoreUrl
         let storeRow = horizontal([label(L("vjsterStoreLead")), storeLink]); storeRow.spacing = 6
         if let at = stack.arrangedSubviews.firstIndex(of: vjPart.content) { stack.insertArrangedSubview(storeRow, at: at) } else { stack.addArrangedSubview(storeRow) }
@@ -1067,14 +1086,15 @@ private final class PillActionButton: NSControl {
             vjsterTarget.addItem(withTitle: titleText); vjsterTarget.lastItem?.representedObject = code
         }
         vjStack.addArrangedSubview(vjster)
-        vjStack.addArrangedSubview(horizontal([label(L("vjsterPort")), vjsterPort, label(L("vjsterTarget")), vjsterTarget]))
+        vjStack.addArrangedSubview(horizontal([formLabel(L("vjsterPort"), for: vjsterPort), vjsterPort,
+                                              formLabel(L("vjsterTarget"), for: vjsterTarget), vjsterTarget]))
         vjsterExtensionId.widthAnchor.constraint(equalToConstant: 300).isActive = true
         vjsterExtensionId.placeholderString = L("macExtensionPlaceholder")
-        vjStack.addArrangedSubview(horizontal([label(L("vjsterExtensionId")), vjsterExtensionId]))
+        vjStack.addArrangedSubview(horizontal([formLabel(L("vjsterExtensionId"), for: vjsterExtensionId), vjsterExtensionId]))
         vjsterVideo.widthAnchor.constraint(equalToConstant: 300).isActive = true
         vjsterVideo.placeholderString = L("macVideoPlaceholder")
         copyObsUrlButton = button(L("copyObsUrl"), #selector(copyObsUrl))
-        vjStack.addArrangedSubview(horizontal([label(L("vjsterVideo")), vjsterVideo, copyObsUrlButton]))
+        vjStack.addArrangedSubview(horizontal([formLabel(L("vjsterVideo"), for: vjsterVideo), vjsterVideo, copyObsUrlButton]))
         edits += [vjster, vjsterPort, vjsterTarget, vjsterExtensionId]
         paragraph(L("macVjsterHint"), in: vjStack)
         vjsterTarget.target = self; vjsterTarget.action = #selector(vjsterToggled)
@@ -1084,7 +1104,7 @@ private final class PillActionButton: NSControl {
     private func choice(_ title: String, key: String, in stack: NSStackView) {
         let popup = NSPopUpButton(frame: .zero, pullsDown: false)
         popup.widthAnchor.constraint(greaterThanOrEqualToConstant: 340).isActive = true
-        let text = label(title); text.widthAnchor.constraint(equalToConstant: 195).isActive = true
+        let text = formLabel(title, for: popup); text.widthAnchor.constraint(equalToConstant: 195).isActive = true
         choices[key] = popup; edits.append(popup); stack.addArrangedSubview(horizontal([text, popup]))
         if key == "overlayScene" { popup.target = self; popup.action = #selector(overlayChanged) }
         else if key == "layer1Scene" { popup.target = self; popup.action = #selector(layer1Changed) }
@@ -1092,7 +1112,7 @@ private final class PillActionButton: NSControl {
     }
     private func number(_ title: String, key: String, in stack: NSStackView) {
         let field = NSTextField(string: ""); field.widthAnchor.constraint(equalToConstant: 105).isActive = true
-        let text = label(title); text.widthAnchor.constraint(equalToConstant: 195).isActive = true
+        let text = formLabel(title, for: field); text.widthAnchor.constraint(equalToConstant: 195).isActive = true
         fields[key] = field; fieldTitles[key] = title; edits.append(field); stack.addArrangedSubview(horizontal([text, field]))
     }
 
@@ -1131,6 +1151,7 @@ private final class PillActionButton: NSControl {
         mapTable.rowHeight = 30
         mapTable.intercellSpacing = NSSize(width: 8, height: 2)
         mapTable.selectionHighlightStyle = .regular
+        mapTable.setAccessibilityLabel(L("controlMap"))
         let iconCol = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("icon"))
         iconCol.title = ""; iconCol.width = 32; iconCol.minWidth = 32; iconCol.maxWidth = 32
         let ctlCol = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("control"))
@@ -1205,6 +1226,7 @@ private final class PillActionButton: NSControl {
     private func activityPage() -> NSView {
         let scroll = NSScrollView(); scroll.hasVerticalScroller = true; scroll.hasHorizontalScroller = false
         activity.isEditable = false; activity.isSelectable = true; activity.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+        activity.setAccessibilityLabel(L("activity"))
         activity.textColor = .labelColor; activity.backgroundColor = .textBackgroundColor
         activity.textContainerInset = NSSize(width: 14, height: 14); activity.isVerticallyResizable = true; activity.isHorizontallyResizable = false
         activity.autoresizingMask = [.width]; activity.textContainer?.widthTracksTextView = true
@@ -1448,7 +1470,7 @@ private final class PillActionButton: NSControl {
         setObsRunning(obsApp != nil)
         obsHidden = obsApp?.isHidden == true
         tourboxConsoleRunning = apps.contains {
-            ($0.localizedName?.localizedCaseInsensitiveContains("TourBox Console") == true) || ($0.bundleIdentifier?.localizedCaseInsensitiveContains("tourbox") == true)
+            Readiness.isTourBoxConsole(bundleID: $0.bundleIdentifier, localizedName: $0.localizedName)
         }
         tourboxConsoleInstalled = tourboxConsoleRunning
             || FileManager.default.fileExists(atPath: "/Applications/TourBox Console.app")
@@ -1493,17 +1515,6 @@ private final class PillActionButton: NSControl {
     }
 
     private func handleHostLine(_ safeLine: String) {
-        if safeLine == "SETTINGS-RELOADED" { return } // the Save note already said so, as on Windows
-        // The meter's lines come up to 5 times a second: they update the meter line, never Activity (as on Windows).
-        if let meter = Readiness.vsMeter(safeLine) {
-            setMeter(meter)
-            return
-        }
-        // The host's own line for a layer it picked: never shown (the result that follows says the same in words).
-        if safeLine.hasPrefix(Readiness.pickedMarker) {
-            takePickedLayers(safeLine)
-            return
-        }
         vjsterPeers = Readiness.vjsterPeers(after: safeLine, current: vjsterPeers)
         vjsterPortBusy = Readiness.vjsterPortBusy(after: safeLine, current: vjsterPortBusy)
         vjsterOnDeck = Readiness.vjsterOnDeck(after: safeLine, current: vjsterOnDeck)
@@ -1542,8 +1553,7 @@ private final class PillActionButton: NSControl {
     /// A layer the host picked by itself (DeskActions.FillLayers), from the line the host writes for the panel alone
     /// (Readiness.pickedLayers; never from Activity text, which also carries video titles), as on Windows: shown on the
     /// Assignments page and saved, so the next start keeps it. The host already uses it.
-    private func takePickedLayers(_ line: String) {
-        let picks = Readiness.pickedLayers(line)
+    private func takePickedLayers(_ picks: [(layer: Int, scene: String, source: String)]) {
         guard !picks.isEmpty else { return }
         for pick in picks {
             if pick.layer == 1 { settings.layer1Scene = pick.scene; settings.layer1Source = pick.source }
@@ -1654,9 +1664,10 @@ private final class PillActionButton: NSControl {
     /// The OBS light's Turn on button: asks OBS to switch Studio Mode on, then reads OBS again. Only on that click.
     private func turnOnStudio() {
         guard !scanning && !previewMode && !invalidSettings else { return }
-        let targetPort = host.running ? settings.port : (Int(port.stringValue.trimmingCharacters(in: .whitespaces)) ?? settings.port)
+        let proposedPort = Int(port.stringValue.trimmingCharacters(in: .whitespaces)) ?? settings.port
+        let targetPort = host.running ? (startedWith?.port ?? settings.port) : proposedPort
         // As a scan: OBS's own answer says what to fix when no password is saved or typed (ObsDiscovery.authenticate).
-        let secret = (try? LocalFiles.password(port: targetPort, override: password.stringValue)) ?? ""
+        let secret = host.running ? host.launchPassword : pendingObsPassword(port: targetPort)
         let client: ObsDiscovery
         do { client = try ObsDiscovery(port: targetPort) } catch { failure(error); return }
         scanning = true; updateEnabled()
@@ -1726,7 +1737,7 @@ private final class PillActionButton: NSControl {
     /// Something that did not work: it keeps the header Readiness.failureHoldSeconds, or until OBS's state changes (Windows Fail).
     private func failure(_ error: Error) {
         let text = (error as? PanelFailure)?.description ?? L("macErrGeneric")
-        setStatus(text, hold: Readiness.failureHoldSeconds); note(text)
+        setStatus(text, hold: Readiness.failureHoldSeconds, announce: true); note(text)
     }
 
     @objc private func toggleControls() {
@@ -1757,9 +1768,11 @@ private final class PillActionButton: NSControl {
             if host.running {
                 host.reload()
                 // Compared with what the running host started with, so a second Save still says a restart is due.
-                setStatus(L(Settings.sameAtStart(startedWith ?? next, next) ? "savedApplied" : "savedRestart"))
+                let liveSettingsMatch = Settings.sameAtStart(startedWith ?? next, next)
+                let passwordMatches = pendingObsPassword(port: next.port) == host.launchPassword
+                setStatus(L(liveSettingsMatch && passwordMatches ? "savedApplied" : "savedRestart"), announce: true)
             } else {
-                setStatus(L("saved"))
+                setStatus(L("saved"), announce: true)
             }
             note(status.stringValue)
         } catch { failure(error) }
@@ -1816,8 +1829,23 @@ private final class PillActionButton: NSControl {
         } catch { failure(error) }
     }
 
-    /// The Read scenes button: while the controls run it reads the saved port and changes no light, but still says what happened.
-    @objc private func scan() { performScan(silentIfOffline: false, listsOnly: host.running, loud: true) }
+    private func pendingObsPassword(port: Int) -> String {
+        (try? LocalFiles.password(port: port, override: password.stringValue)) ?? ""
+    }
+
+    /// Read and control the same OBS while the host is running. Edited connection details apply after a restart.
+    @objc private func scan() {
+        if host.running, let startedWith {
+            let proposedPort = Int(port.stringValue.trimmingCharacters(in: .whitespaces)) ?? settings.port
+            if proposedPort != startedWith.port || pendingObsPassword(port: proposedPort) != host.launchPassword {
+                let msg = L("macObsRestartPending")
+                setStatus(msg, announce: true)
+                note(msg)
+                return
+            }
+        }
+        performScan(silentIfOffline: false, listsOnly: host.running, loud: true)
+    }
 
     /// listsOnly: a refresh of the Assignments lists by itself while the controls run (OBS just answered the host, hand test
     /// 2026-11-17: the lists stayed empty until Read scenes was clicked). It changes no light and starts nothing.
@@ -1828,8 +1856,7 @@ private final class PillActionButton: NSControl {
         // automatic looks every few seconds change nothing on screen until they find something new (agy QA, step 2, r2 finding 1).
         let userAsked = !silentIfOffline && !listsOnly
         let targetPort: Int
-        // A refresh while the controls run asks the OBS the host uses (the saved port), not an unsaved edit.
-        if listsOnly { targetPort = settings.port } else if let parsed = Int(port.stringValue.trimmingCharacters(in: .whitespaces)), (1...65535).contains(parsed) {
+        if listsOnly { targetPort = startedWith?.port ?? settings.port } else if let parsed = Int(port.stringValue.trimmingCharacters(in: .whitespaces)), (1...65535).contains(parsed) {
             targetPort = parsed
         } else {
             if !silentIfOffline { failure(PanelFailure.message(L("macErrPort"))) }
@@ -1838,7 +1865,7 @@ private final class PillActionButton: NSControl {
         }
         // No password saved or typed: the scan still asks OBS, and OBS's own answer says what to fix (not answering,
         // authentication off, a password needed, a wrong one: ObsDiscovery.authenticate). It never signs in without one.
-        let secret = (try? LocalFiles.password(port: targetPort, override: password.stringValue)) ?? ""
+        let secret = listsOnly ? host.launchPassword : pendingObsPassword(port: targetPort)
         let client: ObsDiscovery
         do { client = try ObsDiscovery(port: targetPort) }
         catch { if !silentIfOffline { failure(error) }; if !listsOnly { startAfterScan = false }; return }
@@ -1854,10 +1881,11 @@ private final class PillActionButton: NSControl {
                 self.catalog = try await client.scan(password: secret)
                 self.fillChoices(preserveEdits: true)
                 self.catalogAt = Date()
+                self.snapshot.stringValue = L("sceneSummary", self.catalog.program, self.catalog.preview, L(self.catalog.studio ? "on" : "off"))
                 if listsOnly {
                     if !self.catalog.studio && !self.studioOff { self.studioChecksLeft = 12; self.studioCheckAt = Date().addingTimeInterval(10) }
                     self.studioOff = !self.catalog.studio // the OBS light's Studio Mode state follows every read
-                    if loud { let msg = L("obsConnected", self.catalog.scenes.count); self.setStatus(msg); self.note(msg) } // controls already on
+                    if loud { let msg = L("obsConnected", self.catalog.scenes.count); self.setStatus(msg, announce: true); self.note(msg) } // controls already on
                     self.scanning = false; self.scanTask = nil; self.updateEnabled(); return
                 }
                 self.obsConnected = true
@@ -1866,10 +1894,9 @@ private final class PillActionButton: NSControl {
                 if !self.password.stringValue.isEmpty { self.keepPassword() }
                 if !self.catalog.studio && !self.studioOff { self.studioChecksLeft = 12; self.studioCheckAt = Date().addingTimeInterval(10) }
                 self.studioOff = !self.catalog.studio
-                self.snapshot.stringValue = L("sceneSummary", self.catalog.program, self.catalog.preview, L(self.catalog.studio ? "on" : "off"))
                 self.setMeter(Readiness.vsMeter(self.catalog.visualSidechain) ?? "")
                 let readyMsg = L("obsReady", self.catalog.scenes.count)
-                self.setStatus(readyMsg)
+                self.setStatus(readyMsg, announce: loud)
                 self.note(readyMsg)
             } catch {
                 if listsOnly { if loud { self.failure(error) }; self.scanning = false; self.scanTask = nil; self.updateEnabled(); return }
@@ -1885,6 +1912,7 @@ private final class PillActionButton: NSControl {
                 if userAsked { self.rule.endMessage() } // "Reading…" has ended; an automatic look leaves a message alone
                 self.refreshIndicators()
                 if !silentIfOffline { self.obsNote(desc) }
+                if loud { self.announceStatus(self.status.stringValue) }
             }
             self.scanning = false; self.scanTask = nil; self.updateEnabled()
             self.afterScan()
@@ -2092,6 +2120,10 @@ private final class PillActionButton: NSControl {
     }
     /// Help (the header's button, the menu bar icon's menu and Help → Help, Command-?): what RuntimePaths.help names, in the
     /// panel's language, for what is in use (RuntimePaths.helpPage): the Control map tab, or TourBox without mix-only.
+    @objc private func openMacSetupHelp() {
+        NSWorkspace.shared.open(paths.help(page: "companion-mac"))
+    }
+
     @objc func openHelp() {
         guard !previewMode else { return }
         let onMap = (tabs.selectedTabViewItem?.identifier as? String) == L("controlMap")

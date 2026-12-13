@@ -323,7 +323,7 @@ final class SetupModel: ObservableObject {
 
 // MARK: - Window
 
-let helpURL = URL(string: "https://jbrick2070.github.io/streamdeck-fadester/help/en/setup.html")!
+let helpURL = URL(string: "https://jbrick2070.github.io/streamdeck-fadester/help/en/companion-mac.html")!
 
 struct PartRow: View {
     @Binding var row: Row

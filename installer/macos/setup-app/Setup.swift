@@ -188,7 +188,8 @@ enum ThisMac {
         var facts = Facts()
         facts.obsFound = app("com.obsproject.obs-studio", orNamed: "OBS.app") != nil
         facts.streamDeckFound = app("com.elgato.StreamDeck", orNamed: "Elgato Stream Deck.app") != nil
-        facts.tourBoxFound = app("com.tourbox.ui.TourBoxConsole", orNamed: "TourBox Console.app") != nil
+        facts.tourBoxFound = app("com.tourbox.ui.launch", orNamed: "TourBox Console.app") != nil
+            || NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.tourbox.ui.TourBoxConsole") != nil
         let plugins = home.appendingPathComponent("Library/Application Support/obs-studio/plugins")
         facts.installed[.midiFadester] = plistVersion(plugins.appendingPathComponent("midi-fadester.plugin/Contents/Info.plist"))
         facts.installed[.playlister] = plistVersion(plugins.appendingPathComponent("obs-playlister.plugin/Contents/Info.plist"))
@@ -322,7 +323,7 @@ final class SetupModel: ObservableObject {
 
 // MARK: - Window
 
-let helpURL = URL(string: "https://jbrick2070.github.io/streamdeck-fadester/help/en/setup.html")!
+let helpURL = URL(string: "https://jbrick2070.github.io/streamdeck-fadester/help/en/companion-mac.html")!
 
 struct PartRow: View {
     @Binding var row: Row

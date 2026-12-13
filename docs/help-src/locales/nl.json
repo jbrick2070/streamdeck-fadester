@@ -116,7 +116,7 @@
       "title": "Installeer Fadester Companion",
       "text": {
         "windows": "Download **Fadester Companion** uit de [Microsoft Store](ext:msStore), of vink het aan in [Fadester Suite Setup](page:setup). Open het via het Startmenu. Met de knop **{{companion:help}}** rechtsboven in het venster kom je altijd weer hier.",
-        "mac": "Download [**Fadester Companion** voor Mac](ext:suiteReleases) (**arm64** voor Apple silicon, **x64** voor Intel), pak het uit en zet **Fadester Companion.app** in Apps. De eerste keer houdt macOS het tegen: open **Systeeminstellingen → Privacy en beveiliging** en klik op **Toch openen**. Met de knop **{{companion:help}}** rechtsboven in het venster kom je altijd weer hier."
+        "mac": "Download de [Fadester Suite voor Mac](ext:suiteReleases) en open `Fadester-Suite-<version>-macOS.dmg`. Het installatieprogramma kiest de app voor Apple silicon of Intel. Met **{{companion:help}}** in Fadester Companion kom je hier terug. Zie [Toetsenbordbediening en installatie op de Mac](page:companion-mac) voor de App Store-versie."
       },
       "callout": "{{companion:help}} zit hier"
     },
@@ -353,6 +353,22 @@
           "text": "Druk op **D-pad omlaag** om de volgende scène in de **{{ui:obsPreview}}** te zetten. Knijp dan de **rechtertrekker** langzaam helemaal in.",
           "see": "De T-balk van OBS volgt de trekker, en aan het eind is de nieuwe scène live.",
           "callout": "Langzaam inknijpen"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Toetsenbordbediening op de Mac",
+      "tileNote": "Gebruik Fadester Companion zonder controller",
+      "title": "Toetsenbordbediening op de Mac",
+      "lead": "Bedien Fadester Companion met het toetsenbord en lees wat jouw versie nodig heeft voor de T-bar van OBS.",
+      "topics": {
+        "keyboard": {
+          "title": "Probeer {{ui:obsPreview}} met het toetsenbord",
+          "text": "Zet in OBS de WebSocket-server met verificatie en **{{ui:obsStudioMode}}** aan. Verbind Fadester Companion met OBS en klik op **{{companion:saveStart}}** als de bediening uit staat. Druk op **Control + Option + Shift + F6** voor de volgende scène in **{{ui:obsPreview}}** of op **Control + Option + Shift + F5** voor de vorige scène. **{{ui:obsProgram}}** blijft gelijk. Voor functietoetsen moet je mogelijk ook **Fn** ingedrukt houden.\nAls je klaar bent om uit te zenden, maak je een fade van **{{ui:obsPreview}}** naar **{{ui:obsProgram}}** met **Control + Option + Shift + F7** of een cut met **Control + Option + Shift + C**. Gebruik de knop **{{ui:obsTransition}}** in OBS als een sneltoets niet beschikbaar is."
+        },
+        "t-bar": {
+          "title": "T-bar instellen per versie",
+          "text": "Kies in de Mac App Store-versie **{{companion:macGetPlugins}}** op het tabblad **{{companion:setup}}** en installeer Midi Fadester uit de Suite. Voor een gewone fade of cut is OBS voldoende. De downloadversie ondersteunt Midi Fadester en de ingebouwde T-bar-helper. De downloadversie vraagt bij het starten van de bediening om macOS-toegankelijkheidstoegang."
         }
       }
     },

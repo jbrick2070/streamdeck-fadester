@@ -116,7 +116,7 @@
       "title": "Fadester Companion をインストールする",
       "text": {
         "windows": "[Microsoft Store](ext:msStore) から **Fadester Companion** を入手するか、[Fadester Suite Setup](page:setup) でチェックを入れます。スタート メニューから開きます。ウィンドウ右上の **{{companion:help}}** ボタンを押すと、いつでもこのページに戻れます。",
-        "mac": "Mac 版 [**Fadester Companion**](ext:suiteReleases)（Apple シリコンは **arm64**、Intel は **x64**）をダウンロードして解凍し、**Fadester Companion.app** をアプリケーションフォルダに移動します。初回は macOS に止められるので、**システム設定 → プライバシーとセキュリティ** を開いて **このまま開く** をクリックします。ウインドウ右上の **{{companion:help}}** ボタンを押すと、いつでもこのページに戻れます。"
+        "mac": "[Mac 版 Fadester Suite](ext:suiteReleases) をダウンロードし、`Fadester-Suite-<version>-macOS.dmg` を開きます。インストーラが Apple シリコンまたは Intel に合ったアプリを選びます。Fadester Companion の **{{companion:help}}** を押すとこのページに戻れます。App Store 版については [Mac のキーボード操作と設定](page:companion-mac) を参照してください。"
       },
       "callout": "{{companion:help}}はここ"
     },
@@ -353,6 +353,22 @@
           "text": "**十字キーの下** を押して、次のシーンを **{{ui:obsPreview}}** に入れます。次に、**右トリガー** を奥までゆっくり引きます。",
           "see": "OBS の T バーがトリガーに合わせて動き、引ききると新しいシーンが出力されます。",
           "callout": "ゆっくり引く"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Mac のキーボード操作",
+      "tileNote": "コントローラなしで Fadester Companion を操作",
+      "title": "Mac のキーボード操作",
+      "lead": "キーボードで Fadester Companion を操作できます。OBS の T バーに必要な準備は、アプリの入手方法によって異なります。",
+      "topics": {
+        "keyboard": {
+          "title": "キーボードで {{ui:obsPreview}} を試す",
+          "text": "OBS で WebSocket サーバーの認証を有効にし、**{{ui:obsStudioMode}}** をオンにします。Fadester Companion を OBS に接続し、操作が停止している場合は **{{companion:saveStart}}** をクリックします。**Control + Option + Shift + F6** で次のシーン、**Control + Option + Shift + F5** で前のシーンを **{{ui:obsPreview}}** に表示します。**{{ui:obsProgram}}** は変わりません。ファンクションキーには **Fn** キーが必要な場合があります。\n本番に切り替える準備ができたら、**Control + Option + Shift + F7** で **{{ui:obsPreview}}** から **{{ui:obsProgram}}** にフェード、**Control + Option + Shift + C** でカットします。ショートカットが使えない場合は OBS の**{{ui:obsTransition}}** ボタンを使います。"
+        },
+        "t-bar": {
+          "title": "入手方法に応じた T バーの設定",
+          "text": "Mac App Store 版では、**{{companion:setup}}** の **{{companion:macGetPlugins}}** から Suite の Midi Fadester をインストールしてください。通常のフェードとカットは OBS だけで使えます。ダウンロード版では Midi Fadester またはネイティブの T バーヘルパーを使えます。操作を開始するときに macOS のアクセシビリティ許可が求められます。"
         }
       }
     },

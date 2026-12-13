@@ -631,6 +631,14 @@ enum Readiness {
         return .failure
     }
 
+    static func isTourBoxConsole(bundleID: String?, localizedName: String?) -> Bool {
+        switch bundleID?.lowercased() {
+        case "com.tourbox.ui.launch", "com.tourbox.console", "com.tourbox.ui.tourboxconsole": return true
+        case nil: return localizedName?.caseInsensitiveCompare("TourBox Console") == .orderedSame
+        default: return false
+        }
+    }
+
     /// The Windows panel's Readiness.TourBox has the same states (and greys a closed Console while a game controller is in use).
     /// used: TourBox was chosen or has been used on this Mac (TourBox Console installed or running, a preset in Console, or
     /// the preset saved for import here). Until then nothing asks to get, open or import anything: a neutral grey light with
@@ -1088,6 +1096,13 @@ enum ModelTests {
         try check(PresetAge.gunzip(gzOne) == Data("hello fadester\n".utf8) && PresetAge.gunzip(gzTwo) == Data("part one part two".utf8)
             && PresetAge.gunzip(gzOne.dropLast(4)) == nil && PresetAge.gunzip(Data("not gzip at all, really".utf8)) == nil
             && PresetAge.gunzip(gzOne, limit: 4) == nil, "presets unpack in-process: one and two gzip members; cut, foreign and oversized input refused")
+        try check(Readiness.isTourBoxConsole(bundleID: "com.tourbox.ui.launch", localizedName: nil) &&
+                  Readiness.isTourBoxConsole(bundleID: "com.tourbox.console", localizedName: "TourBox") &&
+                  Readiness.isTourBoxConsole(bundleID: "com.tourbox.ui.TourBoxConsole", localizedName: nil) &&
+                  Readiness.isTourBoxConsole(bundleID: nil, localizedName: "TourBox Console") &&
+                  !Readiness.isTourBoxConsole(bundleID: "io.github.jbrick2070.fadester-tourbox.panel", localizedName: "Fadester Companion") &&
+                  !Readiness.isTourBoxConsole(bundleID: "com.tourbox.console.helper.Renderer", localizedName: "TourBox Helper (Renderer)"),
+                  "TourBox readiness recognizes the launcher and Console, not Companion or a helper")
         try check(Readiness.tourBox(consoleRunning: true) == LightState(.green, "TourBox: ready") && Readiness.tourBox(consoleRunning: false).action == "openConsole" && Readiness.tourBox(consoleRunning: false, consoleInstalled: false).action == "downloadConsole", "TourBox Console light")
         try check(Readiness.vjster(enabled: true, controlsOn: false, connectedPeers: 0) == LightState(.green, "VJster: ready"), "VJster ready before start")
         try check(Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 1) == LightState(.green, "VJster: connected") && Readiness.vjster(enabled: true, controlsOn: true, connectedPeers: 0).action == "vjsterWait", "VJster readiness light")

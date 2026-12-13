@@ -8,6 +8,7 @@
 #     --companion-arm64 <zip>   Fadester-Companion-macOS-arm64-<version>.zip (default: this version's release)
 #     --companion-x64 <zip>     Fadester-Companion-macOS-x64-<version>.zip   (default: this version's release)
 #     --streamdeck <file>       the .streamDeckPlugin (default: the pin in installer/components.json)
+#     --version <X.Y.Z>         Mac-only Suite version (default: the shared suite release version)
 #     --sign <identity>         "Developer ID Installer: Name (TEAMID)"; unsigned without it
 #     --sign-app <identity>     "Developer ID Application: Name (TEAMID)": re-signs every program inside (OBS plugins,
 #                               Fadester Companion) with the hardened runtime, as notarization requires
@@ -16,12 +17,13 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
-out=''; co_arm=''; co_x64=''; sd=''; sign=''; sign_app=''; notarize=''
+out=''; co_arm=''; co_x64=''; sd=''; sign=''; sign_app=''; notarize=''; suite_version=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --companion-arm64) co_arm="$2"; shift 2 ;;
     --companion-x64) co_x64="$2"; shift 2 ;;
     --streamdeck) sd="$2"; shift 2 ;;
+    --version) suite_version="$2"; shift 2 ;;
     --sign) sign="$2"; shift 2 ;;
     --sign-app) sign_app="$2"; shift 2 ;;
     --notarize) notarize="$2"; shift 2 ;;
@@ -43,7 +45,8 @@ fetch() { # url file sha256
 
 mac_pins="$here/components.json"
 win_pins="$repo/installer/components.json"
-suite_version="$(json "$repo/package.json" version)"
+suite_version="${suite_version:-$(json "$repo/package.json" version)}"
+[[ "$suite_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid Mac Suite version: $suite_version" >&2; exit 2; }
 midi_version="$(json "$mac_pins" components.midiFadester.version)"
 play_version="$(json "$mac_pins" components.playlister.version)"
 sd_version="$(json "$win_pins" components.fadesterForObs.version)"

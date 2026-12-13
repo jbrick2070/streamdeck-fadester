@@ -4,6 +4,7 @@
 #
 #   installer/macos/setup-app/build.sh <Fadester-Suite-<version>-macOS.pkg> <output folder>
 #       [--sign "Developer ID Application: Name (TEAMID)"] [--notarize <notarytool profile>]
+#       [--version <X.Y.Z>] for a Mac-only Suite release
 #
 # Unsigned (ad-hoc) without --sign. The package inside should be signed with the Developer ID Installer identity
 # by build-suite.sh first; this script signs the app and the disk image, and notarizes the disk image.
@@ -12,11 +13,12 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../../.." && pwd)"
 pkg="${1:?suite package}"; out="${2:?output folder}"; shift 2
-sign=''; notarize=''
+sign=''; notarize=''; suite=''
 while [ $# -gt 0 ]; do
   case "$1" in
     --sign) sign="$2"; shift 2 ;;
     --notarize) notarize="$2"; shift 2 ;;
+    --version) suite="$2"; shift 2 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -24,7 +26,8 @@ done
 [ -f "$pkg" ] || { echo "Not found: $pkg" >&2; exit 1; }
 
 json() { /usr/bin/plutil -extract "$2" raw -o - "$1"; }
-suite="$(json "$repo/package.json" version)"
+suite="${suite:-$(json "$repo/package.json" version)}"
+[[ "$suite" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid Mac Suite version: $suite" >&2; exit 2; }
 mac_pins="$repo/installer/macos/components.json"; win_pins="$repo/installer/components.json"
 
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
@@ -91,7 +94,7 @@ stage="$work/dmg"; mkdir -p "$stage"
 cat > "$stage/Help.webloc" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>URL</key><string>https://jbrick2070.github.io/streamdeck-fadester/help/en/setup.html</string></dict></plist>
+<plist version="1.0"><dict><key>URL</key><string>https://jbrick2070.github.io/streamdeck-fadester/help/en/companion-mac.html</string></dict></plist>
 EOF
 dmg="$out/Fadester-Suite-$suite-macOS.dmg"
 rm -f "$dmg" "$dmg.sha256"

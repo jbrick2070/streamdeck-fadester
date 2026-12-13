@@ -4,6 +4,13 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion and Suite Setup 1.8.3 for macOS
+
+- Setup and Assignments expose field names, disclosure states and diagram information to assistive technology. The Show Me guides honor Reduce Motion, and the custom panels use higher-contrast colors in light and dark appearances.
+- The Setup tab links to a localized keyboard guide. It explains how to try Preview with a keyboard and the Mac App Store edition's Midi Fadester requirement for the T-bar.
+- Read scenes and Turn on Studio Mode use the running host's OBS connection. Saving a changed password or endpoint asks you to restart the controls, and a successful scan refreshes the Program and Preview summary.
+- TourBox readiness detects the actual TourBox Console. Visual Sidechain meters and automatically assigned layers retain their values when OBS uses a numeric password. The Mac App Store edition can write a preset to a location chosen in the Save dialog.
+
 ### Fadester Companion 1.8.2 for Windows — getting the rest of the suite
 
 #### Added

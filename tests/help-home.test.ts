@@ -597,8 +597,8 @@ describe("the picture check's own coordinates", () => {
       const loc = loadLocale(language) as any;
       expect(loc.shared.companionInstall.text.windows, language).toContain("](ext:msStore)");
       expect(loc.shared.companionInstall.text.windows, language).toContain("](page:setup)");
-      expect(loc.shared.companionInstall.text.mac, language).toContain("arm64");
-      expect(loc.shared.companionInstall.text.mac, language).toContain("x64");
+      expect(loc.shared.companionInstall.text.mac, language).toContain("Fadester-Suite-<version>-macOS.dmg");
+      expect(loc.shared.companionInstall.text.mac, language).toContain("](page:companion-mac)");
       expect(loc.shared.deckInstall.text.windows, language).toContain("](page:setup)");
       expect(loc.pages.midi.steps.install.text.windows, language).toContain("](page:setup)");
       expect(loc.pages.opendeck.steps.install.text.windows, language).toContain("](page:setup)");
@@ -1027,8 +1027,7 @@ describe("pre-publish doc, installer-filename, standalone Side Panel and link-wa
       expect(doc.indexOf("Add the Chrome extension"), docPath).toBeGreaterThan(0);
       expect(doc.indexOf("Open the Side Panel"), docPath).toBeGreaterThan(doc.indexOf("Add the Chrome extension"));
       expect(doc.indexOf("Optional: pair a"), docPath).toBeGreaterThan(doc.indexOf("Open the Side Panel"));
-      expect(doc, docPath).toContain("arm64");
-      expect(doc, docPath).toContain("x64");
+      expect(doc, docPath).toContain("Fadester-Suite-<version>-macOS.dmg");
     }
     expect(read("CHANGELOG.md")).not.toContain("VJster Starter");
   });

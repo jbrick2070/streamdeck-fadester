@@ -44,10 +44,11 @@ describe("Fadester Companion, Mac App Store edition", () => {
     const model = read("tourbox/macos/panel/Model.swift");
     const panel = read("tourbox/macos/panel/Panel.swift");
     const entitlements = read("tourbox/macos/panel/store/panel.entitlements");
-    // The open panel's choice is remembered by a security-scoped bookmark, read-only.
-    expect(entitlements).toContain("com.apple.security.files.user-selected.read-only");
+    // The preset Save panel writes user-selected files. The OBS folder bookmark is read-only.
+    expect(entitlements).toContain("com.apple.security.files.user-selected.read-write");
     expect(entitlements).toContain("com.apple.security.files.bookmarks.app-scope");
-    expect(entitlements).not.toContain("user-selected.read-write");
+    expect(entitlements).not.toContain("user-selected.read-only");
+    expect(model).toContain(".securityScopeAllowOnlyReadAccess");
     expect(build).toContain("com.apple.security.files.bookmarks.app-scope; do");
     // OBS's settings file is read in one place, and the store edition reaches it only through the chosen folder.
     expect(model.match(/obs-studio\/plugin_config\/obs-websocket\/config\.json/g)).toHaveLength(1);

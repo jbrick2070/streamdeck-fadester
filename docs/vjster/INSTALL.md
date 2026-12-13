@@ -12,7 +12,7 @@ VJster lets Chrome's Side Panel or your Stream Deck, OpenDeck, TourBox, game con
 
 **Optional: pair a hardware controller.**
 - **Stream Deck or OpenDeck:** install [Fadester for OBS](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) — its action list already includes the **VJster** actions (put **VJster Speed** on a dial or **VJster Loop** on a key).
-- **TourBox or Xbox / XInput controller:** install **Fadester Companion** and start its controls — on Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) (or the Windows ZIP), and on macOS (TourBox) from the [Fadester Suite releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`Fadester-Companion-macOS-arm64-…zip` for Apple Silicon or `Fadester-Companion-macOS-x64-…zip` for Intel).
+- **TourBox or Xbox / XInput controller:** install **Fadester Companion** and start its controls — on Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9PN7D3P2X7F4) (or the Windows ZIP), and on macOS from the [Fadester Suite download](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`Fadester-Suite-<version>-macOS.dmg`).
 
 That's it. OBS does not need to be open.
 

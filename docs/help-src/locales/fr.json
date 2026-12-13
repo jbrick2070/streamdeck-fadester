@@ -116,7 +116,7 @@
       "title": "Installer Fadester Companion",
       "text": {
         "windows": "Téléchargez **Fadester Companion** sur le [Microsoft Store](ext:msStore), ou cochez-le dans [Fadester Suite Setup](page:setup). Ouvrez-le depuis le menu Démarrer. Le bouton **{{companion:help}}** en haut à droite de sa fenêtre vous ramène toujours ici.",
-        "mac": "Téléchargez [**Fadester Companion** pour Mac](ext:suiteReleases) (**arm64** pour Apple silicon, **x64** pour Intel), décompressez-le et déplacez **Fadester Companion.app** dans Applications. La première fois, macOS le bloque : ouvrez **Réglages Système → Confidentialité et sécurité** et cliquez sur **Ouvrir quand même**. Le bouton **{{companion:help}}** en haut à droite de sa fenêtre vous ramène toujours ici."
+        "mac": "Téléchargez la [suite Fadester pour Mac](ext:suiteReleases) et ouvrez `Fadester-Suite-<version>-macOS.dmg`. Le programme d’installation choisit l’application adaptée à votre Mac avec puce Apple ou Intel. Dans Fadester Companion, **{{companion:help}}** vous ramène ici. Consultez [Commandes clavier et configuration sur Mac](page:companion-mac) pour l’édition de l’App Store."
       },
       "callout": "{{companion:help}} se trouve ici"
     },
@@ -353,6 +353,22 @@
           "text": "Appuyez sur **le bas de la croix directionnelle** pour mettre la scène suivante dans l'**{{ui:obsPreview}}**. Pressez ensuite la **gâchette droite** à fond, lentement.",
           "see": "Le T-bar d'OBS suit la gâchette et, à la fin, la nouvelle scène est à l'antenne.",
           "callout": "Pressez lentement"
+        }
+      }
+    },
+    "companion-mac": {
+      "tile": "Commandes clavier sur Mac",
+      "tileNote": "Utiliser Fadester Companion sans contrôleur",
+      "title": "Commandes clavier sur Mac",
+      "lead": "Utilisez le clavier avec Fadester Companion et vérifiez ce dont votre édition a besoin pour utiliser le T-bar d’OBS.",
+      "topics": {
+        "keyboard": {
+          "title": "Essayer {{ui:obsPreview}} au clavier",
+          "text": "Dans OBS, activez le serveur WebSocket avec authentification et le **{{ui:obsStudioMode}}**. Connectez Fadester Companion à OBS et cliquez sur **{{companion:saveStart}}** si les commandes sont arrêtées. Appuyez sur **Contrôle + Option + Maj + F6** pour afficher la scène suivante dans **{{ui:obsPreview}}** ou sur **Contrôle + Option + Maj + F5** pour afficher la précédente. **{{ui:obsProgram}}** reste inchangé. Pour les touches de fonction, il peut être nécessaire de maintenir aussi **Fn**.\nPour passer à l’antenne, **Contrôle + Option + Maj + F7** effectue un fondu de **{{ui:obsPreview}}** à **{{ui:obsProgram}}** et **Contrôle + Option + Maj + C** effectue une coupe. Si un raccourci est indisponible, utilisez le bouton **{{ui:obsTransition}}** dans OBS."
+        },
+        "t-bar": {
+          "title": "Configurer le T-bar selon l’édition",
+          "text": "Dans l’édition du Mac App Store, cliquez sur **{{companion:macGetPlugins}}** sous **{{companion:setup}}** et installez Midi Fadester depuis la suite. Les fondus et coupes ordinaires fonctionnent avec OBS seul. L’édition téléchargée peut utiliser Midi Fadester ou l’assistant T-bar natif. Elle demande l’autorisation Accessibilité de macOS lors du démarrage des commandes."
         }
       }
     },

@@ -22,7 +22,8 @@
     { "page": "opendeck", "icon": "tile-opendeck" },
     { "page": "tourbox", "icon": "tile-tourbox" },
     { "page": "xbox", "icon": "tile-xbox", "platforms": ["windows"] },
-    { "page": "mouse", "icon": "tile-mouse" }
+    { "page": "mouse", "icon": "tile-mouse" },
+    { "page": "companion-mac", "icon": "tile-mouse", "platforms": ["mac"] }
   ],
   "also": [
     { "page": "obs", "icon": "tile-obs" },
@@ -115,6 +116,10 @@
         { "id": "studio", "picture": "companion-studio" },
         { "id": "try", "picture": "xbox-try", "try": true }
       ]
+    },
+    "companion-mac": {
+      "kind": "topics", "platforms": ["mac"],
+      "topics": [{ "id": "keyboard" }, { "id": "t-bar" }]
     },
     "mouse": {
       "kind": "steps",

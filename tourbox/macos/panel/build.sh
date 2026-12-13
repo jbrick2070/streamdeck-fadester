@@ -186,7 +186,7 @@ entitled() {
   rm -f "$held"
 }
 for key in com.apple.security.app-sandbox com.apple.security.network.client com.apple.security.network.server com.apple.security.files.downloads.read-write \
-  com.apple.security.files.user-selected.read-only com.apple.security.files.bookmarks.app-scope; do
+  com.apple.security.files.user-selected.read-write com.apple.security.files.bookmarks.app-scope; do
   test "$(entitled "$app" "$key")" = true || { echo "The store panel lacks $key" >&2; exit 1; }
 done
 for child in "${hosts[@]}" "$resources/runtime/Fadester Companion Shortcuts.app"; do

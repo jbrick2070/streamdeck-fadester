@@ -37,7 +37,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "OBS의 Playlister 소스를 재생/일시정지, 정지, 다시 재생하거나 이전/다음 항목으로 이동"
+    "Tooltip": "OBS의 Playlister 소스를 재생/일시정지, 정지, 다시 재생, 이전/다음 항목으로 이동하거나 상태 표시"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "필터",
@@ -871,7 +871,7 @@
       "fxBannerChooseSetting": "제어할 설정을 선택하세요.",
       "fxBannerDriven": "{filter}이(가) 이 설정을 제어하므로 덱은 이 설정을 바꾸지 않습니다. 먼저 그쪽 연결을 해제하세요.",
       "fxBannerRange": "이 설정은 덱의 범위 표에 없습니다. 움직일 수 있는 범위를 입력하세요.",
-      "vpIntro": "Visual Sidechain의 긴급 정지나 복원을 OBS 단축키로 보냅니다. OBS가 앞에 있지 않아도 됩니다.",
+      "vpIntro": "Visual Sidechain의 긴급 정지나 복원을 OBS로 보냅니다. OBS가 앞에 있지 않아도 됩니다.",
       "vpOptPanic": "긴급 정지(즉시)",
       "vpOptRestore": "복원(0.8초 길게 누르기)",
       "vpNote": "복원이 받아들여지거나 OBS가 다시 연결될 때까지 긴급 정지 키는 긴급 정지 전송됨을 표시합니다. 그동안 덱은 Visual Sidechain 필터를 변경하지 않습니다.",

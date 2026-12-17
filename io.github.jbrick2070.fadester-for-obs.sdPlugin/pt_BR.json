@@ -736,7 +736,7 @@
       "fxBannerChooseSetting": "Escolha o ajuste a controlar.",
       "fxBannerDriven": "{filter} guia este ajuste, então o deck nunca o grava. Desfaça o vínculo lá antes.",
       "fxBannerRange": "Este ajuste não está na tabela de intervalos do deck: digite o intervalo em que ele pode se mover.",
-      "vpIntro": "Envia o Pânico ou o Restaurar do próprio Visual Sidechain pelos atalhos do OBS; o OBS não precisa estar em primeiro plano.",
+      "vpIntro": "Envia o Pânico ou o Restaurar do próprio Visual Sidechain para o OBS; o OBS não precisa estar em primeiro plano.",
       "vpOptPanic": "Pânico (imediato)",
       "vpOptRestore": "Restaurar (segure 0,8 s)",
       "vpNote": "As teclas de Pânico mostram PÂNICO ENVIADO até o Restaurar ser aceito ou o OBS reconectar. Enquanto isso, o deck não grava nenhum filtro do Visual Sidechain.",

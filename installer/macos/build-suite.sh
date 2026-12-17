@@ -49,7 +49,6 @@ suite_version="${suite_version:-$(json "$repo/package.json" version)}"
 [[ "$suite_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid Mac Suite version: $suite_version" >&2; exit 2; }
 midi_version="$(json "$mac_pins" components.midiFadester.version)"
 play_version="$(json "$mac_pins" components.playlister.version)"
-sd_version="$(json "$win_pins" components.fadesterForObs.version)"
 co_version="$(json "$win_pins" components.companion.version)"
 
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
@@ -94,6 +93,11 @@ if [ -z "$sd" ]; then
   fetch "$(json "$win_pins" components.fadesterForObs.url)" "$sd" "$(json "$win_pins" components.fadesterForObs.sha256)"
 fi
 [ -f "$sd" ] || { echo "Not found: $sd" >&2; exit 1; }
+# The version is the plugin's own, not the pin's: a release build passes the plugin it has just built, which is newer
+# than the last published one. Setup compares it with the installed plugin, so a wrong one hides the update.
+/usr/bin/unzip -p "$sd" io.github.jbrick2070.fadester-for-obs.sdPlugin/manifest.json > "$work/sd-manifest.json"
+sd_version="$(json "$work/sd-manifest.json" Version | /usr/bin/cut -d. -f1-3)"
+[[ "$sd_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$sd: invalid plugin version: $sd_version" >&2; exit 1; }
 # Notarization looks inside the .streamDeckPlugin (a ZIP): with --sign-app every Mac program in it (koffi's darwin
 # .node files) is signed with Developer ID, the hardened runtime and a timestamp, and the ZIP is made again with the
 # same layout. The pinned download is checked before this; Stream Deck reads the plugin as before.

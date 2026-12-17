@@ -33,6 +33,10 @@ mac_pins="$repo/installer/macos/components.json"; win_pins="$repo/installer/comp
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
 work="$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/fadester-setup.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
+# Fadester for OBS: the version of the plugin in this package (build-suite.sh reads it from the plugin itself).
+/usr/sbin/pkgutil --expand "$pkg" "$work/pkg"
+sd_version="$(/usr/bin/xmllint --xpath 'string(/pkg-info/@version)' "$work/pkg/fadester-for-obs.pkg/PackageInfo")"
+[[ "$sd_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$pkg: invalid Fadester for OBS version: $sd_version" >&2; exit 1; }
 app="$work/Fadester Suite Setup.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
@@ -49,7 +53,7 @@ cp "$pkg" "$app/Contents/Resources/Fadester-Suite.pkg"
 cat > "$app/Contents/Resources/suite.json" <<EOF
 {"suite": "$suite", "midiFadester": "$(json "$mac_pins" components.midiFadester.version)",
  "playlister": "$(json "$mac_pins" components.playlister.version)",
- "fadesterForObs": "$(json "$win_pins" components.fadesterForObs.version)",
+ "fadesterForObs": "$sd_version",
  "companion": "$(json "$win_pins" components.companion.version)"}
 EOF
 /usr/bin/plutil -lint -s "$app/Contents/Resources/suite.json" 2>/dev/null || /usr/bin/python3 -m json.tool "$app/Contents/Resources/suite.json" >/dev/null

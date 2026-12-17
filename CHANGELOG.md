@@ -4,6 +4,10 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Developer notes
+
+- Mac Suite Setup: the version shown for Fadester for OBS now comes from the plugin in the package, not from the pin in `installer/components.json`. A release build carries a newer plugin than the pin, so Setup would have called the older installed one up to date. The published 1.8.3 disk image was built with the right version set by hand.
+
 ## 1.8.3 - 2026-12-17
 Fadester 1.8.3 rewrites the description of every Stream Deck action, for people and for the AI agents Stream Deck 8.0 can connect.
 

@@ -4,6 +4,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### VJster Chrome extension 1.8.1
+
+- The Chrome Web Store copy now controls videos on every site from the start, as the GitHub download does: speed, play/pause and looping on sites such as Internet Archive, with quality on YouTube only. Untick **Control videos on every site** in its settings to keep it to YouTube.
+- Chrome asks people who already have the store copy to accept the new permission; VJster stays off until they do.
+
 ## 1.8.3 - 2026-12-17
 Fadester 1.8.3 rewrites the description of every Stream Deck action, for people and for the AI agents Stream Deck 8.0 can connect.
 

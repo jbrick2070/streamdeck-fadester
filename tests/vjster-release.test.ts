@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
-import { ALSO_NEEDED, localesIn, neededFiles, packExtension, SOURCE_LOCALES, storeManifest } from "../scripts/vjster/pack-extension.js";
+import { ALSO_NEEDED, localesIn, neededFiles, packExtension, SOURCE_LOCALES } from "../scripts/vjster/pack-extension.js";
 import { REQUIRED } from "./vjster-languages.js";
 
 const dirs: string[] = [];
@@ -130,36 +130,11 @@ describe("the extension zip (step 6)", () => {
   }, 60_000);
 });
 
-describe("the Chrome Web Store zip", () => {
-  const store = (): Record<string, unknown> => JSON.parse(unzip(packExtension(build(), LOCALES, { store: true }).bytes).get("manifest.json") as string) as Record<string, unknown>;
-
-  it("is YouTube only: no all-sites permission, no scripting, and no key", () => {
-    const manifest = store();
-    expect(manifest.optional_host_permissions).toBeUndefined();
-    expect(manifest.permissions).toEqual(["storage", "alarms", "sidePanel"]);
-    expect(manifest.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*"]);
+describe("the zip for GitHub and the Chrome Web Store", () => {
+  it("controls every site from the start (owner's choice), and has no key, which the store refuses", () => {
+    const manifest = JSON.parse(unzip(packExtension(build()).bytes).get("manifest.json") as string) as Record<string, unknown>;
+    expect(manifest.permissions).toContain("scripting");
+    expect(manifest.host_permissions).toContain("<all_urls>");
     expect(manifest.key).toBeUndefined();
-    expect(JSON.stringify(manifest)).not.toContain("all_urls");
-  });
-
-  it("keeps everything else of the manifest, and the other files byte for byte", () => {
-    const { optional_host_permissions: _o, permissions: _p, host_permissions: _h, ...kept } = MANIFEST as Record<string, unknown>;
-    const { permissions: _q, host_permissions: _r, ...got } = store();
-    expect(got).toEqual({ ...kept, version: "0.1.0" });
-    const plain = unzip(packExtension(build()).bytes);
-    const stored = unzip(packExtension(build(), LOCALES, { store: true }).bytes);
-    for (const [name, body] of plain) if (name !== "manifest.json") expect(stored.get(name)).toBe(body);
-    expect([...stored.keys()].sort()).toEqual(EXPECTED);
-  });
-
-  it("does not change the zip to load unpacked, and the same build gives the same store bytes", () => {
-    // The GitHub zip asks for every site at install ("on at install", hand test 2026-11-17); only the store zip drops it.
-    expect(unzip(packExtension(build()).bytes).get("manifest.json")).toContain("<all_urls>");
-    expect(packExtension(build({ touch: 1_000_000_000 }), LOCALES, { store: true }).bytes).toEqual(packExtension(build({ reverse: true, touch: 1_700_000_000 }), LOCALES, { store: true }).bytes);
-  });
-
-  it("storeManifest leaves a manifest without those fields as it was", () => {
-    expect(storeManifest({ version: "1" })).toEqual({ version: "1" });
-    expect(storeManifest({ permissions: ["storage"] })).toEqual({ permissions: ["storage"] });
   });
 });

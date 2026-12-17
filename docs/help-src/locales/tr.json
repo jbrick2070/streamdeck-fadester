@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "Denetimlerinizden YouTube hızı",
+      "tileNote": "Denetimlerinizden video hızı",
       "title": "VJster",
-      "lead": "VJster, YouTube için yan panele sahip ücretsiz bir Chrome uzantısıdır: bir YouTube videosunun hızını, video veya A–B döngüsünü ve kalitesini Stream Deck, TourBox, Fadester Desk ya da doğrudan yan panelden değiştirin.",
+      "lead": "VJster, web videoları için yan panele sahip ücretsiz bir Chrome uzantısıdır: bir videonun hızını, video veya A–B döngüsünü ve YouTube kalitesini Stream Deck, TourBox, Fadester Desk ya da doğrudan yan panelden değiştirin.",
       "steps": {
         "add": {
           "title": "VJster'ı Chrome'a ekleyin",

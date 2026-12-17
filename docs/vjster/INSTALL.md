@@ -69,7 +69,7 @@ Remove the extension on `chrome://extensions`. Remove the separate VJster plugin
 
 ## For developers
 
-**The unpacked extension.** The release's `vjster-chrome-extension-<version>.zip` is the same extension plus one option: control videos on every site, not only YouTube (on from the start; untick **Control videos on every site** on its options page to keep it to YouTube). Remove the store version first. Unzip it into a folder that stays put, open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and pick the folder. It also asks for the scripting permission, and it has its own id.
+**The unpacked extension.** The release's `vjster-chrome-extension-<version>.zip` is the same extension as the Chrome Web Store's, from version 1.8.1 on. Remove the store version first. Unzip it into a folder that stays put, open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and pick the folder. It has its own id.
 
 **Building a release.** From the repository root, in a clean `git worktree` of the commit, with Node 24 and `npm ci`:
 

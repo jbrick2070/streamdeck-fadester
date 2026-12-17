@@ -43,7 +43,7 @@ export function mountSettings(doc: Document, options: { pollLink?: boolean } = {
     $<HTMLElement>("ext-id").textContent = chrome.runtime.id;
     const manifest = chrome.runtime.getManifest();
     $<HTMLElement>("version").textContent = `v${manifest.version}`;
-    // The Chrome Web Store build is YouTube only: with no all-sites permission in the manifest, the option is not offered.
+    // With no all-sites permission in the manifest, the option is not offered.
     const offered = allSitesOffered(manifest);
     $<HTMLElement>("all-sites-row").hidden = !offered;
     const granted = offered && (await chrome.permissions.contains({ origins: ["<all_urls>"] }));

@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "YouTube の速度をコントローラーで",
+      "tileNote": "動画の速度をコントローラーで",
       "title": "VJster",
-      "lead": "VJster は YouTube 用のサイドパネルを備えた無料の Chrome 拡張機能です。Stream Deck、TourBox、Fadester Desk、またはサイドパネル自体から、動画の速度、ループ再生、A–B ループ、画質を操作できます。",
+      "lead": "VJster は Web 動画用のサイドパネルを備えた無料の Chrome 拡張機能です。Stream Deck、TourBox、Fadester Desk、またはサイドパネル自体から、動画の速度、ループ再生、A–B ループ、YouTube の画質を操作できます。",
       "steps": {
         "add": {
           "title": "VJster を Chrome に追加する",

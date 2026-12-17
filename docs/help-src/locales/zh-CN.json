@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "用控制器调 YouTube 速度",
+      "tileNote": "用控制器调视频速度",
       "title": "VJster",
-      "lead": "VJster 是一款带 YouTube 侧边栏的免费 Chrome 扩展：可用 Stream Deck、TourBox、Fadester Desk 或侧边栏本身调节视频速度、循环当前视频或 A–B 片段并切换画质。",
+      "lead": "VJster 是一款带网页视频侧边栏的免费 Chrome 扩展：可用 Stream Deck、TourBox、Fadester Desk 或侧边栏本身调节视频速度、循环当前视频或 A–B 片段并切换 YouTube 画质。",
       "steps": {
         "add": {
           "title": "将 VJster 添加到 Chrome",

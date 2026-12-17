@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "ChromeのサイドパネルやStream Deck、OpenDeck、TourBox、XboxコントローラーからYouTubeの速度・ループ・画質を操作（ローカル通信のみ）。"
+    "message": "ChromeのサイドパネルやStream Deck、OpenDeck、TourBox、XboxコントローラーからWeb動画の速度・ループとYouTubeの画質を操作（ローカル通信のみ）。"
   },
   "htmlLang": {
     "message": "ja"

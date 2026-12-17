@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "YouTube-Tempo mit Ihren Bedienelementen",
+      "tileNote": "Videotempo mit Ihren Bedienelementen",
       "title": "VJster",
-      "lead": "VJster ist eine kostenlose Chrome-Erweiterung mit Seitenleiste für YouTube: Ändern Sie Tempo, Videoschleife, A–B-Schleife und Qualität über ein Stream Deck, ein TourBox, den Fadester Desk oder direkt in der Seitenleiste.",
+      "lead": "VJster ist eine kostenlose Chrome-Erweiterung mit Seitenleiste für Webvideos: Ändern Sie Tempo, Videoschleife, A–B-Schleife und YouTube-Qualität über ein Stream Deck, ein TourBox, den Fadester Desk oder direkt in der Seitenleiste.",
       "steps": {
         "add": {
           "title": "VJster zu Chrome hinzufügen",

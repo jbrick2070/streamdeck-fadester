@@ -1,14 +1,14 @@
 {
   "Name": "Fadester for OBS",
-  "Description": "OBS を直接操作します。ソースの選択と表示/非表示、シーン、トランジション、ミキサーのフェード、オプションのクリエイティブなレイヤー操作に対応します。Midi Fadester との連携はオプションです。",
+  "Description": "OBS Studio でビデオアート、VJ セット、ライブビジュアルを制作。シーンの切り替え、T バーでのミックス、レイヤーのブレンド、フィルタの調整、音声のフェード、Chrome の動画速度の変更に対応します。Midi Fadester、Visual Sidechain、Playlister、VJster Chrome 拡張機能は任意の追加オプションです。",
   "Category": "Fadester for OBS",
   "io.github.jbrick2070.fadester-for-obs.obs-neo-infobar": {
     "Name": "シーン インフォバー",
-    "Tooltip": "OBS の接続、プログラムのシーン、スタジオモードではプレビューのシーンを Stream Deck Neo のインフォバーに表示します。"
+    "Tooltip": "OBS の接続、プログラムのシーン、スタジオモードではプレビューのシーンを Neo のインフォバーに表示"
   },
   "io.github.jbrick2070.fadester-for-obs.layer-control": {
     "Name": "ソースとレイヤー",
-    "Tooltip": "シーン内のソースを順に選び、デッキで選んだソースを表示/非表示にします。クリエイティブ操作ではブレンドモードと、許可した場合はレイヤーの並べ替えも使えます。",
+    "Tooltip": "OBS シーン内のソースを選んで表示/非表示。オプションでブレンドモードとレイヤー順にも対応",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "ソース、ブレンドモード、または (許可時) レイヤー順を切り替え",
@@ -19,7 +19,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fader": {
     "Name": "音量と T バー",
-    "Tooltip": "音声ソースの音量を操作するか、T バーでプレビューをプログラムへフェードします。",
+    "Tooltip": "OBS 音声ソースの音量を調整、または T バーでプレビューをプログラムへフェード",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "音量を調整、またはプレビューをプログラムへフェード",
@@ -29,19 +29,19 @@
   },
   "io.github.jbrick2070.fadester-for-obs.scene-transition": {
     "Name": "シーン",
-    "Tooltip": "次、前、番号、または選んだシーンへ：カット、トランジション、またはプレビューに設定します。"
+    "Tooltip": "カットまたはトランジションで OBS シーンを切り替え：次、前、ランダム、番号、名前指定、またはプレビューに設定"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fade": {
     "Name": "オーディオフェード",
-    "Tooltip": "OBS の音声ミキサーの入力を、設定した時間でフェードアップまたはフェードダウンします。"
+    "Tooltip": "設定した時間で OBS 音声ソースを 100% までフェードアップ、または 0% までフェードダウン"
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "OBS のメディアコントロールで 1 つの Playlister ソースを操作（前へ・次へ・再生/一時停止・停止・最初から再生）するか、状態を表示します。"
+    "Tooltip": "OBS 内の Playlister ソースを再生/一時停止、停止、最初から再生、または前/次の項目へ移動"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "フィルタ",
-    "Tooltip": "フィルタをオン/オフするか、その設定の 1 つを操作します。",
+    "Tooltip": "OBS フィルタをオン/オフ、またはダイヤル、ステップ、時間指定フェードで設定の 1 つを調整",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "フィルタの設定を操作",
@@ -51,11 +51,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.visual-panic": {
     "Name": "ビジュアル パニック",
-    "Tooltip": "Visual Sidechain のパニック (即時) と復元 (0.8 秒長押し) を OBS のホットキーで送ります。パニックキーは復元までパニック送信済みと表示します。"
+    "Tooltip": "Visual Sidechain のパニックを OBS へ送信（すべてのエフェクトをオフ）、または 0.8 秒長押しでビジュアルを復元"
   },
   "io.github.jbrick2070.fadester-for-obs.visual-meter": {
     "Name": "Visual Sidechain メーター",
-    "Tooltip": "BPM と拍を表示します。押すとテンポのタップ、ロック、再同期を行います。",
+    "Tooltip": "Visual Sidechain の BPM、拍、音声レベルを表示。押してテンポをタップ、BPM をロック、または 1 拍目を再同期",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "BPM を 1 ずつ調整",
@@ -65,7 +65,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.tape-deck": {
     "Name": "テープデッキ",
-    "Tooltip": "Visual Sidechain のテープデッキ速度を 25%〜800% (0.25x〜8x) の段階で操作し、再生/一時停止、頭出し、標準速度 100% (1x) を行います。",
+    "Tooltip": "OBS 内の動画の速度を 25%〜800% (0.25x〜8x) で変更、再生/一時停止、または頭出し。Visual Sidechain が必要",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "25%〜800% (0.25x〜8x) の速度段階を変更",
@@ -75,7 +75,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.fader": {
     "Name": "Midi Fadester フェーダー (オプション)",
-    "Tooltip": "既存の Midi Fadester スロット用のオプションの拡張操作です。",
+    "Tooltip": "OBS の Midi Fadester スロットを 1 つ操作：T バー、レイヤーミックスや不透明度、音声の音量、またはフィルタ設定",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "フェーダーを少しずつ動かす",
@@ -86,11 +86,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.auto-fade": {
     "Name": "Midi Fadester オートフェード (オプション)",
-    "Tooltip": "既存の Midi Fadester スロット用のオプションの拡張フェードです。"
+    "Tooltip": "OBS の Midi Fadester スロットを 1 つ、設定した時間または拍数で 0% または 100% へフェード"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed": {
     "Name": "VJster 速度",
-    "Tooltip": "回すと速度を変更、押しながら回すと細かいステップで変更、押すと 1x に戻し、タッチストリップをタップすると再生または一時停止します。",
+    "Tooltip": "Chrome または VJster の OBS ページで動画の速度を変更。押して 1x、タップで再生/一時停止",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "速度 (押しながら: 細かいステップ)",
@@ -101,7 +101,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality": {
     "Name": "VJster 画質",
-    "Tooltip": "回すと動画の画質を順に切り替え、押すかタップすると自動になります。YouTube のみ。",
+    "Tooltip": "Chrome で YouTube 動画の画質を変更。回して段階を切り替え、押して自動",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "画質",
@@ -112,27 +112,27 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-preset": {
     "Name": "VJster 速度プリセット",
-    "Tooltip": "固定の速度です。その速度で再生中は点灯します。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画を固定速度に設定。動画がその速度の間は点灯"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-step": {
     "Name": "VJster 速度ステップ",
-    "Tooltip": "1 ステップ速く、または遅くします。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画を 1 ステップ加速/減速"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality-preset": {
     "Name": "VJster 画質プリセット",
-    "Tooltip": "固定の画質、または自動です。動画がその画質に対応していないときは暗く表示されます。"
+    "Tooltip": "Chrome の YouTube 動画を特定の画質または自動に設定。非対応時は暗く表示"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-pin": {
     "Name": "VJster タブを固定",
-    "Tooltip": "ほかで何が再生されても、現在の Chrome タブを操作し続けます。もう一度押すと解除します。"
+    "Tooltip": "ほかで何が再生されても VJster がその動画を操作し続けるよう、現在の Chrome タブを固定/解除"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-transport": {
     "Name": "VJster 再生 / 一時停止",
-    "Tooltip": "動画を再生または一時停止します。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画を再生/一時停止"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
     "Name": "VJster ループ",
-    "Tooltip": "現在の動画を繰り返すか、A–B 区間を指定して繰り返します。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画のループをオン/オフ、または A–B ループを設定・解除"
   },
   "Localization": {
     "statusUnreachable": "OBS が起動していないか、WebSocket サーバーがオフです。OBS で：ツール > WebSocket サーバー設定 > WebSocketサーバーを有効にする。",

@@ -4,7 +4,7 @@
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "속도",
-    "Tooltip": "돌리면 속도를 조절하고, 누른 채 돌리면 미세하게 조절합니다. 누르면 1x로 돌아가고, 스트립을 탭하면 재생하거나 일시중지합니다.",
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 속도 변경. 눌러서 1x, 탭하여 재생/일시정지",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "속도 (누른 채 돌리면 미세 조절)",
@@ -15,7 +15,7 @@
   },
   "com.jbrick2070.vjster.quality": {
     "Name": "화질",
-    "Tooltip": "돌리면 동영상의 화질 단계를 차례로 바꾸고, 누르거나 탭하면 자동입니다. YouTube 전용.",
+    "Tooltip": "Chrome에서 YouTube 동영상 화질 변경. 돌려서 단계 전환, 눌러서 자동",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "화질 단계",
@@ -26,27 +26,27 @@
   },
   "com.jbrick2070.vjster.speed-preset": {
     "Name": "속도 프리셋",
-    "Tooltip": "고정된 속도 하나입니다. 이 속도로 재생 중일 때 켜집니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상을 고정 속도로 설정. 동영상이 해당 속도일 때 점등"
   },
   "com.jbrick2070.vjster.speed-step": {
     "Name": "속도 단계",
-    "Tooltip": "한 단계 빠르게 또는 느리게 합니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 속도를 한 단계 빠르게/느리게 조절"
   },
   "com.jbrick2070.vjster.quality-preset": {
     "Name": "화질 프리셋",
-    "Tooltip": "고정된 화질 단계 하나 또는 자동입니다. 동영상이 이 화질을 제공하지 않으면 흐리게 표시됩니다."
+    "Tooltip": "Chrome의 YouTube 동영상을 고정 화질 단계 또는 자동으로 설정. 미제공 시 흐리게 표시"
   },
   "com.jbrick2070.vjster.pin": {
     "Name": "탭 고정",
-    "Tooltip": "다른 곳에서 무엇이 재생되든 현재 Chrome 탭을 계속 조절합니다. 다시 누르면 해제됩니다."
+    "Tooltip": "다른 곳에서 무엇이 재생되든 VJster가 해당 동영상을 계속 제어하도록 현재 Chrome 탭 고정/해제"
   },
   "com.jbrick2070.vjster.transport": {
     "Name": "재생 / 일시중지",
-    "Tooltip": "동영상을 재생하거나 일시중지합니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 재생/일시정지"
   },
   "com.jbrick2070.vjster.loop": {
     "Name": "반복",
-    "Tooltip": "현재 동영상을 반복하거나 A–B 구간을 지정해 반복합니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 반복 켜기/끄기, 또는 A–B 구간 반복 설정 및 해제"
   },
   "Localization": {
     "statusPortInUse": "포트 사용 중",

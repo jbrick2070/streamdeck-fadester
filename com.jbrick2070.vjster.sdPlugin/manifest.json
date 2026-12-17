@@ -32,7 +32,7 @@
       "Name": "Speed",
       "UUID": "com.jbrick2070.vjster.speed",
       "Icon": "imgs/actions/speed/icon",
-      "Tooltip": "Turn for speed, hold and turn for fine steps, press for 1x, tap the strip to play or pause.",
+      "Tooltip": "Change the speed of a video in Chrome or VJster's OBS page; press for 1x, tap to play/pause",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Encoder"
@@ -57,7 +57,7 @@
       "Name": "Quality",
       "UUID": "com.jbrick2070.vjster.quality",
       "Icon": "imgs/actions/quality/icon",
-      "Tooltip": "Turn to step through the video's quality levels, press or tap for Auto. YouTube only.",
+      "Tooltip": "Change a YouTube video's quality in Chrome; rotate to step through levels, press for Auto",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Encoder"
@@ -82,7 +82,7 @@
       "Name": "Speed Preset",
       "UUID": "com.jbrick2070.vjster.speed-preset",
       "Icon": "imgs/actions/speed-preset/icon",
-      "Tooltip": "One fixed speed. Lights up while it is the speed playing.",
+      "Tooltip": "Set a video in Chrome or VJster's OBS page to one fixed speed; lit while the video is at that speed",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Keypad"
@@ -99,7 +99,7 @@
       "Name": "Speed Step",
       "UUID": "com.jbrick2070.vjster.speed-step",
       "Icon": "imgs/actions/speed-step/icon",
-      "Tooltip": "Faster or slower by one step.",
+      "Tooltip": "Speed up or slow down a video in Chrome or VJster's OBS page by one step",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Keypad"
@@ -116,7 +116,7 @@
       "Name": "Quality Preset",
       "UUID": "com.jbrick2070.vjster.quality-preset",
       "Icon": "imgs/actions/quality-preset/icon",
-      "Tooltip": "One fixed quality level, or Auto. Dimmed when the video does not offer it.",
+      "Tooltip": "Set a YouTube video in Chrome to one quality level or Auto; dimmed when not offered",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Keypad"
@@ -133,7 +133,7 @@
       "Name": "Pin Tab",
       "UUID": "com.jbrick2070.vjster.pin",
       "Icon": "imgs/actions/pin/icon",
-      "Tooltip": "Keep controlling the current Chrome tab, whatever else plays. Press again to let go.",
+      "Tooltip": "Pin/Unpin the current Chrome tab so VJster keeps controlling its video, whatever else plays",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Keypad"
@@ -150,7 +150,7 @@
       "Name": "Play / Pause",
       "UUID": "com.jbrick2070.vjster.transport",
       "Icon": "imgs/actions/transport/icon",
-      "Tooltip": "Play or pause the video.",
+      "Tooltip": "Play/Pause a video in Chrome or VJster's OBS page",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Keypad"
@@ -167,7 +167,7 @@
       "Name": "Loop",
       "UUID": "com.jbrick2070.vjster.loop",
       "Icon": "imgs/actions/loop/icon",
-      "Tooltip": "Repeat the current video, or mark and repeat an A–B section.",
+      "Tooltip": "Loop/Unloop a video in Chrome or VJster's OBS page, or set and clear an A–B loop",
       "PropertyInspectorPath": "ui/vjster.html",
       "Controllers": [
         "Keypad"

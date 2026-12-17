@@ -3,7 +3,7 @@
   "Name": "Fadester for OBS",
   "Version": "1.8.1.0",
   "Author": "Jeffrey A. Brick",
-  "Description": "Direct OBS source browsing, show/hide, scenes, transitions, mixer fades, and optional creative layer controls. Midi Fadester integration is optional.",
+  "Description": "Make video art, VJ sets and live visuals with OBS Studio: switch scenes, mix with a T-bar, blend layers, adjust filters, fade audio, and change video speed in Chrome. Midi Fadester, Visual Sidechain, Playlister and the VJster Chrome extension are optional extras.",
   "Category": "Fadester for OBS",
   "CategoryIcon": "imgs/plugin/category-icon",
   "Icon": "imgs/plugin/plugin-icon",
@@ -132,7 +132,7 @@
       "Name": "Scene",
       "UUID": "io.github.jbrick2070.fadester-for-obs.scene-transition",
       "Icon": "imgs/actions/scene-transition/icon",
-      "Tooltip": "Go to the next, the previous, a numbered or a chosen scene: cut, transition, or put it in Preview.",
+      "Tooltip": "Switch OBS scenes by cut or transition: next, previous, random, numbered or named, or put one in Preview",
       "PropertyInspectorPath": "ui/obs-scene-transition-key.html",
       "Controllers": [
         "Keypad"
@@ -149,7 +149,7 @@
       "Name": "Volume & T-bar",
       "UUID": "io.github.jbrick2070.fadester-for-obs.obs-fader",
       "Icon": "imgs/actions/fader/icon",
-      "Tooltip": "Ride an audio source's volume, or fade Preview into Program with the T-bar.",
+      "Tooltip": "Adjust the volume of an OBS audio source, or fade Preview into Program with the T-bar",
       "PropertyInspectorPath": "ui/obs-fader-dial.html",
       "Controllers": [
         "Encoder"
@@ -173,7 +173,7 @@
       "Name": "Audio Fade",
       "UUID": "io.github.jbrick2070.fadester-for-obs.obs-fade",
       "Icon": "imgs/actions/audio-fade/icon",
-      "Tooltip": "Fade an OBS mixer input up or down over a set time.",
+      "Tooltip": "Fade an OBS audio source up to 100% or down to 0% over a set time",
       "PropertyInspectorPath": "ui/obs-fade-key.html",
       "Controllers": [
         "Keypad"
@@ -190,7 +190,7 @@
       "Name": "Source & Layer",
       "UUID": "io.github.jbrick2070.fadester-for-obs.layer-control",
       "Icon": "imgs/actions/source-layer/icon",
-      "Tooltip": "Browse existing scene sources and show or hide the deck-selected source. Creative controls add blend modes and optional layer reordering.",
+      "Tooltip": "Browse an OBS scene's sources and show/hide the selected one; optional blend modes and layer order",
       "PropertyInspectorPath": "ui/obs-layer-control.html",
       "Controllers": [
         "Keypad",
@@ -216,7 +216,7 @@
       "Name": "Filter",
       "UUID": "io.github.jbrick2070.fadester-for-obs.obs-filter",
       "Icon": "imgs/actions/obs-filter/icon",
-      "Tooltip": "Turn a filter on or off, or ride one of its settings.",
+      "Tooltip": "Turn an OBS filter on/off, or adjust one of its settings by dial, step or timed glide",
       "PropertyInspectorPath": "ui/obs-filter.html",
       "Controllers": [
         "Keypad",
@@ -241,7 +241,7 @@
       "Name": "Playlister",
       "UUID": "io.github.jbrick2070.fadester-for-obs.playlister-transport",
       "Icon": "imgs/actions/playlister-transport/icon",
-      "Tooltip": "Previous, next, play/pause, stop, restart or status of one Playlister source through OBS's media controls.",
+      "Tooltip": "Play/Pause, stop, restart or go to the previous/next item of a Playlister source in OBS",
       "PropertyInspectorPath": "ui/playlister-transport-key.html",
       "Controllers": [
         "Keypad"
@@ -258,7 +258,7 @@
       "Name": "Tape Deck",
       "UUID": "io.github.jbrick2070.fadester-for-obs.tape-deck",
       "Icon": "imgs/actions/tape-deck/icon",
-      "Tooltip": "Ride a Visual Sidechain Tape Deck along its 25% to 800% (0.25x to 8x) speed ladder, or play/pause, cue to start, reset to 100% (1x), or step speed.",
+      "Tooltip": "Change a video's speed in OBS, 25% to 800% (0.25x to 8x), play/pause or cue it to start; needs Visual Sidechain",
       "PropertyInspectorPath": "ui/tape-deck.html",
       "Controllers": [
         "Keypad",
@@ -283,7 +283,7 @@
       "Name": "Visual Panic",
       "UUID": "io.github.jbrick2070.fadester-for-obs.visual-panic",
       "Icon": "imgs/actions/visual-panic/icon",
-      "Tooltip": "Visual Sidechain's Panic (instant) and Restore visuals (hold 0.8 s), sent through OBS's own hotkeys. Panic keys show PANIC SENT until Restore visuals.",
+      "Tooltip": "Send Visual Sidechain's Panic to OBS (all effects off), or Restore visuals with a 0.8 s hold",
       "PropertyInspectorPath": "ui/visual-panic.html",
       "Controllers": [
         "Keypad"
@@ -300,7 +300,7 @@
       "Name": "Visual Sidechain Meter",
       "UUID": "io.github.jbrick2070.fadester-for-obs.visual-meter",
       "Icon": "imgs/actions/visual-meter/icon",
-      "Tooltip": "Shows BPM and the beat. Press to tap, lock or resync the tempo.",
+      "Tooltip": "Show Visual Sidechain's BPM, beat and audio levels; press to tap tempo, lock BPM or resync beat 1",
       "PropertyInspectorPath": "ui/visual-meter.html",
       "Controllers": [
         "Keypad",
@@ -326,7 +326,7 @@
       "Name": "Scene Info Bar",
       "UUID": "io.github.jbrick2070.fadester-for-obs.obs-neo-infobar",
       "Icon": "imgs/actions/scene-transition/icon",
-      "Tooltip": "Shows the OBS connection, the Program scene and, in Studio Mode, the Preview scene on the Stream Deck Neo Info Bar.",
+      "Tooltip": "Show the OBS connection, the Program scene and, in Studio Mode, the Preview scene on the Neo Info Bar",
       "PropertyInspectorPath": "ui/obs-neo-infobar.html",
       "Controllers": [
         "Neo"
@@ -343,7 +343,7 @@
       "Name": "Midi Fadester Fader (optional)",
       "UUID": "io.github.jbrick2070.fadester-for-obs.fader",
       "Icon": "imgs/actions/fader/icon",
-      "Tooltip": "Optional enhanced control for an existing Midi Fadester slot.",
+      "Tooltip": "Move one Midi Fadester slot in OBS: T-bar, layer mix or opacity, audio volume or a filter setting",
       "PropertyInspectorPath": "ui/fader-dial.html",
       "Controllers": [
         "Encoder"
@@ -368,7 +368,7 @@
       "Name": "Midi Fadester Auto-fade (optional)",
       "UUID": "io.github.jbrick2070.fadester-for-obs.auto-fade",
       "Icon": "imgs/actions/auto-fade/icon",
-      "Tooltip": "Optional enhanced fade for an existing Midi Fadester slot.",
+      "Tooltip": "Fade one Midi Fadester slot in OBS to 0% or 100% over a set time or number of beats",
       "PropertyInspectorPath": "ui/auto-fade-key.html",
       "Controllers": [
         "Keypad"
@@ -385,7 +385,7 @@
       "Name": "VJster Speed",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-speed",
       "Icon": "imgs/actions/vjster-speed/icon",
-      "Tooltip": "Turn for speed, hold and turn for fine steps, press for 1x, tap the strip to play or pause.",
+      "Tooltip": "Change the speed of a video in Chrome or VJster's OBS page; press for 1x, tap to play/pause",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Encoder"
@@ -410,7 +410,7 @@
       "Name": "VJster Quality",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-quality",
       "Icon": "imgs/actions/vjster-quality/icon",
-      "Tooltip": "Turn to step through the video's quality levels, press or tap for Auto. YouTube only.",
+      "Tooltip": "Change a YouTube video's quality in Chrome; rotate to step through levels, press for Auto",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Encoder"
@@ -435,7 +435,7 @@
       "Name": "VJster Speed Preset",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-speed-preset",
       "Icon": "imgs/actions/vjster-speed-preset/icon",
-      "Tooltip": "One fixed speed. Lights up while it is the speed playing.",
+      "Tooltip": "Set a video in Chrome or VJster's OBS page to one fixed speed; lit while the video is at that speed",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Keypad"
@@ -452,7 +452,7 @@
       "Name": "VJster Speed Step",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-speed-step",
       "Icon": "imgs/actions/vjster-speed-step/icon",
-      "Tooltip": "Faster or slower by one step.",
+      "Tooltip": "Speed up or slow down a video in Chrome or VJster's OBS page by one step",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Keypad"
@@ -469,7 +469,7 @@
       "Name": "VJster Quality Preset",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-quality-preset",
       "Icon": "imgs/actions/vjster-quality-preset/icon",
-      "Tooltip": "One fixed quality level, or Auto. Dimmed when the video does not offer it.",
+      "Tooltip": "Set a YouTube video in Chrome to one quality level or Auto; dimmed when not offered",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Keypad"
@@ -486,7 +486,7 @@
       "Name": "VJster Pin Tab",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-pin",
       "Icon": "imgs/actions/vjster-pin/icon",
-      "Tooltip": "Keep controlling the current Chrome tab, whatever else plays. Press again to let go.",
+      "Tooltip": "Pin/Unpin the current Chrome tab so VJster keeps controlling its video, whatever else plays",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Keypad"
@@ -503,7 +503,7 @@
       "Name": "VJster Play / Pause",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-transport",
       "Icon": "imgs/actions/vjster-transport/icon",
-      "Tooltip": "Play or pause the video.",
+      "Tooltip": "Play/Pause a video in Chrome or VJster's OBS page",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Keypad"
@@ -520,7 +520,7 @@
       "Name": "VJster Loop",
       "UUID": "io.github.jbrick2070.fadester-for-obs.vjster-loop",
       "Icon": "imgs/actions/vjster-loop/icon",
-      "Tooltip": "Repeat the current video, or mark and repeat an A–B section.",
+      "Tooltip": "Loop/Unloop a video in Chrome or VJster's OBS page, or set and clear an A–B loop",
       "PropertyInspectorPath": "ui/vjster/vjster.html",
       "Controllers": [
         "Keypad"

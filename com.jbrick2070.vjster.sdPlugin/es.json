@@ -4,7 +4,7 @@
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Velocidad",
-    "Tooltip": "Gira para cambiar la velocidad, mantén pulsado y gira para pasos finos, pulsa para 1x, toca la barra táctil para reproducir o pausar.",
+    "Tooltip": "Cambiar la velocidad de un vídeo en Chrome o en la página de OBS de VJster; pulsar para 1x, tocar para reproducir/pausar",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Velocidad (pulsado: pasos finos)",
@@ -15,7 +15,7 @@
   },
   "com.jbrick2070.vjster.quality": {
     "Name": "Calidad",
-    "Tooltip": "Gira para recorrer los niveles de calidad del vídeo; pulsa o toca para Auto. Solo YouTube.",
+    "Tooltip": "Cambiar la calidad de un vídeo de YouTube en Chrome; girar para recorrer los niveles, pulsar para Auto",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Nivel de calidad",
@@ -26,27 +26,27 @@
   },
   "com.jbrick2070.vjster.speed-preset": {
     "Name": "Velocidad fija",
-    "Tooltip": "Una velocidad fija. Se ilumina mientras es la velocidad en uso."
+    "Tooltip": "Poner un vídeo en Chrome o en la página de OBS de VJster a una velocidad fija; se ilumina mientras el vídeo esté a esa velocidad"
   },
   "com.jbrick2070.vjster.speed-step": {
     "Name": "Paso de velocidad",
-    "Tooltip": "Un paso más rápido o más lento."
+    "Tooltip": "Acelerar o ralentizar un vídeo en Chrome o en la página de OBS de VJster, un paso cada vez"
   },
   "com.jbrick2070.vjster.quality-preset": {
     "Name": "Calidad fija",
-    "Tooltip": "Un nivel de calidad fijo, o Auto. Atenuado cuando el vídeo no lo ofrece."
+    "Tooltip": "Poner un vídeo de YouTube en Chrome en un nivel de calidad o Auto; atenuado cuando no se ofrece"
   },
   "com.jbrick2070.vjster.pin": {
     "Name": "Fijar pestaña",
-    "Tooltip": "Sigue controlando la pestaña actual de Chrome, se reproduzca lo que se reproduzca. Pulsa de nuevo para soltarla."
+    "Tooltip": "Fijar/soltar la pestaña actual de Chrome para que VJster siga controlando su vídeo, se reproduzca lo que se reproduzca"
   },
   "com.jbrick2070.vjster.transport": {
     "Name": "Reproducir / Pausar",
-    "Tooltip": "Reproduce o pausa el vídeo."
+    "Tooltip": "Reproducir/pausar un vídeo en Chrome o en la página de OBS de VJster"
   },
   "com.jbrick2070.vjster.loop": {
     "Name": "Bucle",
-    "Tooltip": "Repite el vídeo actual o marca y repite un tramo A–B."
+    "Tooltip": "Activar/desactivar el bucle de un vídeo en Chrome o en la página de OBS de VJster, o fijar y borrar un bucle A–B"
   },
   "Localization": {
     "statusPortInUse": "PUERTO EN USO",

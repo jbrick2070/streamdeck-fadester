@@ -4,7 +4,7 @@
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Tempo",
-    "Tooltip": "Drehen für das Tempo, gedrückt drehen für feine Schritte, drücken für 1x, die Leiste antippen für Wiedergabe oder Pause.",
+    "Tooltip": "Tempo eines Videos in Chrome oder auf der OBS-Seite von VJster ändern; drücken für 1x, antippen für Wiedergabe/Pause",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Tempo (gedrückt: feine Schritte)",
@@ -15,7 +15,7 @@
   },
   "com.jbrick2070.vjster.quality": {
     "Name": "Qualität",
-    "Tooltip": "Drehen, um durch die Qualitätsstufen des Videos zu gehen; drücken oder antippen für Auto. Nur YouTube.",
+    "Tooltip": "Qualität eines YouTube-Videos in Chrome ändern; drehen zum Durchgehen der Stufen, drücken für Auto",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Qualitätsstufe",
@@ -26,27 +26,27 @@
   },
   "com.jbrick2070.vjster.speed-preset": {
     "Name": "Tempo-Vorgabe",
-    "Tooltip": "Ein festes Tempo. Leuchtet, solange dieses Tempo läuft."
+    "Tooltip": "Ein Video in Chrome oder auf der OBS-Seite von VJster auf ein festes Tempo setzen; leuchtet, solange das Video dieses Tempo hat"
   },
   "com.jbrick2070.vjster.speed-step": {
     "Name": "Tempo-Schritt",
-    "Tooltip": "Um einen Schritt schneller oder langsamer."
+    "Tooltip": "Ein Video in Chrome oder auf der OBS-Seite von VJster um einen Schritt beschleunigen oder verlangsamen"
   },
   "com.jbrick2070.vjster.quality-preset": {
     "Name": "Qualitäts-Vorgabe",
-    "Tooltip": "Eine feste Qualitätsstufe oder Auto. Gedimmt, wenn das Video sie nicht anbietet."
+    "Tooltip": "Ein YouTube-Video in Chrome auf eine Qualitätsstufe oder Auto setzen; gedimmt, wenn nicht angeboten"
   },
   "com.jbrick2070.vjster.pin": {
     "Name": "Tab anheften",
-    "Tooltip": "Steuert weiter den aktuellen Chrome-Tab, egal was sonst läuft. Erneut drücken zum Lösen."
+    "Tooltip": "Aktuellen Chrome-Tab anheften/lösen, damit VJster dessen Video weitersteuert, egal was sonst läuft"
   },
   "com.jbrick2070.vjster.transport": {
     "Name": "Wiedergabe / Pause",
-    "Tooltip": "Das Video abspielen oder anhalten."
+    "Tooltip": "Ein Video in Chrome oder auf der OBS-Seite von VJster abspielen/pausieren"
   },
   "com.jbrick2070.vjster.loop": {
     "Name": "Schleife",
-    "Tooltip": "Wiederholt das aktuelle Video oder markiert und wiederholt einen A–B-Abschnitt."
+    "Tooltip": "Schleife für ein Video in Chrome oder auf der OBS-Seite von VJster ein-/ausschalten oder eine A–B-Schleife setzen und löschen"
   },
   "Localization": {
     "statusPortInUse": "PORT BELEGT",

@@ -4,7 +4,7 @@
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Vitesse",
-    "Tooltip": "Tourner pour la vitesse, tourner en appuyant pour des pas fins, appuyer pour 1x, toucher la bande tactile pour lire ou mettre en pause.",
+    "Tooltip": "Changer la vitesse d’une vidéo dans Chrome ou sur la page OBS de VJster ; appuyer pour 1x, toucher pour lire/mettre en pause",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Vitesse (en appuyant : pas fins)",
@@ -15,7 +15,7 @@
   },
   "com.jbrick2070.vjster.quality": {
     "Name": "Qualité",
-    "Tooltip": "Tourner pour parcourir les niveaux de qualité de la vidéo ; appuyer ou toucher pour Auto. YouTube uniquement.",
+    "Tooltip": "Changer la qualité d’une vidéo YouTube dans Chrome ; tourner pour parcourir les niveaux, appuyer pour Auto",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Niveau de qualité",
@@ -26,27 +26,27 @@
   },
   "com.jbrick2070.vjster.speed-preset": {
     "Name": "Vitesse fixe",
-    "Tooltip": "Une vitesse fixe. S'allume tant que c'est la vitesse en cours."
+    "Tooltip": "Régler une vidéo dans Chrome ou sur la page OBS de VJster sur une vitesse fixe ; s’allume tant que la vidéo est à cette vitesse"
   },
   "com.jbrick2070.vjster.speed-step": {
     "Name": "Pas de vitesse",
-    "Tooltip": "Un pas plus vite ou plus lentement."
+    "Tooltip": "Accélérer ou ralentir d’un pas une vidéo dans Chrome ou sur la page OBS de VJster"
   },
   "com.jbrick2070.vjster.quality-preset": {
     "Name": "Qualité fixe",
-    "Tooltip": "Un niveau de qualité fixe, ou Auto. Grisé quand la vidéo ne le propose pas."
+    "Tooltip": "Régler une vidéo YouTube dans Chrome sur un niveau de qualité ou Auto ; grisé si non proposé"
   },
   "com.jbrick2070.vjster.pin": {
     "Name": "Épingler l'onglet",
-    "Tooltip": "Continuer à piloter l'onglet Chrome actuel, même si autre chose est en lecture ailleurs. Appuyer à nouveau pour le libérer."
+    "Tooltip": "Épingler/désépingler l’onglet Chrome actuel pour que VJster continue à piloter sa vidéo, même si autre chose est en lecture"
   },
   "com.jbrick2070.vjster.transport": {
     "Name": "Lecture / Pause",
-    "Tooltip": "Lire la vidéo ou la mettre en pause."
+    "Tooltip": "Lire/mettre en pause une vidéo dans Chrome ou sur la page OBS de VJster"
   },
   "com.jbrick2070.vjster.loop": {
     "Name": "Boucle",
-    "Tooltip": "Répéter la vidéo en cours, ou marquer et répéter un passage A–B."
+    "Tooltip": "Activer/désactiver la boucle d’une vidéo dans Chrome ou sur la page OBS de VJster, ou définir et effacer une boucle A–B"
   },
   "Localization": {
     "statusPortInUse": "PORT UTILISÉ",

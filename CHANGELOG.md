@@ -4,6 +4,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+## 1.8.3 - 2026-12-17
+Fadester 1.8.3 rewrites the description of every Stream Deck action, for people and for the AI agents Stream Deck 8.0 can connect.
+
+This release ships Fadester for OBS 1.8.3, Fadester Companion 1.8.3 and Fadester Suite Setup 1.8.3. The VJster Chrome extension stays at 1.8.0, Midi Fadester at 1.8.0 and Playlister at 1.7.0 (none of their code changed). There was no Fadester for OBS 1.8.2.
+
 ### Fadester for OBS and VJster: clearer action descriptions
 
 - Every action's description in the Stream Deck action list now says what it controls (an OBS scene, source, audio source or filter, or a video in Chrome), in the short form Elgato's own actions use. Stream Deck 8.0 shows AI agents the same text. All eight Stream Deck languages are updated.

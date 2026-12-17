@@ -43,6 +43,40 @@ Before every upload, open the product's page in Maker Console and read its ID an
 
 Support link (owner's hand step when updating listings): in Maker Console, set the product's support/setup link to the help root, https://jbrick2070.github.io/streamdeck-fadester/help/ (it opens each person's language). The same address is the Chrome Web Store listing's support URL (docs/vjster/STORE.md) and Partner Center's (tourbox/store/LISTING.md).
 
+### Listing description (Maker Console, General tab)
+
+Written on 17 December 2026; at most 4,000 characters. It leads with video art, VJing and live visuals, the words people search for.
+
+> Make video art, VJ sets and live visuals with OBS Studio and your Stream Deck. Fadester for OBS turns keys and dials into an instrument for video artists, VJs, streamers and anyone who likes to experiment: mix scenes, blend layers, play with filters and video effects, and change video speed live.
+>
+> It talks to OBS's built-in WebSocket server, so the main controls need no extra OBS plugin.
+>
+> What you can do:
+>
+> - Mix scenes: next, previous, random, cut, or any transition you choose. In Studio Mode, a dial works as a T-bar and fades Preview into Program.
+> - Blend layers: browse a scene's sources, show or hide them, and change blend modes and layer order.
+> - Play with filters: ride a filter setting on a dial, or switch a filter on and off from a key.
+> - Change video speed: slow down, speed up and loop a video in Chrome, with the free VJster Chrome extension.
+> - Fade audio: set any OBS audio source's volume on a dial, or fade it up and down from a key.
+>
+> Optional extras, all free: Midi Fadester, Visual Sidechain (visuals that react to sound) and Playlister (video playlists in OBS).
+>
+> Fourteen ready-made layouts for Stream Deck +, 15 keys and Mini open from any action's settings page; your own profiles stay as they are.
+
+The rest of the description (setup, languages, devices, licence and the VJster link) stays as it is.
+
+### Release notes for 1.8.3 (Maker Console)
+
+Written on 17 December 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.
+
+> Version 1.8.3:
+>
+> - Every action now has a short, clear description of what it controls, in all eight Stream Deck languages.
+> - AI agents connected to Stream Deck 8.0 read the same descriptions, so they can find the right Fadester action more easily.
+> - Corrected the descriptions of Visual Panic and Visual Sidechain Meter.
+>
+> Full list: https://github.com/jbrick2070/streamdeck-fadester/blob/main/CHANGELOG.md
+
 ### Release notes for 1.8.1 (Maker Console)
 
 Written on 3 December 2026 from `CHANGELOG.md`, for **Create version** in Maker Console. English only: the Marketplace listing is in English.

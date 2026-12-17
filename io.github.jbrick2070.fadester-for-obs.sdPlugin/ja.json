@@ -37,7 +37,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "OBS 内の Playlister ソースを再生/一時停止、停止、最初から再生、または前/次の項目へ移動"
+    "Tooltip": "OBS 内の Playlister ソースを再生/一時停止、停止、最初から再生、前/次の項目へ移動、または状態を表示"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "フィルタ",
@@ -871,7 +871,7 @@
       "fxBannerChooseSetting": "操作する設定を選んでください。",
       "fxBannerDriven": "{filter} がこの設定を制御しているため、デッキからは書き込みません。先にそちらの割り当てを外してください。",
       "fxBannerRange": "この設定はデッキの範囲表にありません。動かせる範囲を入力してください。",
-      "vpIntro": "Visual Sidechain のパニックまたは復元を OBS のホットキーで送ります。OBS が前面になくても動作します。",
+      "vpIntro": "Visual Sidechain のパニックまたは復元を OBS に送ります。OBS が前面になくても動作します。",
       "vpOptPanic": "パニック (即時)",
       "vpOptRestore": "復元 (0.8 秒長押し)",
       "vpNote": "復元が受け付けられるか OBS が再接続するまで、パニックキーはパニック送信済みと表示します。その間デッキは Visual Sidechain のフィルタに書き込みません。",

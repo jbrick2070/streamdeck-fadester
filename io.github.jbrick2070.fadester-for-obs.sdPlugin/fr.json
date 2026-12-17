@@ -37,7 +37,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "Lire/mettre en pause, arrêter, redémarrer ou passer à l’élément précédent/suivant d’une source Playlister dans OBS"
+    "Tooltip": "Lire/mettre en pause, arrêter, redémarrer, passer à l’élément précédent/suivant ou afficher l’état d’une source Playlister dans OBS"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "Filtre",
@@ -871,7 +871,7 @@
       "fxBannerChooseSetting": "Choisissez le réglage à piloter.",
       "fxBannerDriven": "{filter} pilote ce réglage, le deck ne l’écrit donc jamais. Retirez d’abord la liaison là-bas.",
       "fxBannerRange": "Ce réglage n’est pas dans la table des plages du deck : saisissez la plage où il peut varier.",
-      "vpIntro": "Envoie la commande Panique ou Restaurer de Visual Sidechain par les raccourcis clavier d’OBS ; OBS n’a pas besoin d’être au premier plan.",
+      "vpIntro": "Envoie la commande Panique ou Restaurer de Visual Sidechain à OBS ; OBS n’a pas besoin d’être au premier plan.",
       "vpOptPanic": "Panique (immédiate)",
       "vpOptRestore": "Restaurer (maintenir 0,8 s)",
       "vpNote": "Les touches Panique affichent PANIQUE ENVOYÉE jusqu’à ce que Restaurer soit accepté ou qu’OBS se reconnecte. Entre-temps le deck n’écrit aucun filtre Visual Sidechain.",

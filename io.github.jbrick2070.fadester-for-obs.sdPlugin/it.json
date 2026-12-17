@@ -736,7 +736,7 @@
       "fxBannerChooseSetting": "Scegli l'impostazione da controllare.",
       "fxBannerDriven": "{filter} guida questa impostazione, quindi il deck non la scrive mai. Sciogli prima il legame lì.",
       "fxBannerRange": "Questa impostazione non è nella tabella degli intervalli del deck: scrivi l'intervallo in cui può muoversi.",
-      "vpIntro": "Invia il Panic o il Ripristina di Visual Sidechain con le scorciatoie di OBS; OBS non deve essere in primo piano.",
+      "vpIntro": "Invia il Panic o il Ripristina di Visual Sidechain a OBS; OBS non deve essere in primo piano.",
       "vpOptPanic": "Panico (immediato)",
       "vpOptRestore": "Ripristina (tieni 0,8 s)",
       "vpNote": "I tasti Panico mostrano PANICO INVIATO finché Ripristina non è accettato o OBS non si ricollega. Nel frattempo il deck non scrive nessun filtro di Visual Sidechain.",

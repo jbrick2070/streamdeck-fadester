@@ -736,7 +736,7 @@
       "fxBannerChooseSetting": "Kies de instelling om te bedienen.",
       "fxBannerDriven": "{filter} stuurt deze instelling, dus het deck wijzigt die nooit. Maak de koppeling daar eerst los.",
       "fxBannerRange": "Deze instelling staat niet in de bereiktabel van het deck: typ het bereik waarbinnen ze mag bewegen.",
-      "vpIntro": "Stuurt de eigen Paniek of Herstellen van Visual Sidechain via de sneltoetsen van OBS; OBS hoeft niet op de voorgrond te staan.",
+      "vpIntro": "Stuurt de eigen Paniek of Herstellen van Visual Sidechain naar OBS; OBS hoeft niet op de voorgrond te staan.",
       "vpOptPanic": "Paniek (direct)",
       "vpOptRestore": "Herstellen (0,8 s vasthouden)",
       "vpNote": "Paniektoetsen tonen PANIEK VERZONDEN tot een Herstellen is aanvaard of OBS opnieuw verbindt. Intussen wijzigt het deck geen enkel Visual Sidechain-filter.",

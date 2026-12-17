@@ -736,7 +736,7 @@
       "fxBannerChooseSetting": "Denetlenecek ayarı seçin.",
       "fxBannerDriven": "Bu ayarı {filter} sürüyor, bu yüzden deck onu hiç yazmaz. Önce oradaki bağı kaldırın.",
       "fxBannerRange": "Bu ayar deck'in aralık tablosunda yok: içinde hareket edebileceği aralığı yazın.",
-      "vpIntro": "Visual Sidechain'in kendi Panik ya da Geri yükle komutunu OBS kısayollarıyla gönderir; OBS'in önde olması gerekmez.",
+      "vpIntro": "Visual Sidechain'in kendi Panik ya da Geri yükle komutunu OBS'e gönderir; OBS'in önde olması gerekmez.",
       "vpOptPanic": "Panik (anında)",
       "vpOptRestore": "Geri yükle (0,8 sn tutun)",
       "vpNote": "Panik tuşları, Geri yükle kabul edilene ya da OBS yeniden bağlanana kadar PANİK GÖNDERİLDİ gösterir. Bu sırada deck hiçbir Visual Sidechain filtresine yazmaz.",

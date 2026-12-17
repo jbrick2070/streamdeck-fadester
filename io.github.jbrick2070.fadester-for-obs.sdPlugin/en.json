@@ -37,7 +37,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "Play/Pause, stop, restart or go to the previous/next item of a Playlister source in OBS"
+    "Tooltip": "Play/Pause, stop, restart, go to the previous/next item or show the status of a Playlister source in OBS"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "Filter",
@@ -871,7 +871,7 @@
       "fxBannerChooseSetting": "Choose the setting to control.",
       "fxBannerDriven": "{filter} drives this setting, so the deck never writes it. Unbind it there first.",
       "fxBannerRange": "This setting is not in the deck's range table: type the range it may move in.",
-      "vpIntro": "Sends Visual Sidechain's own Panic or Restore visuals through OBS's hotkeys; OBS does not need to be in front.",
+      "vpIntro": "Sends Visual Sidechain's own Panic or Restore visuals to OBS; OBS does not need to be in front.",
       "vpOptPanic": "Panic (instant)",
       "vpOptRestore": "Restore visuals (hold 0.8 s)",
       "vpNote": "Panic keys show PANIC SENT until Restore visuals is accepted or OBS reconnects. Until then the deck writes no Visual Sidechain filter.",

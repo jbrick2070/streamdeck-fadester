@@ -37,7 +37,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "對 OBS 中的 Playlister 來源執行播放/暫停、停止、重新播放，或切換至上一個/下一個項目"
+    "Tooltip": "對 OBS 中的 Playlister 來源執行播放/暫停、停止、重新播放、切換至上一個/下一個項目，或顯示狀態"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "濾鏡",
@@ -871,7 +871,7 @@
       "fxBannerChooseSetting": "請選擇要控制的設定。",
       "fxBannerDriven": "{filter} 控制著此設定，因此 Stream Deck 從不寫入。請先在那裡解除綁定。",
       "fxBannerRange": "此設定不在 Stream Deck 的範圍表中：請輸入它可以變化的範圍。",
-      "vpIntro": "透過 OBS 快捷鍵送出 Visual Sidechain 本身的緊急停止或還原；OBS 不必在前景。",
+      "vpIntro": "向 OBS 送出 Visual Sidechain 本身的緊急停止或還原；OBS 不必在前景。",
       "vpOptPanic": "緊急停止（立即）",
       "vpOptRestore": "還原（長按 0.8 秒）",
       "vpNote": "在系統接受還原或 OBS 重新連線之前，緊急停止鍵會顯示「已送出緊急停止」。期間 Stream Deck 不會寫入任何 Visual Sidechain 濾鏡。",

@@ -241,7 +241,7 @@
       "Name": "Playlister",
       "UUID": "io.github.jbrick2070.fadester-for-obs.playlister-transport",
       "Icon": "imgs/actions/playlister-transport/icon",
-      "Tooltip": "Play/Pause, stop, restart or go to the previous/next item of a Playlister source in OBS",
+      "Tooltip": "Play/Pause, stop, restart, go to the previous/next item or show the status of a Playlister source in OBS",
       "PropertyInspectorPath": "ui/playlister-transport-key.html",
       "Controllers": [
         "Keypad"

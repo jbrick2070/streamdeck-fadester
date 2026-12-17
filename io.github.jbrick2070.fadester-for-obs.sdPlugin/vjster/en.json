@@ -4,7 +4,7 @@
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "Speed",
-    "Tooltip": "Turn for speed, hold and turn for fine steps, press for 1x, tap the strip to play or pause.",
+    "Tooltip": "Change the speed of a video in Chrome or VJster's OBS page; press for 1x, tap to play/pause",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Speed (hold for fine steps)",
@@ -15,7 +15,7 @@
   },
   "com.jbrick2070.vjster.quality": {
     "Name": "Quality",
-    "Tooltip": "Turn to step through the video's quality levels, press or tap for Auto. YouTube only.",
+    "Tooltip": "Change a YouTube video's quality in Chrome; rotate to step through levels, press for Auto",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Quality level",
@@ -26,27 +26,27 @@
   },
   "com.jbrick2070.vjster.speed-preset": {
     "Name": "Speed Preset",
-    "Tooltip": "One fixed speed. Lights up while it is the speed playing."
+    "Tooltip": "Set a video in Chrome or VJster's OBS page to one fixed speed; lit while the video is at that speed"
   },
   "com.jbrick2070.vjster.speed-step": {
     "Name": "Speed Step",
-    "Tooltip": "Faster or slower by one step."
+    "Tooltip": "Speed up or slow down a video in Chrome or VJster's OBS page by one step"
   },
   "com.jbrick2070.vjster.quality-preset": {
     "Name": "Quality Preset",
-    "Tooltip": "One fixed quality level, or Auto. Dimmed when the video does not offer it."
+    "Tooltip": "Set a YouTube video in Chrome to one quality level or Auto; dimmed when not offered"
   },
   "com.jbrick2070.vjster.pin": {
     "Name": "Pin Tab",
-    "Tooltip": "Keep controlling the current Chrome tab, whatever else plays. Press again to let go."
+    "Tooltip": "Pin/Unpin the current Chrome tab so VJster keeps controlling its video, whatever else plays"
   },
   "com.jbrick2070.vjster.transport": {
     "Name": "Play / Pause",
-    "Tooltip": "Play or pause the video."
+    "Tooltip": "Play/Pause a video in Chrome or VJster's OBS page"
   },
   "com.jbrick2070.vjster.loop": {
     "Name": "Loop",
-    "Tooltip": "Repeat the current video, or mark and repeat an A–B section."
+    "Tooltip": "Loop/Unloop a video in Chrome or VJster's OBS page, or set and clear an A–B loop"
   },
   "Localization": {
     "statusPortInUse": "PORT IN USE",

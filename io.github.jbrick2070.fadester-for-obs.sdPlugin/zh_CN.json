@@ -1,14 +1,14 @@
 {
   "Name": "Fadester for OBS",
-  "Description": "直接控制 OBS：浏览源并显示或隐藏、场景、转场动画、混音器淡入淡出，以及可选的创意图层控制。Midi Fadester 集成为可选项。",
+  "Description": "使用 OBS Studio 创作影像艺术、VJ 演出与现场视觉：切换场景、用 T 杆混切、混合图层、调节滤镜、淡入淡出音频，并更改 Chrome 中的视频速度。Midi Fadester、Visual Sidechain、Playlister 和 VJster Chrome 扩展程序为可选附加组件。",
   "Category": "Fadester for OBS",
   "io.github.jbrick2070.fadester-for-obs.obs-neo-infobar": {
     "Name": "场景信息栏",
-    "Tooltip": "在 Stream Deck Neo 信息栏上显示 OBS 连接、输出场景，以及工作室模式下的预览场景。"
+    "Tooltip": "在 Neo 信息栏上显示 OBS 连接、输出场景，以及工作室模式下的预览场景"
   },
   "io.github.jbrick2070.fadester-for-obs.layer-control": {
     "Name": "源与图层",
-    "Tooltip": "浏览场景中已有的源，并显示或隐藏在 Stream Deck 上选中的源。创意控制可添加混合模式，并在允许时调整图层顺序。",
+    "Tooltip": "浏览 OBS 场景中的源并显示/隐藏所选源；可选混合模式与图层顺序",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "浏览源、混合模式，或（启用时）调整图层顺序",
@@ -19,7 +19,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fader": {
     "Name": "音量与 T 杆",
-    "Tooltip": "调节音频源的音量，或用 T 杆将预览淡入输出。",
+    "Tooltip": "调节 OBS 音频源的音量，或用 T 杆将预览淡入输出",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "调节音量，或将预览淡入输出",
@@ -29,19 +29,19 @@
   },
   "io.github.jbrick2070.fadester-for-obs.scene-transition": {
     "Name": "场景",
-    "Tooltip": "前往下一个、上一个、编号或选定的场景：直接切换、转场，或放入预览。"
+    "Tooltip": "以直接切换或转场动画切换 OBS 场景：下一个、上一个、随机、编号或指定名称，或放入预览"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fade": {
     "Name": "音频淡入淡出",
-    "Tooltip": "在设定的时间内将 OBS 混音器的输入淡入或淡出。"
+    "Tooltip": "在设定时间内将 OBS 音频源淡入至 100% 或淡出至 0%"
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "通过 OBS 的媒体控制对一个 Playlister 源执行上一项、下一项、播放/暂停、停止、重新播放或显示状态。"
+    "Tooltip": "对 OBS 中的 Playlister 源执行播放/暂停、停止、重新播放，或切换至上一项/下一项"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "滤镜",
-    "Tooltip": "开关滤镜，或控制它的一项设置。",
+    "Tooltip": "开关 OBS 滤镜，或通过旋钮、步进或定时渐变调节其一项设置",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "控制滤镜设置",
@@ -51,11 +51,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.visual-panic": {
     "Name": "视觉紧急停止",
-    "Tooltip": "通过 OBS 自身的快捷键发送 Visual Sidechain 的紧急停止（立即）和恢复（长按 0.8 秒）。紧急停止键会显示“已发送紧急停止”，直到恢复。"
+    "Tooltip": "向 OBS 发送 Visual Sidechain 的紧急停止（关闭所有效果），或长按 0.8 秒恢复视觉效果"
   },
   "io.github.jbrick2070.fadester-for-obs.visual-meter": {
     "Name": "Visual Sidechain 电平表",
-    "Tooltip": "显示 BPM 和节拍。按下可打拍、锁定或重新同步速度。",
+    "Tooltip": "显示 Visual Sidechain 的 BPM、节拍和音频电平；按下打拍、锁定 BPM 或重设第 1 拍",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "每格调整 1 BPM",
@@ -65,7 +65,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.tape-deck": {
     "Name": "磁带机",
-    "Tooltip": "沿 25% 至 800%（0.25x 至 8x）速度阶梯调节 Visual Sidechain 磁带机，或执行播放/暂停、回到起点、恢复 100%（1x）及速度步进。",
+    "Tooltip": "更改 OBS 中视频的速度（25% 至 800%，0.25x 至 8x）、播放/暂停或回到起点；需要 Visual Sidechain",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "沿 25% 至 800%（0.25x 至 8x）阶梯调节速度",
@@ -75,7 +75,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.fader": {
     "Name": "Midi Fadester 推子（可选）",
-    "Tooltip": "用于现有 Midi Fadester 槽位的可选增强控制。",
+    "Tooltip": "移动 OBS 中的一个 Midi Fadester 槽位：T 杆、图层混合或不透明度、音频音量或滤镜设置",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "微调推子",
@@ -86,11 +86,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.auto-fade": {
     "Name": "Midi Fadester 自动淡入淡出（可选）",
-    "Tooltip": "用于现有 Midi Fadester 槽位的可选增强淡入淡出。"
+    "Tooltip": "在设定时间或拍数内将 OBS 中的一个 Midi Fadester 槽位淡变至 0% 或 100%"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed": {
     "Name": "VJster 速度",
-    "Tooltip": "旋转调节速度，按住旋转进行微调，按下恢复 1x，轻按触控条播放或暂停。",
+    "Tooltip": "更改 Chrome 或 VJster 的 OBS 页面中的视频速度；按下恢复 1x，轻触播放/暂停",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "速度（按住：微调）",
@@ -101,7 +101,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality": {
     "Name": "VJster 画质",
-    "Tooltip": "旋转逐级切换视频的画质，按下或轻触切换为自动。仅限 YouTube。",
+    "Tooltip": "更改 Chrome 中 YouTube 视频的画质；旋转逐级切换，按下切换为自动",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "画质级别",
@@ -112,27 +112,27 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-preset": {
     "Name": "VJster 速度预设",
-    "Tooltip": "一个固定速度。当前播放速度为该速度时亮起。"
+    "Tooltip": "将 Chrome 或 VJster 的 OBS 页面中的视频设为固定速度；视频处于该速度时亮起"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-step": {
     "Name": "VJster 速度步进",
-    "Tooltip": "加快或减慢一级。"
+    "Tooltip": "将 Chrome 或 VJster 的 OBS 页面中的视频加快/减慢一级"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality-preset": {
     "Name": "VJster 画质预设",
-    "Tooltip": "一个固定画质级别或自动。视频不提供该画质时变暗。"
+    "Tooltip": "将 Chrome 中的 YouTube 视频设为指定画质级别或自动；不提供该画质时变暗"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-pin": {
     "Name": "VJster 固定标签页",
-    "Tooltip": "无论其他地方播放什么，都继续控制当前的 Chrome 标签页。再按一次取消。"
+    "Tooltip": "固定/取消固定当前 Chrome 标签页，无论其他地方播放什么，VJster 仍继续控制其视频"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-transport": {
     "Name": "VJster 播放 / 暂停",
-    "Tooltip": "播放或暂停视频。"
+    "Tooltip": "播放/暂停 Chrome 或 VJster 的 OBS 页面中的视频"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
     "Name": "VJster 循环",
-    "Tooltip": "循环播放当前视频，或标记并循环播放 A–B 片段。"
+    "Tooltip": "开启/关闭 Chrome 或 VJster 的 OBS 页面中的视频循环，或设置与清除 A–B 循环"
   },
   "Localization": {
     "statusUnreachable": "OBS 未运行，或其 WebSocket 服务器已关闭。在 OBS 中：工具 > WebSocket 服务器设置 > 开启 WebSocket 服务器。",

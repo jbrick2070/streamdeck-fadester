@@ -1,14 +1,14 @@
 {
   "Name": "Fadester for OBS",
-  "Description": "OBS를 직접 제어합니다. 소스 탐색과 보이기/숨기기, 장면, 장면 전환, 믹서 페이드, 선택 사항인 크리에이티브 레이어 제어를 지원합니다. Midi Fadester 연동은 선택 사항입니다.",
+  "Description": "OBS Studio로 비디오 아트, VJ 셋, 라이브 비주얼을 제작합니다. 장면 전환, T-바 믹싱, 레이어 혼합, 필터 조절, 오디오 페이드, Chrome 동영상 속도 변경을 지원합니다. Midi Fadester, Visual Sidechain, Playlister 및 VJster Chrome 확장 프로그램은 선택 추가 기능입니다.",
   "Category": "Fadester for OBS",
   "io.github.jbrick2070.fadester-for-obs.obs-neo-infobar": {
     "Name": "장면 정보 표시줄",
-    "Tooltip": "OBS 연결, 프로그램 장면, 스튜디오 모드에서는 미리보기 장면을 Stream Deck Neo 정보 표시줄에 표시합니다."
+    "Tooltip": "OBS 연결, 프로그램 장면 및 스튜디오 모드에서는 미리보기 장면을 Neo 정보 표시줄에 표시"
   },
   "io.github.jbrick2070.fadester-for-obs.layer-control": {
     "Name": "소스 및 레이어",
-    "Tooltip": "장면에 있는 소스를 탐색하고 덱에서 선택한 소스를 보이거나 숨깁니다. 크리에이티브 제어는 혼합 모드와, 허용한 경우 레이어 순서 변경을 추가합니다.",
+    "Tooltip": "OBS 장면의 소스를 탐색해 선택한 소스 보이기/숨기기. 혼합 모드 및 레이어 순서 변경 선택 가능",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "소스 및 혼합 모드 탐색, 또는 (허용 시) 레이어 순서 변경",
@@ -19,7 +19,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fader": {
     "Name": "볼륨 및 T-바",
-    "Tooltip": "오디오 소스의 볼륨을 조절하거나 T-바로 미리보기를 프로그램으로 페이드합니다.",
+    "Tooltip": "OBS 오디오 소스의 볼륨 조절, 또는 T-바로 미리보기를 프로그램으로 페이드",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "볼륨 조절 또는 미리보기를 프로그램으로 페이드",
@@ -29,19 +29,19 @@
   },
   "io.github.jbrick2070.fadester-for-obs.scene-transition": {
     "Name": "장면",
-    "Tooltip": "다음, 이전, 번호 또는 선택한 장면으로: 자르기, 전환 또는 미리보기에 놓기."
+    "Tooltip": "자르기 또는 화면 전환으로 OBS 장면 전환: 다음, 이전, 무작위, 번호 또는 이름 지정, 또는 미리보기에 놓기"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fade": {
     "Name": "오디오 페이드",
-    "Tooltip": "OBS 오디오 믹서 입력을 정한 시간 동안 페이드 업 또는 다운합니다."
+    "Tooltip": "설정한 시간 동안 OBS 오디오 소스를 100%까지 페이드 업 또는 0%까지 페이드 다운"
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "OBS의 미디어 컨트롤로 Playlister 소스 하나의 이전, 다음, 재생/일시정지, 정지, 다시 재생을 실행하거나 상태를 표시합니다."
+    "Tooltip": "OBS의 Playlister 소스를 재생/일시정지, 정지, 다시 재생하거나 이전/다음 항목으로 이동"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "필터",
-    "Tooltip": "필터를 켜고 끄거나 그 설정 중 하나를 조절합니다.",
+    "Tooltip": "OBS 필터 켜기/끄기, 또는 다이얼·단계·시간 지정 페이드로 설정 하나를 조절",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "필터 설정 조절",
@@ -51,11 +51,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.visual-panic": {
     "Name": "비주얼 긴급 정지",
-    "Tooltip": "Visual Sidechain의 긴급 정지(즉시)와 복원(0.8초 길게 누르기)을 OBS 단축키로 보냅니다. 긴급 정지 키는 복원할 때까지 긴급 정지 전송됨을 표시합니다."
+    "Tooltip": "Visual Sidechain의 긴급 정지를 OBS로 전송(모든 효과 끄기), 또는 0.8초 길게 눌러 비주얼 복원"
   },
   "io.github.jbrick2070.fadester-for-obs.visual-meter": {
     "Name": "Visual Sidechain 미터",
-    "Tooltip": "BPM과 박자를 표시합니다. 눌러서 템포를 탭, 잠금 또는 다시 동기화합니다.",
+    "Tooltip": "Visual Sidechain의 BPM, 박자, 오디오 레벨 표시. 눌러서 템포 탭, BPM 잠금 또는 1박 재동기화",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "클릭당 BPM 1 조절",
@@ -65,7 +65,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.tape-deck": {
     "Name": "테이프 데크",
-    "Tooltip": "Visual Sidechain 테이프 데크 속도를 25%~800% (0.25x~8x) 단계로 조절하거나 재생/일시정지, 시작 위치 이동, 기본 속도 100% (1x)를 실행합니다.",
+    "Tooltip": "OBS 동영상 속도를 25%~800%(0.25x~8x)로 변경, 재생/일시정지 또는 시작 위치로 이동. Visual Sidechain 필요",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "25%~800% (0.25x~8x) 속도 단계 조절",
@@ -75,7 +75,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.fader": {
     "Name": "Midi Fadester 페이더 (선택 사항)",
-    "Tooltip": "기존 Midi Fadester 슬롯을 위한 선택 사항인 고급 제어입니다.",
+    "Tooltip": "OBS의 Midi Fadester 슬롯 하나를 이동: T-바, 레이어 믹스 또는 불투명도, 오디오 볼륨 또는 필터 설정",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "페이더를 조금씩 이동",
@@ -86,11 +86,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.auto-fade": {
     "Name": "Midi Fadester 자동 페이드 (선택 사항)",
-    "Tooltip": "기존 Midi Fadester 슬롯을 위한 선택 사항인 고급 페이드입니다."
+    "Tooltip": "설정한 시간 또는 박자 수 동안 OBS의 Midi Fadester 슬롯 하나를 0% 또는 100%로 페이드"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed": {
     "Name": "VJster 속도",
-    "Tooltip": "돌리면 속도를 조절하고, 누른 채 돌리면 미세하게 조절합니다. 누르면 1x로 돌아가고, 스트립을 탭하면 재생하거나 일시중지합니다.",
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 속도 변경. 눌러서 1x, 탭하여 재생/일시정지",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "속도 (누른 채 돌리면 미세 조절)",
@@ -101,7 +101,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality": {
     "Name": "VJster 화질",
-    "Tooltip": "돌리면 동영상의 화질 단계를 차례로 바꾸고, 누르거나 탭하면 자동입니다. YouTube 전용.",
+    "Tooltip": "Chrome에서 YouTube 동영상 화질 변경. 돌려서 단계 전환, 눌러서 자동",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "화질 단계",
@@ -112,27 +112,27 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-preset": {
     "Name": "VJster 속도 프리셋",
-    "Tooltip": "고정된 속도 하나입니다. 이 속도로 재생 중일 때 켜집니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상을 고정 속도로 설정. 동영상이 해당 속도일 때 점등"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-step": {
     "Name": "VJster 속도 단계",
-    "Tooltip": "한 단계 빠르게 또는 느리게 합니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 속도를 한 단계 빠르게/느리게 조절"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality-preset": {
     "Name": "VJster 화질 프리셋",
-    "Tooltip": "고정된 화질 단계 하나 또는 자동입니다. 동영상이 이 화질을 제공하지 않으면 흐리게 표시됩니다."
+    "Tooltip": "Chrome의 YouTube 동영상을 고정 화질 단계 또는 자동으로 설정. 미제공 시 흐리게 표시"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-pin": {
     "Name": "VJster 탭 고정",
-    "Tooltip": "다른 곳에서 무엇이 재생되든 현재 Chrome 탭을 계속 조절합니다. 다시 누르면 해제됩니다."
+    "Tooltip": "다른 곳에서 무엇이 재생되든 VJster가 해당 동영상을 계속 제어하도록 현재 Chrome 탭 고정/해제"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-transport": {
     "Name": "VJster 재생 / 일시중지",
-    "Tooltip": "동영상을 재생하거나 일시중지합니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 재생/일시정지"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
     "Name": "VJster 반복",
-    "Tooltip": "현재 동영상을 반복하거나 A–B 구간을 지정해 반복합니다."
+    "Tooltip": "Chrome 또는 VJster의 OBS 페이지에서 동영상 반복 켜기/끄기, 또는 A–B 구간 반복 설정 및 해제"
   },
   "Localization": {
     "statusUnreachable": "OBS가 실행 중이 아니거나 WebSocket 서버가 꺼져 있습니다. OBS에서: 도구 > WebSocket 서버 설정 > WebSocket 서버 사용.",

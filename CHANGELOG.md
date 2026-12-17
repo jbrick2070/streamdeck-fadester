@@ -4,6 +4,12 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester for OBS and VJster: clearer action descriptions
+
+- Every action's description in the Stream Deck action list now says what it controls (an OBS scene, source, audio source or filter, or a video in Chrome), in the short form Elgato's own actions use. Stream Deck 8.0 shows AI agents the same text. All eight Stream Deck languages are updated.
+- The plugin description leads with video art, VJ sets and live visuals, and names the optional extras.
+- Visual Panic's description no longer says it always goes through OBS's hotkeys: those are the fallback for older Visual Sidechain versions.
+
 ### Fadester Companion and Suite Setup 1.8.3 for macOS
 
 - Setup and Assignments expose field names, disclosure states and diagram information to assistive technology. The Show Me guides honor Reduce Motion, and the custom panels use higher-contrast colors in light and dark appearances.

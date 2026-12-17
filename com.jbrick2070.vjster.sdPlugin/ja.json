@@ -4,7 +4,7 @@
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "速度",
-    "Tooltip": "回すと速度を変更、押しながら回すと細かいステップで変更、押すと 1x に戻し、タッチストリップをタップすると再生または一時停止します。",
+    "Tooltip": "Chrome または VJster の OBS ページで動画の速度を変更。押して 1x、タップで再生/一時停止",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "速度 (押しながら: 細かいステップ)",
@@ -15,7 +15,7 @@
   },
   "com.jbrick2070.vjster.quality": {
     "Name": "画質",
-    "Tooltip": "回すと動画の画質を順に切り替え、押すかタップすると自動になります。YouTube のみ。",
+    "Tooltip": "Chrome で YouTube 動画の画質を変更。回して段階を切り替え、押して自動",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "画質",
@@ -26,27 +26,27 @@
   },
   "com.jbrick2070.vjster.speed-preset": {
     "Name": "速度プリセット",
-    "Tooltip": "固定の速度です。その速度で再生中は点灯します。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画を固定速度に設定。動画がその速度の間は点灯"
   },
   "com.jbrick2070.vjster.speed-step": {
     "Name": "速度ステップ",
-    "Tooltip": "1 ステップ速く、または遅くします。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画を 1 ステップ加速/減速"
   },
   "com.jbrick2070.vjster.quality-preset": {
     "Name": "画質プリセット",
-    "Tooltip": "固定の画質、または自動です。動画がその画質に対応していないときは暗く表示されます。"
+    "Tooltip": "Chrome の YouTube 動画を特定の画質または自動に設定。非対応時は暗く表示"
   },
   "com.jbrick2070.vjster.pin": {
     "Name": "タブを固定",
-    "Tooltip": "ほかで何が再生されても、現在の Chrome タブを操作し続けます。もう一度押すと解除します。"
+    "Tooltip": "ほかで何が再生されても VJster がその動画を操作し続けるよう、現在の Chrome タブを固定/解除"
   },
   "com.jbrick2070.vjster.transport": {
     "Name": "再生 / 一時停止",
-    "Tooltip": "動画を再生または一時停止します。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画を再生/一時停止"
   },
   "com.jbrick2070.vjster.loop": {
     "Name": "ループ",
-    "Tooltip": "現在の動画を繰り返すか、A–B 区間を指定して繰り返します。"
+    "Tooltip": "Chrome または VJster の OBS ページで動画のループをオン/オフ、または A–B ループを設定・解除"
   },
   "Localization": {
     "statusPortInUse": "ポート使用中",

@@ -1,14 +1,14 @@
 {
   "Name": "Fadester for OBS",
-  "Description": "Direct OBS source browsing, show/hide, scenes, transitions, mixer fades, and optional creative layer controls. Midi Fadester integration is optional.",
+  "Description": "Make video art, VJ sets and live visuals with OBS Studio: switch scenes, mix with a T-bar, blend layers, adjust filters, fade audio, and change video speed in Chrome. Midi Fadester, Visual Sidechain, Playlister and the VJster Chrome extension are optional extras.",
   "Category": "Fadester for OBS",
   "io.github.jbrick2070.fadester-for-obs.obs-neo-infobar": {
     "Name": "Scene Info Bar",
-    "Tooltip": "Shows the OBS connection, the Program scene and, in Studio Mode, the Preview scene on the Stream Deck Neo Info Bar."
+    "Tooltip": "Show the OBS connection, the Program scene and, in Studio Mode, the Preview scene on the Neo Info Bar"
   },
   "io.github.jbrick2070.fadester-for-obs.layer-control": {
     "Name": "Source & Layer",
-    "Tooltip": "Browse existing scene sources and show or hide the deck-selected source. Creative controls add blend modes and optional layer reordering.",
+    "Tooltip": "Browse an OBS scene's sources and show/hide the selected one; optional blend modes and layer order",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Browse sources, blend modes, or explicitly enabled layer order",
@@ -19,7 +19,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fader": {
     "Name": "Volume & T-bar",
-    "Tooltip": "Ride an audio source's volume, or fade Preview into Program with the T-bar.",
+    "Tooltip": "Adjust the volume of an OBS audio source, or fade Preview into Program with the T-bar",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Adjust audio volume, or fade Preview into Program",
@@ -29,19 +29,19 @@
   },
   "io.github.jbrick2070.fadester-for-obs.scene-transition": {
     "Name": "Scene",
-    "Tooltip": "Go to the next, the previous, a numbered or a chosen scene: cut, transition, or put it in Preview."
+    "Tooltip": "Switch OBS scenes by cut or transition: next, previous, random, numbered or named, or put one in Preview"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-fade": {
     "Name": "Audio Fade",
-    "Tooltip": "Fade an OBS mixer input up or down over a set time."
+    "Tooltip": "Fade an OBS audio source up to 100% or down to 0% over a set time"
   },
   "io.github.jbrick2070.fadester-for-obs.playlister-transport": {
     "Name": "Playlister",
-    "Tooltip": "Previous, next, play/pause, stop, restart or status of one Playlister source through OBS's media controls."
+    "Tooltip": "Play/Pause, stop, restart or go to the previous/next item of a Playlister source in OBS"
   },
   "io.github.jbrick2070.fadester-for-obs.obs-filter": {
     "Name": "Filter",
-    "Tooltip": "Turn a filter on or off, or ride one of its settings.",
+    "Tooltip": "Turn an OBS filter on/off, or adjust one of its settings by dial, step or timed glide",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Ride the filter setting",
@@ -51,11 +51,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.visual-panic": {
     "Name": "Visual Panic",
-    "Tooltip": "Visual Sidechain's Panic (instant) and Restore visuals (hold 0.8 s), sent through OBS's own hotkeys. Panic keys show PANIC SENT until Restore visuals."
+    "Tooltip": "Send Visual Sidechain's Panic to OBS (all effects off), or Restore visuals with a 0.8 s hold"
   },
   "io.github.jbrick2070.fadester-for-obs.visual-meter": {
     "Name": "Visual Sidechain Meter",
-    "Tooltip": "Shows BPM and the beat. Press to tap, lock or resync the tempo.",
+    "Tooltip": "Show Visual Sidechain's BPM, beat and audio levels; press to tap tempo, lock BPM or resync beat 1",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Adjust BPM by 1 per click",
@@ -65,7 +65,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.tape-deck": {
     "Name": "Tape Deck",
-    "Tooltip": "Ride a Visual Sidechain Tape Deck along its 25% to 800% (0.25x to 8x) speed ladder, or play/pause, cue to start, reset to 100% (1x), or step speed.",
+    "Tooltip": "Change a video's speed in OBS, 25% to 800% (0.25x to 8x), play/pause or cue it to start; needs Visual Sidechain",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Ride speed along the 25% to 800% (0.25x to 8x) ladder",
@@ -75,7 +75,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.fader": {
     "Name": "Midi Fadester Fader (optional)",
-    "Tooltip": "Optional enhanced control for an existing Midi Fadester slot.",
+    "Tooltip": "Move one Midi Fadester slot in OBS: T-bar, layer mix or opacity, audio volume or a filter setting",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Nudge fader",
@@ -86,11 +86,11 @@
   },
   "io.github.jbrick2070.fadester-for-obs.auto-fade": {
     "Name": "Midi Fadester Auto-fade (optional)",
-    "Tooltip": "Optional enhanced fade for an existing Midi Fadester slot."
+    "Tooltip": "Fade one Midi Fadester slot in OBS to 0% or 100% over a set time or number of beats"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed": {
     "Name": "VJster Speed",
-    "Tooltip": "Turn for speed, hold and turn for fine steps, press for 1x, tap the strip to play or pause.",
+    "Tooltip": "Change the speed of a video in Chrome or VJster's OBS page; press for 1x, tap to play/pause",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Speed (hold for fine steps)",
@@ -101,7 +101,7 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality": {
     "Name": "VJster Quality",
-    "Tooltip": "Turn to step through the video's quality levels, press or tap for Auto. YouTube only.",
+    "Tooltip": "Change a YouTube video's quality in Chrome; rotate to step through levels, press for Auto",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "Quality level",
@@ -112,27 +112,27 @@
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-preset": {
     "Name": "VJster Speed Preset",
-    "Tooltip": "One fixed speed. Lights up while it is the speed playing."
+    "Tooltip": "Set a video in Chrome or VJster's OBS page to one fixed speed; lit while the video is at that speed"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-speed-step": {
     "Name": "VJster Speed Step",
-    "Tooltip": "Faster or slower by one step."
+    "Tooltip": "Speed up or slow down a video in Chrome or VJster's OBS page by one step"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-quality-preset": {
     "Name": "VJster Quality Preset",
-    "Tooltip": "One fixed quality level, or Auto. Dimmed when the video does not offer it."
+    "Tooltip": "Set a YouTube video in Chrome to one quality level or Auto; dimmed when not offered"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-pin": {
     "Name": "VJster Pin Tab",
-    "Tooltip": "Keep controlling the current Chrome tab, whatever else plays. Press again to let go."
+    "Tooltip": "Pin/Unpin the current Chrome tab so VJster keeps controlling its video, whatever else plays"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-transport": {
     "Name": "VJster Play / Pause",
-    "Tooltip": "Play or pause the video."
+    "Tooltip": "Play/Pause a video in Chrome or VJster's OBS page"
   },
   "io.github.jbrick2070.fadester-for-obs.vjster-loop": {
     "Name": "VJster Loop",
-    "Tooltip": "Repeat the current video, or mark and repeat an A–B section."
+    "Tooltip": "Loop/Unloop a video in Chrome or VJster's OBS page, or set and clear an A–B loop"
   },
   "Localization": {
     "statusUnreachable": "OBS is not running, or its WebSocket server is off. In OBS: Tools > WebSocket Server Settings > Enable WebSocket server.",

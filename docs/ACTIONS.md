@@ -61,7 +61,7 @@ Key or dial. Drives one [Visual Sidechain](https://github.com/jbrick2070/midi-fa
 
 ## Visual Panic
 
-Key. [Visual Sidechain](https://github.com/jbrick2070/midi-fadester/blob/main/docs/VISUAL-SIDECHAIN.md)'s own **Panic** (instant) and **Restore visuals** (hold 0.8 s), sent through OBS's hotkeys. After Panic the key reads **PANIC SENT** until Restore visuals is accepted or the OBS connection drops; meanwhile no Visual Sidechain filter is written from the deck. Needs Visual Sidechain in OBS (it comes with Midi Fadester 0.9.0 or newer), and the key looks the same without it: so before the show, hold **Restore visuals** once (it changes nothing when no Panic is on). If the key then says **Needs Midi Fadester**, OBS has no Visual Sidechain.
+Key. [Visual Sidechain](https://github.com/jbrick2070/midi-fadester/blob/main/docs/VISUAL-SIDECHAIN.md)'s own **Panic** (instant) and **Restore visuals** (hold 0.8 s), sent straight to Visual Sidechain (through OBS's hotkeys with older versions of it). After Panic the key reads **PANIC SENT** until Restore visuals is accepted or the OBS connection drops; meanwhile no Visual Sidechain filter is written from the deck. Needs Visual Sidechain in OBS (it comes with Midi Fadester 0.9.0 or newer), and the key looks the same without it: so before the show, hold **Restore visuals** once (it changes nothing when no Panic is on). If the key then says **Needs Midi Fadester**, OBS has no Visual Sidechain.
 
 ## Visual Sidechain Meter
 

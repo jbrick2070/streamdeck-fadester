@@ -4,7 +4,7 @@
   "Category": "VJster",
   "com.jbrick2070.vjster.speed": {
     "Name": "速度",
-    "Tooltip": "旋转调节速度，按住旋转进行微调，按下恢复 1x，轻按触控条播放或暂停。",
+    "Tooltip": "更改 Chrome 或 VJster 的 OBS 页面中的视频速度；按下恢复 1x，轻触播放/暂停",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "速度（按住：微调）",
@@ -15,7 +15,7 @@
   },
   "com.jbrick2070.vjster.quality": {
     "Name": "画质",
-    "Tooltip": "旋转逐级切换视频的画质，按下或轻触切换为自动。仅限 YouTube。",
+    "Tooltip": "更改 Chrome 中 YouTube 视频的画质；旋转逐级切换，按下切换为自动",
     "Encoder": {
       "TriggerDescription": {
         "Rotate": "画质级别",
@@ -26,27 +26,27 @@
   },
   "com.jbrick2070.vjster.speed-preset": {
     "Name": "速度预设",
-    "Tooltip": "一个固定速度。当前播放速度为该速度时亮起。"
+    "Tooltip": "将 Chrome 或 VJster 的 OBS 页面中的视频设为固定速度；视频处于该速度时亮起"
   },
   "com.jbrick2070.vjster.speed-step": {
     "Name": "速度步进",
-    "Tooltip": "加快或减慢一级。"
+    "Tooltip": "将 Chrome 或 VJster 的 OBS 页面中的视频加快/减慢一级"
   },
   "com.jbrick2070.vjster.quality-preset": {
     "Name": "画质预设",
-    "Tooltip": "一个固定画质级别或自动。视频不提供该画质时变暗。"
+    "Tooltip": "将 Chrome 中的 YouTube 视频设为指定画质级别或自动；不提供该画质时变暗"
   },
   "com.jbrick2070.vjster.pin": {
     "Name": "固定标签页",
-    "Tooltip": "无论其他地方播放什么，都继续控制当前的 Chrome 标签页。再按一次取消。"
+    "Tooltip": "固定/取消固定当前 Chrome 标签页，无论其他地方播放什么，VJster 仍继续控制其视频"
   },
   "com.jbrick2070.vjster.transport": {
     "Name": "播放 / 暂停",
-    "Tooltip": "播放或暂停视频。"
+    "Tooltip": "播放/暂停 Chrome 或 VJster 的 OBS 页面中的视频"
   },
   "com.jbrick2070.vjster.loop": {
     "Name": "循环",
-    "Tooltip": "循环播放当前视频，或标记并循环播放 A–B 片段。"
+    "Tooltip": "开启/关闭 Chrome 或 VJster 的 OBS 页面中的视频循环，或设置与清除 A–B 循环"
   },
   "Localization": {
     "statusPortInUse": "端口被占用",

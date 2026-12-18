@@ -6,7 +6,12 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ### Fadester Companion 1.8.4 (Microsoft Store and Mac App Store)
 
-Companion moves from 1.8.3 to 1.8.4 so that its number matches Fadester Suite 1.8.4, on Windows and in the Mac App Store. None of its code changed since 1.8.3; the version number, the version in the built-in help and the Store release notes (13 languages) are new. Fadester for OBS, Playlister and the Suite Setup are as in 1.8.4.
+Companion moves from 1.8.3 to 1.8.4 so that its number matches Fadester Suite 1.8.4, on Windows and in the Mac App Store. None of its code changed since 1.8.3; the version number, the version in the built-in help and the Store release notes (13 languages) are new. Fadester for OBS is as in 1.8.4.
+
+### Fadester Companion and Suite Setup
+
+#### Changed
+- Suite Setup carries Playlister 1.9.0 on Windows and Mac (`installer/components.json`, `installer/macos/components.json`), published 2026-12-18. It adds the Playlist panel in OBS (**Docks → Playlister**).
 
 ## 1.8.4 - 2026-12-18
 Fadester Suite Setup 1.8.4 brings Playlister 1.8.0, on Windows and Mac.

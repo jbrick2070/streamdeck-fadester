@@ -1,6 +1,6 @@
 # Fadester Companion: Store listings in twelve more languages
 
-The same listing as [LISTING.md](LISTING.md), for version 1.8.2. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
+The same listing as [LISTING.md](LISTING.md), for version 1.8.4. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
 
 ## Deutsch (de)
 
@@ -20,9 +20,9 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 
 **Short description:** Ihr Gamecontroller als Bildmischer für OBS Studio: ein echter T-Bar am rechten Trigger, Szenen auf dem Steuerkreuz, Musik am linken Trigger.
 
-**What's new:** Version 1.8.2
+**What's new:** Version 1.8.4
 
-Fehlen Plug-ins für OBS, Stream Deck oder OpenDeck, finden Sie im Tab „Einrichtung“ jetzt einen Link zum Download von Fadester Suite Setup. Der Link öffnet sich im Browser und verschwindet nach der Installation der Plug-ins. Die Anleitung ist in allen 13 Sprachen verfügbar.
+Keine neuen Funktionen. Versionsnummer und integrierte Hilfe entsprechen jetzt Fadester Suite 1.8.4.
 
 **Product features**
 
@@ -56,9 +56,9 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **Short description:** Tu mando de juego, ahora un mezclador de vídeo para OBS Studio: un T-bar de verdad en el gatillo derecho, escenas en la cruceta y música en el gatillo izquierdo.
 
-**What's new:** Versión 1.8.2
+**What's new:** Versión 1.8.4
 
-Si faltan complementos para OBS, Stream Deck u OpenDeck, la pestaña Configuración ahora ofrece un enlace para descargar Fadester Suite Setup en el navegador. El enlace desaparece cuando los complementos están instalados. Las instrucciones están disponibles en los 13 idiomas.
+Sin funciones nuevas. El número de versión y la ayuda integrada ahora coinciden con Fadester Suite 1.8.4.
 
 **Product features**
 
@@ -92,9 +92,9 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
 
-**What's new:** Version 1.8.2
+**What's new:** Version 1.8.4
 
-Si des extensions pour OBS, Stream Deck ou OpenDeck manquent, vous pouvez maintenant télécharger Fadester Suite Setup depuis l’onglet Configuration. Le lien s’ouvre dans votre navigateur et disparaît une fois les extensions installées. Les instructions sont disponibles dans les 13 langues.
+Aucune nouvelle fonction. Le numéro de version et l’aide intégrée correspondent désormais à Fadester Suite 1.8.4.
 
 **Product features**
 
@@ -128,9 +128,9 @@ Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni s
 
 **Short description:** Il tuo controller di gioco diventa un mixer video per OBS Studio: un vero T-bar sul grilletto destro, le scene sul D-pad, la musica sul grilletto sinistro.
 
-**What's new:** Versione 1.8.2
+**What's new:** Versione 1.8.4
 
-Se mancano plug-in per OBS, Stream Deck o OpenDeck, ora puoi scaricare Fadester Suite Setup dalla scheda Configurazione. Il link si apre nel browser e scompare dopo l’installazione dei plug-in. Le istruzioni sono disponibili in tutte e 13 le lingue.
+Nessuna nuova funzione. Il numero di versione e la guida integrata ora corrispondono a Fadester Suite 1.8.4.
 
 **Product features**
 
@@ -164,9 +164,9 @@ WebSocket サーバーを有効にした OBS Studio が必要です（ツール 
 
 **Short description:** ゲームコントローラーが OBS Studio のビデオスイッチャーに。右トリガーは本物の T バー、十字キーでシーン、左トリガーで音楽。
 
-**What's new:** バージョン 1.8.2
+**What's new:** バージョン 1.8.4
 
-OBS、Stream Deck、OpenDeck 用のプラグインが不足している場合、「セットアップ」タブに Fadester Suite Setup のダウンロードリンクが表示されるようになりました。リンクはブラウザーで開き、プラグインのインストールが完了するとタブから消えます。手順は全 13 言語で確認できます。
+新機能はありません。バージョン番号と内蔵ヘルプが Fadester Suite 1.8.4 に揃いました。
 
 **Product features**
 
@@ -200,9 +200,9 @@ WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket �
 
 **Short description:** 게임 컨트롤러가 OBS Studio용 비디오 스위처로: 오른쪽 트리거는 진짜 T바, 십자키는 장면, 왼쪽 트리거는 음악.
 
-**What's new:** 버전 1.8.2
+**What's new:** 버전 1.8.4
 
-OBS, Stream Deck 또는 OpenDeck용 플러그인이 없으면 이제 설정 탭에 Fadester Suite Setup 다운로드 링크가 표시됩니다. 링크는 브라우저에서 열리며 플러그인을 설치하면 설정 탭에서 사라집니다. 설치 안내는 13개 언어로 제공됩니다.
+새로운 기능은 없습니다. 버전 번호와 내장 도움말이 이제 Fadester Suite 1.8.4와 일치합니다.
 
 **Product features**
 
@@ -236,9 +236,9 @@ Fadester Companion превращает контроллеры, которые �
 
 **Short description:** Ваш геймпад — теперь видеомикшер для OBS Studio: настоящий T-bar на правом триггере, сцены на крестовине, музыка на левом триггере.
 
-**What's new:** Версия 1.8.2
+**What's new:** Версия 1.8.4
 
-Если для OBS, Stream Deck или OpenDeck не хватает плагинов, на вкладке «Настройка» теперь появляется ссылка для скачивания Fadester Suite Setup. Ссылка открывается в браузере и исчезает после установки плагинов. Инструкции доступны на всех 13 языках.
+Новых функций нет. Номер версии и встроенная справка теперь соответствуют Fadester Suite 1.8.4.
 
 **Product features**
 
@@ -272,9 +272,9 @@ OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 通信，
 
 **Short description:** 你的游戏手柄，变身 OBS Studio 视频切换台：右扳机是真正的 T-bar，方向键切换场景，左扳机控制音乐。
 
-**What's new:** 版本 1.8.2
+**What's new:** 版本 1.8.4
 
-如果缺少 OBS、Stream Deck 或 OpenDeck 插件，「设置」选项卡现在会显示 Fadester Suite Setup 下载链接。链接会在浏览器中打开，插件安装完成后链接会自动消失。安装说明支持全部 13 种语言。
+没有新功能。版本号和内置帮助现与 Fadester Suite 1.8.4 一致。
 
 **Product features**
 
@@ -308,9 +308,9 @@ OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，
 
 **Short description:** 你的遊戲控制器，變身 OBS Studio 視訊切換台：右扳機是真正的 T-bar，十字鍵切換場景，左扳機控制音樂。
 
-**What's new:** 版本 1.8.2
+**What's new:** 版本 1.8.4
 
-如果缺少 OBS、Stream Deck 或 OpenDeck 外掛程式，「設定」分頁現在會顯示 Fadester Suite Setup 下載連結。連結會在瀏覽器中開啟，安裝完外掛程式後連結會自動消失。安裝說明提供全部 13 種語言版本。
+沒有新功能。版本號和內建說明現在與 Fadester Suite 1.8.4 一致。
 
 **Product features**
 
@@ -344,9 +344,9 @@ Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Ser
 
 **Short description:** Je gamecontroller als beeldmixer voor OBS Studio: een echte T-bar op de rechtertrigger, scènes op de D-pad, muziek op de linkertrigger.
 
-**What's new:** Versie 1.8.2
+**What's new:** Versie 1.8.4
 
-Ontbreken er plug-ins voor OBS, Stream Deck of OpenDeck? Dan vind je op het tabblad Instellen nu een downloadlink voor Fadester Suite Setup. De link opent in je browser en verdwijnt zodra de plug-ins zijn geïnstalleerd. De instructies zijn beschikbaar in alle 13 talen.
+Geen nieuwe functies. Het versienummer en de ingebouwde help komen nu overeen met Fadester Suite 1.8.4.
 
 **Product features**
 
@@ -380,9 +380,9 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
 
-**What's new:** Versão 1.8.2
+**What's new:** Versão 1.8.4
 
-Se faltarem plugins para OBS, Stream Deck ou OpenDeck, a aba Configuração agora mostra um link para baixar o Fadester Suite Setup. O link abre no navegador e desaparece após a instalação dos plugins. As instruções estão disponíveis nos 13 idiomas.
+Sem novos recursos. O número da versão e a ajuda integrada agora correspondem ao Fadester Suite 1.8.4.
 
 **Product features**
 
@@ -416,9 +416,9 @@ WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Aya
 
 **Short description:** Oyun kumandanız artık OBS Studio için bir görüntü mikseri: sağ tetikte gerçek bir T-bar, D-pad'de sahneler, sol tetikte müzik.
 
-**What's new:** Sürüm 1.8.2
+**What's new:** Sürüm 1.8.4
 
-OBS, Stream Deck veya OpenDeck için eksik eklentiler varsa artık Kurulum sekmesinde Fadester Suite Setup indirme bağlantısı görünür. Bağlantı tarayıcınızda açılır ve eklentiler yüklendikten sonra kaybolur. Kurulum yönergeleri 13 dilin tamamında sunulur.
+Yeni özellik yok. Sürüm numarası ve yerleşik yardım artık Fadester Suite 1.8.4 ile eşleşiyor.
 
 **Product features**
 

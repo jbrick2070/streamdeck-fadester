@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Controla velocidad, bucle y calidad de YouTube en el panel lateral o desde Stream Deck, OpenDeck, TourBox o mando Xbox."
+    "message": "Controla velocidad y bucle de vídeos web y la calidad de YouTube en el panel lateral o con Stream Deck, OpenDeck, TourBox o Xbox."
   },
   "htmlLang": {
     "message": "es"
@@ -123,7 +123,7 @@
     "message": "VJster está fijado a otra pestaña."
   },
   "tabNone": {
-    "message": "Aún no hay ninguna pestaña con un vídeo. Abre un vídeo de YouTube."
+    "message": "Aún no hay ninguna pestaña con un vídeo. Abre una página con un vídeo."
   },
   "panelPlay": {
     "message": "Reproducir"

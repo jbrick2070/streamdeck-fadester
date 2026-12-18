@@ -4,6 +4,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### VJster Chrome extension 1.8.1
+
+- The Chrome Web Store copy now controls videos on every site from the start, as the GitHub download does: speed, play/pause and looping on sites such as Internet Archive, with quality on YouTube only. Untick **Control videos on every site** in its settings to keep it to YouTube.
+- Chrome asks people who already have the store copy to accept the new permission; VJster stays off until they do.
+
 ## 1.8.5 - 2026-12-18
 Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.
 

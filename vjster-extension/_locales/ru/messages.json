@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Скорость, повтор и качество YouTube в боковой панели Chrome или со Stream Deck, OpenDeck, TourBox и геймпада Xbox."
+    "message": "Скорость и повтор веб-видео и качество YouTube в боковой панели Chrome или со Stream Deck, OpenDeck, TourBox и геймпада Xbox."
   },
   "htmlLang": {
     "message": "ru"
@@ -123,7 +123,7 @@
     "message": "VJster закреплён за другой вкладкой."
   },
   "tabNone": {
-    "message": "Пока нет вкладки с видео. Откройте видео на YouTube."
+    "message": "Пока нет вкладки с видео. Откройте страницу с видео."
   },
   "panelPlay": {
     "message": "Пуск"

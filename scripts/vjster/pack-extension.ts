@@ -5,8 +5,9 @@
 // root after building it:
 //
 //   npx rollup -c vjster-extension/rollup.config.mjs
-//   node --import tsx scripts/vjster/pack-extension.ts           (the zip to load unpacked)
-//   node --import tsx scripts/vjster/pack-extension.ts --store   (the zip for the Chrome Web Store: YouTube only)
+//   node --import tsx scripts/vjster/pack-extension.ts
+//
+// One zip for both: the Chrome Web Store gets the same file as the GitHub release, so both control every site.
 //
 // The zip writer is build-profiles.ts's: fixed dates, so the same build gives
 // the same bytes.
@@ -67,18 +68,6 @@ export function neededFiles(manifest: ExtensionManifest, locales: readonly strin
   return [...new Set(["manifest.json", ...named, ...ALSO_NEEDED, ...languages.map((l) => `_locales/${l}/messages.json`)])].sort();
 }
 
-/**
- * The manifest of the Chrome Web Store build: YouTube only. The all-sites permission goes, and with it
- * `scripting`, which only that option uses; a smaller list of permissions is a quicker review. No `key` is added:
- * the store refuses one on a first upload and gives the extension its id (docs/vjster/STORE.md).
- */
-export function storeManifest<T extends ExtensionManifest>(manifest: T): T {
-  const { optional_host_permissions: _optional, ...rest } = manifest;
-  const permissions = Array.isArray(manifest.permissions) ? manifest.permissions.filter((p) => p !== "scripting") : manifest.permissions;
-  const hosts = Array.isArray(manifest.host_permissions) ? manifest.host_permissions.filter((p) => p !== "<all_urls>") : manifest.host_permissions;
-  return { ...rest, ...(permissions === undefined ? {} : { permissions }), ...(hosts === undefined ? {} : { host_permissions: hosts }) } as T;
-}
-
 function files(dir: string): string[] {
   return readdirSync(dir)
     .sort()
@@ -95,8 +84,7 @@ function files(dir: string): string[] {
  */
 export function packExtension(
   bin: string,
-  locales: readonly string[] = localesIn(SOURCE_LOCALES),
-  options: { store?: boolean } = {}
+  locales: readonly string[] = localesIn(SOURCE_LOCALES)
 ): { version: string; bytes: Buffer; names: string[] } {
   const manifestPath = join(bin, "manifest.json");
   if (!existsSync(manifestPath)) throw new Error(`${bin} has no manifest.json; build the extension first`);
@@ -104,8 +92,7 @@ export function packExtension(
   if (typeof manifest.version !== "string" || !/^[0-9]+(\.[0-9]+){0,3}$/.test(manifest.version)) throw new Error("the extension manifest has no usable version");
   const entries = files(bin)
     .filter((f) => !f.endsWith(".map"))
-    .map((f) => ({ name: relative(bin, f).split("\\").join("/"), data: readFileSync(f) }))
-    .map((e) => (options.store && e.name === "manifest.json" ? { ...e, data: Buffer.from(`${JSON.stringify(storeManifest(manifest), null, 2)}\n`, "utf8") } : e));
+    .map((f) => ({ name: relative(bin, f).split("\\").join("/"), data: readFileSync(f) }));
   for (const needed of neededFiles(manifest, locales)) {
     if (!entries.some((e) => e.name === needed)) throw new Error(`the build has no ${needed}; build the extension first`);
   }
@@ -121,9 +108,8 @@ const invoked = (): boolean => {
 };
 if (invoked()) {
   const root = resolve(dirname(here), "../..");
-  const store = process.argv.includes("--store");
-  const { version, bytes, names } = packExtension(join(root, "vjster-extension", "bin"), undefined, { store });
-  const out = join(root, "release", `vjster-chrome-extension-${version}${store ? "-store" : ""}.zip`);
+  const { version, bytes, names } = packExtension(join(root, "vjster-extension", "bin"));
+  const out = join(root, "release", `vjster-chrome-extension-${version}.zip`);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, bytes);
   console.log(`wrote ${out} (${names.length} files)`);

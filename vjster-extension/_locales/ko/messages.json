@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Chrome 사이드 패널이나 Stream Deck, OpenDeck, TourBox, Xbox 패드로 YouTube 속도·반복·화질을 제어합니다(로컬 전용)."
+    "message": "Chrome 사이드 패널이나 Stream Deck, OpenDeck, TourBox, Xbox 패드로 웹 동영상 속도·반복과 YouTube 화질을 제어합니다(로컬 전용)."
   },
   "htmlLang": {
     "message": "ko"
@@ -123,7 +123,7 @@
     "message": "VJster가 다른 탭에 고정되어 있습니다."
   },
   "tabNone": {
-    "message": "아직 동영상이 있는 탭이 없습니다. YouTube 동영상을 여세요."
+    "message": "아직 동영상이 있는 탭이 없습니다. 동영상이 있는 페이지를 여세요."
   },
   "panelPlay": {
     "message": "재생"

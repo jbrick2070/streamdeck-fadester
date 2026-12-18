@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "Controle velocidade, loop e qualidade do YouTube no painel lateral ou via Stream Deck, OpenDeck, TourBox ou controle Xbox."
+    "message": "Controle velocidade e loop de vídeos web e a qualidade do YouTube no painel lateral ou via Stream Deck, OpenDeck, TourBox ou Xbox."
   },
   "htmlLang": {
     "message": "pt-BR"
@@ -123,7 +123,7 @@
     "message": "O VJster está fixado em outra guia."
   },
   "tabNone": {
-    "message": "Ainda não há nenhuma guia com vídeo. Abra um vídeo do YouTube."
+    "message": "Ainda não há nenhuma guia com vídeo. Abra uma página com um vídeo."
   },
   "panelPlay": {
     "message": "Reproduzir"

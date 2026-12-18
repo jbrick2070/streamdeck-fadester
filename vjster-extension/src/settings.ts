@@ -59,8 +59,8 @@ export const ALL_SITES_SCRIPTS = [
 export const ALL_SITES_IDS = ALL_SITES_SCRIPTS.map((s) => s.id);
 
 /**
- * Whether this build offers "every site": the GitHub build asks for every site at install, the Chrome Web Store
- * build is YouTube only (scripts/vjster/pack-extension.ts storeManifest).
+ * Whether this build offers "every site": every build asks for it at install since 1.8.1 (the Chrome Web Store
+ * copies up to 1.8.0 were YouTube only).
  */
 export function allSitesOffered(manifest: { host_permissions?: string[]; optional_host_permissions?: string[] }): boolean {
   return [...(manifest.host_permissions ?? []), ...(manifest.optional_host_permissions ?? [])].includes("<all_urls>");

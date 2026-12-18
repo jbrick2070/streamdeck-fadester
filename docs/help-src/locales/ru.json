@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "Скорость YouTube с ваших контроллеров",
+      "tileNote": "Скорость видео с ваших контроллеров",
       "title": "VJster",
-      "lead": "VJster — бесплатное расширение Chrome с боковой панелью для YouTube: меняйте скорость, включайте повтор видео или фрагмента A–B и выбирайте качество со Stream Deck, TourBox, Fadester Desk или прямо в боковой панели.",
+      "lead": "VJster — бесплатное расширение Chrome с боковой панелью для веб-видео: меняйте скорость, включайте повтор видео или фрагмента A–B и выбирайте качество YouTube со Stream Deck, TourBox, Fadester Desk или прямо в боковой панели.",
       "steps": {
         "add": {
           "title": "Добавьте VJster в Chrome",

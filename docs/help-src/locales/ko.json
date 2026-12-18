@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "컨트롤러로 YouTube 속도 조절",
+      "tileNote": "컨트롤러로 동영상 속도 조절",
       "title": "VJster",
-      "lead": "VJster는 YouTube용 측면 패널이 있는 무료 Chrome 확장 프로그램이에요. Stream Deck, TourBox, Fadester Desk 또는 측면 패널에서 동영상 속도, 구간·전체 반복, 화질을 조절할 수 있어요.",
+      "lead": "VJster는 웹 동영상용 측면 패널이 있는 무료 Chrome 확장 프로그램이에요. Stream Deck, TourBox, Fadester Desk 또는 측면 패널에서 동영상 속도, 구간·전체 반복, YouTube 화질을 조절할 수 있어요.",
       "steps": {
         "add": {
           "title": "Chrome에 VJster 추가하기",

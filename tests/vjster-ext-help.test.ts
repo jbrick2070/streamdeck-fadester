@@ -6,7 +6,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { storeManifest } from "../scripts/vjster/pack-extension.js";
 import { buildHelp } from "../scripts/help/build-help.js";
 import { HELP_LANGS, HELP_SITE, helpHref, helpLang, translatePage, type GetMessage } from "../vjster-extension/src/i18n.js";
 import { documentFromPage, type MiniDocument, type MiniElement } from "./helpers/mini-dom.js";
@@ -160,17 +159,12 @@ describe("the extension's Help links (design v2, A2)", () => {
     for (const file of readdirSync(join(EXT, "src"))) expect(readFileSync(join(EXT, "src", file), "utf8"), file).not.toMatch(/["']linkHelp["']/);
   });
 
-  it("asks for the silent sidePanel permission alongside storage and alarms, in both source and store manifests", () => {
+  it("asks for the silent sidePanel permission alongside storage and alarms, and for every site at install", () => {
     expect(manifest.permissions).toEqual(["storage", "alarms", "scripting", "sidePanel"]);
     expect(manifest.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*", "<all_urls>"]);
     expect(manifest.optional_host_permissions).toBeUndefined();
     expect(manifest.side_panel).toEqual({ default_path: "sidepanel.html" });
     expect((manifest.action as { default_popup?: unknown } | undefined)?.default_popup).toBeUndefined();
-    const store = storeManifest(manifest);
-    expect(store.permissions).toEqual(["storage", "alarms", "sidePanel"]);
-    expect(store.host_permissions).toEqual(["*://*.youtube.com/*", "ws://127.0.0.1/*"]);
-    expect(store.optional_host_permissions).toBeUndefined();
-    expect(store.side_panel).toEqual({ default_path: "sidepanel.html" });
     expect(manifest.homepage_url).toBe(HELP_SITE);
   });
 });

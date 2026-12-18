@@ -398,7 +398,7 @@ jobs:
             echo "| Windows | **\`${suite}\`** |"
             echo "| A Mac | **\`${mac}\`** |"
             echo
-            echo "A MIDI controller works with Midi Fadester, in both setups. YouTube videos: the VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (YouTube only; the Windows setup's last page opens it), or \`${extension}\` for all sites (Load unpacked). The other files are for people who need them alone: \`${plugin}\` for Stream Deck or OpenDeck, and the \`.msix\`, the Microsoft Store package of Fadester Companion."
+            echo "A MIDI controller works with Midi Fadester, in both setups. Videos in Chrome: the VJster Chrome extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb) (the Windows setup's last page opens it), or \`${extension}\` (Load unpacked). The other files are for people who need them alone: \`${plugin}\` for Stream Deck or OpenDeck, and the \`.msix\`, the Microsoft Store package of Fadester Companion."
             echo
             echo 'On Windows each part keeps its own entry in **Installed apps**. Neither setup is signed yet: Windows SmartScreen asks once (click **More info**, then **Run anyway**); on the Mac, try to open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.'
             echo '<!-- /which-file -->'

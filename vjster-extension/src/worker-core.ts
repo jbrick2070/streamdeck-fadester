@@ -83,7 +83,7 @@ export interface WorkerChrome {
   sidePanel?: {
     setPanelBehavior?(behavior: { openPanelOnActionClick: boolean }): Promise<void> | void;
   };
-  /** Absent in the Chrome Web Store build, which has no `scripting` permission and is YouTube only. */
+  /** Absent in a build without the `scripting` permission, which then is YouTube only. */
   scripting?: {
     getRegisteredContentScripts(filter: { ids: string[] }): Promise<{ id: string }[]>;
     registerContentScripts(scripts: typeof ALL_SITES_SCRIPTS): Promise<void>;

@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "La vitesse de YouTube depuis vos commandes",
+      "tileNote": "La vitesse des vidéos depuis vos commandes",
       "title": "VJster",
-      "lead": "VJster est une extension Chrome gratuite avec panneau latéral pour YouTube : changez la vitesse, bouclez une vidéo ou un passage A–B et réglez la qualité depuis un Stream Deck, un TourBox, le Fadester Desk ou le panneau latéral lui-même.",
+      "lead": "VJster est une extension Chrome gratuite avec panneau latéral pour les vidéos web : changez la vitesse, bouclez une vidéo ou un passage A–B et réglez la qualité YouTube depuis un Stream Deck, un TourBox, le Fadester Desk ou le panneau latéral lui-même.",
       "steps": {
         "add": {
           "title": "Ajouter VJster à Chrome",

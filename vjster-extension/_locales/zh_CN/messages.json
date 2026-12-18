@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "在 Chrome 侧边栏或通过 Stream Deck、OpenDeck、TourBox、Xbox 手柄控制 YouTube 速度、循环与画质（仅限本机）。"
+    "message": "在 Chrome 侧边栏或通过 Stream Deck、OpenDeck、TourBox、Xbox 手柄控制网页视频的速度与循环，以及 YouTube 画质（仅限本机）。"
   },
   "htmlLang": {
     "message": "zh-CN"
@@ -123,7 +123,7 @@
     "message": "VJster 已固定到另一个标签页。"
   },
   "tabNone": {
-    "message": "还没有带视频的标签页。请打开一个 YouTube 视频。"
+    "message": "还没有带视频的标签页。请打开一个有视频的网页。"
   },
   "panelPlay": {
     "message": "播放"

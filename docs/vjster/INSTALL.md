@@ -1,6 +1,6 @@
 # VJster: install
 
-VJster lets Chrome's Side Panel or your Stream Deck, OpenDeck, TourBox, game controller or Fadester Desk change the speed, looping and quality of a YouTube video in Chrome or in an OBS Browser Source. What each control does: [README.md](README.md).
+VJster lets Chrome's Side Panel or your Stream Deck, OpenDeck, TourBox, game controller or Fadester Desk change the speed, looping and quality of a video in Chrome (YouTube, Internet Archive and more) or in an OBS Browser Source. What each control does: [README.md](README.md).
 
 ## Install
 
@@ -21,7 +21,7 @@ Quick start in other languages: [Deutsch](../quickstart/companion/de.md#vjster-i
 ## Good to know
 
 - **Install the extension only once.** Fadester for OBS and Fadester Companion already contain VJster's link. Do not also install the separate VJster plugin: both would want the same port (48150).
-- **Everything stays on your computer.** The extension talks only to your own computer; nothing goes to the internet except what YouTube's player loads.
+- **Everything stays on your computer.** The extension talks only to your own computer; nothing goes to the internet except what the page's own video player loads.
 - **Side Panel in Chrome.** Click VJster's icon in Chrome's toolbar to open its Side Panel: speed presets and nudges, **Loop clip**, **A–B loop**, YouTube quality, **Pin tab**, and **Settings & connection**—outside the video frame, working even when no hardware app is connected.
 - **Keyboard hotkeys (optional, off until you turn them on).** Tick **Keyboard hotkeys** in **Settings & connection** (Side Panel or options page) and `[` slows the video, `]` speeds it up, `\` takes it back to 1x and `;` toggles **Loop clip**, on the page you are looking at, with or without a deck. They are ignored while you type in a text box, and with Ctrl, Alt or Command held (on a Mac, a layout that types `[`, `]` or `\` with Option still works). On a layout whose `[`, `]`, `\` and `;` keys type a letter of another script (Russian or Ukrainian, for example), the same four physical keys work without switching to English. Untick the box to give the keys back.
 - **Lock it to this extension (optional):** the extension's options page shows its id (`daohboebokfmamkblejcpbblfnaijgnb`); paste it into **Only this extension** on VJster's settings page.
@@ -69,7 +69,7 @@ Remove the extension on `chrome://extensions`. Remove the separate VJster plugin
 
 ## For developers
 
-**The unpacked extension.** The release's `vjster-chrome-extension-<version>.zip` is the same extension plus one option: control videos on every site, not only YouTube (on from the start; untick **Control videos on every site** on its options page to keep it to YouTube). Remove the store version first. Unzip it into a folder that stays put, open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and pick the folder. It also asks for the scripting permission, and it has its own id.
+**The unpacked extension.** The release's `vjster-chrome-extension-<version>.zip` is the same extension as the Chrome Web Store's, from version 1.8.1 on. Remove the store version first. Unzip it into a folder that stays put, open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and pick the folder. It has its own id.
 
 **Building a release.** From the repository root, in a clean `git worktree` of the commit, with Node 24 and `npm ci`:
 

@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "在 Chrome 側邊欄或透過 Stream Deck、OpenDeck、TourBox、Xbox 控制器調整 YouTube 速度、循環與畫質（僅限本機）。"
+    "message": "在 Chrome 側邊欄或透過 Stream Deck、OpenDeck、TourBox、Xbox 控制器調整網頁影片的速度與循環，以及 YouTube 畫質（僅限本機）。"
   },
   "htmlLang": {
     "message": "zh-TW"
@@ -123,7 +123,7 @@
     "message": "VJster 已固定到另一個分頁。"
   },
   "tabNone": {
-    "message": "還沒有含影片的分頁。請開啟一部 YouTube 影片。"
+    "message": "還沒有含影片的分頁。請開啟有影片的網頁。"
   },
   "panelPlay": {
     "message": "播放"

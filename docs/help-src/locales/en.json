@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "YouTube speed from your controls",
+      "tileNote": "Video speed from your controls",
       "title": "VJster",
-      "lead": "VJster is a free Chrome extension with a Side Panel for YouTube: change video speed, loop a clip or an A–B section, and set quality from a Stream Deck, a TourBox, the Fadester Desk or the Side Panel itself.",
+      "lead": "VJster is a free Chrome extension with a Side Panel for web video: change video speed, loop a clip or an A–B section, and set YouTube quality from a Stream Deck, a TourBox, the Fadester Desk or the Side Panel itself.",
       "steps": {
         "add": {
           "title": "Add VJster to Chrome",

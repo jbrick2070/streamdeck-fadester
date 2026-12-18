@@ -20,8 +20,7 @@ the YouTube and all-sites host permissions. Note whether Chrome warns about
 `ws://127.0.0.1/*` (V-12).
 
 1.2 **Options page.** Open VJster's options. Expected: port 48150, the
-extension's 32-letter id, the all-sites box ticked (a `--store` build hides
-it). Save 48151, reopen:
+extension's 32-letter id, the all-sites box ticked. Save 48151, reopen:
 48151 is kept; set it back to 48150.
 
 1.3 **Link to a stub server (no Stream Deck needed).** In a terminal at the

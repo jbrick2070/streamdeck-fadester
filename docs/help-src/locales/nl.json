@@ -401,9 +401,9 @@
     },
     "vjster": {
       "tile": "VJster",
-      "tileNote": "YouTube-snelheid vanaf je bediening",
+      "tileNote": "Videosnelheid vanaf je bediening",
       "title": "VJster",
-      "lead": "VJster is een gratis Chrome-extensie met een zijpaneel voor YouTube: verander de snelheid, herhaal een video of A–B-stuk en stel de kwaliteit in vanaf een Stream Deck, een TourBox, de Fadester Desk of het zijpaneel zelf.",
+      "lead": "VJster is een gratis Chrome-extensie met een zijpaneel voor webvideo's: verander de snelheid, herhaal een video of A–B-stuk en stel de YouTube-kwaliteit in vanaf een Stream Deck, een TourBox, de Fadester Desk of het zijpaneel zelf.",
       "steps": {
         "add": {
           "title": "Voeg VJster toe aan Chrome",

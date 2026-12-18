@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "YouTube hızını, döngüyü ve kaliteyi Chrome yan panelinden veya Stream Deck, OpenDeck, TourBox ve Xbox kolundan yönetin."
+    "message": "Web videolarının hızını ve döngüsünü, YouTube kalitesini yan panelden veya Stream Deck, OpenDeck, TourBox ve Xbox'tan yönetin."
   },
   "htmlLang": {
     "message": "tr"
@@ -123,7 +123,7 @@
     "message": "VJster başka bir sekmeye sabitlendi."
   },
   "tabNone": {
-    "message": "Henüz video içeren bir sekme yok. Bir YouTube videosu açın."
+    "message": "Henüz video içeren bir sekme yok. Video içeren bir sayfa açın."
   },
   "panelPlay": {
     "message": "Oynat"

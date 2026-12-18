@@ -1,6 +1,6 @@
 {
   "extDescription": {
-    "message": "ChromeのサイドパネルやStream Deck、OpenDeck、TourBox、XboxコントローラーからYouTubeの速度・ループ・画質を操作（ローカル通信のみ）。"
+    "message": "ChromeのサイドパネルやStream Deck、OpenDeck、TourBox、XboxコントローラーからWeb動画の速度・ループとYouTubeの画質を操作（ローカル通信のみ）。"
   },
   "htmlLang": {
     "message": "ja"
@@ -123,7 +123,7 @@
     "message": "VJster は別のタブに固定されています。"
   },
   "tabNone": {
-    "message": "動画のあるタブがまだありません。YouTube の動画を開いてください。"
+    "message": "動画のあるタブがまだありません。動画のあるページを開いてください。"
   },
   "panelPlay": {
     "message": "再生"

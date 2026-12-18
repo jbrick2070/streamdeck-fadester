@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "재생할 것 고르기",
-          "text": "**{{ui:plPlayItem}}** 목록에서 항목을 고르고 **{{ui:plPlayNow}}**을 클릭하세요. 새 항목이 아직 목록에 없으면 **{{ui:plRefresh}}**을 클릭하세요. 소스가 **{{ui:obsSources}}**에서 선택되어 있는 동안에는 화면 아래의 OBS 재생, 정지, 이전, 다음 버튼으로도 조작할 수 있어요.",
+          "text": "**{{ui:plPlayItem}}** 목록에서 항목을 고르고 **{{ui:plPlayNow}}**을 클릭하세요. 새 항목이 아직 목록에 없으면 **{{ui:plRefresh}}**을 클릭하세요. 소스가 **{{ui:obsSources}}**에서 선택되어 있는 동안에는 화면 아래의 OBS 재생, 정지, 이전, 다음 버튼으로도 조작할 수 있어요. 또는 상단 메뉴 막대에서 **{{ui:obsDocks}}**을 클릭한 다음 **Playlister**를 클릭하세요. 그 패널에는 재생 중인 항목과 다음 항목이 표시되고, 같은 버튼으로 조작할 수 있어요.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

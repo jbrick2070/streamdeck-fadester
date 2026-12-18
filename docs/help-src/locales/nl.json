@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "Kies wat er speelt",
-          "text": "Kies een item in de lijst **{{ui:plPlayItem}}** en klik op **{{ui:plPlayNow}}**. Staat een nieuw item nog niet in de lijst, klik dan op **{{ui:plRefresh}}**. Zolang de bron geselecteerd is in **{{ui:obsSources}}**, werken ook de knoppen van OBS voor afspelen, stoppen, vorige en volgende onder het beeld erop.",
+          "text": "Kies een item in de lijst **{{ui:plPlayItem}}** en klik op **{{ui:plPlayNow}}**. Staat een nieuw item nog niet in de lijst, klik dan op **{{ui:plRefresh}}**. Zolang de bron geselecteerd is in **{{ui:obsSources}}**, werken ook de knoppen van OBS voor afspelen, stoppen, vorige en volgende onder het beeld erop. Of klik in de menubalk bovenaan op **{{ui:obsDocks}}** en dan op **Playlister**: dat paneel toont wat er speelt en wat er hierna komt, met dezelfde knoppen.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "Scegli cosa suona",
-          "text": "Scegli un elemento nell'elenco **{{ui:plPlayItem}}** e fai clic su **{{ui:plPlayNow}}**. Se un nuovo elemento non è ancora nell'elenco, fai clic su **{{ui:plRefresh}}**. Mentre la fonte è selezionata in **{{ui:obsSources}}**, anche i pulsanti di OBS riproduci, ferma, precedente e successivo sotto l'immagine agiscono su di essa.",
+          "text": "Scegli un elemento nell'elenco **{{ui:plPlayItem}}** e fai clic su **{{ui:plPlayNow}}**. Se un nuovo elemento non è ancora nell'elenco, fai clic su **{{ui:plRefresh}}**. Mentre la fonte è selezionata in **{{ui:obsSources}}**, anche i pulsanti di OBS riproduci, ferma, precedente e successivo sotto l'immagine agiscono su di essa. Oppure fai clic su **{{ui:obsDocks}}** nella barra dei menu in alto, poi su **Playlister**: quel pannello mostra cosa è in riproduzione e cosa viene dopo, con gli stessi pulsanti.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

@@ -13,11 +13,11 @@
     },
     "playlister": {
       "name": "Playlister",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "appId": "E1214DB1-63FD-4CB4-84CE-825EF8D2C21D",
-      "file": "obs-playlister-1.8.0-windows-x64-Installer.exe",
-      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.8.0/obs-playlister-1.8.0-windows-x64-Installer.exe",
-      "sha256": "2980ee1c647f1321dae744b98870177471fbee03d0bb91d2c38be476b84c6b8a"
+      "file": "obs-playlister-1.9.0-windows-x64-Installer.exe",
+      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.9.0/obs-playlister-1.9.0-windows-x64-Installer.exe",
+      "sha256": "c67ad845fc00098db9c244f56087feba830de7b95d98a49e8b5887388919d84b"
     },
     "fadesterForObs": {
       "name": "Fadester for OBS (Stream Deck and OpenDeck, includes VJster)",

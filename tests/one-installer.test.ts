@@ -39,6 +39,15 @@ describe("one installer per platform", () => {
     expect(job(release, "draft")).toContain("needs: [streamdeck, streamdeck-native, companion, suite-macos]");
   });
 
+  it("labels Fadester for OBS in the Mac's Suite Setup with the plugin's own version, never the pin's", () => {
+    const suite = read("installer/macos/build-suite.sh");
+    const app = read("installer/macos/setup-app/build.sh");
+    for (const script of [suite, app]) expect(script).not.toContain("components.fadesterForObs.version");
+    expect(suite).toContain('"$sd" io.github.jbrick2070.fadester-for-obs.sdPlugin/manifest.json');
+    expect(app).toContain("fadester-for-obs.pkg/PackageInfo");
+    expect(app).toContain('"fadesterForObs": "$sd_version"');
+  });
+
   it("names the two setups in the release text's table, and waits for the Mac's", () => {
     const attach = job(read(".github/workflows/suite-installer.yml"), "attach");
     expect(attach).toContain("'^Fadester-Suite-.*-macOS\\.dmg$'");

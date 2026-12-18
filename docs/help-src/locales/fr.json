@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "Choisir ce qui est lu",
-          "text": "Choisissez un élément dans la liste **{{ui:plPlayItem}}** et cliquez sur **{{ui:plPlayNow}}**. Si un nouvel élément n'est pas encore dans la liste, cliquez sur **{{ui:plRefresh}}**. Tant que la source est sélectionnée dans **{{ui:obsSources}}**, les boutons d'OBS lecture, arrêt, précédent et suivant sous l'image agissent aussi sur elle.",
+          "text": "Choisissez un élément dans la liste **{{ui:plPlayItem}}** et cliquez sur **{{ui:plPlayNow}}**. Si un nouvel élément n'est pas encore dans la liste, cliquez sur **{{ui:plRefresh}}**. Tant que la source est sélectionnée dans **{{ui:obsSources}}**, les boutons d'OBS lecture, arrêt, précédent et suivant sous l'image agissent aussi sur elle. Ou cliquez sur **{{ui:obsDocks}}** dans la barre de menus en haut, puis sur **Playlister** : ce panneau montre ce qui est lu et ce qui vient ensuite, avec les mêmes boutons.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

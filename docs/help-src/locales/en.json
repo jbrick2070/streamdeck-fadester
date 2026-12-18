@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "Pick what plays",
-          "text": "Choose an item in the **{{ui:plPlayItem}}** list and click **{{ui:plPlayNow}}**. If a new item is not in the list yet, click **{{ui:plRefresh}}**. While the source is selected in **{{ui:obsSources}}**, OBS's play, stop, previous and next buttons under the picture work on it too.",
+          "text": "Choose an item in the **{{ui:plPlayItem}}** list and click **{{ui:plPlayNow}}**. If a new item is not in the list yet, click **{{ui:plRefresh}}**. While the source is selected in **{{ui:obsSources}}**, OBS's play, stop, previous and next buttons under the picture work on it too. Or click **{{ui:obsDocks}}** in the menu bar at the top, then **Playlister**: that panel shows what plays and what comes next, with the same buttons.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

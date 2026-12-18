@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "Wählen, was läuft",
-          "text": "Wählen Sie ein Element in der Liste **{{ui:plPlayItem}}** und klicken Sie auf **{{ui:plPlayNow}}**. Steht ein neues Element noch nicht in der Liste, klicken Sie auf **{{ui:plRefresh}}**. Solange die Quelle in **{{ui:obsSources}}** ausgewählt ist, wirken auch die Schaltflächen von OBS für Abspielen, Stopp, Zurück und Weiter unter dem Bild auf sie.",
+          "text": "Wählen Sie ein Element in der Liste **{{ui:plPlayItem}}** und klicken Sie auf **{{ui:plPlayNow}}**. Steht ein neues Element noch nicht in der Liste, klicken Sie auf **{{ui:plRefresh}}**. Solange die Quelle in **{{ui:obsSources}}** ausgewählt ist, wirken auch die Schaltflächen von OBS für Abspielen, Stopp, Zurück und Weiter unter dem Bild auf sie. Oder klicken Sie oben in der Menüleiste auf **{{ui:obsDocks}}** und dann auf **Playlister**: Dieses Panel zeigt, was gerade läuft und was als Nächstes kommt, mit denselben Schaltflächen.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

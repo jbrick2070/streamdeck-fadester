@@ -9,6 +9,34 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 - The Chrome Web Store copy now controls videos on every site from the start, as the GitHub download does: speed, play/pause and looping on sites such as Internet Archive, with quality on YouTube only. Untick **Control videos on every site** in its settings to keep it to YouTube.
 - Chrome asks people who already have the store copy to accept the new permission; VJster stays off until they do.
 
+## 1.8.5 - 2026-12-18
+Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.
+
+This release ships Fadester for OBS 1.8.5, Fadester Suite Setup 1.8.5 and Fadester Companion 1.8.4. Fadester for OBS 1.8.5 is 1.8.4 with a new number: none of its code changed. The VJster Chrome extension stays at 1.8.0 and Midi Fadester at 1.8.0.
+
+### Fadester Companion 1.8.4 (Microsoft Store and Mac App Store)
+
+Companion moves from 1.8.3 to 1.8.4 so that its number matches Fadester Suite 1.8.4, on Windows and in the Mac App Store. None of its code changed since 1.8.3; the version number, the version in the built-in help and the Store release notes (13 languages) are new. Fadester for OBS is as in 1.8.4.
+
+### Fadester Companion and Suite Setup
+
+#### Changed
+- Suite Setup carries Playlister 1.9.0 on Windows and Mac (`installer/components.json`, `installer/macos/components.json`), published 2026-12-18. It adds the Playlist panel in OBS (**Docks → Playlister**).
+
+## 1.8.4 - 2026-12-18
+Fadester Suite Setup 1.8.4 brings Playlister 1.8.0, on Windows and Mac.
+
+This release ships Fadester for OBS 1.8.4 and Fadester Suite Setup 1.8.4. Fadester for OBS 1.8.4 is 1.8.3 with a new number: none of its code changed. Fadester Companion stays at 1.8.3, the VJster Chrome extension at 1.8.0 and Midi Fadester at 1.8.0.
+
+### Fadester Companion and Suite Setup
+
+#### Changed
+- Suite Setup carries Playlister 1.8.0 on Windows and Mac (`installer/components.json`, `installer/macos/components.json`), published 2026-12-17.
+
+### Developer notes
+
+- Mac Suite Setup: the version shown for Fadester for OBS now comes from the plugin in the package, not from the pin in `installer/components.json`. A release build carries a newer plugin than the pin, so Setup would have called the older installed one up to date. The published 1.8.3 disk image was built with the right version set by hand.
+
 ## 1.8.3 - 2026-12-17
 Fadester 1.8.3 rewrites the description of every Stream Deck action, for people and for the AI agents Stream Deck 8.0 can connect.
 

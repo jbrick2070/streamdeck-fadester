@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "选择要播放的内容",
-          "text": "在 **{{ui:plPlayItem}}** 列表中选择一个项目，然后点击 **{{ui:plPlayNow}}**。如果新项目还不在列表中，请点击 **{{ui:plRefresh}}**。当该源在 **{{ui:obsSources}}** 中被选中时，画面下方 OBS 的播放、停止、上一个和下一个按钮也能控制它。",
+          "text": "在 **{{ui:plPlayItem}}** 列表中选择一个项目，然后点击 **{{ui:plPlayNow}}**。如果新项目还不在列表中，请点击 **{{ui:plRefresh}}**。当该源在 **{{ui:obsSources}}** 中被选中时，画面下方 OBS 的播放、停止、上一个和下一个按钮也能控制它。也可以点按顶部菜单栏的 **{{ui:obsDocks}}**，再点按 **Playlister**：该面板显示正在播放的项目和下一个项目，并带有相同的按钮。",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

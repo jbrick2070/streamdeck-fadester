@@ -13,12 +13,12 @@
     },
     "playlister": {
       "name": "Playlister",
-      "version": "1.7.0",
+      "version": "1.9.0",
       "identifier": "com.jbrick2070.obs-playlister",
       "innerPackage": "obs-playlister.pkg",
-      "file": "obs-playlister-1.7.0-macos-universal.pkg",
-      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.7.0/obs-playlister-1.7.0-macos-universal.pkg",
-      "sha256": "23230ce744656cb7c95023d2baeca41deb29409c18ffc5cde2fbb4113e3c1dc1"
+      "file": "obs-playlister-1.9.0-macos-universal.pkg",
+      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.9.0/obs-playlister-1.9.0-macos-universal.pkg",
+      "sha256": "b9c2ffb5b4df3ad1af64af32805b4154883317ca57194460d99e90a8f0ee8162"
     }
   }
 }

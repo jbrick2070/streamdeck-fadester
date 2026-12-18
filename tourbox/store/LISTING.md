@@ -22,9 +22,9 @@ Your game controller, now a vision mixer for OBS Studio: a real T-bar on the rig
 
 ## What's new in this version
 
-Version 1.8.2
+Version 1.8.4
 
-If a plugin for OBS, Stream Deck or OpenDeck is missing, the Setup tab now offers a link to download Fadester Suite Setup in your browser. The link disappears once the plugins are installed. Instructions are available in all 13 languages.
+No new features. The version number and the built-in help now match Fadester Suite 1.8.4.
 
 ## Product features
 

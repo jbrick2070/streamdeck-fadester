@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "Neyin oynatılacağını seçin",
-          "text": "**{{ui:plPlayItem}}** listesinden bir öğe seçin ve **{{ui:plPlayNow}}** düğmesine tıklayın. Yeni bir öğe listede henüz yoksa **{{ui:plRefresh}}** düğmesine tıklayın. Kaynak **{{ui:obsSources}}** içinde seçiliyken, resmin altındaki OBS oynat, durdur, önceki ve sonraki düğmeleri de onu denetler.",
+          "text": "**{{ui:plPlayItem}}** listesinden bir öğe seçin ve **{{ui:plPlayNow}}** düğmesine tıklayın. Yeni bir öğe listede henüz yoksa **{{ui:plRefresh}}** düğmesine tıklayın. Kaynak **{{ui:obsSources}}** içinde seçiliyken, resmin altındaki OBS oynat, durdur, önceki ve sonraki düğmeleri de onu denetler. Ya da üstteki menü çubuğunda **{{ui:obsDocks}}** menüsüne, ardından **Playlister** öğesine tıklayın: bu panel, şu an çalanı ve sıradakini gösterir; düğmeler aynıdır.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

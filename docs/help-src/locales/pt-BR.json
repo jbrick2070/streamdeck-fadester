@@ -512,7 +512,7 @@
         },
         "transport": {
           "title": "Escolha o que toca",
-          "text": "Escolha um item na lista **{{ui:plPlayItem}}** e clique em **{{ui:plPlayNow}}**. Se um item novo ainda não estiver na lista, clique em **{{ui:plRefresh}}**. Enquanto a fonte está selecionada em **{{ui:obsSources}}**, os botões do OBS de reproduzir, parar, anterior e próximo, sob a imagem, também agem sobre ela.",
+          "text": "Escolha um item na lista **{{ui:plPlayItem}}** e clique em **{{ui:plPlayNow}}**. Se um item novo ainda não estiver na lista, clique em **{{ui:plRefresh}}**. Enquanto a fonte está selecionada em **{{ui:obsSources}}**, os botões do OBS de reproduzir, parar, anterior e próximo, sob a imagem, também agem sobre ela. Ou clique em **{{ui:obsDocks}}** na barra de menus no alto e depois em **Playlister**: esse painel mostra o que está tocando e o que vem a seguir, com os mesmos botões.",
           "callout": "{{ui:plPlayNow}}"
         },
         "hotkeys": {

@@ -4,6 +4,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion and Suite Setup
+
+#### Changed
+- Suite Setup carries Playlister 1.8.0 on Windows and Mac (`installer/components.json`, `installer/macos/components.json`), published 2026-12-17.
+
 ### Developer notes
 
 - Mac Suite Setup: the version shown for Fadester for OBS now comes from the plugin in the package, not from the pin in `installer/components.json`. A release build carries a newer plugin than the pin, so Setup would have called the older installed one up to date. The published 1.8.3 disk image was built with the right version set by hand.

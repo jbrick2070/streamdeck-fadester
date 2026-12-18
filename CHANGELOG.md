@@ -4,6 +4,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+## 1.8.5 - 2026-12-18
+Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.
+
+This release ships Fadester for OBS 1.8.5, Fadester Suite Setup 1.8.5 and Fadester Companion 1.8.4. Fadester for OBS 1.8.5 is 1.8.4 with a new number: none of its code changed. The VJster Chrome extension stays at 1.8.0 and Midi Fadester at 1.8.0.
+
 ### Fadester Companion 1.8.4 (Microsoft Store and Mac App Store)
 
 Companion moves from 1.8.3 to 1.8.4 so that its number matches Fadester Suite 1.8.4, on Windows and in the Mac App Store. None of its code changed since 1.8.3; the version number, the version in the built-in help and the Store release notes (13 languages) are new. Fadester for OBS is as in 1.8.4.

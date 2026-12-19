@@ -299,7 +299,11 @@ namespace Fadester.TourBox {
     // The readiness lights: what is true now, never a log line. OBS from the last scan or the running controls' own lines.
     bool obsConnected; string padState="stPadOff"; ListBox activity; Button connect, start, save, openSettings, help;
     // What the lights also need from the desktop, read once a second without touching OBS (ShowMe.cs).
-    Light obsLight, tbLight, vjLight, padLight, ctlLight; System.Windows.Forms.Timer watch; ShowMeWindow showMe;
+    Light obsLight, tbLight, vjLight, padLight, ctlLight, controllerLight;
+    /** What Midi Fadester last said about the plugin controllers (CONTROLLER-STATE), and whether a MIDI controller was open in this run of the controls. */
+    PluginControllers plugins; bool midiEver;
+    /** Setup's scrolling page and its step 2 title, where a click on the Controller light goes. */
+    FlowLayoutPanel setupBody; Control stepTwo; System.Windows.Forms.Timer watch; ShowMeWindow showMe;
     string obsProblem, front=""; bool obsRunning, obsHidden, padSeen, padEver, studioOff, tourboxConsole, consoleInstalled; DateTime autoConnectAt=DateTime.MaxValue; int autoTries;
     // Whether Console holds an older OBS Fadester preset than ours (PresetAge.cs, FIX-9): read every few seconds, said once in Activity.
     PresetState presetState=PresetState.Unknown; HashSet<string> shippedShortcuts; DateTime presetCheckAt=DateTime.MinValue; bool toldOldPreset;
@@ -1007,12 +1011,15 @@ namespace Fadester.TourBox {
       stateHead=head;
       head.ClientSizeChanged+=delegate { FitState(); };
       state.TextChanged+=delegate { FitState(); };
-      // The lights, each with the one button that fixes it, so the next step is always in view: OBS, TourBox, VJster and
-      // Controls as on the Mac, plus the game controller (Windows only).
+      // The lights, each with the one button that fixes it, so the next step is always in view: OBS, Controller, VJster and
+      // Controls, as on the Mac. The Controller light shows every controller (Readiness.Controller); the TourBox and game
+      // controller lights it is made from are kept out of the strip.
       var lights=new FlowLayoutPanel {Dock=DockStyle.Fill,AutoSize=true,WrapContents=true,BackColor=Color.FromArgb(241,244,249),Padding=new Padding(10,6,10,6),Margin=new Padding(0,6,0,0)};
       obsLight=new Light(navy,accent,Color.White); tbLight=new Light(navy,accent,Color.White); vjLight=new Light(navy,accent,Color.White);
-      padLight=new Light(navy,accent,Color.White); ctlLight=new Light(navy,accent,Color.White);
-      foreach(var l in new[]{obsLight,tbLight,vjLight,padLight,ctlLight}){ l.Acted+=Act; lights.Controls.Add(l); }
+      padLight=new Light(navy,accent,Color.White); ctlLight=new Light(navy,accent,Color.White); controllerLight=new Light(navy,accent,Color.White);
+      controllerLight.WordsAction="chooseController";
+      foreach(var l in new[]{tbLight,padLight}) l.Acted+=Act;
+      foreach(var l in new[]{obsLight,controllerLight,vjLight,ctlLight}){ l.Acted+=Act; lights.Controls.Add(l); }
       grid.Controls.Add(lights,0,1);
       // The amber reminder, with the button that does what it asks (as on the Mac).
       var amberBack=Color.FromArgb(255,241,214);
@@ -1059,6 +1066,7 @@ namespace Fadester.TourBox {
       Hint(body,text.Get("passwordHint"));
       EndFold(body,obsFold);
       Title(body,text.Get("controllerTitle"));
+      setupBody=body; stepTwo=body.Controls[body.Controls.Count-1];
       SubTitle(body,text.Get("gamepadTitle"));
       enableGamepad=Check(body,text.Get("enableGamepad"));
       // Easy mode and what each button does matter only once the game controller is in use.
@@ -1078,7 +1086,7 @@ namespace Fadester.TourBox {
       // Stream Deck, OpenDeck or MIDI: each works through its own plugin, so each is a Fadester Help picture that opens where
       // to get that plugin (Readiness.DeviceUrl; owner request 2026-12-19).
       SubTitle(body,text.Get("otherTitle")); Hint(body,text.Get("otherHint"));
-      var deviceRow=new FlowLayoutPanel {AutoSize=true,WrapContents=true,Margin=new Padding(0,0,0,4)};
+      var deviceRow=new FlowLayoutPanel {AutoSize=true,WrapContents=true,Margin=new Padding(0,2,0,8)};
       foreach(var id in Readiness.DeviceIds) deviceRow.Controls.Add(DeviceTile(id));
       body.Controls.Add(deviceRow);
       Title(body,text.Get("cueTitle"));
@@ -1813,21 +1821,33 @@ namespace Fadester.TourBox {
       return m;
     }
     // One plugin controller in "2 Choose your controller": its picture over its name, both opening its link.
-    readonly List<LinkLabel> deviceLinks=new List<LinkLabel>();
+    readonly List<Button> deviceLinks=new List<Button>();
+    /**
+     * One plugin controller in "2 Choose your controller": a card (design review 2026-12-19: three equal cards, picture
+     * centred, name centred under it, the whole card one click and one Tab stop) that opens where to get its plugin.
+     * A plain flat Button, so keyboard, focus, screen readers and the dark theme (Theme.Paint) work as for any button.
+     */
     Control DeviceTile(string id){
       string name=id=="midi"?text.Get("otherMidi"):id=="opendeck"?"OpenDeck":"Stream Deck", url=Readiness.DeviceUrl(id,text.Locale);
-      var tile=new FlowLayoutPanel {FlowDirection=FlowDirection.TopDown,AutoSize=true,WrapContents=false,Margin=new Padding(3,2,14,2)};
+      var card=new Button {Text=name,Size=new Size(150,112),FlatStyle=FlatStyle.Flat,UseVisualStyleBackColor=false,
+        BackColor=Color.FromArgb(248,250,253),ForeColor=accent,Font=new Font("Segoe UI",9.5f,FontStyle.Bold),UseMnemonic=false,Cursor=Cursors.Hand,
+        TextImageRelation=TextImageRelation.ImageAboveText,ImageAlign=ContentAlignment.MiddleCenter,TextAlign=ContentAlignment.MiddleCenter,
+        Margin=new Padding(3,4,10,4),Padding=new Padding(4,8,4,6),Tag=url,AccessibleName=name};
+      card.FlatAppearance.BorderColor=Color.FromArgb(220,226,236); card.FlatAppearance.BorderSize=1;
+      card.FlatAppearance.MouseOverBackColor=Color.FromArgb(236,242,252);
       string p=Path.Combine(folder,"artwork","devices",id+".png");
       if(File.Exists(p)){
-        Image picture; using(var original=Image.FromFile(p)){picture=new Bitmap(original);} // full size: Zoom keeps it sharp at any display scale
-        var box=new PictureBox {Image=picture,Size=new Size(112,70),SizeMode=PictureBoxSizeMode.Zoom,Cursor=Cursors.Hand,Margin=new Padding(0),AccessibleName=name};
-        box.Click+=delegate { OpenPath(url); }; box.Disposed+=delegate { picture.Dispose(); };
-        tile.Controls.Add(box);
+        // 104 × 65, the artwork's 16:10, drawn once from its full 320 × 200 pixels (the window scales it with the rest at 150 %).
+        Image picture=new Bitmap(104,65);
+        using(var original=Image.FromFile(p)) using(var g=Graphics.FromImage(picture)){
+          g.InterpolationMode=System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode=System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+          g.DrawImage(original,new Rectangle(0,0,picture.Width,picture.Height));
+        }
+        card.Image=picture; card.Disposed+=delegate { picture.Dispose(); };
       }
-      var link=new LinkLabel {Text=name,AutoSize=true,UseMnemonic=false,LinkColor=accent,ActiveLinkColor=navy,LinkBehavior=LinkBehavior.HoverUnderline,TabStop=true,Margin=new Padding(0,2,0,0),Tag=url};
-      link.LinkClicked+=delegate { OpenPath(url); };
-      tile.Controls.Add(link); deviceLinks.Add(link);
-      return tile;
+      card.Click+=delegate { OpenPath(url); };
+      deviceLinks.Add(card);
+      return card;
     }
     Image Glyph(string action){
       string category;
@@ -2266,6 +2286,12 @@ namespace Fadester.TourBox {
     void BridgeLine(Process p,string line) {
       if(line==null || IsDisposed || Disposing) return;
       if(InvokeRequired){try{BeginInvoke((Action)(()=>BridgeLine(p,line)));}catch(InvalidOperationException){}return;}
+      // Midi Fadester's word on the plugin controllers (the bridge's presence answers): the Controller light only.
+      if(line.StartsWith(Readiness.ControllerMarker,StringComparison.Ordinal)){
+        var said=Readiness.ControllerState(line);
+        if(worker==p && said.HasValue){ plugins=said.Value; if(plugins.MidiOpen) midiEver=true; ShowStatus(); }
+        return;
+      }
       if(line.StartsWith("VS-METER: ",StringComparison.Ordinal)){
         if(worker==p) SetVsStatus(FormatVsMeter(text,line));
         return;
@@ -2362,6 +2388,7 @@ namespace Fadester.TourBox {
       obsLight.Display(Readiness.Obs(obsConnected,obsRunning,problem,studioOff && !mixOnly.Checked,on),text);
       // A stopped bridge has no VJster link: what its lines said no longer holds.
       if(!on){ vjPeers.Clear(); vjPortBusy=false; vjOnDeck=false; }
+      if(!on){ plugins=new PluginControllers { Midi="" }; midiEver=false; }
       tbLight.Display(Readiness.TourBox(tourboxConsole,consoleInstalled,mixOnly.Checked,enableGamepad.Checked,presetState==PresetState.Old,presetState==PresetState.None,TourBoxUsed()),text);
       var vjState=Readiness.Vjster(enableVjster.Checked,mixOnly.Checked,on,vjPeers.Count,vjPortBusy,vjUsed,vjOnDeck);
       vjLight.Display(vjState,text);
@@ -2374,7 +2401,11 @@ namespace Fadester.TourBox {
         CallFold(obsFold,Readiness.NeedsObsFields(obsConnected,obsRunning,problem));
         CallFold(vjFold,vjState.Lamp==Lamp.Amber || vjState.Lamp==Lamp.Red);
       }
-      padLight.Display(Readiness.Pad(enableGamepad.Checked,mixOnly.Checked,on,padState,padSeen,padEver),text);
+      var tbState=Readiness.TourBox(tourboxConsole,consoleInstalled,mixOnly.Checked,enableGamepad.Checked || PluginsWorking(),presetState==PresetState.Old,presetState==PresetState.None,TourBoxUsed());
+      var padStateNow=Readiness.Pad(enableGamepad.Checked,mixOnly.Checked,on,padState,padSeen,padEver);
+      padLight.Display(padStateNow,text);
+      // Midi Fadester's word holds only while OBS answers: with OBS gone nothing more is said, so it is forgotten.
+      controllerLight.Display(Readiness.Controller(tbState,padStateNow,obsConnected ? plugins : new PluginControllers { Midi="" },midiEver),text);
       ctlLight.Display(Readiness.Controls(on,obsConnected),text);
       string key=Readiness.Reminder(on,mixOnly.Checked,obsHidden,tourboxConsole,front,obsRunning,enableVjster.Checked,consoleAutoSwitch,activeFadester);
       reminderKey=key;
@@ -2431,8 +2462,19 @@ namespace Fadester.TourBox {
       } } catch(Exception e) { Entry.Log("watch: "+e.Message); }
       ShowStatus();
     }
+    /** A MIDI controller, Stream Deck or OpenDeck working through its plugin: a TourBox that is not set up then does not ask for anything (grey, not amber). */
+    bool PluginsWorking() { return obsConnected && plugins.Known && (plugins.MidiOpen || plugins.StreamDeck || plugins.OpenDeck); }
+    /** The Controller light's words: Setup, scrolled to 2 Choose your controller. */
+    void ShowStepTwo() {
+      if(tabs==null || setupBody==null || stepTwo==null) return;
+      tabs.SelectedIndex=0;
+      setupBody.ScrollControlIntoView(stepTwo);
+      // Scroll the title to the top when there is room, so the controllers show under it.
+      var to=setupBody.AutoScrollPosition; int y=-to.Y+stepTwo.Top-8; setupBody.AutoScrollPosition=new Point(0,Math.Max(0,y));
+    }
     /** A light's button: start the controls, use the controller that is plugged in, or show how to fix OBS. */
     async void Act(string action) {
+      if(action=="chooseController"){ ShowStepTwo(); return; }
       // The same rule as the Save & start button: nothing while a scan, a start or a stop is under way.
       if(!start.Enabled) return;
       try {

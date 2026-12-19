@@ -139,6 +139,8 @@ struct RuntimePaths {
     var changed: ((String, Bool) -> Void)?
     var line: ((String) -> Void)?
     var meter: ((String) -> Void)?
+    /// Midi Fadester's word on the plugin controllers (the host's CONTROLLER-STATE lines), for the Controller light.
+    var controllers: ((PluginControllers) -> Void)?
     var pickedLayers: (([(layer: Int, scene: String, source: String)]) -> Void)?
     var exited: (() -> Void)?
     var running: Bool { process != nil }
@@ -245,6 +247,10 @@ struct RuntimePaths {
                             if raw == "SETTINGS-RELOADED" { return }
                             if let meter = Readiness.vsMeter(raw) {
                                 self.meter?(meter)
+                                return
+                            }
+                            if let said = Readiness.controllerState(raw) {
+                                self.controllers?(said)
                                 return
                             }
                             if raw.hasPrefix(Readiness.pickedMarker) {

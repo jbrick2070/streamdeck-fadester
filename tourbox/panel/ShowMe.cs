@@ -16,7 +16,19 @@ namespace Fadester.TourBox {
   /** What one light shows: its colour, its words (a catalog key), and the one button that fixes it, if any. */
   internal struct LightState {
     public Lamp Lamp; public string Text; public string Button; public string Action;
-    internal LightState(Lamp lamp, string text, string button, string action) { Lamp = lamp; Text = text; Button = button; Action = action; }
+    /** Values for the text's {0}, {1} (the MIDI controller's name, a count); null for none. */
+    public object[] Args;
+    internal LightState(Lamp lamp, string text, string button, string action) { Lamp = lamp; Text = text; Button = button; Action = action; Args = null; }
+    internal LightState(Lamp lamp, string text, params object[] args) { Lamp = lamp; Text = text; Button = null; Action = null; Args = args; }
+  }
+
+  /**
+   * What Midi Fadester says about the controllers that work through their own plugin (the bridge's CONTROLLER-STATE
+   * line, from the presence answer): the MIDI controller chosen or open, and Fadester for OBS running in the Stream Deck
+   * app or OpenDeck. Known is false without Midi Fadester 1.9.1 or later, or while the controls are off.
+   */
+  internal struct PluginControllers {
+    public bool Known, MidiOpen, StreamDeck, OpenDeck; public string Midi;
   }
 
   /** What of Fadester Suite this PC has, read as Fadester Suite Setup reads it (Desktop.ReadSuiteParts). Known: read at all. */
@@ -246,6 +258,53 @@ namespace Fadester.TourBox {
      * and other text from outside, so the sentence people read ("Layer 1 = scene › source (picked automatically…") is
      * never searched: the bridge lets no free text start a line with the marker (PanelLine.Free).
      */
+    internal const string ControllerMarker = "CONTROLLER-STATE ";
+    /** The bridge's CONTROLLER-STATE line as PluginControllers; null for any other line. A line it cannot read is unknown. */
+    internal static PluginControllers? ControllerState(string line) {
+      if (line == null || !line.StartsWith(ControllerMarker, StringComparison.Ordinal)) return null;
+      var state = new PluginControllers { Midi = "" };
+      try {
+        var d = new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<Dictionary<string, object>>(line.Substring(ControllerMarker.Length));
+        object v;
+        if (d == null || !d.TryGetValue("known", out v) || !(v is bool) || !(bool)v) return state;
+        state.Known = true;
+        if (d.TryGetValue("midi", out v) && v is string) state.Midi = ((string)v).Trim();
+        state.MidiOpen = d.TryGetValue("midiOpen", out v) && v is bool && (bool)v && state.Midi.Length > 0;
+        state.StreamDeck = d.TryGetValue("streamdeck", out v) && v is bool && (bool)v;
+        state.OpenDeck = d.TryGetValue("opendeck", out v) && v is bool && (bool)v;
+      } catch (Exception) { return new PluginControllers { Midi = "" }; }
+      return state;
+    }
+    /** A MIDI controller's name as the light shows it: at most 18 characters, then "…". */
+    internal static string ShortName(string name) {
+      name = (name ?? "").Trim();
+      return name.Length <= 18 ? name : name.Substring(0, 17).TrimEnd() + "\u2026";
+    }
+    /**
+     * The one Controller light in the strip (owner decision 2026-12-19, design review by agy, Codex and Claude): every
+     * controller in one place. tourBox and pad are what the TourBox and game controller lights would show; plugins is
+     * Midi Fadester's word, with the controls on. Green names the one working (its own words for TourBox and the game
+     * controller), or counts two or more. With none working, the first that needs attention, with its button (a MIDI
+     * controller is amber only once it was open this session and is gone now). Otherwise grey "Controller: none"; a grey
+     * TourBox light with a button (Console closed while a game controller is on) keeps its button.
+     */
+    internal static LightState Controller(LightState tourBox, LightState pad, PluginControllers plugins, bool midiEver) {
+      var working = new List<LightState>();
+      if (tourBox.Lamp == Lamp.Green) working.Add(tourBox);
+      if (pad.Lamp == Lamp.Green) working.Add(pad);
+      if (plugins.Known) {
+        if (plugins.MidiOpen) working.Add(new LightState(Lamp.Green, "liCtrMidi", ShortName(plugins.Midi)));
+        if (plugins.StreamDeck) working.Add(new LightState(Lamp.Green, "liCtrDeck"));
+        if (plugins.OpenDeck) working.Add(new LightState(Lamp.Green, "liCtrOpenDeck"));
+      }
+      if (working.Count == 1) return working[0];
+      if (working.Count > 1) return new LightState(Lamp.Green, "liCtrMany", working.Count);
+      if (tourBox.Lamp == Lamp.Amber || tourBox.Lamp == Lamp.Red) return tourBox;
+      if (pad.Lamp == Lamp.Amber || pad.Lamp == Lamp.Red) return pad;
+      if (plugins.Known && midiEver && !plugins.MidiOpen) return new LightState(Lamp.Amber, "liCtrMidiLost");
+      if (tourBox.Button != null) return tourBox;
+      return new LightState(Lamp.Grey, "liCtrNone");
+    }
     internal static Tuple<int, string, string> PickedLayer(string line) {
       if (line == null || !line.StartsWith(PickedMarker, StringComparison.Ordinal)) return null;
       try {
@@ -278,6 +337,27 @@ namespace Fadester.TourBox {
           s(Pad(true, false, true, "stPadMissing", false)) != "Grey liPadNone -" || s(Pad(true, false, false, "stPadOff", false)) != "Grey liPadNone -" ||
           s(Pad(true, false, true, "stPadMissing", false, true)) != "Amber liPadMissing -")
         throw new InvalidOperationException("Controller light");
+      // The one Controller light (Readiness.Controller): its parts, Midi Fadester's word, the MIDI controller's name.
+      Func<LightState, string> sa = l => s(l) + (l.Args == null || l.Args.Length == 0 ? "" : " " + String.Join(",", Array.ConvertAll(l.Args, a => Convert.ToString(a, System.Globalization.CultureInfo.InvariantCulture))));
+      var tbReady = new LightState(Lamp.Green, "liTbReady", null, null); var tbClosed = new LightState(Lamp.Amber, "liTbClosed", "btnOpenConsole", "openConsole");
+      var tbIdle = new LightState(Lamp.Grey, "liTbNotUsed", null, null); var tbQuiet = new LightState(Lamp.Grey, "liTbClosed", "btnOpenConsole", "openConsole");
+      var padOn = new LightState(Lamp.Green, "liPadOn", null, null); var padNone = new LightState(Lamp.Grey, "liPadNone", null, null);
+      var padIdle = new LightState(Lamp.Amber, "liPadIdle", "btnUseIt", "usePad");
+      var none = new PluginControllers { Midi = "" };
+      var apc = ControllerState("CONTROLLER-STATE {\"known\":true,\"midi\":\"APC40 mkII\",\"midiOpen\":true,\"streamdeck\":false,\"opendeck\":false}").Value;
+      var deck = ControllerState("CONTROLLER-STATE {\"known\":true,\"midi\":\"APC40 mkII\",\"midiOpen\":false,\"streamdeck\":true,\"opendeck\":true}").Value;
+      var gone = ControllerState("CONTROLLER-STATE {\"known\":true,\"midi\":\"APC40 mkII\",\"midiOpen\":false,\"streamdeck\":false,\"opendeck\":false}").Value;
+      if (ControllerState("Music up").HasValue || ControllerState("CONTROLLER-STATE {\"known\":false}").Value.Known || ControllerState("CONTROLLER-STATE nonsense").Value.Known ||
+          !apc.Known || !apc.MidiOpen || apc.Midi != "APC40 mkII" || deck.MidiOpen || !deck.StreamDeck || !deck.OpenDeck)
+        throw new InvalidOperationException("Controller light: the bridge's CONTROLLER-STATE line");
+      if (sa(Controller(tbIdle, padNone, none, false)) != "Grey liCtrNone -" || sa(Controller(tbReady, padNone, none, false)) != "Green liTbReady -" ||
+          sa(Controller(tbIdle, padOn, none, false)) != "Green liPadOn -" || sa(Controller(tbIdle, padNone, apc, true)) != "Green liCtrMidi - APC40 mkII" ||
+          sa(Controller(tbReady, padOn, apc, true)) != "Green liCtrMany - 3" || sa(Controller(tbIdle, padNone, deck, false)) != "Green liCtrMany - 2" ||
+          sa(Controller(tbClosed, padNone, none, false)) != "Amber liTbClosed openConsole" || sa(Controller(tbClosed, padNone, apc, true)) != "Green liCtrMidi - APC40 mkII" ||
+          sa(Controller(tbIdle, padIdle, none, false)) != "Amber liPadIdle usePad" || sa(Controller(tbIdle, padNone, gone, true)) != "Amber liCtrMidiLost -" ||
+          sa(Controller(tbIdle, padNone, gone, false)) != "Grey liCtrNone -" || sa(Controller(tbQuiet, padNone, none, false)) != "Grey liTbClosed openConsole" ||
+          ShortName("Novation Launch Control XL") != "Novation Launch C\u2026" || ShortName(" nanoKONTROL2 ") != "nanoKONTROL2")
+        throw new InvalidOperationException("Controller light: one light for every controller");
       if (ActivityText.Counted("Music up", 1) != "Music up" || ActivityText.Counted("Music up", 3) != "Music up (×3)")
         throw new InvalidOperationException("Activity repeats");
       if (s(Controls(false, true)) != "Grey liCtlOff start" || s(Controls(true, true)) != "Green liCtlOn stop" ||
@@ -639,12 +719,24 @@ namespace Fadester.TourBox {
     }
     internal void Display(LightState state, PanelText text) {
       dot.Lamp = state.Lamp; dot.Invalidate();
-      words.Text = text.Get(state.Text);
+      words.Text = state.Args == null ? text.Get(state.Text) : text.Get(state.Text, state.Args);
       actionId = state.Action;
       action.Visible = state.Button != null;
       if (state.Button != null) action.Text = text.Get(state.Button);
       AccessibleName = words.Text;
     }
+    /** A click on the words (or the dot) acts too: this action, or none when null (the Controller light: Setup, step 2). */
+    internal string WordsAction {
+      get { return wordsAction; }
+      set {
+        wordsAction = value;
+        if (wordsHooked || value == null) return;
+        wordsHooked = true;
+        EventHandler go = delegate { if (wordsAction != null && Acted != null) Acted(wordsAction); };
+        words.Click += go; dot.Click += go; words.Cursor = Cursors.Hand; dot.Cursor = Cursors.Hand;
+      }
+    }
+    string wordsAction; bool wordsHooked;
     internal Lamp Lamp { get { return dot.Lamp; } }
     /** The button's action, or null without a button (the self-test). */
     internal string ActionId { get { return actionId; } }

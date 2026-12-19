@@ -8,6 +8,8 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 #### Added
 - **Setup, 2 Choose your controller: Stream Deck, OpenDeck or MIDI.** After TourBox, a picture for each, as on Fadester Help. Click one to get its plugin: Fadester for OBS on the Elgato Marketplace, the OpenDeck help page, or the latest Midi Fadester release. On the Mac, step 2 is now called **2 Choose your controller**, as on Windows.
+- **One Controller light** in the top strip, beside OBS, VJster and Controls, on Windows and Mac. It names the controller that works: your TourBox, game controller, MIDI controller (by name), or Fadester for OBS in the Stream Deck app or OpenDeck. With two or more it counts them. Stream Deck and OpenDeck show as *active* when their plugin talks to OBS (not whether the hardware is plugged in). MIDI, Stream Deck and OpenDeck need Midi Fadester 1.9.1 or later in OBS. Click the light's words to go to **2 Choose your controller**. It replaces the separate TourBox and game controller lights.
+- The Stream Deck, OpenDeck and MIDI pictures in step 2 are now three equal cards; click anywhere on a card.
 
 ## 1.9.0 - 2026-12-19
 

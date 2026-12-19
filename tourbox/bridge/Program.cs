@@ -3087,7 +3087,8 @@ internal static class Program
                     rpc = traffic.Wrap(rpc);
                     // Presence (Midi Fadester's Fadester Desk dock): this connection's hellos, ended with the connection, and
                     // the moment Quit is asked for, before anything else of the stop.
-                    using var presence = PresenceSender.For(obs, traffic);
+                    // Its answers also feed the panel's Controller light (CONTROLLER-STATE lines), when the panel runs this bridge.
+                    using var presence = PresenceSender.For(obs, traffic, report: panelOwned ? Console.WriteLine : null);
                     using var presenceOnStop = stop.Token.Register(presence.Dispose);
                     // This connection's gate and stop state (LeaveAsync, StopConnectionAsync): the gate closes once it is left,
                     // so nothing of this desk reaches OBS after, and on the way out in any case, also when the setup throws.

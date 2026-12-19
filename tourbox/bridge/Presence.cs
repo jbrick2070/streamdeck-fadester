@@ -100,6 +100,11 @@ internal sealed class PresenceSender : IDisposable
     /** How long an answer is waited for (ObsConnection.CallKeepingConnection: no answer never closes the connection). */
     internal const int AnswerWaitMs = 4_000;
 
+    /** The line that starts what Midi Fadester says the Controller light shows (ControllerStateLine). */
+    internal const string StateMarker = "CONTROLLER-STATE ";
+    /** Where ControllerStateLine goes when it changes (the panel reads it); null prints nothing. */
+    readonly Action<string>? report;
+    string? lastReport;
     readonly Func<string, JsonObject?, Task<JsonObject>> call;
     readonly string version;
     readonly Func<bool> busy;
@@ -116,8 +121,10 @@ internal sealed class PresenceSender : IDisposable
     int sequence;
 
     internal PresenceSender(Func<string, JsonObject?, Task<JsonObject>> call, string version, Func<bool>? busy = null,
-        Func<bool>? inFlight = null, Func<int, CancellationToken, Task>? delay = null, Func<long>? nowMs = null, Func<bool>? throwOpen = null)
+        Func<bool>? inFlight = null, Func<int, CancellationToken, Task>? delay = null, Func<long>? nowMs = null, Func<bool>? throwOpen = null,
+        Action<string>? report = null)
     {
+        this.report = report;
         this.call = call; this.version = version ?? ""; this.busy = busy ?? (() => false); this.inFlight = inFlight ?? (() => false);
         this.throwOpen = throwOpen ?? (() => false);
         this.delay = delay ?? ((ms, token) => Task.Delay(ms, token));
@@ -128,9 +135,40 @@ internal sealed class PresenceSender : IDisposable
      * One connection's sender: hellos through ObsConnection.CallKeepingConnection, so one Midi Fadester never answers
      * never closes the connection, waiting for the desk's quiet.
      */
-    internal static PresenceSender For(ObsConnection obs, ObsTraffic traffic, int answerWaitMs = AnswerWaitMs) =>
+    internal static PresenceSender For(ObsConnection obs, ObsTraffic traffic, int answerWaitMs = AnswerWaitMs, Action<string>? report = null) =>
         new((request, data) => obs.CallKeepingConnection(request, data, answerWaitMs, () => traffic.ThrowOpen), CompanionVersion,
-            () => traffic.Busy, () => traffic.InFlight, throwOpen: () => traffic.ThrowOpen);
+            () => traffic.Busy, () => traffic.InFlight, throwOpen: () => traffic.ThrowOpen, report: report);
+
+    /**
+     * What one presence answer says the Controller light shows, as one line: StateMarker and a JSON object. Midi
+     * Fadester 1.9.1 and later answer with "midi" {name, connected} and "apps" {streamdeck, opendeck}: those as
+     * {"known":true,"midi":"APC40 mkII","midiOpen":true,"streamdeck":false,"opendeck":false}. An older Midi Fadester,
+     * none (600/604) or a refused hello: {"known":false}. The MIDI name is the controller chosen or open ("" for none).
+     */
+    internal static string ControllerStateLine(JsonObject? answer)
+    {
+        var data = answer?["responseData"] as JsonObject;
+        if (data?["ok"] is JsonValue ok && ok.TryGetValue<bool>(out bool fine) && fine &&
+            data["midi"] is JsonObject midi && data["apps"] is JsonObject apps)
+        {
+            static bool Flag(JsonObject o, string key) => o[key] is JsonValue v && v.TryGetValue<bool>(out bool b) && b;
+            string name = midi["name"] is JsonValue n && n.TryGetValue<string>(out string? text) ? (text ?? "").Trim() : "";
+            return StateMarker + new JsonObject
+            {
+                ["known"] = true, ["midi"] = name, ["midiOpen"] = Flag(midi, "connected"),
+                ["streamdeck"] = Flag(apps, "streamdeck"), ["opendeck"] = Flag(apps, "opendeck"),
+            }.ToJsonString();
+        }
+        return StateMarker + "{\"known\":false}";
+    }
+
+    /** Prints the line once for each change (the panel keeps the last one). */
+    void Report(string line)
+    {
+        if (report is null) return;
+        lock (gate) { if (line == lastReport) return; lastReport = line; }
+        try { report(line); } catch (Exception) { }
+    }
 
     internal Task Running { get { lock (gate) return loop ?? Task.CompletedTask; } }
 
@@ -190,8 +228,13 @@ internal sealed class PresenceSender : IDisposable
                 // The answer is not waited for: the next hello keeps its own time. Only "no such vendor / request" counts.
                 _ = sent.ContinueWith(t =>
                 {
-                    if (t.Exception?.InnerException is ObsError { Code: 600 or 604 } && Volatile.Read(ref sequence) == mine)
+                    bool missing = t.Exception?.InnerException is ObsError { Code: 600 or 604 };
+                    if (missing && Volatile.Read(ref sequence) == mine)
                         Volatile.Write(ref gap, MissingBackoffMs);
+                    // The Controller light: what this answer says, or unknown when Midi Fadester is not there. A hello
+                    // that went unanswered (a slow OBS) changes nothing.
+                    if (t.IsCompletedSuccessfully) Report(ControllerStateLine(t.Result));
+                    else if (missing) Report(ControllerStateLine(null));
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
         }
@@ -274,6 +317,13 @@ internal static class PresenceSelfTests
         Check(PresenceSender.Request("").ToJsonString() == "{\"vendorName\":\"midi-fadester\",\"requestType\":\"presence\",\"requestData\":{\"app\":\"companion\",\"ttlMs\":20000}}",
             "no version when unknown");
         Check(!string.IsNullOrWhiteSpace(PresenceSender.CompanionVersion), "a version to send");
+        // The Controller light's line: Midi Fadester 1.9.1's answer, an older one, none.
+        var full = JsonNode.Parse("{\"responseData\":{\"ok\":true,\"midi\":{\"name\":\" APC40 mkII \",\"connected\":true},\"apps\":{\"streamdeck\":true,\"opendeck\":false,\"companion\":true}}}")!.AsObject();
+        Check(PresenceSender.ControllerStateLine(full) == "CONTROLLER-STATE {\"known\":true,\"midi\":\"APC40 mkII\",\"midiOpen\":true,\"streamdeck\":true,\"opendeck\":false}",
+            "controller state " + PresenceSender.ControllerStateLine(full));
+        var older = JsonNode.Parse("{\"responseData\":{\"ok\":true,\"app\":\"companion\"}}")!.AsObject();
+        Check(PresenceSender.ControllerStateLine(older) == "CONTROLLER-STATE {\"known\":false}" &&
+              PresenceSender.ControllerStateLine(null) == "CONTROLLER-STATE {\"known\":false}", "an older or missing Midi Fadester: unknown");
         Check(PresenceSender.IntervalMs == 5000 && PresenceSender.TtlMs == 20000, "every 5 s, counting for 20 s");
 
         // Nothing before Start; the first hello at once, then every 5 s from each start; one loop for two Starts.

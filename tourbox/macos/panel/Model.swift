@@ -498,8 +498,52 @@ struct LightState: Equatable {
     }
 }
 
+/// What Midi Fadester says about the controllers that work through their own plugin (the host's CONTROLLER-STATE line,
+/// from the presence answer): the MIDI controller chosen or open, and Fadester for OBS in the Stream Deck app or OpenDeck.
+/// known is false without Midi Fadester 1.9.1 or later, or while the controls are off. As on Windows (PluginControllers).
+struct PluginControllers: Equatable {
+    var known = false, midi = "", midiOpen = false, streamDeck = false, openDeck = false
+}
+
 /// Pure header readiness state machine (mirrors Windows Readiness in tourbox/panel/ShowMe.cs).
 enum Readiness {
+    static let controllerMarker = "CONTROLLER-STATE "
+    /// The host's CONTROLLER-STATE line; nil for any other line. A line it cannot read is unknown. As on Windows.
+    static func controllerState(_ line: String) -> PluginControllers? {
+        guard line.hasPrefix(controllerMarker) else { return nil }
+        guard let data = line.dropFirst(controllerMarker.count).data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              object["known"] as? Bool == true else { return PluginControllers() }
+        var state = PluginControllers(known: true)
+        state.midi = (object["midi"] as? String ?? "").trimmingCharacters(in: .whitespaces)
+        state.midiOpen = object["midiOpen"] as? Bool == true && !state.midi.isEmpty
+        state.streamDeck = object["streamdeck"] as? Bool == true
+        state.openDeck = object["opendeck"] as? Bool == true
+        return state
+    }
+    /// A MIDI controller's name as the light shows it: at most 18 characters, then "…".
+    static func shortName(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        return trimmed.count <= 18 ? trimmed : String(trimmed.prefix(17)).trimmingCharacters(in: .whitespaces) + "\u{2026}"
+    }
+    /// The one Controller light in the strip (owner decision 2026-12-19), as on Windows (Readiness.Controller): green names
+    /// the one controller working (the TourBox light's own words) or counts two or more; with none working, the TourBox
+    /// light when it needs attention, or "MIDI: disconnected" for one open earlier in this run of the controls; else grey.
+    static func controller(tourBox: LightState, plugins: PluginControllers, midiEver: Bool) -> LightState {
+        var working: [LightState] = []
+        if tourBox.lamp == .green { working.append(tourBox) }
+        if plugins.known {
+            if plugins.midiOpen { working.append(LightState(.green, L("liCtrMidi", shortName(plugins.midi)))) }
+            if plugins.streamDeck { working.append(LightState(.green, L("liCtrDeck"))) }
+            if plugins.openDeck { working.append(LightState(.green, L("liCtrOpenDeck"))) }
+        }
+        if working.count == 1 { return working[0] }
+        if working.count > 1 { return LightState(.green, L("liCtrMany", String(working.count))) }
+        if tourBox.lamp == .amber || tourBox.lamp == .red { return tourBox }
+        if plugins.known && midiEver && !plugins.midiOpen { return LightState(.amber, L("liCtrMidiLost")) }
+        if tourBox.button != nil { return tourBox }
+        return LightState(.grey, L("liCtrNone"))
+    }
     static func obs(connected: Bool, running: Bool, problem: String?, studioOff: Bool, controlsOn: Bool) -> LightState {
         // Studio Mode off: the light's own button turns it on (it asks OBS, nothing else changes). Shown with the controls
         // on too: they start by themselves now, and Preview and the T-bar do nothing until Studio Mode is on.
@@ -1133,6 +1177,27 @@ enum ModelTests {
                   Readiness.deviceUrl("opendeck", locale: "pt-BR") == "https://jbrick2070.github.io/streamdeck-fadester/help/pt-BR/opendeck.html" &&
                   Readiness.deviceUrl("midi", locale: "ja") == "https://github.com/jbrick2070/midi-fadester/releases/latest" &&
                   L("otherTitle") == "Stream Deck, OpenDeck or MIDI" && L("otherMidi") == "MIDI controller", "Stream Deck, OpenDeck or MIDI: the links, as on Windows")
+        do {
+            // The one Controller light, as on Windows: Midi Fadester's word, the TourBox light, the MIDI controller's name.
+            let apc = Readiness.controllerState("CONTROLLER-STATE {\"known\":true,\"midi\":\"APC40 mkII\",\"midiOpen\":true,\"streamdeck\":false,\"opendeck\":false}") ?? PluginControllers()
+            let decks = Readiness.controllerState("CONTROLLER-STATE {\"known\":true,\"midi\":\"\",\"midiOpen\":false,\"streamdeck\":true,\"opendeck\":true}") ?? PluginControllers()
+            let gone = Readiness.controllerState("CONTROLLER-STATE {\"known\":true,\"midi\":\"APC40 mkII\",\"midiOpen\":false,\"streamdeck\":false,\"opendeck\":false}") ?? PluginControllers()
+            let ready = LightState(.green, L("liTbReady")), idle = LightState(.grey, L("liTbNotUsed"))
+            let closed = LightState(.amber, L("liTbClosed"), button: L("btnOpenConsole"), action: "openConsole")
+            try check(Readiness.controllerState("Music up") == nil && Readiness.controllerState("CONTROLLER-STATE {\"known\":false}") == PluginControllers() &&
+                      Readiness.controllerState("CONTROLLER-STATE nonsense") == PluginControllers() && apc.known && apc.midiOpen && apc.midi == "APC40 mkII" &&
+                      !decks.midiOpen && decks.streamDeck && decks.openDeck, "Controller light: the host's CONTROLLER-STATE line")
+            try check(Readiness.controller(tourBox: idle, plugins: PluginControllers(), midiEver: false) == LightState(.grey, "Controller: none") &&
+                      Readiness.controller(tourBox: ready, plugins: PluginControllers(), midiEver: false) == ready &&
+                      Readiness.controller(tourBox: idle, plugins: apc, midiEver: true) == LightState(.green, "MIDI: APC40 mkII") &&
+                      Readiness.controller(tourBox: ready, plugins: apc, midiEver: true) == LightState(.green, "Controllers: 2 active") &&
+                      Readiness.controller(tourBox: idle, plugins: decks, midiEver: false) == LightState(.green, "Controllers: 2 active") &&
+                      Readiness.controller(tourBox: closed, plugins: PluginControllers(), midiEver: false) == closed &&
+                      Readiness.controller(tourBox: closed, plugins: apc, midiEver: true) == LightState(.green, "MIDI: APC40 mkII") &&
+                      Readiness.controller(tourBox: idle, plugins: gone, midiEver: true) == LightState(.amber, "MIDI: disconnected") &&
+                      Readiness.controller(tourBox: idle, plugins: gone, midiEver: false) == LightState(.grey, "Controller: none") &&
+                      Readiness.shortName("Novation Launch Control XL") == "Novation Launch C\u{2026}", "Controller light: one light for every controller")
+        }
         try check(Readiness.controls(running: false, armed: false, obsConnected: false).action == "tryAgain" &&
                   Readiness.controls(running: false, armed: false, axTrusted: false, obsConnected: false).action == "grantAx", "Controls light offers Try again while OBS is not connected")
         try check(Readiness.autoStart(settingsSaved: true, settingsValid: true, remembered: nil, obsConnected: true, controlsOn: false, axReady: true) &&

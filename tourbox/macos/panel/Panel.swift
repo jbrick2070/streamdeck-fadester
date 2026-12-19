@@ -158,12 +158,44 @@ private final class PillActionButton: NSControl {
     }
 }
 
+/// A plugin controller's card in Setup step 2: a rounded, outlined button with its picture above its name.
+@MainActor private final class DeviceCardButton: NSButton {
+    private var hovering = false { didSet { needsDisplay = true } }
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 8, yRadius: 8)
+        (hovering ? NSColor.controlAccentColor.withAlphaComponent(0.10) : NSColor.controlBackgroundColor).setFill(); path.fill()
+        (hovering ? NSColor.controlAccentColor.withAlphaComponent(0.55) : NSColor.separatorColor).setStroke(); path.lineWidth = 1; path.stroke()
+        super.draw(dirtyRect)
+    }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas { removeTrackingArea(area) }
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    // The keyboard focus ring follows the card's rounded outline.
+    override var focusRingMaskBounds: NSRect { bounds }
+    override func drawFocusRingMask() { NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 8, yRadius: 8).fill() }
+}
+
 @MainActor private final class LightView: NSView {
     private let dot = LampDotView()
     private let words = NSTextField(labelWithString: "")
     private let actionButton = PillActionButton()
     private var actionId: String?
     var onAction: ((String) -> Void)?
+    /// A click on the words or the dot (the Controller light: Setup, step 2); nil for none.
+    var onWords: (() -> Void)? {
+        didSet {
+            guard onWords != nil, !wordsHooked else { return }
+            wordsHooked = true
+            for view in [words, dot] as [NSView] { view.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(wordsClicked))) }
+        }
+    }
+    private var wordsHooked = false
+    @objc private func wordsClicked() { onWords?() }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -219,7 +251,8 @@ private final class PillActionButton: NSControl {
         defer { PanelText.use(previous) }
         let candidates: [[(String, String?)]] = [
             [("liObsStudio", "btnTurnOn"), ("liObsClosed", "btnOpenObs"), ("liObsPassword", "btnShowMe"), ("liObsSetting", "btnShowMe"), ("liObsLooking", nil), ("liObsOn", nil)],
-            [("liTbOld", "btnImportNew"), ("liTbNone", "btnImport"), ("liTbMissing", "btnDownload"), ("liTbClosed", "btnOpenConsole"), ("liTbNotUsed", nil), ("liTbReady", nil), ("liTbOff", nil)],
+            [("liTbOld", "btnImportNew"), ("liTbNone", "btnImport"), ("liTbMissing", "btnDownload"), ("liTbClosed", "btnOpenConsole"), ("liTbNotUsed", nil), ("liTbReady", nil), ("liTbOff", nil),
+             ("liCtrNone", nil), ("liCtrMidiLost", nil), ("liCtrMany", nil), ("liCtrDeck", nil), ("liCtrOpenDeck", nil), ("liCtrMidi", nil)],
             [("liVjDeck", "btnShowMe"), ("liVjPort", "btnShowMe"), ("liVjWait", "btnShowMe"), ("liVjReady", nil), ("liVjOff", nil), ("liVjOn", nil)],
             [("macLiAxNeeded", "macBtnGrant"), ("liCtlOff", "btnStart"), ("liCtlOff", "btnTryAgain"), ("macLiCtlStarting", "macBtnStop"), ("liCtlWaiting", "macBtnStop"), ("liCtlOn", "macBtnStop")]
         ]
@@ -235,7 +268,9 @@ private final class PillActionButton: NSControl {
             for states in candidates {
                 var width: CGFloat = 0, chosen = LightState(.grey, "")
                 for (text, button) in states {
-                    let state = LightState(.amber, L(text), button: button.map { L($0) }, action: button == nil ? nil : "x")
+                    // The Controller light's {0}: the longest a MIDI controller's name is shown (Readiness.shortName), or a count.
+                    let words = text == "liCtrMidi" ? L(text, Readiness.shortName("Novation Launch Control XL")) : text == "liCtrMany" ? L(text, "3") : L(text)
+                    let state = LightState(.amber, words, button: button.map { L($0) }, action: button == nil ? nil : "x")
                     light.display(state)
                     let fitting = light.fittingSize.width
                     if fitting > narrowest { problems.append("\(locale): “\(L(text))” is \(Int(fitting)) points, wider than the strip (\(Int(narrowest)))") }
@@ -367,6 +402,10 @@ private final class PillActionButton: NSControl {
     private var rule = Readiness.HeaderRule()
     private var obsStartedAt = Date.distantPast, desktopRead = false
     private var vjsterPeers: Set<String> = []
+    /// What Midi Fadester last said about the plugin controllers, and whether a MIDI controller was open in this run of the controls.
+    private var plugins = PluginControllers(), midiEver = false
+    /// Setup's step 2 title, where a click on the Controller light goes.
+    private weak var stepTwo: NSView?
     private var lastSavedPreset: URL?
     private var bundledPresetHash = ""
     private var savedPresetHash: String?
@@ -667,11 +706,13 @@ private final class PillActionButton: NSControl {
             status.widthAnchor.constraint(lessThanOrEqualTo: headerCard.widthAnchor, constant: -100)
         ])
 
-        // 2. Top live readiness indicator strip (OBS, TourBox, VJster, Controls + quick Start/Stop).
+        // 2. Top live readiness indicator strip (OBS, Controller, VJster, Controls + quick Start/Stop).
         let lightsCard = RoundedCardView(fill: stripColor, radius: 6)
         for light in [obsLight, tourboxLight, vjsterLight, controlsLight] {
             light.onAction = { [weak self] action in self?.handleLightAction(action) }
         }
+        // A click on the Controller light's words: Setup, scrolled to 2 Choose your controller.
+        tourboxLight.onWords = { [weak self] in self?.showStepTwo() }
         // Wraps onto a second line when the four lights and their buttons do not fit one (agy full QA, finding 1).
         let lightsRow = FlowRowView()
         for light in [obsLight, tourboxLight, vjsterLight, controlsLight] { lightsRow.add(light) }
@@ -773,6 +814,11 @@ private final class PillActionButton: NSControl {
 
         host.line = { [weak self] text in self?.handleHostLine(text) }
         host.meter = { [weak self] text in self?.setMeter(text) }
+        host.controllers = { [weak self] said in
+            guard let self else { return }
+            self.plugins = said; if said.midiOpen { self.midiEver = true }
+            self.updateEnabled()
+        }
         host.pickedLayers = { [weak self] picks in self?.takePickedLayers(picks) }
         host.changed = { [weak self] text, _ in
             guard let self else { return }
@@ -797,6 +843,7 @@ private final class PillActionButton: NSControl {
             self.setMeter("")
             self.vjsterPeers.removeAll()
             self.vjsterPortBusy = false; self.vjsterOnDeck = false
+            self.plugins = PluginControllers(); self.midiEver = false
             self.updateEnabled()
             if self.terminating { NSApp.reply(toApplicationShouldTerminate: true); return }
             // Without VJster the host stops when OBS goes away: look for OBS again, and the next scan that reads it starts the controls,
@@ -1038,6 +1085,7 @@ private final class PillActionButton: NSControl {
         }
 
         heading(L("controllerTitle"), in: stack)
+        stepTwo = stack.arrangedSubviews.last
         subheading(L("macPresetTitle"), in: stack)
         // One button, named as on Windows (U3-23): it saves the preset to Downloads without a question, copies its
         // path, opens TourBox Console and shows where to click there.
@@ -1068,7 +1116,7 @@ private final class PillActionButton: NSControl {
         // both opening where to get that plugin (Readiness.deviceUrl; owner request 2026-12-19, as on Windows).
         subheading(L("otherTitle"), in: stack)
         paragraph(L("otherHint"), in: stack)
-        let deviceRow = horizontal(Readiness.deviceIds.map { deviceTile($0) }); deviceRow.alignment = .top; deviceRow.spacing = 18
+        let deviceRow = horizontal(Readiness.deviceIds.map { deviceTile($0) }); deviceRow.alignment = .top; deviceRow.spacing = 12
         stack.addArrangedSubview(deviceRow)
 
         // Accessibility: only the edition with the native T-bar helper asks for it (the store edition has neither).
@@ -1410,7 +1458,9 @@ private final class PillActionButton: NSControl {
             ? .current
             : (bundledPresetHash.isEmpty ? .neverSaved : LocalFiles.presetSyncState(bundledHash: bundledPresetHash, savedHash: savedPresetHash))
         obsLight.display(obsState, enabled: !scanning)
-        tourboxLight.display(tbState, enabled: true)
+        // The Controller light: every controller in one place (TourBox, a MIDI controller, Stream Deck, OpenDeck), as on Windows.
+        // Midi Fadester's word holds only while OBS answers: with OBS gone nothing more is said, so it is forgotten.
+        tourboxLight.display(Readiness.controller(tourBox: tbState, plugins: controlsOn && obsConnected ? plugins : PluginControllers(), midiEver: midiEver), enabled: true)
         vjsterLight.display(vjState, enabled: true)
         vjsterStoreRow?.isHidden = !Readiness.showsVjsterStore(peers: vjsterPeers)
         // Its Stop is unavailable while a stop or Quit waits (agy QA round 4, finding 5).
@@ -1628,6 +1678,15 @@ private final class PillActionButton: NSControl {
         }
     }
 
+    /// Setup, scrolled so 2 Choose your controller is at the top.
+    private func showStepTwo() {
+        guard let title = stepTwo else { return }
+        tabs.selectTabViewItem(at: 0)
+        for item in navigation { item.state = item.tag == 0 ? .on : .off }
+        guard let clip = title.enclosingScrollView?.contentView else { return }
+        let point = title.convert(NSPoint(x: 0, y: -8), to: clip.documentView)
+        clip.scroll(to: NSPoint(x: 0, y: max(0, point.y))); title.enclosingScrollView?.reflectScrolledClipView(clip)
+    }
     private func handleLightAction(_ action: String) {
         guard !previewMode else { return }
         switch action {
@@ -1830,6 +1889,7 @@ private final class PillActionButton: NSControl {
             }
             vjsterPeers.removeAll()
             vjsterPortBusy = false; vjsterOnDeck = false
+            plugins = PluginControllers(); midiEver = false
             try host.start(paths: paths, config: LocalFiles.settings, password: secret, mixEnabled: proposed.mixEnabled, mixOnly: proposed.mixOnly, extraSecrets: [proposed.vjsterObsToken])
             startedWith = proposed
             updateEnabled()
@@ -2033,27 +2093,22 @@ private final class PillActionButton: NSControl {
 
     /// One plugin controller in "2 Choose your controller": its picture over its name, both opening its link (tag = its index).
     private func deviceTile(_ id: String) -> NSView {
+        // A card (design review 2026-12-19: three equal cards, picture centred, name centred under it, the whole card one
+        // click and one keyboard stop), as on Windows. One NSButton, so VoiceOver, Tab and the focus ring work as for any.
         let name = id == "midi" ? L("otherMidi") : id == "opendeck" ? "OpenDeck" : "Stream Deck"
-        let index = Readiness.deviceIds.firstIndex(of: id) ?? 0
-        let link = NSButton(title: "", target: self, action: #selector(openDevice(_:)))
-        link.isBordered = false; link.tag = index
-        link.attributedTitle = NSAttributedString(string: name, attributes: [.foregroundColor: accentTextColor, .font: NSFont.systemFont(ofSize: 13), .underlineStyle: NSUnderlineStyle.single.rawValue])
-        link.setAccessibilityLabel(name)
-        link.toolTip = Readiness.deviceUrl(id, locale: PanelText.locale)
-        var views: [NSView] = []
-        if let image = NSImage(contentsOf: paths.resources.appendingPathComponent("artwork/devices/\(id).png")) {
-            let picture = NSButton(image: image, target: self, action: #selector(openDevice(_:)))
-            picture.isBordered = false; picture.imageScaling = .scaleProportionallyUpOrDown; picture.tag = index
-            picture.toolTip = link.toolTip
-            // The name below is the tile's one control for VoiceOver and Tab; the picture is for the mouse only.
-            picture.setAccessibilityElement(false); picture.refusesFirstResponder = true
-            picture.widthAnchor.constraint(equalToConstant: 112).isActive = true
-            picture.heightAnchor.constraint(equalToConstant: 70).isActive = true
-            views.append(picture)
+        let card = DeviceCardButton(title: "", target: self, action: #selector(openDevice(_:)))
+        card.isBordered = false; card.tag = Readiness.deviceIds.firstIndex(of: id) ?? 0
+        let centred = NSMutableParagraphStyle(); centred.alignment = .center
+        card.attributedTitle = NSAttributedString(string: name, attributes: [.foregroundColor: accentTextColor, .font: NSFont.systemFont(ofSize: 12.5, weight: .semibold), .paragraphStyle: centred])
+        if let original = NSImage(contentsOf: paths.resources.appendingPathComponent("artwork/devices/\(id).png")), let image = original.copy() as? NSImage {
+            image.size = NSSize(width: 104, height: 65) // the artwork's 16:10, drawn from its full 320 × 200 pixels
+            card.image = image; card.imagePosition = .imageAbove; card.imageScaling = .scaleNone
         }
-        views.append(link)
-        let tile = NSStackView(views: views); tile.orientation = .vertical; tile.alignment = .leading; tile.spacing = 4
-        return tile
+        card.setAccessibilityLabel(name)
+        card.toolTip = Readiness.deviceUrl(id, locale: PanelText.locale)
+        card.widthAnchor.constraint(equalToConstant: 150).isActive = true
+        card.heightAnchor.constraint(equalToConstant: 112).isActive = true
+        return card
     }
 
     @objc private func openDevice(_ sender: NSButton) {

@@ -89,6 +89,8 @@ namespace Fadester.TourBox {
         if (!(button.FlatStyle == FlatStyle.Flat && (Is(button.BackColor, accent) || Is(button.BackColor, stop)))) {
           button.FlatStyle = FlatStyle.Flat; button.UseVisualStyleBackColor = false; button.BackColor = Raised; button.ForeColor = Text;
           button.FlatAppearance.BorderColor = Line; button.FlatAppearance.BorderSize = 1;
+          // A light hover or press face (Setup's controller cards) would put light text on near-white.
+          button.FlatAppearance.MouseOverBackColor = Field; button.FlatAppearance.MouseDownBackColor = Selected;
         }
       } else if (grid != null) {
         grid.BackgroundColor = Back; grid.GridColor = Line; grid.BorderStyle = BorderStyle.FixedSingle; grid.EnableHeadersVisualStyles = false;

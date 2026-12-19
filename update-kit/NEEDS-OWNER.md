@@ -7,10 +7,10 @@ The [public Suite](https://github.com/jbrick2070/streamdeck-fadester/releases/ta
 Apple validation returned 90255 because the installer's payload included files readable only by root. The corrected bundle passed signature and package permissions checks. SSH could not access the installer signing key. In the logged-in Mac Terminal, run this once.
 
 ```bash
-bash ~/fadester-ci/v1.9.0-7809620/repackage-store.sh
+bash ~/fadester-ci/fix190.sh
 ```
 
-The script signs the corrected package, checks the certificate and file permissions, and records its SHA-256 in `store-readable.ok`. A repeat run verifies that receipt. Use `~/fadester-ci/v1.9.0-7809620/out/Fadester-Companion-1.9.0-Mac-App-Store.pkg` only after its SHA-256 matches `store-readable.ok`. The same path holds the rejected package until signing succeeds. Validate with Apple, upload 1.9.0 build 3, confirm processing, attach it to the existing version, and submit for review. Check the review status. The [review notes](../tourbox/macos/panel/store/LISTING.md) describe the OBS setup and keyboard shortcuts. The App Store Connect API is configured on the Mac. Keep credentials there.
+This runs `repackage-store.sh` in the release directory and prints **READY FOR APPLE** on success. The script signs the corrected package, checks the certificate and file permissions, and records its SHA-256 in `store-readable.ok`. A repeat run verifies that receipt. Use `~/fadester-ci/v1.9.0-7809620/out/Fadester-Companion-1.9.0-Mac-App-Store.pkg` only after its SHA-256 matches `store-readable.ok`. The same path holds the rejected package until signing succeeds. Validate with Apple, upload 1.9.0 build 3, confirm processing, attach it to the existing version, and submit for review. Check the review status. The [review notes](../tourbox/macos/panel/store/LISTING.md) describe the OBS setup and keyboard shortcuts. The App Store Connect API is configured on the Mac. Keep credentials there.
 
 ## Store submissions
 
@@ -34,7 +34,7 @@ Google requires the publisher to complete **Verify it’s you** in the Chrome We
 
 ### Microsoft Store · Fadester Companion
 
-- Submission 13 for product `9PN7D3P2X7F4` is in certification in [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9PN7D3P2X7F4/overview). The uploaded package is `C:\streamdeck-fadester\release\v1.9.0\assets\FadesterCompanion_1.9.0.0_x64.msix`. All 13 What’s New fields were verified. It will publish automatically after approval. Do not create another submission for this build.
+- Submission 13 for product `9PN7D3P2X7F4` is live according to [Partner Center](https://partner.microsoft.com/en-us/dashboard/products/9PN7D3P2X7F4/overview). The uploaded package is `C:\streamdeck-fadester\release\v1.9.0\assets\FadesterCompanion_1.9.0.0_x64.msix`. All 13 What’s New fields were verified. It published automatically after approval. Do not create another submission for this build.
 - [English listing and certification notes](../tourbox/store/LISTING.md) · [12 additional listings](../tourbox/store/LISTING-translations.md) · [Artwork](../tourbox/store/listing/). Keep the runFullTrust explanation. Store builds have no GitHub update switch.
 - For the [packaged app submission API](https://learn.microsoft.com/en-us/windows/uwp/monetize/create-and-manage-submissions-using-windows-store-services), associate an Entra application with this Partner Center account, grant submission access and configure its tenant, client ID and credential in private storage.
 

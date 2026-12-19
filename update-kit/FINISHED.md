@@ -8,9 +8,8 @@
 
 ## Store status
 
-
 - **Mac App Store** — The previous 1.8.4 review was withdrawn at the owner’s request. No live release was removed. The 1.9.0 record retains all 13 localizations, three English screenshots and automatic release after approval. Apple validation rejected build 3’s initial installer for restrictive file permissions (90255). The repaired bundle passed a local packaging check. The corrected installer still needs signing from the logged-in Mac session. No 1.9.0 Store build has been uploaded.
-- **Microsoft Store** — Partner Center accepted Fadester Companion submission 13 for certification with `FadesterCompanion_1.9.0.0_x64.msix`. All 13 saved What’s New fields matched the release copy. Automatic publication after approval remains enabled.
+- **Microsoft Store** — Partner Center confirmed that [Fadester Companion](https://apps.microsoft.com/detail/9PN7D3P2X7F4) submission 13 is live with `FadesterCompanion_1.9.0.0_x64.msix`. All 13 saved What’s New fields matched the release copy. The update published automatically after certification.
 - **Chrome Web Store** — The VJster 1.9.0 ZIP is ready. The developer dashboard requires a fresh Google identity check before upload.
 - **Elgato Marketplace** — Maker Console disabled new versions for the holiday pause. Fadester for OBS 1.8.3 remains published. The 1.9.0 package is ready for the next submission window.
 

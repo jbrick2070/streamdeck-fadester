@@ -56,7 +56,7 @@ For a compact card, open **General HUD** at the top right of Console (it starts 
 
 - **Auto Switch off** (recommended): one preset serves every application in front, OBS, Chrome or anything else. The controls start by themselves at launch, OBS or not, unless you pressed **Stop** last time.
 - **Auto Switch on:** Console picks a preset by the application in front, and the TourBox does nothing in front of an application without a linked preset. Link the preset to OBS, and to Google Chrome too to control videos with Chrome in front. The yellow “bring OBS to the front” strip appears only in this case.
-- **Preset updates.** A new Fadester Companion can ship a new preset (older presets put the whole mix level on the Knob; now it rides the video speed). If Console holds an older copy, the **TourBox** light turns amber: **TourBox: old preset**. Click **Import new preset** and import it into the existing **OBS Fadester for TourBox** preset with that preset’s own menu **Import**, which keeps any link you gave it. The light turns green once Console holds no older copy.
+- **Preset updates.** A new Fadester Companion can ship a new preset (older presets put the whole mix level on the Knob; now it rides the video speed). If Console holds an older copy, the **Controller** light turns amber: **TourBox: old preset**. Click **Import new preset** and import it into the existing **OBS Fadester for TourBox** preset with that preset’s own menu **Import**, which keeps any link you gave it. The light turns green once Console holds no older copy.
 
 ## Fade the whole mix
 

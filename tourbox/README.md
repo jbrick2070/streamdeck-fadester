@@ -33,7 +33,7 @@ With a full-size TourBox, Scroll puts the next scene in Preview, the flat Dial d
 
 1. **Import the preset.** In Fadester Companion click **Import into TourBox Console**: it copies the preset’s path (in your language) and opens TourBox Console. In Console click **Import** beside **Preset List** and paste the path. Import one language only. Do not double-click the `.tb` file: Windows has no app for it.
 2. **Select it.** In Console turn **Auto Switch** off and select **OBS Fadester for TourBox**, so it works whichever application is in front. (Or keep Auto Switch on and link the preset to OBS.)
-3. **Check the lights.** The controls start by themselves; if the **Controls** light says *off*, click **Start** beside it. The **TourBox** light is green once Console holds the preset; amber *preset not imported* has an **Import** button. (With Auto Switch on, bring OBS to the front.)
+3. **Check the lights.** The controls start by themselves; if the **Controls** light says *off*, click **Start** beside it. The **Controller** light reads *TourBox: ready* once Console holds the preset; amber *TourBox: preset not imported* has an **Import** button. (With Auto Switch on, bring OBS to the front.)
 
 OBS needs the same as for the controller: the WebSocket server with authentication, **Studio Mode**, a **Fade** among the scene transitions (it need not be the selected one) and, without Midi Fadester 1.7.0 or later in OBS, the main window with its white T-bar visible; the manual fader targets OBS Studio **33.x**, or any OBS with Midi Fadester 1.7.0 or later. To change languages, select the existing preset and use its own menu’s **Import**.
 
@@ -43,7 +43,7 @@ The Knob’s video speed, play and pause work in Chrome whether or not OBS is op
 
 ### Updating the preset
 
-When the **TourBox** light reads **TourBox: old preset**, click **Import new preset** and import it into the existing preset with that preset’s own menu **Import**. Details: [REFERENCE.md](REFERENCE.md#auto-switch-and-preset-updates).
+When the **Controller** light reads **TourBox: old preset**, click **Import new preset** and import it into the existing preset with that preset’s own menu **Import**. Details: [REFERENCE.md](REFERENCE.md#auto-switch-and-preset-updates).
 
 ## Rehearse the first throw
 

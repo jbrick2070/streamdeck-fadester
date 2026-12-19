@@ -62,6 +62,58 @@ def icon(name):
         rect(2, 2, 60, 60, INK, LINE, 13, 2), glyph(name, 11.5, 11.5, 1.7, color)])
 
 
+# The Fadester Help home's device tiles (scripts/help/build-help.ts), for Fadester Companion's "2 Choose your controller".
+# The Help site styles them by class; here each class becomes fixed colours from its dark theme (docs/help-src/templates/help.css).
+DEVICE_CLASSES = {
+    "dev-body": 'fill="#0e0a14"', "dev-key": 'fill="#2a2036" stroke="#3d2f4f" stroke-width="1.5"',
+    "dev-dial-top": 'fill="#45355c"', "dev-line": 'fill="none" stroke="#3d2f4f" stroke-width="3" stroke-linecap="round"',
+    "hl": 'fill="#f97316"', "ac": 'fill="#9146ff"', "ac2": 'fill="#c084fc"',
+    "win-panel": 'fill="#1a1226" stroke="#46345f" stroke-width="1.2"', "win-btn": 'fill="#3a2b52"',
+}
+
+
+def _keys(xs, ys, w, h, radius, cls="dev-key"):
+    return "".join(f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}"/>' for y in ys for x in xs)
+
+
+DEVICES = {
+    "midi": ("MIDI controller", "Faders, knobs and pads on a MIDI controller.",
+             '<rect class="dev-body" x="8" y="8" width="144" height="84" rx="12"/>'
+             + "".join(f'<rect class="{c}" x="{18 + 17 * i}" y="16" width="14" height="8" rx="2"/>'
+                       for i, c in enumerate(["ac", "dev-key", "hl", "dev-key", "ac2", "dev-key", "dev-key"]))
+             + "".join(f'<rect class="{c}" x="{18 + 17 * i}" y="27" width="14" height="8" rx="2"/>'
+                       for i, c in enumerate(["dev-key", "hl", "dev-key", "ac", "dev-key", "dev-key", "ac2"]))
+             + '<circle class="dev-dial-top" cx="143" cy="22" r="5"/>'
+             '<path class="dev-line" d="M25 44v32M42 44v32M59 44v32M76 44v32M93 44v32M110 44v32M127 44v32M143 40v36"/>'
+             + "".join(f'<rect class="ac2" x="{x}" y="{y}" width="10" height="6" rx="2"/>'
+                       for x, y in [(20, 60), (37, 50), (54, 64), (71, 54), (88, 48), (105, 62), (122, 56)])
+             + '<rect class="hl" x="138" y="50" width="10" height="6" rx="2"/>'
+             '<path class="dev-line" d="M58 84h44"/><rect class="hl" x="74" y="80" width="12" height="8" rx="2"/>'),
+    "stream-deck": ("Stream Deck", "A Stream Deck with three rows of keys.",
+                    '<rect class="dev-body" x="16" y="8" width="128" height="84" rx="14"/>'
+                    + _keys([26, 49, 72, 95, 118], [18, 41, 64], 18, 18, 4)
+                    + _keys([29, 52, 75, 98, 121], [30, 53], 12, 3, 1.5, "ac")
+                    + _keys([29, 52, 75, 98], [76], 12, 3, 1.5, "hl")),
+    "opendeck": ("OpenDeck", "OpenDeck's window beside a deck of keys.",
+                 '<rect class="win-panel" x="10" y="10" width="140" height="80" rx="12"/>'
+                 '<rect class="win-btn" x="18" y="18" width="38" height="64" rx="7"/>'
+                 '<rect class="dev-body" x="66" y="24" width="76" height="52" rx="10"/>'
+                 + _keys([73, 94, 115], [31, 52], 16, 16, 4)
+                 + "".join(f'<rect class="{c}" x="{x}" y="{y}" width="10" height="3" rx="1.5"/>'
+                           for x, y, c in [(76, 42, "ac"), (97, 42, "ac"), (118, 42, "hl"), (76, 63, "hl"), (97, 63, "ac2")])
+                 + '<rect class="ac" x="24" y="26" width="26" height="6" rx="3"/>'
+                 '<rect class="win-panel" x="24" y="38" width="22" height="5" rx="2.5"/>'
+                 '<rect class="win-panel" x="24" y="48" width="26" height="5" rx="2.5"/>'),
+}
+
+
+def device(name):
+    label, desc, body = DEVICES[name]
+    for cls, attrs in DEVICE_CLASSES.items():
+        body = body.replace(f'class="{cls}"', attrs)
+    return svg(320, 200, "160 100", label, desc, [body])
+
+
 def wordmark():
     # Three rising fader stems, each with its own crossbar.
     return [line(60, 48, 60, 79, WARM, 3), line(69, 48, 69, 79, COOL, 3), line(78, 48, 78, 79, PAPER, 3),
@@ -118,6 +170,7 @@ def main():
     args = cli.parse_args()
     assets = {"master-cover": cover()}
     assets.update({f"icons/{key}": icon(key) for key in GLYPHS})
+    assets.update({f"devices/{key}": device(key) for key in DEVICES})
     for stem, content in assets.items():
         source = HERE / (stem + ".svg")
         image = HERE / (stem + ".png")
@@ -135,7 +188,7 @@ def main():
             with pymupdf.open(stream=content.encode(), filetype="svg") as document:
                 page = document[0]
                 scale = pymupdf.Matrix(size[0] / page.rect.width, size[1] / page.rect.height)
-                page.get_pixmap(matrix=scale, alpha=stem.startswith("icons/")).save(str(image))
+                page.get_pixmap(matrix=scale, alpha=stem.startswith(("icons/", "devices/"))).save(str(image))
         print(f"{stem}  {size[0]} x {size[1]}")
 
 

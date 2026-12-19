@@ -524,6 +524,17 @@ namespace Fadester.TourBox {
         w.ToggleFold(w.vjFold); w.ToggleFold(w.obsFold); w.ToggleFold(w.obsFold);
         if (w.FoldsToRemember().Length!=1 || w.FoldsToRemember()[0]!="obs") throw new Exception("setup folds: the user's own opening is saved, a closing is not");
       }
+      // Stream Deck, OpenDeck or MIDI (owner request 2026-12-19): in step 2, after TourBox and before step 3, one picture and
+      // name per plugin controller, each opening its link, in every language. (build.ps1 checks the pictures ship.)
+      foreach (var locale in PanelText.AllLocales) using (var w = new PanelWindow(new PanelText(locale), true)) {
+        var lt=new PanelText(locale);
+        var names=w.deviceLinks.Select(l=>l.Text).ToArray(); var urls=w.deviceLinks.Select(l=>(string)l.Tag).ToArray();
+        if (String.Join("|",names)!="Stream Deck|OpenDeck|"+lt.Get("otherMidi") ||
+            String.Join("|",urls)!=String.Join("|",Readiness.DeviceIds.Select(id=>Readiness.DeviceUrl(id,lt.Locale)))) throw new Exception("Stream Deck, OpenDeck or MIDI: the tiles, "+locale);
+        var labels=w.body.Controls.OfType<Label>().Select(l=>l.Text).ToList();
+        int other=labels.IndexOf(lt.Get("otherTitle")), tour=labels.IndexOf("TourBox"), cue=labels.IndexOf(lt.Get("cueTitle"));
+        if (other<0 || !(tour<other && other<cue) || labels[other+1]!=lt.Get("otherHint")) throw new Exception("Stream Deck, OpenDeck or MIDI: its place in step 2, "+locale);
+      }
       // Add VJster to Chrome (owner decision 2026-11-30): under the VJster title, outside its fold, its link words the
       // Suite Setup's tick box in each language; shown while VJster is not connected, hidden while it is.
       foreach (var locale in PanelText.AllLocales) using (var w = new PanelWindow(new PanelText(locale), true)) {
@@ -1064,6 +1075,12 @@ namespace Fadester.TourBox {
       Hint(body,text.Get("importHint"));
       Hint(body,text.Get("importAutoHint"));
       EndFold(body,tbFold);
+      // Stream Deck, OpenDeck or MIDI: each works through its own plugin, so each is a Fadester Help picture that opens where
+      // to get that plugin (Readiness.DeviceUrl; owner request 2026-12-19).
+      SubTitle(body,text.Get("otherTitle")); Hint(body,text.Get("otherHint"));
+      var deviceRow=new FlowLayoutPanel {AutoSize=true,WrapContents=true,Margin=new Padding(0,0,0,4)};
+      foreach(var id in Readiness.DeviceIds) deviceRow.Controls.Add(DeviceTile(id));
+      body.Controls.Add(deviceRow);
       Title(body,text.Get("cueTitle"));
       Hint(body,text.Get("cueShort"));
       var cueFold=BeginFold(body,"cue",null);
@@ -1794,6 +1811,23 @@ namespace Fadester.TourBox {
         if(c!="LB" && s.Length>0) m["LB+"+c]=s;
       }
       return m;
+    }
+    // One plugin controller in "2 Choose your controller": its picture over its name, both opening its link.
+    readonly List<LinkLabel> deviceLinks=new List<LinkLabel>();
+    Control DeviceTile(string id){
+      string name=id=="midi"?text.Get("otherMidi"):id=="opendeck"?"OpenDeck":"Stream Deck", url=Readiness.DeviceUrl(id,text.Locale);
+      var tile=new FlowLayoutPanel {FlowDirection=FlowDirection.TopDown,AutoSize=true,WrapContents=false,Margin=new Padding(3,2,14,2)};
+      string p=Path.Combine(folder,"artwork","devices",id+".png");
+      if(File.Exists(p)){
+        Image picture; using(var original=Image.FromFile(p)){picture=new Bitmap(original);} // full size: Zoom keeps it sharp at any display scale
+        var box=new PictureBox {Image=picture,Size=new Size(112,70),SizeMode=PictureBoxSizeMode.Zoom,Cursor=Cursors.Hand,Margin=new Padding(0),AccessibleName=name};
+        box.Click+=delegate { OpenPath(url); }; box.Disposed+=delegate { picture.Dispose(); };
+        tile.Controls.Add(box);
+      }
+      var link=new LinkLabel {Text=name,AutoSize=true,UseMnemonic=false,LinkColor=accent,ActiveLinkColor=navy,LinkBehavior=LinkBehavior.HoverUnderline,TabStop=true,Margin=new Padding(0,2,0,0),Tag=url};
+      link.LinkClicked+=delegate { OpenPath(url); };
+      tile.Controls.Add(link); deviceLinks.Add(link);
+      return tile;
     }
     Image Glyph(string action){
       string category;

@@ -82,6 +82,7 @@ if($LASTEXITCODE){throw 'Packaged Windows offline help link/fragment check faile
 $art=Join-Path $PSScriptRoot 'artwork'
 foreach($bank in $map.presets.PSObject.Properties.Name){foreach($ext in 'svg','png'){if(!(Test-Path -LiteralPath (Join-Path $art "$bank-cover.$ext"))){throw "Missing $bank cover ($ext)."}}}
 foreach($id in 'scenes','fade','audio','media','overlay','capture','transition','diagnostics'){if(!(Test-Path -LiteralPath (Join-Path $art "icons/$id.png"))){throw "Missing action icon $id."}}
+foreach($id in 'stream-deck','opendeck','midi'){if(!(Test-Path -LiteralPath (Join-Path $art "devices/$id.png"))){throw "Missing controller picture $id."}}
 Copy-Item -LiteralPath $art -Destination (Join-Path $bundle 'artwork') -Recurse
 Copy-Item -LiteralPath $art -Destination (Join-Path $sources 'artwork') -Recurse
 # GALLERY.txt (the notes for TourBox's preset gallery) is not for the person who downloads the ZIP: it goes with the source below.

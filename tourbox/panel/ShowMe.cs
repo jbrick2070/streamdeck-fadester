@@ -128,6 +128,22 @@ namespace Fadester.TourBox {
     /** VJster's Chrome Web Store page (Fadester Suite Setup's VjsterStoreUrl); no ?hl=, the store picks its own language. */
     internal const string VjsterStoreUrl = "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb";
     /**
+     * "2 Choose your controller" also names the controllers that work through their own plugin (owner request 2026-12-19),
+     * each a Fadester Help picture (artwork/devices/<id>.png) that opens a link which does not go stale: Fadester for OBS on
+     * the Elgato Marketplace, the OpenDeck help page in this language, Midi Fadester's latest GitHub release. As on the Mac.
+     */
+    internal static readonly string[] DeviceIds = { "stream-deck", "opendeck", "midi" };
+    internal const string StreamDeckUrl = "https://marketplace.elgato.com/product/fadester-for-obs-5b595330-d74f-4619-9d25-568589d07222";
+    internal const string MidiFadesterUrl = "https://github.com/jbrick2070/midi-fadester/releases/latest";
+    internal static string DeviceUrl(string id, string locale) {
+      switch (id) {
+        case "stream-deck": return StreamDeckUrl;
+        case "opendeck": return PanelText.HelpSite + locale + "/opendeck.html";
+        case "midi": return MidiFadesterUrl;
+        default: throw new ArgumentException("No such device: " + id);
+      }
+    }
+    /**
      * Whether the VJster section shows "Don't have VJster yet? Add VJster to Chrome" (owner decision 2026-11-30): while the
      * Chrome extension is not connected (Chrome may just be closed, so it never says VJster is missing), hidden once it is.
      * Only the Chrome extension ("browser") counts: the OBS video page says nothing about VJster being in Chrome. As on the Mac.
@@ -335,6 +351,12 @@ namespace Fadester.TourBox {
           VjsterStoreLine("Don't have VJster yet?", "Add VJster to Chrome") != "Don't have VJster yet? Add VJster to Chrome" ||
           VjsterStoreLine("还没有 VJster？", "将 VJster 添加到 Chrome") != "还没有 VJster？将 VJster 添加到 Chrome")
         throw new InvalidOperationException("Add VJster to Chrome");
+      // The plugin controllers' links: no version or language in a store link, so none goes stale; OpenDeck's help in this language.
+      if (String.Join(",", DeviceIds) != "stream-deck,opendeck,midi" ||
+          DeviceUrl("stream-deck", "de") != "https://marketplace.elgato.com/product/fadester-for-obs-5b595330-d74f-4619-9d25-568589d07222" ||
+          DeviceUrl("opendeck", "pt-BR") != "https://jbrick2070.github.io/streamdeck-fadester/help/pt-BR/opendeck.html" ||
+          DeviceUrl("midi", "ja") != "https://github.com/jbrick2070/midi-fadester/releases/latest")
+        throw new InvalidOperationException("Stream Deck, OpenDeck or MIDI: the links");
       // Download Fadester Suite Setup: hidden until the PC was read and once every part is there; shown while one is missing.
       var all = new SuiteParts { Known = true, MidiFadester = true, Playlister = true, StreamDeck = true, StreamDeckPlugin = true, OpenDeck = true, OpenDeckPlugin = true };
       var noDecks = new SuiteParts { Known = true, MidiFadester = true, Playlister = true };

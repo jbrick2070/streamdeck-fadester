@@ -1037,7 +1037,7 @@ private final class PillActionButton: NSControl {
             stack.addArrangedSubview(button(L("macGetPlugins"), #selector(getPlugins)))
         }
 
-        heading(L("macControllerTitle"), in: stack)
+        heading(L("controllerTitle"), in: stack)
         subheading(L("macPresetTitle"), in: stack)
         // One button, named as on Windows (U3-23): it saves the preset to Downloads without a question, copies its
         // path, opens TourBox Console and shows where to click there.
@@ -1063,6 +1063,13 @@ private final class PillActionButton: NSControl {
         let downloadConsoleBtn = button(L("macDownloadConsole"), #selector(downloadTourBoxConsole))
         let presetSquareBtn = button(L("macPresetSquare"), #selector(openPresetSquare))
         presetPart.content.addArrangedSubview(horizontal([label(L("macTourBoxInfo"), small: true), downloadConsoleBtn, presetSquareBtn]))
+
+        // Stream Deck, OpenDeck or MIDI: each works through its own plugin, so each is a Fadester Help picture over its name,
+        // both opening where to get that plugin (Readiness.deviceUrl; owner request 2026-12-19, as on Windows).
+        subheading(L("otherTitle"), in: stack)
+        paragraph(L("otherHint"), in: stack)
+        let deviceRow = horizontal(Readiness.deviceIds.map { deviceTile($0) }); deviceRow.alignment = .top; deviceRow.spacing = 18
+        stack.addArrangedSubview(deviceRow)
 
         // Accessibility: only the edition with the native T-bar helper asks for it (the store edition has neither).
         if paths.edition.usesAccessibility {
@@ -2022,6 +2029,39 @@ private final class PillActionButton: NSControl {
         NSWorkspace.shared.open(url)
         setStatus(L("consoleDownloadOpened"))
         note(L("consoleDownloadOpened") + " https://www.tourboxtech.com/en/downloads/")
+    }
+
+    /// One plugin controller in "2 Choose your controller": its picture over its name, both opening its link (tag = its index).
+    private func deviceTile(_ id: String) -> NSView {
+        let name = id == "midi" ? L("otherMidi") : id == "opendeck" ? "OpenDeck" : "Stream Deck"
+        let index = Readiness.deviceIds.firstIndex(of: id) ?? 0
+        let link = NSButton(title: "", target: self, action: #selector(openDevice(_:)))
+        link.isBordered = false; link.tag = index
+        link.attributedTitle = NSAttributedString(string: name, attributes: [.foregroundColor: accentTextColor, .font: NSFont.systemFont(ofSize: 13), .underlineStyle: NSUnderlineStyle.single.rawValue])
+        link.setAccessibilityLabel(name)
+        link.toolTip = Readiness.deviceUrl(id, locale: PanelText.locale)
+        var views: [NSView] = []
+        if let image = NSImage(contentsOf: paths.resources.appendingPathComponent("artwork/devices/\(id).png")) {
+            let picture = NSButton(image: image, target: self, action: #selector(openDevice(_:)))
+            picture.isBordered = false; picture.imageScaling = .scaleProportionallyUpOrDown; picture.tag = index
+            picture.toolTip = link.toolTip
+            // The name below is the tile's one control for VoiceOver and Tab; the picture is for the mouse only.
+            picture.setAccessibilityElement(false); picture.refusesFirstResponder = true
+            picture.widthAnchor.constraint(equalToConstant: 112).isActive = true
+            picture.heightAnchor.constraint(equalToConstant: 70).isActive = true
+            views.append(picture)
+        }
+        views.append(link)
+        let tile = NSStackView(views: views); tile.orientation = .vertical; tile.alignment = .leading; tile.spacing = 4
+        return tile
+    }
+
+    @objc private func openDevice(_ sender: NSButton) {
+        guard !previewMode, Readiness.deviceIds.indices.contains(sender.tag) else { return }
+        let address = Readiness.deviceUrl(Readiness.deviceIds[sender.tag], locale: PanelText.locale)
+        guard let url = URL(string: address) else { return }
+        NSWorkspace.shared.open(url)
+        note(address)
     }
 
     /// Add VJster to Chrome: VJster's Chrome Web Store page in the default browser (the Suite Setup's tick box opens the same page).

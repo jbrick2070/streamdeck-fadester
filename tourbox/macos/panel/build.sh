@@ -31,7 +31,7 @@ if [[ "$mode" == --ui-only ]]; then app="$PWD/build/Fadester Companion UI Previe
 if [[ "$store" == 1 ]]; then app="$PWD/build/store/Fadester Companion.app"; rm -rf "$app"; fi
 python="${PYTHON:-python3}"
 resources="$app/Contents/Resources"
-mkdir -p "$app/Contents/MacOS" "$resources/presets" "$resources/artwork/icons"
+mkdir -p "$app/Contents/MacOS" "$resources/presets" "$resources/artwork/icons" "$resources/artwork/devices"
 cp Info.plist "$app/Contents/Info.plist"
 # What macOS shows when it asks for the Downloads folder, in the suite's 13 languages (lproj/<language>.lproj/InfoPlist.strings).
 for folder in lproj/*.lproj; do
@@ -64,6 +64,7 @@ done
 rm -rf "$localized_presets" "$localized_mac"
 cp "$repo/tourbox/presets/macos/OBS Fadester for TourBox.tb" "$resources/presets/"
 cp "$repo/tourbox/artwork/icons/"*.png "$resources/artwork/icons/"
+for device in stream-deck opendeck midi; do cp "$repo/tourbox/artwork/devices/$device.png" "$resources/artwork/devices/"; done
 icon_src="$repo/tourbox/store/assets/Square44x44Logo.targetsize-256.png"
 if [[ -f "$icon_src" ]]; then
   iconset="$PWD/build/AppIcon.iconset"

@@ -4,6 +4,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+### Fadester Companion
+
+#### Added
+- **Setup, 2 Choose your controller: Stream Deck, OpenDeck or MIDI.** After TourBox, a picture for each, as on Fadester Help. Click one to get its plugin: Fadester for OBS on the Elgato Marketplace, the OpenDeck help page, or the latest Midi Fadester release. On the Mac, step 2 is now called **2 Choose your controller**, as on Windows.
+
 ## 1.9.0 - 2026-12-19
 
 Fadester for OBS and Fadester Companion (outside the app stores) can tell you when a newer version is out, and VJster gets the fixes from its 2026-12-18 review. Fadester Suite Setup 1.9.0 brings Midi Fadester 1.9.0 and Playlister 1.10.0, on Windows and Mac.

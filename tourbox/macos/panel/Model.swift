@@ -687,6 +687,19 @@ enum Readiness {
 
     /// VJster's Chrome Web Store page (Fadester Suite Setup's VjsterStoreUrl); no ?hl=, the store picks its own language. As on Windows.
     static let vjsterStoreUrl = "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb"
+    /// "2 Choose your controller" also names the controllers that work through their own plugin (owner request 2026-12-19),
+    /// each a Fadester Help picture (artwork/devices/<id>.png) that opens a link which does not go stale: Fadester for OBS on
+    /// the Elgato Marketplace, the OpenDeck help page in this language, Midi Fadester's latest GitHub release. As on Windows.
+    static let deviceIds = ["stream-deck", "opendeck", "midi"]
+    static let streamDeckUrl = "https://marketplace.elgato.com/product/fadester-for-obs-5b595330-d74f-4619-9d25-568589d07222"
+    static let midiFadesterUrl = "https://github.com/jbrick2070/midi-fadester/releases/latest"
+    static func deviceUrl(_ id: String, locale: String) -> String {
+        switch id {
+        case "stream-deck": return streamDeckUrl
+        case "opendeck": return RuntimePaths.helpSite + locale + "/opendeck.html"
+        default: return midiFadesterUrl
+        }
+    }
     /// Whether the VJster section shows "Don't have VJster yet? Add VJster to Chrome" (owner decision 2026-11-30): while the
     /// Chrome extension is not connected (Chrome may just be closed, so it never says VJster is missing), hidden once it is.
     /// Only the Chrome extension ("browser") counts: the OBS video page says nothing about VJster being in Chrome. As on Windows.
@@ -1115,6 +1128,11 @@ enum ModelTests {
                   Readiness.showsVjsterStore(peers: ["obs"]) &&
                   Readiness.vjsterStoreUrl == "https://chromewebstore.google.com/detail/daohboebokfmamkblejcpbblfnaijgnb" &&
                   L("vjsterStoreLead") == "Don't have VJster yet?" && L("vjsterStoreLink") == "Add VJster to Chrome", "Add VJster to Chrome: shown until VJster is connected, the store page")
+        try check(Readiness.deviceIds == ["stream-deck", "opendeck", "midi"] &&
+                  Readiness.deviceUrl("stream-deck", locale: "de") == "https://marketplace.elgato.com/product/fadester-for-obs-5b595330-d74f-4619-9d25-568589d07222" &&
+                  Readiness.deviceUrl("opendeck", locale: "pt-BR") == "https://jbrick2070.github.io/streamdeck-fadester/help/pt-BR/opendeck.html" &&
+                  Readiness.deviceUrl("midi", locale: "ja") == "https://github.com/jbrick2070/midi-fadester/releases/latest" &&
+                  L("otherTitle") == "Stream Deck, OpenDeck or MIDI" && L("otherMidi") == "MIDI controller", "Stream Deck, OpenDeck or MIDI: the links, as on Windows")
         try check(Readiness.controls(running: false, armed: false, obsConnected: false).action == "tryAgain" &&
                   Readiness.controls(running: false, armed: false, axTrusted: false, obsConnected: false).action == "grantAx", "Controls light offers Try again while OBS is not connected")
         try check(Readiness.autoStart(settingsSaved: true, settingsValid: true, remembered: nil, obsConnected: true, controlsOn: false, axReady: true) &&

@@ -28,6 +28,7 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 #### Added
 - Once a day, Fadester for OBS asks GitHub for the number of its newest release (on by default; nothing else is sent). The settings pages show it from the next change on.
 - The settings pages show "Fadester for OBS <version> is out. Download" when GitHub has a newer release, and a switch **Check for updates once a day** to turn the check off (13 languages).
+- The requirements, README, START-HERE and the privacy page say what the update check sends and how to turn it off.
 
 ### Fadester Companion and Suite Setup
 

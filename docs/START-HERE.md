@@ -1,6 +1,6 @@
 # Fadester Suite: Start Here
 
-Which pieces of the Fadester Suite to install for your hardware, and how to set up OBS Studio once. Everything runs on your own computer (`127.0.0.1` loopback only, no cloud accounts, no analytics).
+Which pieces of the Fadester Suite to install for your hardware, and how to set up OBS Studio once. Everything runs on your own computer (`127.0.0.1` loopback only, no cloud accounts, no analytics). Once a day Fadester for OBS and Fadester Companion (outside the app stores) ask GitHub for the number of their newest version. Nothing else is sent; GitHub sees your IP address, as with any web page. Turn it off with **Check for updates once a day** in their settings.
 
 **Step by step, in 13 languages:** [Fadester Help](https://jbrick2070.github.io/streamdeck-fadester/help/) starts with "What do you have?" and walks you through your controller, or none, one step at a time. Its source is [docs/help-src](help-src) (built by `scripts/help/build-help.ts`).
 

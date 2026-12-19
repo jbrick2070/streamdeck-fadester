@@ -16,7 +16,7 @@ Companion to [PLAN.md](PLAN.md) and [API-CONTRACT.md](API-CONTRACT.md); requirem
 | `R-ID-3` | **Third-Party Disclaimer:** `README.md`, release notes, and documentation MUST state explicitly: *"Fadester for OBS is an independent third-party plugin and is not made, endorsed, or supported by the OBS Project or Elgato."* |
 | `R-ID-4` | **Requires Midi Fadester in OBS Studio 33:** `README.md` and the Property Inspector MUST state that the plugin **requires Midi Fadester in OBS Studio 33** and provide a direct link to Midi Fadester when the vendor API is not detected. |
 | `R-ID-5` | **No AI labels:** product texts, help, README and release notes carry no AI-written, AI-drafted or AI-translated notes. Problems and wrong translations are reported on GitHub Issues (one line in README). |
-| `R-ID-6` | **100% Local & Self-Contained:** Zero Python anywhere (runtime, build, or test), zero cloud services, zero telemetry, zero external analytics, and zero API keys. Node.js ships inside the Elgato Stream Deck application, so end users install nothing beyond the `.streamDeckPlugin` package and Midi Fadester in OBS. |
+| `R-ID-6` | **100% Local & Self-Contained:** Zero Python anywhere (runtime, build, or test), zero cloud services, zero telemetry, zero external analytics, and zero API keys. Node.js ships inside the Elgato Stream Deck application, so end users install nothing beyond the `.streamDeckPlugin` package and Midi Fadester in OBS. One exception: once a day the plugin asks GitHub for the number of its newest release (`src/update/update-check.ts`). Nothing else is sent; GitHub sees the IP address, as with any web page. **Check for updates once a day** on the settings pages turns it off. |
 
 ---
 

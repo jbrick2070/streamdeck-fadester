@@ -142,3 +142,25 @@ describe("Fadester Companion update check (Mac, download edition only)", () => {
     expect(termBody).toContain("updateTask?.cancel()");
   });
 });
+
+describe("Update check documentation and wording alignment", () => {
+  it("documents the update check in PUBLISHING.md, PRIVACY.md, REQUIREMENTS.md, and matches the English switch wording", () => {
+    expect(read("PUBLISHING.md")).toContain("update check reads its own version from the asset name");
+
+    const privacy = read("docs/PRIVACY.md");
+    expect(privacy).toContain("update-check.json");
+    expect(privacy).toContain("never ask");
+
+    const reqRow = read("REQUIREMENTS.md")
+      .split("\n")
+      .find((line) => line.startsWith("| `R-ID-6` |"));
+    expect(reqRow).toBeDefined();
+    expect(reqRow!).toContain("Check for updates once a day");
+
+    const piEn = JSON.parse(read("io.github.jbrick2070.fadester-for-obs.sdPlugin/en.json")) as {
+      Localization: { pi: Record<string, string> };
+    };
+    expect(piEn.Localization.pi.updateCheckDaily).toBe("Check for updates once a day");
+    expect(generator.catalog().get("updateCheckDaily")![0]).toBe("Check for updates once a day");
+  });
+});

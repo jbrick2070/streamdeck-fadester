@@ -20,6 +20,24 @@ const ROOT = resolve(process.cwd());
 
 const MUTATIONS: MutationCheck[] = [
   {
+    id: "M-UC.1",
+    step: "Update check: any reply but 200 is an error",
+    description: "Treat only 4xx and 5xx as errors and verify that a 302 with a valid body is still refused",
+    filePath: resolve(ROOT, "src/update/update-check.ts"),
+    target: 'if (response.status !== 200) throw new Error("HTTP " + response.status);',
+    mutated: 'if (response.status >= 400) throw new Error("HTTP " + response.status);',
+    testFile: "tests/update-check.test.ts"
+  },
+  {
+    id: "M-UC.2",
+    step: "Update check: a clock set back asks again",
+    description: "Drop the clock-set-back rule and verify that a last check in the future still asks",
+    filePath: resolve(ROOT, "src/update/update-check.ts"),
+    target: "return nowSeconds < last || nowSeconds - last >= UPDATE_INTERVAL_SECONDS;",
+    mutated: "return nowSeconds - last >= UPDATE_INTERVAL_SECONDS;",
+    testFile: "tests/update-check.test.ts"
+  },
+  {
     id: "M-3.1",
     step: "Cross-bank Clean FX eligibility",
     description: "Include nonfilter controls in Clean FX and verify the renderer rejects the wrong active count",

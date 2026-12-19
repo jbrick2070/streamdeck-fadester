@@ -10,11 +10,22 @@ export interface FadesterGlobalSettings {
    * saved before 1.6.0 has no such key, and the feature is on by default.
    */
   pressToOpenObs?: boolean;
+  /** Check GitHub once a day for a newer Fadester for OBS release; missing means on. */
+  updateCheck?: boolean;
+  /** Unix seconds (UTC) when the last update check request started. */
+  updateLastCheck?: number;
+  /** The newest release version read from GitHub, as x.y.z. */
+  updateLatestSeen?: string;
 }
 
 /** The switch's effective value: on unless it was turned off. */
 export function pressToOpenObsSetting(settings: FadesterGlobalSettings | undefined): boolean {
   return settings?.pressToOpenObs !== false;
+}
+
+/** The update check switch's effective value: on unless it was turned off. */
+export function updateCheckSetting(settings: FadesterGlobalSettings | undefined): boolean {
+  return settings?.updateCheck !== false;
 }
 
 export const DEFAULT_GLOBAL_SETTINGS: Required<Pick<FadesterGlobalSettings, "host" | "port" | "password">> = {

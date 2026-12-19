@@ -43,6 +43,7 @@ import { useStreamDeckLanguage } from "./i18n/load.js";
 import { LanguageChoiceController } from "./i18n/language-choice.js";
 import { GlobalSettingsStore, START_READ_TIMEOUT_MS, connectionSaver } from "./settings/global-store.js";
 import { PressToOpenSettingController } from "./settings/press-to-open-setting.js";
+import { UpdateChecker, fetchLatestRelease } from "./update/update-check.js";
 import { pressToOpenObs } from "./obs/press-to-open.js";
 import { probeObsProcess } from "./obs/obs-process.js";
 import { createObsLauncher } from "./obs/obs-launcher.js";
@@ -134,6 +135,18 @@ const pressToOpenSetting = new PressToOpenSettingController({
   log: (message) => streamDeck.logger.warn(message)
 });
 
+const updates = new UpdateChecker({
+  store: settingsStore,
+  ownVersion: pluginVersion,
+  fetchLatest: (signal) => fetchLatestRelease(fetch, pluginVersion(), signal),
+  nowSeconds: () => Math.floor(Date.now() / 1000),
+  changed() {
+    bridge.broadcast();
+    directBridge.broadcast();
+  },
+  log: (message) => streamDeck.logger.info(message)
+});
+
 // The pages' connection saves go through the store's queue; the enhanced client is kept in sync
 // too, should the operator later add an enhanced action.
 const persistSharedConnection = connectionSaver(settingsStore, [enhancedClient, directClient]);
@@ -201,6 +214,7 @@ settingsStore.onLateRead = (settings) => {
   directClient.updateSettings(settings);
   languageChoice.settingsReceived();
   pressToOpenObs.settingsChanged();
+  updates.maybeCheck();
   bridge.broadcast();
   directBridge.broadcast();
 };
@@ -211,6 +225,7 @@ streamDeck.settings.onDidReceiveGlobalSettings<FadesterGlobalSettings>((ev) => {
   directClient.updateSettings(ev.settings);
   languageChoice.settingsReceived();
   pressToOpenObs.settingsChanged();
+  updates.maybeCheck();
   bridge.broadcast();
   directBridge.broadcast();
 });
@@ -220,6 +235,7 @@ streamDeck.settings.onDidReceiveGlobalSettings<FadesterGlobalSettings>((ev) => {
 streamDeck.actions.onWillAppear(() => pressToOpenObs.controlAppeared());
 
 streamDeck.ui.onDidAppear(() => {
+  updates.maybeCheck();
   bridge.broadcast();
   directBridge.broadcast();
 });
@@ -231,6 +247,9 @@ streamDeck.ui.onSendToPlugin<JsonObject>((ev) => {
       return;
     }
     if (await pressToOpenSetting.handleMessage(payload)) {
+      return;
+    }
+    if (await updates.handleMessage(payload)) {
       return;
     }
     if (await directBridge.handleMessage(payload)) {
@@ -284,4 +303,5 @@ void streamDeck.connect().then(async () => {
   directClient.start();
   // The stored settings are known now (or the read gave up: then the switch waits for them, see onLateRead).
   pressToOpenObs.settingsChanged();
+  updates.maybeCheck();
 });

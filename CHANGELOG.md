@@ -23,6 +23,11 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 - Chrome extension: the toolbar icon is set only when the link goes up or down; the options page leaves registering the all-sites scripts to the background worker; one shared close code for a replaced connection; comments brought in line with the code (eight actions, four hotkeys).
 - docs/vjster/REQUIREMENTS.md now describes Loop, the ; hotkey, the Side Panel, the standby rule and the answer times.
 
+### Fadester for OBS
+
+#### Added
+- Once a day, Fadester for OBS asks GitHub for the number of its newest release (on by default; nothing else is sent). The settings pages show it from the next change on.
+
 ## 1.8.5 - 2026-12-18
 Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.
 

@@ -94,3 +94,8 @@ NOTE 2026-12-19T07:38:37Z SHA-256 matched release body: obs-playlister-1.10.0-wi
 NOTE 2026-12-19T07:38:37Z SHA-256 matched release body: midi-fadester-1.9.0-macos-universal.pkg 0784127a48c6f5da0aa291a55c00a454c44c713175ce2bc7a1a3699269af6b0c
 NOTE 2026-12-19T07:38:37Z SHA-256 matched release body: obs-playlister-1.10.0-macos-universal.pkg 2af4edf86f17b4d011d1e401885ef346b53d892722d85636fc8873806318a332
 NOTE 2026-12-19T07:38:37Z Sprint 14 stale-pin check: setting playlister.version to 1.9.0 failed tests/suite-pins.test.ts (exit 1) before restoring 1.10.0.
+Round 8: passed 2026-12-19T07:45:40Z
+  npx tsc --noEmit: exit 0
+  node scripts/suite/check-release-pins.mjs v1.9.0: ok Suite Setup pins for v1.9.0: midiFadester 1.9.0, playlister 1.10.0.
+  npm test: 152 passed (152), 3082 passed | 3 skipped
+  npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)

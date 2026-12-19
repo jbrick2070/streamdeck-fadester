@@ -222,6 +222,13 @@ a device type that is not connected may not appear until it is.
 its title. During an ad, turn SPEED two notches: the strip shows the new rate
 dimmed next to `AD`, and the video takes it when the ad ends.
 
+2.15 **The settings page follows the link.** Close Chrome, open a VJster
+action's settings (it says waiting for the Chrome extension), then start Chrome
+with the extension. Expected: the status line turns to connected without closing
+the page. Then type 80 as the port and press **Save link settings**. Expected:
+'Use a whole number from 1024 to 65535; 48150 is the default.' and the port
+stays as it was. Not run yet.
+
 The same flows run without hardware in `tests/vjster-plugin-e2e.test.ts`.
 
 ## 3. OBS browser-source page (Phase 2)

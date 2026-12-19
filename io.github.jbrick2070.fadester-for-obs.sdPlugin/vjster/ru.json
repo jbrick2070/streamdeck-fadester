@@ -68,6 +68,7 @@
       "statusWaiting": "Chrome не подключён. Откройте Chrome с расширением VJster.",
       "getExtension": "Получить расширение VJster для Chrome",
       "statusPortInUse": "Порт {port} занят. Возможно, работает другая программа с VJster: Fadester for OBS, плагин VJster или Fadester Companion. Оставьте только одну.",
+      "portOutOfRange": "Введите целое число от 1024 до 65535; по умолчанию 48150.",
       "statusPortInUseHeld": "Связь VJster занята: {holder}. Закройте эту программу или выключите в ней VJster.",
       "noValidId": "Ни одна запись не является идентификатором расширения Chrome: ни одно расширение не сможет подключиться",
       "badIdOne": "Пропущено записей: {n} (не идентификатор расширения Chrome)",

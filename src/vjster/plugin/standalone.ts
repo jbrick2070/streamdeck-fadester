@@ -76,6 +76,8 @@ async function apply(settings: GlobalSettings): Promise<void> {
   if (deck.apply(settings.languageRaw)) sendLanguage();
   await hub.reconfigure({ port: settings.port, allowedExtensionIds: settings.extensionIds, identity: linkIdentity, obsToken: settings.obsToken, log, pages });
   keepAlive.set(settings.obsAlwaysOn);
+  // A saved port or allow list shows its result once the server has restarted.
+  void sendStatus();
 }
 
 /** The plugin's own saves: one at a time, each merged into a fresh read, never losing a key (R-LANG-8). */
@@ -150,9 +152,16 @@ async function setLanguageChoice(raw: unknown): Promise<void> {
   sendLanguage();
 }
 
+// The fields of the settings page's status line, to send it again only when one of them changes.
+function statusKeyNow(): string {
+  return [current.port, hub.portInUse, hub.view("browser").status, hub.view("obs").status, pages.size > 0].join("|");
+}
+let lastStatusKey = "";
+
 /** The link's status for the settings page, after the language its words are in. */
 async function sendStatus(): Promise<void> {
   sendLanguage();
+  lastStatusKey = statusKeyNow();
   const port = current.port;
   const portInUse = hub.portInUse;
   const portHolder = portInUse ? await probeVjsterPortHolder(port) : null;
@@ -179,6 +188,10 @@ async function sendStatus(): Promise<void> {
 // Stream Deck drops messages to a settings page that has not appeared yet, so say it again when it does.
 streamDeck.ui.onDidAppear(() => {
   void sendStatus();
+});
+// The status line follows the link without being asked (the extension connects while the page is open).
+hub.subscribe(() => {
+  if (statusKeyNow() !== lastStatusKey) void sendStatus();
 });
 
 /** The settings page asks for the link's status and for the OBS page address. */

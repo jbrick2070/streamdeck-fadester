@@ -477,7 +477,13 @@
     // A box the plugin never filled and nobody typed in is empty, not a port or an empty allow list: leave
     // it out then, and the plugin keeps what it has (R-LANG-8). Each box counts on its own, so typing a port
     // into a box that was focused before the first report writes no allow list.
-    if (linkShown.port || linkEdited.port) global.port = port >= 1024 && port <= 65535 ? port : 48150;
+    if ((linkShown.port || linkEdited.port) && !(Number.isInteger(port) && port >= 1024 && port <= 65535)) {
+      var bad = document.getElementById("status");
+      bad.textContent = t("portOutOfRange");
+      bad.className = "status bad";
+      return;
+    }
+    if (linkShown.port || linkEdited.port) global.port = port;
     if (linkShown.ext || linkEdited.ext) global.extensionIds = ids;
     linkEdited = { port: false, ext: false };
     writeGlobal();

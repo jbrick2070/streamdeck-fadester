@@ -68,6 +68,7 @@
       "statusWaiting": "Chrome bağlı değil. Chrome'u VJster uzantısıyla açın.",
       "getExtension": "Chrome için VJster uzantısını edinin",
       "statusPortInUse": "{port} bağlantı noktası kullanımda. VJster içeren başka bir program çalışıyor olabilir: Fadester for OBS, VJster eklentisi ya da Fadester Companion. Yalnızca birini açık tutun.",
+      "portOutOfRange": "1024 ile 65535 arasında bir tam sayı kullanın; varsayılan değer 48150.",
       "statusPortInUseHeld": "VJster bağlantısını {holder} kullanıyor. Onu kapatın ya da orada VJster'ı kapatın.",
       "noValidId": "Girdilerin hiçbiri bir Chrome uzantı kimliği değil: hiçbir uzantı bağlanamaz",
       "badIdOne": "{n} girdi yok sayıldı: Chrome uzantı kimliği değil",

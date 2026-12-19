@@ -228,6 +228,21 @@ describe("the Save link button before the plugin's first report", () => {
     page.byId("save-global").listeners.click[0]({});
     expect(globalWrites(page.sent).at(-1)).toEqual({ extensionIds: IDS });
   });
+
+  it("refuses a port outside 1024 to 65535 and saves nothing (B9)", () => {
+    const page = loadPage("en", "pin");
+    page.toPage({ event: "status", port: 50123, browser: "connected", extensionIds: IDS, badIds: 0, obsPage: true, obs: "connected" });
+    const before = globalWrites(page.sent).length;
+    for (const badPort of ["80", "1500.5", ""]) {
+      page.byId("port").value = badPort;
+      page.byId("save-global").listeners.click[0]({});
+      expect(globalWrites(page.sent).length).toBe(before);
+      expect(page.byId("status").textContent).toBe("Use a whole number from 1024 to 65535; 48150 is the default.");
+    }
+    page.byId("port").value = "50124";
+    page.byId("save-global").listeners.click[0]({});
+    expect(globalWrites(page.sent).at(-1)).toEqual({ port: 50124, extensionIds: IDS });
+  });
 });
 
 describe("malformed page texts show English (R-LANG-5)", () => {

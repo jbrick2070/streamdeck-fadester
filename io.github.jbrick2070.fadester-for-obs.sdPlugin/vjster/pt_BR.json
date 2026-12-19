@@ -68,6 +68,7 @@
       "statusWaiting": "O Chrome não está conectado. Abra o Chrome com a extensão VJster.",
       "getExtension": "Obter a extensão VJster para o Chrome",
       "statusPortInUse": "A porta {port} está em uso. Talvez outro programa com o VJster esteja aberto: o Fadester for OBS, o plugin do VJster ou o Fadester Companion. Deixe só um.",
+      "portOutOfRange": "Use um número inteiro de 1024 a 65535; 48150 é o padrão.",
       "statusPortInUseHeld": "A conexão do VJster está em uso por {holder}. Feche-o ou desligue o VJster lá.",
       "noValidId": "Nenhuma entrada é um ID de extensão do Chrome: nenhuma extensão pode se conectar",
       "badIdOne": "{n} entrada ignorada: não é um ID de extensão do Chrome",

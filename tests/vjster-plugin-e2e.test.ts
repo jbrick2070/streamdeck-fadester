@@ -56,8 +56,16 @@ describe("VJster plugin end to end", () => {
     expect(sim.player.s.rate).toBe(1);
   });
 
-  it("shows the playing video once the extension connects", async () => {
+  it("tells an open settings page when the extension connects, without being asked (B3)", async () => {
+    const statuses = () => sim.toPage.filter((m) => m.event === "status");
+    sim.pageAppeared("dial-0");
+    await until(() => statuses().length > 0);
+    expect(statuses().at(-1)?.browser).not.toBe("connected");
     sim.connectExtension(port);
+    await until(() => statuses().at(-1)?.browser === "connected");
+  });
+
+  it("shows the playing video once the extension connects", async () => {
     await until(() => words(sim.svg("dial-0")).includes("1x"));
     expect(words(sim.svg("dial-0"))).toContain("Big Buck Bunny 60fps 4K - Offici...");
     await until(() => words(sim.svg("dial-2")).includes("1080p")); // each control draws on its own clock

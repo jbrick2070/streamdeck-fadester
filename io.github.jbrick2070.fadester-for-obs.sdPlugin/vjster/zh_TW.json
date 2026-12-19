@@ -117,6 +117,7 @@
       "statusWaiting": "尚未與 Chrome 連線。請開啟裝有 VJster 擴充功能的 Chrome。",
       "getExtension": "取得 Chrome 版 VJster 擴充功能",
       "statusPortInUse": "連接埠 {port} 已被使用。可能有另一個含 VJster 的程式正在執行：Fadester for OBS、VJster 外掛程式或 Fadester Companion。請只保留一個。",
+      "portOutOfRange": "請使用 1024 到 65535 之間的整數；預設值為 48150。",
       "statusPortInUseHeld": "VJster 連結正由 {holder} 佔用。請關閉該程式或在那裡停用 VJster。",
       "noValidId": "沒有任何項目是 Chrome 擴充功能 ID：任何擴充功能都無法連線",
       "badIdOne": "已忽略 {n} 個項目：不是 Chrome 擴充功能 ID",

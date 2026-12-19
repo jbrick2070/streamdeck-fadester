@@ -232,10 +232,41 @@ describe("bridge (isolated world)", () => {
 });
 
 describe("page boundary (main world)", () => {
-  it("claims a page once", () => {
-    const page = {};
-    expect(claimPage(page)).toBe(true);
-    expect(claimPage(page)).toBe(false);
+  it("a newer adapter silences the one before it (B4)", () => {
+    const w = fakeWindow();
+    const win = w.win as unknown as PageWindow;
+    const first = claimPage(w.win);
+    const a: string[] = [];
+    listenToBridge(win, { handle: (i) => a.push(i.type), refresh: () => a.push("refresh") }, first);
+    const second = claimPage(w.win);
+    const b: string[] = [];
+    listenToBridge(win, { handle: (i) => b.push(i.type), refresh: () => b.push("refresh") }, second);
+    w.fire("message", { source: w.win, data: { source: FROM_BRIDGE, kind: "intent", intent: intent({ type: "transport.toggle" }) } });
+    expect(a).toEqual([]);
+    expect(b).toEqual(["transport.toggle"]);
+    expect(first.current).toBe(false);
+    expect(second.current).toBe(true);
+    postReport(win, { kind: "state", state: NO_VIDEO, inReplyTo: null, played: false }, first);
+    expect(w.posted).toEqual([]);
+    postReport(win, { kind: "state", state: NO_VIDEO, inReplyTo: null, played: false }, second);
+    expect(w.posted).toHaveLength(1);
+    const legacy = { __vjsterAdapter: true };
+    expect(claimPage(legacy).current).toBe(true);
+  });
+
+  it("an orphaned bridge stops reading the page (O2)", () => {
+    const w1 = fakeWindow();
+    const r1 = fakeRuntime();
+    installBridge(w1.win as unknown as BridgeWindow, r1.runtime as unknown as BridgeRuntime, { alive: () => false });
+    w1.fire("message", { source: w1.win, data: { source: FROM_PAGE, kind: "state", state: playingState, inReplyTo: "i1", played: true } });
+    expect(r1.sent).toEqual([]);
+
+    const w2 = fakeWindow();
+    const r2 = fakeRuntime();
+    installBridge(w2.win as unknown as BridgeWindow, r2.runtime as unknown as BridgeRuntime, { alive: () => true });
+    w2.fire("message", { source: w2.win, data: { source: FROM_PAGE, kind: "state", state: playingState, inReplyTo: "i1", played: true } });
+    expect(r2.sent).toHaveLength(1);
+    expect((r2.sent[0] as { kind: string }).kind).toBe("page-state");
   });
 
   it("hands the bridge's intents and refresh requests to the adapter, only from this window", () => {

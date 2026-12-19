@@ -20,7 +20,7 @@ const alive = (): boolean => {
 if (page.__vjsterBridgeAlive?.() !== true) {
   page.__vjsterBridgeAlive = alive;
   // The window's own document goes with it: the bridge reads the page's media elements itself (bridge-core.ts).
-  const bridge = installBridge(window as unknown as BridgeWindow, chrome.runtime as unknown as BridgeRuntime);
+  const bridge = installBridge(window as unknown as BridgeWindow, chrome.runtime as unknown as BridgeRuntime, { alive });
   // Keyboard hotkeys: installed only while the operator has them on (off by default, hotkeys.ts).
   let counter = 0;
   const prefix = Math.floor(Math.random() * 36 ** 6).toString(36);

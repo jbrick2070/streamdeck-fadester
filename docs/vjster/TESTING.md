@@ -144,6 +144,12 @@ so its scripts cannot answer. Press Play in the Side Panel. Expected:
 'In diesem Tab gibt es kein Video zu steuern.' within 2 s, and Play stays
 enabled. Resume the page with F8. Not run yet.
 
+1.20 **Update over an open tab.** With a YouTube video open and linked (1.3),
+load a newer build of the extension on `chrome://extensions` (Update, or Load
+unpacked over the same folder) without reloading the tab. Expected: Loop clip
+from the deck or the `;` key works in that tab at once, and speed steps by one
+step per notch, not two. Not run yet.
+
 ## 2. Stream Deck actions (Phase 1 step 5)
 
 Build and check the plugin first, from the repository root:

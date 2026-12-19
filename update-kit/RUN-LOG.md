@@ -27,3 +27,6 @@ Round 2: passed 2026-12-19T03:14:46.832Z
   node --import tsx scripts/suite/assemble.ts --check: exit 0
   npm test: 147 passed (147), 3044 passed | 3 skipped
   npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)
+NOTE 2026-12-19T03:31:25.694Z Round 2 CI green: 50436425551 (Stream Deck win32/darwin-arm64), 50436425564 (Companion Windows), 50436425515 (Companion macOS).
+RUNNING 2026-12-19T03:31:25.694Z main 80c105e4 Sprint 6
+NOTE 2026-12-19T03:32:45.539Z Sprint 6 fail-first: all 3 new tests (B4 handover, O2 orphaned bridge, B4 v2 tags) failed before implementation. Note: used backticks around old tag names in messages.ts comment so Done-when grep for double-quoted old tags matches nothing.

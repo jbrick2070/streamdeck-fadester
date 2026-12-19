@@ -17,6 +17,7 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 - Chrome extension: "the video paused last" is kept when Chrome restarts the extension's background worker, so the deck goes on controlling it.
 - Chrome Side Panel: a button whose tab does not answer shows an error after 2 s instead of nothing, and its errors are in the browser's language (13 languages).
 - VJster settings page in Stream Deck: the link status updates by itself when the Chrome extension connects or a saved port takes effect, and a port outside 1024 to 65535 is refused with a message instead of being saved as 48150.
+- Chrome extension: after an update, video tabs that were already open are taken over by the new version, so new controls work there without reloading the tab.
 
 #### Developer notes
 - Chrome extension: the toolbar icon is set only when the link goes up or down; the options page leaves registering the all-sites scripts to the background worker; one shared close code for a replaced connection; comments brought in line with the code (eight actions, four hotkeys).

@@ -12,8 +12,10 @@
 import { ERROR_CODES, parse, serialize, type ErrorCode, type Intent } from "../../src/vjster/shared/protocol.js";
 import { NO_VIDEO, cleanMessage, cleanPageState, type PageState } from "./page-state.js";
 
-export const FROM_PAGE = "vjster-page";
-export const FROM_BRIDGE = "vjster-bridge";
+// Raised once with the adapter handover (page-wiring.ts claimPage): adapters from before it cannot be retired, and
+// these tags keep them out of the conversation. Never use `vjster-page` or `vjster-bridge` again.
+export const FROM_PAGE = "vjster-page-2";
+export const FROM_BRIDGE = "vjster-bridge-2";
 
 /** Adapter to bridge, by window.postMessage. `played`: the page's video has played since the page loaded. */
 export type PageToBridge =

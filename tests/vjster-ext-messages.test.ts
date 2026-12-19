@@ -113,6 +113,12 @@ describe("page and worker messages", () => {
     expect(readWorkerToBridge({ kind: "intent", intent })).toEqual({ kind: "intent", intent });
     expect(readWorkerToBridge({ kind: "intent", intent: { ...intent, target: "tv" } })).toBeNull();
   });
+
+  it("uses the v2 page and bridge tags and ignores pre-handover tags (B4)", () => {
+    expect([FROM_PAGE, FROM_BRIDGE]).toEqual(["vjster-page-2", "vjster-bridge-2"]);
+    expect(readPageMessage({ source: "vjster-page", kind: "state", state: NO_VIDEO, inReplyTo: null, played: false })).toBeNull();
+    expect(readBridgeMessage({ source: "vjster-bridge", kind: "refresh" })).toBeNull();
+  });
 });
 
 describe("chooseVideo (R-TGT-3)", () => {

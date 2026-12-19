@@ -52,6 +52,8 @@ export interface BridgeOptions {
   /** The most answers to intents passed on per second (the deck sends at most 20 intents a second). */
   repliesPerSecond?: number;
   clock?: CoalesceClock;
+  /** False once this bridge's extension is gone (updated or removed): it stops reading the page. */
+  alive?(): boolean;
 }
 
 export const BRIDGE_REPORT_MS = 50;
@@ -149,6 +151,7 @@ export function installBridge(win: BridgeWindow, runtime: BridgeRuntime, options
   win.addEventListener("message", (event) => {
     // Only this window's own scripts (the adapter, or the page itself), never a frame.
     if (event.source !== win) return;
+    if (options.alive && !options.alive()) return;
     const message = readPageMessage(event.data);
     if (!message) return;
     if (message.kind === "state" && message.inReplyTo === null) {

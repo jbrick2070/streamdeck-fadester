@@ -19,8 +19,8 @@ const LATE_UPGRADE_MS = 6000;
 const MAX_PENDING_NODES = 200;
 
 function start(): void {
-  // Run once per page, even if the script is injected twice.
-  if (!claimPage(window)) return;
+  // The newest copy on a page speaks for it; an older one goes quiet (page-wiring.ts claimPage).
+  const claim = claimPage(window);
   const win = window as unknown as PageWindow;
 
   const onYouTube = isYouTubeHost(location.hostname);
@@ -57,7 +57,7 @@ function start(): void {
   };
 
   // Unchanged unsolicited reports are skipped: class changes on the player come often.
-  const adapter = new Adapter(control, (report) => postReport(win, report), { dedupe: true });
+  const adapter = new Adapter(control, (report) => postReport(win, report, claim), { dedupe: true });
 
   const onMediaEvent = (event: Event): void => {
     invalidatePicked();
@@ -109,7 +109,7 @@ function start(): void {
     bindVideo((player as unknown as HTMLElement | null)?.querySelector("video") ?? null);
   }
 
-  listenToBridge(win, adapter);
+  listenToBridge(win, adapter, claim);
 
   if (onYouTube) {
     // In-place navigation keeps the player but changes the video (V-4).

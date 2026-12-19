@@ -179,6 +179,9 @@ fi
 for one in "${hosts[@]}"; do "${sign[@]}" --entitlements "$PWD/store/host.entitlements" --identifier "$store_id.host" "$one"; done
 "${sign[@]}" --entitlements "$PWD/store/child.entitlements" "$resources/runtime/Fadester Companion Shortcuts.app"
 "${sign[@]}" --entitlements "$panel_entitlements" "$app"
+# productbuild preserves file modes under /Applications. A private build umask can leave
+# even the signature unreadable to other users (App Store validation error 90255).
+/bin/chmod -R a+rX "$app"
 /usr/bin/codesign --verify --deep --strict "$app"
 # What the sandbox test showed each part needs is what each part holds.
 entitled() {

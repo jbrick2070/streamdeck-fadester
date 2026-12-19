@@ -22,9 +22,9 @@ Your game controller, now a vision mixer for OBS Studio: a real T-bar on the rig
 
 ## What's new in this version
 
-Version 1.8.4
+Version 1.9.0
 
-No new features. The version number and the built-in help now match Fadester Suite 1.8.4.
+The built-in help's Playlister page now points to Playlister's panel in OBS (Docks → Playlister), which shows what plays now and what comes next. The version number now matches Fadester Suite 1.9.0.
 
 ## Product features
 

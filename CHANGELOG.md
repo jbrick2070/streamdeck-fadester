@@ -4,6 +4,12 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+## 1.9.0 - 2026-12-19
+
+Fadester for OBS and Fadester Companion (outside the app stores) can tell you when a newer version is out, and VJster gets the fixes from its 2026-12-18 review.
+
+This release ships Fadester for OBS 1.9.0, Fadester Suite Setup 1.9.0, Fadester Companion 1.9.0, the VJster Chrome extension 1.9.0 and the standalone VJster plugin 1.9.0.
+
 ### VJster Chrome extension 1.8.1
 
 - The Chrome Web Store copy now controls videos on every site from the start, as the GitHub download does: speed, play/pause and looping on sites such as Internet Archive, with quality on YouTube only. Untick **Control videos on every site** in its settings to keep it to YouTube.
@@ -35,6 +41,9 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 #### Added
 - Windows, outside the Microsoft Store: once a day Fadester Companion asks GitHub for the number of its newest version and says so in the footer, with a switch **Check for updates once a day**. The Store edition never asks.
 - Mac, outside the Mac App Store: the same once-a-day check and switch, in the window's footer. The Mac App Store edition is built without it.
+
+#### Changed
+- Fadester Companion 1.9.0: the built-in help's Playlister page points to Playlister's panel in OBS (**Docks → Playlister**). The Microsoft Store release notes (13 languages) are new.
 
 ## 1.8.5 - 2026-12-18
 Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.

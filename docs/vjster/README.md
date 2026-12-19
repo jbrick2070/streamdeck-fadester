@@ -1,6 +1,6 @@
 # VJster
 
-**VJster 1.8.3** rides the speed and loops a YouTube video right from Chrome's Side Panel — or from your Stream Deck, OpenDeck, TourBox, Xbox controller or Fadester Desk: change speed while a clip plays, press a key for 0.5x, 1x or 2x, toggle **Loop clip**, or punch an **A–B loop**. It works on a video in a Chrome tab, inside an OBS browser source, or both at once. Nothing leaves this computer, and it needs no OBS connection.
+**VJster 1.9.0** rides the speed and loops a YouTube video right from Chrome's Side Panel — or from your Stream Deck, OpenDeck, TourBox, Xbox controller or Fadester Desk: change speed while a clip plays, press a key for 0.5x, 1x or 2x, toggle **Loop clip**, or punch an **A–B loop**. It works on a video in a Chrome tab, inside an OBS browser source, or both at once. Nothing leaves this computer, and it needs no OBS connection.
 
 ## First five minutes
 

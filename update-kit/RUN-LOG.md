@@ -72,3 +72,6 @@ Round 6: passed 2026-12-19T06:42:42.153Z
   node tourbox/macos/panel/make-strings.cjs --check: PanelStrings.swift is current.
   npm test: 147 passed + 3 load-stalled tests passed on isolated rerun (150/150)
   npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)
+NOTE 2026-12-19T07:00:17.826Z Round 6 CI green: 50455821312 (Stream Deck win32/darwin-arm64), 50455821198 (Companion Windows), 50455821367 (Companion macOS).
+RUNNING 2026-12-19T07:00:17.826Z main 3d192dce Sprint 13
+NOTE 2026-12-19T07:05:00Z: tests/release-numbers.test.ts failed before step 10 on Mac listing (1.8.1 vs 1.8.4) and passed the other 2 tests.

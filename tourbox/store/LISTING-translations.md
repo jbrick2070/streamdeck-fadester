@@ -1,6 +1,6 @@
 # Fadester Companion: Store listings in twelve more languages
 
-The same listing as [LISTING.md](LISTING.md), for version 1.8.4. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
+The same listing as [LISTING.md](LISTING.md), for version 1.9.0. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
 
 ## Deutsch (de)
 
@@ -20,9 +20,9 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 
 **Short description:** Ihr Gamecontroller als Bildmischer für OBS Studio: ein echter T-Bar am rechten Trigger, Szenen auf dem Steuerkreuz, Musik am linken Trigger.
 
-**What's new:** Version 1.8.4
+**What's new:** Version 1.9.0
 
-Keine neuen Funktionen. Versionsnummer und integrierte Hilfe entsprechen jetzt Fadester Suite 1.8.4.
+Die Playlister-Seite der integrierten Hilfe verweist jetzt auf das Playlister-Panel in OBS (Docks → Playlister), das zeigt, was gerade läuft und was als Nächstes kommt. Die Versionsnummer entspricht jetzt Fadester Suite 1.9.0.
 
 **Product features**
 
@@ -56,9 +56,9 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **Short description:** Tu mando de juego, ahora un mezclador de vídeo para OBS Studio: un T-bar de verdad en el gatillo derecho, escenas en la cruceta y música en el gatillo izquierdo.
 
-**What's new:** Versión 1.8.4
+**What's new:** Versión 1.9.0
 
-Sin funciones nuevas. El número de versión y la ayuda integrada ahora coinciden con Fadester Suite 1.8.4.
+La página de Playlister de la ayuda integrada ahora remite al panel de Playlister en OBS (Paneles → Playlister), que muestra lo que se reproduce y lo que viene después. El número de versión ahora coincide con Fadester Suite 1.9.0.
 
 **Product features**
 
@@ -92,9 +92,9 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
 
-**What's new:** Version 1.8.4
+**What's new:** Version 1.9.0
 
-Aucune nouvelle fonction. Le numéro de version et l’aide intégrée correspondent désormais à Fadester Suite 1.8.4.
+La page Playlister de l’aide intégrée renvoie maintenant au panneau Playlister dans OBS (Docks → Playlister), qui montre ce qui est lu et ce qui vient ensuite. Le numéro de version correspond désormais à Fadester Suite 1.9.0.
 
 **Product features**
 
@@ -128,9 +128,9 @@ Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni s
 
 **Short description:** Il tuo controller di gioco diventa un mixer video per OBS Studio: un vero T-bar sul grilletto destro, le scene sul D-pad, la musica sul grilletto sinistro.
 
-**What's new:** Versione 1.8.4
+**What's new:** Versione 1.9.0
 
-Nessuna nuova funzione. Il numero di versione e la guida integrata ora corrispondono a Fadester Suite 1.8.4.
+La pagina di Playlister della guida integrata ora rimanda al pannello di Playlister in OBS (Pannelli → Playlister), che mostra cosa è in riproduzione e cosa viene dopo. Il numero di versione ora corrisponde a Fadester Suite 1.9.0.
 
 **Product features**
 
@@ -164,9 +164,9 @@ WebSocket サーバーを有効にした OBS Studio が必要です（ツール 
 
 **Short description:** ゲームコントローラーが OBS Studio のビデオスイッチャーに。右トリガーは本物の T バー、十字キーでシーン、左トリガーで音楽。
 
-**What's new:** バージョン 1.8.4
+**What's new:** バージョン 1.9.0
 
-新機能はありません。バージョン番号と内蔵ヘルプが Fadester Suite 1.8.4 に揃いました。
+内蔵ヘルプの Playlister のページが、OBS の Playlister パネル（ドック → Playlister）を案内するようになりました。このパネルには再生中の項目と次の項目が表示されます。バージョン番号が Fadester Suite 1.9.0 に揃いました。
 
 **Product features**
 
@@ -200,9 +200,9 @@ WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket �
 
 **Short description:** 게임 컨트롤러가 OBS Studio용 비디오 스위처로: 오른쪽 트리거는 진짜 T바, 십자키는 장면, 왼쪽 트리거는 음악.
 
-**What's new:** 버전 1.8.4
+**What's new:** 버전 1.9.0
 
-새로운 기능은 없습니다. 버전 번호와 내장 도움말이 이제 Fadester Suite 1.8.4와 일치합니다.
+내장 도움말의 Playlister 페이지가 이제 OBS의 Playlister 패널(독 → Playlister)을 안내합니다. 이 패널에는 재생 중인 항목과 다음 항목이 표시됩니다. 버전 번호가 이제 Fadester Suite 1.9.0과 일치합니다.
 
 **Product features**
 
@@ -236,9 +236,9 @@ Fadester Companion превращает контроллеры, которые �
 
 **Short description:** Ваш геймпад — теперь видеомикшер для OBS Studio: настоящий T-bar на правом триггере, сцены на крестовине, музыка на левом триггере.
 
-**What's new:** Версия 1.8.4
+**What's new:** Версия 1.9.0
 
-Новых функций нет. Номер версии и встроенная справка теперь соответствуют Fadester Suite 1.8.4.
+Страница Playlister во встроенной справке теперь указывает на панель Playlister в OBS (Док-панели → Playlister): она показывает, что играет сейчас и что будет дальше. Номер версии теперь соответствует Fadester Suite 1.9.0.
 
 **Product features**
 
@@ -272,9 +272,9 @@ OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 通信，
 
 **Short description:** 你的游戏手柄，变身 OBS Studio 视频切换台：右扳机是真正的 T-bar，方向键切换场景，左扳机控制音乐。
 
-**What's new:** 版本 1.8.4
+**What's new:** 版本 1.9.0
 
-没有新功能。版本号和内置帮助现与 Fadester Suite 1.8.4 一致。
+内置帮助的 Playlister 页面现在指向 OBS 中的 Playlister 面板（停靠窗口 → Playlister），该面板显示正在播放的项目和下一个项目。版本号现与 Fadester Suite 1.9.0 一致。
 
 **Product features**
 
@@ -308,9 +308,9 @@ OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，
 
 **Short description:** 你的遊戲控制器，變身 OBS Studio 視訊切換台：右扳機是真正的 T-bar，十字鍵切換場景，左扳機控制音樂。
 
-**What's new:** 版本 1.8.4
+**What's new:** 版本 1.9.0
 
-沒有新功能。版本號和內建說明現在與 Fadester Suite 1.8.4 一致。
+內建說明的 Playlister 頁面現在指向 OBS 中的 Playlister 面板（停駐視窗 → Playlister），該面板會顯示正在播放的項目和下一個項目。版本號現在與 Fadester Suite 1.9.0 一致。
 
 **Product features**
 
@@ -344,9 +344,9 @@ Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Ser
 
 **Short description:** Je gamecontroller als beeldmixer voor OBS Studio: een echte T-bar op de rechtertrigger, scènes op de D-pad, muziek op de linkertrigger.
 
-**What's new:** Versie 1.8.4
+**What's new:** Versie 1.9.0
 
-Geen nieuwe functies. Het versienummer en de ingebouwde help komen nu overeen met Fadester Suite 1.8.4.
+De Playlister-pagina van de ingebouwde help verwijst nu naar het Playlister-paneel in OBS (Docks → Playlister), dat toont wat er speelt en wat er hierna komt. Het versienummer komt nu overeen met Fadester Suite 1.9.0.
 
 **Product features**
 
@@ -380,9 +380,9 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
 
-**What's new:** Versão 1.8.4
+**What's new:** Versão 1.9.0
 
-Sem novos recursos. O número da versão e a ajuda integrada agora correspondem ao Fadester Suite 1.8.4.
+A página do Playlister na ajuda integrada agora indica o painel do Playlister no OBS (Painéis → Playlister), que mostra o que está tocando e o que vem a seguir. O número da versão agora corresponde ao Fadester Suite 1.9.0.
 
 **Product features**
 
@@ -416,9 +416,9 @@ WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Aya
 
 **Short description:** Oyun kumandanız artık OBS Studio için bir görüntü mikseri: sağ tetikte gerçek bir T-bar, D-pad'de sahneler, sol tetikte müzik.
 
-**What's new:** Sürüm 1.8.4
+**What's new:** Sürüm 1.9.0
 
-Yeni özellik yok. Sürüm numarası ve yerleşik yardım artık Fadester Suite 1.8.4 ile eşleşiyor.
+Yerleşik yardımın Playlister sayfası artık OBS'deki Playlister paneline (Paneller → Playlister) yönlendiriyor; bu panel şu an çalanı ve sıradakini gösterir. Sürüm numarası artık Fadester Suite 1.9.0 ile eşleşiyor.
 
 **Product features**
 

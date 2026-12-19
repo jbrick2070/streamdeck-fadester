@@ -44,3 +44,10 @@ NOTE 2026-12-19T04:30:17.981Z Round 3 CI green: 50440781961 (Stream Deck win32/d
 NOTE 2026-12-19T04:54:57.829Z baseline Part 2: nothing fails; tsc exit 0, npm run test:mutation -- --here killed all 232 mutations and full test suite green (147 passed).
 RUNNING 2026-12-19T04:54:57.829Z main 6ee6a8b7 Sprint 8
 RUNNING 2026-12-19T04:57:39.611Z main 00c64ff5 Sprint 9
+Round 4: passed 2026-12-19T05:25:13.011Z
+  npx tsc --noEmit: exit 0
+  node --import tsx scripts/suite/assemble.ts --check: exit 0
+  node --import tsx scripts/help/build-help.ts --check: exit 0
+  node tourbox/macos/panel/make-strings.cjs --check: PanelStrings.swift is current.
+  npm run test:mutation -- --here: All 234 mutations killed (incl. M-UC.1, M-UC.2) and full test suite green
+  npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)

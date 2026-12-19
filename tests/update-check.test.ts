@@ -142,6 +142,14 @@ describe("fetchLatestRelease", () => {
     }
   });
 
+  it("cancels unread error responses", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({ cancel() { cancelled = true; } });
+    const fetcher: UpdateFetch = async () => fakeResponse({ status: 429, body });
+    await expect(fetchLatestRelease(fetcher, "1.9.0", new AbortController().signal)).rejects.toThrow("HTTP 429");
+    expect(cancelled).toBe(true);
+  });
+
   it("rejects malformed JSON, oversized bodies, oversized Content-Length without reading body, null body, and pre-aborted signals", async () => {
     const badJson: UpdateFetch = async () => fakeResponse({ status: 200, body: streamOf('{"tag_name":') });
     await expect(fetchLatestRelease(badJson, "1.8.5", new AbortController().signal)).rejects.toThrow();
@@ -150,12 +158,14 @@ describe("fetchLatestRelease", () => {
       fakeResponse({ status: 200, body: streamOf("x".repeat(UPDATE_REPLY_LIMIT_BYTES + 1)) });
     await expect(fetchLatestRelease(tooBig, "1.8.5", new AbortController().signal)).rejects.toThrow(/reply too large/);
 
+    let cancelled = false;
     let readAttempted = false;
     const hugeHeader: UpdateFetch = async () =>
       fakeResponse({
         status: 200,
         headers: { "content-length": "300000" },
         body: {
+          async cancel() { cancelled = true; },
           getReader() {
             readAttempted = true;
             throw new Error("body should not be read");
@@ -164,6 +174,7 @@ describe("fetchLatestRelease", () => {
       });
     await expect(fetchLatestRelease(hugeHeader, "1.8.5", new AbortController().signal)).rejects.toThrow(/reply too large/);
     expect(readAttempted).toBe(false);
+    expect(cancelled).toBe(true);
 
     for (const cl of ["abc", "-5"]) {
       const oddHeader: UpdateFetch = async () =>

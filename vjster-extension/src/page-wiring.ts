@@ -12,6 +12,7 @@ export const MARK = "__vjsterAdapter";
 /** An adapter's hold on its page: false once a newer adapter took the page over. */
 export interface PageClaim {
   readonly current: boolean;
+  readonly signal: AbortSignal;
 }
 
 function isAdapterMark(value: unknown): value is { retire(): void } {
@@ -21,7 +22,7 @@ function isAdapterMark(value: unknown): value is { retire(): void } {
 /** The part of the window the adapter's wiring uses. */
 export interface PageWindow {
   readonly location: { readonly origin: string };
-  addEventListener(type: "message", fn: (event: { source: unknown; data: unknown }) => void): void;
+  addEventListener(type: "message", fn: (event: { source: unknown; data: unknown }) => void, options?: { signal?: AbortSignal }): void;
   postMessage(message: PageToBridge, targetOrigin: string): void;
 }
 
@@ -33,15 +34,12 @@ export function claimPage(win: object): PageClaim {
   const w = win as Record<string, unknown>;
   const previous = w[MARK];
   if (isAdapterMark(previous)) previous.retire();
-  let current = true;
-  w[MARK] = {
-    retire: () => {
-      current = false;
-    }
-  };
+  const controller = new AbortController();
+  w[MARK] = { retire: () => controller.abort() };
   return {
+    signal: controller.signal,
     get current() {
-      return current;
+      return !controller.signal.aborted;
     }
   };
 }
@@ -49,9 +47,11 @@ export function claimPage(win: object): PageClaim {
 /** Deliver the bridge's intents and refresh requests; anything not from this window itself is ignored. */
 export function listenToBridge(
   win: PageWindow,
-  target: { handle(intent: Intent): void; refresh(): void },
+  target: { handle(intent: Intent): void; refresh(): void; dispose?(): void },
   claim?: PageClaim
 ): void {
+  // Stop the outgoing adapter's loop and quality timers and restore the player's native loop flag.
+  claim?.signal.addEventListener("abort", () => target.dispose?.(), { once: true });
   win.addEventListener("message", (event) => {
     if (event.source !== win) return;
     if (claim && !claim.current) return;
@@ -59,7 +59,7 @@ export function listenToBridge(
     if (!message) return;
     if (message.kind === "refresh") target.refresh();
     else target.handle(message.intent);
-  });
+  }, { signal: claim?.signal });
 }
 
 /** Post an adapter report to the bridge. */

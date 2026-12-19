@@ -4,7 +4,8 @@
 // (docs/vjster/PLAN.md 3.7; REQUIREMENTS.md R-LNK-3, R-TGT-1..4, R-QLT-2).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { Adapter } from "../vjster-extension/src/adapter-core.js";
 import type { Intent } from "../src/vjster/shared/protocol.js";
 import { installBridge, type BridgeRuntime, type BridgeWindow } from "../vjster-extension/src/bridge-core.js";
 import type { SocketLike } from "../vjster-extension/src/link-client.js";
@@ -252,6 +253,32 @@ describe("page boundary (main world)", () => {
     expect(w.posted).toHaveLength(1);
     const legacy = { __vjsterAdapter: true };
     expect(claimPage(legacy).current).toBe(true);
+  });
+
+  it("releases native looping and stops seeking when a second adapter takes over", () => {
+    vi.useFakeTimers();
+    const w = fakeWindow();
+    const video = {
+      playbackRate: 1, currentTime: 3, duration: 20, loop: false, paused: false, ended: false,
+      play: async () => {}, pause: () => {}
+    };
+    const control = videoControl(() => video);
+    const adapter = new Adapter(() => control, () => {});
+    try {
+      listenToBridge(w.win as unknown as PageWindow, adapter, claimPage(w.win));
+      adapter.handle(intent({ type: "loop.video" }));
+      expect(video.loop).toBe(true);
+      expect(vi.getTimerCount()).toBeGreaterThan(0);
+      claimPage(w.win);
+      expect(video.loop).toBe(false);
+      video.currentTime = video.duration;
+      vi.advanceTimersByTime(1500);
+      expect(video.currentTime).toBe(video.duration);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      adapter.dispose();
+      vi.useRealTimers();
+    }
   });
 
   it("an orphaned bridge stops reading the page (O2)", () => {

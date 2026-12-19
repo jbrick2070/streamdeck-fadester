@@ -15,7 +15,7 @@ The zip has no `key`: the store refuses one on a first upload and gives the exte
 
 ## 2. Upload it
 
-VJster is already listed (1.5.2 was live on 29 November 2026), so a new version goes up as in section 4, step 3: check the store's live version first, and raise `version` if it is not higher. The steps below are for a first listing.
+VJster is already listed (1.5.2 was live on 29 November 2026), so a new version goes up as in section 4, step 1: check the store's live version first, and raise `version` if it is not higher. The steps below are for a first listing.
 
 1. Open the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole) and choose **Add new item**.
 2. Upload the store zip.
@@ -54,7 +54,7 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 
 | Permission | Why |
 |---|---|
-| `storage` | Keeps the port number, whether the user turned on the keyboard hotkeys, and the pinned tab until the browser closes. |
+| `storage` | Saves the port, hotkey and site settings and whether a controller has connected. Session storage keeps the pinned tab, tab IDs, playback state and play/pause times, standby and reload flags so controls resume when the worker wakes. |
 | `alarms` | Checks once a minute that the link to the companion is open, because Chrome stops an idle extension worker after 30 seconds. |
 | `sidePanel` | Opens VJster's Side Panel (`sidepanel.html`) beside the video tab when the user clicks the extension's toolbar icon, keeping speed, loop, quality and settings controls outside the video frame. |
 | Host `*://*.youtube.com/*` | The content scripts that read the player's state and change its speed, loop state and quality run on YouTube pages. |
@@ -66,6 +66,10 @@ VJster is already listed (1.5.2 was live on 29 November 2026), so a new version 
 **Data use form:** it collects no user data for transmission anywhere. Tick none of the collected data types; certify that data is not sold, not used for unrelated purposes and not used for creditworthiness. The keyboard hotkeys are off until the user turns them on, look at a key only to act on `[`, `]`, `\` or `;`, and keep and send no key; `PRIVACY.md` says so.
 
 **Screenshots** (1280x800): the Chrome Side Panel beside a YouTube tab; a YouTube tab with the deck simulator beside it. To add before the next store submission.
+
+**What changed in 1.9.0** (for the reviewer)
+
+> VJster keeps the same site permissions as 1.8.1. It reconnects to open video tabs after an update and remembers the last paused video when Chrome restarts the background worker. The Side Panel now reports a timeout when a tab does not respond within two seconds.
 
 **What changed in 1.8.1** (for the reviewer):
 

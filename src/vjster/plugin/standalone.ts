@@ -157,14 +157,18 @@ function statusKeyNow(): string {
   return [current.port, hub.portInUse, hub.view("browser").status, hub.view("obs").status, pages.size > 0].join("|");
 }
 let lastStatusKey = "";
+let statusRequest = 0;
 
 /** The link's status for the settings page, after the language its words are in. */
 async function sendStatus(): Promise<void> {
   sendLanguage();
+  const request = ++statusRequest;
   lastStatusKey = statusKeyNow();
   const port = current.port;
   const portInUse = hub.portInUse;
   const portHolder = portInUse ? await probeVjsterPortHolder(port) : null;
+  // A changed port or a successful retry may already have sent the new status while the probe waited.
+  if (request !== statusRequest) return;
   const browser = hub.view("browser");
   const obs = hub.view("obs");
   void streamDeck.ui.sendToPropertyInspector({

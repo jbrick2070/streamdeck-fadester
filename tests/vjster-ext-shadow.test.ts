@@ -38,16 +38,17 @@ describe("content-main looks inside shadow roots on any site", () => {
   const source = readFileSync(new URL("../vjster-extension/src/content-main.ts", import.meta.url), "utf8");
   it("picks videos from shadow roots and listens for their media events there", () => {
     expect(source).toMatch(/shadow\.querySelectorAll\("video"\)/);
-    expect(source).toMatch(/shadow\.addEventListener\(type, onAnyMedia, true\)/);
+    expect(source).toContain("const capture = { capture: true, signal }");
+    expect(source).toMatch(/shadow\.addEventListener\(type, onAnyMedia, capture\)/);
     expect(source).toMatch(/grown\.observe\(shadow/);
   });
 
   it("asks for a whole search on every change and at load (QA-A01)", () => {
     expect(source).toMatch(/new WholeScan\(\(\) => rescan\(\[document\]\)\)/);
     expect(source).toMatch(/new MutationObserver\(\(records\) => \{\s*whole\.request\(\);/);
-    expect(source).toMatch(/addEventListener\("load", afterLoad, \{ once: true \}\)/);
+    expect(source).toMatch(/addEventListener\("load", afterLoad, \{ once: true, signal \}\)/);
     // After load: one search at once and one more later, for a component defined late on a page that stays still.
-    expect(source).toMatch(/const afterLoad = \(\): void => \{\s*whole\.request\(\);\s*setTimeout\(\(\) => whole\.request\(\), LATE_UPGRADE_MS\);/);
+    expect(source).toMatch(/const afterLoad = \(\): void => \{\s*whole\.request\(\);\s*lateUpgrade = window\.setTimeout\(\(\) => whole\.request\(\), LATE_UPGRADE_MS\);/);
   });
 
   it("leaves an overflow of added nodes to the spaced whole search, never searching the document itself (review 2026-11-27 #9)", () => {

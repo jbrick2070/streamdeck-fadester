@@ -21,6 +21,7 @@ const MAX_PENDING_NODES = 200;
 function start(): void {
   // The newest copy on a page speaks for it; an older one goes quiet (page-wiring.ts claimPage).
   const claim = claimPage(window);
+  const { signal } = claim;
   const win = window as unknown as PageWindow;
 
   const onYouTube = isYouTubeHost(location.hostname);
@@ -49,6 +50,7 @@ function start(): void {
   const genericControl = videoControl(pickVideo);
 
   const control = (): MediaControl | null => {
+    if (!claim.current) return null;
     if (onYouTube) {
       bindPlayer();
       return playerControl;
@@ -116,14 +118,20 @@ function start(): void {
     document.addEventListener("yt-navigate-finish", () => {
       bindPlayer();
       adapter.navigated();
-    });
+    }, { signal });
+    signal.addEventListener("abort", () => {
+      bindVideo(null);
+      adObserver?.disconnect();
+      watchForPlayer(false);
+    }, { once: true });
     bindPlayer();
   } else {
     // Any page: follow whichever video is current; media events reach the document in the capture phase.
     const onAnyMedia = (e: Event): void => {
       if (e.target instanceof HTMLVideoElement) onMediaEvent(e);
     };
-    for (const type of MEDIA_EVENTS) document.addEventListener(type, onAnyMedia, true);
+    const capture = { capture: true, signal };
+    for (const type of MEDIA_EVENTS) document.addEventListener(type, onAnyMedia, capture);
     // Media events do not leave a shadow root, so each open one gets the same listeners, and is watched for
     // players added later. Busy pages change all the time, so a rescan runs at most once per SHADOW_RESCAN_MS.
     // Only what was added is searched (a busy page changes all the time, and a search of the whole document on each
@@ -144,11 +152,13 @@ function start(): void {
     const adopt = (shadow: ShadowRoot): boolean => {
       if (shadows.has(shadow)) return false;
       shadows.add(shadow);
-      for (const type of MEDIA_EVENTS) shadow.addEventListener(type, onAnyMedia, true);
+      for (const type of MEDIA_EVENTS) shadow.addEventListener(type, onAnyMedia, capture);
       grown.observe(shadow, { childList: true, subtree: true });
       return true;
     };
     const rescan = (roots: ReadonlyArray<Document | Element>): void => {
+      // A scan queued before reinjection must never attach listeners or observers again.
+      if (!claim.current) return;
       invalidatePicked();
       for (const shadow of shadows) if (!shadow.host.isConnected) shadows.delete(shadow);
       let added = false;
@@ -170,12 +180,17 @@ function start(): void {
     // Scripts that define components often run at or after load, with no change to the page's own nodes: one search
     // when the page has loaded and one more a little later, for a component defined after that on a page that then
     // stays still.
+    let lateUpgrade: number | undefined;
     const afterLoad = (): void => {
       whole.request();
-      setTimeout(() => whole.request(), LATE_UPGRADE_MS);
+      lateUpgrade = window.setTimeout(() => whole.request(), LATE_UPGRADE_MS);
     };
+    signal.addEventListener("abort", () => {
+      grown.disconnect();
+      clearTimeout(lateUpgrade);
+    }, { once: true });
     if (document.readyState === "complete") afterLoad();
-    else window.addEventListener("load", afterLoad, { once: true });
+    else window.addEventListener("load", afterLoad, { once: true, signal });
   }
   adapter.changed();
 }

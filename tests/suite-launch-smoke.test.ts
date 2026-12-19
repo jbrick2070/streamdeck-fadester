@@ -79,7 +79,7 @@ describe.skipIf(!built)("the built plugin starts as Stream Deck starts it (G-02)
           ws.send(JSON.stringify({
             event: "didReceiveGlobalSettings",
             ...(message.id !== undefined ? { id: message.id } : {}),
-            payload: { settings: { host: "obs-smoke-test.invalid", port: obsPort, password: "smoke-test", [VJSTER_NAMESPACE]: { port: linkPort } } }
+            payload: { settings: { updateCheck: false, host: "obs-smoke-test.invalid", port: obsPort, password: "smoke-test", [VJSTER_NAMESPACE]: { port: linkPort } } }
           }));
         }
       });
@@ -128,6 +128,8 @@ describe.skipIf(!built)("the built plugin starts as Stream Deck starts it (G-02)
       const image = received.find((message) => message.event === "setImage" && message.context === context)!.payload as { image?: string };
       expect(String(image.image)).toMatch(/^data:image\/svg\+xml/);
     }
+    // The smoke host must never trigger the real release check.
+    expect(received.some((m) => m.event === "setGlobalSettings" && "updateLastCheck" in (m.payload as object))).toBe(false);
     expect(plugin.exitCode).toBeNull();
   }, 90000);
 });

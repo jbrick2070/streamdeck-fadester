@@ -72,8 +72,8 @@ namespace Fadester.TourBox {
     internal const long RetrySeconds = 3600;
     internal const int ReplyLimit = 262144;
 
-    static readonly Regex VersionPattern = new Regex(@"^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$", RegexOptions.CultureInvariant);
-    static readonly Regex CompanionAssetPattern = new Regex(@"^FadesterCompanion_(\d+\.\d+\.\d+)\.0_", RegexOptions.CultureInvariant);
+    static readonly Regex VersionPattern = new Regex(@"^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\z", RegexOptions.CultureInvariant);
+    static readonly Regex CompanionAssetPattern = new Regex(@"^FadesterCompanion_(\d+\.\d+\.\d+)\.0_x64\.msix\z", RegexOptions.CultureInvariant);
 
     internal static Exception FromWebException(WebException e) {
       if (e == null || e.Response == null) return new UpdateNoStatusException(e == null ? "no response" : e.Message);
@@ -112,7 +112,7 @@ namespace Fadester.TourBox {
     }
 
     internal static bool Due(long now, long lastCheck) {
-      return now < lastCheck || now - lastCheck >= IntervalSeconds;
+      return lastCheck < 0 || now < lastCheck || now - lastCheck >= IntervalSeconds;
     }
 
     internal static string ReleasedCompanion(string json) {
@@ -193,13 +193,13 @@ namespace Fadester.TourBox {
       if (!IsNewer("1.10.0", "1.9.0") || IsNewer("1.9.0", "1.10.0")) throw new Exception("update check: 1.10.0 vs 1.9.0");
       if (IsNewer("1.9.0", "v1.9.0") || IsNewer("v1.9.0", "1.9.0")) throw new Exception("update check: v prefix equality");
       if (!IsNewer("2.0.0", "1.99.99") || IsNewer("1.99.99", "2.0.0")) throw new Exception("update check: 2.0.0 vs 1.99.99");
-      string[] bad = new string[] { "1.9", "1.9.0.1", "1.9.0-rc1", "v", "", "01.2.3", "1.65536.0", null };
+      string[] bad = new string[] { "1.9", "1.9.0.1", "1.9.0\n", "1.9.0-rc1", "v", "", "01.2.3", "1.65536.0", null };
       foreach (string s in bad) {
         if (ParseVersion(s) != null) throw new Exception("update check: bad version " + (s ?? "null"));
       }
-      if (Due(100000, 13601) || !Due(100000, 13600) || !Due(100000, 200000)) throw new Exception("update check: due");
+      if (Due(100000, 13601) || !Due(100000, 13600) || !Due(100000, 200000) || !Due(100000, long.MinValue)) throw new Exception("update check: due");
 
-      string sample = "{\"tag_name\":\"v1.8.5\",\"assets\":[{\"name\":\"io.github.jbrick2070.fadester-for-obs.streamDeckPlugin\"},{\"name\":\"FadesterCompanion_1.8.4.0_x64.msix\"}]}";
+      string sample = "{\"tag_name\":\"v1.8.5\",\"assets\":[{\"name\":\"FadesterCompanion_9.0.0.0_x64.msix.sha256\"},{\"name\":\"FadesterCompanion_1.8.4.0_x64.msix\"}]}";
       if (ReleasedCompanion(sample) != "1.8.4") throw new Exception("update check: asset version");
       if (ReleasedCompanion("{\"tag_name\":\"v1.8.5\",\"assets\":[]}") != null) throw new Exception("update check: no asset");
       if (ReleasedCompanion("{\"assets\":\"x\"}") != null) throw new Exception("update check: assets string");

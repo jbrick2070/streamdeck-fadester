@@ -56,7 +56,7 @@ Written on 17 December 2026; at most 4,000 characters. It leads with video art, 
 > - Mix scenes: next, previous, random, cut, or any transition you choose. In Studio Mode, a dial works as a T-bar and fades Preview into Program.
 > - Blend layers: browse a scene's sources, show or hide them, and change blend modes and layer order.
 > - Play with filters: ride a filter setting on a dial, or switch a filter on and off from a key.
-> - Change video speed: slow down, speed up and loop a video in Chrome, with the free VJster Chrome extension. The Chrome Web Store version works on YouTube; the GitHub download works on other video sites too.
+> - Change video speed: slow down, speed up and loop a video in Chrome, with the free VJster Chrome extension. VJster 1.9.0 works on most video sites, with an option to limit it to YouTube.
 > - Fade audio: set any OBS audio source's volume on a dial, or fade it up and down from a key.
 >
 > Optional extras, both free: Midi Fadester (includes Visual Sidechain, for visuals that react to sound) and Playlister (video playlists in OBS).

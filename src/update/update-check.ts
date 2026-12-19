@@ -78,10 +78,14 @@ export async function fetchLatestRelease(fetcher: UpdateFetch, ownVersion: strin
   } catch (error) {
     throw new UpdateNoStatusError(String(error));
   }
-  if (response.status !== 200) throw new Error("HTTP " + response.status);
+  if (response.status !== 200) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error("HTTP " + response.status);
+  }
 
   const contentLength = response.headers.get("content-length");
   if (contentLength !== null && /^\d+$/.test(contentLength) && Number(contentLength) > UPDATE_REPLY_LIMIT_BYTES) {
+    await response.body?.cancel().catch(() => undefined);
     throw new Error("reply too large");
   }
   if (!response.body) throw new Error("no body");

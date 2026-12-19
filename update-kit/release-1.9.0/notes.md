@@ -1,6 +1,6 @@
 # v1.9.0 release text, the hand-written part
 
-Claude pastes everything below the line into the v1.9.0 release, between the "Which file do I need?" block and "### Checksums (SHA-256)", which the workflows write.
+Insert everything below the line into the v1.9.0 release, between the "Which file do I need?" block and "### Checksums (SHA-256)", which the workflows write.
 
 ---
 
@@ -9,8 +9,8 @@ Claude pastes everything below the line into the v1.9.0 release, between the "Wh
 This release ships **Fadester for OBS 1.9.0**, **Fadester Suite Setup 1.9.0**, **Fadester Companion 1.9.0** and the **VJster Chrome extension 1.9.0**. **Midi Fadester** moves to 1.9.0 and **Playlister** to 1.10.0.
 
 - **Midi Fadester 1.9.0 and Playlister 1.10.0 in Suite Setup:** the Windows and Mac setups now install them. [All changes in Midi Fadester 1.9.0](https://github.com/jbrick2070/midi-fadester/releases/tag/1.9.0) · [All changes in Playlister 1.10.0](https://github.com/jbrick2070/obs-playlister/releases/tag/1.10.0)
-- **Update check:** once a day, Fadester for OBS and the Fadester Companion from Suite Setup or GitHub ask GitHub for the number of the newest release, and show one line with **Download** when a newer one is out. Nothing else is sent. Untick **Check for updates once a day** to turn it off. The Microsoft Store and Mac App Store editions never ask: their store updates them.
-- **VJster:** the Chrome Web Store copy of the extension now controls videos on every site, as the GitHub download does (untick **Control videos on every site** to keep it to YouTube). The Chrome extension keeps its own port and its standby when Chrome wakes it, keeps "the video paused last" when Chrome restarts it, and takes over open video tabs after an update. The Side Panel answers every button within 2 s, in your language. The VJster settings page in Stream Deck follows the link as it changes and refuses a port outside 1024 to 65535.
+- **Update check:** once a day, Fadester for OBS and the Fadester Companion from Suite Setup or GitHub ask GitHub for the number of the newest release, and show one line with **Download** when a newer one is out. GitHub sees the app name, version and IP address. If no response arrives, the app can retry after an hour. Untick **Check for updates once a day** to turn it off. The Microsoft Store and Mac App Store editions never ask: their store updates them.
+- **VJster:** the 1.9.0 extension works on most video sites. If you’re upgrading from Chrome Web Store 1.8.0 or earlier, Chrome may ask you to approve site access. Untick **Control videos on every site** to limit it to YouTube. When Chrome wakes the background worker, VJster remembers the port, standby setting and last paused video. It reconnects to open video tabs after an update. If a tab fails to respond, the Side Panel shows an error in your language after two seconds. The VJster settings page in Stream Deck follows the link as it changes and refuses a port outside 1024 to 65535.
 - **Fadester Companion 1.9.0:** the built-in help's Playlister page points to Playlister's panel in OBS (**Docks → Playlister**).
 
 Full details: [CHANGELOG.md](https://github.com/jbrick2070/streamdeck-fadester/blob/main/CHANGELOG.md) · Setup & Help: [Fadester Help](https://jbrick2070.github.io/streamdeck-fadester/help/)

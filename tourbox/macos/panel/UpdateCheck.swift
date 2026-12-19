@@ -71,7 +71,7 @@ enum UpdateCheck {
     }
 
     static func parseVersion(_ text: String) -> [Int]? {
-        let pattern = "^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        let pattern = "^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\z"
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let ns = text as NSString
         let range = NSRange(location: 0, length: ns.length)
@@ -93,13 +93,13 @@ enum UpdateCheck {
     }
 
     static func due(now: Int64, lastCheck: Int64) -> Bool {
-        now < lastCheck || now - lastCheck >= intervalSeconds
+        lastCheck < 0 || now < lastCheck || now - lastCheck >= intervalSeconds
     }
 
     static func releasedCompanion(in data: Data) -> String? {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let assets = obj["assets"] as? [[String: Any]],
-              let regex = try? NSRegularExpression(pattern: "^FadesterCompanion_([0-9]+\\.[0-9]+\\.[0-9]+)\\.0_")
+              let regex = try? NSRegularExpression(pattern: "^FadesterCompanion_([0-9]+\\.[0-9]+\\.[0-9]+)\\.0_x64\\.msix\\z")
         else { return nil }
         for asset in assets {
             guard let name = asset["name"] as? String else { continue }
@@ -122,16 +122,17 @@ enum UpdateCheck {
         guard isNewer("2.0.0", than: "1.99.99"), !isNewer("1.99.99", than: "2.0.0") else {
             throw PanelFailure.message("Self-test: update check, 2.0.0 vs 1.99.99")
         }
-        for bad in ["1.9", "1.9.0.1", "1.9.0-rc1", "v", "", "01.2.3", "1.65536.0"] {
+        for bad in ["1.9", "1.9.0.1", "1.9.0\n", "1.9.0-rc1", "v", "", "01.2.3", "1.65536.0"] {
             if parseVersion(bad) != nil {
                 throw PanelFailure.message("Self-test: update check, bad version \(bad)")
             }
         }
-        guard !due(now: 100000, lastCheck: 13601), due(now: 100000, lastCheck: 13600), due(now: 100000, lastCheck: 200000) else {
+        guard !due(now: 100000, lastCheck: 13601), due(now: 100000, lastCheck: 13600), due(now: 100000, lastCheck: 200000),
+              due(now: 100000, lastCheck: .min) else {
             throw PanelFailure.message("Self-test: update check, due")
         }
 
-        let sample = Data(#"{"tag_name":"v1.8.5","assets":[{"name":"io.github.jbrick2070.fadester-for-obs.streamDeckPlugin"},{"name":"FadesterCompanion_1.8.4.0_x64.msix"}]}"#.utf8)
+        let sample = Data(#"{"tag_name":"v1.8.5","assets":[{"name":"FadesterCompanion_9.0.0.0_x64.msix.sha256"},{"name":"FadesterCompanion_1.8.4.0_x64.msix"}]}"#.utf8)
         guard releasedCompanion(in: sample) == "1.8.4" else {
             throw PanelFailure.message("Self-test: update check, asset version")
         }
@@ -223,21 +224,27 @@ final class UpdateFetcher: NSObject, URLSessionTaskDelegate {
         let versionPart = ownVersion.isEmpty ? "0.0.0" : ownVersion
         request.setValue("fadester-companion/\(versionPart)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        let data: Data
+        let bytes: URLSession.AsyncBytes
         let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            (bytes, response) = try await session.bytes(for: request)
         } catch {
             throw UpdateError.noStatus
         }
+        defer { bytes.task.cancel() }
         guard let http = response as? HTTPURLResponse else {
             throw UpdateError.noStatus
         }
         guard http.statusCode == 200 else {
             throw UpdateError.status(http.statusCode)
         }
-        if data.count > UpdateCheck.replyLimit {
+        guard response.expectedContentLength <= Int64(UpdateCheck.replyLimit) else {
             throw UpdateError.tooLarge
+        }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < UpdateCheck.replyLimit else { throw UpdateError.tooLarge }
+            data.append(byte)
         }
         guard let version = UpdateCheck.releasedCompanion(in: data) else {
             throw UpdateError.noCompanionAsset

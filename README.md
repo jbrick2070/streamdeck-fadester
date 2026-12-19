@@ -22,7 +22,7 @@ Quick start in other languages: [Deutsch](docs/quickstart/de.md#fadester-for-obs
 
 - **Fill the deck with a ready-made layout.** Click any Fadester for OBS key to open its settings. Once OBS is connected, the first line reads **See the ready-made layouts**: click it, pick a layout (your deck's **Fadester Starter** is already chosen) and press **Open this layout** under the list.
 - **The plugin's own settings** are in the line at the foot of every settings page (it shows the version and the connection): **Language**, **OBS connection**, **Setup checklist** and **Ready-made layouts**, for every key and dial at once.
-- **Updates:** once a day the plugin asks GitHub for the number of its newest version and shows a line with **Download** on the settings pages when there is a newer one. Nothing else is sent; GitHub sees your IP address, as with any web page. Untick **Check for updates once a day** in the same line to turn it off.
+- **Updates:** once a day the plugin asks GitHub for the number of its newest version and shows a line with **Download** on the settings pages when there is a newer one. GitHub sees the plugin name, installed version and IP address. No OBS settings or credentials are included. If GitHub never responds, the plugin can retry after an hour. Untick **Check for updates once a day** in the same line to turn it off.
 - **OBS on another computer, or another port?** Click the foot line, open **OBS on another computer, or another port**, fill in the host, the port and OBS's password, and press **Save for all controls & test**.
 
 ## Good to know

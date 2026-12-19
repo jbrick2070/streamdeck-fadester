@@ -2,6 +2,7 @@
 // VJster end to end: the real plugin (from source) under a pretend Stream Deck,
 // the real extension logic and adapter around a fake YouTube player
 // (docs/vjster/PLAN.md Phase 1 step 5; scripts/vjster/deck-sim.ts).
+import { createServer as createHttpServer, type ServerResponse } from "node:http";
 import { createServer } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DeckSim, livePlusLayout } from "../scripts/vjster/deck-sim.js";
@@ -170,6 +171,37 @@ describe("VJster plugin end to end", () => {
     expect(sim.globalSettings.port).toBe(port);
   });
 });
+
+it("ignores a delayed port probe after the settings page switches to a free port", async () => {
+  const sim = new DeckSim();
+  const waiting: ServerResponse[] = [];
+  const busy = createHttpServer((_req, res) => { waiting.push(res); });
+  await new Promise<void>((resolve) => busy.listen(0, "127.0.0.1", resolve));
+  const busyPort = (busy.address() as { port: number }).port;
+  try {
+    const port = await freePort();
+    await sim.start(true, busyPort);
+    const [dial] = livePlusLayout();
+    sim.appear(dial);
+    sim.pageAppeared(dial.context);
+    await until(() => waiting.length > 0);
+    sim.saveGlobal({ ...sim.globalSettings, port });
+    const statuses = () => sim.toPage.filter((m) => m.event === "status").map(({ port, portInUse }) => ({ port, portInUse }));
+    const savedIndex = () => statuses().findIndex((s) => s.port === port && s.portInUse === false);
+    await until(() => savedIndex() >= 0);
+    for (const res of waiting) res.end();
+    // Drain the old probes and ask for a fresh status as a round trip through the plugin.
+    await new Promise<void>((resolve) => busy.close(() => resolve()));
+    const before = statuses().length;
+    sim.fromPage(dial.context, { event: "status" });
+    await until(() => statuses().length > before);
+    for (const status of statuses().slice(savedIndex())) expect(status).toEqual({ port, portInUse: false });
+  } finally {
+    busy.closeAllConnections();
+    if (busy.listening) busy.close();
+    await sim.stop();
+  }
+}, 30_000);
 
 describe("VJster start-up when Stream Deck does not answer the settings read (R-LANG-8)", () => {
   const sim = new DeckSim();

@@ -10,10 +10,10 @@ Fadester for OBS and Fadester Companion (outside the app stores) can tell you wh
 
 This release ships Fadester for OBS 1.9.0, Fadester Suite Setup 1.9.0, Fadester Companion 1.9.0, the VJster Chrome extension 1.9.0 and the standalone VJster plugin 1.9.0. Midi Fadester moves to 1.9.0 and Playlister to 1.10.0.
 
-### VJster Chrome extension 1.8.1
+### VJster Chrome extension 1.9.0
 
-- The Chrome Web Store copy now controls videos on every site from the start, as the GitHub download does: speed, play/pause and looping on sites such as Internet Archive, with quality on YouTube only. Untick **Control videos on every site** in its settings to keep it to YouTube.
-- Chrome asks people who already have the store copy to accept the new permission; VJster stays off until they do.
+- Since Chrome Web Store version 1.8.1, both downloads support speed, play/pause and looping on most video sites. Quality controls are available on YouTube. Untick **Control videos on every site** to limit VJster to YouTube.
+- If you upgrade from a Store version through 1.8.0, Chrome may disable VJster until you approve the site permission.
 
 ### VJster fixes
 
@@ -32,7 +32,7 @@ This release ships Fadester for OBS 1.9.0, Fadester Suite Setup 1.9.0, Fadester 
 ### Fadester for OBS
 
 #### Added
-- Once a day, Fadester for OBS asks GitHub for the number of its newest release (on by default; nothing else is sent). The settings pages show it from the next change on.
+- Once a day, Fadester for OBS asks GitHub for the number of its newest release by default. The request identifies the installed plugin version. If no HTTP response arrives, the plugin can retry after an hour.
 - The settings pages show "Fadester for OBS <version> is out. Download" when GitHub has a newer release, and a switch **Check for updates once a day** to turn the check off (13 languages).
 - The requirements, README, START-HERE and the privacy page say what the update check sends and how to turn it off.
 

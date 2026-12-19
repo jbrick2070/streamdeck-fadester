@@ -3305,7 +3305,7 @@ namespace Fadester.TourBox {
           { "gamepadHint", "Sağ tetik T-bar'dır: karıştırmak için çekin, Önizleme'yi Program'a geçirmek için sonuna kadar çekin, geri dönmek için erken bırakın. A, Önizleme'yi Program'a yumuşak geçişle aktarır; B keser; yön tuşları Önizleme'yi seçer ve Müziği ayarlar; sol tetik basılı tuttuğunuz sürece Müziği kısar. View, bir hatadan sonra T-bar'ı sıfırlar. OBS öndeyken kumanda çalışmaya devam eder." },
           { "gamepadTitle", "Oyun kumandası" },
           { "otherTitle", "Stream Deck, OpenDeck veya MIDI" },
-          { "otherHint", "Her birinin kendi eklentisi var. Almak için sizinkine tıklayın." },
+          { "otherHint", "Her birinin kendi eklentisi var. Yüklemek için sizinkine tıklayın." },
           { "otherMidi", "MIDI kumandası" },
           { "gesture", "Hareket" },
           { "help", "Yardım" },

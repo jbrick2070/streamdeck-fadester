@@ -90,6 +90,6 @@ A demo video of a real TourBox may be asked for (docs/MAC-APP-STORE.md, Risks): 
 
 - The store build is universal (`build.sh --store`): the panel and the Shortcuts helper hold both chips, and the app
   carries a .NET host for each (`host-arm64`, `host-x64`). Only the Apple silicon host was run on the build Mac.
-- Version: the record's version is set to 1.9.0, the app's `CFBundleShortVersionString`.
+- Version: the record's version is set to 1.9.1, the app's `CFBundleShortVersionString`.
 - Try the signed store build by hand once: Connect to OBS (password and folder), the T-bar with Midi Fadester, the
   preset save to Downloads.

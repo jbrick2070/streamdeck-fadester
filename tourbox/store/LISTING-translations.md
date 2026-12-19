@@ -1,6 +1,6 @@
 # Fadester Companion: Store listings in twelve more languages
 
-The same listing as [LISTING.md](LISTING.md), for version 1.9.0. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
+The same listing as [LISTING.md](LISTING.md), for version 1.9.1. In Partner Center, in the submission, add each language under Store listings → Add/remove languages (Additional Store listing languages), and paste its blocks. Reuse the English screenshots and images from `listing/`. Copyright, license terms and "Developed by" stay as in [LISTING.md](LISTING.md). Product features are one per box; keywords are seven, entered one at a time.
 
 ## Deutsch (de)
 
@@ -20,9 +20,9 @@ Benötigt OBS Studio mit eingeschaltetem WebSocket-Server (Werkzeuge → WebSock
 
 **Short description:** Ihr Gamecontroller als Bildmischer für OBS Studio: ein echter T-Bar am rechten Trigger, Szenen auf dem Steuerkreuz, Musik am linken Trigger.
 
-**What's new:** Version 1.9.0
+**What's new:** Version 1.9.1
 
-Die Playlister-Seite der integrierten Hilfe verweist jetzt auf das Playlister-Panel in OBS (Docks → Playlister), das zeigt, was gerade läuft und was als Nächstes kommt. Die Versionsnummer entspricht jetzt Fadester Suite 1.9.0.
+Ein neues Licht „Controller“ oben zeigt, welcher Controller arbeitet: TourBox, Gamecontroller, ein MIDI-Controller mit seinem Namen, Stream Deck oder OpenDeck (MIDI, Stream Deck und OpenDeck brauchen Midi Fadester 1.9.1 oder neuer in OBS). Ein Klick auf seine Worte führt zu Schritt 2, „Controller wählen“, der Stream Deck, OpenDeck und MIDI jetzt als Bildkarten mit Links zur Installation zeigt. Das Fenster sieht aufgeräumter aus, und unter „Darstellung“ wählen Sie „Wie das System“, „Hell“ oder „Dunkel“, mit einem neuen dunklen Aussehen, das gilt, nachdem Sie Fadester Companion beendet und neu geöffnet haben.
 
 **Product features**
 
@@ -56,9 +56,9 @@ Necesita OBS Studio con su servidor WebSocket activado (Herramientas → Ajustes
 
 **Short description:** Tu mando de juego, ahora un mezclador de vídeo para OBS Studio: un T-bar de verdad en el gatillo derecho, escenas en la cruceta y música en el gatillo izquierdo.
 
-**What's new:** Versión 1.9.0
+**What's new:** Versión 1.9.1
 
-La página de Playlister de la ayuda integrada ahora remite al panel de Playlister en OBS (Paneles → Playlister), que muestra lo que se reproduce y lo que viene después. El número de versión ahora coincide con Fadester Suite 1.9.0.
+Una nueva luz Controlador, arriba, muestra qué controlador funciona: TourBox, mando de juego, un controlador MIDI por su nombre, Stream Deck u OpenDeck (MIDI, Stream Deck y OpenDeck necesitan Midi Fadester 1.9.1 o posterior en OBS). Haz clic en su texto para ir al paso 2, «Elige tu controlador», que ahora muestra Stream Deck, OpenDeck y MIDI como tarjetas con imagen y enlaces de instalación. La ventana tiene un aspecto más limpio, y en Apariencia puedes elegir Igual que el sistema, Claro u Oscuro, con un nuevo aspecto oscuro que se aplica al salir de Fadester Companion y volver a abrirlo.
 
 **Product features**
 
@@ -92,9 +92,9 @@ Nécessite OBS Studio avec son serveur WebSocket activé (Outils → Paramètres
 
 **Short description:** Votre manette de jeu devient un mélangeur vidéo pour OBS Studio : un vrai T-bar sur la gâchette droite, les scènes sur le pavé directionnel, la musique sur la gâchette gauche.
 
-**What's new:** Version 1.9.0
+**What's new:** Version 1.9.1
 
-La page Playlister de l’aide intégrée renvoie maintenant au panneau Playlister dans OBS (Docks → Playlister), qui montre ce qui est lu et ce qui vient ensuite. Le numéro de version correspond désormais à Fadester Suite 1.9.0.
+Un nouveau voyant Contrôleur, en haut, montre quel contrôleur fonctionne : TourBox, manette de jeu, un contrôleur MIDI par son nom, Stream Deck ou OpenDeck (MIDI, Stream Deck et OpenDeck nécessitent Midi Fadester 1.9.1 ou ultérieur dans OBS). Cliquez sur ses mots pour aller à l’étape 2, « Choisir un contrôleur », qui montre maintenant Stream Deck, OpenDeck et MIDI sous forme de cartes illustrées avec des liens d’installation. La fenêtre a un aspect plus net, et Apparence propose Comme le système, Clair ou Sombre, avec un nouvel aspect sombre qui s’applique après avoir quitté puis rouvert Fadester Companion.
 
 **Product features**
 
@@ -128,9 +128,9 @@ Richiede OBS Studio con il server WebSocket attivo (Strumenti → Impostazioni s
 
 **Short description:** Il tuo controller di gioco diventa un mixer video per OBS Studio: un vero T-bar sul grilletto destro, le scene sul D-pad, la musica sul grilletto sinistro.
 
-**What's new:** Versione 1.9.0
+**What's new:** Versione 1.9.1
 
-La pagina di Playlister della guida integrata ora rimanda al pannello di Playlister in OBS (Pannelli → Playlister), che mostra cosa è in riproduzione e cosa viene dopo. Il numero di versione ora corrisponde a Fadester Suite 1.9.0.
+Una nuova spia Controller, in alto, mostra quale controller funziona: TourBox, controller di gioco, un controller MIDI con il suo nome, Stream Deck o OpenDeck (MIDI, Stream Deck e OpenDeck richiedono Midi Fadester 1.9.1 o successivo in OBS). Fai clic sulle sue parole per andare al passo 2, «Scegli il controller», che ora mostra Stream Deck, OpenDeck e MIDI come schede illustrate con i link di installazione. La finestra ha un aspetto più pulito, e in Aspetto puoi scegliere Come il sistema, Chiaro o Scuro, con un nuovo aspetto scuro che si applica dopo aver chiuso e riaperto Fadester Companion.
 
 **Product features**
 
@@ -164,9 +164,9 @@ WebSocket サーバーを有効にした OBS Studio が必要です（ツール 
 
 **Short description:** ゲームコントローラーが OBS Studio のビデオスイッチャーに。右トリガーは本物の T バー、十字キーでシーン、左トリガーで音楽。
 
-**What's new:** バージョン 1.9.0
+**What's new:** バージョン 1.9.1
 
-内蔵ヘルプの Playlister のページが、OBS の Playlister パネル（ドック → Playlister）を案内するようになりました。このパネルには再生中の項目と次の項目が表示されます。バージョン番号が Fadester Suite 1.9.0 に揃いました。
+上部の新しい「コントローラー」ランプに、動作しているコントローラーが表示されます。TourBox、ゲームコントローラー、名前で表示される MIDI コントローラー、Stream Deck または OpenDeck です（MIDI、Stream Deck、OpenDeck には OBS に入れた Midi Fadester 1.9.1 以降が必要です）。ランプの文字をクリックすると手順 2「コントローラーの選択」に移動し、Stream Deck、OpenDeck、MIDI がインストール用リンク付きの画像カードで表示されるようになりました。ウィンドウの見た目がすっきりし、「外観」で「システムに合わせる」「ライト」「ダーク」を選べます。新しいダークの見た目は、Fadester Companion を終了して開き直すと反映されます。
 
 **Product features**
 
@@ -200,9 +200,9 @@ WebSocket 서버가 켜진 OBS Studio가 필요합니다(도구 → WebSocket �
 
 **Short description:** 게임 컨트롤러가 OBS Studio용 비디오 스위처로: 오른쪽 트리거는 진짜 T바, 십자키는 장면, 왼쪽 트리거는 음악.
 
-**What's new:** 버전 1.9.0
+**What's new:** 버전 1.9.1
 
-내장 도움말의 Playlister 페이지가 이제 OBS의 Playlister 패널(독 → Playlister)을 안내합니다. 이 패널에는 재생 중인 항목과 다음 항목이 표시됩니다. 버전 번호가 이제 Fadester Suite 1.9.0과 일치합니다.
+위쪽의 새 컨트롤러 표시등에 작동 중인 컨트롤러가 표시됩니다. TourBox, 게임 컨트롤러, 이름으로 표시되는 MIDI 컨트롤러, Stream Deck 또는 OpenDeck입니다(MIDI, Stream Deck, OpenDeck에는 OBS에 설치한 Midi Fadester 1.9.1 이상이 필요합니다). 표시등의 글자를 클릭하면 2단계 '컨트롤러 선택'으로 이동하며, 이제 여기에서 Stream Deck, OpenDeck, MIDI가 설치 링크가 있는 그림 카드로 표시됩니다. 창이 더 깔끔해졌고, 화면 모드에서 시스템 설정에 맞춤, 밝게, 어둡게를 고를 수 있습니다. 새 어두운 화면은 Fadester Companion을 종료하고 다시 열면 적용됩니다.
 
 **Product features**
 
@@ -236,9 +236,9 @@ Fadester Companion превращает контроллеры, которые �
 
 **Short description:** Ваш геймпад — теперь видеомикшер для OBS Studio: настоящий T-bar на правом триггере, сцены на крестовине, музыка на левом триггере.
 
-**What's new:** Версия 1.9.0
+**What's new:** Версия 1.9.1
 
-Страница Playlister во встроенной справке теперь указывает на панель Playlister в OBS (Док-панели → Playlister): она показывает, что играет сейчас и что будет дальше. Номер версии теперь соответствует Fadester Suite 1.9.0.
+Новый индикатор «Контроллер» вверху показывает, какой контроллер работает: TourBox, геймпад, MIDI-контроллер по имени, Stream Deck или OpenDeck (для MIDI, Stream Deck и OpenDeck нужен Midi Fadester 1.9.1 или новее в OBS). Нажмите на его текст, чтобы перейти к шагу 2 «Выберите контроллер»: теперь там Stream Deck, OpenDeck и MIDI показаны карточками с картинками и ссылками для установки. Окно стало чище, а в разделе «Оформление» можно выбрать «Как в системе», «Светлое» или «Тёмное», с новым тёмным видом, который применится после выхода из Fadester Companion и повторного запуска.
 
 **Product features**
 
@@ -272,9 +272,9 @@ OBS 在前台时它照样工作，只与你电脑上的 OBS 和 VJster 通信，
 
 **Short description:** 你的游戏手柄，变身 OBS Studio 视频切换台：右扳机是真正的 T-bar，方向键切换场景，左扳机控制音乐。
 
-**What's new:** 版本 1.9.0
+**What's new:** 版本 1.9.1
 
-内置帮助的 Playlister 页面现在指向 OBS 中的 Playlister 面板（停靠窗口 → Playlister），该面板显示正在播放的项目和下一个项目。版本号现与 Fadester Suite 1.9.0 一致。
+顶部新的「控制器」指示灯会显示正在工作的控制器：TourBox、游戏手柄、按名称显示的 MIDI 控制器，或 Stream Deck、OpenDeck（MIDI、Stream Deck 和 OpenDeck 需要 OBS 中的 Midi Fadester 1.9.1 或更高版本）。点击它的文字即可前往第 2 步「选择控制器」，这里现在用带安装链接的图片卡片显示 Stream Deck、OpenDeck 和 MIDI。窗口外观更简洁；在「外观」中可选「跟随系统」「浅色」或「深色」，新的深色外观在退出并重新打开 Fadester Companion 后生效。
 
 **Product features**
 
@@ -308,9 +308,9 @@ OBS 在前景時它照樣運作，只與你電腦上的 OBS 和 VJster 通訊，
 
 **Short description:** 你的遊戲控制器，變身 OBS Studio 視訊切換台：右扳機是真正的 T-bar，十字鍵切換場景，左扳機控制音樂。
 
-**What's new:** 版本 1.9.0
+**What's new:** 版本 1.9.1
 
-內建說明的 Playlister 頁面現在指向 OBS 中的 Playlister 面板（停駐視窗 → Playlister），該面板會顯示正在播放的項目和下一個項目。版本號現在與 Fadester Suite 1.9.0 一致。
+上方新的「控制器」指示燈會顯示正在運作的控制器：TourBox、遊戲控制器、依名稱顯示的 MIDI 控制器，或 Stream Deck、OpenDeck（MIDI、Stream Deck 和 OpenDeck 需要 OBS 中的 Midi Fadester 1.9.1 或更新版本）。按一下它的文字即可前往第 2 步「選擇控制器」，這裡現在以附安裝連結的圖片卡片顯示 Stream Deck、OpenDeck 和 MIDI。視窗外觀更簡潔；在「外觀」中可選「跟隨系統」、「淺色」或「深色」，新的深色外觀在結束並重新開啟 Fadester Companion 後生效。
 
 **Product features**
 
@@ -344,9 +344,9 @@ Vereist OBS Studio met de WebSocket-server ingeschakeld (Tools → WebSocket Ser
 
 **Short description:** Je gamecontroller als beeldmixer voor OBS Studio: een echte T-bar op de rechtertrigger, scènes op de D-pad, muziek op de linkertrigger.
 
-**What's new:** Versie 1.9.0
+**What's new:** Versie 1.9.1
 
-De Playlister-pagina van de ingebouwde help verwijst nu naar het Playlister-paneel in OBS (Docks → Playlister), dat toont wat er speelt en wat er hierna komt. Het versienummer komt nu overeen met Fadester Suite 1.9.0.
+Een nieuw lampje Controller bovenaan toont welke controller werkt: TourBox, gamecontroller, een MIDI-controller met zijn naam, Stream Deck of OpenDeck (MIDI, Stream Deck en OpenDeck hebben Midi Fadester 1.9.1 of nieuwer in OBS nodig). Klik op de woorden ervan om naar stap 2, Kies je controller, te gaan, die Stream Deck, OpenDeck en MIDI nu als kaarten met een afbeelding en installatielinks toont. Het venster ziet er rustiger uit, en bij Weergave kies je Zoals het systeem, Licht of Donker, met een nieuw donker uiterlijk dat geldt nadat je Fadester Companion afsluit en opnieuw opent.
 
 **Product features**
 
@@ -380,9 +380,9 @@ Requer o OBS Studio com o servidor WebSocket ativado (Ferramentas → Configura�
 
 **Short description:** Seu controle de jogo agora é uma mesa de corte para o OBS Studio: um T-bar de verdade no gatilho direito, cenas no direcional, música no gatilho esquerdo.
 
-**What's new:** Versão 1.9.0
+**What's new:** Versão 1.9.1
 
-A página do Playlister na ajuda integrada agora indica o painel do Playlister no OBS (Painéis → Playlister), que mostra o que está tocando e o que vem a seguir. O número da versão agora corresponde ao Fadester Suite 1.9.0.
+Uma nova luz Controlador, no alto, mostra qual controle está funcionando: TourBox, controle de jogo, um controle MIDI pelo nome, Stream Deck ou OpenDeck (MIDI, Stream Deck e OpenDeck precisam do Midi Fadester 1.9.1 ou posterior no OBS). Clique no texto dela para ir à etapa 2, Escolha seu controle, que agora mostra Stream Deck, OpenDeck e MIDI como cartões com imagem e links de instalação. A janela ficou mais limpa, e em Aparência você escolhe Igual ao sistema, Claro ou Escuro, com um novo visual escuro que vale depois de sair do Fadester Companion e abri-lo de novo.
 
 **Product features**
 
@@ -416,9 +416,9 @@ WebSocket sunucusu açık OBS Studio gerekir (Araçlar → WebSocket Suncusu Aya
 
 **Short description:** Oyun kumandanız artık OBS Studio için bir görüntü mikseri: sağ tetikte gerçek bir T-bar, D-pad'de sahneler, sol tetikte müzik.
 
-**What's new:** Sürüm 1.9.0
+**What's new:** Sürüm 1.9.1
 
-Yerleşik yardımın Playlister sayfası artık OBS'deki Playlister paneline (Paneller → Playlister) yönlendiriyor; bu panel şu an çalanı ve sıradakini gösterir. Sürüm numarası artık Fadester Suite 1.9.0 ile eşleşiyor.
+Üstteki yeni Kumanda ışığı, çalışan kumandayı gösterir: TourBox, oyun kumandası, adıyla bir MIDI kumandası, Stream Deck veya OpenDeck (MIDI, Stream Deck ve OpenDeck için OBS'te Midi Fadester 1.9.1 veya daha yenisi gerekir). Yazısına tıklayınca 2. adıma, Kumandanızı seçin'e gidersiniz; burada Stream Deck, OpenDeck ve MIDI artık kurulum bağlantılı resimli kartlar olarak görünür. Pencere daha sade görünüyor; Görünüm'de Sistemle aynı, Açık veya Koyu seçebilirsiniz. Yeni koyu görünüm, Fadester Companion'dan çıkıp yeniden açtığınızda uygulanır.
 
 **Product features**
 

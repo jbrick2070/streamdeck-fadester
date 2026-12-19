@@ -4,6 +4,12 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## Unreleased
 
+## 1.9.1 - 2026-12-19
+
+One Controller light, a cleaner look and a Light / Dark / Match system choice in Fadester Companion and VJster.
+
+This release ships Fadester for OBS 1.9.1, Fadester Suite Setup 1.9.1, Fadester Companion 1.9.1 and the VJster Chrome extension 1.9.1. Midi Fadester moves to 1.9.1; Playlister stays 1.10.0. Fadester for OBS and the standalone VJster plugin have no changes of their own.
+
 ### Fadester Companion
 
 #### Added
@@ -13,15 +19,15 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 - **A cleaner look** on Windows and Mac: a thin line and a little more room between the steps, titles one size up, and explanations in a softer grey so the steps and buttons stand out. On the Mac the pages are one segmented control, and the connection picture is now **How everything connects** at the top of Setup: it folds away once OBS has connected (click **Show** to see it again).
 - **Appearance: Match system, Light or Dark**, under the buttons at the bottom of the window, with a polished dark look shared with VJster. On the Mac it changes at once; on Windows it applies after you quit and reopen Fadester Companion. Windows High Contrast always wins.
 
+### VJster Chrome extension 1.9.1
+
+- **Appearance: Match system, Light or Dark** in the Side Panel's **Settings & controller link** and on the options page, with a polished light and dark look. It changes at once on both pages.
+
 ## 1.9.0 - 2026-12-19
 
 Fadester for OBS and Fadester Companion (outside the app stores) can tell you when a newer version is out, and VJster gets the fixes from its 2026-12-18 review. Fadester Suite Setup 1.9.0 brings Midi Fadester 1.9.0 and Playlister 1.10.0, on Windows and Mac.
 
 This release ships Fadester for OBS 1.9.0, Fadester Suite Setup 1.9.0, Fadester Companion 1.9.0, the VJster Chrome extension 1.9.0 and the standalone VJster plugin 1.9.0. Midi Fadester moves to 1.9.0 and Playlister to 1.10.0.
-
-### VJster Chrome extension
-
-- **Appearance: Match system, Light or Dark** in the Side Panel's **Settings & controller link** and on the options page, with a polished light and dark look. It changes at once on both pages.
 
 ### VJster Chrome extension 1.9.0
 

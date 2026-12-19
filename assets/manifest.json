@@ -1,7 +1,7 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Fadester for OBS",
-  "Version": "1.9.0.0",
+  "Version": "1.9.1.0",
   "Author": "Jeffrey A. Brick",
   "Description": "Make video art, VJ sets and live visuals with OBS Studio: switch scenes, mix with a T-bar, blend layers, adjust filters, fade audio, and change video speed in Chrome. Midi Fadester, Visual Sidechain, Playlister and the VJster Chrome extension are optional extras.",
   "Category": "Fadester for OBS",

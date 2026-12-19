@@ -1,6 +1,6 @@
 # Fadester for OBS
 
-**Fadester for OBS 1.9.0** puts OBS Studio on your Stream Deck: scenes, transitions, sources, filters and audio on keys and dials. It talks to OBS's built-in WebSocket server, so the main controls need no MIDI desk and no extra OBS plugin. Fourteen ready-made layouts. Thirteen languages.
+**Fadester for OBS 1.9.1** puts OBS Studio on your Stream Deck: scenes, transitions, sources, filters and audio on keys and dials. It talks to OBS's built-in WebSocket server, so the main controls need no MIDI desk and no extra OBS plugin. Fourteen ready-made layouts. Thirteen languages.
 
 > **Setting up the whole Fadester Suite?** One installer per computer: **Fadester Suite Setup** from the [Releases page](https://github.com/jbrick2070/streamdeck-fadester/releases/latest) (`Fadester-Suite-Setup-<version>-Windows-x64.exe` on Windows, `Fadester-Suite-<version>-macOS.dmg` on a Mac) installs this plugin, Midi Fadester, Playlister and Fadester Companion; every part starts switched on, and you switch off what you don't want. What each controller needs and the first-run OBS settings: **[docs/START-HERE.md](docs/START-HERE.md)**.
 

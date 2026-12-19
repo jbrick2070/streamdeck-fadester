@@ -32,3 +32,11 @@ RUNNING 2026-12-19T03:31:25.694Z main 80c105e4 Sprint 6
 NOTE 2026-12-19T03:32:45.539Z Sprint 6 fail-first: all 3 new tests (B4 handover, O2 orphaned bridge, B4 v2 tags) failed before implementation. Note: used backticks around old tag names in messages.ts comment so Done-when grep for double-quoted old tags matches nothing.
 RUNNING 2026-12-19T03:34:05.890Z main 3ac8d3d3 Sprint 7
 NOTE 2026-12-19T03:48:24.063Z Round 3 mutation check: 123/124 killed; M-V-45 survived (pre-existing gap from b75b534f standby backoff in scheduleRetry making link-client.ts:150 redundant for t.runNext). Consulted Claude Opus 5.5 read-only; adding onClose nextDelayMs assertion in tests/vjster-ext-link.test.ts as Sprint 5 fix.
+Round 3: passed 2026-12-19T04:00:34.423Z
+  npx tsc --noEmit / -p vjster-extension / -p vjster-page: exit 0
+  npx rollup -c vjster-extension/rollup.config.mjs: created 5 bundles
+  npm run build:vjster: exit 0
+  node --import tsx scripts/suite/assemble.ts --check: exit 0
+  node --import tsx scripts/vjster/run-mutation-checks.ts --here: 124 killed, 0 survived, 0 errors
+  npm test: 147 passed (147), 3046 passed | 3 skipped
+  npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)

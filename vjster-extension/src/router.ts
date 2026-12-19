@@ -164,6 +164,12 @@ export class Router {
     this.deps.onStateChange?.();
   }
 
+  /** Chrome swapped a prerendered tab in: it takes the old tab's place as its window's active tab, and the old tab is gone. */
+  tabReplaced(addedTabId: number, removedTabId: number): void {
+    for (const [w, t] of this.activeByWindow) if (t === removedTabId) this.activeByWindow.set(w, addedTabId);
+    this.tabRemoved(removedTabId);
+  }
+
   /** Forget every tab whose host `drop` names (the all-sites option was turned off, D-4); push the target if it changed. */
   forgetHosts(drop: (host: string | null) => boolean): void {
     for (const [tabId, record] of this.tabs) {

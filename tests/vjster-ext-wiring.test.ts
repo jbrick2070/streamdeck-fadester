@@ -308,7 +308,8 @@ function fakeChrome(opts: WorkerOpts = {}) {
       },
       onRemoved: event<[number]>(),
       onActivated: event<[{ tabId: number; windowId: number }]>(),
-      onAttached: event<[number, { newWindowId: number; newPosition: number }]>()
+      onAttached: event<[number, { newWindowId: number; newPosition: number }]>(),
+      onReplaced: event<[number, number]>()
     },
     windows: { WINDOW_ID_NONE: -1, getLastFocused: async () => ({ id: 1, focused: true }), onFocusChanged: event<[number]>() },
     storage: {
@@ -517,9 +518,39 @@ describe("service worker wiring (R-LNK-3, R-TGT-1..4)", () => {
     const { c, opened, worker } = await bootWorker();
     worker.link.stop();
     c.alarms.onAlarm.fire({ name: "someone-else" });
+    await flush();
     expect(opened).toHaveLength(1);
     c.alarms.onAlarm.fire({ name: ALARM });
+    await flush();
     expect(opened).toHaveLength(2);
+  });
+
+  it("waits for the stored port and standby before an alarm reconnects (B1)", async () => {
+    const fake = fakeChrome({ standby: true });
+    const sockets = fakeSocketFactory();
+    const worker = installWorker({
+      chrome: fake.c as unknown as WorkerChrome,
+      openSocket: sockets.openSocket,
+      now: () => 0,
+      random: () => 0.5
+    });
+    fake.c.alarms.onAlarm.fire({ name: ALARM });
+    await worker.booted;
+    await flush();
+    expect(sockets.opened.map((o) => o.url)).toEqual(["ws://127.0.0.1:48151/?standby=1"]);
+    worker.link.stop();
+  });
+
+  it("forgets a tab that Chrome replaced (B8)", async () => {
+    const { c, worker } = await bootWorker();
+    c.runtime.onMessage.fire(
+      { kind: "page-state", state: playingState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 8, windowId: 2 }, frameId: 0, id: c.runtime.id }
+    );
+    expect(worker.router.target()).toBe(8);
+    c.tabs.onReplaced.fire(9, 8);
+    expect(worker.router.target()).toBeNull();
+    worker.link.stop();
   });
 
   it("follows tab moves, closes and window focus", async () => {

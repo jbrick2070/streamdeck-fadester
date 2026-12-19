@@ -213,6 +213,17 @@ describe("Router: reports to the plugin (R-INT-2, R-TGT-4)", () => {
     router.pageState(5, 1, playing(), "a.example", null);
     expect(lastState(sent)).toMatchObject({ pinned: false });
   });
+
+  it("a replaced tab hands its window's active place to the new tab (B8)", () => {
+    const { router } = setup();
+    router.focusChanged(1);
+    router.tabActivated(8, 1);
+    router.pageState(8, 1, playing(), "www.youtube.com", null);
+    router.tabReplaced(9, 8);
+    router.pageState(9, 1, playing(), "www.youtube.com", null);
+    router.pageState(10, 1, playing(), "www.youtube.com", null);
+    expect(router.target()).toBe(9);
+  });
 });
 
 describe("Router: answers count only from the tab the intent went to (R-INT-4)", () => {

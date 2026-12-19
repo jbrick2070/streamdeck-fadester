@@ -53,6 +53,8 @@ export interface WorkerChrome {
     onRemoved: Listener<[number, ...unknown[]]>;
     onActivated: Listener<[{ tabId: number; windowId: number }]>;
     onAttached: Listener<[number, { newWindowId: number; newPosition: number }]>;
+    /** A prerendered tab took this one's place: (addedTabId, removedTabId). */
+    onReplaced?: Listener<[number, number]>;
   };
   windows: {
     readonly WINDOW_ID_NONE: number;
@@ -280,6 +282,11 @@ export function installWorker(env: WorkerEnv): Worker {
     notedNoQuality.delete(tabId);
     router.tabRemoved(tabId);
   });
+  // A tab Chrome swapped for another is gone without onRemoved.
+  c.tabs.onReplaced?.addListener((addedTabId, removedTabId) => {
+    notedNoQuality.delete(removedTabId);
+    router.tabReplaced(addedTabId, removedTabId);
+  });
   c.tabs.onActivated.addListener(({ tabId, windowId }) => router.tabActivated(tabId, windowId));
   c.tabs.onAttached.addListener((tabId, info) => router.tabMoved(tabId, info.newWindowId));
   c.windows.onFocusChanged.addListener((windowId) => router.focusChanged(windowId === c.windows.WINDOW_ID_NONE ? null : windowId));
@@ -302,9 +309,9 @@ export function installWorker(env: WorkerEnv): Worker {
       .catch(() => undefined);
   });
 
-  // A check every minute reconnects if the socket is gone (R-LNK-3).
+  // A check every minute reconnects if the socket is gone (R-LNK-3). It waits for boot(): an alarm that woke the worker must not start the link before the stored port and standby are read.
   c.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === ALARM) link.ensure();
+    if (alarm.name === ALARM) void booted.catch(() => undefined).then(() => link.ensure());
   });
 
   let fallbackWired = false;

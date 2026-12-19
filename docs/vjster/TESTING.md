@@ -126,6 +126,12 @@ and `document.querySelectorAll("video").length` show which players the page has.
 Report what you see; the review left this open (finding 6 of the 2026-11-27
 extension review).
 
+1.17 **Worker wake on a custom port.** Set the options page's port to 48155 and
+start a VJster plugin on 48155 (2.1). Wait until `chrome://serviceworker-internals`
+shows VJster's worker stopped (about 30 s with the deck idle), then wait for the
+next minute. Expected: the toolbar icon is in colour again and the plugin's
+settings page says connected; nothing connects to 48150. Not run yet.
+
 ## 2. Stream Deck actions (Phase 1 step 5)
 
 Build and check the plugin first, from the repository root:

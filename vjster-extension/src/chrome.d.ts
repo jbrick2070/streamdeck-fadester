@@ -47,6 +47,7 @@ declare namespace chrome {
     const onRemoved: { addListener(cb: (tabId: number, info: { windowId: number; isWindowClosing: boolean }) => void): void };
     const onActivated: { addListener(cb: (info: { tabId: number; windowId: number }) => void): void };
     const onAttached: { addListener(cb: (tabId: number, info: { newWindowId: number; newPosition: number }) => void): void };
+    const onReplaced: { addListener(cb: (addedTabId: number, removedTabId: number) => void): void };
   }
 
   namespace windows {

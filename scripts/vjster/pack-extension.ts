@@ -17,8 +17,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { zip } from "./build-profiles.js";
 
-/** Needed although the manifest does not name them: the options page and the Side Panel load them. */
-export const ALSO_NEEDED = ["options.js", "sidepanel.js"] as const;
+/** Needed although the manifest does not name them: the options page and the Side Panel load them (theme-early.js first). */
+export const ALSO_NEEDED = ["options.js", "sidepanel.js", "theme-early.js"] as const;
 
 interface ExtensionManifest {
   version?: unknown;

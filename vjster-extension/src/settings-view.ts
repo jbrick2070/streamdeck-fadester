@@ -4,6 +4,7 @@
 // closed panel leaves polling behind.
 
 import { DEFAULT_LINK_PORT } from "../../src/vjster/shared/protocol.js";
+import { APPEARANCE_KEY, applyAppearance, mirrorAppearance, readAppearance } from "./appearance.js";
 import { message, translatePage } from "./i18n.js";
 import { LINK_STATUS_REQUEST, linkLine, readLinkStatus, type LinkStatus } from "./messages.js";
 import {
@@ -33,8 +34,24 @@ export function mountSettings(doc: Document, options: { pollLink?: boolean } = {
     $<HTMLElement>("status").textContent = text(name, substitutions);
   }
 
+  /** The page's own copy of the Appearance choice, for theme-early.js on the next open. */
+  function pageStorage(): Storage | null {
+    try {
+      return doc.defaultView?.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  function showAppearance(value: unknown): void {
+    const choice = applyAppearance(doc.documentElement, value);
+    mirrorAppearance(pageStorage(), choice);
+    $<HTMLSelectElement>("appearance").value = choice;
+  }
+
   async function show(): Promise<void> {
-    const stored = await chrome.storage.local.get([PORT_KEY, ALL_SITES_KEY, HOTKEYS_KEY]);
+    const stored = await chrome.storage.local.get([PORT_KEY, ALL_SITES_KEY, HOTKEYS_KEY, APPEARANCE_KEY]);
+    showAppearance(stored[APPEARANCE_KEY]);
     $<HTMLInputElement>("port").value = String(readPort(stored[PORT_KEY]));
     // Off unless the operator ticked it (hotkeysWanted): the box starts unticked on a fresh install.
     $<HTMLInputElement>("hotkeys").checked = hotkeysWanted(stored[HOTKEYS_KEY]);
@@ -88,6 +105,18 @@ export function mountSettings(doc: Document, options: { pollLink?: boolean } = {
     }
   };
 
+  const onAppearance = async (event: Event): Promise<void> => {
+    const select = event.target as HTMLSelectElement;
+    const choice = readAppearance(select.value);
+    showAppearance(choice);
+    await chrome.storage.local.set({ [APPEARANCE_KEY]: choice }).catch(() => undefined);
+  };
+
+  // The other page (Side Panel or options) changed it: follow at once.
+  const onStorage = (changes: Record<string, { newValue?: unknown }>, area: string): void => {
+    if (area === "local" && APPEARANCE_KEY in changes) showAppearance(changes[APPEARANCE_KEY].newValue);
+  };
+
   // The worker registers and unregisters the all-sites scripts when this setting changes (worker-core.ts applyAllSites).
   const onAllSites = async (event: Event): Promise<void> => {
     const box = event.target as HTMLInputElement;
@@ -114,6 +143,9 @@ export function mountSettings(doc: Document, options: { pollLink?: boolean } = {
   saveBtn.addEventListener("click", onSave);
   hotkeysBox.addEventListener("change", onHotkeys);
   allSitesBox.addEventListener("change", onAllSites);
+  const appearanceSelect = $<HTMLSelectElement>("appearance");
+  appearanceSelect.addEventListener("change", onAppearance);
+  chrome.storage.onChanged.addListener(onStorage);
 
   translatePage(doc, (n, s) => chrome.i18n.getMessage(n, s));
   void show();
@@ -131,6 +163,8 @@ export function mountSettings(doc: Document, options: { pollLink?: boolean } = {
       saveBtn.removeEventListener("click", onSave);
       hotkeysBox.removeEventListener("change", onHotkeys);
       allSitesBox.removeEventListener("change", onAllSites);
+      appearanceSelect.removeEventListener("change", onAppearance);
+      chrome.storage.onChanged.removeListener(onStorage);
     }
   };
 }

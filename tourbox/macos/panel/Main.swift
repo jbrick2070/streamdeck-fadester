@@ -126,6 +126,8 @@ import AppKit
         guard args.isEmpty else { fputs("Use no arguments for Fadester Companion (optionally --language CODE), or --self-test for offline checks.\n", stderr); exit(2) }
         let app = NSApplication.shared, delegate = Panel()
         app.setActivationPolicy(.regular); app.delegate = delegate
+        // The footer's Appearance choice (Match system, Light or Dark), before any window shows.
+        AppearanceChoice.saved.apply()
         // The usual Mac menus. Without an Edit menu Command-V, Command-C and Command-A do nothing in the password, video
         // and extension fields; without About nothing in the menu bar says which version this is.
         let menu = NSMenu(), item = NSMenuItem(), application = NSMenu()

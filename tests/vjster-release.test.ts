@@ -35,7 +35,8 @@ const EXPECTED = [
   "options.html",
   "options.js",
   "sidepanel.html",
-  "sidepanel.js"
+  "sidepanel.js",
+  "theme-early.js"
 ];
 
 function build(opts: { version?: unknown; skip?: string; reverse?: boolean; touch?: number } = {}): string {
@@ -89,7 +90,7 @@ describe("the extension zip (step 6)", () => {
     expect(neededFiles(MANIFEST)).toEqual(EXPECTED.filter((n) => !n.startsWith("_locales/") || n === "_locales/en/messages.json"));
     expect(MANIFEST.default_locale).toBe("en");
     expect(LOCALES).toEqual(expect.arrayContaining([...REQUIRED.chrome]));
-    expect(ALSO_NEEDED).toEqual(["options.js", "sidepanel.js"]);
+    expect(ALSO_NEEDED).toEqual(["options.js", "sidepanel.js", "theme-early.js"]);
     // The Side Panel is named by manifest.side_panel, and is needed like the options page.
     expect((MANIFEST.side_panel as { default_path?: unknown } | undefined)?.default_path).toBe("sidepanel.html");
     expect((MANIFEST.action as { default_popup?: unknown } | undefined)?.default_popup).toBeUndefined();

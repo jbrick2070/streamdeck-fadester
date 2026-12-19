@@ -65,6 +65,7 @@ declare namespace chrome {
     const session: StorageArea;
     const onChanged: {
       addListener(cb: (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, areaName: string) => void): void;
+      removeListener(cb: (changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, areaName: string) => void): void;
     };
   }
 

@@ -13,16 +13,46 @@ func adaptive(light: NSColor, dark: NSColor) -> NSColor {
 private let navyColor = rgb(26, 34, 51)
 private let accentColor = rgb(38, 90, 158)
 /// Text that is navy on the light window: headings, the lights' words, the Program/Preview line.
-private let inkColor = adaptive(light: rgb(26, 34, 51), dark: rgb(226, 232, 244))
+private let inkColor = adaptive(light: rgb(26, 34, 51), dark: rgb(238, 242, 248))
 /// Text that is the accent blue on the light window: sub-headings, the meter line, the preset note.
-private let accentTextColor = adaptive(light: rgb(38, 90, 158), dark: rgb(128, 176, 240))
-private let panelColor = adaptive(light: .white, dark: rgb(30, 33, 40))
+private let accentTextColor = adaptive(light: rgb(38, 90, 158), dark: rgb(128, 180, 250))
+private let panelColor = adaptive(light: .white, dark: rgb(24, 27, 34))
 /// Words that explain: one step softer than the words people act on, so the titles lead (as Windows' hints).
-private let hintColor = adaptive(light: rgb(71, 85, 105), dark: rgb(182, 194, 210))
-private let stripColor = adaptive(light: rgb(241, 244, 249), dark: rgb(44, 50, 63))
-private let reminderBgColor = adaptive(light: rgb(255, 241, 214), dark: rgb(84, 62, 14))
-private let reminderFgColor = adaptive(light: rgb(107, 74, 0), dark: rgb(255, 220, 150))
-private let grantedColor = adaptive(light: rgb(40, 140, 72), dark: rgb(110, 210, 140))
+private let hintColor = adaptive(light: rgb(71, 85, 105), dark: rgb(160, 171, 190))
+private let stripColor = adaptive(light: rgb(241, 244, 249), dark: rgb(33, 38, 49))
+private let reminderBgColor = adaptive(light: rgb(255, 241, 214), dark: rgb(61, 46, 18))
+private let reminderFgColor = adaptive(light: rgb(107, 74, 0), dark: rgb(246, 200, 110))
+private let grantedColor = adaptive(light: rgb(40, 140, 72), dark: rgb(76, 208, 116))
+/// The Activity page: the system's text background on the light window, one step above the window on the dark one.
+private let activityBackColor = adaptive(light: .textBackgroundColor, dark: rgb(28, 32, 41))
+/// A pill button that cannot be pressed now: grey with navy words on the light window, a muted slate on the dark one.
+let disabledPillFill = adaptive(light: rgb(180, 186, 198), dark: rgb(52, 59, 74))
+let disabledPillText = adaptive(light: rgb(26, 34, 51), dark: rgb(160, 171, 190))
+/// A 1-point edge round the navy header on the dark window, where navy alone sits too close to the window colour.
+private let headerEdgeColor = adaptive(light: .clear, dark: rgb(43, 53, 72))
+
+/// Appearance (footer): Match system, Light or Dark, kept in UserDefaults "fadester.appearance" as system, light or dark.
+enum AppearanceChoice: String, CaseIterable {
+    case system, light, dark
+    static let key = "fadester.appearance"
+    static var saved: AppearanceChoice { AppearanceChoice(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .system }
+    var title: String {
+        switch self {
+        case .system: return L("appearanceSystem")
+        case .light: return L("appearanceLight")
+        case .dark: return L("appearanceDark")
+        }
+    }
+    /// nil follows the Mac (System Settings → Appearance); Light and Dark force the standard Aqua or Dark Aqua look.
+    var appearance: NSAppearance? {
+        switch self {
+        case .system: return nil
+        case .light: return NSAppearance(named: .aqua)
+        case .dark: return NSAppearance(named: .darkAqua)
+        }
+    }
+    @MainActor func apply() { NSApp.appearance = appearance }
+}
 
 private final class FlippedDocument: NSView { override var isFlipped: Bool { true } }
 
@@ -34,8 +64,10 @@ private final class PanelBackground: NSView {
 private final class RoundedCardView: NSView {
     var fill: NSColor
     var radius: CGFloat
-    init(fill: NSColor, radius: CGFloat = 6) {
-        self.fill = fill; self.radius = radius
+    /// An optional 1-point edge (clear draws nothing).
+    var border: NSColor?
+    init(fill: NSColor, radius: CGFloat = 6, border: NSColor? = nil) {
+        self.fill = fill; self.radius = radius; self.border = border
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
     }
@@ -43,6 +75,11 @@ private final class RoundedCardView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         fill.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
+        if let border {
+            border.setStroke()
+            let edge = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: max(0, radius - 0.5), yRadius: max(0, radius - 0.5))
+            edge.lineWidth = 1; edge.stroke()
+        }
     }
 }
 
@@ -101,7 +138,7 @@ private final class PillActionButton: NSControl {
         if isEnabled && [49, 36, 76].contains(Int(event.keyCode)) { onClick?() } else { super.keyDown(with: event) }
     }
     override func draw(_ dirtyRect: NSRect) {
-        let bg = isEnabled ? fill : NSColor(srgbRed: 180 / 255, green: 186 / 255, blue: 198 / 255, alpha: 1)
+        let bg = isEnabled ? fill : disabledPillFill
         bg.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5).fill()
         // The keyboard focus ring, as a standard button shows it.
@@ -112,7 +149,7 @@ private final class PillActionButton: NSControl {
         }
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.boldSystemFont(ofSize: 11.5),
-            .foregroundColor: isEnabled ? NSColor.white : navyColor
+            .foregroundColor: isEnabled ? NSColor.white : disabledPillText
         ]
         let size = (titleText as NSString).size(withAttributes: attrs)
         let rect = NSRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2, width: size.width, height: size.height)
@@ -163,10 +200,13 @@ private final class PillActionButton: NSControl {
 /// A plugin controller's card in Setup step 2: a rounded, outlined button with its picture above its name.
 @MainActor private final class DeviceCardButton: NSButton {
     private var hovering = false { didSet { needsDisplay = true } }
+    private static let face = adaptive(light: .controlBackgroundColor, dark: rgb(38, 44, 56))
+    private static let hoverFace = adaptive(light: NSColor.controlAccentColor.withAlphaComponent(0.10), dark: rgb(48, 56, 72))
+    private static let edge = adaptive(light: .separatorColor, dark: rgb(59, 68, 87))
     override func draw(_ dirtyRect: NSRect) {
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 8, yRadius: 8)
-        (hovering ? NSColor.controlAccentColor.withAlphaComponent(0.10) : NSColor.controlBackgroundColor).setFill(); path.fill()
-        (hovering ? NSColor.controlAccentColor.withAlphaComponent(0.55) : NSColor.separatorColor).setStroke(); path.lineWidth = 1; path.stroke()
+        (hovering ? Self.hoverFace : Self.face).setFill(); path.fill()
+        (hovering ? NSColor.controlAccentColor.withAlphaComponent(0.55) : Self.edge).setStroke(); path.lineWidth = 1; path.stroke()
         super.draw(dirtyRect)
     }
     override func updateTrackingAreas() {
@@ -448,6 +488,7 @@ private final class PillActionButton: NSControl {
     private var importGuideWindow: TourBoxImportWindow?
     /// "Open when I sign in" (U3-06): a login item of the app itself, off until ticked. macOS 13 and later.
     private var openAtLogin = NSButton(checkboxWithTitle: L("macOpenAtLogin"), target: nil, action: nil)
+    private var appearancePopup = NSPopUpButton(frame: .zero, pullsDown: false)
 #if !FADESTER_STORE
     private var updateTask: Task<Void, Never>?
     private var updateState = UpdateState()
@@ -649,7 +690,7 @@ private final class PillActionButton: NSControl {
         ])
 
         // 1. Top dark navy header banner (matches Windows Fadester Companion).
-        let headerCard = RoundedCardView(fill: navyColor, radius: 6)
+        let headerCard = RoundedCardView(fill: navyColor, radius: 6, border: headerEdgeColor)
         let titleLabel = NSTextField(labelWithString: "Fadester Companion")
         titleLabel.font = .boldSystemFont(ofSize: 21)
         titleLabel.textColor = .white
@@ -797,12 +838,25 @@ private final class PillActionButton: NSControl {
         root.addArrangedSubview(footerLine)
         footerLine.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -36).isActive = true
         root.addArrangedSubview(horizontal([primaryButton, saveButton, feedbackButton]))
+        // Appearance: Match system, Light or Dark, on every macOS this app runs on; Open at Login joins the row on macOS 13+.
+        appearancePopup.removeAllItems()
+        for choice in AppearanceChoice.allCases {
+            appearancePopup.addItem(withTitle: choice.title)
+            appearancePopup.lastItem?.representedObject = choice.rawValue
+        }
+        // The preview pictures read no settings: they show the default.
+        let shownChoice: AppearanceChoice = previewMode ? .system : AppearanceChoice.saved
+        appearancePopup.selectItem(at: AppearanceChoice.allCases.firstIndex(of: shownChoice) ?? 0)
+        appearancePopup.target = self; appearancePopup.action = #selector(appearanceChosen)
+        let footerRow = horizontal([formLabel(L("appearance"), for: appearancePopup), appearancePopup])
         // The box shows what macOS has: System Settings → General → Login Items can switch it off too.
         if #available(macOS 13.0, *) {
             openAtLogin.target = self; openAtLogin.action = #selector(openAtLoginToggled)
             openAtLogin.state = !previewMode && SMAppService.mainApp.status == .enabled ? .on : .off
-            root.addArrangedSubview(openAtLogin)
+            footerRow.addArrangedSubview(openAtLogin)
+            footerRow.setCustomSpacing(28, after: appearancePopup)
         }
+        root.addArrangedSubview(footerRow)
 #if !FADESTER_STORE
         if paths.edition == .download && !previewMode {
             updateBox.target = self
@@ -1347,7 +1401,7 @@ private final class PillActionButton: NSControl {
         let scroll = NSScrollView(); scroll.hasVerticalScroller = true; scroll.hasHorizontalScroller = false
         activity.isEditable = false; activity.isSelectable = true; activity.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
         activity.setAccessibilityLabel(L("activity"))
-        activity.textColor = .labelColor; activity.backgroundColor = .textBackgroundColor
+        activity.textColor = .labelColor; activity.backgroundColor = activityBackColor
         activity.textContainerInset = NSSize(width: 14, height: 14); activity.isVerticallyResizable = true; activity.isHorizontallyResizable = false
         activity.autoresizingMask = [.width]; activity.textContainer?.widthTracksTextView = true
         scroll.documentView = activity; return scroll
@@ -1404,6 +1458,15 @@ private final class PillActionButton: NSControl {
     @objc private func layer1Changed() { fill("layer1Source", catalog.items[selected("layer1Scene")] ?? [], keep: "") }
     @objc private func layer2Changed() { fill("layer2Source", catalog.items[selected("layer2Scene")] ?? [], keep: "") }
     @objc private func vjsterToggled() { refreshIndicators() }
+    /// Applies at once and is kept for the next start (Main applies it before the window opens).
+    @objc private func appearanceChosen() {
+        guard !previewMode,
+              let raw = appearancePopup.selectedItem?.representedObject as? String,
+              let choice = AppearanceChoice(rawValue: raw) else { return }
+        UserDefaults.standard.set(choice.rawValue, forKey: AppearanceChoice.key)
+        choice.apply()
+    }
+
     /// Ticked or cleared by the user. The app registers itself as a login item (no helper, no entitlement); when macOS
     /// wants the user's approval, say so and open Login Items.
     @objc private func openAtLoginToggled() {

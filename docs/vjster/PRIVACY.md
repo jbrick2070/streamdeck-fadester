@@ -14,7 +14,7 @@ VJster is a Chrome extension that lets its own Side Panel, or the VJster control
 
 ## What it stores
 
-VJster saves the port number, the keyboard hotkey and site settings, and whether a controller has ever connected in Chrome’s local extension storage. Removing the extension clears these settings.
+VJster saves the port number, the keyboard hotkey and site settings, the Appearance choice (Match system, Light or Dark) and whether a controller has ever connected in Chrome’s local extension storage. It also keeps a copy of the Appearance choice in the extension’s own page storage, so its pages open in the right colours. None of this leaves your computer. Removing the extension clears these settings.
 
 Until you close Chrome, VJster also keeps the pinned tab, standby and reload flags, and each video tab’s ID, playing state and most recent play and pause times. This lets the controls return to the same video when Chrome restarts the extension’s background worker. These records stay on your computer.
 

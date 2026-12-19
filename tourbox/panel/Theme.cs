@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The panel in dark colours when Windows is set to dark app mode (Settings → Personalisation → Colours → "Choose your
-// default app mode"), so it is not a white window in a dark room. Read once when the panel opens; --theme dark or
-// --theme light chooses it by hand. The light panel is untouched: every change here happens only when Dark is set.
-// The header, the feedback window and the blue and red buttons are the same in both. The Show-me guide windows keep
-// their own light card, as on the Mac.
+// The panel's look: Appearance (Match system, Light or Dark, saved as "appearance" in config.json) chooses it, and Match
+// system follows Windows' app mode (Settings → Personalisation → Colours → "Choose your default app mode"). Read once
+// when the panel opens; --theme dark or --theme light chooses it for one run. Windows High Contrast always wins and keeps
+// Windows' own colours. The light panel is untouched: every change here happens only when Dark is set. The dark colours
+// are the suite's shared dark palette. The header, the feedback window and the blue and red buttons are the same in both.
 using System;
 using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Web.Script.Serialization;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -13,23 +16,46 @@ using Microsoft.Win32;
 namespace Fadester.TourBox {
   internal static class Theme {
     internal static bool Dark;
-    internal static readonly Color Back = Color.FromArgb(30, 33, 40), Strip = Color.FromArgb(44, 50, 63), Field = Color.FromArgb(42, 46, 56),
-      Raised = Color.FromArgb(56, 62, 76), Line = Color.FromArgb(84, 92, 108), Text = Color.FromArgb(226, 232, 244), Dim = Color.FromArgb(160, 168, 184),
-      Ink = Color.FromArgb(226, 232, 244), AccentText = Color.FromArgb(128, 176, 240), AmberBack = Color.FromArgb(84, 62, 14),
-      AmberText = Color.FromArgb(255, 220, 150), Selected = Color.FromArgb(38, 90, 158);
+    // The suite's shared dark palette (sRGB).
+    internal static readonly Color Back = Color.FromArgb(24, 27, 34), Strip = Color.FromArgb(33, 38, 49), Field = Color.FromArgb(38, 44, 56),
+      Raised = Color.FromArgb(48, 56, 72), Hover = Color.FromArgb(58, 68, 88), Line = Color.FromArgb(59, 68, 87), Divider = Color.FromArgb(44, 51, 66),
+      Text = Color.FromArgb(238, 242, 248), Dim = Color.FromArgb(160, 171, 190), Ink = Color.FromArgb(238, 242, 248), AccentText = Color.FromArgb(128, 180, 250),
+      AmberBack = Color.FromArgb(61, 46, 18), AmberText = Color.FromArgb(246, 200, 110), Selected = Color.FromArgb(38, 90, 158);
     /** A cell that cannot be edited (the game controller's LB while it is the shift button). */
     internal static Color LockedCell { get { return Dark ? Color.FromArgb(62, 66, 78) : Color.Gainsboro; } }
 
-    /** --theme dark, --theme light (or --theme=...), else what Windows says. High contrast keeps Windows' own colours. */
-    internal static void Choose(string[] args) {
+    /** The three Appearance choices as saved in config.json ("appearance"); the first is the default. */
+    internal static readonly string[] Choices = { "system", "light", "dark" };
+
+    /** --theme dark, --theme light (or --theme=...) for this run, else the saved Appearance, else what Windows says. */
+    internal static void Choose(string[] args, string saved) {
       string asked = null;
       for (int i = 0; i < args.Length; i++) {
         if (args[i].Equals("--theme", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) asked = args[i + 1];
         else if (args[i].StartsWith("--theme=", StringComparison.OrdinalIgnoreCase)) asked = args[i].Substring("--theme=".Length);
       }
-      if (asked != null && asked.Equals("dark", StringComparison.OrdinalIgnoreCase)) { Dark = true; return; }
-      if (asked != null && asked.Equals("light", StringComparison.OrdinalIgnoreCase)) { Dark = false; return; }
-      Dark = !SystemInformation.HighContrast && AppsUseDark(ReadAppsUseLightTheme());
+      Dark = Pick(asked, saved, SystemInformation.HighContrast, ReadAppsUseLightTheme());
+    }
+    /** High Contrast always keeps Windows' own colours; then --theme; then the saved choice; then Windows' app mode. */
+    internal static bool Pick(string asked, string saved, bool highContrast, object appsUseLightTheme) {
+      if (highContrast) return false;
+      string choice = Known(asked) ?? Known(saved) ?? "system";
+      return choice == "system" ? AppsUseDark(appsUseLightTheme) : choice == "dark";
+    }
+    /** light, dark or system in any case; null for anything else. */
+    internal static string Known(string choice) {
+      if (choice == null) return null;
+      string c = choice.Trim().ToLowerInvariant();
+      return Array.IndexOf(Choices, c) >= 0 ? c : null;
+    }
+    /** The saved Appearance in this config.json: system, light or dark; system when the file, the key or its value is missing or unreadable. */
+    internal static string Saved(string configFile) {
+      try {
+        if (!File.Exists(configFile)) return "system";
+        var root = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(configFile, Encoding.UTF8)) as System.Collections.Generic.Dictionary<string, object>;
+        object v; if (root == null || !root.TryGetValue("appearance", out v)) return "system";
+        return Known(v as string) ?? "system";
+      } catch (Exception) { return "system"; }
     }
     /** Windows writes 0 for dark app mode; anything else, or no value (Windows before 10 1607), is light. */
     internal static bool AppsUseDark(object appsUseLightTheme) { return appsUseLightTheme is int && (int)appsUseLightTheme == 0; }
@@ -68,6 +94,29 @@ namespace Fadester.TourBox {
 
     static bool Is(Color a, Color b) { return a.ToArgb() == b.ToArgb(); }
 
+    /** The notification-area menu in the dark colours (it is not in the window, so Apply does not reach it). */
+    internal static void Menu(ToolStrip menu) {
+      if (!Dark) return;
+      menu.Renderer = new ToolStripProfessionalRenderer(new DarkMenuColours()) { RoundedEdges = false };
+      menu.BackColor = Strip; menu.ForeColor = Text;
+      foreach (ToolStripItem item in menu.Items) { item.ForeColor = Text; item.BackColor = Strip; }
+    }
+    sealed class DarkMenuColours : ProfessionalColorTable {
+      public override Color ToolStripDropDownBackground { get { return Strip; } }
+      public override Color ImageMarginGradientBegin { get { return Strip; } }
+      public override Color ImageMarginGradientMiddle { get { return Strip; } }
+      public override Color ImageMarginGradientEnd { get { return Strip; } }
+      public override Color MenuBorder { get { return Line; } }
+      public override Color MenuItemBorder { get { return Hover; } }
+      public override Color MenuItemSelected { get { return Hover; } }
+      public override Color MenuItemSelectedGradientBegin { get { return Hover; } }
+      public override Color MenuItemSelectedGradientEnd { get { return Hover; } }
+      public override Color MenuItemPressedGradientBegin { get { return Selected; } }
+      public override Color MenuItemPressedGradientEnd { get { return Selected; } }
+      public override Color SeparatorDark { get { return Divider; } }
+      public override Color SeparatorLight { get { return Divider; } }
+    }
+
     /** Recolours a finished window. navy and accent are the panel's own two colours: text in them is made readable on dark. */
     internal static void Apply(Control root, Color navy, Color accent, Color stop) {
       if (!Dark) return;
@@ -83,15 +132,17 @@ namespace Fadester.TourBox {
         if (Is(label.ForeColor, navy)) label.ForeColor = Ink;
         else if (Is(label.ForeColor, accent)) label.ForeColor = AccentText;
         else if (Is(label.ForeColor, Color.FromArgb(90, 98, 112))) label.ForeColor = Dim;
-        else if (Is(label.ForeColor, Color.FromArgb(71, 85, 105))) label.ForeColor = Color.FromArgb(182, 194, 210); // hints
+        else if (Is(label.ForeColor, Color.FromArgb(71, 85, 105))) label.ForeColor = Dim; // hints
         else if (Is(label.ForeColor, Color.FromArgb(107, 74, 0))) { label.ForeColor = AmberText; label.BackColor = AmberBack; }
       } else if (button != null) {
         // The blue and red buttons stay as they are; the plain ones lose Windows' light button face.
         if (!(button.FlatStyle == FlatStyle.Flat && (Is(button.BackColor, accent) || Is(button.BackColor, stop)))) {
-          button.FlatStyle = FlatStyle.Flat; button.UseVisualStyleBackColor = false; button.BackColor = Raised; button.ForeColor = Text;
+          // Words in the panel's blue (Setup's controller cards) stay blue, in the blue that reads on dark.
+          bool blueWords = Is(button.ForeColor, accent);
+          button.FlatStyle = FlatStyle.Flat; button.UseVisualStyleBackColor = false; button.BackColor = Raised; button.ForeColor = blueWords ? AccentText : Text;
           button.FlatAppearance.BorderColor = Line; button.FlatAppearance.BorderSize = 1;
-          // A light hover or press face (Setup's controller cards) would put light text on near-white.
-          button.FlatAppearance.MouseOverBackColor = Field; button.FlatAppearance.MouseDownBackColor = Selected;
+          // Hover is a step lighter than the face; a light hover face would put light text on near-white.
+          button.FlatAppearance.MouseOverBackColor = Hover; button.FlatAppearance.MouseDownBackColor = blueWords ? Hover : Selected; // blue words on the blue fill read at 3.2:1
         }
       } else if (grid != null) {
         grid.BackgroundColor = Back; grid.GridColor = Line; grid.BorderStyle = BorderStyle.FixedSingle; grid.EnableHeadersVisualStyles = false;
@@ -118,7 +169,7 @@ namespace Fadester.TourBox {
       } else if (c is ScrollableControl || c is ScrollBar) {
         if (Is(c.BackColor, Color.White)) c.BackColor = Back;
         else if (Is(c.BackColor, Color.FromArgb(241, 244, 249))) c.BackColor = Strip;
-        else if (Is(c.BackColor, Color.FromArgb(226, 230, 238))) c.BackColor = Color.FromArgb(52, 58, 70); // the hairline between steps, quieter than Line
+        else if (Is(c.BackColor, Color.FromArgb(226, 230, 238))) c.BackColor = Divider; // the hairline between steps, quieter than Line
         else if (Is(c.BackColor, Color.FromArgb(255, 241, 214))) c.BackColor = AmberBack;
         DarkChrome(c);
       }
@@ -129,17 +180,39 @@ namespace Fadester.TourBox {
       if (!AppsUseDark(0) || AppsUseDark(1) || AppsUseDark(null) || AppsUseDark("0")) throw new Exception("theme: Windows' app mode");
       bool was = Dark;
       try {
-        Choose(new[] { "--theme", "dark" }); if (!Dark) throw new Exception("theme: --theme dark");
-        Choose(new[] { "--theme=light" }); if (Dark) throw new Exception("theme: --theme=light");
+        // High Contrast wins over everything; --theme over the saved choice; the saved choice over Windows; else Windows.
+        if (Pick("dark", "dark", true, 0) || !Pick("dark", "light", false, 1) || Pick("light", "dark", false, 0) || Pick("--x", "light", false, 0) ||
+            !Pick(null, "dark", false, 1) || Pick(null, "light", false, 0) || !Pick(null, "system", false, 0) || Pick(null, "system", false, 1) ||
+            !Pick(null, null, false, 0) || !Pick(null, "purple", false, 0) || !Pick(null, " Dark ", false, 1))
+          throw new Exception("theme: which look wins");
+        if (!SystemInformation.HighContrast) {
+          Choose(new[] { "--theme", "dark" }, "light"); if (!Dark) throw new Exception("theme: --theme dark");
+          Choose(new[] { "--theme=light" }, "dark"); if (Dark) throw new Exception("theme: --theme=light");
+        }
+        // The saved choice: read back, and system for a missing file, a missing key, an unknown value or bad JSON.
+        string file = Path.Combine(Path.GetTempPath(), "fadester-appearance-" + Guid.NewGuid().ToString("N") + ".json");
+        try {
+          if (Saved(file) != "system") throw new Exception("theme: no file");
+          File.WriteAllText(file, "{\"appearance\":\"dark\",\"port\":4455}"); if (Saved(file) != "dark") throw new Exception("theme: saved dark");
+          File.WriteAllText(file, "{\"appearance\":\"LIGHT\"}"); if (Saved(file) != "light") throw new Exception("theme: saved light");
+          File.WriteAllText(file, "{\"appearance\":\"blue\"}"); if (Saved(file) != "system") throw new Exception("theme: unknown value");
+          File.WriteAllText(file, "{\"port\":4455}"); if (Saved(file) != "system") throw new Exception("theme: no key");
+          File.WriteAllText(file, "{not json"); if (Saved(file) != "system") throw new Exception("theme: bad JSON");
+        } finally { try { File.Delete(file); } catch (Exception) { } }
         // Dark: navy text becomes readable, a plain button loses the light face, the blue button stays blue.
         Dark = true;
         Color navy = Color.FromArgb(26, 34, 51), accent = Color.FromArgb(38, 90, 158), stop = Color.FromArgb(184, 52, 44);
         using (var host = new Panel { BackColor = Color.White }) {
           var title = new Label { ForeColor = navy }; var plain = new Button(); var go = new Button { FlatStyle = FlatStyle.Flat, BackColor = accent, ForeColor = Color.White };
-          var box = new TextBox(); host.Controls.Add(title); host.Controls.Add(plain); host.Controls.Add(go); host.Controls.Add(box);
+          var card = new Button { ForeColor = accent, BackColor = Color.FromArgb(248, 250, 253) };
+          var box = new TextBox(); host.Controls.Add(title); host.Controls.Add(plain); host.Controls.Add(go); host.Controls.Add(box); host.Controls.Add(card);
           Apply(host, navy, accent, stop);
           if (!Is(host.BackColor, Back) || !Is(title.ForeColor, Ink) || !Is(plain.BackColor, Raised) || !Is(go.BackColor, accent) || !Is(box.BackColor, Field))
             throw new Exception("theme: dark colours");
+          // A card: raised face, line border, blue words that read on dark, a hover lighter than the face.
+          if (!Is(card.BackColor, Raised) || !Is(card.ForeColor, AccentText) || !Is(card.FlatAppearance.BorderColor, Line) || !Is(card.FlatAppearance.MouseOverBackColor, Hover) ||
+              Hover.GetBrightness() <= Raised.GetBrightness())
+            throw new Exception("theme: dark card");
         }
         // Light: nothing is touched.
         Dark = false;
@@ -161,21 +234,16 @@ namespace Fadester.TourBox {
     protected override void OnPaint(PaintEventArgs e) {
       e.Graphics.Clear(Theme.Back);
       if (TabCount == 0) return;
-      // The page's frame, then the tabs over its top edge.
+      // Flat: a quiet frame round the page (it also sets the footer apart), the tabs as words over a hairline, and the
+      // chosen tab marked by a 2 px blue line under its words. No boxes and no bright outlines.
       var frame = DisplayRectangle; frame.Inflate(3, 3);
-      using (var pen = new Pen(Theme.Line)) {
-        e.Graphics.DrawRectangle(pen, frame.Left, frame.Top, frame.Width - 1, frame.Height - 1);
-        for (int i = 0; i < TabCount; i++) {
-          var tab = GetTabRect(i); bool chosen = i == SelectedIndex;
-          if (!chosen) tab = new Rectangle(tab.Left, tab.Top + 2, tab.Width, tab.Height - 2);
-          using (var fill = new SolidBrush(chosen ? Theme.Back : Theme.Strip)) e.Graphics.FillRectangle(fill, tab);
-          e.Graphics.DrawLine(pen, tab.Left, tab.Bottom, tab.Left, tab.Top); e.Graphics.DrawLine(pen, tab.Left, tab.Top, tab.Right, tab.Top);
-          e.Graphics.DrawLine(pen, tab.Right, tab.Top, tab.Right, tab.Bottom);
-          if (!chosen) e.Graphics.DrawLine(pen, tab.Left, tab.Bottom, tab.Right, tab.Bottom);
-          TextRenderer.DrawText(e.Graphics, TabPages[i].Text, Font, tab, chosen ? Theme.Text : Theme.Dim,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
-          if (chosen && Focused && ShowFocusCues) { var cue = tab; cue.Inflate(-4, -4); ControlPaint.DrawFocusRectangle(e.Graphics, cue, Theme.Text, Theme.Back); }
-        }
+      using (var pen = new Pen(Theme.Divider)) e.Graphics.DrawRectangle(pen, frame.Left, frame.Top, frame.Width - 1, frame.Height - 1);
+      for (int i = 0; i < TabCount; i++) {
+        var tab = GetTabRect(i); bool chosen = i == SelectedIndex;
+        TextRenderer.DrawText(e.Graphics, TabPages[i].Text, Font, tab, chosen ? Theme.Text : Theme.Dim,
+          TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+        if (chosen) using (var mark = new SolidBrush(Theme.AccentText)) e.Graphics.FillRectangle(mark, tab.Left + 6, frame.Top - 2, Math.Max(0, tab.Width - 12), 2);
+        if (chosen && Focused && ShowFocusCues) { var cue = tab; cue.Inflate(-3, -3); ControlPaint.DrawFocusRectangle(e.Graphics, cue, Theme.Text, Theme.Back); }
       }
     }
     protected override void OnSelectedIndexChanged(EventArgs e) { base.OnSelectedIndexChanged(e); Invalidate(); }

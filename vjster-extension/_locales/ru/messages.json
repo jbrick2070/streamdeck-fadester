@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "Настройки и связь"
+  },
+  "appearanceLabel": {
+    "message": "Оформление"
+  },
+  "appearanceSystem": {
+    "message": "Как в системе"
+  },
+  "appearanceLight": {
+    "message": "Светлое"
+  },
+  "appearanceDark": {
+    "message": "Тёмное"
   }
 }

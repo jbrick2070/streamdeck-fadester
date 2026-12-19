@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "Réglages et liaison"
+  },
+  "appearanceLabel": {
+    "message": "Apparence"
+  },
+  "appearanceSystem": {
+    "message": "Comme le système"
+  },
+  "appearanceLight": {
+    "message": "Clair"
+  },
+  "appearanceDark": {
+    "message": "Sombre"
   }
 }

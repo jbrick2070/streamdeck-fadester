@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "Settings & controller link"
+  },
+  "appearanceLabel": {
+    "message": "Appearance"
+  },
+  "appearanceSystem": {
+    "message": "Match system"
+  },
+  "appearanceLight": {
+    "message": "Light"
+  },
+  "appearanceDark": {
+    "message": "Dark"
   }
 }

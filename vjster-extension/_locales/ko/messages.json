@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "설정 및 컨트롤러 연결"
+  },
+  "appearanceLabel": {
+    "message": "화면 모드"
+  },
+  "appearanceSystem": {
+    "message": "시스템 설정에 맞춤"
+  },
+  "appearanceLight": {
+    "message": "밝게"
+  },
+  "appearanceDark": {
+    "message": "어둡게"
   }
 }

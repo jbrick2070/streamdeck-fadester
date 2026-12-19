@@ -1060,7 +1060,8 @@ namespace Fadester.TourBox {
       StartPosition = FormStartPosition.CenterParent; BackColor = Color.White; Font = new Font("Segoe UI", 10);
       AutoScaleMode = AutoScaleMode.None;
       var flow = new FlowLayoutPanel { Location = new Point(0, 0), FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(20, 16, 20, 12), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-      flow.Controls.Add(new ShowMeClip(mode, text, port) { Margin = new Padding(0, 0, 0, 12) });
+      // In the dark look the picture sits on the window's dark background (its app windows are drawn dark already).
+      flow.Controls.Add(new ShowMeClip(mode, text, port) { Margin = new Padding(0, 0, 0, 12), BackColor = Theme.Dark ? Theme.Back : Color.White });
       string key = mode == "studio" ? "showStudioHint" : mode == "password" ? "obsBadPassword"
         : mode == "vjsterWait" ? "showVjWaitHint" : mode == "vjsterPort" ? "showVjPortHint" : mode == "tourbox" ? "showTbHint"
         : problem == "obs-no-password" ? "obsNoPassword" : problem == "obs-auth-off" ? "obsAuthOff" : "obsNoAnswer";
@@ -1084,6 +1085,8 @@ namespace Fadester.TourBox {
       flow.Controls.Add(buttons);
       Controls.Add(flow);
       AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink;
+      // The dark look when the panel has it: dark title bar and background, a dark Close button; the blue button stays blue.
+      Theme.Apply(this, Color.FromArgb(26, 34, 51), Color.FromArgb(38, 90, 158), Color.FromArgb(184, 52, 44));
     }
   }
 }

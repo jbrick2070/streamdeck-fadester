@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "Instellingen en koppeling"
+  },
+  "appearanceLabel": {
+    "message": "Weergave"
+  },
+  "appearanceSystem": {
+    "message": "Zoals het systeem"
+  },
+  "appearanceLight": {
+    "message": "Licht"
+  },
+  "appearanceDark": {
+    "message": "Donker"
   }
 }

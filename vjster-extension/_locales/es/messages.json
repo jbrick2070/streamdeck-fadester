@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "Ajustes y enlace de mando"
+  },
+  "appearanceLabel": {
+    "message": "Apariencia"
+  },
+  "appearanceSystem": {
+    "message": "Igual que el sistema"
+  },
+  "appearanceLight": {
+    "message": "Claro"
+  },
+  "appearanceDark": {
+    "message": "Oscuro"
   }
 }

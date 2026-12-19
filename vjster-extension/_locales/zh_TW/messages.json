@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "設定與控制器連線"
+  },
+  "appearanceLabel": {
+    "message": "外觀"
+  },
+  "appearanceSystem": {
+    "message": "跟隨系統"
+  },
+  "appearanceLight": {
+    "message": "淺色"
+  },
+  "appearanceDark": {
+    "message": "深色"
   }
 }

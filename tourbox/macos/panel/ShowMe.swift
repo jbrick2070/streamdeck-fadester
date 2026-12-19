@@ -1070,8 +1070,12 @@ private final class SheetBackground: NSView {
     private static let mutedLight = NSColor(srgbRed: 172 / 255, green: 182 / 255, blue: 204 / 255, alpha: 1)
     private static let headingInk = adaptive(light: navy, dark: lightInk)
     private static let secondaryInk = adaptive(light: NSColor(srgbRed: 96 / 255, green: 106 / 255, blue: 126 / 255, alpha: 1), dark: mutedLight)
-    private static let paper = adaptive(light: .white, dark: darkCard)
-    private static let surround = adaptive(light: NSColor(srgbRed: 245 / 255, green: 248 / 255, blue: 253 / 255, alpha: 1), dark: navy)
+    /// The dark window's card colour (the shared suite palette): boxes 1, 3A and 3B on the dark surround.
+    private static let darkSurface = NSColor(srgbRed: 33 / 255, green: 38 / 255, blue: 49 / 255, alpha: 1)
+    private static let paper = adaptive(light: .white, dark: darkSurface)
+    private static let tourBoxCard = adaptive(light: darkCard, dark: darkSurface)
+    /// The surround is the window colour on the dark window, so box 2's navy stands apart from it.
+    private static let surround = adaptive(light: NSColor(srgbRed: 245 / 255, green: 248 / 255, blue: 253 / 255, alpha: 1), dark: NSColor(srgbRed: 24 / 255, green: 27 / 255, blue: 34 / 255, alpha: 1))
 
     /// The smallest type any diagram label shrinks to; pills go down to minimumPill.
     private static let minimumPoint: CGFloat = 8
@@ -1551,7 +1555,7 @@ private final class SheetBackground: NSView {
         drawArrowHead(tip: NSPoint(x: g.box3b.minX - 3, y: botY), color: vjLinkColor)
 
         // --- Box 1: TourBox + Console ---
-        fill(g.box1, Self.darkCard, radius: 7)
+        fill(g.box1, Self.tourBoxCard, radius: 7)
         stroke(g.box1, lampColor(state.tourBoxLamp).withAlphaComponent(0.85), radius: 7, width: 1.4)
         drawDot(state.tourBoxLamp, x: g.box1.minX + 10, y: g.box1.minY + 10)
         drawMiniTourBox(in: NSRect(x: g.box1.minX + 10, y: g.box1.minY + 32, width: 45, height: 47))
@@ -1577,17 +1581,17 @@ private final class SheetBackground: NSView {
             let isDown = pressedId == btn.id
             let bg: NSColor
             if !btn.enabled {
-                bg = NSColor(srgbRed: 182 / 255, green: 188 / 255, blue: 200 / 255, alpha: 1)
+                bg = disabledPillFill
             } else if isDown {
                 bg = btn.fill.withAlphaComponent(0.78)
             } else {
                 bg = btn.fill
             }
             fill(btn.rect, bg, radius: 5)
-            let usesDarkText = !btn.enabled || btn.fill == Self.amber
+            let ink: NSColor = !btn.enabled ? disabledPillText : (btn.fill == Self.amber ? Self.navy : NSColor.white)
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.boldSystemFont(ofSize: btn.fontSize),
-                .foregroundColor: usesDarkText ? Self.navy : NSColor.white
+                .foregroundColor: ink
             ]
             let sz = (btn.title as NSString).size(withAttributes: attrs)
             let textPt = NSPoint(x: btn.rect.minX + max(0, (btn.rect.width - sz.width) / 2), y: btn.rect.minY + (btn.rect.height - sz.height) / 2)

@@ -26,8 +26,10 @@ namespace Fadester.TourBox {
       // the Microsoft Store copy are left alone. Nothing opens; the exit code says how it went (QuitRunning).
       int quit = Array.IndexOf(args, "--quit");
       if (quit >= 0) return QuitRunning(quit + 1 < args.Length && !args[quit + 1].StartsWith("--", StringComparison.Ordinal) ? args[quit + 1] : AppDomain.CurrentDomain.BaseDirectory, QuitHelperWaitMs);
-      // Dark colours when Windows is in dark app mode, or with --theme dark (Theme.cs).
-      Theme.Choose(args);
+      // The look (Theme.cs): --theme for this run, else the saved Appearance, else Windows' app mode. A self-test or a
+      // render reads no settings, so it follows --theme or Windows.
+      bool readsNothing = args.Contains("--self-test") || Array.IndexOf(args, "--render") >= 0;
+      Theme.Choose(args, readsNothing ? null : Theme.Saved(PanelWindow.SettingsFile));
       if (args.Contains("--self-test")) {
         try { PanelWindow.Test(); return 0; } catch (Exception e) { Log("self-test: " + e); return 1; }
       }
@@ -268,7 +270,9 @@ namespace Fadester.TourBox {
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 16000000 };
     readonly PanelText text;
     readonly string folder = AppDomain.CurrentDomain.BaseDirectory;
-    string settings = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FadesterTourBox", "config.json");
+    /** config.json where the panel reads and saves it (Theme.Saved reads Appearance from it before the window opens). */
+    internal static string SettingsFile { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FadesterTourBox", "config.json"); } }
+    string settings = SettingsFile;
     /** Whether the user last started ("on") or stopped ("off") the controls; its own file, since config.json is rewritten by Save and Copy URL. */
     readonly string controlsState = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FadesterTourBox", "controls.txt");
     /** Try again was pressed with the controls off: the next scan that reads OBS starts them. */
@@ -346,6 +350,8 @@ namespace Fadester.TourBox {
     Label signInNote; TableLayoutPanel mainGrid;
     // Once-a-day GitHub release check (outside the Microsoft Store): its switch, line, state and in-flight task.
     CheckBox updateBox; LinkLabel updateLine; TableLayoutPanel footerGrid;
+    // Appearance: Match system, Light or Dark, saved as "appearance"; it applies the next time the panel opens.
+    ComboBox appearance; Label appearanceNote; FlowLayoutPanel appearanceRow; bool settingAppearance, appearanceNoteShown; string appearanceAtOpen="system";
     bool settingUpdate, updateWanted, updateLoaded;
     UpdateState updateState=new UpdateState();
     CancellationTokenSource updateCancel; Task<string> updateTask;
@@ -626,6 +632,20 @@ namespace Fadester.TourBox {
               w.start.BackColor!=blue) throw new Exception("dark window");
         }
       } finally { Theme.Dark=wasDark; }
+      // Appearance: a change shows the note, a change back hides it, and the choice is kept for Save; saving only that
+      // key keeps the rest of config.json, and Theme.Saved reads it back for the next open.
+      using (var w = new PanelWindow(new PanelText("en"), true)) {
+        w.appearance.SelectedIndex=2;
+        if (!w.appearanceNoteShown || Val(w.config,"appearance")!="dark") throw new Exception("appearance: choosing Dark");
+        w.appearance.SelectedIndex=0;
+        if (w.appearanceNoteShown || Val(w.config,"appearance")!="system") throw new Exception("appearance: back to Match system");
+        string looks=Path.Combine(Path.GetTempPath(),"fadester-looks-"+Guid.NewGuid().ToString("N")+".json");
+        try {
+          File.WriteAllText(looks,"{\"port\":4460}");
+          if (WriteKeys(looks,new Dictionary<string,object>{{"appearance","light"}})!=null || Theme.Saved(looks)!="light" || Val(Decode(File.ReadAllText(looks)),"port")!="4460")
+            throw new Exception("appearance: saved");
+        } finally { try { File.Delete(looks); } catch(Exception) {} }
+      }
       // Closing the window hides it only for the user's own close with the controls on; Quit, a shutdown or no icon end as before.
       if (!HidesOnClose(true,true,false,true) || HidesOnClose(true,false,false,true) || HidesOnClose(true,true,true,true) ||
           HidesOnClose(false,true,false,true) || HidesOnClose(true,true,false,false)) throw new Exception();
@@ -652,6 +672,14 @@ namespace Fadester.TourBox {
           var footer=w.start.Parent.Controls.Cast<Control>().ToList();
           if (footer.Count!=4 || footer[0]!=w.start || footer[1]!=w.save || footer[2].Text!=lt.Get("feedback") || footer[3]!=w.openSettings)
             throw new Exception("help button: the footer holds other buttons, "+locale);
+          // Appearance: its own row just above "Open when I sign in", three choices in this language, Match system first.
+          var cell=w.footerGrid.GetPositionFromControl(w.appearanceRow);
+          if (w.appearanceRow.Parent!=w.footerGrid || cell.Row!=w.footerGrid.GetPositionFromControl(w.signIn).Row-1 || w.appearance.Parent!=w.appearanceRow ||
+              w.appearance.DropDownStyle!=ComboBoxStyle.DropDownList || w.appearance.Items.Count!=3 || w.appearance.SelectedIndex!=0 ||
+              w.appearance.GetItemText(w.appearance.Items[0])!=lt.Get("appearanceSystem") || w.appearance.GetItemText(w.appearance.Items[1])!=lt.Get("appearanceLight") ||
+              w.appearance.GetItemText(w.appearance.Items[2])!=lt.Get("appearanceDark") || w.appearanceNoteShown ||
+              w.appearance.Width<TextRenderer.MeasureText(lt.Get("appearanceSystem"),w.appearance.Font).Width+SystemInformation.VerticalScrollBarWidth)
+            throw new Exception("appearance: "+locale);
         }
       }
       if (enText.HelpTarget(@"C:\X","index")!=PanelText.HelpSite+"en/index.html" || new PanelText("de").Get("help")!="Hilfe" || new PanelText("es").Get("help")!="Ayuda") throw new Exception("help target");
@@ -1183,9 +1211,18 @@ namespace Fadester.TourBox {
       signIn=new CheckBox {Text=text.Get("openAtSignIn"),AutoSize=true,UseMnemonic=false,Margin=new Padding(6,0,3,0)};
       signIn.CheckedChanged+=async delegate { if(!settingSignIn) await SetSignIn(signIn.Checked); };
       // Always in view under the buttons (it used to sit at the bottom of a long Setup page), matching the Mac panel's footer.
-      var footer=new TableLayoutPanel {Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,RowCount=6,Margin=new Padding(0)}; footerGrid=footer;
+      var footer=new TableLayoutPanel {Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,RowCount=7,Margin=new Padding(0)}; footerGrid=footer;
       footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-      footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+      for(int r=0;r<7;r++) footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+      // Appearance on its own row above "Open when I sign in": a drop-down list of Match system, Light and Dark.
+      appearanceRow=new FlowLayoutPanel {AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=true,Margin=new Padding(3,2,3,2),Padding=new Padding(0)};
+      var appearanceLabel=new Label {Text=text.Get("appearance"),AutoSize=true,UseMnemonic=false,Margin=new Padding(3,6,6,0)};
+      appearance=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,DisplayMember="Label",ValueMember="Id",Margin=new Padding(0,2,8,2),AccessibleName=text.Get("appearance")};
+      foreach(var id in Theme.Choices) appearance.Items.Add(new Choice{Id=id,Label=text.Get(id=="light"?"appearanceLight":id=="dark"?"appearanceDark":"appearanceSystem")});
+      appearance.SelectedIndex=0;
+      appearance.SelectedIndexChanged+=delegate { if(!settingAppearance) AppearanceChosen(); };
+      appearanceNote=new Label {Text=text.Get("appearanceNext"),AutoSize=true,UseMnemonic=false,Visible=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(0,6,4,0)};
+      appearanceRow.Controls.Add(appearanceLabel); appearanceRow.Controls.Add(appearance); appearanceRow.Controls.Add(appearanceNote);
       bar.AutoSize=true; bar.AutoSizeMode=AutoSizeMode.GrowAndShrink; bar.AutoScroll=false;
       signInNote=new Label {Text=text.Get("signInManaged"),AutoSize=true,UseMnemonic=false,Visible=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(24,0,4,2)};
       updateBox=new CheckBox {Text=text.Get("updateCheckDaily"),AutoSize=true,UseMnemonic=false,Checked=true,Margin=new Padding(6,0,3,0),Visible=!SettingsFolder.Packaged};
@@ -1193,11 +1230,14 @@ namespace Fadester.TourBox {
       updateLine=new LinkLabel {AutoSize=true,UseMnemonic=false,LinkColor=accent,Visible=false,Margin=new Padding(4,2,4,0)};
       updateLine.LinkClicked+=delegate { try { using(Process.Start(new ProcessStartInfo(UpdateCheck.PageUrl){UseShellExecute=true})) { } } catch(Exception e) { Fail(e.Message); } };
       var keepOpen=new Label {Text=text.Get("keepOpen"),AutoSize=true,UseMnemonic=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(4,2,4,0)};
-      footer.ClientSizeChanged+=delegate { keepOpen.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); signInNote.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-32),0); updateLine.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); };
-      footer.Controls.Add(bar,0,0); footer.Controls.Add(signIn,0,1); footer.Controls.Add(signInNote,0,2); footer.Controls.Add(updateBox,0,3); footer.Controls.Add(updateLine,0,4); footer.Controls.Add(keepOpen,0,5);
+      footer.ClientSizeChanged+=delegate { appearanceRow.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-6),0); appearanceNote.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); keepOpen.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); signInNote.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-32),0); updateLine.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); };
+      footer.Controls.Add(bar,0,0); footer.Controls.Add(appearanceRow,0,1); footer.Controls.Add(signIn,0,2); footer.Controls.Add(signInNote,0,3); footer.Controls.Add(updateBox,0,4); footer.Controls.Add(updateLine,0,5); footer.Controls.Add(keepOpen,0,6);
       // The tab page's own border already sets the footer apart: a little room under it, no second line.
       footer.Padding=new Padding(0,4,0,0);
       grid.Controls.Add(footer,0,4);
+      // As wide as its longest choice in the window's own font (known only now it is in the window), with room for the arrow.
+      int widest=0; foreach(Choice c in appearance.Items) widest=Math.Max(widest,TextRenderer.MeasureText(c.Label,appearance.Font).Width);
+      appearance.Width=widest+SystemInformation.VerticalScrollBarWidth+24;
       Theme.Apply(this,navy,accent,stopRed);
       ShowStatus();
       watch=new System.Windows.Forms.Timer {Interval=1000}; watch.Tick+=delegate { Watch(); };
@@ -1409,6 +1449,7 @@ namespace Fadester.TourBox {
         menu.Items.Add(text.Get("help"),null,delegate { OpenHelp(); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(text.Get("trayQuit"),null,delegate { QuitNow("Quit in the notification area"); });
+        Theme.Menu(menu);
         tray=new NotifyIcon {Icon=Icon ?? SystemIcons.Application,Text="Fadester Companion "+AppVersion(),ContextMenuStrip=menu,Visible=true};
         tray.MouseClick+=(s,e)=>{ if(e.Button==MouseButtons.Left) ShowFromTray(); };
         // The --after-setup balloon ("Click its icon beside the clock") opens the window when it is clicked too.
@@ -1713,12 +1754,14 @@ namespace Fadester.TourBox {
     }
     void ReadSettings() {
       if(File.Exists(settings)) try {config=Decode(File.ReadAllText(settings,Encoding.UTF8)); if(config==null)throw new FormatException();}
-      catch { invalidConfig=true; start.Enabled=connect.Enabled=save.Enabled=false; openSettings.Visible=true; Note(text.Get("configUnreadable",SettingsFolder.Holding(settings))); return; }
+      catch { invalidConfig=true; start.Enabled=connect.Enabled=save.Enabled=appearance.Enabled=false; openSettings.Visible=true; Note(text.Get("configUnreadable",SettingsFolder.Holding(settings))); return; }
       int n; if(Int32.TryParse(Val(config,"port"),out n) && n>0 && n<=65535){ settingPort=true; port.Value=n; settingPort=false; }
       // Settings saved before the port followed OBS keep the port they have; a first run follows OBS.
       portAuto=config.ContainsKey("portAuto") ? String.Equals(Val(config,"portAuto"),"true",StringComparison.OrdinalIgnoreCase) : !config.ContainsKey("port");
       vjUsed=String.Equals(Val(config,"vjsterSeen"),"true",StringComparison.OrdinalIgnoreCase);
       tbChosen=String.Equals(Val(config,"tourboxChosen"),"true",StringComparison.OrdinalIgnoreCase);
+      appearanceAtOpen=Theme.Known(Val(config,"appearance")) ?? "system";
+      settingAppearance=true; appearance.SelectedIndex=Array.IndexOf(Theme.Choices,appearanceAtOpen); settingAppearance=false; appearanceNote.Visible=appearanceNoteShown=false;
       enableMix.Checked=String.Equals(Val(config,"mixEnabled"),"true",StringComparison.OrdinalIgnoreCase);
       mixOnly.Checked=enableMix.Checked && String.Equals(Val(config,"mixOnly"),"true",StringComparison.OrdinalIgnoreCase);
       SetNumber(mixStep,"mixStepDb"); SetNumber(mixDuration,"mixFadeMs");
@@ -1924,6 +1967,13 @@ namespace Fadester.TourBox {
       try { p.StandardInput.WriteLine("reload"); p.StandardInput.Flush(); } catch(IOException) {} catch(InvalidOperationException) {}
       // Compared with what the running controls started with, so a second Save still says a restart is due.
       Note(text.Get(RestartSettings()==startedWith ? "savedApplied" : "savedRestart"));
+    }
+    /** Appearance was changed: saved at once (only that key), and the note says it applies the next time the panel opens. */
+    void AppearanceChosen() {
+      var chosen=appearance.SelectedItem as Choice; if(chosen==null) return;
+      appearanceNote.Visible=appearanceNoteShown=chosen.Id!=appearanceAtOpen; // Visible reads false while the window is hidden
+      config["appearance"]=chosen.Id; // Save rewrites config.json from config, so it keeps the choice too
+      if(!invalidConfig && !inert) SaveKeys(new Dictionary<string,object>{{"appearance",chosen.Id}});
     }
     /** Writes only these keys into the saved settings, leaving other edits on the page unsaved (a layer the bridge picked). */
     void SaveKeys(Dictionary<string,object> keys) {

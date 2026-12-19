@@ -77,3 +77,6 @@ export function allSitesWanted(stored: unknown): boolean {
 export function allSitesChecked(offered: boolean, stored: unknown, granted: boolean): boolean {
   return offered && allSitesWanted(stored) && granted;
 }
+
+/** Local storage: the Appearance choice; its rules live in appearance.ts, which theme-early.js bundles alone. */
+export { APPEARANCE_KEY } from "./appearance.js";

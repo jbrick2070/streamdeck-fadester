@@ -1030,8 +1030,8 @@ export const MUTATIONS: readonly Mutation[] = [
     id: "M-V-115",
     rule: "the extension zip refuses a build that lacks sidepanel.js",
     file: "scripts/vjster/pack-extension.ts",
-    from: "export const ALSO_NEEDED = [\"options.js\", \"sidepanel.js\"] as const;",
-    to: "export const ALSO_NEEDED = [\"options.js\"] as const;",
+    from: "export const ALSO_NEEDED = [\"options.js\", \"sidepanel.js\", \"theme-early.js\"] as const;",
+    to: "export const ALSO_NEEDED = [\"options.js\", \"theme-early.js\"] as const;",
     tests: ["tests/vjster-release.test.ts"]
   }
 ];

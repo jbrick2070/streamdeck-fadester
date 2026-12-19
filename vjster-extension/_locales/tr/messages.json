@@ -185,5 +185,17 @@
   },
   "panelSettingsHeading": {
     "message": "Ayarlar ve kumanda bağlantısı"
+  },
+  "appearanceLabel": {
+    "message": "Görünüm"
+  },
+  "appearanceSystem": {
+    "message": "Sistemle aynı"
+  },
+  "appearanceLight": {
+    "message": "Açık"
+  },
+  "appearanceDark": {
+    "message": "Koyu"
   }
 }

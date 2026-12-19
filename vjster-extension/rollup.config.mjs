@@ -62,6 +62,7 @@ export default [
   bundle("background", "es", [cleanOut()]), // the first bundle: rollup builds this list in order
   bundle("content-main", "iife"),
   bundle("content-bridge", "iife"),
+  bundle("theme-early", "iife"),
   bundle("sidepanel", "iife"),
   bundle("options", "iife", [copyStatic()])
 ];

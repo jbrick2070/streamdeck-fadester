@@ -4,52 +4,83 @@
   <head>
     <meta charset="utf-8" />
     <title>VJster</title>
+    <script src="theme-early.js"></script>
     <style>
-      :root { color-scheme: light dark; font: 13px/1.45 system-ui, sans-serif; }
+      /* Light by default; dark from the system or the Appearance choice (data-theme on <html>). */
+      :root {
+        color-scheme: light; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+        --bg: #f5f7fa; --card: #ffffff; --surface: #f5f7fa; --field: #ffffff; --line: #dde3ec; --divider: #e2e8f0;
+        --text: #1a2233; --muted: #475569; --button: #eef2f7; --hover: #e2e8f0; --button-line: #c7d0de;
+        --accent: #265a9e; --link: #265a9e; --green: #1f7a3e; --green-fill: #1f7a3e;
+        --amber: #9a6200; --amber-fill: #9a6200; --error: #c0322b; --code: #eef2f7;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg: rgb(24, 27, 34); --card: rgb(38, 44, 56); --surface: rgb(33, 38, 49); --field: rgb(38, 44, 56); --line: rgb(59, 68, 87); --divider: rgb(44, 51, 66);
+          --text: rgb(238, 242, 248); --muted: rgb(160, 171, 190); --button: rgb(48, 56, 72); --hover: rgb(58, 68, 88); --button-line: rgb(59, 68, 87);
+          --accent: rgb(38, 90, 158); --link: rgb(128, 180, 250); --green: rgb(76, 208, 116); --green-fill: rgb(31, 122, 62);
+          --amber: rgb(246, 200, 110); --amber-fill: rgb(154, 98, 0); --error: rgb(240, 106, 98); --code: rgb(48, 56, 72);
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: rgb(24, 27, 34); --card: rgb(38, 44, 56); --surface: rgb(33, 38, 49); --field: rgb(38, 44, 56); --line: rgb(59, 68, 87); --divider: rgb(44, 51, 66);
+        --text: rgb(238, 242, 248); --muted: rgb(160, 171, 190); --button: rgb(48, 56, 72); --hover: rgb(58, 68, 88); --button-line: rgb(59, 68, 87);
+        --accent: rgb(38, 90, 158); --link: rgb(128, 180, 250); --green: rgb(76, 208, 116); --green-fill: rgb(31, 122, 62);
+        --amber: rgb(246, 200, 110); --amber-fill: rgb(154, 98, 0); --error: rgb(240, 106, 98); --code: rgb(48, 56, 72);
+      }
       * { box-sizing: border-box; }
-      body { margin: 0; padding: 0.75rem 0.85rem 1rem; }
+      body { margin: 0; padding: 0.75rem 0.85rem 1rem; background: var(--bg); color: var(--text); }
+      a { color: var(--link); }
       h1 { font-size: 1.05rem; margin: 0 0 0.55rem; display: flex; align-items: baseline; justify-content: space-between; }
-      h1 .version { font-size: 0.75rem; font-weight: 500; opacity: 0.6; margin-left: 0.35rem; }
-      section.card { padding: 0.65rem 0.7rem; border-radius: 8px; background: rgba(127, 127, 127, 0.1); margin-bottom: 0.75rem; }
-      #tab-status { margin: 0 0 0.25rem; font-size: 0.92em; opacity: 0.85; }
+      h1 .version { font-size: 0.75rem; font-weight: 500; color: var(--muted); margin-left: 0.35rem; }
+      section.card { padding: 0.65rem 0.7rem; border-radius: 10px; background: var(--card); border: 1px solid var(--line); margin-bottom: 0.75rem; }
+      #tab-status { margin: 0 0 0.25rem; font-size: 0.92em; color: var(--muted); }
       #video-title { margin: 0 0 0.55rem; font-weight: 600; word-break: break-word; }
       #video-title:empty { display: none; }
       .row { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.45rem; }
       .row.first { margin-top: 0; }
-      button { font: inherit; padding: 0.32rem 0.6rem; border-radius: 6px; border: 1px solid rgba(127, 127, 127, 0.38); background: rgba(127, 127, 127, 0.12); color: inherit; cursor: pointer; }
-      button:hover:not(:disabled) { background: rgba(127, 127, 127, 0.22); }
+      button { font: inherit; padding: 0.32rem 0.6rem; border-radius: 6px; border: 1px solid var(--button-line); background: var(--button); color: var(--text); cursor: pointer; }
+      button:hover:not(:disabled) { background: var(--hover); }
       button:disabled { opacity: 0.45; cursor: default; }
-      button.active { background: #1a7f37; border-color: #1a7f37; color: #fff; font-weight: 600; }
-      button.armed { background: #9a6700; border-color: #9a6700; color: #fff; font-weight: 600; }
+      button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+      button.active { background: var(--green-fill); border-color: var(--green-fill); color: #fff; font-weight: 600; }
+      button.armed { background: var(--amber-fill); border-color: var(--amber-fill); color: #fff; font-weight: 600; }
+      button.active:hover:not(:disabled) { background: var(--green-fill); filter: brightness(0.92); }
+      button.armed:hover:not(:disabled) { background: var(--amber-fill); filter: brightness(0.92); }
+      #save { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+      #save:hover:not(:disabled) { background: var(--accent); filter: brightness(0.92); }
       .grow { flex: 1 1 auto; }
-      .section-label { font-size: 0.85em; font-weight: 600; opacity: 0.8; margin-right: 0.25rem; }
+      .section-label { font-size: 0.85em; font-weight: 600; color: var(--muted); margin-right: 0.25rem; }
       #rate-readout { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 3.4rem; text-align: center; }
       .presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.25rem; margin-top: 0.35rem; }
       .presets button { padding: 0.24rem 0.15rem; font-size: 0.88em; font-variant-numeric: tabular-nums; }
-      select, input[type="number"] { font: inherit; padding: 0.26rem 0.4rem; border-radius: 6px; border: 1px solid rgba(127, 127, 127, 0.38); background: transparent; color: inherit; }
+      select, input[type="number"] { font: inherit; padding: 0.26rem 0.4rem; border-radius: 6px; border: 1px solid var(--button-line); background: var(--field); color: var(--text); }
+      input[type="checkbox"] { accent-color: var(--accent); }
       input[type="number"] { width: 6.5rem; }
-      #panel-error { margin: 0.4rem 0 0; font-size: 0.9em; color: #c62828; }
+      #appearance { min-width: 10rem; }
+      #panel-error { margin: 0.4rem 0 0; font-size: 0.9em; color: var(--error); }
       #panel-error:empty { display: none; }
-      details { border-radius: 8px; padding: 0.55rem 0.7rem; background: rgba(127, 127, 127, 0.08); }
+      details { border-radius: 10px; padding: 0.55rem 0.7rem; background: var(--card); border: 1px solid var(--line); }
       summary { font-weight: 600; cursor: pointer; }
+      details[open] > summary { padding-bottom: 0.45rem; margin-bottom: 0.1rem; border-bottom: 1px solid var(--divider); }
       label { display: block; margin: 0.75rem 0 0.2rem; font-weight: 600; }
-      code { font-size: 0.92em; padding: 0.1rem 0.3rem; border-radius: 4px; background: rgba(127, 127, 127, 0.15); user-select: all; word-break: break-all; }
-      p.note { opacity: 0.75; margin: 0.2rem 0 0; font-size: 0.92em; }
-      p.callout { margin: 0.6rem 0; padding: 0.5rem 0.65rem; border-radius: 6px; background: rgba(127, 127, 127, 0.1); font-size: 0.93em; }
+      code { font-size: 0.92em; padding: 0.1rem 0.3rem; border-radius: 4px; background: var(--code); user-select: all; word-break: break-all; }
+      p.note { color: var(--muted); margin: 0.2rem 0 0; font-size: 0.92em; }
+      p.callout { margin: 0.6rem 0; padding: 0.5rem 0.65rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 0.93em; }
       p.callout a { margin-right: 0.75rem; }
       #link-status { margin: 0.55rem 0 0.35rem; font-weight: 600; }
       #link-status:empty { display: none; }
       #link-help { margin: 0 0 0.5rem; padding-left: 1.15rem; font-size: 0.92em; }
       #link-help li { margin: 0.2rem 0; }
       #status { margin-top: 0.65rem; min-height: 1.3em; font-weight: 600; font-size: 0.92em; }
-      #link-status.up { color: #1a7f37; }
-      #link-status.down { color: #c62828; }
-      @media (prefers-color-scheme: dark) {
-        button.active { background: #238636; border-color: #2ea043; }
-        button.armed { background: #9e6a03; border-color: #bb8009; }
-        #link-status.up { color: #3fb950; }
-        #link-status.down { color: #ff7b72; }
-        #panel-error { color: #ff7b72; }
+      #link-status.up { color: var(--green); }
+      #link-status.down { color: var(--error); }
+      /* Windows High Contrast wins over any choice: the system colors, with the on/armed state still visible. */
+      @media (forced-colors: active) {
+        button.active, button.armed, #save { forced-color-adjust: auto; border: 2px solid Highlight; }
+        section.card, details, p.callout { border-color: CanvasText; }
       }
     </style>
   </head>
@@ -118,6 +149,13 @@
         <label><input id="all-sites" type="checkbox" /> <span data-i18n="allSites">Control videos on every site, not only YouTube</span></label>
         <p class="note" data-i18n="allSitesNote">Speed and loop: quality needs YouTube's player. Untick to keep VJster on YouTube only.</p>
       </div>
+
+      <label for="appearance" data-i18n="appearanceLabel">Appearance</label>
+      <select id="appearance">
+        <option value="system" data-i18n="appearanceSystem">Match system</option>
+        <option value="light" data-i18n="appearanceLight">Light</option>
+        <option value="dark" data-i18n="appearanceDark">Dark</option>
+      </select>
 
       <label for="port" data-i18n="portLabel">Link port</label>
       <div class="row" style="margin-top: 0.2rem">

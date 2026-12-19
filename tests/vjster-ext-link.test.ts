@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
 import { LinkServer, type LinkEvent } from "../src/vjster/plugin/link-server.js";
 import type { Intent } from "../src/vjster/shared/protocol.js";
+import { CLOSE_REPLACED } from "../src/vjster/shared/protocol.js";
 import { Adapter, type MediaControl } from "../vjster-extension/src/adapter-core.js";
-import { CLOSE_REPLACED, LinkClient, MAX_BACKOFF_MS, MIN_BACKOFF_MS, type SocketLike } from "../vjster-extension/src/link-client.js";
+import { LinkClient, MAX_BACKOFF_MS, MIN_BACKOFF_MS, type SocketLike } from "../vjster-extension/src/link-client.js";
 import { Router } from "../vjster-extension/src/router.js";
 
 const EXT_ORIGIN = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";

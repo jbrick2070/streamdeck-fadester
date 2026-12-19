@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // VJster extension: optional keyboard hotkeys for the page you are on, run in the isolated world beside the bridge.
 //
-//   [  slower (one step down)      ]  faster (one step up)      \  back to 1x
+//   [  slower (one step down)      ]  faster (one step up)      \  back to 1x      ;  Loop clip on or off
 //
 // They are OFF until the operator ticks "Keyboard hotkeys" on the options page (settings.ts hotkeysWanted): most
 // people have their hands on the keyboard while a video plays, so no key is taken without being asked for. While on,
 // a key is taken only when all of these hold, and is left to the page in every other case:
-//   - it is exactly one of the three keys, with no Ctrl, Alt or Command (AltGr is allowed, some layouts type [ ] \ with it,
+//   - it is exactly one of the four keys, with no Ctrl, Alt or Command (AltGr is allowed, some layouts type [ ] \ with it,
 //     and on a Mac so is Option when the character it gives is [ ] or \); on a layout that types a non-Latin letter on
 //     those physical keys (Russian, Ukrainian) the physical key counts (hotkeyOf);
 //   - the focus is not in a text field, a drop-down list, a menu, a list box, or anything editable (read through open

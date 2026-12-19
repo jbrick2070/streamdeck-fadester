@@ -4,7 +4,7 @@
 // Reconnects with backoff from 1 s to 30 s, answers pings, answers a
 // malformed message with `error`, hands valid intents to the router.
 
-import { PROTOCOL_VERSION, errorReply, parse, serialize, type Intent, type Message, type Target } from "../../src/vjster/shared/protocol.js";
+import { CLOSE_REPLACED, PROTOCOL_VERSION, errorReply, parse, serialize, type Intent, type Message, type Target } from "../../src/vjster/shared/protocol.js";
 
 /** The part of a WebSocket the client uses (the browser's, or `ws` in tests). */
 export interface SocketLike {
@@ -35,8 +35,6 @@ export interface LinkClientOptions {
 
 export const MIN_BACKOFF_MS = 1000;
 export const MAX_BACKOFF_MS = 30_000;
-/** The server closed this socket because a newer one for the same target took over (R-LNK-4). */
-export const CLOSE_REPLACED = 4000;
 /**
  * Added to the address by a client that was replaced: "take me only if nobody holds this target". The server refuses
  * such a connection while the newer client is there, so two clients for one target (two OBS sources with the VJster
@@ -71,7 +69,7 @@ export class LinkClient {
     return this.socket?.readyState === CONNECTING;
   }
 
-  /** The delay before the next attempt, for tests and the options page. */
+  /** The delay before the next attempt (read by the tests). */
   get nextDelayMs(): number {
     return this.backoff;
   }
@@ -168,7 +166,7 @@ export class LinkClient {
     if (!this.running || this.retryTimer !== null) return;
     // A client standing by looks every 24 to 30 s whether the link is free, never faster.
     if (this.standingBy) this.backoff = MAX_BACKOFF_MS;
-    // Up to 20 % jitter, so many tabs reloading do not reconnect in lockstep.
+    // Up to 20 % jitter, so two copies of the extension (two Chrome profiles) do not retry in step.
     const delay = Math.round(this.backoff * (1 - 0.2 * this.random()));
     this.backoff = Math.min(MAX_BACKOFF_MS, this.backoff * 2);
     this.retryTimer = this.timers.setTimeout(() => this.connect(), delay);

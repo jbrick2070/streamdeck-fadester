@@ -399,8 +399,7 @@ export class SpeedStepController extends Base {
         main: `${sign}${this.settings.step}`,
         sub: this.caption(rate != null ? formatRate(rate) : this.strings.speed),
         active: false,
-        dim: blocked(view, "speed"),
-        glyph: undefined
+        dim: blocked(view, "speed")
       })
     );
   }

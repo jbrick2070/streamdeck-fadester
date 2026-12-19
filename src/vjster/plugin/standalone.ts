@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The standalone VJster Stream Deck plugin (docs/vjster D-12, R-HOME-2):
-// the seven VJster actions around one shared hub, the plugin-wide settings,
+// the eight VJster actions around one shared hub, the plugin-wide settings,
 // and the link status the settings page shows.
 
 import { readFileSync } from "node:fs";

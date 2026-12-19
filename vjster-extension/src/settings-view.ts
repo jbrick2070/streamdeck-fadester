@@ -7,9 +7,7 @@ import { DEFAULT_LINK_PORT } from "../../src/vjster/shared/protocol.js";
 import { message, translatePage } from "./i18n.js";
 import { LINK_STATUS_REQUEST, linkLine, readLinkStatus, type LinkStatus } from "./messages.js";
 import {
-  ALL_SITES_IDS,
   ALL_SITES_KEY,
-  ALL_SITES_SCRIPTS,
   HOTKEYS_KEY,
   PORT_KEY,
   allSitesChecked,
@@ -90,9 +88,9 @@ export function mountSettings(doc: Document, options: { pollLink?: boolean } = {
     }
   };
 
+  // The worker registers and unregisters the all-sites scripts when this setting changes (worker-core.ts applyAllSites).
   const onAllSites = async (event: Event): Promise<void> => {
     const box = event.target as HTMLInputElement;
-    const ids = ALL_SITES_IDS;
     if (box.checked) {
       // The permission prompt must come from this click.
       const granted = await chrome.permissions.request({ origins: ["<all_urls>"] });
@@ -101,15 +99,11 @@ export function mountSettings(doc: Document, options: { pollLink?: boolean } = {
         status("statusNotAllowed");
         return;
       }
-      const existing = await chrome.scripting.getRegisteredContentScripts({ ids });
-      if (existing.length > 0) await chrome.scripting.unregisterContentScripts({ ids });
-      await chrome.scripting.registerContentScripts(ALL_SITES_SCRIPTS);
       await chrome.storage.local.set({ [ALL_SITES_KEY]: true });
       status("statusAllSites");
     } else {
-      await chrome.scripting.unregisterContentScripts({ ids }).catch(() => undefined);
-      const removed = await chrome.permissions.remove({ origins: ["<all_urls>"] }).catch(() => false);
       await chrome.storage.local.set({ [ALL_SITES_KEY]: false });
+      const removed = await chrome.permissions.remove({ origins: ["<all_urls>"] }).catch(() => false);
       status(removed ? "statusYouTubeOnly" : "statusYouTubeOnlyKept");
     }
   };

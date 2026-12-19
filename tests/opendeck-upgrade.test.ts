@@ -21,7 +21,7 @@ describe("OpenDeck upgrade helper: the script itself", () => {
     expect([...readFileSync(helper)].every((byte) => byte < 0x80)).toBe(true);
   });
 
-  it("knows VJster's seven actions, the same list as src/suite/actions.ts", () => {
+  it("knows VJster's eight actions, the same list as src/suite/actions.ts", () => {
     const match = /\$VjsterKinds = @\(([^)]*)\)/.exec(script);
     expect(match).not.toBeNull();
     const kinds = [...match![1]!.matchAll(/'([^']+)'/g)].map((m) => m[1]);

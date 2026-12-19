@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // npm run suite:assemble [-- --check]
-// Puts VJster into the suite plugin (docs/SUITE.md): the Fadester plugin's folder gets VJster's seven actions in its
+// Puts VJster into the suite plugin (docs/SUITE.md): the Fadester plugin's folder gets VJster's eight actions in its
 // manifest and language files, their images, strip layout and settings page, and a copy of VJster's own language
 // files for the VJster plugin that runs inside it. VJster's own folder (com.jbrick2070.vjster.sdPlugin) stays the
 // source and still builds the standalone plugin. --check lists what differs and changes nothing (tests run it).

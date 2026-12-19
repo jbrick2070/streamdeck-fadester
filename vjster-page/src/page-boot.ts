@@ -59,9 +59,10 @@ export function bootPage(env: BootEnv): ObsPage | null {
   // and the token is the one the page kept in its history entry.
   const token = fragmentHasToken(env.location.hash) ? fromAddress.token : savedToken(env.historyState);
   const params = { ...fromAddress, token };
-  // Take the token out of the address before any other script can read it: YouTube's script puts the page's address
-  // in the embed it builds. The token stays in the history entry's state, which is not part of any address and is
-  // not written to Storage.
+  // Take the token out of the address before YouTube's script is added: that script puts the page's address in the
+  // embed it builds. The token stays in the history entry's state (not part of any address, never written to Storage).
+  // That is not hidden from scripts running in this page, YouTube's included (PAGE_CSP allows them); the token only
+  // drives this page's speed and play.
   env.replaceAddress(withoutToken(env.location.pathname, env.location.search), token === null ? null : { token });
   // The notes' language: the plugin's hl= (Stream Deck's language), else the browser's, else English (PLAN.md 8.6).
   const lang = pageLanguage(params.hl ?? env.language);

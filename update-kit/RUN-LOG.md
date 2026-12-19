@@ -18,3 +18,4 @@ Round 1: passed 2026-12-19T02:55:37.741Z
 NOTE 2026-12-19T03:02:37.980Z Round 1 CI green: 50434521514 (Stream Deck win32/darwin-arm64), 50434521642 (Companion Windows).
 RUNNING 2026-12-19T03:02:37.980Z main b2743609 Sprint 4
 NOTE 2026-12-19T03:03:40.979Z Sprint 4 fail-first: both new tests (B3 e2e status push, B9 bad port validation) failed before implementation.
+RUNNING 2026-12-19T03:05:06.568Z main f4f0e600 Sprint 5

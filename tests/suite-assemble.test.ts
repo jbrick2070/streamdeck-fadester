@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // VJster inside the Fadester plugin (docs/SUITE.md): the generated files are current, every path the suite manifest names exists,
-// every language says the seven new actions, and the assembly repairs a folder that has drifted.
+// every language says the eight new actions, and the assembly repairs a folder that has drifted.
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,7 +38,7 @@ describe("the suite plugin's generated files", () => {
     expect(lf(readFileSync(join(ROOT, "assets", "manifest.json"), "utf8"))).toBe(lf(readFileSync(join(SUITE, "manifest.json"), "utf8")));
   });
 
-  it("add VJster's seven actions to the manifest under the suite's ids, named VJster first", () => {
+  it("add VJster's eight actions to the manifest under the suite's ids, named VJster first", () => {
     const manifest = read(join(SUITE, "manifest.json"));
     const added = manifest.Actions.filter((action) => String(action.UUID).startsWith(suiteActionId("")));
     expect(added.map((action) => action.UUID)).toEqual(VJSTER_KINDS.map((kind) => suiteActionId(kind)));

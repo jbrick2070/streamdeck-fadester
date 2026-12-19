@@ -4,6 +4,9 @@
 // VJster's own Automatic baseline, the deck words read from its own files and
 // replaced in place, a change redrawing every instance, and the plugin-wide
 // settings writes that never lose a key, the extension allow list above all.
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { JsonObject } from "@elgato/utils";
 import { decodeSvgUri } from "./helpers/svg-text.js";
 import { describe, expect, it } from "vitest";
@@ -381,5 +384,18 @@ describe("the plugin's own saves never lose a key (R-LANG-8)", () => {
     await expect(saver.save({ language: "de" })).rejects.toThrow("refused");
     await saver.save({ language: "fr" });
     expect(stored).toMatchObject({ extensionIds: IDS, language: "fr" });
+  });
+
+  it("strips a UTF-8 BOM using an escape instead of a raw BOM in source (A5)", () => {
+    const src = readFileSync(join(process.cwd(), "src", "vjster", "plugin", "language.ts"), "utf8");
+    expect(src).toContain("\\uFEFF");
+    expect(src).not.toContain("\uFEFF");
+    const dir = mkdtempSync(join(tmpdir(), "vjster-bom-"));
+    try {
+      writeFileSync(join(dir, "de.json"), "\uFEFF" + JSON.stringify({ Localization: { a: "b" } }), "utf8");
+      expect(readLocalization("de", dir)).toEqual({ a: "b" });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

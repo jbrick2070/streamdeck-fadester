@@ -35,7 +35,7 @@ export function readLocalization(lang: string, dir: string): Record<string, unkn
   const path = join(dir, `${lang}.json`);
   if (!existsSync(path)) return null;
   try {
-    const json: unknown = JSON.parse(readFileSync(path, "utf8").replace(/^﻿/, ""));
+    const json: unknown = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
     const loc = typeof json === "object" && json !== null ? (json as Record<string, unknown>).Localization : undefined;
     return typeof loc === "object" && loc !== null && !Array.isArray(loc) ? (loc as Record<string, unknown>) : null;
   } catch {

@@ -21,6 +21,7 @@ import type { AddressInfo } from "node:net";
 import type { Duplex } from "node:stream";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import {
+  CLOSE_REPLACED,
   DEFAULT_LINK_PORT,
   LINK_HOST,
   MAX_MESSAGE_CHARS,
@@ -43,7 +44,6 @@ export const REASK_MIN_MS = 2000;
 export const REFUSAL_LOG_MS = 10_000;
 
 /** Close codes the server uses (4000-4999 are free for applications). */
-export const CLOSE_REPLACED = 4000;
 export const CLOSE_IDLE = 4001;
 export const CLOSE_SHUTDOWN = 1001;
 

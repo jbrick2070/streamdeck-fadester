@@ -20,6 +20,9 @@ export const PROTOCOL_VERSION = 1 as const;
 /** Default port of the plugin's loopback link server (R-LNK-1). */
 export const DEFAULT_LINK_PORT = 48150;
 
+/** WebSocket close code for a browser connection replaced by a newer one (R-LNK-4); also in tourbox/bridge/VjsterLink.cs. */
+export const CLOSE_REPLACED = 4000;
+
 /** The only address the link server ever binds (R-LNK-1). */
 export const LINK_HOST = "127.0.0.1";
 

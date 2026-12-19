@@ -377,14 +377,19 @@ export function installWorker(env: WorkerEnv): Worker {
     showIcon();
   }
 
+  /** The icon set last (linked or not), so a failed reconnect does not call setIcon again. */
+  let iconShown: boolean | null = null;
+
   /**
    * The toolbar button says quietly whether VJster is linked: full colour while it is, dimmed while it is not, with no
    * badge that would nag while VJster's companion is simply closed. Never a failure of the worker's own.
    */
   function showIcon(): void {
+    if (iconShown === link.connected) return;
     try {
       const path = link.connected ? LINKED_ICONS : UNLINKED_ICONS;
       void Promise.resolve(c.action?.setIcon?.({ path })).catch(() => undefined);
+      iconShown = link.connected;
     } catch {
       // a browser without the toolbar API
     }

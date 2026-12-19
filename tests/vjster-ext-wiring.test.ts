@@ -2,6 +2,8 @@
 // VJster extension wiring with fake browser objects: the bridge, the page
 // boundary, the service worker, settings, and the two media controls
 // (docs/vjster/PLAN.md 3.7; REQUIREMENTS.md R-LNK-3, R-TGT-1..4, R-QLT-2).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Intent } from "../src/vjster/shared/protocol.js";
 import { installBridge, type BridgeRuntime, type BridgeWindow } from "../vjster-extension/src/bridge-core.js";
@@ -482,6 +484,13 @@ describe("service worker wiring (R-LNK-3, R-TGT-1..4)", () => {
     expect(icons.at(-1)).toEqual(LINKED_ICONS);
     fake.c.storage.onChanged.fire({ "vjster.port": { newValue: 48155 } }, "local");
     expect(icons.at(-1)).toEqual(UNLINKED_ICONS);
+    sockets.opened.at(-1)!.socket.drop();
+    const count = icons.length;
+    worker.link.restart();
+    sockets.opened.at(-1)!.socket.drop();
+    worker.link.restart();
+    sockets.opened.at(-1)!.socket.drop();
+    expect(icons.length).toBe(count);
     worker.link.stop();
   });
 
@@ -794,6 +803,13 @@ describe("extension settings (R-LNK-1, D-4)", () => {
     expect(readPort(65535)).toBe(65535);
     for (const p of [1023, 65536, 1, 0, 48150.5, "48151", null, undefined]) expect(readPort(p)).toBe(48150);
     expect(linkUrl(48151)).toBe("ws://127.0.0.1:48151/");
+  });
+
+  it("the options page leaves the all-sites scripts to the worker (A7)", () => {
+    const src = readFileSync(join(process.cwd(), "vjster-extension", "src", "settings-view.ts"), "utf8");
+    expect(src).not.toContain("chrome.scripting");
+    expect(src).toContain('chrome.permissions.request({ origins: ["<all_urls>"] })');
+    expect(src).toContain("[ALL_SITES_KEY]: true");
   });
 
   it("registers the all-sites scripts everywhere but YouTube, in the right worlds", () => {

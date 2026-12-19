@@ -54,3 +54,11 @@ Round 4: passed 2026-12-19T05:25:13.011Z
 NOTE 2026-12-19T05:44:03.472Z Round 4 CI green: 50448731483 (Stream Deck win32/darwin-arm64), 50448731450 (Companion Windows), 50448731420 (Companion macOS), 50448731434 (Help home).
 RUNNING 2026-12-19T05:44:03.472Z main 1b7a692e Sprint 10
 RUNNING 2026-12-19T06:02:47.429Z main 6c340f9c Sprint 11
+Round 5: passed 2026-12-19T06:14:34.931Z
+  npx tsc --noEmit: exit 0
+  node --import tsx scripts/suite/assemble.ts --check: exit 0
+  node --import tsx scripts/help/build-help.ts --check: exit 0
+  node tourbox/macos/panel/make-strings.cjs --check: PanelStrings.swift is current.
+  powershell -File tourbox/build.ps1: panel --self-test (13 locales) + bridge --self-test + offline help exit 0
+  npm test: 150 passed (150), 3074 passed | 3 skipped
+  npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)

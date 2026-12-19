@@ -4,21 +4,21 @@
   "components": {
     "midiFadester": {
       "name": "Midi Fadester (includes Visual Sidechain)",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "identifier": "com.jbrick2070.midi-fadester",
       "innerPackage": "midi-fadester.pkg",
-      "file": "midi-fadester-1.8.0-macos-universal.pkg",
-      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.8.0/midi-fadester-1.8.0-macos-universal.pkg",
-      "sha256": "7a919aa9e60209efdb16f757003103164be3729e396c715a034436c2a17b2955"
+      "file": "midi-fadester-1.9.0-macos-universal.pkg",
+      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.9.0/midi-fadester-1.9.0-macos-universal.pkg",
+      "sha256": "0784127a48c6f5da0aa291a55c00a454c44c713175ce2bc7a1a3699269af6b0c"
     },
     "playlister": {
       "name": "Playlister",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "identifier": "com.jbrick2070.obs-playlister",
       "innerPackage": "obs-playlister.pkg",
-      "file": "obs-playlister-1.9.0-macos-universal.pkg",
-      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.9.0/obs-playlister-1.9.0-macos-universal.pkg",
-      "sha256": "b9c2ffb5b4df3ad1af64af32805b4154883317ca57194460d99e90a8f0ee8162"
+      "file": "obs-playlister-1.10.0-macos-universal.pkg",
+      "url": "https://github.com/jbrick2070/obs-playlister/releases/download/1.10.0/obs-playlister-1.10.0-macos-universal.pkg",
+      "sha256": "2af4edf86f17b4d011d1e401885ef346b53d892722d85636fc8873806318a332"
     }
   }
 }

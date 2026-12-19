@@ -6,9 +6,9 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 ## 1.9.0 - 2026-12-19
 
-Fadester for OBS and Fadester Companion (outside the app stores) can tell you when a newer version is out, and VJster gets the fixes from its 2026-12-18 review.
+Fadester for OBS and Fadester Companion (outside the app stores) can tell you when a newer version is out, and VJster gets the fixes from its 2026-12-18 review. Fadester Suite Setup 1.9.0 brings Midi Fadester 1.9.0 and Playlister 1.10.0, on Windows and Mac.
 
-This release ships Fadester for OBS 1.9.0, Fadester Suite Setup 1.9.0, Fadester Companion 1.9.0, the VJster Chrome extension 1.9.0 and the standalone VJster plugin 1.9.0.
+This release ships Fadester for OBS 1.9.0, Fadester Suite Setup 1.9.0, Fadester Companion 1.9.0, the VJster Chrome extension 1.9.0 and the standalone VJster plugin 1.9.0. Midi Fadester moves to 1.9.0 and Playlister to 1.10.0.
 
 ### VJster Chrome extension 1.8.1
 
@@ -44,6 +44,7 @@ This release ships Fadester for OBS 1.9.0, Fadester Suite Setup 1.9.0, Fadester 
 
 #### Changed
 - Fadester Companion 1.9.0: the built-in help's Playlister page points to Playlister's panel in OBS (**Docks → Playlister**). The Microsoft Store release notes (13 languages) are new.
+- Suite Setup carries Midi Fadester 1.9.0 and Playlister 1.10.0 on Windows and Mac (`installer/components.json`, `installer/macos/components.json`).
 
 ## 1.8.5 - 2026-12-18
 Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.

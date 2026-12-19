@@ -87,3 +87,10 @@ Round 7: passed 2026-12-19T07:17:46Z
   powershell -File tourbox/build.ps1 -OutDir %TEMP%\fc-build: ZIP Fadester-Companion-Windows-x64-1.9.0.zip (panel 13-locale self-test, bridge self-test, offline help PASS)
   npm test: 150 passed + tests/preset-readiness.test.ts 25/25 passed alone (151/151 files, 3078 passed, 3 skipped)
   npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)
+NOTE 2026-12-19T07:37:16Z Round 7 CI green: 50459015132 (Suite Setup Windows), 50458978075 (Stream Deck win32/darwin-arm64), 50458978069 (Companion Windows), 50458978101 (Companion macOS), 50458978065 (Pages).
+RUNNING 2026-12-19T07:37:16Z main cc6dc275 Sprint 14
+NOTE 2026-12-19T07:38:37Z SHA-256 matched release body: midi-fadester-1.9.0-windows-x64-Installer.exe 641641e3dad0de50a58da1a6eb85c3912612169f0b393e41e796d14a2bdf7ebf
+NOTE 2026-12-19T07:38:37Z SHA-256 matched release body: obs-playlister-1.10.0-windows-x64-Installer.exe 4c34a45a5e9ead20ecc7c2f06675abad14f0a09e7a1a5bcb70345d113cfa95c6
+NOTE 2026-12-19T07:38:37Z SHA-256 matched release body: midi-fadester-1.9.0-macos-universal.pkg 0784127a48c6f5da0aa291a55c00a454c44c713175ce2bc7a1a3699269af6b0c
+NOTE 2026-12-19T07:38:37Z SHA-256 matched release body: obs-playlister-1.10.0-macos-universal.pkg 2af4edf86f17b4d011d1e401885ef346b53d892722d85636fc8873806318a332
+NOTE 2026-12-19T07:38:37Z Sprint 14 stale-pin check: setting playlister.version to 1.9.0 failed tests/suite-pins.test.ts (exit 1) before restoring 1.10.0.

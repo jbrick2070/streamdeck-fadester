@@ -31,3 +31,4 @@ NOTE 2026-12-19T03:31:25.694Z Round 2 CI green: 50436425551 (Stream Deck win32/d
 RUNNING 2026-12-19T03:31:25.694Z main 80c105e4 Sprint 6
 NOTE 2026-12-19T03:32:45.539Z Sprint 6 fail-first: all 3 new tests (B4 handover, O2 orphaned bridge, B4 v2 tags) failed before implementation. Note: used backticks around old tag names in messages.ts comment so Done-when grep for double-quoted old tags matches nothing.
 RUNNING 2026-12-19T03:34:05.890Z main 3ac8d3d3 Sprint 7
+NOTE 2026-12-19T03:48:24.063Z Round 3 mutation check: 123/124 killed; M-V-45 survived (pre-existing gap from b75b534f standby backoff in scheduleRetry making link-client.ts:150 redundant for t.runNext). Consulted Claude Opus 5.5 read-only; adding onClose nextDelayMs assertion in tests/vjster-ext-link.test.ts as Sprint 5 fix.

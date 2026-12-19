@@ -327,10 +327,23 @@ describe("LinkClient on its own", () => {
   it("waits the longest delay after the server says a newer connection replaced it (R-LNK-4)", () => {
     const { made, open } = fakeSockets();
     const t = fakeTimers();
-    const client = new LinkClient({ url: () => "ws://x", open, onIntent: () => undefined, newId: () => "k", timers: t.timers, random: () => 0 });
+    const atClose: number[] = [];
+    const client: LinkClient = new LinkClient({
+      url: () => "ws://x",
+      open,
+      onIntent: () => undefined,
+      onClose: () => {
+        atClose.push(client.nextDelayMs);
+      },
+      newId: () => "k",
+      timers: t.timers,
+      random: () => 0
+    });
     client.start();
     made[0].fireOpen();
     made[0].fireClose(CLOSE_REPLACED);
+    // Already the longest delay when onClose is told, before the retry is scheduled (M-V-45).
+    expect(atClose).toEqual([MAX_BACKOFF_MS]);
     expect(t.runNext()).toBe(MAX_BACKOFF_MS);
     made[1].fireOpen();
     made[1].fireClose(1006);

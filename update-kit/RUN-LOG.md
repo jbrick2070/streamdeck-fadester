@@ -75,3 +75,15 @@ Round 6: passed 2026-12-19T06:42:42.153Z
 NOTE 2026-12-19T07:00:17.826Z Round 6 CI green: 50455821312 (Stream Deck win32/darwin-arm64), 50455821198 (Companion Windows), 50455821367 (Companion macOS).
 RUNNING 2026-12-19T07:00:17.826Z main 3d192dce Sprint 13
 NOTE 2026-12-19T07:05:00Z: tests/release-numbers.test.ts failed before step 10 on Mac listing (1.8.1 vs 1.8.4) and passed the other 2 tests.
+NOTE 2026-12-19T07:17:46Z Round 7 npm test rerun alone (Testing rule 4): tests/preset-readiness.test.ts passed (25/25).
+Round 7: passed 2026-12-19T07:17:46Z
+  npx tsc --noEmit: exit 0
+  node --import tsx scripts/suite/assemble.ts --check: exit 0
+  node --import tsx scripts/help/build-help.ts --check: The help is complete: 13 languages, every page, link and picture.
+  node tourbox/macos/panel/make-strings.cjs --check: PanelStrings.swift is current.
+  npm run build: copied VJster to io.github.jbrick2070.fadester-for-obs.sdPlugin\bin\vjster
+  npm run validate: Validation successful
+  node scripts/release-component-versions.mjs: ok Fadester Companion 1.9.0; ok VJster Chrome extension 1.9.0
+  powershell -File tourbox/build.ps1 -OutDir %TEMP%\fc-build: ZIP Fadester-Companion-Windows-x64-1.9.0.zip (panel 13-locale self-test, bridge self-test, offline help PASS)
+  npm test: 150 passed + tests/preset-readiness.test.ts 25/25 passed alone (151/151 files, 3078 passed, 3 skipped)
+  npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)

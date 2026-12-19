@@ -83,6 +83,7 @@ namespace Fadester.TourBox {
         if (Is(label.ForeColor, navy)) label.ForeColor = Ink;
         else if (Is(label.ForeColor, accent)) label.ForeColor = AccentText;
         else if (Is(label.ForeColor, Color.FromArgb(90, 98, 112))) label.ForeColor = Dim;
+        else if (Is(label.ForeColor, Color.FromArgb(71, 85, 105))) label.ForeColor = Color.FromArgb(182, 194, 210); // hints
         else if (Is(label.ForeColor, Color.FromArgb(107, 74, 0))) { label.ForeColor = AmberText; label.BackColor = AmberBack; }
       } else if (button != null) {
         // The blue and red buttons stay as they are; the plain ones lose Windows' light button face.
@@ -117,6 +118,7 @@ namespace Fadester.TourBox {
       } else if (c is ScrollableControl || c is ScrollBar) {
         if (Is(c.BackColor, Color.White)) c.BackColor = Back;
         else if (Is(c.BackColor, Color.FromArgb(241, 244, 249))) c.BackColor = Strip;
+        else if (Is(c.BackColor, Color.FromArgb(226, 230, 238))) c.BackColor = Color.FromArgb(52, 58, 70); // the hairline between steps, quieter than Line
         else if (Is(c.BackColor, Color.FromArgb(255, 241, 214))) c.BackColor = AmberBack;
         DarkChrome(c);
       }

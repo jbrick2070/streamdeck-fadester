@@ -1195,6 +1195,8 @@ namespace Fadester.TourBox {
       var keepOpen=new Label {Text=text.Get("keepOpen"),AutoSize=true,UseMnemonic=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(4,2,4,0)};
       footer.ClientSizeChanged+=delegate { keepOpen.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); signInNote.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-32),0); updateLine.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); };
       footer.Controls.Add(bar,0,0); footer.Controls.Add(signIn,0,1); footer.Controls.Add(signInNote,0,2); footer.Controls.Add(updateBox,0,3); footer.Controls.Add(updateLine,0,4); footer.Controls.Add(keepOpen,0,5);
+      // The tab page's own border already sets the footer apart: a little room under it, no second line.
+      footer.Padding=new Padding(0,4,0,0);
       grid.Controls.Add(footer,0,4);
       Theme.Apply(this,navy,accent,stopRed);
       ShowStatus();
@@ -1548,7 +1550,7 @@ namespace Fadester.TourBox {
     }
     FlowLayoutPanel Page(TabControl t,string title) {
       var p=new TabPage(title); t.Controls.Add(p);
-      var f=new FlowLayoutPanel {Dock=DockStyle.Fill,AutoScroll=true,WrapContents=false,FlowDirection=FlowDirection.TopDown,Padding=new Padding(12),BackColor=Color.White}; p.Controls.Add(f); return f;
+      var f=new FlowLayoutPanel {Dock=DockStyle.Fill,AutoScroll=true,WrapContents=false,FlowDirection=FlowDirection.TopDown,Padding=new Padding(16,14,16,16),BackColor=Color.White}; p.Controls.Add(f); return f;
     }
     /**
      * Starts a folded part: every control added to the page until EndFold belongs to it. With a title it is an optional
@@ -1562,10 +1564,12 @@ namespace Fadester.TourBox {
       fold.Link.LinkClicked+=delegate { ToggleFold(fold); RememberFolds(); };
       if(title==null){ fold.Link.Margin=new Padding(3,0,3,6); f.Controls.Add(fold.Link); }
       else {
-        var head=new FlowLayoutPanel {AutoSize=true,WrapContents=true,Margin=new Padding(0,10,0,2)};
-        head.Controls.Add(new Label {Text=title,AutoSize=true,UseMnemonic=false,Font=new Font(Font,FontStyle.Bold),ForeColor=navy,Margin=new Padding(3,0,8,0)});
-        fold.Summary=new Label {AutoSize=true,UseMnemonic=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(0,0,8,0)};
-        fold.Link.Margin=new Padding(0); head.Controls.Add(fold.Summary); head.Controls.Add(fold.Link); f.Controls.Add(head);
+        Divider(f);
+        var head=new FlowLayoutPanel {AutoSize=true,WrapContents=true,Margin=new Padding(0,4,0,2)};
+        head.Controls.Add(new Label {Text=title,AutoSize=true,UseMnemonic=false,Font=new Font(Font.FontFamily,Font.Size+2f,FontStyle.Bold),ForeColor=navy,Margin=new Padding(3,0,8,0)});
+        // The state and Show / Hide sit on the larger title's baseline.
+        fold.Summary=new Label {AutoSize=true,UseMnemonic=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(0,3,8,0)};
+        fold.Link.Margin=new Padding(0,3,0,0); head.Controls.Add(fold.Summary); head.Controls.Add(fold.Link); f.Controls.Add(head);
       }
       fold.From=f.Controls.Count; folds.Add(fold); return fold;
     }
@@ -1601,12 +1605,32 @@ namespace Fadester.TourBox {
     internal static string VjsterSummary(PanelText text,bool on,string target,int port) {
       return on ? text.Get("sumVjster",target,port.ToString(CultureInfo.InvariantCulture)) : text.Get("off");
     }
-    void Title(FlowLayoutPanel f,string s) { f.Controls.Add(new Label {Text=s,AutoSize=true,Font=new Font(Font,FontStyle.Bold),ForeColor=navy,Margin=new Padding(3,10,3,2)}); }
+    /**
+     * A numbered step's title (clean look, owner decision 2026-12-19): a hairline between steps, then the title one size up,
+     * so each step reads as its own group with one left edge and the same space above every step.
+     */
+    void Title(FlowLayoutPanel f,string s) {
+      // A page's first title has no line above it (Setup holds hidden lines before step 1, so the count cannot tell).
+      bool first=titled.Add(f);
+      if(!first) Divider(f);
+      f.Controls.Add(new Label {Text=s,AutoSize=true,UseMnemonic=false,Font=new Font(Font.FontFamily,Font.Size+2f,FontStyle.Bold),ForeColor=navy,Margin=new Padding(3,first?2:4,3,4)});
+    }
+    /** The hairline between a page's steps and sections, the page's width (Theme.Paint recolours it for the dark look). */
+    void Divider(FlowLayoutPanel f) {
+      // The page's width less its padding and the line's margins (as Hint and Check), so it never makes a scroll bar.
+      var line=new Panel {Height=1,Width=Math.Max(200,f.ClientSize.Width-42),BackColor=DividerColor,Margin=new Padding(3,16,3,10),TabStop=false};
+      f.ClientSizeChanged+=delegate { line.Width=Math.Max(200,f.ClientSize.Width-42); };
+      f.Controls.Add(line);
+    }
+    internal static readonly Color DividerColor=Color.FromArgb(226,230,238);
+    readonly HashSet<FlowLayoutPanel> titled=new HashSet<FlowLayoutPanel>();
+    /** Words that explain (a hint under a control): one step softer than the words people act on, so the titles lead. */
+    internal static readonly Color HintColor=Color.FromArgb(71,85,105);
     /** A part of a numbered step, such as the game controller or the TourBox in step 2. */
-    void SubTitle(FlowLayoutPanel f,string s) { f.Controls.Add(new Label {Text=s,AutoSize=true,UseMnemonic=false,Font=new Font(Font,FontStyle.Bold),ForeColor=accent,Margin=new Padding(3,6,3,0)}); }
-    Label Hint(FlowLayoutPanel f,string s) { var l=new Label {Text=s,UseMnemonic=false,AutoSize=true,MaximumSize=new Size(650,0),Margin=new Padding(3,2,3,5)}; f.Controls.Add(l); f.ClientSizeChanged+=delegate {l.MaximumSize=new Size(Math.Max(235,f.ClientSize.Width-42),0);}; return l; }
+    void SubTitle(FlowLayoutPanel f,string s) { f.Controls.Add(new Label {Text=s,AutoSize=true,UseMnemonic=false,Font=new Font(Font,FontStyle.Bold),ForeColor=navy,Margin=new Padding(3,12,3,2)}); }
+    Label Hint(FlowLayoutPanel f,string s) { var l=new Label {Text=s,UseMnemonic=false,AutoSize=true,ForeColor=HintColor,MaximumSize=new Size(650,0),Margin=new Padding(3,2,3,5)}; f.Controls.Add(l); f.ClientSizeChanged+=delegate {l.MaximumSize=new Size(Math.Max(235,f.ClientSize.Width-42),0);}; return l; }
     /** A line that is filled in later (OBS's scenes, the meter, the import's next step): it takes no room while it is empty. */
-    Label Note(FlowLayoutPanel f) { var l=Hint(f,""); l.Visible=false; l.TextChanged+=delegate { l.Visible=l.Text.Length>0; }; return l; }
+    Label Note(FlowLayoutPanel f) { var l=Hint(f,""); l.ResetForeColor(); l.Visible=false; l.TextChanged+=delegate { l.Visible=l.Text.Length>0; }; return l; }
     CheckBox Check(FlowLayoutPanel f,string label) {
       // An auto-sized check box never wraps its text (a long one ran off the page), so it is sized to the page and wraps.
       var check=new CheckBox {Text=label,AutoSize=false,UseMnemonic=false,TextAlign=ContentAlignment.TopLeft,CheckAlign=ContentAlignment.TopLeft};

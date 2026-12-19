@@ -17,6 +17,8 @@ private let inkColor = adaptive(light: rgb(26, 34, 51), dark: rgb(226, 232, 244)
 /// Text that is the accent blue on the light window: sub-headings, the meter line, the preset note.
 private let accentTextColor = adaptive(light: rgb(38, 90, 158), dark: rgb(128, 176, 240))
 private let panelColor = adaptive(light: .white, dark: rgb(30, 33, 40))
+/// Words that explain: one step softer than the words people act on, so the titles lead (as Windows' hints).
+private let hintColor = adaptive(light: rgb(71, 85, 105), dark: rgb(182, 194, 210))
 private let stripColor = adaptive(light: rgb(241, 244, 249), dark: rgb(44, 50, 63))
 private let reminderBgColor = adaptive(light: rgb(255, 241, 214), dark: rgb(84, 62, 14))
 private let reminderFgColor = adaptive(light: rgb(107, 74, 0), dark: rgb(255, 220, 150))
@@ -456,14 +458,18 @@ private final class PillActionButton: NSControl {
 #endif
     /// The folded parts of the Setup page, and which of them the user left open (a preference of this window, not a setting of the controls).
     private var folds: [SetupFold] = []
-    private var obsFold: SetupFold?, mixFold: SetupFold?, vjFold: SetupFold?
+    private var obsFold: SetupFold?, mixFold: SetupFold?, vjFold: SetupFold?, diagramFold: SetupFold?
+    /// The pages that already have a title: a line goes above every later title, none above the first.
+    private var titledStacks = Set<ObjectIdentifier>()
+    /// The connection picture folds away once, when OBS first connects in this run (a user's Show / Hide then wins).
+    private var diagramSettled = false
+    private let tabSwitch = NSSegmentedControl()
     /// "Don't have VJster yet? Add VJster to Chrome" under the VJster section's title: shown while the Chrome extension is not connected.
     private var vjsterStoreRow: NSStackView?
     private var openFolds: [String] { UserDefaults.standard.stringArray(forKey: "fadester.openFolds") ?? [] }
     private var showMeWindow: ObsShowMeWindow?
     private var window: NSWindow!
     private var tabs: NSTabView!
-    private var navigation: [NSButton] = []
     private var obsLight = LightView(), tourboxLight = LightView(), vjsterLight = LightView(), controlsLight = LightView()
     private var diagramView = SetupDiagramView()
     private var reminderCard = RoundedCardView(fill: reminderBgColor, radius: 5)
@@ -689,6 +695,8 @@ private final class PillActionButton: NSControl {
         helpButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
         helpButton.bezelColor = accentColor
         helpButton.contentTintColor = .white
+        helpButton.attributedTitle = NSAttributedString(string: L("help"), attributes: [.foregroundColor: NSColor.white,
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)])
         helpButton.setAccessibilityLabel(L("help"))
         helpButton.translatesAutoresizingMaskIntoConstraints = false
         headerCard.addSubview(helpButton)
@@ -756,14 +764,13 @@ private final class PillActionButton: NSControl {
         ])
 
         // 4. Tab navigation (Setup, Assignments, Control map, Activity).
-        navigation = [L("setup"), L("assignments"), L("controlMap"), L("activity")].enumerated().map { index, name in
-            let control = button(name, #selector(selectTab(_:)))
-            control.tag = index; control.setButtonType(.pushOnPushOff)
-            control.widthAnchor.constraint(equalToConstant: 132).isActive = true
-            control.state = index == 0 ? .on : .off
-            return control
-        }
-        root.addArrangedSubview(horizontal(navigation))
+        // One segmented control, as Mac apps switch pages (clean look, 2026-12-19).
+        let pageNames = [L("setup"), L("assignments"), L("controlMap"), L("activity")]
+        tabSwitch.segmentCount = pageNames.count; tabSwitch.trackingMode = .selectOne
+        for (index, name) in pageNames.enumerated() { tabSwitch.setLabel(name, forSegment: index) }
+        tabSwitch.segmentDistribution = .fillEqually; tabSwitch.controlSize = .large
+        tabSwitch.target = self; tabSwitch.action = #selector(tabSwitched(_:)); tabSwitch.selectedSegment = 0
+        root.addArrangedSubview(tabSwitch)
 
         tabs = NSTabView(); tabs.tabViewType = .noTabsNoBorder; tabs.translatesAutoresizingMaskIntoConstraints = false
         addTab(tabs, L("setup"), setup())
@@ -785,6 +792,10 @@ private final class PillActionButton: NSControl {
         primaryButton.keyEquivalent = ""
         saveButton = button(L("save"), #selector(save))
         let feedbackButton = button(L("feedback"), #selector(toggleFeedback))
+        // A hairline sets the always-there buttons apart from the page above.
+        let footerLine = NSBox(); footerLine.boxType = .separator
+        root.addArrangedSubview(footerLine)
+        footerLine.widthAnchor.constraint(equalTo: root.widthAnchor, constant: -36).isActive = true
         root.addArrangedSubview(horizontal([primaryButton, saveButton, feedbackButton]))
         // The box shows what macOS has: System Settings → General → Login Items can switch it off too.
         if #available(macOS 13.0, *) {
@@ -972,21 +983,43 @@ private final class PillActionButton: NSControl {
     private func column() -> NSStackView {
         let stack = NSStackView(); stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 10; return stack
     }
+    /// A numbered step's title, one size up, with a hairline above it unless it is the page's first.
     private func heading(_ title: String, in stack: NSStackView) {
-        let text = label(title); text.font = .boldSystemFont(ofSize: 14.5); text.textColor = inkColor; stack.addArrangedSubview(text)
+        divider(in: stack)
+        let text = label(title); text.font = .boldSystemFont(ofSize: 15); text.textColor = inkColor; stack.addArrangedSubview(text)
+        stack.setCustomSpacing(6, after: text)
     }
+    /// The same room above every step and section: 16 above the line, 10 below it, whatever is open above.
+    private func divider(in stack: NSStackView) {
+        if titledStacks.insert(ObjectIdentifier(stack)).inserted { return }
+        // The extra room sits on the line itself (6 + the stack's 10): spacing after a hidden view, such as a closed
+        // fold, would be dropped.
+        let holder = NSView(); holder.translatesAutoresizingMaskIntoConstraints = false
+        let line = NSBox(); line.boxType = .separator; line.translatesAutoresizingMaskIntoConstraints = false
+        holder.addSubview(line)
+        NSLayoutConstraint.activate([
+            line.leadingAnchor.constraint(equalTo: holder.leadingAnchor), line.trailingAnchor.constraint(equalTo: holder.trailingAnchor),
+            line.bottomAnchor.constraint(equalTo: holder.bottomAnchor), line.topAnchor.constraint(equalTo: holder.topAnchor, constant: 6)
+        ])
+        stack.addArrangedSubview(holder); holder.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        stack.setCustomSpacing(10, after: holder)
+    }
+    /// A part of a step (the TourBox in step 2): ink, not blue, since blue means something to click.
     private func subheading(_ title: String, in stack: NSStackView) {
-        let text = label(title); text.font = .boldSystemFont(ofSize: 13); text.textColor = accentTextColor; stack.addArrangedSubview(text)
+        let text = label(title); text.font = .boldSystemFont(ofSize: 13); text.textColor = inkColor; stack.addArrangedSubview(text)
     }
     private func paragraph(_ text: String, in stack: NSStackView) {
-        let field = label(text); stack.addArrangedSubview(field); field.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        let field = label(text); field.textColor = hintColor
+        stack.addArrangedSubview(field); field.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
     }
     private func addTab(_ tabs: NSTabView, _ name: String, _ content: NSView) {
         let item = NSTabViewItem(identifier: name); item.label = name; item.view = content; tabs.addTabViewItem(item)
     }
-    @objc private func selectTab(_ sender: NSButton) {
-        tabs.selectTabViewItem(at: sender.tag)
-        for item in navigation { item.state = item.tag == sender.tag ? .on : .off }
+    @objc private func tabSwitched(_ sender: NSSegmentedControl) { selectTab(sender.selectedSegment) }
+    /// A button whose tag is the page (Setup's "Assignments" button).
+    @objc private func selectTabButton(_ sender: NSButton) { selectTab(sender.tag) }
+    private func selectTab(_ index: Int) {
+        tabs.selectTabViewItem(at: index); tabSwitch.selectedSegment = index
         // An old list is read again on the way to a page, as on Windows when Assignments opens (hand test 2026-11-17).
         if host.running && obsConnected && Date().timeIntervalSince(catalogAt) > 10 { performScan(silentIfOffline: true, listsOnly: true) }
     }
@@ -1008,8 +1041,9 @@ private final class PillActionButton: NSControl {
     private func fold(_ id: String, title: String, showTitle: Bool = false, in stack: NSStackView) -> SetupFold {
         let part = SetupFold(id: id, section: showTitle, accessibilityTitle: title)
         if showTitle {
+            divider(in: stack)
             let text = NSTextField(labelWithString: title)
-            text.font = .boldSystemFont(ofSize: 14.5); text.textColor = inkColor
+            text.font = .boldSystemFont(ofSize: 15); text.textColor = inkColor
             text.lineBreakMode = .byTruncatingTail
             text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             stack.addArrangedSubview(horizontal([text, part.summary, part.link]))
@@ -1036,8 +1070,12 @@ private final class PillActionButton: NSControl {
     private func setup() -> NSView {
         let stack = column()
         diagramView.onAction = { [weak self] action in self?.handleDiagramAction(action) }
-        stack.addArrangedSubview(diagramView)
-        diagramView.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        // The connection picture helps until OBS has connected once; after that it folds away (Show brings it back).
+        let diagramPart = fold("diagram", title: L("macDiagramTitle"), showTitle: true, in: stack)
+        diagramFold = diagramPart
+        diagramPart.content.addArrangedSubview(diagramView)
+        diagramView.widthAnchor.constraint(equalTo: diagramPart.content.widthAnchor).isActive = true
+        if !diagramPart.byUser { diagramPart.set(previewMode || !UserDefaults.standard.bool(forKey: "fadester.obsSeen")) }
 
         // Each step is one sentence and its button; the port and password OBS already gave, the long explanations and
         // the two optional sections are folded away until asked for, or until a light needs them (U3-05, as on Windows).
@@ -1135,7 +1173,7 @@ private final class PillActionButton: NSControl {
         paragraph(L(paths.edition.usesAccessibility ? "macCueHint" : "macCueHintStore"), in: cuePart.content)
         // Assign your inputs is one sentence here, with the button that opens its tab.
         paragraph(L("inputsHint"), in: stack)
-        let toAssignments = button(L("assignments"), #selector(selectTab(_:)))
+        let toAssignments = button(L("assignments"), #selector(selectTabButton(_:)))
         toAssignments.tag = 1
         stack.addArrangedSubview(toAssignments)
 
@@ -1480,6 +1518,10 @@ private final class PillActionButton: NSControl {
         presetSteps.stringValue = Readiness.importSteps(saved: lastSavedPreset)
 
         let parsedVjPort = Int(vjsterPort.stringValue.trimmingCharacters(in: .whitespaces)) ?? settings.vjsterPort
+        if obsConnected && !diagramSettled && !previewMode {
+            diagramSettled = true; UserDefaults.standard.set(true, forKey: "fadester.obsSeen")
+            if let part = diagramFold, !part.byUser { part.set(false) }
+        }
         diagramView.state = SetupDiagramView.State(
             obsLamp: obsState.lamp,
             obsRunning: obsRunning,
@@ -1681,8 +1723,7 @@ private final class PillActionButton: NSControl {
     /// Setup, scrolled so 2 Choose your controller is at the top.
     private func showStepTwo() {
         guard let title = stepTwo else { return }
-        tabs.selectTabViewItem(at: 0)
-        for item in navigation { item.state = item.tag == 0 ? .on : .off }
+        tabs.selectTabViewItem(at: 0); tabSwitch.selectedSegment = 0
         guard let clip = title.enclosingScrollView?.contentView else { return }
         let point = title.convert(NSPoint(x: 0, y: -8), to: clip.documentView)
         clip.scroll(to: NSPoint(x: 0, y: max(0, point.y))); title.enclosingScrollView?.reflectScrolledClipView(clip)
@@ -2340,7 +2381,7 @@ private final class PillActionButton: NSControl {
 #endif
 
     func render(to url: URL, tab: Int = 0) throws {
-        build(); selectTab(navigation[tab]); window.contentView!.layoutSubtreeIfNeeded()
+        build(); selectTab(tab); window.contentView!.layoutSubtreeIfNeeded()
         guard let image = window.contentView!.bitmapImageRepForCachingDisplay(in: window.contentView!.bounds) else { throw PanelFailure.message("Preview image could not be created.") }
         window.contentView!.cacheDisplay(in: window.contentView!.bounds, to: image)
         guard let png = image.representation(using: .png, properties: [:]) else { throw PanelFailure.message("Preview PNG unavailable.") }

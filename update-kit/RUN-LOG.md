@@ -9,3 +9,9 @@ NOTE 2026-12-19T02:43:16.503Z Sprint 2 fail-first: all 7 new tests (incl. keeps 
 NOTE 2026-12-19T02:46:43.088Z Sprint 2 review fix: gated saveTimes on timesReady and tracked removedBeforeRestore so pre-boot reports cannot overwrite stored times; added regression test; Sonnet 5.5 PASS.
 RUNNING 2026-12-19T02:46:52.855Z main 45700999 Sprint 3
 NOTE 2026-12-19T02:48:56.927Z Sprint 3 fail-first: all 5 new tests (B7 router/wiring, B10 messages/i18n) failed before implementation.
+Round 1: passed 2026-12-19T02:55:37.741Z
+  npx tsc --noEmit / -p vjster-extension / -p vjster-page: exit 0
+  npx rollup -c vjster-extension/rollup.config.mjs: created 5 bundles
+  node --import tsx scripts/suite/assemble.ts --check: exit 0
+  npm test: 147 passed (147), 3040 passed | 3 skipped
+  npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)

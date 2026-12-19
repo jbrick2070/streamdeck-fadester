@@ -201,6 +201,7 @@
       '</div>',
       '</details>',
       // The lists follow OBS by themselves; this is the last resort when one looks stale.
+      '<div class="row"><label class="check"><input id="direct-update-check" type="checkbox" checked /> <span data-i18n="updateCheckDaily">Check for updates once a day</span></label></div>',
       '<div class="editor-actions"><button id="direct-refresh-lists" class="btn secondary" type="button" data-i18n="refreshLists">Refresh lists</button></div>',
       '</details>'
     ].join("");
@@ -264,6 +265,10 @@
     if (openObs) openObs.onchange = function () {
       // The plugin saves the switch for every control; its next state message shows what holds.
       sendToPlugin({ event: "setPressToOpenObs", enabled: openObs.checked });
+    };
+    const updateCheck = $("direct-update-check");
+    if (updateCheck) updateCheck.onchange = function () {
+      sendToPlugin({ event: "setUpdateCheck", enabled: updateCheck.checked });
     };
     const languagePicker = $("direct-language");
     if (languagePicker) languagePicker.onchange = function () {
@@ -709,6 +714,10 @@
     // banners (which would name a missing scene or input that is only missing because OBS is) stay out of the way.
     setBanner($("direct-top-status"), connected ? "" : sentence, kind);
     updateOpenObs(state.pressToOpen, footer);
+    const updateBox = $("direct-update-check");
+    if (updateBox && document.activeElement !== updateBox) {
+      updateBox.checked = !(state.update && state.update.enabled === false);
+    }
     if (document.body) document.body.className = connected ? "" : "obs-offline";
     const summary = $("direct-footer-summary");
     if (summary) {
@@ -906,8 +915,18 @@
         }
         if (message.event === "sendToPropertyInspector" && message.payload && message.payload.event === "directObsState") {
           currentState = message.payload;
-          if (typeof window.showFadesterPluginVersion === "function") window.showFadesterPluginVersion(currentState.pluginVersion);
           updateLanguage(currentState.language);
+          if (typeof window.showFadesterUpdate === "function") {
+            window.showFadesterUpdate(
+              currentState.update,
+              {
+                text: T("updateIsOut", { product: PRODUCT_NAME, version: (currentState.update && currentState.update.latest) || "" }),
+                link: T("updateDownload")
+              },
+              send
+            );
+          }
+          if (typeof window.showFadesterPluginVersion === "function") window.showFadesterPluginVersion(currentState.pluginVersion);
           // Help follows the page's language, and opens the OpenDeck page when the deck is in OpenDeck.
           if (window.FadesterHelp) {
             // The plugin's own flag, as on the Midi Fadester pages (pi-common.js); a starter also means OpenDeck.

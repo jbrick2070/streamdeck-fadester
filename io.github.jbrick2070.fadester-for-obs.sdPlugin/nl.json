@@ -861,7 +861,10 @@
       "openObsLabel": "Een toets opent OBS als het niet draait",
       "openObsNote": "Als OBS niet draait op deze computer, opent een druk op een toets of draaiknop van Fadester for OBS het. Die druk opent alleen OBS: de actie van de toets wordt niet uitgevoerd. Aan een draaiknop draaien opent OBS nooit.",
       "openObsRemote": "Niet in gebruik: OBS staat op een andere computer ingesteld.",
-      "openObsUnsupported": "Niet beschikbaar op dit systeem."
+      "openObsUnsupported": "Niet beschikbaar op dit systeem.",
+      "updateCheckDaily": "Eén keer per dag naar updates zoeken",
+      "updateIsOut": "{product} {version} is uit.",
+      "updateDownload": "Downloaden"
     }
   }
 }

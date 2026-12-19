@@ -20,6 +20,7 @@ import { LocalText, errorLocalText, errorText, ownText, wordText } from "../../p
 import { obsCellReason, obsStatusSentence, pressToOpenObs } from "../obs/press-to-open.js";
 import { currentLanguage, translate } from "../i18n/strings.js";
 import type { LanguageState } from "../i18n/language-choice.js";
+import type { UpdatePageState } from "../update/update-check.js";
 import { findOwner, isDeniedForFilter, tableSettings } from "../obs/filter-ranges.js";
 import { filterSettingName } from "../actions/obs-filter-control.js";
 import {
@@ -148,6 +149,8 @@ export interface DirectPiTransport {
   getLanguage?(): LanguageState;
   /** Configured VJster link port for the setup checklist probe (defaults to 48150). */
   getVjsterPort?(): number | undefined;
+  /** Once-a-day update check state for the settings page. */
+  getUpdate?(): UpdatePageState;
   /** Optional overrides for deterministic setup-checklist tests. */
   checklistOptions?: SetupChecklistOptions;
 }
@@ -265,6 +268,7 @@ export class DirectObsPropertyInspectorBridge {
       },
       // "Press a key to open OBS when it isn't running": the switch, and whether it can work here.
       pressToOpen: pressToOpenObs.pageState(),
+      update: this.transport.getUpdate?.() ?? { enabled: true, latest: "" },
       setupChecklist: this.lastChecklist,
       playlisterPlugin,
       catalog,

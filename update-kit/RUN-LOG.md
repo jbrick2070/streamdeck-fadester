@@ -43,3 +43,4 @@ Round 3: passed 2026-12-19T04:00:34.423Z
 NOTE 2026-12-19T04:30:17.981Z Round 3 CI green: 50440781961 (Stream Deck win32/darwin-arm64 after rerun of transient flake), 50440781926 (Companion Windows), 50440864163 (Companion macOS). Part 1 complete.
 NOTE 2026-12-19T04:54:57.829Z baseline Part 2: nothing fails; tsc exit 0, npm run test:mutation -- --here killed all 232 mutations and full test suite green (147 passed).
 RUNNING 2026-12-19T04:54:57.829Z main 6ee6a8b7 Sprint 8
+RUNNING 2026-12-19T04:57:39.611Z main 00c64ff5 Sprint 9

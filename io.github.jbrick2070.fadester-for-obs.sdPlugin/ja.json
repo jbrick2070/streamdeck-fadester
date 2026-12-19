@@ -996,7 +996,10 @@
       "openObsLabel": "OBS が起動していないとき、キーを押して OBS を開く",
       "openObsNote": "このコンピューターで OBS が起動していないとき、Fadester for OBS のキーかダイヤルを押すと OBS が開きます。その操作は OBS を開くだけで、キーの動作は実行しません。ダイヤルを回しても OBS は開きません。",
       "openObsRemote": "使用されていません：OBS が別のコンピューターに設定されています。",
-      "openObsUnsupported": "このシステムでは使用できません。"
+      "openObsUnsupported": "このシステムでは使用できません。",
+      "updateCheckDaily": "1 日 1 回アップデートを確認する",
+      "updateIsOut": "{product} {version} が公開されました。",
+      "updateDownload": "ダウンロード"
     }
   }
 }

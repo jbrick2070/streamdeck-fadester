@@ -92,3 +92,9 @@ only (Fadester's images never had words). And VJster's pack lacked its OBS page 
 `docs/vjster/TESTING.md` section 6. The re-packed files (both plugins; Fadester's bytes unchanged) are in
 `C:\Users\jeffr\Documents\StreamDeck-builds\2026-11-01-language-choice\` (the operator's folder; `BUILT-FROM.txt` says what
 they were built from) and in the scratchpad `lang-builds` folder of 1.1; the operator re-installs VJster from there.
+
+## 2. Update check
+
+Needs a build whose version is lower than the newest GitHub release, and the internet.
+
+2.1 Open any Fadester for OBS key's settings: the foot shows 'Fadester for OBS <newest> is out. Download'; Download opens the GitHub release page; untick **Check for updates once a day** in the **Fadester for OBS** line: the line goes at once. Not run yet.

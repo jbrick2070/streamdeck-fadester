@@ -861,7 +861,10 @@
       "openObsLabel": "OBS çalışmıyorken bir tuşa basmak onu açar",
       "openObsNote": "OBS bu bilgisayarda çalışmıyorsa bir Fadester for OBS tuşuna veya kadranına basmak onu açar. Bu basış yalnızca OBS'i açar: tuşun eylemini çalıştırmaz. Bir kadranı çevirmek OBS'i asla açmaz.",
       "openObsRemote": "Kullanılmıyor: OBS başka bir bilgisayara ayarlı.",
-      "openObsUnsupported": "Bu sistemde kullanılamaz."
+      "openObsUnsupported": "Bu sistemde kullanılamaz.",
+      "updateCheckDaily": "Güncellemeleri günde bir kez denetle",
+      "updateIsOut": "{product} {version} çıktı.",
+      "updateDownload": "İndir"
     }
   }
 }

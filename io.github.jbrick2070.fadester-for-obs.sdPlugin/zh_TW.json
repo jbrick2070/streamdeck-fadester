@@ -996,7 +996,10 @@
       "openObsLabel": "OBS 未執行時，按下按鍵即可開啟 OBS",
       "openObsNote": "當 OBS 未在這台電腦上執行時，按下 Fadester for OBS 的按鍵或旋鈕會開啟 OBS。這次按下只會開啟 OBS，不會執行按鍵的動作。轉動旋鈕永遠不會開啟 OBS。",
       "openObsRemote": "未使用：OBS 設定在另一台電腦上。",
-      "openObsUnsupported": "此系統上無法使用。"
+      "openObsUnsupported": "此系統上無法使用。",
+      "updateCheckDaily": "每天檢查一次更新",
+      "updateIsOut": "{product} {version} 已發布。",
+      "updateDownload": "下載"
     }
   }
 }

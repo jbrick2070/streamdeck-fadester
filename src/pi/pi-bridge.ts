@@ -16,6 +16,7 @@ import { errorText, ownText, type TextParams } from "../../packages/streamdeck-f
 import { obsCellReason, obsStatusSentence, pressToOpenObs, type PressToOpenPageState } from "../obs/press-to-open.js";
 import { currentLanguage, translate } from "../i18n/strings.js";
 import type { LanguageState } from "../i18n/language-choice.js";
+import type { UpdatePageState } from "../update/update-check.js";
 import { pluginVersion } from "./plugin-version.js";
 import { isLoopbackObsHost } from "../../packages/streamdeck-fadester-shared/src/obs/obs-websocket-config.js";
 import {
@@ -41,6 +42,8 @@ export interface PiStatePayload {
   connection: { host: string; port: number; passwordSet: boolean; local: boolean; obsSaved: boolean };
   /** "Press a key to open OBS when it isn't running": the switch, and whether it can work here. */
   pressToOpen: PressToOpenPageState;
+  /** Once-a-day update check state for the settings page foot line and switch. */
+  update: UpdatePageState;
   studioMode: boolean;
   profile: {
     slug: string;
@@ -118,6 +121,8 @@ export interface PiTransport {
   translate?: (key: string, params?: TextParams) => string;
   /** Whether the plugin runs in OpenDeck (its install folder says so): the page's Help opens the OpenDeck page. */
   isOpenDeck?(): boolean;
+  /** Once-a-day update check state for the settings page. */
+  getUpdate?(): UpdatePageState;
 }
 
 const SET_SLOT_STRING_FIELDS = [
@@ -232,6 +237,7 @@ export class PropertyInspectorBridge {
         obsSaved: this.client.usesSavedObsPassword?.() ?? false
       },
       pressToOpen: pressToOpenObs.pageState(),
+      update: this.transport.getUpdate?.() ?? { enabled: true, latest: "" },
       studioMode: this.store.isStudioMode(),
       profile: {
         slug: this.store.getProfile(),

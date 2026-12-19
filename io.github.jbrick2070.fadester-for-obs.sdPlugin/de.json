@@ -996,7 +996,10 @@
       "openObsLabel": "Taste drücken öffnet OBS, wenn es nicht läuft",
       "openObsNote": "Läuft OBS auf diesem Computer nicht, öffnet ein Druck auf eine Taste oder einen Drehregler von Fadester for OBS das Programm. Dieser Druck öffnet nur OBS: Die Aktion der Taste läuft nicht. Drehen öffnet OBS nie.",
       "openObsRemote": "Nicht in Gebrauch: OBS ist auf einen anderen Computer eingestellt.",
-      "openObsUnsupported": "Auf diesem System nicht verfügbar."
+      "openObsUnsupported": "Auf diesem System nicht verfügbar.",
+      "updateCheckDaily": "Einmal am Tag nach Updates suchen",
+      "updateIsOut": "{product} {version} ist da.",
+      "updateDownload": "Herunterladen"
     }
   }
 }

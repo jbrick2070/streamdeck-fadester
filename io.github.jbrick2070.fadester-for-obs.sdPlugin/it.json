@@ -861,7 +861,10 @@
       "openObsLabel": "Un tasto apre OBS quando non è avviato",
       "openObsNote": "Se OBS non è avviato su questo computer, premere un tasto o una manopola di Fadester for OBS lo apre. Quella pressione apre solo OBS: non esegue l'azione del tasto. Girare una manopola non apre mai OBS.",
       "openObsRemote": "Non in uso: OBS è impostato su un altro computer.",
-      "openObsUnsupported": "Non disponibile su questo sistema."
+      "openObsUnsupported": "Non disponibile su questo sistema.",
+      "updateCheckDaily": "Cerca aggiornamenti una volta al giorno",
+      "updateIsOut": "È disponibile {product} {version}.",
+      "updateDownload": "Scarica"
     }
   }
 }

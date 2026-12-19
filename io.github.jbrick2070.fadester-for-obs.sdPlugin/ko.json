@@ -996,7 +996,10 @@
       "openObsLabel": "OBS가 실행 중이 아닐 때 키를 눌러 OBS 열기",
       "openObsNote": "이 컴퓨터에서 OBS가 실행 중이 아닐 때 Fadester for OBS 키나 다이얼을 누르면 OBS가 열립니다. 그 누름은 OBS를 열기만 하고 키의 동작은 실행하지 않습니다. 다이얼을 돌려서는 OBS가 열리지 않습니다.",
       "openObsRemote": "사용 안 함: OBS가 다른 컴퓨터로 설정되어 있습니다.",
-      "openObsUnsupported": "이 시스템에서는 사용할 수 없습니다."
+      "openObsUnsupported": "이 시스템에서는 사용할 수 없습니다.",
+      "updateCheckDaily": "하루에 한 번 업데이트 확인",
+      "updateIsOut": "{product} {version} 버전이 나왔습니다.",
+      "updateDownload": "다운로드"
     }
   }
 }

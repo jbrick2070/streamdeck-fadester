@@ -57,6 +57,9 @@ export class MiniElement {
   }
 
   get id(): string { return this.getAttribute("id") ?? ""; }
+  set id(value: string) { this.setAttribute("id", value); }
+  get href(): string { return this.getAttribute("href") ?? ""; }
+  set href(value: string) { this.setAttribute("href", value); }
   get className(): string { return this.getAttribute("class") ?? ""; }
   set className(value: string) { this.setAttribute("class", value); }
   get lang(): string { return this.getAttribute("lang") ?? ""; }

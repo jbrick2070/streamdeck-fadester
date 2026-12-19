@@ -996,7 +996,10 @@
       "openObsLabel": "Pulsar una tecla abre OBS si no está abierto",
       "openObsNote": "Si OBS no está abierto en este equipo, pulsar una tecla o un dial de Fadester for OBS lo abre. Esa pulsación solo abre OBS: no ejecuta la acción de la tecla. Girar un dial nunca abre OBS.",
       "openObsRemote": "Sin uso: OBS está configurado en otro equipo.",
-      "openObsUnsupported": "No disponible en este sistema."
+      "openObsUnsupported": "No disponible en este sistema.",
+      "updateCheckDaily": "Buscar actualizaciones una vez al día",
+      "updateIsOut": "Ya está disponible {product} {version}.",
+      "updateDownload": "Descargar"
     }
   }
 }

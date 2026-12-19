@@ -996,7 +996,10 @@
       "openObsLabel": "Press a key to open OBS when it isn't running",
       "openObsNote": "When OBS isn't running on this computer, pressing a Fadester for OBS key or dial opens it. That press only opens OBS: it doesn't run the key's action. Turning a dial never opens OBS.",
       "openObsRemote": "Not in use: OBS is set to another computer.",
-      "openObsUnsupported": "Not available on this system."
+      "openObsUnsupported": "Not available on this system.",
+      "updateCheckDaily": "Check for updates once a day",
+      "updateIsOut": "{product} {version} is out.",
+      "updateDownload": "Download"
     }
   }
 }

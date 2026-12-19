@@ -236,6 +236,7 @@
       '<div class="row"><label class="check"><input id="conn-open-obs" type="checkbox" checked /> <span data-i18n="openObsLabel">Press a key to open OBS when it isn\'t running</span></label></div>',
       '<p class="muted" data-i18n="openObsNote">When OBS isn\'t running on this computer, pressing a Fadester for OBS key or dial opens it.</p>',
       '<p class="muted" id="conn-open-obs-why" style="display:none"></p>',
+      '<div class="row"><label class="check"><input id="conn-update-check" type="checkbox" checked /> <span data-i18n="updateCheckDaily">Check for updates once a day</span></label></div>',
       '<details id="conn-editor" class="editor" open><summary data-i18n="connEdit">Edit shared connection</summary>',
       '<div class="row"><label for="conn-host" data-i18n="host">Host</label><input type="text" id="conn-host" value="127.0.0.1" /></div>',
       '<div class="row"><label for="conn-port" data-i18n="port">Port</label><input type="number" id="conn-port" value="4455" min="1" max="65535" /></div>',
@@ -410,6 +411,10 @@
         openObsWhy.textContent = why;
         openObsWhy.style.display = why ? "" : "none";
       }
+    }
+    const updateBox = $("conn-update-check");
+    if (updateBox && document.activeElement !== updateBox) {
+      updateBox.checked = !(state.update && state.update.enabled === false);
     }
     if (statusEl && state.status) {
       statusEl.textContent = state.status.sentence || "";
@@ -1098,6 +1103,10 @@
       // The plugin saves the switch for every control; its next state message shows what holds.
       sendToPlugin({ event: "setPressToOpenObs", enabled: openObs.checked });
     };
+    const updateCheck = $("conn-update-check");
+    if (updateCheck) updateCheck.onchange = function () {
+      sendToPlugin({ event: "setUpdateCheck", enabled: updateCheck.checked });
+    };
     const btn = $("conn-test-btn");
     const hostEl = $("conn-host");
     const portEl = $("conn-port");
@@ -1270,6 +1279,16 @@
               window.FadesterHelp.refresh();
             }
             applyState(p);
+            if (typeof window.showFadesterUpdate === "function") {
+              window.showFadesterUpdate(
+                p.update,
+                {
+                  text: T("updateIsOut", { product: "Fadester for OBS", version: (p.update && p.update.latest) || "" }),
+                  link: T("updateDownload")
+                },
+                send
+              );
+            }
             if (typeof window.showFadesterPluginVersion === "function") window.showFadesterPluginVersion(p.pluginVersion);
           } else if (p.event === "slotValueChanged") {
             applySlotValue(p);

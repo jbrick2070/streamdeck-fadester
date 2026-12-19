@@ -996,7 +996,10 @@
       "openObsLabel": "Une touche ouvre OBS s’il n’est pas lancé",
       "openObsNote": "Si OBS n’est pas lancé sur cet ordinateur, appuyer sur une touche ou un bouton rotatif de Fadester for OBS l’ouvre. Cet appui ouvre seulement OBS : il n’exécute pas l’action de la touche. Tourner un bouton n’ouvre jamais OBS.",
       "openObsRemote": "Inutilisé : OBS est réglé sur un autre ordinateur.",
-      "openObsUnsupported": "Non disponible sur ce système."
+      "openObsUnsupported": "Non disponible sur ce système.",
+      "updateCheckDaily": "Rechercher les mises à jour une fois par jour",
+      "updateIsOut": "{product} {version} est disponible.",
+      "updateDownload": "Télécharger"
     }
   }
 }

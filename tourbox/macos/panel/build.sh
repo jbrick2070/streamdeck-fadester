@@ -92,11 +92,13 @@ node make-strings.cjs --check
 # The store edition is universal (Apple silicon and Intel): the panel and the Shortcuts helper as one program each,
 # the .NET host once per architecture (host-arm64, host-x64; RuntimePaths.host). The download edition is per chip.
 slices=("$architecture"); [[ "$store" == 1 ]] && slices=(arm64 x86_64)
+store_flags=(); [[ "$store" == 1 ]] && store_flags=(-D FADESTER_STORE)
 panel_slices=()
 for slice in "${slices[@]}"; do
   /usr/bin/swiftc -swift-version 5 -parse-as-library -O -warnings-as-errors \
     -target "$slice-apple-macosx12.0" -framework AppKit -framework ApplicationServices -framework CryptoKit -framework Security \
-    PanelStrings.swift PanelText.swift Model.swift ObsDiscovery.swift HostController.swift ShowMe.swift Panel.swift Main.swift \
+    ${store_flags[@]+"${store_flags[@]}"} \
+    PanelStrings.swift PanelText.swift Model.swift ObsDiscovery.swift UpdateCheck.swift HostController.swift ShowMe.swift Panel.swift Main.swift \
     -o "$app/Contents/MacOS/Fadester Companion-$slice"
   panel_slices+=("$app/Contents/MacOS/Fadester Companion-$slice")
 done

@@ -100,3 +100,5 @@ Needs a build whose version is lower than the newest GitHub release, and the int
 2.1 Open any Fadester for OBS key's settings: the foot shows 'Fadester for OBS <newest> is out. Download'; Download opens the GitHub release page; untick **Check for updates once a day** in the **Fadester for OBS** line: the line goes at once. Not run yet.
 
 2.2 Fadester Companion from Suite Setup or GitHub on Windows, older than the newest release: the footer shows **Check for updates once a day** ticked and, after the window opens, 'Fadester Companion <newest> is out. Download'; Download opens the release page. The Microsoft Store copy shows neither. Not run yet.
+
+2.3 Mac Fadester Companion from Suite Setup or GitHub, older than the newest release: the box under Open when I sign in is ticked, and the line with Download shows after the window opens; Download opens the release page; quitting with the controls off ends at once. The Mac App Store edition shows neither. Not run yet.

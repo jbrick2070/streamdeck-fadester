@@ -33,6 +33,7 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 
 #### Added
 - Windows, outside the Microsoft Store: once a day Fadester Companion asks GitHub for the number of its newest version and says so in the footer, with a switch **Check for updates once a day**. The Store edition never asks.
+- Mac, outside the Mac App Store: the same once-a-day check and switch, in the window's footer. The Mac App Store edition is built without it.
 
 ## 1.8.5 - 2026-12-18
 Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.

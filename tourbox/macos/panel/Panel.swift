@@ -407,6 +407,14 @@ private final class PillActionButton: NSControl {
     private var importGuideWindow: TourBoxImportWindow?
     /// "Open when I sign in" (U3-06): a login item of the app itself, off until ticked. macOS 13 and later.
     private var openAtLogin = NSButton(checkboxWithTitle: L("macOpenAtLogin"), target: nil, action: nil)
+#if !FADESTER_STORE
+    private var updateTask: Task<Void, Never>?
+    private var updateState = UpdateState()
+    private var updateLoaded = false
+    private let updateBox = NSButton(checkboxWithTitle: L("updateCheckDaily"), target: nil, action: nil)
+    private let updateLabel = NSTextField(wrappingLabelWithString: "")
+    private var updateRow: NSStackView?
+#endif
     /// The folded parts of the Setup page, and which of them the user left open (a preference of this window, not a setting of the controls).
     private var folds: [SetupFold] = []
     private var obsFold: SetupFold?, mixFold: SetupFold?, vjFold: SetupFold?
@@ -491,6 +499,9 @@ private final class PillActionButton: NSControl {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         guard !previewMode else { return }
+#if !FADESTER_STORE
+        checkForUpdate()
+#endif
         makeStatusItem()
         followObsPort()
         watchDesktop()
@@ -537,6 +548,9 @@ private final class PillActionButton: NSControl {
     @objc private func showWindow() {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+#if !FADESTER_STORE
+        checkForUpdate()
+#endif
     }
 
     /// A click on the Dock icon with the window closed brings it back.
@@ -737,6 +751,19 @@ private final class PillActionButton: NSControl {
             openAtLogin.state = !previewMode && SMAppService.mainApp.status == .enabled ? .on : .off
             root.addArrangedSubview(openAtLogin)
         }
+#if !FADESTER_STORE
+        if paths.edition == .download && !previewMode {
+            updateBox.target = self
+            updateBox.action = #selector(updateToggled)
+            updateBox.state = .on
+            root.addArrangedSubview(updateBox)
+            updateLabel.font = .systemFont(ofSize: 11.5)
+            let row = horizontal([updateLabel, button(L("updateDownload"), #selector(openUpdatePage))])
+            row.isHidden = true
+            updateRow = row
+            root.addArrangedSubview(row)
+        }
+#endif
         root.addArrangedSubview(label(L("macKeepOpen"), small: true))
 
         vjster.target = self; vjster.action = #selector(vjsterToggled)
@@ -2138,6 +2165,9 @@ private final class PillActionButton: NSControl {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+#if !FADESTER_STORE
+        updateTask?.cancel()
+#endif
         watchTimer?.invalidate(); watchTimer = nil
         hud?.close(); hud = nil
         importGuideWindow?.close(); importGuideWindow = nil
@@ -2146,6 +2176,73 @@ private final class PillActionButton: NSControl {
         if host.running { terminating = true; host.stop(quitting: true); updateEnabled(); return .terminateLater }
         return .terminateNow
     }
+
+#if !FADESTER_STORE
+    private func showUpdate(_ latest: String) {
+        let show = paths.edition == .download && updateBox.state == .on && UpdateCheck.isNewer(latest, than: Panel.appVersion())
+        if show {
+            updateLabel.stringValue = L("updateIsOut", "Fadester Companion", latest)
+        }
+        updateRow?.isHidden = !show
+    }
+
+    private func checkForUpdate() {
+        guard paths.edition == .download, !previewMode, updateTask == nil else { return }
+        if !updateLoaded {
+            updateState = UpdateState.load()
+            updateLoaded = true
+        }
+        updateBox.state = updateState.enabled ? .on : .off
+        showUpdate(updateState.enabled ? updateState.latestSeen : "")
+        let now = Int64(Date().timeIntervalSince1970)
+        guard updateBox.state == .on, UpdateCheck.due(now: now, lastCheck: updateState.lastCheck) else { return }
+        updateState.lastCheck = now
+        updateState.save()
+        let own = Panel.appVersion()
+        updateTask = Task { @MainActor in
+            let fetcher = UpdateFetcher()
+            do {
+                let latest = try await fetcher.fetch(ownVersion: own)
+                if !Task.isCancelled && self.updateBox.state == .on {
+                    self.updateState.latestSeen = latest
+                    self.updateState.save()
+                    self.showUpdate(latest)
+                }
+            } catch {
+                if !Task.isCancelled {
+                    NSLog("update check: \(error)")
+                    let stamp = UpdateCheck.stampAfter(now: now, error: error)
+                    if stamp != self.updateState.lastCheck {
+                        self.updateState.lastCheck = stamp
+                        self.updateState.save()
+                    }
+                }
+            }
+            fetcher.finishCheck()
+            if !Task.isCancelled {
+                self.updateTask = nil
+            }
+        }
+    }
+
+    @objc private func updateToggled() {
+        let on = updateBox.state == .on
+        updateState.enabled = on
+        updateState.save()
+        if !on {
+            updateTask?.cancel()
+            updateTask = nil
+            showUpdate("")
+        } else {
+            checkForUpdate()
+        }
+    }
+
+    @objc private func openUpdatePage() {
+        guard !previewMode, let url = URL(string: UpdateCheck.pageUrl) else { return }
+        NSWorkspace.shared.open(url)
+    }
+#endif
 
     func render(to url: URL, tab: Int = 0) throws {
         build(); selectTab(navigation[tab]); window.contentView!.layoutSubtreeIfNeeded()

@@ -67,3 +67,78 @@ describe("Fadester Companion update check (Windows)", () => {
     }
   });
 });
+
+describe("Fadester Companion update check (Mac, download edition only)", () => {
+  it("guards UpdateCheck.swift with #if !FADESTER_STORE and enforces ephemeral no-cookie no-redirect atomic saves", () => {
+    const src = read("tourbox/macos/panel/UpdateCheck.swift");
+    const nonHeaderLines = src
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !l.startsWith("//") && !l.startsWith("import "));
+    expect(nonHeaderLines[0]).toBe("#if !FADESTER_STORE");
+    expect(src).toContain(".ephemeral");
+    expect(src).toContain("httpShouldSetCookies = false");
+    expect(src).toContain("completionHandler(nil)");
+    expect(src).toContain("options: .atomic");
+    expect(src).toContain("load(from:");
+    expect(src).toContain("save(to:");
+    expect(src).not.toContain('"http://');
+
+    const selfTestIdx = src.indexOf("static func selfTest()");
+    expect(selfTestIdx).toBeGreaterThan(-1);
+    const selfTestBody = src.slice(selfTestIdx);
+    expect(selfTestBody).toContain("FileManager.default.temporaryDirectory");
+    expect(selfTestBody).toContain(".load(from:");
+    expect(selfTestBody).toContain(".save(to:");
+  });
+
+  it("compiles UpdateCheck.swift with -D FADESTER_STORE for the store build and calls selfTest in Main.swift", () => {
+    const build = read("tourbox/macos/panel/build.sh");
+    expect(build).toContain("UpdateCheck.swift");
+    expect(build).toContain("-D FADESTER_STORE");
+    const main = read("tourbox/macos/panel/Main.swift");
+    expect(main).toContain("try UpdateCheck.selfTest()");
+  });
+
+  it("keeps all update check code in Panel.swift inside #if !FADESTER_STORE with per-check UpdateFetcher and cancel on terminate", () => {
+    const panel = read("tourbox/macos/panel/Panel.swift");
+    const lines = panel.split("\n");
+    let inNotStore = 0;
+    let sawFetcher = 0;
+    let sawCheck = 0;
+    for (let i = 0; i < lines.length; i += 1) {
+      const trimmed = lines[i]!.trim();
+      if (trimmed === "#if !FADESTER_STORE") inNotStore += 1;
+      else if (trimmed === "#endif" && inNotStore > 0) inNotStore -= 1;
+      if (trimmed.includes("UpdateFetcher")) {
+        expect(inNotStore, `Panel.swift line ${i + 1}`).toBeGreaterThan(0);
+        sawFetcher += 1;
+      }
+      if (trimmed.includes("checkForUpdate")) {
+        expect(inNotStore, `Panel.swift line ${i + 1}`).toBeGreaterThan(0);
+        sawCheck += 1;
+      }
+    }
+    expect(sawFetcher).toBeGreaterThan(0);
+    expect(sawCheck).toBeGreaterThan(0);
+
+    const checkIdx = panel.indexOf("private func checkForUpdate()");
+    expect(checkIdx).toBeGreaterThan(-1);
+    const taskIdx = panel.indexOf("Task {", checkIdx);
+    const fetcherIdx = panel.indexOf("UpdateFetcher()", taskIdx);
+    const catchIdx = panel.indexOf("} catch {", fetcherIdx);
+    const finishIdx = panel.indexOf("finishCheck()", catchIdx);
+    expect(taskIdx).toBeGreaterThan(checkIdx);
+    expect(fetcherIdx).toBeGreaterThan(taskIdx);
+    expect(catchIdx).toBeGreaterThan(fetcherIdx);
+    expect(finishIdx).toBeGreaterThan(catchIdx);
+
+    expect(panel).not.toContain("updateFetcher");
+    expect(panel).not.toContain("invalidateAndCancel");
+
+    const termIdx = panel.indexOf("func applicationShouldTerminate(");
+    expect(termIdx).toBeGreaterThan(-1);
+    const termBody = panel.slice(termIdx, panel.indexOf("\n    }", termIdx));
+    expect(termBody).toContain("updateTask?.cancel()");
+  });
+});

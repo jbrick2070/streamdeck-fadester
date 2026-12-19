@@ -72,6 +72,9 @@ import AppKit
                     try LocalFiles.presetSaveSelfTest()
                     try LocalFiles.obsTokenSelfTest()
                     try ObsAccess.selfTest()
+#if !FADESTER_STORE
+                    try UpdateCheck.selfTest()
+#endif
                     try await LifecycleTests.run(executable: URL(fileURLWithPath: CommandLine.arguments[0]))
                     exit(0)
                 } catch { fputs("\(error)\n", stderr); exit(1) }

@@ -51,3 +51,5 @@ Round 4: passed 2026-12-19T05:25:13.011Z
   node tourbox/macos/panel/make-strings.cjs --check: PanelStrings.swift is current.
   npm run test:mutation -- --here: All 234 mutations killed (incl. M-UC.1, M-UC.2) and full test suite green
   npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)
+NOTE 2026-12-19T05:44:03.472Z Round 4 CI green: 50448731483 (Stream Deck win32/darwin-arm64), 50448731450 (Companion Windows), 50448731420 (Companion macOS), 50448731434 (Help home).
+RUNNING 2026-12-19T05:44:03.472Z main 1b7a692e Sprint 10

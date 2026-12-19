@@ -8,7 +8,7 @@
 // The behaviour is checked by the panel's own self-test ("Fadester Companion.exe --self-test" in tourbox/build.ps1); this
 // keeps the words and the wiring it relies on, on any machine.
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -62,7 +62,7 @@ describe("Download Fadester Suite Setup: where it goes and when it shows", () =>
     expect(windows).toContain("try { using(Process.Start(new ProcessStartInfo(Readiness.SuiteSetupUrl){UseShellExecute=true})) { } }");
     // the next step shows only after the browser was asked (a failure says why instead)
     expect(windows).toContain("catch(Exception e) { Fail(e.Message); return; }\n      suiteClicked=true; ShowSuiteLink();");
-    for (const file of ["FadesterTourBox.cs", "ShowMe.cs", "PanelText.cs", "PanelExtraText.cs"]) {
+    for (const file of readdirSync(join(repo, "tourbox/panel")).filter((f) => f.endsWith(".cs") && f !== "UpdateCheck.cs")) {
       expect(read(`tourbox/panel/${file}`), file).not.toMatch(/WebClient|HttpClient|HttpWebRequest|DownloadFile/);
     }
   });

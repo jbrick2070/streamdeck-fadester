@@ -340,6 +340,12 @@ namespace Fadester.TourBox {
     CheckBox signIn; bool settingSignIn;
     // Who decides when Windows set it by policy: its own line under the box, wrapped to the window (QA-R203, QA-R204).
     Label signInNote; TableLayoutPanel mainGrid;
+    // Once-a-day GitHub release check (outside the Microsoft Store): its switch, line, state and in-flight task.
+    CheckBox updateBox; LinkLabel updateLine; TableLayoutPanel footerGrid;
+    bool settingUpdate, updateWanted, updateLoaded;
+    UpdateState updateState=new UpdateState();
+    CancellationTokenSource updateCancel; Task<string> updateTask;
+    string UpdateFile() { return Path.Combine(Path.GetDirectoryName(settings),"update-check.json"); }
     // The game controller tab, from presets/gamepad.json (checked against the bridge by its self-test).
     DataGridView padGrid; ComboBox fastSpeed, slowSpeed;
     string[] padControls = new string[0], padOnly = new string[0];
@@ -367,6 +373,7 @@ namespace Fadester.TourBox {
       Theme.Test();
       SignInStart.Test();
       VjsterObsPage.Test();
+      UpdateCheck.Test();
       // The wheel over a closed drop-down or number box scrolls the page and leaves the value alone.
       using (var page=new Panel {AutoScroll=true,Size=new Size(200,100)}) {
         var tall=new Panel {Height=1000,Width=150}; var pick=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList}; var num=new NumericUpDown {Maximum=10,Value=5};
@@ -566,11 +573,29 @@ namespace Fadester.TourBox {
       using (var w = new PanelWindow(new PanelText("en"), true)) {
         w.ShowSignIn(SignInState.OnByPolicy);
         if (!w.signIn.Checked || w.signIn.Enabled || w.signIn.Text!="Open when I sign in" || w.signInNote.Text!=enText.Get("signInManaged") ||
-            !w.SignInNoteShown() || w.mainGrid.RowStyles[4].Height!=168 || !w.signInNote.AutoSize) throw new Exception("sign-in box: on by policy");
+            !w.SignInNoteShown() || w.mainGrid.RowStyles[4].SizeType!=SizeType.AutoSize || !w.signInNote.AutoSize) throw new Exception("sign-in box: on by policy");
         w.ShowSignIn(SignInState.OffByPolicy);
         if (w.signIn.Checked || w.signIn.Enabled || !w.SignInNoteShown()) throw new Exception("sign-in box: off by policy");
         w.ShowSignIn(SignInState.Blocked);
-        if (w.signIn.Checked || !w.signIn.Enabled || w.SignInNoteShown() || w.mainGrid.RowStyles[4].Height!=128) throw new Exception("sign-in box: switched off in Windows");
+        if (w.signIn.Checked || !w.signIn.Enabled || w.SignInNoteShown() || w.mainGrid.RowStyles[4].SizeType!=SizeType.AutoSize) throw new Exception("sign-in box: switched off in Windows");
+      }
+      string updateDir=Path.Combine(Path.GetTempPath(),"fadester-update-"+Guid.NewGuid().ToString("N"));
+      try {
+        foreach(string locale in PanelText.AllLocales) using(var w2=new PanelWindow(new PanelText(locale),true)) {
+          w2.settings=Path.Combine(updateDir,"config.json");
+          w2.Size=w2.MinimumSize;
+          w2.ShowSignIn(SignInState.OnByPolicy);
+          w2.ShowUpdate("99.0.0");
+          w2.PerformLayout(); w2.mainGrid.PerformLayout(); w2.footerGrid.PerformLayout();
+          if (!w2.UpdateShown() || w2.footerGrid.Height < w2.footerGrid.GetPreferredSize(new Size(w2.footerGrid.Width,0)).Height)
+            throw new Exception("update line: footer too short, "+locale);
+          w2.updateBox.Checked=false;
+          if (w2.UpdateShown()) throw new Exception("update line: still shown after untick, "+locale);
+          if (File.Exists(Path.Combine(updateDir,"update-check.json")))
+            throw new Exception("update line: inert window saved, "+locale);
+        }
+      } finally {
+        try { if (Directory.Exists(updateDir)) Directory.Delete(updateDir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
       }
       if (MixSummary(deText,false,false)!=deText.Get("off") || VjsterSummary(enText,false,"x",1)!="Off" || !VjsterSummary(deText,true,"Ziel",48150).Contains("48150")) throw new Exception("fold summaries");
       // A refused sign-in keeps its translated sentence in the header; the retry fact follows in the same language.
@@ -945,7 +970,7 @@ namespace Fadester.TourBox {
       Font=new Font("Segoe UI",10); BackColor=Color.White; StartPosition=FormStartPosition.CenterScreen;
       var grid=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=5, Padding=new Padding(14)}; mainGrid=grid;
       grid.RowStyles.Add(new RowStyle(SizeType.Absolute,100)); grid.RowStyles.Add(new RowStyle(SizeType.AutoSize)); grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-      grid.RowStyles.Add(new RowStyle(SizeType.Percent,100)); grid.RowStyles.Add(new RowStyle(SizeType.Absolute,128));
+      grid.RowStyles.Add(new RowStyle(SizeType.Percent,100)); grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
       grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100)); // the window's width bounds every row, so the lights wrap
       Controls.Add(grid);
       var head=new Panel {Dock=DockStyle.Fill,BackColor=navy,Padding=new Padding(12)};
@@ -1133,18 +1158,23 @@ namespace Fadester.TourBox {
       signIn=new CheckBox {Text=text.Get("openAtSignIn"),AutoSize=true,UseMnemonic=false,Margin=new Padding(6,0,3,0)};
       signIn.CheckedChanged+=async delegate { if(!settingSignIn) await SetSignIn(signIn.Checked); };
       // Always in view under the buttons (it used to sit at the bottom of a long Setup page), matching the Mac panel's footer.
-      var footer=new TableLayoutPanel {Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Margin=new Padding(0)};
+      var footer=new TableLayoutPanel {Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,RowCount=6,Margin=new Padding(0)}; footerGrid=footer;
       footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-      footer.RowStyles.Add(new RowStyle(SizeType.Percent,100)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+      footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize)); footer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+      bar.AutoSize=true; bar.AutoSizeMode=AutoSizeMode.GrowAndShrink; bar.AutoScroll=false;
       signInNote=new Label {Text=text.Get("signInManaged"),AutoSize=true,UseMnemonic=false,Visible=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(24,0,4,2)};
+      updateBox=new CheckBox {Text=text.Get("updateCheckDaily"),AutoSize=true,UseMnemonic=false,Checked=true,Margin=new Padding(6,0,3,0),Visible=!SettingsFolder.Packaged};
+      updateBox.CheckedChanged+=delegate { if(!settingUpdate) UpdateSwitched(); };
+      updateLine=new LinkLabel {AutoSize=true,UseMnemonic=false,LinkColor=accent,Visible=false,Margin=new Padding(4,2,4,0)};
+      updateLine.LinkClicked+=delegate { try { using(Process.Start(new ProcessStartInfo(UpdateCheck.PageUrl){UseShellExecute=true})) { } } catch(Exception e) { Fail(e.Message); } };
       var keepOpen=new Label {Text=text.Get("keepOpen"),AutoSize=true,UseMnemonic=false,ForeColor=Color.FromArgb(90,98,112),Margin=new Padding(4,2,4,0)};
-      footer.ClientSizeChanged+=delegate { keepOpen.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); signInNote.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-32),0); };
-      footer.Controls.Add(bar,0,0); footer.Controls.Add(signIn,0,1); footer.Controls.Add(signInNote,0,2); footer.Controls.Add(keepOpen,0,3);
+      footer.ClientSizeChanged+=delegate { keepOpen.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); signInNote.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-32),0); updateLine.MaximumSize=new Size(Math.Max(200,footer.ClientSize.Width-12),0); };
+      footer.Controls.Add(bar,0,0); footer.Controls.Add(signIn,0,1); footer.Controls.Add(signInNote,0,2); footer.Controls.Add(updateBox,0,3); footer.Controls.Add(updateLine,0,4); footer.Controls.Add(keepOpen,0,5);
       grid.Controls.Add(footer,0,4);
       Theme.Apply(this,navy,accent,stopRed);
       ShowStatus();
       watch=new System.Windows.Forms.Timer {Interval=1000}; watch.Tick+=delegate { Watch(); };
-      FormClosed+=delegate { watch.Stop(); watch.Dispose(); showStopped=true; if(showSignal!=null) showSignal.Set(); if(tray!=null){ tray.Visible=false; tray.Dispose(); tray=null; } };
+      FormClosed+=delegate { if(updateCancel!=null) updateCancel.Cancel(); watch.Stop(); watch.Dispose(); showStopped=true; if(showSignal!=null) showSignal.Set(); if(tray!=null){ tray.Visible=false; tray.Dispose(); tray=null; } };
       if(!inert) MakeTray();
       // Without an icon beside the clock there is nothing to come back from: the window shows as usual.
       startHidden=afterSetup && tray!=null;
@@ -1191,7 +1221,7 @@ namespace Fadester.TourBox {
     async void StartUp() {
       if(startedUp) return; startedUp=true;
       if(startUpWork!=null){ startUpWork(); return; }
-      if(inert) return; ListenForShow(); ListenForQuit(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings();
+      if(inert) return; ListenForShow(); ListenForQuit(); ReadFolds(); var signInRead=ReadSignIn(); ReadSettings(); CheckForUpdate();
       // The OBS port from OBS's own settings before anything starts: with OBS closed no scan does it, and controls that start
       // by themselves for VJster would otherwise save and use 4455 (agy QA, step 2, finding 1; as on the Mac).
       FollowObsPort(); ReadMap(); ReadPad(); Watch(); watch.Start();
@@ -1254,7 +1284,68 @@ namespace Fadester.TourBox {
       settingSignIn=true; signIn.Checked=SignInStart.Ticked(state); settingSignIn=false;
       signIn.Enabled=!managed;
       // The sentence is a line of its own: nothing is joined to the label, so it reads right in every language and wraps.
-      if(signInNoteWanted!=managed){ signInNoteWanted=managed; signInNote.Visible=managed; mainGrid.RowStyles[4].Height=managed ? 168 : 128; }
+      if(signInNoteWanted!=managed){ signInNoteWanted=managed; signInNote.Visible=managed; }
+    }
+    internal bool UpdateShown() { return updateWanted; }
+    internal void ShowUpdate(string latest) {
+      updateWanted=!SettingsFolder.Packaged && updateBox.Checked && UpdateCheck.IsNewer(latest ?? "", AppVersion());
+      if (updateWanted) {
+        string dl=text.Get("updateDownload");
+        string line=Readiness.SuiteLine(text.Get("updateIsOut","Fadester Companion",latest),dl);
+        updateLine.Text=line;
+        updateLine.LinkArea=new LinkArea(line.Length-dl.Length,dl.Length);
+      }
+      updateLine.Visible=updateWanted;
+    }
+    async void CheckForUpdate() {
+      if (inert || SettingsFolder.Packaged || updateTask!=null || IsDisposed) return;
+      if (!updateLoaded) {
+        updateState=UpdateState.Load(UpdateFile());
+        updateLoaded=true;
+      }
+      settingUpdate=true; updateBox.Checked=updateState.Enabled; settingUpdate=false;
+      ShowUpdate(updateState.Enabled ? updateState.LatestSeen : "");
+      long now=(long)(DateTime.UtcNow-new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc)).TotalSeconds;
+      if (!updateBox.Checked || !UpdateCheck.Due(now,updateState.LastCheck)) return;
+      updateState.LastCheck=now;
+      updateState.Save(UpdateFile());
+      var cts=new CancellationTokenSource();
+      updateCancel=cts;
+      string own=AppVersion();
+      string latest=null;
+      updateTask=Task.Run(()=>UpdateCheck.Fetch(own,cts.Token));
+      try {
+        latest=await updateTask;
+      } catch(Exception e) {
+        if (!cts.IsCancellationRequested) {
+          Entry.Log("update check: "+e.Message);
+          long stamp=UpdateCheck.StampAfter(now,e);
+          if (stamp!=updateState.LastCheck) {
+            updateState.LastCheck=stamp;
+            updateState.Save(UpdateFile());
+          }
+        }
+      } finally {
+        updateTask=null;
+        if (updateCancel==cts) updateCancel=null;
+        cts.Dispose();
+      }
+      if (!IsDisposed && updateBox.Checked && latest!=null) {
+        updateState.LatestSeen=latest;
+        updateState.Save(UpdateFile());
+        ShowUpdate(latest);
+      }
+    }
+    void UpdateSwitched() {
+      if (inert) { ShowUpdate(updateBox.Checked ? updateState.LatestSeen : ""); return; }
+      updateState.Enabled=updateBox.Checked;
+      updateState.Save(UpdateFile());
+      if (!updateBox.Checked) {
+        if (updateCancel!=null) { try { updateCancel.Cancel(); } catch (ObjectDisposedException) { } }
+        ShowUpdate("");
+      } else {
+        CheckForUpdate();
+      }
     }
     /** The box shows what Windows has: its own switch (Settings → Apps → Startup, Task Manager) may have changed since. */
     async Task ReadSignIn() {
@@ -1299,7 +1390,7 @@ namespace Fadester.TourBox {
     }
     void ShowFromTray() {
       if(IsDisposed) return;
-      Show(); if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal; Activate();
+      Show(); if(WindowState==FormWindowState.Minimized) WindowState=FormWindowState.Normal; Activate(); CheckForUpdate();
     }
     /** Says it beside the clock when the window is hidden: the controls ended and nobody is looking at the panel. */
     void TrayTell(string message) {

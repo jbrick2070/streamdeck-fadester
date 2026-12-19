@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "Henüz video içeren bir sekme yok. Video içeren bir sayfa açın."
   },
+  "panelErrorNoVideo": {
+    "message": "O sekmede kontrol edilecek bir video yok."
+  },
+  "panelErrorUnsupported": {
+    "message": "Bu videonun oynatıcısı bunu yapamıyor."
+  },
+  "panelErrorOther": {
+    "message": "Bu işe yaramadı. Yeniden deneyin."
+  },
   "panelPlay": {
     "message": "Oynat"
   },

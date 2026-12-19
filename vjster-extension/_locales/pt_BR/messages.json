@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "Ainda não há nenhuma guia com vídeo. Abra uma página com um vídeo."
   },
+  "panelErrorNoVideo": {
+    "message": "Não há vídeo para controlar nessa guia."
+  },
+  "panelErrorUnsupported": {
+    "message": "O player deste vídeo não consegue fazer isso."
+  },
+  "panelErrorOther": {
+    "message": "Não funcionou. Tente de novo."
+  },
   "panelPlay": {
     "message": "Reproduzir"
   },

@@ -90,6 +90,7 @@ describe("Chrome extension languages (R-I18N-5)", () => {
     for (const m of sidepanel.matchAll(/text\(\s*"([A-Za-z0-9_]+)"/g)) used.add(m[1]);
     for (const m of messagesSource.matchAll(/\bname: "([A-Za-z0-9_]+)"/g)) used.add(m[1]);
     expect(settingsView).toContain("linkLine(");
+    expect(sidepanel).not.toContain("reply.message");
     used.add("htmlLang");
     expect([...used].filter((k) => !(k in en))).toEqual([]);
     expect(Object.keys(en).filter((k) => !used.has(k))).toEqual([]);

@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "No tab with a video yet. Open a page with a video."
   },
+  "panelErrorNoVideo": {
+    "message": "No video to control in that tab."
+  },
+  "panelErrorUnsupported": {
+    "message": "This video's player can't do that."
+  },
+  "panelErrorOther": {
+    "message": "That didn't work. Try again."
+  },
   "panelPlay": {
     "message": "Play"
   },

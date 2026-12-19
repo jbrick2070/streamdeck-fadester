@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "動画のあるタブがまだありません。動画のあるページを開いてください。"
   },
+  "panelErrorNoVideo": {
+    "message": "そのタブには操作できる動画がありません。"
+  },
+  "panelErrorUnsupported": {
+    "message": "この動画のプレーヤーではその操作はできません。"
+  },
+  "panelErrorOther": {
+    "message": "うまくいきませんでした。もう一度お試しください。"
+  },
   "panelPlay": {
     "message": "再生"
   },

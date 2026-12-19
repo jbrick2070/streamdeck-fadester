@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "Aún no hay ninguna pestaña con un vídeo. Abre una página con un vídeo."
   },
+  "panelErrorNoVideo": {
+    "message": "No hay ningún vídeo que controlar en esa pestaña."
+  },
+  "panelErrorUnsupported": {
+    "message": "El reproductor de este vídeo no puede hacer eso."
+  },
+  "panelErrorOther": {
+    "message": "No ha funcionado. Inténtalo de nuevo."
+  },
   "panelPlay": {
     "message": "Reproducir"
   },

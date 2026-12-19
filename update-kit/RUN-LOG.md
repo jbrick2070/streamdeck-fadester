@@ -7,3 +7,5 @@ NOTE 2026-12-19T02:40:32.455Z Sprint 1 fail-first: all 3 new tests (B1, B8 wirin
 RUNNING 2026-12-19T02:41:27.446Z main afbed0b4 Sprint 2
 NOTE 2026-12-19T02:43:16.503Z Sprint 2 fail-first: all 7 new tests (incl. keeps the tab paused last over a worker restart (B5)) failed before implementation.
 NOTE 2026-12-19T02:46:43.088Z Sprint 2 review fix: gated saveTimes on timesReady and tracked removedBeforeRestore so pre-boot reports cannot overwrite stored times; added regression test; Sonnet 5.5 PASS.
+RUNNING 2026-12-19T02:46:52.855Z main 45700999 Sprint 3
+NOTE 2026-12-19T02:48:56.927Z Sprint 3 fail-first: all 5 new tests (B7 router/wiring, B10 messages/i18n) failed before implementation.

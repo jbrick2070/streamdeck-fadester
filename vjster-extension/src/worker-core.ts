@@ -102,6 +102,8 @@ export interface WorkerEnv {
   random(): number;
   /** The worker's own console (R-BEH-5); reasons only, never a URL or a title. */
   log?: (line: string) => void;
+  /** Timers for the Side Panel's answer time; tests pass their own. */
+  afterMs?(fn: () => void, ms: number): () => void;
 }
 
 /** The one line the worker writes when another copy of the extension (a second Chrome profile, say) took the link. */
@@ -164,7 +166,13 @@ export function installWorker(env: WorkerEnv): Worker {
     },
     onStateChange: notifyPanels,
     now: env.now,
-    newId
+    newId,
+    afterMs:
+      env.afterMs ??
+      ((fn, ms) => {
+        const timer = setTimeout(fn, ms);
+        return () => clearTimeout(timer);
+      })
   });
 
   /** The link has been up at least once since the install; another copy holds the link; open tabs need a reload. */

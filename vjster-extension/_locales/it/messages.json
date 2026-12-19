@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "Ancora nessuna scheda con un video. Apri una pagina con un video."
   },
+  "panelErrorNoVideo": {
+    "message": "Nessun video da controllare in quella scheda."
+  },
+  "panelErrorUnsupported": {
+    "message": "Il player di questo video non può farlo."
+  },
+  "panelErrorOther": {
+    "message": "Non ha funzionato. Riprova."
+  },
   "panelPlay": {
     "message": "Riproduci"
   },

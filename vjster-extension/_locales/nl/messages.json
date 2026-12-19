@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "Nog geen tabblad met een video. Open een pagina met een video."
   },
+  "panelErrorNoVideo": {
+    "message": "Geen video om te bedienen in dat tabblad."
+  },
+  "panelErrorUnsupported": {
+    "message": "De speler van deze video kan dat niet."
+  },
+  "panelErrorOther": {
+    "message": "Dat is niet gelukt. Probeer het opnieuw."
+  },
   "panelPlay": {
     "message": "Afspelen"
   },

@@ -137,6 +137,13 @@ and pause a video in tab A, then in tab B. Stop the stub server and wait until
 `chrome://serviceworker-internals` shows VJster's worker stopped. Start the stub
 server again. Expected: the first state it gets is tab B's. Not run yet.
 
+1.19 **Side Panel errors.** Set Chrome's language to Deutsch and open the Side
+Panel on a playing YouTube video. In that video's tab open DevTools (F12) and
+pause the page with **Pause script execution** (F8) in the **Sources** panel,
+so its scripts cannot answer. Press Play in the Side Panel. Expected:
+'In diesem Tab gibt es kein Video zu steuern.' within 2 s, and Play stays
+enabled. Resume the page with F8. Not run yet.
+
 ## 2. Stream Deck actions (Phase 1 step 5)
 
 Build and check the plugin first, from the repository root:

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Intent, Message, StateReport } from "../src/vjster/shared/protocol.js";
 import { NO_VIDEO, type PageState } from "../vjster-extension/src/page-state.js";
-import { MAX_AWAITED, Router } from "../vjster-extension/src/router.js";
+import { MAX_AWAITED, PANEL_ANSWER_MS, Router } from "../vjster-extension/src/router.js";
 
 const playing = (rate = 1.25, extra: Partial<PageState> = {}): PageState => ({
   ...NO_VIDEO,
@@ -19,7 +19,7 @@ const playing = (rate = 1.25, extra: Partial<PageState> = {}): PageState => ({
 });
 const paused = (rate = 1.25) => playing(rate, { playing: false });
 
-function setup(reachable = true) {
+function setup(reachable = true, afterMs?: (fn: () => void, ms: number) => (() => void) | void) {
   let t = 1000;
   let id = 0;
   const sent: Message[] = [];
@@ -37,7 +37,8 @@ function setup(reachable = true) {
     sendToLink: (m) => sent.push(m),
     savePin: (p) => pins.push(p),
     now: () => (t += 10),
-    newId: () => `x-${++id}`
+    newId: () => `x-${++id}`,
+    ...(afterMs ? { afterMs: (fn: () => void, ms: number) => afterMs(fn, ms) ?? (() => undefined) } : {})
   });
   return { router, sent, toTabs, pins, refreshes: () => refreshes };
 }
@@ -497,5 +498,42 @@ describe("Router: stored times (B5)", () => {
       "8": [false, 1, Infinity]
     });
     expect(router.target()).toBe(5);
+  });
+});
+
+describe("Router: a Side Panel request always gets an answer (B7)", () => {
+  it("answers a timed-out panel request with no-video without cancelling a second request", async () => {
+    const timers: { fn: () => void; ms: number }[] = [];
+    const { router } = setup(true, (fn, ms) => {
+      timers.push({ fn, ms });
+    });
+    router.pageState(5, 1, playing(), "www.youtube.com", null);
+    const first = router.panelIntent(intent({ type: "transport.toggle" }));
+    const second = router.panelIntent(intent({ type: "transport.toggle" }));
+    expect(timers.map((t) => t.ms)).toEqual([PANEL_ANSWER_MS, PANEL_ANSWER_MS]);
+    timers[0].fn();
+    await expect(first).resolves.toEqual({ ok: false, code: "no-video", message: "the video's tab did not answer in time" });
+    await Promise.resolve();
+    expect(await Promise.race([second, Promise.resolve("waiting")])).toBe("waiting");
+    timers[1].fn();
+    await expect(second).resolves.toMatchObject({ ok: false, code: "no-video" });
+  });
+
+  it("cancels the timer when the tab answers first", async () => {
+    const timers: { fn: () => void; ms: number }[] = [];
+    let cancelled = 0;
+    const { router, toTabs } = setup(true, (fn, ms) => {
+      timers.push({ fn, ms });
+      return () => {
+        cancelled++;
+      };
+    });
+    router.pageState(5, 1, playing(), "www.youtube.com", null);
+    const req = router.panelIntent(intent({ type: "transport.toggle" }));
+    const sentId = toTabs[toTabs.length - 1].intent.id;
+    router.pageState(5, 1, playing(), "www.youtube.com", sentId);
+    await expect(req).resolves.toEqual({ ok: true });
+    expect(cancelled).toBe(1);
+    timers[0].fn();
   });
 });

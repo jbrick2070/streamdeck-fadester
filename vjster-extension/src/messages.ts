@@ -174,6 +174,13 @@ export function tabLine(answer: LinkStatus | null, activeTabId: number | null): 
   return here ? "tabThis" : "tabOther";
 }
 
+/** The Side Panel's error line for an error code, as a message name (the reply's own message is English, for logs). */
+export function panelErrorLine(code: ErrorCode): { readonly name: "panelErrorNoVideo" | "panelErrorUnsupported" | "panelErrorOther" } {
+  if (code === "no-video") return { name: "panelErrorNoVideo" };
+  if (code === "unsupported") return { name: "panelErrorUnsupported" };
+  return { name: "panelErrorOther" };
+}
+
 /**
  * What the options page's link line shows: a message name and the line's class (its colour). "waiting" (never linked
  * yet: nothing is wrong, the deck has simply not asked) and "standby" are drawn in the page's own colour, not in red.
@@ -271,6 +278,6 @@ export function readPanelIntentReply(data: unknown): PanelIntentReply | null {
   const status = readPanelStatus(data.status);
   if (!status) return null;
   if (data.ok) return { ok: true, status };
-  const code = (ERROR_CODES as readonly unknown[]).includes(data.code) ? (data.code as ErrorCode) : "unsupported";
+  const code = (ERROR_CODES as readonly unknown[]).includes(data.code) ? (data.code as ErrorCode) : "internal";
   return { ok: false, code, message: cleanMessage(data.message), status };
 }

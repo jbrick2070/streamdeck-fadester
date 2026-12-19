@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "Aucun onglet avec une vidéo pour l’instant. Ouvrez une page avec une vidéo."
   },
+  "panelErrorNoVideo": {
+    "message": "Aucune vidéo à contrôler dans cet onglet."
+  },
+  "panelErrorUnsupported": {
+    "message": "Le lecteur de cette vidéo ne peut pas faire cela."
+  },
+  "panelErrorOther": {
+    "message": "Cela n’a pas fonctionné. Réessayez."
+  },
   "panelPlay": {
     "message": "Lecture"
   },

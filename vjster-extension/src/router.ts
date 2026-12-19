@@ -33,12 +33,16 @@ export interface RouterDeps {
   onStateChange?(): void;
   now(): number;
   newId(): string;
+  /** Run fn once after ms (the Side Panel's answer time) and return a function that cancels it; without it a request waits for its tab. */
+  afterMs?(fn: () => void, ms: number): () => void;
 }
 
 export type PanelOutcome = { readonly ok: true } | { readonly ok: false; readonly code: ErrorCode; readonly message: string };
 
 /** How many sent intent ids are remembered while their answers are awaited. */
 export const MAX_AWAITED = 256;
+/** How long a Side Panel request waits for its tab before it is answered with an error. */
+export const PANEL_ANSWER_MS = 2000;
 
 export class Router {
   private readonly tabs = new Map<number, TabRecord>();
@@ -51,7 +55,7 @@ export class Router {
   /** Intent id to the tab it was delivered to; an answer counts only from that tab. */
   private readonly awaited = new Map<string, number>();
   /** Panel-originated intent ids awaiting a tab reply, independent of the WebSocket link. */
-  private readonly panelAwaited = new Map<string, { readonly tabId: number; readonly resolve: (outcome: PanelOutcome) => void }>();
+  private readonly panelAwaited = new Map<string, { readonly tabId: number; readonly resolve: (outcome: PanelOutcome) => void; cancelTimer?: () => void }>();
   private focusedWindowId: number | null = null;
   private pinnedTabId: number | null = null;
   private lastTarget: number | null = null;
@@ -164,6 +168,7 @@ export class Router {
       this.panelAwaited.delete(inReplyTo);
       if (target === tabId || target !== this.lastTarget) this.pushTarget(null);
       this.deps.onStateChange?.();
+      entry.cancelTimer?.();
       entry.resolve({ ok: true });
       return;
     }
@@ -190,6 +195,7 @@ export class Router {
     if (inReplyTo !== null && this.panelAwaited.get(inReplyTo)?.tabId === tabId) {
       const entry = this.panelAwaited.get(inReplyTo)!;
       this.panelAwaited.delete(inReplyTo);
+      entry.cancelTimer?.();
       entry.resolve({ ok: false, code, message: cleanMessage(message) });
       return;
     }
@@ -206,6 +212,7 @@ export class Router {
     for (const [id, entry] of this.panelAwaited) {
       if (entry.tabId === tabId) {
         this.panelAwaited.delete(id);
+        entry.cancelTimer?.();
         entry.resolve({ ok: false, code: "no-video", message: "the video's tab closed" });
       }
     }
@@ -325,33 +332,36 @@ export class Router {
     const id = `p-${this.deps.newId()}`;
     const stamped: Intent = { ...intent, id };
     return new Promise<PanelOutcome>((resolve) => {
-      this.panelAwaited.set(id, { tabId, resolve });
+      const entry: { readonly tabId: number; readonly resolve: (outcome: PanelOutcome) => void; cancelTimer?: () => void } = { tabId, resolve };
+      this.panelAwaited.set(id, entry);
+      entry.cancelTimer = this.deps.afterMs?.(() => this.expirePanel(id), PANEL_ANSWER_MS);
       while (this.panelAwaited.size > MAX_AWAITED) {
         const oldest = this.panelAwaited.keys().next().value as string;
         const dropped = this.panelAwaited.get(oldest);
         this.panelAwaited.delete(oldest);
+        dropped?.cancelTimer?.();
         dropped?.resolve({ ok: false, code: "internal", message: "request overtaken" });
       }
       void this.deps.sendToTab(tabId, stamped).then((delivered) => {
         if (delivered) return;
-        const entry = this.panelAwaited.get(id);
+        const pending = this.panelAwaited.get(id);
         this.panelAwaited.delete(id);
         this.tabs.delete(tabId);
         this.pushIfTargetChanged();
         this.deps.onStateChange?.();
         this.deps.refreshTabs();
-        entry?.resolve({ ok: false, code: "no-video", message: "the video's tab did not answer" });
+        pending?.cancelTimer?.();
+        pending?.resolve({ ok: false, code: "no-video", message: "the video's tab did not answer" });
       });
     });
   }
 
-  /** Cancel a timed-out panel request so its entry does not linger. */
-  cancelPanelAwaited(predicate?: (tabId: number) => boolean): void {
-    for (const [id, entry] of this.panelAwaited) {
-      if (predicate && !predicate(entry.tabId)) continue;
-      this.panelAwaited.delete(id);
-      entry.resolve({ ok: false, code: "no-video", message: "the video's tab did not answer in time" });
-    }
+  /** Answer one timed-out panel request so the Side Panel never waits forever. */
+  private expirePanel(id: string): void {
+    const entry = this.panelAwaited.get(id);
+    if (!entry) return;
+    this.panelAwaited.delete(id);
+    entry.resolve({ ok: false, code: "no-video", message: "the video's tab did not answer in time" });
   }
 
   /** Remember that `id` went to `tabId`, forgetting the oldest beyond MAX_AWAITED. */

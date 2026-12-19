@@ -15,6 +15,7 @@ What changed in Fadester for OBS and, where it says so, in VJster. The format fo
 - Chrome extension: when Chrome woke the extension with its one-minute timer, it could connect on the default port and take the link back from another Chrome profile; it now waits for its settings first.
 - Chrome extension: a tab that Chrome replaced with a prerendered page no longer stays the controlled tab.
 - Chrome extension: "the video paused last" is kept when Chrome restarts the extension's background worker, so the deck goes on controlling it.
+- Chrome Side Panel: a button whose tab does not answer shows an error after 2 s instead of nothing, and its errors are in the browser's language (13 languages).
 
 ## 1.8.5 - 2026-12-18
 Fadester Suite Setup 1.8.5 brings Playlister 1.9.0 with its new Playlist panel, on Windows and Mac.

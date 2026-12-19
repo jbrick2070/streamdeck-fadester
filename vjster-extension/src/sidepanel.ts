@@ -12,6 +12,7 @@ import {
   PANEL_INTENT_KIND,
   PANEL_STATUS_KIND,
   isPanelPush,
+  panelErrorLine,
   readPanelIntentReply,
   readPanelStatus,
   tabLine,
@@ -26,7 +27,6 @@ const text = (name: string, substitutions: string[] = []): string =>
 const REFRESH_MS = 1500;
 let seq = 0;
 let currentTarget: number | null = null;
-let lastActiveTabId: number | null = null;
 let currentStatus: PanelStatus | null = null;
 
 const settings = mountSettings(document, { pollLink: false });
@@ -54,7 +54,6 @@ function render(status: PanelStatus | null, tabHere: number | null): void {
   const hasVideo = state !== undefined && state.rate !== null;
   const canLoop = hasVideo && state.capabilities.includes("loop");
   const canQuality = hasVideo && state.capabilities.includes("quality");
-  const extended = hasVideo && status?.host !== null && !/(\.|^)youtube\.com$/i.test(status?.host ?? "");
 
   // Title rendered strictly as plain text.
   $<HTMLElement>("video-title").textContent = hasVideo && state.title ? state.title : "";
@@ -101,7 +100,6 @@ function render(status: PanelStatus | null, tabHere: number | null): void {
     const rate = Number(btn.dataset.rate);
     btn.disabled = !hasVideo;
     btn.classList.toggle("active", hasVideo && state.rate !== null && Math.abs(state.rate - rate) < 1e-6);
-    btn.dataset.extended = extended ? "1" : "0";
   }
 
   const qualityRow = $<HTMLElement>("quality-row");
@@ -130,7 +128,6 @@ function render(status: PanelStatus | null, tabHere: number | null): void {
 
 async function refresh(): Promise<void> {
   const tabHere = await activeTabId();
-  lastActiveTabId = tabHere;
   try {
     const raw = await chrome.runtime.sendMessage({ kind: PANEL_STATUS_KIND, activeTabId: tabHere });
     render(readPanelStatus(raw), tabHere);
@@ -142,7 +139,6 @@ async function refresh(): Promise<void> {
 async function dispatch(body: Omit<Intent, "v" | "id" | "target">, opts: { guardTarget?: boolean } = {}): Promise<void> {
   $<HTMLElement>("panel-error").textContent = "";
   const tabHere = await activeTabId();
-  lastActiveTabId = tabHere;
   const intent = { v: PROTOCOL_VERSION, id: `ui-${++seq}`, target: "browser", ...body } as Intent;
   try {
     const raw = await chrome.runtime.sendMessage({
@@ -154,7 +150,7 @@ async function dispatch(body: Omit<Intent, "v" | "id" | "target">, opts: { guard
     const reply = readPanelIntentReply(raw);
     if (reply) {
       render(reply.status, tabHere);
-      if (!reply.ok) $<HTMLElement>("panel-error").textContent = reply.message;
+      if (!reply.ok) $<HTMLElement>("panel-error").textContent = text(panelErrorLine(reply.code).name);
     } else {
       await refresh();
     }
@@ -212,7 +208,6 @@ window.addEventListener(
     clearInterval(timer);
     chrome.runtime.onMessage.removeListener?.(onPush);
     settings.dispose();
-    void lastActiveTabId;
   },
   { once: true }
 );

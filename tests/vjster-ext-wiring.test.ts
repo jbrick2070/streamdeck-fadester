@@ -11,6 +11,7 @@ import { NO_VIDEO } from "../vjster-extension/src/page-state.js";
 import { claimPage, listenToBridge, postReport, type PageWindow } from "../vjster-extension/src/page-wiring.js";
 import { ALL_SITES_IDS, ALL_SITES_SCRIPTS, allSitesChecked, linkUrl, readPort } from "../vjster-extension/src/settings.js";
 import { ALARM, LINKED_ICONS, NO_QUALITY_NOTE, STANDBY_NOTE, UNLINKED_ICONS, installWorker, type WorkerChrome } from "../vjster-extension/src/worker-core.js";
+import { PANEL_ANSWER_MS } from "../vjster-extension/src/router.js";
 import { videoControl } from "../vjster-extension/src/generic-video.js";
 import { CORE_METHODS, QUALITY_METHODS, findYouTubePlayer, hasQualityApi, isYouTubeHost, youTubeControl, type YouTubePlayerElement } from "../vjster-extension/src/youtube.js";
 
@@ -1031,6 +1032,47 @@ describe("Side Panel standalone channel & toolbar fallback", () => {
     );
     await flush();
     expect(staleReplies[0]).toMatchObject({ ok: false, code: "no-video" });
+    worker.link.stop();
+  });
+
+  it("a Side Panel button whose tab never answers gets an error (B7)", async () => {
+    const timers: { fn: () => void; ms: number }[] = [];
+    const fake = fakeChrome();
+    const sockets = fakeSocketFactory();
+    let clock = 1000;
+    const worker = installWorker({
+      chrome: fake.c as unknown as WorkerChrome,
+      openSocket: sockets.openSocket,
+      now: () => (clock += 10),
+      random: () => 0.5,
+      afterMs: (fn, ms) => {
+        timers.push({ fn, ms });
+        return () => undefined;
+      }
+    });
+    await worker.booted;
+    await flush();
+    const panelSender = { id: fake.c.runtime.id, url: `chrome-extension://${fake.c.runtime.id}/sidepanel.html` };
+    fake.c.runtime.onMessage.fire(
+      { kind: "page-state", state: playingState, host: "www.youtube.com", inReplyTo: null, played: true },
+      { id: fake.c.runtime.id, tab: { id: 7, windowId: 1 }, frameId: 0 }
+    );
+    const replies: unknown[] = [];
+    fake.c.runtime.onMessage.fire(
+      {
+        kind: "panel-intent",
+        intent: { v: 1, id: "ui-9", target: "browser", type: "transport.toggle" },
+        activeTabId: 7,
+        expectedTarget: 7
+      },
+      panelSender,
+      (r) => replies.push(r)
+    );
+    await flush();
+    expect(timers.map((t) => t.ms)).toEqual([PANEL_ANSWER_MS]);
+    timers[0].fn();
+    await flush();
+    expect(replies[0]).toMatchObject({ ok: false, code: "no-video" });
     worker.link.stop();
   });
 

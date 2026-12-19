@@ -3,7 +3,7 @@
 // (docs/vjster/PLAN.md 3.3 "What senders must do", 3.7; REQUIREMENTS.md R-TGT-3, R-LNK-5).
 import { describe, expect, it } from "vitest";
 import { parse } from "../src/vjster/shared/protocol.js";
-import { FROM_BRIDGE, FROM_PAGE, LINK_STATUS_REQUEST, isLinkStatusRequest, linkLine, tabLine, readBridgeMessage, readBridgeToWorker, readIntent, readLinkStatus, readPageMessage, readWorkerToBridge, selfOrigin } from "../vjster-extension/src/messages.js";
+import { FROM_BRIDGE, FROM_PAGE, LINK_STATUS_REQUEST, isLinkStatusRequest, linkLine, panelErrorLine, tabLine, readBridgeMessage, readBridgeToWorker, readIntent, readLinkStatus, readPageMessage, readPanelIntentReply, readWorkerToBridge, selfOrigin } from "../vjster-extension/src/messages.js";
 import { NO_VIDEO, cleanHost, cleanLevel, cleanLevels, cleanMessage, cleanPageState, cleanRate, cleanRates, cleanTitle } from "../vjster-extension/src/page-state.js";
 import { chooseVideo, type VideoLike } from "../vjster-extension/src/video-choice.js";
 
@@ -257,5 +257,20 @@ describe("the options page and the link status", () => {
     // No answer, or an older worker that names no tab: the line is left out.
     expect(tabLine(null, 7)).toBeNull();
     expect(tabLine(status({}), 7)).toBeNull();
+  });
+
+  it("maps unknown Side Panel reply codes to internal and maps every error code to a message name (B10)", () => {
+    expect(
+      readPanelIntentReply({
+        ok: false,
+        code: "from-a-newer-worker",
+        message: "m",
+        status: { link: { state: "down", port: 48150 }, target: null, state: { rate: null } }
+      })
+    ).toMatchObject({ ok: false, code: "internal" });
+    expect(panelErrorLine("no-video")).toEqual({ name: "panelErrorNoVideo" });
+    expect(panelErrorLine("unsupported")).toEqual({ name: "panelErrorUnsupported" });
+    expect(panelErrorLine("internal")).toEqual({ name: "panelErrorOther" });
+    expect(panelErrorLine("bad-message")).toEqual({ name: "panelErrorOther" });
   });
 });

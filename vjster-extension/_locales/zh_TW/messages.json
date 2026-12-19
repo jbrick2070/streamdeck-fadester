@@ -125,6 +125,15 @@
   "tabNone": {
     "message": "還沒有含影片的分頁。請開啟有影片的網頁。"
   },
+  "panelErrorNoVideo": {
+    "message": "該分頁中沒有可控制的影片。"
+  },
+  "panelErrorUnsupported": {
+    "message": "此影片的播放器無法執行該操作。"
+  },
+  "panelErrorOther": {
+    "message": "操作未成功，請再試一次。"
+  },
   "panelPlay": {
     "message": "播放"
   },

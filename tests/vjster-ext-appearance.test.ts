@@ -102,7 +102,7 @@ describe("both pages", () => {
 
     it(`${name}: light tokens by default, dark from the system unless Light is chosen, or from Dark`, () => {
       expect(html).toMatch(/:root \{\s*color-scheme: light;/);
-      expect(html).toContain('@media (prefers-color-scheme: dark) {\n        :root:not([data-theme="light"]) {\n          color-scheme: dark;');
+      expect(html).toMatch(/@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme="light"\]\) \{\s*color-scheme: dark;/);
       expect(html).toMatch(/:root\[data-theme="dark"\] \{\s*color-scheme: dark;/);
       expect(html).toContain("--bg: rgb(24, 27, 34)");
       expect(html).toContain("--bg: #f5f7fa");

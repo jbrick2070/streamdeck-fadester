@@ -6,6 +6,8 @@ import { DEFAULT_LINK_PORT, LINK_HOST } from "../../src/vjster/shared/protocol.j
 export const PORT_KEY = "vjster.port";
 export const ALL_SITES_KEY = "vjster.allSites";
 export const PIN_KEY = "vjster.pinnedTab";
+/** Session storage: each tracked tab's [playing, lastPlayAt, lastPauseAt], so a restarted worker keeps "paused last" (R-TGT-1). */
+export const TAB_TIMES_KEY = "vjster.tabTimes";
 /** Local storage: the operator ticked "Keyboard hotkeys" on the options page. Absent means off. */
 export const HOTKEYS_KEY = "vjster.hotkeys";
 /** Session storage: another copy of the extension took the link and this one stands by (it outlives a worker restart). */

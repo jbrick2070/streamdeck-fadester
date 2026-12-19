@@ -4,3 +4,6 @@ NOTE 2026-12-19T02:39:33.892Z baseline Part 1: tsc x3 passed; npm test had 2 pre
 RUNNING 2026-12-19T02:39:33.892Z main 183f7d13 start
 RUNNING 2026-12-19T02:39:33.892Z main 183f7d13 Sprint 1
 NOTE 2026-12-19T02:40:32.455Z Sprint 1 fail-first: all 3 new tests (B1, B8 wiring, B8 router) failed before implementation.
+RUNNING 2026-12-19T02:41:27.446Z main afbed0b4 Sprint 2
+NOTE 2026-12-19T02:43:16.503Z Sprint 2 fail-first: all 7 new tests (incl. keeps the tab paused last over a worker restart (B5)) failed before implementation.
+NOTE 2026-12-19T02:46:43.088Z Sprint 2 review fix: gated saveTimes on timesReady and tracked removedBeforeRestore so pre-boot reports cannot overwrite stored times; added regression test; Sonnet 5.5 PASS.

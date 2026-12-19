@@ -16,6 +16,8 @@ interface TabRecord extends TabVideo {
   readonly host: string | null;
 }
 
+export type TabTimes = Record<string, readonly [boolean, number | null, number | null]>;
+
 export interface RouterDeps {
   /** Deliver an intent to a tab's bridge; resolves false when the tab cannot be reached. */
   sendToTab(tabId: number, intent: Intent): Promise<boolean>;
@@ -25,6 +27,8 @@ export interface RouterDeps {
   sendToLink(message: Message): void;
   /** Remember the pinned tab across service worker restarts. */
   savePin(tabId: number | null): void;
+  /** Remember every tracked tab's play and pause times across service worker restarts. */
+  saveTimes?(times: TabTimes): void;
   /** Notify open extension pages (the Side Panel) that target or video state may have changed. */
   onStateChange?(): void;
   now(): number;
@@ -38,6 +42,11 @@ export const MAX_AWAITED = 256;
 
 export class Router {
   private readonly tabs = new Map<number, TabRecord>();
+  /** Times read back after a restart, for tabs that have not reported yet. */
+  private readonly restoredTimes = new Map<number, { readonly playing: boolean; readonly lastPlayAt: number | null; readonly lastPauseAt: number | null }>();
+  /** Tabs removed before restoreTimes ran, so stale stored entries for them are skipped. */
+  private readonly removedBeforeRestore = new Set<number>();
+  private timesRestored = false;
   private readonly activeByWindow = new Map<number, number>();
   /** Intent id to the tab it was delivered to; an answer counts only from that tab. */
   private readonly awaited = new Map<string, number>();
@@ -69,6 +78,38 @@ export class Router {
     this.pinnedTabId = tabId;
   }
 
+  /** Restore tracked play/pause times after a service worker restart. */
+  restoreTimes(stored: unknown): void {
+    this.timesRestored = true;
+    const hadPreBootEvents = this.tabs.size > 0 || this.removedBeforeRestore.size > 0;
+    if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+      const validTime = (v: unknown): v is number | null => v === null || (typeof v === "number" && Number.isFinite(v) && v >= 0);
+      for (const [key, value] of Object.entries(stored as Record<string, unknown>)) {
+        if (!/^(0|[1-9]\d*)$/.test(key)) continue;
+        const id = Number(key);
+        if (id > Number.MAX_SAFE_INTEGER) continue;
+        if (this.removedBeforeRestore.has(id)) continue;
+        if (!Array.isArray(value) || value.length !== 3) continue;
+        const [playing, lastPlayAt, lastPauseAt] = value;
+        if (typeof playing !== "boolean" || !validTime(lastPlayAt) || !validTime(lastPauseAt)) continue;
+        const record = this.tabs.get(id);
+        if (record) {
+          this.tabs.set(id, {
+            ...record,
+            lastPlayAt: playing && record.playing ? (lastPlayAt ?? record.lastPlayAt) : (record.lastPlayAt ?? lastPlayAt),
+            lastPauseAt: record.lastPauseAt ?? lastPauseAt
+          });
+        } else {
+          this.restoredTimes.set(id, { playing, lastPlayAt, lastPauseAt });
+        }
+      }
+    }
+    this.removedBeforeRestore.clear();
+    if (hadPreBootEvents) this.deps.saveTimes?.(this.timesNow());
+    this.pushIfTargetChanged();
+    this.deps.onStateChange?.();
+  }
+
   /** Whether `tabId` currently holds a video that has played (eligible to pin). */
   hasPlayedTab(tabId: number | null): boolean {
     return tabId !== null && this.tabs.has(tabId);
@@ -95,19 +136,26 @@ export class Router {
     const now = this.deps.now();
     const before = this.tabs.get(tabId);
     if (state.rate === null) {
-      this.tabs.delete(tabId);
+      const removedTab = this.tabs.delete(tabId);
+      const removedRestored = this.restoredTimes.delete(tabId);
+      if (!this.timesRestored) this.removedBeforeRestore.add(tabId);
+      if (removedTab || removedRestored) this.deps.saveTimes?.(this.timesNow());
     } else if (before || state.playing || played) {
-      const playStarted = state.playing && !(before?.playing ?? false);
-      const paused = !state.playing && (before?.playing ?? false);
+      this.removedBeforeRestore.delete(tabId);
+      const prior = before ?? this.restoredTimes.get(tabId);
+      this.restoredTimes.delete(tabId);
+      const playStarted = state.playing && !(prior?.playing ?? false);
+      const paused = !state.playing && (prior?.playing ?? false);
       this.tabs.set(tabId, {
         tabId,
         windowId,
         playing: state.playing,
-        lastPlayAt: playStarted ? now : (before?.lastPlayAt ?? null),
-        lastPauseAt: paused ? now : (before?.lastPauseAt ?? null),
+        lastPlayAt: playStarted ? now : (prior?.lastPlayAt ?? null),
+        lastPauseAt: paused ? now : (prior?.lastPauseAt ?? null),
         state,
         host
       });
+      if (playStarted || paused) this.deps.saveTimes?.(this.timesNow());
     }
 
     const target = this.target();
@@ -150,7 +198,9 @@ export class Router {
   }
 
   tabRemoved(tabId: number): void {
-    this.tabs.delete(tabId);
+    const removedTab = this.tabs.delete(tabId);
+    const removedRestored = this.restoredTimes.delete(tabId);
+    if (!this.timesRestored) this.removedBeforeRestore.add(tabId);
     for (const [w, t] of this.activeByWindow) if (t === tabId) this.activeByWindow.delete(w);
     for (const [id, t] of this.awaited) if (t === tabId) this.awaited.delete(id);
     for (const [id, entry] of this.panelAwaited) {
@@ -160,6 +210,7 @@ export class Router {
       }
     }
     if (this.pinnedTabId === tabId) this.setPin(null);
+    if (removedTab || removedRestored) this.deps.saveTimes?.(this.timesNow());
     this.pushIfTargetChanged();
     this.deps.onStateChange?.();
   }
@@ -172,11 +223,15 @@ export class Router {
 
   /** Forget every tab whose host `drop` names (the all-sites option was turned off, D-4); push the target if it changed. */
   forgetHosts(drop: (host: string | null) => boolean): void {
+    let dropped = false;
     for (const [tabId, record] of this.tabs) {
       if (!drop(record.host)) continue;
       this.tabs.delete(tabId);
+      this.restoredTimes.delete(tabId);
+      dropped = true;
       if (this.pinnedTabId === tabId) this.setPin(null);
     }
+    if (dropped) this.deps.saveTimes?.(this.timesNow());
     this.pushIfTargetChanged();
     this.deps.onStateChange?.();
   }
@@ -319,6 +374,13 @@ export class Router {
   private setPin(tabId: number | null): void {
     this.pinnedTabId = tabId;
     this.deps.savePin(tabId);
+  }
+
+  private timesNow(): TabTimes {
+    const out: TabTimes = {};
+    for (const [tabId, entry] of this.restoredTimes) out[String(tabId)] = [entry.playing, entry.lastPlayAt, entry.lastPauseAt];
+    for (const [tabId, record] of this.tabs) out[String(tabId)] = [record.playing, record.lastPlayAt, record.lastPauseAt];
+    return out;
   }
 
   private pushIfTargetChanged(): void {

@@ -132,6 +132,11 @@ shows VJster's worker stopped (about 30 s with the deck idle), then wait for the
 next minute. Expected: the toolbar icon is in colour again and the plugin's
 settings page says connected; nothing connects to 48150. Not run yet.
 
+1.18 **Paused last, after a worker restart (R-TGT-1).** With 1.3 running, play
+and pause a video in tab A, then in tab B. Stop the stub server and wait until
+`chrome://serviceworker-internals` shows VJster's worker stopped. Start the stub
+server again. Expected: the first state it gets is tab B's. Not run yet.
+
 ## 2. Stream Deck actions (Phase 1 step 5)
 
 Build and check the plugin first, from the repository root:

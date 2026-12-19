@@ -454,3 +454,48 @@ describe("Router: pins (R-TGT-2)", () => {
     expect(router.target()).toBe(5);
   });
 });
+
+describe("Router: stored times (B5)", () => {
+  it("keeps a playing tab's stored start", () => {
+    const { router } = setup();
+    router.restoreTimes({ "5": [true, 100, null] });
+    router.pageState(6, 1, playing(), "www.youtube.com", null);
+    router.pageState(5, 1, playing(), "www.youtube.com", null, true);
+    expect(router.target()).toBe(6);
+  });
+
+  it("applies stored times to a tab that reported before restoreTimes", () => {
+    const { router } = setup();
+    router.pageState(5, 1, paused(), "www.youtube.com", null, true);
+    router.pageState(6, 1, paused(), "www.youtube.com", null, true);
+    router.restoreTimes({ "5": [false, null, 50], "6": [false, null, 900] });
+    expect(router.target()).toBe(6);
+  });
+
+  it("gives a playing tab that rejoined before restoreTimes its stored start back", () => {
+    const { router } = setup();
+    router.pageState(6, 1, playing(), "www.youtube.com", null);
+    router.pageState(5, 1, playing(), "www.youtube.com", null, true);
+    expect(router.target()).toBe(5);
+    router.restoreTimes({ "5": [true, 100, null] });
+    expect(router.target()).toBe(6);
+  });
+
+  it("skips bad input without throwing or changing the target", () => {
+    const { router } = setup();
+    router.pageState(5, 1, playing(), "www.youtube.com", null);
+    router.restoreTimes(null);
+    router.restoreTimes([]);
+    router.restoreTimes({
+      x: [false, 1, 2],
+      "-1": [false, 1, 2],
+      "05": [false, 1, 2],
+      "5.0": [false, 1, 2],
+      "5": [false, "1", 2],
+      "6": [1, 2],
+      "7": [false, -1, 2],
+      "8": [false, 1, Infinity]
+    });
+    expect(router.target()).toBe(5);
+  });
+});

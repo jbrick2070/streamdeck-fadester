@@ -259,7 +259,7 @@ describe("page boundary (main world)", () => {
 });
 
 /** The worker's options: the all-sites choice as stored, Chrome's permission, the scripting API, and what Chrome has registered. */
-type WorkerOpts = { port?: unknown; pinned?: unknown; standby?: unknown; allSites?: unknown; granted?: boolean; scripting?: boolean; registered?: string[]; scriptingMs?: number };
+type WorkerOpts = { port?: unknown; pinned?: unknown; standby?: unknown; times?: unknown; allSites?: unknown; granted?: boolean; scripting?: boolean; registered?: string[]; scriptingMs?: number };
 
 /** A chrome object with just what the worker uses, driven by the test. */
 function fakeChrome(opts: WorkerOpts = {}) {
@@ -315,7 +315,11 @@ function fakeChrome(opts: WorkerOpts = {}) {
     storage: {
       local: { get: async () => ({ "vjster.port": opts.port ?? 48151, "vjster.allSites": opts.allSites ?? true }) },
       session: {
-        get: async () => ({ "vjster.pinnedTab": opts.pinned ?? null, ...(opts.standby === undefined ? {} : { "vjster.linkStandby": opts.standby }) }),
+        get: async () => ({
+          "vjster.pinnedTab": opts.pinned ?? null,
+          ...(opts.standby === undefined ? {} : { "vjster.linkStandby": opts.standby }),
+          ...(opts.times === undefined ? {} : { "vjster.tabTimes": opts.times })
+        }),
         set: async (items: Record<string, unknown>) => void sessionSets.push(items)
       },
       onChanged: event<[Record<string, { newValue?: unknown }>, string]>()
@@ -637,7 +641,89 @@ describe("service worker wiring (R-LNK-3, R-TGT-1..4)", () => {
     const { c, worker, sessionSets } = await bootWorker();
     c.runtime.onMessage.fire({ kind: "page-state", state: playingState, host: "a.example", inReplyTo: null, played: true }, { tab: { id: 5, windowId: 1 }, frameId: 0, id: c.runtime.id });
     await worker.router.intent(intent({ type: "pin.set", pinned: true }));
-    expect(sessionSets).toEqual([{ "vjster.pinnedTab": 5 }]);
+    expect(sessionSets.filter((s) => "vjster.pinnedTab" in s)).toEqual([{ "vjster.pinnedTab": 5 }]);
+  });
+
+  it("keeps the tab paused last over a worker restart (B5)", async () => {
+    const { c, worker } = await bootWorker({ times: { "7": [false, 1500, 2000], "9": [false, 1600, 3000] } });
+    const pausedState = { ...playingState, playing: false };
+    c.runtime.onMessage.fire(
+      { kind: "page-state", state: pausedState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 7, windowId: 2 }, frameId: 0, id: c.runtime.id }
+    );
+    c.runtime.onMessage.fire(
+      { kind: "page-state", state: pausedState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 9, windowId: 2 }, frameId: 0, id: c.runtime.id }
+    );
+    expect(worker.router.target()).toBe(9);
+  });
+
+  it("saves play and pause times in session storage", async () => {
+    const { c, sessionSets } = await bootWorker();
+    c.runtime.onMessage.fire(
+      { kind: "page-state", state: playingState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 7, windowId: 2 }, frameId: 0, id: c.runtime.id }
+    );
+    c.runtime.onMessage.fire(
+      { kind: "page-state", state: { ...playingState, playing: false }, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 7, windowId: 2 }, frameId: 0, id: c.runtime.id }
+    );
+    const saved = sessionSets.filter((s) => "vjster.tabTimes" in s);
+    expect(saved.length).toBeGreaterThan(0);
+    const last = saved[saved.length - 1]["vjster.tabTimes"] as Record<string, unknown>;
+    expect(last).toEqual({ "7": [false, expect.any(Number), expect.any(Number)] });
+  });
+
+  it("forgets the times of a closed tab", async () => {
+    const { c, sessionSets } = await bootWorker();
+    c.runtime.onMessage.fire(
+      { kind: "page-state", state: playingState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 7, windowId: 2 }, frameId: 0, id: c.runtime.id }
+    );
+    c.tabs.onRemoved.fire(7);
+    const saved = sessionSets.filter((s) => "vjster.tabTimes" in s);
+    expect(saved[saved.length - 1]).toEqual({ "vjster.tabTimes": {} });
+  });
+
+  it("does not overwrite stored times when a playing tab reports before boot finishes (B5)", async () => {
+    const fake = fakeChrome();
+    const sessionData: { "vjster.pinnedTab": null; "vjster.tabTimes"?: unknown; "vjster.linkStandby"?: unknown } = {
+      "vjster.pinnedTab": null,
+      "vjster.tabTimes": { "7": [false, 1500, 2000], "9": [false, 1600, 3000] }
+    };
+    fake.c.storage.session.get = async () => ({ ...sessionData });
+    fake.c.storage.session.set = async (items: Record<string, unknown>) => {
+      fake.sessionSets.push(items);
+      Object.assign(sessionData, items);
+    };
+    const sockets = fakeSocketFactory();
+    let clock = 5000;
+    const worker = installWorker({
+      chrome: fake.c as unknown as WorkerChrome,
+      openSocket: sockets.openSocket,
+      now: () => (clock += 10),
+      random: () => 0.5
+    });
+    // A playing tab wakes the worker and reports before boot() reads session storage.
+    fake.c.runtime.onMessage.fire(
+      { kind: "page-state", state: playingState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 5, windowId: 1 }, frameId: 0, id: fake.c.runtime.id }
+    );
+    await worker.booted;
+    await flush();
+    // Tab 5 disappears; tabs 7 and 9 rejoin paused and must still keep their stored pause times (9 won over 7).
+    fake.c.tabs.onRemoved.fire(5);
+    const pausedState = { ...playingState, playing: false };
+    fake.c.runtime.onMessage.fire(
+      { kind: "page-state", state: pausedState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 7, windowId: 2 }, frameId: 0, id: fake.c.runtime.id }
+    );
+    fake.c.runtime.onMessage.fire(
+      { kind: "page-state", state: pausedState, host: "a.example", inReplyTo: null, played: true },
+      { tab: { id: 9, windowId: 2 }, frameId: 0, id: fake.c.runtime.id }
+    );
+    expect(worker.router.target()).toBe(9);
+    worker.link.stop();
   });
 
   /** A playing report from a tab's top frame, on `host`. */

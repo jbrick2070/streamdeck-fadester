@@ -19,7 +19,7 @@ import {
 import { NO_VIDEO } from "./page-state.js";
 import { Router } from "./router.js";
 import {
-  ALL_SITES_IDS, ALL_SITES_KEY, ALL_SITES_SCRIPTS, EVER_LINKED_KEY, PIN_KEY, PORT_KEY, RELOAD_TABS_KEY, STANDBY_KEY, allSitesWanted, linkUrl, readPort
+  ALL_SITES_IDS, ALL_SITES_KEY, ALL_SITES_SCRIPTS, EVER_LINKED_KEY, PIN_KEY, PORT_KEY, RELOAD_TABS_KEY, STANDBY_KEY, TAB_TIMES_KEY, allSitesWanted, linkUrl, readPort
 } from "./settings.js";
 import { isYouTubeHost } from "./youtube.js";
 
@@ -141,6 +141,7 @@ export function installWorker(env: WorkerEnv): Worker {
     }
   };
 
+  let timesReady = false;
   const router = new Router({
     async sendToTab(tabId: number, intent: Intent): Promise<boolean> {
       try {
@@ -157,6 +158,9 @@ export function installWorker(env: WorkerEnv): Worker {
     },
     savePin: (tabId) => {
       void c.storage.session.set({ [PIN_KEY]: tabId }).catch(() => undefined);
+    },
+    saveTimes: (times) => {
+      if (timesReady) void c.storage.session.set({ [TAB_TIMES_KEY]: times }).catch(() => undefined);
     },
     onStateChange: notifyPanels,
     now: env.now,
@@ -349,6 +353,9 @@ export function installWorker(env: WorkerEnv): Worker {
     await applyAllSites(local[ALL_SITES_KEY]);
     const pinned = session[PIN_KEY];
     router.restorePin(typeof pinned === "number" ? pinned : null);
+    const storedTimes = await c.storage.session.get(TAB_TIMES_KEY).then((stored) => stored[TAB_TIMES_KEY], () => undefined);
+    timesReady = true;
+    router.restoreTimes(storedTimes);
     const focused = await c.windows.getLastFocused().catch(() => null);
     if (focused?.focused && focused.id !== undefined) router.focusChanged(focused.id);
     for (const tab of await c.tabs.query({ active: true }).catch(() => [])) if (tab.id !== undefined) router.tabActivated(tab.id, tab.windowId);

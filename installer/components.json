@@ -5,11 +5,11 @@
   "components": {
     "midiFadester": {
       "name": "Midi Fadester (includes Visual Sidechain)",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "appId": "8F4A92C1-5B3E-4D17-9A62-3C8E71D40F59",
-      "file": "midi-fadester-1.9.0-windows-x64-Installer.exe",
-      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.9.0/midi-fadester-1.9.0-windows-x64-Installer.exe",
-      "sha256": "641641e3dad0de50a58da1a6eb85c3912612169f0b393e41e796d14a2bdf7ebf"
+      "file": "midi-fadester-1.9.1-windows-x64-Installer.exe",
+      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.9.1/midi-fadester-1.9.1-windows-x64-Installer.exe",
+      "sha256": "9dad81fcb5630d5031b08b533123a83c0c275cd609a5c00a9f3a0957a02ef860"
     },
     "playlister": {
       "name": "Playlister",

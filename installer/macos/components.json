@@ -4,12 +4,12 @@
   "components": {
     "midiFadester": {
       "name": "Midi Fadester (includes Visual Sidechain)",
-      "version": "1.9.0",
+      "version": "1.9.1",
       "identifier": "com.jbrick2070.midi-fadester",
       "innerPackage": "midi-fadester.pkg",
-      "file": "midi-fadester-1.9.0-macos-universal.pkg",
-      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.9.0/midi-fadester-1.9.0-macos-universal.pkg",
-      "sha256": "0784127a48c6f5da0aa291a55c00a454c44c713175ce2bc7a1a3699269af6b0c"
+      "file": "midi-fadester-1.9.1-macos-universal.pkg",
+      "url": "https://github.com/jbrick2070/midi-fadester/releases/download/1.9.1/midi-fadester-1.9.1-macos-universal.pkg",
+      "sha256": "77081d73ed34b02b1bf6312fdff0ca1dfb10b44d7a9a5cea298dfc683f75fb69"
     },
     "playlister": {
       "name": "Playlister",

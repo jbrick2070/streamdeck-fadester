@@ -64,3 +64,11 @@ Round 5: passed 2026-12-19T06:14:34.931Z
   npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)
 NOTE 2026-12-19T06:32:01.310Z Round 5 CI green: 50453187382 (Stream Deck win32/darwin-arm64), 50453187461 (Companion Windows), 50453187473 (Companion macOS arm64+x64), 50453187407 (Help home).
 RUNNING 2026-12-19T06:32:01.310Z main 87171336 Sprint 12
+NOTE 2026-12-19T06:42:42.153Z Round 6 rerun (Testing rule 4): tests/native-tbar.test.ts, tests/obs-labels.test.ts, tests/vjster-ext-link.test.ts failed under load stall (vitest onTaskUpdate timeout) during full npm test and all passed when rerun alone (84 passed | 1 skipped).
+Round 6: passed 2026-12-19T06:42:42.153Z
+  npx tsc --noEmit: exit 0
+  node --import tsx scripts/suite/assemble.ts --check: exit 0
+  node --import tsx scripts/help/build-help.ts --check: exit 0
+  node tourbox/macos/panel/make-strings.cjs --check: PanelStrings.swift is current.
+  npm test: 147 passed + 3 load-stalled tests passed on isolated rerun (150/150)
+  npx vitest run tests/manifest-hygiene.test.ts: 6 passed (6)

@@ -86,31 +86,36 @@ describe("Step 1.3 — Per-Cell 10 FPS Rate Limiter & 1–2 FPS Thumbnail Fetche
 
   // B-02: an interval measured on the wall clock is negative after the clock is set back, and the next draw waited
   // for the size of the step.
-  it("paces on a forward-only clock: setting the wall clock back does not hold draws back", async () => {
-    const realNow = Date.now.bind(Date);
-    let offset = 0;
-    const wall = vi.spyOn(Date, "now").mockImplementation(() => realNow() + offset);
+  it("paces on a forward-only clock: setting the wall clock back does not hold draws back", () => {
+    vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+    const wall = vi.spyOn(Date, "now").mockReturnValue(10_000_000);
     try {
       const flushed: number[] = [];
       // As the controls build theirs: with their default clock, Date.now.
       const limiter = new CellRateLimiter<number>((value) => { flushed.push(value); }, 20, Date.now);
       const plain = new CellRateLimiter<number>((value) => { flushed.push(value * 10); }, 20);
       limiter.push(1); plain.push(1);
-      offset = -3_600_000; // one hour back
+      wall.mockReturnValue(6_400_000); // one hour back
       limiter.push(2); plain.push(2);
-      await new Promise((r) => setTimeout(r, 80));
+      vi.advanceTimersByTime(19);
+      expect(flushed).toEqual([1, 10]);
+      vi.advanceTimersByTime(1);
       expect(flushed).toEqual([1, 10, 2, 20]);
+      // Measure from the actual trailing draw. A busy runner can deliver two real timers back to back.
+      vi.advanceTimersByTime(20);
+      wall.mockReturnValue(2_800_000);
       limiter.push(3); plain.push(3);
       expect(flushed).toEqual([1, 10, 2, 20, 3, 30]);
       limiter.dispose(); plain.dispose();
       // A caller that hands in its own readings is never held longer than one interval either.
       const own = new CellRateLimiter<number>((value) => { flushed.push(value * 100); }, 20);
       own.push(1, 5_000_000); own.push(2, 1_000);
-      await new Promise((r) => setTimeout(r, 80));
+      vi.advanceTimersByTime(20);
       expect(flushed.slice(-2)).toEqual([100, 200]);
       own.dispose();
     } finally {
       wall.mockRestore();
+      vi.useRealTimers();
     }
   });
 

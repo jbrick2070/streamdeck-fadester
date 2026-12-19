@@ -1,25 +1,16 @@
 # Fadester 1.9.0 owner handoff
 
-## Mac signing
+## Mac App Store · Fadester Companion
 
-The Suite draft must keep its current visibility until the signed disk image replaces the CI copy. The release folder on the wired Mac mini contains the LF archive of tag `v1.9.0` at `7809620`, both Companion ZIPs and the packaged Stream Deck plugin. SSH could authenticate to Apple but could not use the certificate private keys in the locked login keychain.
+The [Suite download](https://github.com/jbrick2070/streamdeck-fadester/releases/tag/v1.9.0) is signed, notarized and public. Only the separate Mac App Store package needs signing. App Store Connect has 1.9.0 in Prepare for Submission for `io.github.jbrick2070.fadester-companion`. Keep its 13 localizations and release-after-approval setting.
 
-Run this once in the logged-in Mac Terminal. If macOS requests authorization, handle it on the Mac.
+The original command paused while macOS read the provisioning profile from Downloads. Check the Mac for a file or Keychain prompt. Approve it locally if it belongs to this build. If the command finishes, skip the retry. If it stalls, check that the same profile read has made no progress for several minutes and that no prompt is awaiting approval. Only in that case, interrupt the original command with Control-C and run the local recovery script in Mac Terminal.
 
 ```bash
-bash ~/fadester-ci/v1.9.0-7809620/sign-1.9.0.sh
+bash ~/fadester-ci/v1.9.0-7809620/retry-store.sh
 ```
 
-The script checks input hashes, signs the suite, notarizes it with the locally configured profile, staples and verifies the disk image, then builds the universal App Store package. It does not publish either file. Report when it finishes. Keep both outputs in place.
-
-- `~/fadester-ci/v1.9.0-7809620/out/Fadester-Suite-1.9.0-macOS.dmg`
-- `~/fadester-ci/v1.9.0-7809620/out/Fadester-Companion-1.9.0-Mac-App-Store.pkg`
-
-### Mac App Store · Fadester Companion
-
-App Store Connect withdrew the pending 1.8.4 review at the owner’s request. The same macOS record for `io.github.jbrick2070.fadester-companion` is set to 1.9.0 with 13 localizations. The planned replacement is build 3. Keep the current after-approval release setting. Use the signed Store package above, never the Suite disk image. The [review notes](../tourbox/macos/panel/store/LISTING.md) cover OBS setup and hardware-free shortcuts.
-
-The App Store Connect API is configured. The Mac needs the existing distribution identities and matching provisioning profile in a session that can access the private keys. Keep the Apple API key and signing credentials outside this repository.
+The script and verified profile copy are local to the Mac release folder, outside Git. This retry builds only the Store package. The expected output is `~/fadester-ci/v1.9.0-7809620/out/Fadester-Companion-1.9.0-Mac-App-Store.pkg`. Leave the package in place for validation and upload as 1.9.0 build 3. Verify the build has processed successfully, attach it to the existing version, submit for review and confirm the status. The [review notes](../tourbox/macos/panel/store/LISTING.md) describe the OBS setup and keyboard shortcuts. App Store Connect API access is configured on the Mac. Keep credentials there.
 
 ## Store submissions
 

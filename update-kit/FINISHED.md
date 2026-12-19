@@ -1,11 +1,15 @@
 # Fadester Suite 1.9.0 release status
 
-**Awaiting Mac signing.** [GitHub draft](https://github.com/jbrick2070/streamdeck-fadester/releases) has all eight CI files. The Windows installers match each other. Both checksum files matched their downloads, and the Stream Deck package, Chrome ZIP and Windows Store manifest carry the expected versions. The draft Mac image is unsigned. Its checksum and the checksum file must be replaced with the signed pair before publication. The Fadester for OBS installer pin stays at 1.8.5 until publication.
+[Suite v1.9.0](https://github.com/jbrick2070/streamdeck-fadester/releases/tag/v1.9.0) was published as Latest on December 19, 2026. All eight public downloads matched the SHA-256 values in the release notes. The unversioned Windows installer is byte-for-byte identical to the versioned installer. Windows Setup is unsigned.
+
+- **Mac download** — Apple accepted the 1.9.0 Developer ID disk image. The notarization ticket is stapled. Gatekeeper accepted the DMG, and the signatures on the mounted setup app and embedded installer were verified. The signed image and its checksum replaced the unsigned draft pair. The DMG SHA-256 is `c42319f1003ba803444cd82f0c4b9a7a864d7c1b4e43c2306b066c9b3aaa4da5`.
+- **Installer pin** — [ef6bc35](https://github.com/jbrick2070/streamdeck-fadester/commit/ef6bc35a52a4a6cb5c90eabcd4feae2e17eace5b) sets the shared Fadester for OBS pin to 1.9.0 from the public release. It matches the reviewed Stream Deck package. All 31 targeted checks passed. Sonnet 5.5 reviewed the release notes before publication and the installer pin before commit `ef6bc35`.
+- **Public checks** — The three latest-release links resolve to the intended versions. The help home, download, VJster connection, OpenDeck, Companion and TubeSter links were reachable.
 
 ## Store status
 
-- Apple received the owner-requested withdrawal of the pending 1.8.4 Mac submission. The record now says 1.9.0, Prepare for Submission, with all 13 localizations. No new build has been uploaded. No live release was removed.
-- Nothing was submitted to Chrome, Microsoft or Elgato. No configured publisher credentials for those APIs were found. The download paths, [manual steps](NEEDS-OWNER.md) and [13-language copy](release-1.9.0/store-copy.md) are ready. These drafts have no native-speaker review.
+- **Mac App Store** — Apple withdrew the pending 1.8.4 review at the owner’s request. No live release was removed. The 1.9.0 record is in Prepare for Submission with all 13 localizations, three English screenshots and automatic release after approval. Signing the separate Store package paused while macOS read the provisioning profile. No 1.9.0 Store build has been uploaded.
+- **Chrome, Microsoft and Elgato** — No submission was sent. The local setup lacks a Chrome publisher configuration, Partner Center submission credentials and a configured Maker Console submission integration. The [owner handoff](NEEDS-OWNER.md) includes the exact files, hashes, upload instructions and one-time setup. The [13-language drafts](release-1.9.0/store-copy.md) have not been reviewed by native speakers.
 
 ## Verified builds
 

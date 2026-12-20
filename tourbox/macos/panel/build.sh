@@ -176,7 +176,10 @@ if [[ -n "$sign_identity" ]]; then
   /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $application" \
     -c "Add :com.apple.developer.team-identifier string $team" "$panel_entitlements"
   cp "$profile" "$app/Contents/embedded.provisionprofile"
+  /usr/bin/xattr -d com.apple.quarantine "$app/Contents/embedded.provisionprofile" 2>/dev/null || true
 fi
+# Strip any leftover extended attributes (e.g. com.apple.quarantine, ITMS-91109) before signing.
+/usr/bin/xattr -cr "$app"
 for one in "${hosts[@]}"; do "${sign[@]}" --entitlements "$PWD/store/host.entitlements" --identifier "$store_id.host" "$one"; done
 "${sign[@]}" --entitlements "$PWD/store/child.entitlements" "$resources/runtime/Fadester Companion Shortcuts.app"
 "${sign[@]}" --entitlements "$panel_entitlements" "$app"
